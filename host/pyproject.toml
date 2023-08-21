@@ -19,9 +19,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Documentation = "https://github.com/opulo-inc/glimmer#readme"
-Issues = "https://github.com/opulo-inc/glimmer/issues"
-Source = "https://github.com/opulo-inc/glimmer"
+Documentation = "https://github.com/opulo-inc/lumen-control#readme"
+Issues = "https://github.com/opulo-inc/lumen-control/issues"
+Source = "https://github.com/opulo-inc/lumen-control"
 Bad = "Intentionally invalid URL to prevent accidentally publishing this to PyPI"
 
 [tool.hatch.version]

@@ -34,12 +34,12 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/opulo-inc/glimmer.git"
+        "url": "git+https://github.com/opulo-inc/lumen-control.git"
     },
     "author": "",
     "license": "",
     "bugs": {
-        "url": "https://github.com/opulo-inc/glimmer/issues"
+        "url": "https://github.com/opulo-inc/lumen-control/issues"
     },
-    "homepage": "https://github.com/opulo-inc/glimmer"
+    "homepage": "https://github.com/opulo-inc/lumen-control"
 }
