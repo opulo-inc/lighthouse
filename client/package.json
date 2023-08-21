@@ -1,0 +1,45 @@
+{
+    "name": "glimmer",
+    "version": "0.0.0",
+    "description": "",
+    "type": "module",
+    "directories": {
+        "test": "tests"
+    },
+    "devDependencies": {
+        "@esm-bundle/chai": "^4.3.4-fix.0",
+        "@open-wc/semantic-dom-diff": "^0.19.7",
+        "@typescript-eslint/eslint-plugin": "^5.54.1",
+        "@typescript-eslint/parser": "^5.54.1",
+        "@web/dev-server-esbuild": "^0.3.3",
+        "@web/test-runner": "^0.15.1",
+        "esbuild": "^0.17.11",
+        "esbuild-plugin-copy": "^2.0.2",
+        "eslint": "^8.35.0",
+        "eslint-config-prettier": "^8.7.0",
+        "eslint-plugin-mocha": "^10.1.0",
+        "prettier": "^2.8.4",
+        "typescript": "^5.1.0-dev.20230308",
+        "typescript-lit-html-plugin": "^0.9.0"
+    },
+    "scripts": {
+        "test": "web-test-runner --config scripts/web-test-runner.config.mjs",
+        "test:watch": "web-test-runner --config scripts/web-test-runner.config.mjs --watch",
+        "test:coverage": "web-test-runner --config scripts/web-test-runner.config.mjs --coverage",
+        "lint": "eslint --config .eslintrc.cjs src/ --ext .js,.ts",
+        "serve": "node scripts/serve.js",
+        "build": "tsc -p tsconfig.json && node scripts/build.js",
+        "build-no-check": "node scripts/build.js",
+        "clean": "rm -rf dist && rm -rf www/dist"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/opulo-inc/glimmer.git"
+    },
+    "author": "",
+    "license": "",
+    "bugs": {
+        "url": "https://github.com/opulo-inc/glimmer/issues"
+    },
+    "homepage": "https://github.com/opulo-inc/glimmer"
+}
