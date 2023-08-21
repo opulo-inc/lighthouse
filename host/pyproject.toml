@@ -1,0 +1,171 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "glimmer"
+dynamic = ["version"]
+description = ''
+readme = "../README.md"
+requires-python = ">=3.11"
+license = "MPL-2.0"
+keywords = []
+authors = [{ name = "Opulo Inc", email = "support@opulo.io" }]
+classifiers = [
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: Implementation :: CPython",
+]
+dependencies = []
+
+[project.urls]
+Documentation = "https://github.com/opulo-inc/glimmer#readme"
+Issues = "https://github.com/opulo-inc/glimmer/issues"
+Source = "https://github.com/opulo-inc/glimmer"
+Bad = "Intentionally invalid URL to prevent accidentally publishing this to PyPI"
+
+[tool.hatch.version]
+path = "src/glimmer/__about__.py"
+
+[tool.hatch.envs.default]
+dependencies = [
+    "black>=23.1.0",
+    "coverage[toml]>=6.5",
+    "pyright",
+    "pytest",
+    "ruff>=0.0.243",
+]
+
+[tool.hatch.envs.default.scripts]
+test = "pytest {args:tests}"
+test-cov = "coverage run -m pytest {args:tests}"
+cov-report = ["- coverage combine", "coverage report"]
+cov = ["test-cov", "cov-report"]
+typing = "pyright"
+style = ["ruff {args:.}", "black --check --diff {args:.}"]
+format = ["black {args:.}", "ruff --fix {args:.}", "style"]
+lint = ["style", "typing"]
+
+[tool.black]
+target-version = ["py311"]
+line-length = 120
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+select = [
+    # Note: these are ordered to match https://beta.ruff.rs/docs/rules/
+    "F",     # PyFlakes
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "I",     # isort
+    "N",     # pep8-naming
+    "UP",    # pyupgrade
+    "ASYNC", # flake8-async
+    "BLE",   # flake8-blind-except
+    "FBT",   # flake8-boolean-trap
+    "B",     # flake8-bugbear
+    "A",     # flake8-builtins
+    "COM",   # flake8-commas
+    "CPY",   # flake8-copyright
+    "C4",    # flake8-comprehensions
+    "DTZ",   # flake8-datetimez
+    "T10",   # flake8-debugger
+    "EM",    # flake8-errmsg
+    "ISC",   # flake8-implicit-str-concat
+    "PIE",   # flake8-pie
+    "PT",    # flake8-pytest-style
+    "Q",     # flake8-quotes
+    "RET",   # flake8-return
+    "SLOT",  # flake8-slots
+    "SIM",   # flake8-simplify
+    "TID",   # flake8-tidy-imports
+    "ARG",   # flake8-unused-arguments
+    "PTH",   # flake8-pathlib
+    "TD",    # flake8-todo
+    "PL",    # PyLint
+    "TRY",   # tryceratops
+    "NPY",   # NumPy
+    "RUF",   # Ruff
+]
+ignore = [
+    "TD002", # missing-todo-author
+    # PyLint too aggressive about too many args, statements, branches, and
+    # returns
+    "PLR0911",
+    "PLR0912",
+    "PLR0913",
+    "PLR0915",
+]
+unfixable = [
+    # Don't touch unused imports
+    "F401",
+]
+
+[tool.ruff.isort]
+known-first-party = ["glimmer"]
+
+[tool.ruff.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+[tool.ruff.per-file-ignores]
+# Tests can use magic values, assertions, and relative imports
+"tests/**/*" = ["PLR2004", "S101", "TID252"]
+
+[tool.coverage.run]
+source_pkgs = ["glimmer", "tests"]
+branch = true
+parallel = true
+omit = ["src/glimmer/__about__.py"]
+
+[tool.coverage.paths]
+glimmer = ["src/glimmer", "*/glimmer/src/glimmer"]
+tests = ["tests", "*/glimmer/tests"]
+
+[tool.coverage.report]
+exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
+
+[tool.pyright]
+include = ["src"]
+exclude = ["**/__pycache__"]
+reportMissingImports = true
+reportMissingTypeStubs = false
+pythonVersion = "3.11"
+pythonPlatform = "Linux"
+typeCheckingMode = "basic"
+strictListInference = true
+strictDictionaryInference = true
+strictSetInference = true
+reportAssertAlwaysTrue = "error"
+reportInvalidStringEscapeSequence = "error"
+reportSelfClsParameterName = "error"
+reportConstantRedefinition = "error"
+reportDeprecated = "error"
+reportDuplicateImport = "error"
+reportIncompatibleMethodOverride = "error"
+reportIncompatibleVariableOverride = "error"
+reportInconsistentConstructor = "error"
+reportMatchNotExhaustive = "warning"
+reportOverlappingOverload = "error"
+reportMissingSuperCall = "error"
+reportPrivateUsage = "warning"
+reportTypeCommentUsage = "error"
+reportUnnecessaryCast = "error"
+reportUnnecessaryComparison = "error"
+reportUnnecessaryContains = "error"
+reportUnnecessaryIsInstance = "error"
+reportUnusedClass = "warning"
+reportUnusedImport = "warning"
+reportUnusedFunction = "warning"
+reportUnusedVariable = "warning"
+reportUntypedBaseClass = "error"
+reportUntypedClassDecorator = "error"
+reportUntypedFunctionDecorator = "error"
+reportUntypedNamedTuple = "error"
+reportCallInDefaultInitializer = "error"
+reportImplicitOverride = "error"
+reportPropertyTypeMismatch = "warning"
+reportShadowedImports = "warning"
+reportUninitializedInstanceVariable = "warning"
+reportUnnecessaryTypeIgnoreComment = "warning"
+reportUnusedCallResult = "warning"
