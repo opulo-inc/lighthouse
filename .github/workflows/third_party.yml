@@ -1,0 +1,16 @@
+name: Third party check
+
+on:
+  push:
+    paths:
+      - "third_party/*"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Make sure there's a THIRD_PARTY file in every third_party subdirectory
+        run: python3 third_party/checker.py
