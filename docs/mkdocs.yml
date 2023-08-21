@@ -1,0 +1,30 @@
+site_name: Lumen Control Documentation
+site_url: https://glimmer.opulo.io
+copyright: "© 2023 Opulo Inc, licensed under Creative Commons CC BY-SA 4.0"
+repo_url: "https://github.com/opulo-inc/glimmer"
+edit_uri: edit/main/docs/docs
+theme:
+    name: dracula
+    highlightjs: true
+    hljs_languages:
+        - javascript
+        - typescript
+        - python
+        - css
+        - markdown
+        - html
+markdown_extensions:
+    - admonition
+    - def_list
+    - attr_list
+    - footnotes
+    - pymdownx.highlight
+    - pymdownx.superfences
+    - pymdownx.magiclink
+    - md_in_html
+    - markdown_link_attr_modifier:
+          new_tab: "external_only"
+          custom_attrs:
+              referrerpolicy: "origin"
+nav:
+    - "Home": index.md
