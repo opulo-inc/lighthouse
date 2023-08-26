@@ -5,14 +5,11 @@
     "trailingComma": "all",
     "bracketSameLine": true,
     "overrides": [
-      {
-        "files": [
-          "*.js",
-          "*.ts"
-        ],
-        "options": {
-          "parser": "typescript"
+        {
+            "files": ["*.js", "*.ts"],
+            "options": {
+                "parser": "typescript"
+            }
         }
-      }
     ]
-  }
+}
