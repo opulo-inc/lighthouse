@@ -1,0 +1,35 @@
+name: Host CI
+
+on:
+  push:
+    branches: main
+    paths:
+      - "host/**"
+  pull_request:
+    branches: main
+    paths:
+      - "host/**"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: 3.11.4
+      - run: pip install hatch
+        working-directory: host
+      - run: hatch run lint
+        working-directory: client
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: 3.11.4
+      - run: pip install hatch
+        working-directory: host
+      - run: hatch run test
+        working-directory: client
