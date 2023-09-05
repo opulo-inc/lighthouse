@@ -4,6 +4,8 @@
 
 This technical report covers experiments and findings related to streaming video from webcams.
 
+[TOC]
+
 ## Report summary
 
 I have a solution for capturing and streaming 720p video from two USB cameras simultaneously on the Raspberry Pi 4 with low latency and minimal CPU usage. It also allows the application to fetch snapshots for machine vision with minimal latency, no memory overhead, and very little code.
@@ -283,17 +285,51 @@ Memory: 32GiB LPDDR5
 USB Controller: AppleT6000USBXHCI
 ```
 
-Notably, this behavior was **not** observed with *any* other webcams I have, and I have a few:
-
-* [Waveshare OV5640 5MP USB camera](https://www.waveshare.com/ov5640-5mp-usb-camera-b.htm)
-* [Arducam 1/2.7" OV2710 1080P USB camera](https://www.arducam.com/product/arducam-2mp-wide-angle-usb2-0-camera-board-with-m12-lens-1-2-7-cmos-ov2710-uvc-usb-webcam-without-microphone-for-computer-laptop-android-device-and-raspberry-pi/)
-* [Coolshark 1080p USB camera](https://www.amazon.com/gp/product/B0BMKQ7KMG/ref=ppx_yo_dt_b_search_asin_title?ie=UTF8&th=1)
-* [Orange Pi 1080p USB webcam](http://www.orangepi.org/orangepiwiki/index.php/USB_camera_test)
-* [ELP-SUSB1080P01-LC1100](http://www.webcamerausb.com/elp-high-speed-usb30-usb-camera-2mp-usb-camera-module-with-imx291-image-sensor-1920-108050fps-webcam-with-100-degree-no-distortion-lens-for-android-windows-linuxplugplay-webcam-p-249.html)
-
-However, I don't have another camera with the OV9712/NT99141 sensor used by the ELP-USB100W03M. Turns out that they're hard to find! I have a few more cameras with similar sensors on the way, so I'll report more then.
+Notably, this behavior was **not** observed with [*any* other webcams](#camera-test-results) I have. However, I only have one other camera with the OV9712/NT99141 sensor used by the ELP-USB100W03M and it doesn't demonstrate the same issues. Turns out that they're hard to find!
 
 [ELP-USB100W03M]: http://www.webcamerausb.com/elp-10mp-free-driver-usb20-ov9712-cmos-sensor-hd-mjpeg-web-camera-board-720p-36mm-lens-p-116.html
+
+## Camera test results
+
+I tested things out with a bunch of camera modules:
+
+camera                   | Sensor             | USB ID    | USB Manufacturer           | USB Product       | YUYV              | MJPEG              | Latency        | Invalid frames | Notes
+-------------------------|--------------------|-----------|----------------------------|-------------------|-------------------|--------------------|----------------| ---------------|-------------------------------------------------
+[ELP-USB100W03M]         | [OV9712]/[NT99141] | 32e4:9310 | PnP Bottom Camera          | PnP Bottom Camera | 1280x720 @ 10 fps | 1280x720 @ 30 fps  | 300ms to 2s    | 88%            | This is the Lumen camera; latency is highly variable
+[HBVCAM-W20217 V22]      | [OV9732]           | 1e45:8022 | Generic                    | USB HD Camera     | 1280x720 @ 10 fps | 1280x720 @ 30 fps  | ~200ms         | None           |
+[HBVCAM-W202012HD V33]   | [OV9726]           | 1e45:8022 | Suyin                      | HD Camera         | 1280x720 @ 10 fps | 1280x720 @ 30 fps  | ~200ms         | None           |
+[HBVCAM-3W2111 V22]      | [OV3660]           | 0c45:6366 | Sonix Technology Co., Ltd. | Webcam            | 2048x1536 @ 5 fps | 2048x1536 @ 30 fps | ~500ms         | None           | Frame data can contain null padding bytes
+[HBVCAM-1M1922-720P V22] | [OV9712]           | 058f:3822 | (empty)                    | HBVCAM CAMERA     | 1280x800 @ 10 fps | 1280x800 @ 30 fps  | ~200ms         | None           | Frame data can contain null padding bytes
+[DCX-IMX179-V1]          | [IMX179]           | 0bda:5875 | Generic                    | USB Camera        | 3264x2448 @ 2 fps | 3264x2448 @ 15 fps | ~200ms         | None           | Uses a [Realtek RTS5822] camera controller IC
+[1/2.7" OV2710 1080P]    | [OV2710]           | 0c45:6369 | Sonix Technology Co., Ltd. | USB 2.0 Camera    | 1920x1080 @ 5 fps | 1920x1080 @ 30 fps | ~300ms         | None           | Arducam
+[SUSB1080P01]            | [IMX291]           | 32e4:3291 | 3.0 USB Camera             | 3.0 USB Camera    | 1920x1080 @ 5 fps | 1920x1080 @ 60 fps | ~1s            | None           | ELP USB 3 camera
+[Orange Pi USB webcam]   | Unknown            | 1bcf:2281 | Q8 HD Webcam               | Q8 HD Webcam      | 1920x1080 @ 5 fps | 1920x1080 @ 30 fps | ~300ms         | None           | Uses a [Sunplus SPCA2281B3] camera controller IC
+
+
+I also tested these cameras and none demonstrated issues, but didn't have a chance to capture all of their details before they got repurposed for other projects:
+
+* [Waveshare OV5640 5MP USB camera](https://www.waveshare.com/ov5640-5mp-usb-camera-b.htm)
+* [Coolshark 1080p USB camera](https://www.amazon.com/gp/product/B0BMKQ7KMG/ref=ppx_yo_dt_b_search_asin_title?ie=UTF8&th=1)
+
+[Realtek RTS5822]: https://www.realtek.com/en/products/computer-peripheral-ics/item/rts5822
+[1/2.7" OV2710 1080P]: https://www.arducam.com/product/arducam-2mp-wide-angle-usb2-0-camera-board-with-m12-lens-1-2-7-cmos-ov2710-uvc-usb-webcam-without-microphone-for-computer-laptop-android-device-and-raspberry-pi/
+[DCX-IMX179-V1]: https://www.aliexpress.us/item/3256805557517652.html
+[HBVCAM-W202012HD V33]: https://www.aliexpress.us/item/3256803429224113.html
+[HBVCAM-W20217 V22]: https://www.aliexpress.us/item/3256803816369017.html
+[HBVCAM-1M1922-720P V22]: https://www.aliexpress.us/item/3256803449910509.html
+[HBVCAM-3W2111 V22]: https://www.aliexpress.us/item/3256803750830178.html
+[SUSB1080P01]: http://www.webcamerausb.com/elp-high-speed-usb30-usb-camera-2mp-usb-camera-module-with-imx291-image-sensor-1920-108050fps-webcam-with-100-degree-no-distortion-lens-for-android-windows-linuxplugplay-webcam-p-249.html
+[Sunplus SPCA2281B3]: https://www.sunplusit.com/EN/Product/PcCamera/SPCA2281B3
+[Orange Pi USB webcam]: http://www.orangepi.org/orangepiwiki/index.php/USB_camera_test
+[OV9712]: https://www.ovt.com/products/ov09712-v28a-1d/
+[NT99141]: https://www.arducam.com/product/1-4-hd-nt99141-cmos-sensor-standalone-camera-uc99141-a/
+[OV9732]: https://www.ovt.com/products/ov9732/
+[OV9726]: https://www.kynix.com/uploadfiles/pdf8798/OV09726-A40A-1D.pdf
+[OV3660]: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/unit/OV3660_CSP3_DS_1.3_sida.pdf
+[IMX179]: http://www.camera-module.com/upfile/2021/10/20211007212945_257.pdf
+[OV2710]: https://www.ovt.com/products/ov02710-a68a-1e/
+[IMX291]: https://www.1stvision.com/cameras/sensor_specs/IMX290-IMX291-sensor-spec.pdf
+
 
 ## Options for moving forward
 

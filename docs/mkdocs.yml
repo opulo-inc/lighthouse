@@ -4,15 +4,7 @@ copyright: "© 2023 Opulo Inc, licensed under Creative Commons CC BY-SA 4.0"
 repo_url: "https://github.com/opulo-inc/lumen-control"
 edit_uri: edit/main/docs/docs
 theme:
-    name: dracula
-    highlightjs: true
-    hljs_languages:
-        - javascript
-        - typescript
-        - python
-        - css
-        - markdown
-        - html
+    name: material
 markdown_extensions:
     - admonition
     - def_list
@@ -22,6 +14,8 @@ markdown_extensions:
     - pymdownx.superfences
     - pymdownx.magiclink
     - md_in_html
+    - toc:
+          toc_depth: 2-3
     - markdown_link_attr_modifier:
           new_tab: "external_only"
           custom_attrs:
