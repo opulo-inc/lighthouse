@@ -1,0 +1,40 @@
+{
+    "dictionaries": [
+        "css",
+        "filetypes",
+        "fonts",
+        "git",
+        "html",
+        "markdown",
+        "misc",
+        "node",
+        "npm",
+        "python",
+        "softwareTerms",
+        "typescript",
+        "wordsEn"
+    ],
+    "languageSettings": [
+        {
+            "languageId": "python",
+            "includeRegExpList": [
+                "strings",
+                "comments"
+            ]
+        },
+        {
+            "languageId": "typescript",
+            "includeRegExpList": [
+                "CStyleComment",
+                "strings"
+            ]
+        },
+        {
+            "languageId": "javascript",
+            "includeRegExpList": [
+                "CStyleComment",
+                "strings"
+            ]
+        }
+    ]
+}

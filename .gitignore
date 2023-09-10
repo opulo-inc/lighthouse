@@ -1,8 +1,10 @@
+.vscode/*
 !.vscode/*.code-snippets
 !.vscode/extensions.json
 !.vscode/launch.json
 !.vscode/settings.json
 !.vscode/tasks.json
+!.vscode/cspell.json
 .AppleDouble
 .com.apple.timemachine.donotpresent
 .directory
@@ -17,7 +19,6 @@
 .Trash-*
 .Trashes
 .VolumeIcon.icns
-.vscode/*
 [Dd]esktop.ini
 *.bak
 *.gho

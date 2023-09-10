@@ -1,0 +1,18 @@
+{
+    "editor.formatOnSave": true,
+    "css.format.spaceAroundSelectorSeparator": true,
+    "css.lint.float": "warning",
+    "css.lint.ieHack": "error",
+    "css.lint.important": "warning",
+    "files.exclude": {
+        "**/*.js": {
+            "when": "$(basename).ts"
+        },
+        "dist/": true
+    },
+    "cSpell.words": [],
+    "debug.console.closeOnEnd": true,
+    "debug.terminal.clearBeforeReusing": true,
+    "typescript.tsdk": "client/node_modules/typescript/lib",
+    "python.analysis.typeCheckingMode": "basic",
+}
