@@ -23,4 +23,5 @@ markdown_extensions:
 nav:
     - "Home": index.md
     - "Tech reports":
-          - "Video capture": tech-reports/video-capture.md
+          - "Camera capture": tech-reports/camera-capture.md
+          - "Video streaming": tech-reports/video-streaming.md

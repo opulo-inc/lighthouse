@@ -4,4 +4,5 @@ There's nothing to see here (yet!)
 
 ## Technical reports
 
-- [Video capture vignette technical report](tech-reports/video-capture.md)
+- [Camera capture technical report](tech-reports/camera-capture.md)
+- [Video streaming technical report](tech-reports/video-streaming.md)

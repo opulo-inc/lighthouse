@@ -1,8 +1,8 @@
-# Video capture vignette technical report
+# Camera capture technical report
 
 > @theacodes, Aug 20th, 2023
 
-This technical report covers experiments and findings related to streaming video from webcams.
+This technical report covers activities related to the *camera capture* vignette. It covers experiments and findings related to capturing and streaming video from webcams.
 
 [TOC]
 
