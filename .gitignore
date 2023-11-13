@@ -36,3 +36,4 @@ sftp-config-alt*.jso
 sftp-config.json
 Thumbs.db
 Thumbs.db:encryptable
+venv
