@@ -18,15 +18,13 @@ To run:
 import asyncio
 import time
 import uuid
-from pathlib import Path
 
 import cv2
-import numpy as np
 from aiohttp import MultipartWriter, web
 from cv2.typing import MatLike
 from multidict import CIMultiDict
 
-from helpers import AsyncLoopThread, Notifier, log
+from helpers import AsyncLoopThread, Notifier, WebAppRunner, log, BroadcastEvent
 
 
 class VisionStreamManager:
@@ -42,14 +40,16 @@ class VisionStreamManager:
     connected clients.
     """
 
-    def __init__(self):
-        self._server_thread = AsyncLoopThread()
-        self._stream_app = _VisionStreamApp(self._wait_frame)
+    def __init__(self, *, host="0.0.0.0", port=8081):
+        self._stream_app = VisionStreamApp(
+            wait_frame=self._wait_frame, host=host, port=port
+        )
+        self._server_thread = AsyncLoopThread(main=self._stream_app.run)
         self._frame_ready = Notifier(self._server_thread.loop)
         self.frame = None
 
     def start(self):
-        self._server_thread.start(self._stream_app.run)
+        self._server_thread.start()
 
     def stop(self):
         self._server_thread.stop()
@@ -72,35 +72,28 @@ class VisionStreamManager:
         return self.frame
 
 
-class _VisionStreamApp:
+class VisionStreamApp:
     """aiohttp server that handles serving an MJPEG stream."""
 
-    def __init__(self, wait_frame, host="0.0.0.0", port=8080):
+    def __init__(self, *, wait_frame, host="0.0.0.0", port=8080):
         self.host = host
         self.port = port
         self._wait_frame = wait_frame
+        self._frame = None
+        self._frame_ready = BroadcastEvent()
+        self._app = web.Application()
+        self._app.add_routes([web.get("/", self._handle_req)])
 
     async def run(self):
-        log("enter")
+        runner = WebAppRunner(self._app, host=self.host, port=self.port)
+        async with asyncio.TaskGroup() as tg:
+            tg.create_task(runner())
+            tg.create_task(self._frame_task())
 
-        app = web.Application()
-        app.add_routes([web.get("/", self._handle_req)])
-
-        runner = web.AppRunner(app, handle_signals=False)
-        await runner.setup()
-
-        try:
-            site = web.TCPSite(runner, self.host, self.port, shutdown_timeout=1)
-            await site.start()
-
-            log(f"serving on {site.name}")
-
-            while True:
-                await asyncio.sleep(3600)
-
-        finally:
-            await runner.cleanup()
-            log("exit")
+    async def _frame_task(self):
+        while True:
+            self._frame = await self._wait_frame()
+            self._frame_ready.set()
 
     async def _handle_req(self, req: web.Request):
         boundary = f"boundary-{uuid.uuid4().hex}"
@@ -115,40 +108,52 @@ class _VisionStreamApp:
 
         await resp.prepare(req)
 
-        log(f"connected ({req.remote})")
+        assert req.transport
+        peer = req.transport.get_extra_info("peername")
+        peer = f"{peer[0]}:{peer[1]}"
+
+        log(f"connected ({peer})")
+
+        listener = self._frame_ready.listen()
 
         try:
-            while True:
-                frame = await self._wait_frame()
-                log(f"frame ready, sending ({req.remote})")
+            if self._frame is not None:
+                log("sending initial frame")
+                await self._send_frame(resp, headers, boundary, self._frame)
+                await self._send_frame(resp, headers, boundary, self._frame)
 
-                with MultipartWriter("image/jpeg", boundary=boundary) as writer:
-                    writer.append(frame, headers=headers)
-                    await writer.write(resp, close_boundary=False)
+            while True:
+                await listener
+                log(f"frame ready, sending ({peer})")
+
+                await self._send_frame(resp, headers, boundary, self._frame)
+                # Chrome has a silly bug that sometimes requires the frame to
+                # be sent twice lol
+                await self._send_frame(resp, headers, boundary, self._frame)
+
+                await asyncio.sleep(0)
 
         except ConnectionError:
-            log(f"connection closed by remote ({req.remote})")
+            log(f"connection closed by remote ({peer})")
             pass
 
-        log(f"connection ended ({req.remote})")
+        listener.remove()
+
+        log(f"connection ended ({peer})")
 
         return resp
+
+    async def _send_frame(self, resp, headers, boundary, frame):
+        with MultipartWriter("image/jpeg", boundary=boundary) as writer:
+            writer.append(frame, headers=headers)
+            await writer.write(resp, close_boundary=False)
 
 
 def main():
     images = [
-        cv2.imdecode(
-            np.asarray(bytearray(Path("./resources/1.jpg").read_bytes())),
-            cv2.IMREAD_COLOR,
-        ),
-        cv2.imdecode(
-            np.asarray(bytearray(Path("./resources/2.jpg").read_bytes())),
-            cv2.IMREAD_COLOR,
-        ),
-        cv2.imdecode(
-            np.asarray(bytearray(Path("./resources/3.jpg").read_bytes())),
-            cv2.IMREAD_COLOR,
-        ),
+        cv2.imread("./resources/1.jpg"),
+        cv2.imread("./resources/2.jpg"),
+        cv2.imread("./resources/3.jpg"),
     ]
 
     manager = VisionStreamManager()

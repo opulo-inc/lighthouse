@@ -15,4 +15,5 @@
     "debug.terminal.clearBeforeReusing": true,
     "typescript.tsdk": "client/node_modules/typescript/lib",
     "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.autoImportCompletions": true,
 }
