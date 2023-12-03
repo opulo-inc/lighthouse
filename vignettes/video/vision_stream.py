@@ -24,7 +24,8 @@ from aiohttp import MultipartWriter, web
 from cv2.typing import MatLike
 from multidict import CIMultiDict
 
-from helpers import AsyncLoopThread, Notifier, WebAppRunner, log, BroadcastEvent
+from helpers import WebAppRunner, log
+from async_helpers import AsyncLoopThread, ThreadsafeSignal
 
 
 class VisionStreamManager:
@@ -45,7 +46,7 @@ class VisionStreamManager:
             wait_frame=self._wait_frame, host=host, port=port
         )
         self._server_thread = AsyncLoopThread(main=self._stream_app.run)
-        self._frame_ready = Notifier(self._server_thread.loop)
+        self._frame_ready = ThreadsafeSignal()
         self.frame = None
 
     def start(self):
@@ -60,14 +61,14 @@ class VisionStreamManager:
 
     def update_frame(self, frame: MatLike):
         self.frame = self._encode_frame(frame)
-        self._frame_ready()
+        self._frame_ready.send()
 
     def _encode_frame(self, frame: MatLike):
         _, encoded = cv2.imencode(".jpg", frame)
         return encoded.tobytes()
 
     async def _wait_frame(self) -> bytes:
-        await self._frame_ready.wait()
+        await self._frame_ready.once()
         assert self.frame is not None
         return self.frame
 
@@ -80,7 +81,7 @@ class VisionStreamApp:
         self.port = port
         self._wait_frame = wait_frame
         self._frame = None
-        self._frame_ready = BroadcastEvent()
+        self._frame_ready = ThreadsafeSignal()
         self._app = web.Application()
         self._app.add_routes([web.get("/", self._handle_req)])
 
@@ -93,7 +94,7 @@ class VisionStreamApp:
     async def _frame_task(self):
         while True:
             self._frame = await self._wait_frame()
-            self._frame_ready.set()
+            self._frame_ready.send()
 
     async def _handle_req(self, req: web.Request):
         boundary = f"boundary-{uuid.uuid4().hex}"
@@ -114,8 +115,6 @@ class VisionStreamApp:
 
         log(f"connected ({peer})")
 
-        listener = self._frame_ready.listen()
-
         try:
             if self._frame is not None:
                 log("sending initial frame")
@@ -123,7 +122,7 @@ class VisionStreamApp:
                 await self._send_frame(resp, headers, boundary, self._frame)
 
             while True:
-                await listener
+                await self._frame_ready.once()
                 log(f"frame ready, sending ({peer})")
 
                 await self._send_frame(resp, headers, boundary, self._frame)
@@ -136,8 +135,6 @@ class VisionStreamApp:
         except ConnectionError:
             log(f"connection closed by remote ({peer})")
             pass
-
-        listener.remove()
 
         log(f"connection ended ({peer})")
 

@@ -46,63 +46,6 @@ def log(*args, **kwargs):
     return rich.print(f"{thread_emoji()} {caller}():", *args, **kwargs)
 
 
-class AsyncLoopThread:
-    """A basic worker thread that handles running an asyncio loop."""
-
-    def __init__(self, *, main=None, loop=None):
-        if loop is None:
-            loop = asyncio.new_event_loop()
-        self.loop = loop
-        self.thread: threading.Thread | None = None
-        self._main = main
-        self._args = None
-        self._kwargs = None
-        self._main_task = None
-
-    def _thread_main(self, *args, **kwargs):
-        assert self._main is not None
-        assert self.thread is not None
-        assert threading.current_thread() is self.thread
-
-        log("start")
-
-        self._main_task = self.loop.create_task(self._main(*self._args, **self._kwargs))
-
-        asyncio.set_event_loop(self.loop)
-
-        try:
-            self.loop.run_until_complete(self._main_task)
-        except asyncio.CancelledError:
-            log("loop task cancelled")
-
-        self.loop.run_until_complete(self.loop.shutdown_asyncgens())
-        self.loop.close()
-
-        log("exit")
-
-    def start(self, *args, main=None, **kwargs):
-        assert self.thread is None
-
-        if main is not None:
-            self._main = main
-
-        assert self._main is not None
-        self._args = args
-        self._kwargs = kwargs
-
-        self.thread = threading.Thread(target=self._thread_main)
-        self.thread.start()
-
-    def stop(self):
-        assert self.thread is not None
-        assert self._main_task is not None
-
-        self.loop.call_soon_threadsafe(self._main_task.cancel)
-        self.thread.join()
-        self.thread = None
-        self._main_task = None
-
-
 class WebAppRunner:
     """Helper to run a aiohttp webapp in its own contained task"""
 
@@ -136,28 +79,6 @@ class WebAppRunner:
             log("exit")
 
 
-class Notifier:
-    """A small wrapper over asyncio.Condition to allow notifying from a
-    separate thread."""
-
-    def __init__(self, loop) -> None:
-        self.loop = loop
-        self._cond = asyncio.Condition()
-
-    def notify(self) -> None:
-        async def f() -> None:
-            async with self._cond:
-                self._cond.notify_all()
-
-        asyncio.run_coroutine_threadsafe(f(), self.loop)
-
-    __call__ = notify
-
-    async def wait(self) -> bool:
-        async with self._cond:
-            return await self._cond.wait()
-
-
 class WorkerThread:
     """Simple helper for running a function in a background thread"""
 
@@ -180,44 +101,3 @@ class WorkerThread:
         self._stop_event.set()
         self.thread.join()
         self.thread = None
-
-
-class BroadcastEvent:
-    """asyncio helper for notifying multiple watchers that an event
-    has occurred. A very simple pub/sub setup.
-
-    Not thread safe"""
-
-    def __init__(self):
-        self._listeners = set()
-
-    def set(self):
-        for listener in self._listeners:
-            listener.set()
-
-    def listen(self):
-        listener = BroadcastEventListener(self)
-        self._listeners.add(listener)
-        return listener
-
-    def remove(self, listener):
-        self._listeners.remove(listener)
-
-
-class BroadcastEventListener:
-    def __init__(self, broadcaster):
-        self._broadcaster = broadcaster
-        self._event = asyncio.Event()
-
-    def set(self):
-        self._event.set()
-
-    async def wait(self):
-        await self._event.wait()
-        self._event.clear()
-
-    def __await__(self):
-        return self.wait().__await__()
-
-    def remove(self):
-        self._broadcaster.remove(self)
