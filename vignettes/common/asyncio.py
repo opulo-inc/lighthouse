@@ -4,11 +4,9 @@
 
 import asyncio
 import threading
-from typing import AnyStr
 import weakref
-import io
 
-from helpers import log
+from .log import log
 
 
 class AsyncLoopThread:
@@ -142,60 +140,3 @@ class _SignalListener:
 
     def __await__(self):
         return self.wait().__await__()
-
-
-class ThreadedRedirectStream:
-    def __init__(self, upstream):
-        self._upstream = upstream
-        self._redirected = {}
-
-    def start(self):
-        thread_id = threading.get_ident()
-        buffer = io.StringIO()
-        self._redirected[thread_id] = buffer
-        return buffer
-
-    def end(self):
-        thread_id = threading.get_ident()
-        buffer = self._redirected[thread_id]
-        del self._redirected[thread_id]
-        return buffer
-
-    @property
-    def _current(self):
-        thread_id = threading.get_ident()
-        return self._redirected.get(thread_id, self._upstream)
-
-    @property
-    def name(self) -> str:
-        return self._upstream.name
-
-    def fileno(self) -> int:
-        return self._upstream.fileno()
-
-    def flush(self) -> None:
-        self._current.flush()
-
-    def isatty(self) -> bool:
-        return self._upstream.isatty()
-
-    def readable(self) -> bool:
-        return self._upstream.readable()
-
-    def seekable(self) -> bool:
-        return self._upstream.seekable()
-
-    def writable(self) -> bool:
-        return self._upstream.writable()
-
-    def write(self, s: AnyStr) -> int:
-        return self._current.write(s)
-
-    def writelines(self, lines: list[AnyStr]) -> None:
-        return self._current.writelines(lines)
-
-    def __enter__(self) -> io.StringIO:
-        return self.start()
-
-    def __exit__(self, type, value, traceback) -> None:
-        self.end()

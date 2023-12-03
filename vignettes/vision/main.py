@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Machine vision proof of concept
+Machine vision proof of concept.
 
 Demonstrates selecting video sources, capturing frames, running machine vision
 scripts, and communicating the output to the user.
@@ -12,37 +12,42 @@ This ties together the work done in the video vignette with OpenCV.
 """
 
 import asyncio
+import functools
+import random
 import sys
 import time
 from pathlib import Path
-import functools
-import random
 
-import cv2
 from aiohttp import web
+import cv2
 import watchfiles
 
-from helpers import WebAppRunner, log
-from async_helpers import ThreadsafeSignal, AsyncLoopThread, ThreadedRedirectStream
+from common import (
+    AsyncLoopThread,
+    log,
+    ThreadedRedirectStream,
+    ThreadsafeSignal,
+    WebAppRunner,
+)
 import vision_stream
 import script_helpers
 
 
 TEST_IMAGES = [
-    "./static/top-fid-1.png",
-    "./static/top-pth-1.png",
-    "./static/top-pth-2.png",
-    "./static/top-pth-3.png",
-    "./static/cap.png",
-    "./static/cap2.png",
-    "./static/qfp.png",
-    "./static/sod.png",
-    "./static/soic-2.png",
-    "./static/soic.png",
-    "./static/sot-23.png",
-    "./static/sot-223.png",
-    "./static/tssop.png",
-    "./static/xtal.png",
+    "./images/top-fid-1.png",
+    "./images/top-pth-1.png",
+    "./images/top-pth-2.png",
+    "./images/top-pth-3.png",
+    "./images/cap.png",
+    "./images/cap2.png",
+    "./images/qfp.png",
+    "./images/sod.png",
+    "./images/soic-2.png",
+    "./images/soic.png",
+    "./images/sot-23.png",
+    "./images/sot-223.png",
+    "./images/tssop.png",
+    "./images/xtal.png",
 ]
 TEST_FRAMES = {img: cv2.imread(img) for img in TEST_IMAGES}
 TEST_FRAME = TEST_FRAMES[TEST_IMAGES[0]]
@@ -129,6 +134,7 @@ class VisionApp:
                     "/", functools.partial(self.handle_static, "static/index.html")
                 ),
                 web.static("/static", Path("./static")),
+                web.static("/images", Path("./images")),
             ]
         )
 
@@ -144,10 +150,10 @@ class VisionApp:
         script = "top.py"
 
         if source == "top":
-            image = "./static/top-fid-1.png"
+            image = "./images/top-fid-1.png"
             script = "top.py"
         elif source == "bottom":
-            image = "./static/sot-223.png"
+            image = "./images/sot-223.png"
             script = "bottom.py"
         else:
             image = random.choice(TEST_IMAGES)
@@ -183,7 +189,9 @@ def main(*args):
     log("starting vision app...")
     vision_app = VisionApp()
     vision_app.script_manager = script_manager
-    vision_app_thread = AsyncLoopThread(main=WebAppRunner(vision_app.app))
+    vision_app_thread = AsyncLoopThread(
+        main=WebAppRunner(vision_app.app, name="vision app")
+    )
     vision_app_thread.start()
 
     try:

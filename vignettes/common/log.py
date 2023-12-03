@@ -2,11 +2,11 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import asyncio
+"""Helpers for pretty-printed logging."""
+
 import threading
 import inspect
 
-from aiohttp import web
 import rich
 
 ANIMALS = list(
@@ -44,60 +44,3 @@ def log(*args, **kwargs):
 
     kwargs["flush"] = True
     return rich.print(f"{thread_emoji()} {caller}():", *args, **kwargs)
-
-
-class WebAppRunner:
-    """Helper to run a aiohttp webapp in its own contained task"""
-
-    def __init__(self, app, *, host="0.0.0.0", port=8080, idle=None):
-        self.app = app
-        self.host = host
-        self.port = port
-        self.idle = idle
-
-    async def __call__(self):
-        runner = web.AppRunner(self.app, handle_signals=False)
-        await runner.setup()
-
-        try:
-            site = web.TCPSite(runner, self.host, self.port, shutdown_timeout=1)
-            await site.start()
-
-            log(f"serving on {site.name}")
-
-            while True:
-                if self.idle is None:
-                    await asyncio.sleep(3600)
-                else:
-                    await self.idle
-
-        except asyncio.CancelledError:
-            log("serving task cancelled")
-
-        finally:
-            await runner.cleanup()
-            log("exit")
-
-
-class WorkerThread:
-    """Simple helper for running a function in a background thread"""
-
-    def __init__(self, loop):
-        self.thread = None
-        self._loop = loop
-        self._stop_event = threading.Event()
-
-    def _thread_main(self):
-        while not self._stop_event.is_set():
-            self._loop()
-
-    def start(self):
-        assert self.thread is None
-        self.thread = threading.Thread(target=self._thread_main)
-        self.thread.start()
-
-    def stop(self):
-        assert self.thread is not None
-        self._stop_event.set()
-        self.thread.join()
-        self.thread = None

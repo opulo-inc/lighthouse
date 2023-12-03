@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Webcam stream proof of concept.
+Webcam video capture & stream proof of concept.
 
 Demonstrates both streaming the webcams to the client using MJPEG-HTTP *and*
 grabbing a snapshot from webcam stream from within the application. This
@@ -21,7 +21,7 @@ Note: this must be run on the Raspberry Pi itself, and `ustreamer` needs to be
 To run:
 
     python3 -m pip install requirements.txt
-    python3 webcam_stream.py /dev/video0
+    python3 main.py /dev/video0
 
 [ustreamer]: https://github.com/pikvm/ustreamer
 [POSIX shared memory]: https://manpages.ubuntu.com/manpages/trusty/en/man7/shm_overview.7.html
@@ -33,7 +33,7 @@ import asyncio.subprocess
 from pathlib import Path
 
 from ustreamer_worker import UstreamerWorker
-from helpers import log
+from common import log
 
 
 async def take_snapshots(worker):
@@ -49,6 +49,9 @@ async def take_snapshots(worker):
 
 
 async def async_main(device_name, *args):
+    if device_name is None:
+        device_name = "/dev/video0"
+
     worker = await UstreamerWorker.create(device_name)
 
     try:
