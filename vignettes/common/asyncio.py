@@ -72,18 +72,24 @@ class ThreadsafeSignal:
 
     def __init__(self):
         self._listeners = set()
+        self._lock = threading.Lock()
 
     def send(self, result=None):
-        for listener in self._listeners:
+        with self._lock:
+            active_listeners = list(self._listeners)
+
+        for listener in active_listeners:
             listener.send(result)
 
     def _add(self, *, loop=None):
         listener = _SignalListener(loop=loop)
-        self._listeners.add(listener)
+        with self._lock:
+            self._listeners.add(listener)
         return listener
 
     def _remove(self, listener):
-        self._listeners.remove(listener)
+        with self._lock:
+            self._listeners.remove(listener)
 
     async def events(self, *, loop=None):
         """Listens for events and yields them."""
