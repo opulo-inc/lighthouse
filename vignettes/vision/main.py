@@ -106,7 +106,7 @@ class VisionScriptManager:
             tg.create_task(self._watch_file_changes())
 
     def _run_script(self):
-        output = ""
+        output = f"> script {self._script} with {self._source}:\n"
 
         log(f"running {self._script} against {self._source}")
 
@@ -128,9 +128,9 @@ class VisionScriptManager:
         try:
             with sys.stdout as cap:
                 self._run_script_unsafe(frame)
-                output = cap.getvalue()  # type: ignore
+                output += cap.getvalue()  # type: ignore
         except Exception as exc:
-            output = f"script failed with: {exc}"
+            output += f"script failed with: {exc}"
 
         log(f"script output:\n{output}")
         self._run_complete_event.send(output)
@@ -182,9 +182,7 @@ class VisionApp:
             self.vision_source = random.choice(TEST_IMAGES)
             preview_url = self.vision_source
 
-        return web.json_response(
-            dict(preview_url=preview_url, script=self.vision_script)
-        )
+        return web.json_response(dict(preview_url=preview_url))
 
     async def handle_run_script(self, request):
         data = await request.json()
