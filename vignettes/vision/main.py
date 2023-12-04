@@ -15,7 +15,6 @@ import asyncio
 import functools
 import random
 import sys
-import time
 from pathlib import Path
 
 from aiohttp import web
@@ -26,11 +25,11 @@ import watchfiles
 from common import (
     AsyncLoopThread,
     log,
+    MeasureTime,
     ThreadedRedirectStream,
     ThreadsafeSignal,
     WebAppRunner,
 )
-
 from ustreamer_worker import SnapshotFrame, UstreamerWorker
 from vision_stream import VisionStreamManager
 import script_helpers
@@ -106,31 +105,36 @@ class VisionScriptManager:
             tg.create_task(self._watch_file_changes())
 
     def _run_script(self):
+        timer = MeasureTime()
         output = f"> script {self._script} with {self._source}:\n"
 
-        log(f"running {self._script} against {self._source}")
+        with timer:
+            if self._source == "top":
+                frame = self.top_camera_stream.snapshot()
+            elif self._source == "bottom":
+                frame = self.bottom_camera_stream.snapshot()
+            else:
+                frame = TEST_FRAMES[self._source]
 
-        if self._source == "top":
-            frame = self.top_camera_stream.snapshot()
-        elif self._source == "bottom":
-            frame = self.bottom_camera_stream.snapshot()
-        else:
-            frame = TEST_FRAMES[self._source]
+            if isinstance(frame, SnapshotFrame):
+                frame = frame.decode()
+
+        output += f"> frame capture took {timer.elapsed:0.3f}s\n"
 
         if frame is None:
-            log("source invalid or not ready")
-            self._run_complete_event.send("source invalid or not ready")
+            log(f"source {self._source} invalid or not ready")
+            self._run_complete_event.send(f"source {self._source} invalid or not ready")
             return
 
-        if isinstance(frame, SnapshotFrame):
-            frame = frame.decode()
-
         try:
-            with sys.stdout as cap:
+            with timer, sys.stdout as cap:
                 self._run_script_unsafe(frame)
-                output += cap.getvalue()  # type: ignore
+
+            output += f"> execution took {timer.elapsed:0.3f}s\n\n"
+            output += cap.getvalue()  # type: ignore
+
         except Exception as exc:
-            output += f"script failed with: {exc}"
+            output += f"> script failed with: {exc}"
 
         log(f"script output:\n{output}")
         self._run_complete_event.send(output)
