@@ -144,7 +144,12 @@ class UstreamerWorker:
             return None
 
         frame_data = self._sink.wait_frame()
-        return SnapshotFrame(**frame_data)
+
+        if frame_data is None:
+            return None
+
+        frame = SnapshotFrame(**frame_data)
+        return frame
 
     @property
     def stream_url(self):
