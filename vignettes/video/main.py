@@ -42,8 +42,11 @@ async def take_snapshots(worker):
         log("taking snapshot")
         ss = worker.snapshot()
 
-        snapshot_file.write_bytes(ss.data)
-        log(f"snapshot saved to {snapshot_file}")
+        if ss is None:
+            log("camera not ready")
+        else:
+            snapshot_file.write_bytes(ss.data)
+            log(f"snapshot saved to {snapshot_file}")
 
         await asyncio.sleep(5)
 
@@ -52,7 +55,7 @@ async def async_main(device_name, *args):
     if device_name is None:
         device_name = "/dev/video0"
 
-    worker = await UstreamerWorker.create(device_name)
+    worker = UstreamerWorker.create(device_name)
 
     try:
         async with asyncio.TaskGroup() as tg:

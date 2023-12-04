@@ -17,7 +17,7 @@ import asyncio.subprocess
 import ustreamer
 
 from ustreamer_options import UstreamerOptions
-from common import log
+from common import log, Process
 
 DEFAULT_OPTIONS = UstreamerOptions(
     device="/dev/video0",
@@ -32,6 +32,7 @@ DEFAULT_OPTIONS = UstreamerOptions(
 )
 
 
+# TODO: Rename this
 class UstreamerWorker:
     """ustreamer process worker"""
 
@@ -41,7 +42,7 @@ class UstreamerWorker:
         self._sink = None
 
     @classmethod
-    async def create(cls, camera_device: str, resolution="1280x720", fps=10):
+    def create(cls, camera_device: str, resolution="1280x720", fps=10, port=9001):
         """Creates and starts a ustreamer process using default options"""
         device_name = pathlib.Path(camera_device).name
         sink_name = f"ustreamer::jpeg::{device_name}"
@@ -51,10 +52,10 @@ class UstreamerWorker:
             resolution=resolution,
             desired_fps=fps,
             sink=sink_name,
+            port=port,
         )
 
         worker = UstreamerWorker(options=options)
-        await worker.start()
 
         return worker
 
@@ -63,12 +64,13 @@ class UstreamerWorker:
         snapshotting."""
         assert self._process is None
 
-        self._process = await asyncio.create_subprocess_exec(
-            *["ustreamer"] + self.options.to_command_line(),
-        )
+        logfile = pathlib.Path(f"./{self.options.sink}.log")
+        self._process = Process("ustreamer", self.options.to_command_line(), stderr=logfile)
+
+        await self._process.start()
 
         log(
-            f"ustreamer process started for {self.options.device} serving on http://{self.options.host}:{self.options.port}"
+            f"streaming {self.options.device} to http://{self.options.host}:{self.options.port}"
         )
 
         await asyncio.sleep(startup_time)
@@ -80,29 +82,26 @@ class UstreamerWorker:
                 wait_timeout=self.options.sink_timeout or 1,
                 drop_same_frames=self.options.drop_same_frames or 0,
             )
-            log(f"opened {self.options.sink}")
+            log(f"sink {self.options.sink} ready")
 
     async def run(self):
         """Runs the ustreamer process. This long-running task should be added
         to the event loop to keep track of the ustreamer process."""
+        if self._process is None:
+            await self.start()
+
         assert self._process is not None
 
-        proc = self._process
-
-        log(f"process task running for {self.options.device}")
         try:
-            await proc.wait()
+            await self._process.run()
         except asyncio.CancelledError:
-            log(f"process task cancelled for {self.options.device}")
+            pass
 
         await self.stop()
-        log(
-            f"process task complete for {self.options.device} returncode={proc.returncode}"
-        )
 
     @property
     def running(self):
-        return self._process is not None
+        return self._process and self._process.running
 
     async def stop(self, timeout=5):
         """Stop the ustreamer process.
@@ -114,7 +113,7 @@ class UstreamerWorker:
 
         assert self._process is not None
 
-        log(f"stopping ustreamer process for {self.options.device}")
+        log(f"stopping stream for {self.options.device}")
 
         proc = self._process
         sink = self._sink
@@ -122,22 +121,25 @@ class UstreamerWorker:
         self._sink = None
 
         if sink is not None:
-            sink.close()
+            try:
+                sink.close()
+            except:
+                pass
 
-        try:
-            async with asyncio.timeout(timeout):
-                proc.terminate()
-                await proc.communicate()
-        except TimeoutError:
-            log(f"process did not exit gracefully with {timeout}s, killing")
-            proc.kill()
+        proc.stop()
 
     def snapshot(self):
         """Capture snapshot from ustreamer's shared memory."""
         # TODO: This is blocking, move it to a worker thread
-        assert self._sink is not None
+        if self._sink is None:
+            return None
+
         frame_data = self._sink.wait_frame()
         return SnapshotFrame(**frame_data)
+
+    @property
+    def stream_url(self):
+        return f"http://{self.options.host}:{self.options.port}/stream"
 
 
 @dataclasses.dataclass(kw_only=True, slots=True)
