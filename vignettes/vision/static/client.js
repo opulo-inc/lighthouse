@@ -47,7 +47,7 @@ async function selectSourceAndRunScript(source) {
     });
     let resp = await req.json();
 
-    ui.inputImg.src = resp["preview_url"];
+    ui.inputImg.src = resp["preview_url"].replace("0.0.0.0", document.location.hostname);
     ui.outputImg.src = `http://${document.location.hostname}:8081/`;
 
     req = await fetch("/run-script", {

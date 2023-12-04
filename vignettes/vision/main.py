@@ -20,6 +20,7 @@ from pathlib import Path
 
 from aiohttp import web
 import cv2
+import numpy as np
 import watchfiles
 
 from common import (
@@ -29,7 +30,9 @@ from common import (
     ThreadsafeSignal,
     WebAppRunner,
 )
-import vision_stream
+
+from ustreamer_worker import SnapshotFrame, UstreamerWorker
+from vision_stream import VisionStreamManager
 import script_helpers
 
 
@@ -54,13 +57,15 @@ TEST_FRAME = TEST_FRAMES[TEST_IMAGES[0]]
 
 
 class VisionScriptManager:
-    vision_stream: vision_stream.VisionStreamManager
+    top_camera_stream: UstreamerWorker
+    vision_stream: VisionStreamManager
 
     def __init__(self):
         self._thread = AsyncLoopThread(main=self._run)
         self._rerun_event = ThreadsafeSignal()
         self._run_complete_event = ThreadsafeSignal()
-        self._script = "bottom.py"
+        self._source = "top"
+        self._script = "top.py"
 
     def start(self):
         self._thread.start()
@@ -68,7 +73,10 @@ class VisionScriptManager:
     def stop(self):
         self._thread.stop()
 
-    async def schedule_script_run(self, script=None):
+    async def schedule_script_run(self, *, source=None, script=None):
+        if source is not None:
+            self._source = source
+
         if script is not None:
             self._script = script
 
@@ -84,9 +92,7 @@ class VisionScriptManager:
 
     async def _watch_rerun_event(self):
         async for _ in self._rerun_event.events():
-            log(f"running script {self._script}")
             self._run_script()
-            log("done running user code")
 
     async def _run(self):
         self._run_script()
@@ -98,23 +104,38 @@ class VisionScriptManager:
     def _run_script(self):
         output = ""
 
+        log(f"running {self._script} against {self._source}")
+
+        if self._source == "top":
+            frame = self.top_camera_stream.snapshot()
+        else:
+            frame = TEST_FRAMES[self._source]
+
+        if frame is None:
+            log("source invalid or not ready")
+            self._run_complete_event.send("source invalid or not ready")
+            return
+
+        if isinstance(frame, SnapshotFrame):
+            frame = cv2.imdecode(np.asarray(bytearray(frame.data), dtype=np.uint8), cv2.IMREAD_COLOR)
+
         try:
             with sys.stdout as cap:
-                self._run_script_unsafe()
+                self._run_script_unsafe(frame)
                 output = cap.getvalue()  # type: ignore
         except Exception as exc:
-            output = f"Script failed with: {exc}"
+            output = f"script failed with: {exc}"
 
-        log(f"Script output:\n{output}")
+        log(f"script output:\n{output}")
         self._run_complete_event.send(output)
 
-    def _run_script_unsafe(self):
+    def _run_script_unsafe(self, frame):
         script_module = script_helpers.load_script_from_file(
             Path("scripts") / self._script
         )
         script_func = script_helpers.first_function(script_module)
 
-        result = script_func(TEST_FRAME)
+        result = script_func(frame)
 
         self.vision_stream.update_frame(result)
 
@@ -141,48 +162,49 @@ class VisionApp:
     async def handle_static(self, path, request):
         return web.FileResponse(Path(path))
 
+    vision_source: str = "top"
+    vision_script: str = "top.py"
+
     async def handle_select_source(self, request):
         global TEST_FRAME
 
         data = await request.json()
-        source = data["source"]
-        image = ""
-        script = "top.py"
+        self.vision_source = data.get("source", self.vision_source)
 
-        if source == "top":
-            image = "./images/top-fid-1.png"
-            script = "top.py"
-        elif source == "bottom":
-            image = "./images/sot-223.png"
-            script = "bottom.py"
+        if self.vision_source not in ("top", "botom"):
+            self.vision_source = random.choice(TEST_IMAGES)
+
+        if self.vision_source == "top":
+            preview_url = self.script_manager.top_camera_stream.stream_url
         else:
-            image = random.choice(TEST_IMAGES)
+            preview_url = self.vision_source
 
-        TEST_FRAME = TEST_FRAMES[image]
-
-        return web.json_response(dict(preview_url=image, script=script))
+        return web.json_response(dict(preview_url=preview_url, script=self.vision_script))
 
     async def handle_run_script(self, request):
         data = await request.json()
-        script = data.get("script", "bottom.py")
+        self.vision_script = data.get("script", self.vision_script)
 
         if self.script_manager is None:
             return web.json_response(dict(output="Script manager not running"))
 
-        output = await self.script_manager.schedule_script_run(script=script)
+        output = await self.script_manager.schedule_script_run(source=self.vision_source, script=self.vision_script)
 
         return web.json_response(dict(output=output))
 
 
-def main(*args):
-    sys.stdout = ThreadedRedirectStream(sys.stdout)
+async def async_main():
+    log("starting cameras...")
+    camera_stream = UstreamerWorker.create("/dev/video0")
+    await camera_stream.start()
 
     log("starting vision stream...")
-    vision_stream_manager = vision_stream.VisionStreamManager()
+    vision_stream_manager = VisionStreamManager()
     vision_stream_manager.start()
 
     log("starting script manager...")
     script_manager = VisionScriptManager()
+    script_manager.top_camera_stream = camera_stream
     script_manager.vision_stream = vision_stream_manager
     script_manager.start()
 
@@ -195,17 +217,23 @@ def main(*args):
     vision_app_thread.start()
 
     try:
-        while True:
-            # log(".")
-            time.sleep(1)
+        async with asyncio.TaskGroup() as tg:
+            tg.create_task(camera_stream.run())
+            log("ready!")
 
-    except KeyboardInterrupt:
-        log("interruptted, shutting down")
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        log("interrupted, shutting down...")
 
-    finally:
-        vision_app_thread.stop()
-        script_manager.stop()
-        vision_stream_manager.stop()
+    vision_app_thread.stop()
+    script_manager.stop()
+    vision_stream_manager.stop()
+    await camera_stream.stop()
+
+
+def main(*args):
+    sys.stdout = ThreadedRedirectStream(sys.stdout)
+
+    asyncio.run(async_main())
 
     log("okay, bye!")
 
