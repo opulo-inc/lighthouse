@@ -14,6 +14,8 @@ import dataclasses
 import asyncio
 import asyncio.subprocess
 
+import cv2
+import numpy as np
 import ustreamer
 
 from ustreamer_options import UstreamerOptions
@@ -65,7 +67,9 @@ class UstreamerWorker:
         assert self._process is None
 
         logfile = pathlib.Path(f"./{self.options.sink}.log")
-        self._process = Process("ustreamer", self.options.to_command_line(), stderr=logfile)
+        self._process = Process(
+            "ustreamer", self.options.to_command_line(), stderr=logfile
+        )
 
         await self._process.start()
 
@@ -131,7 +135,7 @@ class UstreamerWorker:
             except:
                 pass
 
-        proc.stop()
+        await proc.stop()
 
     def snapshot(self):
         """Capture snapshot from ustreamer's shared memory."""
@@ -144,7 +148,9 @@ class UstreamerWorker:
 
     @property
     def stream_url(self):
-        return f"http://{self.options.host}:{self.options.port}/stream"
+        return (
+            f"http://{self.options.host}:{self.options.port}/stream?advance_headers=1"
+        )
 
 
 @dataclasses.dataclass(kw_only=True, slots=True)
@@ -165,3 +171,8 @@ class SnapshotFrame:
     encode_begin_ts: int
     encode_end_ts: int
     data: bytes
+
+    def decode(self):
+        return cv2.imdecode(
+            np.asarray(bytearray(self.data), dtype=np.uint8), cv2.IMREAD_COLOR
+        )
