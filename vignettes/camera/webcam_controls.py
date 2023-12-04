@@ -21,8 +21,8 @@ class WebcamControls:
     def __init__(self):
         pass
 
-    def open(self, device_id=1):
-        self._cam = v4l2py.Device.from_id(device_id)
+    def open(self, device="/dev/video0"):
+        self._cam = v4l2py.Device(device)
         self._cam.open()
 
     def close(self):
