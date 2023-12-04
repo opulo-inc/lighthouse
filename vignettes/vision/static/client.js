@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2023 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
 function $(selector) {
     return document.querySelector(selector);
 }
@@ -55,15 +61,23 @@ async function selectSourceAndRunScript(source) {
         body: JSON.stringify({ source: source }),
     });
     let resp = await req.json();
+    const previewUrl = resp["preview_url"].replace("0.0.0.0", document.location.hostname);
 
-    ui.inputImg.src = resp["preview_url"].replace("0.0.0.0", document.location.hostname);
+    ui.inputImg.src = previewUrl;
     ui.outputImg.src = `http://${document.location.hostname}:8081/`;
 
-    const script = source == "test" ? "bottom.py" : `${source}.py`
+    let script;
+
+    if(source == "test") {
+        script = "bottom.py";
+        source = previewUrl;
+    } else {
+        script = `${source}.py`
+    }
 
     req = await fetch("/run-script", {
         method: "POST",
-        body: JSON.stringify({ script: script }),
+        body: JSON.stringify({ source: source, script: script }),
     });
     resp = await req.json();
 

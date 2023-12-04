@@ -5,10 +5,22 @@
 """
 Machine vision proof of concept.
 
-Demonstrates selecting video sources, capturing frames, running machine vision
+This ties together the work done in the video vignette with OpenCV and demonstrates
+selecting from multiple video sources, capturing frames, running machine vision
 scripts, and communicating the output to the user.
 
-This ties together the work done in the video vignette with OpenCV.
+This works by running several threads:
+- The main thread starts and wrangles the other threads.
+- Two threads to run ustreamer to capture and stream video from both webcams.
+  These threads are implicitly created by asyncio.subprocess initiated on the
+  main thread's event loop.
+- One thread runs the vision stream, which is used to show output images to the
+  user.
+- One thread runs the ScriptManager. It listens for requests to run vision
+  scripts and facilitate all that by snapshotting the video feeds, running the
+  vision script, and pushing the output image to the vision stream.
+- Finally, one thread runs the VisionApp that handles serving the webpage and
+  mapping web requests to actions on the ScriptManager.
 """
 
 import asyncio
@@ -55,6 +67,11 @@ TEST_FRAMES = {img: cv2.imread(img) for img in TEST_IMAGES}
 
 
 class VisionScriptManager:
+    """Manages running vision scripts against various sources.
+
+    Runs in a separate thread.
+    """
+
     def __init__(
         self,
         vision_stream: VisionStreamManager,
@@ -64,8 +81,8 @@ class VisionScriptManager:
         self.vision_stream = vision_stream
         self.top_camera_stream = top_camera_stream
         self.bottom_camera_stream = bottom_camera_stream
-        self._thread = AsyncLoopThread(main=self._run)
-        self._rerun_event = ThreadsafeSignal()
+        self._thread = AsyncLoopThread(main=self._main_task)
+        self._run_event = ThreadsafeSignal()
         self._run_complete_event = ThreadsafeSignal()
         self._source = "top"
         self._script = "top.py"
@@ -76,48 +93,62 @@ class VisionScriptManager:
     def stop(self):
         self._thread.stop()
 
-    async def schedule_script_run(self, *, source=None, script=None):
+    async def run_script(self, *, source: str = None, script: str = None):
+        """Runs the given vision script against the given source.
+
+        This is threadsafe & intended to be called from other threads, as it
+        schedules the script execution on the VisionScriptManager's thread.
+
+        This can be awaited to wait for the script to run and get the script's
+        output.
+        """
         if source is not None:
             self._source = source
 
         if script is not None:
             self._script = script
 
-        self._rerun_event.send()
-        log(f"script run queued for {self._script}")
+        # Note: this won't hold up well to race conditions, specifically the
+        # case where this method is called while a script run is already
+        # happening. For production, we'll need to use something like a work
+        # queue.
 
+        self._run_event.send()
+        log(f"script run queued for {self._script} with {self._source}")
         return await self._run_complete_event.once()
 
-    async def _watch_file_changes(self):
-        async for changes in watchfiles.awatch("scripts"):
-            log("scripts/ changed")
-            await self.schedule_script_run()
-
-    async def _watch_rerun_event(self):
-        async for _ in self._rerun_event.events():
+    async def _main_task(self):
+        # Simple task that runs on the script manager's thread and watches for
+        # run events.
+        async for _ in self._run_event.events():
             self._run_script()
 
-    async def _run(self):
-        self._run_script()
+    def _capture_source(self):
+        if self._source == "top":
+            frame = self.top_camera_stream.snapshot()
+        elif self._source == "bottom":
+            frame = self.bottom_camera_stream.snapshot()
+        else:
+            frame = TEST_FRAMES[self._source]
 
-        async with asyncio.TaskGroup() as tg:
-            tg.create_task(self._watch_rerun_event())
-            tg.create_task(self._watch_file_changes())
+        if isinstance(frame, SnapshotFrame):
+            frame = frame.decode()
+
+        return frame
+
+    def _load_script(self):
+        script_module = script_helpers.load_script_from_file(
+            Path("scripts") / self._script
+        )
+        script_func = script_helpers.first_function(script_module)
+        return script_func
 
     def _run_script(self):
         timer = MeasureTime()
         output = f"> script {self._script} with {self._source}:\n"
 
         with timer:
-            if self._source == "top":
-                frame = self.top_camera_stream.snapshot()
-            elif self._source == "bottom":
-                frame = self.bottom_camera_stream.snapshot()
-            else:
-                frame = TEST_FRAMES[self._source]
-
-            if isinstance(frame, SnapshotFrame):
-                frame = frame.decode()
+            frame = self._capture_source()
 
         output += f"> frame capture took {timer.elapsed:0.3f}s\n"
 
@@ -128,7 +159,10 @@ class VisionScriptManager:
 
         try:
             with timer, sys.stdout as cap:
-                self._run_script_unsafe(frame)
+                script_func = self._load_script()
+                result = script_func(frame)
+
+                self.vision_stream.update_frame(result)
 
             output += f"> execution took {timer.elapsed:0.3f}s\n\n"
             output += cap.getvalue()  # type: ignore
@@ -138,16 +172,6 @@ class VisionScriptManager:
 
         log(f"script output:\n{output}")
         self._run_complete_event.send(output)
-
-    def _run_script_unsafe(self, frame):
-        script_module = script_helpers.load_script_from_file(
-            Path("scripts") / self._script
-        )
-        script_func = script_helpers.first_function(script_module)
-
-        result = script_func(frame)
-
-        self.vision_stream.update_frame(result)
 
 
 class VisionApp:
@@ -171,33 +195,33 @@ class VisionApp:
     async def handle_static(self, path, request):
         return web.FileResponse(Path(path))
 
-    vision_source: str = "top"
-    vision_script: str = "top.py"
-
     async def handle_select_source(self, request):
+        """Used by the client to switch the source view. Returns the proper
+        preview URL for the given source."""
         data = await request.json()
-        self.vision_source = data.get("source", self.vision_source)
+        source = data.get("source")
 
-        if self.vision_source == "top":
+        if source == "top":
             preview_url = self.script_manager.top_camera_stream.stream_url
-        elif self.vision_source == "bottom":
+        elif source == "bottom":
             preview_url = self.script_manager.bottom_camera_stream.stream_url
         else:
-            self.vision_source = random.choice(TEST_IMAGES)
-            preview_url = self.vision_source
+            source = random.choice(TEST_IMAGES)
+            preview_url = source
 
         return web.json_response(dict(preview_url=preview_url))
 
     async def handle_run_script(self, request):
+        """Handles requests from the client to run a script against a given
+        source."""
         data = await request.json()
-        self.vision_script = data.get("script", self.vision_script)
+        source = data.get("source")
+        script = data.get("script")
 
         if self.script_manager is None:
             return web.json_response(dict(output="Script manager not running"))
 
-        output = await self.script_manager.schedule_script_run(
-            source=self.vision_source, script=self.vision_script
-        )
+        output = await self.script_manager.run_script(source=source, script=script)
 
         return web.json_response(dict(output=output))
 
@@ -205,9 +229,9 @@ class VisionApp:
 async def async_main():
     log("starting cameras...")
     top_camera_stream = UstreamerWorker.create("/dev/video0", port=9001)
-    await top_camera_stream.start()
     bottom_camera_stream = UstreamerWorker.create("/dev/video2", port=9002)
-    await bottom_camera_stream.start()
+
+    await asyncio.gather(await top_camera_stream.start(), bottom_camera_stream.start())
 
     log("starting vision stream...")
     vision_stream_manager = VisionStreamManager()
