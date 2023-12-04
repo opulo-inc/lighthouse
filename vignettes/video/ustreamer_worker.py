@@ -93,11 +93,16 @@ class UstreamerWorker:
         assert self._process is not None
 
         try:
-            await self._process.run()
+            result = await self._process.run()
+
+            if result != 0:
+                raise RuntimeError("ustreamer process unexpectedly ended")
+
         except asyncio.CancelledError:
             pass
 
-        await self.stop()
+        finally:
+            await self.stop()
 
     @property
     def running(self):
