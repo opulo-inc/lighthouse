@@ -53,14 +53,18 @@ TEST_IMAGES = [
     "./images/xtal.png",
 ]
 TEST_FRAMES = {img: cv2.imread(img) for img in TEST_IMAGES}
-TEST_FRAME = TEST_FRAMES[TEST_IMAGES[0]]
 
 
 class VisionScriptManager:
-    top_camera_stream: UstreamerWorker
-    vision_stream: VisionStreamManager
-
-    def __init__(self):
+    def __init__(
+        self,
+        vision_stream: VisionStreamManager,
+        top_camera_stream: UstreamerWorker,
+        bottom_camera_stream: UstreamerWorker,
+    ):
+        self.vision_stream = vision_stream
+        self.top_camera_stream = top_camera_stream
+        self.bottom_camera_stream = bottom_camera_stream
         self._thread = AsyncLoopThread(main=self._run)
         self._rerun_event = ThreadsafeSignal()
         self._run_complete_event = ThreadsafeSignal()
@@ -108,6 +112,8 @@ class VisionScriptManager:
 
         if self._source == "top":
             frame = self.top_camera_stream.snapshot()
+        elif self._source == "bottom":
+            frame = self.bottom_camera_stream.snapshot()
         else:
             frame = TEST_FRAMES[self._source]
 
@@ -117,7 +123,7 @@ class VisionScriptManager:
             return
 
         if isinstance(frame, SnapshotFrame):
-            frame = cv2.imdecode(np.asarray(bytearray(frame.data), dtype=np.uint8), cv2.IMREAD_COLOR)
+            frame = frame.decode()
 
         try:
             with sys.stdout as cap:
@@ -143,9 +149,8 @@ class VisionScriptManager:
 class VisionApp:
     """aiohttp server that handles serving the vision user interface"""
 
-    script_manager: VisionScriptManager | None = None
-
-    def __init__(self):
+    def __init__(self, script_manager: VisionScriptManager):
+        self.script_manager = script_manager
         self.app = web.Application()
         self.app.add_routes(
             [
@@ -166,20 +171,20 @@ class VisionApp:
     vision_script: str = "top.py"
 
     async def handle_select_source(self, request):
-        global TEST_FRAME
-
         data = await request.json()
         self.vision_source = data.get("source", self.vision_source)
 
-        if self.vision_source not in ("top", "botom"):
-            self.vision_source = random.choice(TEST_IMAGES)
-
         if self.vision_source == "top":
             preview_url = self.script_manager.top_camera_stream.stream_url
+        elif self.vision_source == "bottom":
+            preview_url = self.script_manager.bottom_camera_stream.stream_url
         else:
+            self.vision_source = random.choice(TEST_IMAGES)
             preview_url = self.vision_source
 
-        return web.json_response(dict(preview_url=preview_url, script=self.vision_script))
+        return web.json_response(
+            dict(preview_url=preview_url, script=self.vision_script)
+        )
 
     async def handle_run_script(self, request):
         data = await request.json()
@@ -188,29 +193,32 @@ class VisionApp:
         if self.script_manager is None:
             return web.json_response(dict(output="Script manager not running"))
 
-        output = await self.script_manager.schedule_script_run(source=self.vision_source, script=self.vision_script)
+        output = await self.script_manager.schedule_script_run(
+            source=self.vision_source, script=self.vision_script
+        )
 
         return web.json_response(dict(output=output))
 
 
 async def async_main():
     log("starting cameras...")
-    camera_stream = UstreamerWorker.create("/dev/video0")
-    await camera_stream.start()
+    top_camera_stream = UstreamerWorker.create("/dev/video0", port=9001)
+    await top_camera_stream.start()
+    bottom_camera_stream = UstreamerWorker.create("/dev/video2", port=9002)
+    await bottom_camera_stream.start()
 
     log("starting vision stream...")
     vision_stream_manager = VisionStreamManager()
     vision_stream_manager.start()
 
     log("starting script manager...")
-    script_manager = VisionScriptManager()
-    script_manager.top_camera_stream = camera_stream
-    script_manager.vision_stream = vision_stream_manager
+    script_manager = VisionScriptManager(
+        vision_stream_manager, top_camera_stream, bottom_camera_stream
+    )
     script_manager.start()
 
     log("starting vision app...")
-    vision_app = VisionApp()
-    vision_app.script_manager = script_manager
+    vision_app = VisionApp(script_manager)
     vision_app_thread = AsyncLoopThread(
         main=WebAppRunner(vision_app.app, name="vision app")
     )
@@ -218,19 +226,23 @@ async def async_main():
 
     try:
         async with asyncio.TaskGroup() as tg:
-            tg.create_task(camera_stream.run())
-            log("ready!")
+            tg.create_task(top_camera_stream.run())
+            tg.create_task(bottom_camera_stream.run())
 
     except (KeyboardInterrupt, asyncio.CancelledError):
-        log("interrupted, shutting down...")
+        log("interrupted")
 
-    vision_app_thread.stop()
-    script_manager.stop()
-    vision_stream_manager.stop()
-    await camera_stream.stop()
+    finally:
+        log("cleaning up workers...")
+        vision_app_thread.stop()
+        script_manager.stop()
+        vision_stream_manager.stop()
+
+        await asyncio.gather(top_camera_stream.stop(), bottom_camera_stream.stop())
 
 
 def main(*args):
+    # Used by ScriptManager to capture the output from vision scripts
     sys.stdout = ThreadedRedirectStream(sys.stdout)
 
     asyncio.run(async_main())
