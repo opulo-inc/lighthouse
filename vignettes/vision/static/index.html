@@ -10,23 +10,26 @@
 
 <body>
   <div class="grid">
-    <div class="cell cell-vision-input">
-      <div id="input-image-container" class="image-container">
+    <div class="cell cell-left">
+      <div class="button-bar">
+        <div class="button-toggle stream-selector">
+          <button name="live" type="button">Live</button>
+          <button name="vision" type="button">Vision</button>
+        </div>
+        <div class="button-toggle source-selector">
+          <button name="top" type="button">Top</button>
+          <button name="bottom" type="button">Bottom</button>
+          <button name="test" type="button">Test</button>
+        </div>
+      </div>
+      <div id="stream-container" class="stream">
+        <div id="input-image-container" name="live" class="image-container" hidden>
+        </div>
+        <div id="output-image-container" name="vision" class="image-container" hidden>
+        </div>
       </div>
     </div>
-    <div class="cell cell-vision-output">
-      <div id="output-image-container" class="image-container">
-      </div>
-    </div>
-    <div class="cell cell-vision-controls">
-      <div class="source-selector">
-        <button name="top" type="button">Top</button>
-        <button name="bottom" type="button">Bottom</button>
-        <button name="test" type="button">Test</button>
-      </div>
-      <div id="script-output">
-        </script>
-      </div>
+    <div id="script-output" class="cell cell-right script-output">
     </div>
     <script type="module" src="/static/client.js"></script>
 </body>

@@ -24,16 +24,25 @@ function $make(tag_name, properties = {}) {
     return elem;
 }
 
+function $removeAttribute(elements, attribute) {
+    for(const e of elements) {
+        e.removeAttribute(attribute);
+    }
+}
+
 const ui = {
+    streamCntr: $("#stream-container"),
+    streams: $$("#stream-container .image-container"),
     inputImgCntr: $("#input-image-container"),
     inputImg: $make("img", {
-        src: `/static/1.jpg`,
+        src: `/images/1.jpg`,
     }),
-    sourceSelectors: $$(".source-selector button"),
     outputImgCntr: $("#output-image-container"),
     outputImg: $make("img", {
-        src: `/static/2.jpg`,
+        src: `/images/2.jpg`,
     }),
+    streamSelectors: $$(".stream-selector button"),
+    sourceSelectors: $$(".source-selector button"),
     scriptOutput: $("#script-output"),
 };
 
@@ -50,19 +59,48 @@ async function selectSourceAndRunScript(source) {
     ui.inputImg.src = resp["preview_url"].replace("0.0.0.0", document.location.hostname);
     ui.outputImg.src = `http://${document.location.hostname}:8081/`;
 
+    const script = source == "test" ? "bottom.py" : `${source}.py`
+
     req = await fetch("/run-script", {
         method: "POST",
-        body: JSON.stringify({ script: resp["script"] }),
+        body: JSON.stringify({ script: script }),
     });
     resp = await req.json();
 
     ui.scriptOutput.innerText = resp["output"];
 }
 
-selectSourceAndRunScript("bottom");
+let currentSource = "";
 
 for (const btn of ui.sourceSelectors) {
     btn.addEventListener("click", async () => {
-        selectSourceAndRunScript(btn.name);
+        $removeAttribute(ui.sourceSelectors, "selected");
+        btn.setAttribute("selected", "");
+        currentSource = btn.name;
+        await selectSourceAndRunScript(btn.name);
     });
 }
+
+for (const btn of ui.streamSelectors) {
+    btn.addEventListener("click", async () => {
+        $removeAttribute(ui.streamSelectors, "selected");
+        btn.setAttribute("selected", "");
+
+        for(const stream of ui.streams) {
+            if(stream.getAttribute("name") == btn.name) {
+                stream.removeAttribute("hidden");
+            } else {
+                stream.setAttribute("hidden", "");
+            }
+        }
+
+        // When switching from live to vision, ask the host to capture a new
+        // frame and run vision on it.
+        if(btn.name == "vision") {
+            await selectSourceAndRunScript(currentSource);
+        }
+    });
+}
+
+ui.sourceSelectors[0].click();
+ui.streamSelectors[1].click();
