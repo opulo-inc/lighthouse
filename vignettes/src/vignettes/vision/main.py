@@ -29,23 +29,20 @@ import random
 import sys
 from pathlib import Path
 
-from aiohttp import web
 import cv2
-import numpy as np
-import watchfiles
+import script_helpers
+from aiohttp import web
+from ustreamer_worker import SnapshotFrame, UstreamerWorker
+from vision_stream import VisionStreamManager
 
-from common import (
+from vignettes.common import (
     AsyncLoopThread,
-    log,
     MeasureTime,
     ThreadedRedirectStream,
     ThreadsafeSignal,
     WebAppRunner,
+    log,
 )
-from ustreamer_worker import SnapshotFrame, UstreamerWorker
-from vision_stream import VisionStreamManager
-import script_helpers
-
 
 TEST_IMAGES = [
     "./images/top-fid-1.png",
@@ -93,7 +90,7 @@ class VisionScriptManager:
     def stop(self):
         self._thread.stop()
 
-    async def run_script(self, *, source: str = None, script: str = None):
+    async def run_script(self, *, source: str | None = None, script: str | None = None):
         """Runs the given vision script against the given source.
 
         This is threadsafe & intended to be called from other threads, as it
@@ -137,9 +134,7 @@ class VisionScriptManager:
         return frame
 
     def _load_script(self):
-        script_module = script_helpers.load_script_from_file(
-            Path("scripts") / self._script
-        )
+        script_module = script_helpers.load_script_from_file(Path("scripts") / self._script)
         script_func = script_helpers.first_function(script_module)
         return script_func
 
@@ -184,9 +179,7 @@ class VisionApp:
             [
                 web.post("/select-source", self.handle_select_source),
                 web.post("/run-script", self.handle_run_script),
-                web.get(
-                    "/", functools.partial(self.handle_static, "static/index.html")
-                ),
+                web.get("/", functools.partial(self.handle_static, "static/index.html")),
                 web.static("/static", Path("./static")),
                 web.static("/images", Path("./images")),
             ]
@@ -238,16 +231,12 @@ async def async_main():
     vision_stream_manager.start()
 
     log("starting script manager...")
-    script_manager = VisionScriptManager(
-        vision_stream_manager, top_camera_stream, bottom_camera_stream
-    )
+    script_manager = VisionScriptManager(vision_stream_manager, top_camera_stream, bottom_camera_stream)
     script_manager.start()
 
     log("starting vision app...")
     vision_app = VisionApp(script_manager)
-    vision_app_thread = AsyncLoopThread(
-        main=WebAppRunner(vision_app.app, name="vision app")
-    )
+    vision_app_thread = AsyncLoopThread(main=WebAppRunner(vision_app.app, name="vision app"))
     vision_app_thread.start()
 
     try:

@@ -10,12 +10,13 @@ to send the results of machine vision scripts to the user.
 
 To run:
 
-    python3 -m pip install requirements.txt
-    python3 vision_stream.py
+    cd ./vignettes
+    hatch run vision-stream
 """
 
 
 import asyncio
+import importlib.resources
 import time
 import uuid
 
@@ -24,8 +25,7 @@ from aiohttp import MultipartWriter, web
 from cv2.typing import MatLike
 from multidict import CIMultiDict
 
-from common import AsyncLoopThread, log, ThreadsafeSignal, WebAppRunner
-
+from vignettes.common import AsyncLoopThread, ThreadsafeSignal, WebAppRunner, log
 
 class VisionStreamManager:
     """Manages hosting an MJPEG stream created from application-generated
@@ -41,9 +41,7 @@ class VisionStreamManager:
     """
 
     def __init__(self, *, host="0.0.0.0", port=8081):
-        self._stream_app = VisionStreamApp(
-            wait_frame=self._wait_frame, host=host, port=port
-        )
+        self._stream_app = VisionStreamApp(wait_frame=self._wait_frame, host=host, port=port)
         self._server_thread = AsyncLoopThread(main=self._stream_app.run)
         self._frame_ready = ThreadsafeSignal()
         self.frame = None
@@ -85,9 +83,7 @@ class VisionStreamApp:
         self._app.add_routes([web.get("/", self._handle_req)])
 
     async def run(self):
-        runner = WebAppRunner(
-            self._app, host=self.host, port=self.port, name="vision stream"
-        )
+        runner = WebAppRunner(self._app, host=self.host, port=self.port, name="vision stream")
         async with asyncio.TaskGroup() as tg:
             tg.create_task(runner())
             tg.create_task(self._frame_task())
@@ -102,9 +98,7 @@ class VisionStreamApp:
         resp = web.StreamResponse(
             status=200,
             reason="OK",
-            headers={
-                "Content-Type": "multipart/x-mixed-replace;boundary={}".format(boundary)
-            },
+            headers={"Content-Type": "multipart/x-mixed-replace;boundary={}".format(boundary)},
         )
         headers = CIMultiDict({"Content-Type": "image/jpeg"})
 
@@ -148,10 +142,12 @@ class VisionStreamApp:
 
 
 def main():
+    files = importlib.resources.files()
+
     images = [
-        cv2.imread("./images/1.jpg"),
-        cv2.imread("./images/2.jpg"),
-        cv2.imread("./images/3.jpg"),
+        cv2.imread(str(files / "images/1.jpg")),
+        cv2.imread(str(files / "images/2.jpg")),
+        cv2.imread(str(files / "images/3.jpg")),
     ]
 
     manager = VisionStreamManager()
