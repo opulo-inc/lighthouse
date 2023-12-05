@@ -35,7 +35,10 @@ typing = "pyright"
 style = ["ruff check {args:.}"]
 format = ["ruff format --fix {args:.}"]
 lint = ["style", "typing"]
+vision = ["python3 -m vignettes.vision.main"]
 vision-stream = ["python3 -m vignettes.vision.vision_stream"]
+video-stream = ["python3 -m vignettes.video.main {args}"]
+camera-control = ["python3 -m vignettes.camera.main"]
 
 [tool.ruff]
 target-version = "py312"
