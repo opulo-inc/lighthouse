@@ -9,7 +9,7 @@ import time
 
 
 class MeasureTime:
-    elapsed: int | None
+    elapsed: float | None
 
     def __init__(self):
         self._start = None
@@ -29,5 +29,5 @@ class MeasureTime:
         self.start()
         return self
 
-    def __exit__(self, type, value, traceback) -> None:
+    def __exit__(self, type, value, traceback) -> None:  # noqa: A002
         self.end()

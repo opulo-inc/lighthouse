@@ -20,20 +20,21 @@ Note: this must be run on the Raspberry Pi itself, and `ustreamer` needs to be
 
 To run:
 
-    python3 -m pip install requirements.txt
-    python3 main.py /dev/video0
+    cd ./vignettes
+    hatch run video-stream /dev/video0
 
 [ustreamer]: https://github.com/pikvm/ustreamer
 [POSIX shared memory]: https://manpages.ubuntu.com/manpages/trusty/en/man7/shm_overview.7.html
 """
 
-import sys
 import asyncio
 import asyncio.subprocess
+import sys
 from pathlib import Path
 
-from ustreamer_worker import UstreamerWorker
-from common import log
+from vignettes.common import log
+
+from .ustreamer_worker import UstreamerWorker
 
 
 async def take_snapshots(worker):

@@ -1,7 +1,11 @@
-import numpy as np
-import cv2
+# Copyright (c) 2023 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import vision_helpers
+import cv2
+import numpy as np
+
+from vignettes.vision import vision_helpers
 
 
 def run(in_frame):
@@ -21,9 +25,7 @@ def run(in_frame):
     # Detect contours and filter out any that are too small or large to be
     # part of a component.
     all_contours = vision_helpers.contours(frame)
-    contours = list(
-        vision_helpers.filter_contours_by_area(all_contours, min=20, max=10000)
-    )
+    contours = list(vision_helpers.filter_contours_by_area(all_contours, min=20, max=10000))
     print(f"Total contours: {len(all_contours)}")
     print(f"Filtered contours: {len(contours)}")
 

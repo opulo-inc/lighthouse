@@ -11,7 +11,6 @@ from pathlib import Path
 
 import v4l2py
 import v4l2py.device
-
 from common import log
 
 
@@ -46,8 +45,7 @@ class WebcamControls:
             try:
                 self._cam.controls.set_to_default()
             except PermissionError:
-                self.refresh()
-                pass
+                continue
 
         log("controls reset")
 
@@ -78,18 +76,17 @@ class WebcamControls:
                 log(f"unknown control {key}")
                 continue
 
-            value = int(value)
+            int_value = int(value)
 
-            if control.value == value:
+            if control.value == int_value:
                 continue
 
             try:
-                control.value = int(value)
+                control.value = int_value
                 log(f"set {control.config_name} = {control.value}")
 
             except AttributeError as exc:
                 log(f"couldn't set {control.config_name}: {exc}")
-                pass
 
     def save(self, dest: Path = Path("./camera-settings.json")):
         assert self._cam is not None
@@ -97,9 +94,7 @@ class WebcamControls:
         self.refresh()
         assert self._cam.controls is not None
 
-        controls = {
-            ctrl.config_name: ctrl.value for ctrl in self._cam.controls.values()
-        }
+        controls = {ctrl.config_name: ctrl.value for ctrl in self._cam.controls.values()}
 
         with dest.open("w") as fh:
             json.dump(controls, fh, indent=2)

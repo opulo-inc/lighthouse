@@ -17,13 +17,15 @@ This is accomplished using the [v4l2] API via [v4l2py].
 [v4l2py]: https://github.com/tiagocoutinho/v4l2py
 """
 
-from pathlib import Path
+import importlib.resources
 
-from aiohttp import web
 import v4l2py
 import v4l2py.device
+from aiohttp import web
 
-from webcam_controls import WebcamControls
+from .webcam_controls import WebcamControls
+
+FILES = importlib.resources.files()
 
 # Since this is a proof of concept, it holds the camera open the whole time.
 # There can be some weirdness with opening the camera for each request if they
@@ -34,11 +36,11 @@ cam.open()
 
 
 async def handle_index_html(request):
-    return web.FileResponse(Path("static/index.html"))
+    return web.FileResponse(str(FILES / "static/index.html"))
 
 
 async def handle_index_js(request):
-    return web.FileResponse(Path("static/index.js"))
+    return web.FileResponse(str(FILES / "static/index.js"))
 
 
 async def handle_get_controls(request):

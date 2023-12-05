@@ -9,17 +9,19 @@ This module handles spawning a `ustreamer` process and enables grabbing frames
 from ustreamer via its POSIX shared memory sink.
 """
 
-import pathlib
-import dataclasses
 import asyncio
 import asyncio.subprocess
+import contextlib
+import dataclasses
+import pathlib
 
 import cv2
 import numpy as np
 import ustreamer
 
-from ustreamer_options import UstreamerOptions
-from common import log, Process
+from vignettes.common import Process, log
+
+from .ustreamer_options import UstreamerOptions
 
 DEFAULT_OPTIONS = UstreamerOptions(
     device="/dev/video0",
@@ -67,15 +69,11 @@ class UstreamerWorker:
         assert self._process is None
 
         logfile = pathlib.Path(f"./{self.options.sink}.log")
-        self._process = Process(
-            "ustreamer", self.options.to_command_line(), stderr=logfile
-        )
+        self._process = Process("ustreamer", self.options.to_command_line(), stderr=logfile)
 
         await self._process.start()
 
-        log(
-            f"streaming {self.options.device} to http://{self.options.host}:{self.options.port}"
-        )
+        log(f"streaming {self.options.device} to http://{self.options.host}:{self.options.port}")
 
         await asyncio.sleep(startup_time)
 
@@ -100,7 +98,8 @@ class UstreamerWorker:
             result = await self._process.run()
 
             if result != 0:
-                raise RuntimeError("ustreamer process unexpectedly ended")
+                msg = "ustreamer process unexpectedly ended"
+                raise RuntimeError(msg)
 
         except asyncio.CancelledError:
             pass
@@ -130,10 +129,8 @@ class UstreamerWorker:
         self._sink = None
 
         if sink is not None:
-            try:
+            with contextlib.suppress(IOError):
                 sink.close()
-            except:
-                pass
 
         await proc.stop()
 
@@ -153,9 +150,7 @@ class UstreamerWorker:
 
     @property
     def stream_url(self):
-        return (
-            f"http://{self.options.host}:{self.options.port}/stream?advance_headers=1"
-        )
+        return f"http://{self.options.host}:{self.options.port}/stream?advance_headers=1"
 
 
 @dataclasses.dataclass(kw_only=True, slots=True)
@@ -167,7 +162,7 @@ class SnapshotFrame:
 
     width: int
     height: int
-    format: int
+    format: int  # noqa: A003
     stride: int
     online: bool
     key: bool
@@ -178,6 +173,4 @@ class SnapshotFrame:
     data: bytes
 
     def decode(self):
-        return cv2.imdecode(
-            np.asarray(bytearray(self.data), dtype=np.uint8), cv2.IMREAD_COLOR
-        )
+        return cv2.imdecode(np.asarray(bytearray(self.data), dtype=np.uint8), cv2.IMREAD_COLOR)

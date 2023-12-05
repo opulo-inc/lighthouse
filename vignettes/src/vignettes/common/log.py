@@ -4,8 +4,8 @@
 
 """Helpers for pretty-printed logging."""
 
-import threading
 import inspect
+import threading
 
 import rich
 
@@ -21,15 +21,15 @@ def thread_emoji():
     if threading.current_thread() is threading.main_thread():
         return "⭐️"
 
-    id = threading.get_native_id()
+    thread_id = threading.get_native_id()
 
-    if id not in THREAD_EMOJI:
+    if thread_id not in THREAD_EMOJI:
         if not ANIMALS_LEFT:
             ANIMALS_LEFT[:] = reversed(ANIMALS)
 
-        THREAD_EMOJI[id] = ANIMALS_LEFT.pop()
+        THREAD_EMOJI[thread_id] = ANIMALS_LEFT.pop()
 
-    return THREAD_EMOJI[id]
+    return THREAD_EMOJI[thread_id]
 
 
 def log(*args, **kwargs):

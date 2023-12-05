@@ -1,7 +1,13 @@
-import numpy as np
-import cv2
+# Copyright (c) 2023 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import vision_helpers
+from typing import cast
+
+import cv2
+import numpy as np
+
+from vignettes.vision import vision_helpers
 
 
 def run(in_frame):
@@ -35,7 +41,7 @@ def run(in_frame):
         print("No circles found")
         return out
 
-    circles = np.uint16(np.around(circles))[0]
+    circles = np.around(cast(np.ndarray, circles)).astype(np.uint16)[0]
     smallest_circle = circles[0]
 
     print("Circles:")
@@ -48,9 +54,7 @@ def run(in_frame):
         if r < smallest_circle[2]:
             smallest_circle = c
 
-    cv2.circle(
-        out, smallest_circle[:2], smallest_circle[2], (100, 255, 100), 5, cv2.LINE_AA
-    )
+    cv2.circle(out, smallest_circle[:2], smallest_circle[2], (100, 255, 100), 5, cv2.LINE_AA)
 
     cv2.rectangle(out, (0, 0), (350, 100), (0, 0, 0), cv2.FILLED)
     vision_helpers.draw_text(

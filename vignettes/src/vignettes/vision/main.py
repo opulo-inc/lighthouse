@@ -25,15 +25,13 @@ This works by running several threads:
 
 import asyncio
 import functools
+import importlib.resources
 import random
 import sys
 from pathlib import Path
 
 import cv2
-import script_helpers
 from aiohttp import web
-from ustreamer_worker import SnapshotFrame, UstreamerWorker
-from vision_stream import VisionStreamManager
 
 from vignettes.common import (
     AsyncLoopThread,
@@ -43,7 +41,12 @@ from vignettes.common import (
     WebAppRunner,
     log,
 )
+from vignettes.video.ustreamer_worker import SnapshotFrame, UstreamerWorker
 
+from . import script_helpers
+from .vision_stream import VisionStreamManager
+
+FILES = importlib.resources.files()
 TEST_IMAGES = [
     "./images/top-fid-1.png",
     "./images/top-pth-1.png",
@@ -60,7 +63,7 @@ TEST_IMAGES = [
     "./images/tssop.png",
     "./images/xtal.png",
 ]
-TEST_FRAMES = {img: cv2.imread(img) for img in TEST_IMAGES}
+TEST_FRAMES = {img: cv2.imread(str(FILES / img)) for img in TEST_IMAGES}
 
 
 class VisionScriptManager:
@@ -162,7 +165,7 @@ class VisionScriptManager:
             output += f"> execution took {timer.elapsed:0.3f}s\n\n"
             output += cap.getvalue()  # type: ignore
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             output += f"> script failed with: {exc}"
 
         log(f"script output:\n{output}")
@@ -180,13 +183,13 @@ class VisionApp:
                 web.post("/select-source", self.handle_select_source),
                 web.post("/run-script", self.handle_run_script),
                 web.get("/", functools.partial(self.handle_static, "static/index.html")),
-                web.static("/static", Path("./static")),
-                web.static("/images", Path("./images")),
+                web.static("/static", str(FILES / "static")),
+                web.static("/images", str(FILES / "images")),
             ]
         )
 
     async def handle_static(self, path, request):
-        return web.FileResponse(Path(path))
+        return web.FileResponse(str(FILES / path))
 
     async def handle_select_source(self, request):
         """Used by the client to switch the source view. Returns the proper
@@ -224,7 +227,7 @@ async def async_main():
     top_camera_stream = UstreamerWorker.create("/dev/video0", port=9001)
     bottom_camera_stream = UstreamerWorker.create("/dev/video2", port=9002)
 
-    await asyncio.gather(await top_camera_stream.start(), bottom_camera_stream.start())
+    await asyncio.gather(top_camera_stream.start(), bottom_camera_stream.start())
 
     log("starting vision stream...")
     vision_stream_manager = VisionStreamManager()

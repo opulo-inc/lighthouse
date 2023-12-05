@@ -4,8 +4,8 @@
 
 """Helpers for interacting with OpenCV"""
 
-import numpy as np
 import cv2
+import numpy as np
 from cv2.typing import MatLike
 
 
@@ -33,7 +33,7 @@ def blur(mat: MatLike, *, factor: int):
     return mat
 
 
-def threshold(mat: MatLike, *, min=127):
+def threshold(mat: MatLike, *, min=127):  # noqa: A002
     """Applies standard thresholding to given image"""
     cv2.threshold(
         src=mat,
@@ -51,10 +51,10 @@ def contours(mat: MatLike):
     return contours
 
 
-def filter_contours_by_area(contours, *, min, max):
+def filter_contours_by_area(contours, *, min, max):  # noqa: A002
     """Filters contours based on their area (px^2)"""
     for con in contours:
-        area = abs(cv2.contourArea(con, True))
+        area = abs(cv2.contourArea(con, oriented=True))
         if min < area < max:
             yield con
 
@@ -74,14 +74,14 @@ def draw_crosshairs(out: MatLike, color=(0, 0, 0), size=10):
     cv2.line(
         out,
         pt1=center - [size, 0],  # type: ignore
-        pt2=center + [size, 0],  # type: ignore
+        pt2=center + [size, 0],  # type: ignore  # noqa: RUF005
         color=color,
         thickness=1,
     )  # type: ignore
     cv2.line(
         out,
         pt1=center - [0, size],  # type: ignore
-        pt2=center + [0, size],  # type: ignore
+        pt2=center + [0, size],  # type: ignore  # noqa: RUF005
         color=color,
         thickness=1,
     )  # type: ignore
@@ -133,9 +133,7 @@ def draw_oriented_bounding_box(out: MatLike, rect):
     )  # type: ignore
 
 
-def draw_text(
-    out: MatLike, text: str, *, position, color=(255, 255, 255), size=1, thickness=2
-):
+def draw_text(out: MatLike, text: str, *, position, color=(255, 255, 255), size=1, thickness=2):
     cv2.putText(
         out,
         text=text,
@@ -148,7 +146,7 @@ def draw_text(
     )
 
 
-def binary_to_colormask(mat: MatLike, white=[0, 0, 255], black=[0, 0, 0]):
+def binary_to_colormask(mat: MatLike, white=(0, 0, 255), black=(0, 0, 0)):
     """Coverts a binary image into a mask image using the given colors. Useful for highlighting areas."""
     return np.where((mat == 255)[..., None], np.uint8(white), np.uint8(black))
 

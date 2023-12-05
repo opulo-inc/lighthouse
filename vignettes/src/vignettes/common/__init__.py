@@ -2,11 +2,11 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .asyncio import AsyncLoopThread, ThreadsafeSignal, Process
+from .asyncio import AsyncLoopThread, Process, ThreadsafeSignal
 from .log import log
-from .threads import WorkerThread, ThreadedRedirectStream
-from .web import WebAppRunner
+from .threads import ThreadedRedirectStream, WorkerThread
 from .time import MeasureTime
+from .web import WebAppRunner
 
 __all__ = (
     "AsyncLoopThread",

@@ -4,9 +4,9 @@
 
 import asyncio
 import asyncio.subprocess
-from pathlib import Path
 import threading
 import weakref
+from pathlib import Path
 
 from .log import log
 
@@ -152,6 +152,7 @@ class _SignalListener:
 
 class Process:
     """Wrapper around asyncio.subprocess to make things a little easier to manage"""
+
     _process: asyncio.subprocess.Process | None = None
     stdout = None
     stderr = None
@@ -161,7 +162,6 @@ class Process:
         self.args = args
         self._stdout = stdout
         self._stderr = stderr
-
 
     async def start(self):
         assert self._process is None
@@ -175,12 +175,15 @@ class Process:
             self._stderr = self._stderr.open("w")
 
         self._process = await asyncio.create_subprocess_exec(
-            self.program, *self.args, stdout=self._stdout, stderr=self._stderr,
+            self.program,
+            *self.args,
+            stdout=self._stdout,
+            stderr=self._stderr,
         )
 
         log(f"started {self.program} ({self.pid}){extra_log}")
 
-    async def run(self, input=None):
+    async def run(self, *, input=None):  # noqa: A002
         if self._process is None:
             await self.start()
 
@@ -193,9 +196,7 @@ class Process:
             log(f"{self.program} ({self.pid}) cancelled")
             await self.stop()
 
-        log(
-            f"{self.program} ({self.pid}) complete, returncode={self._process.returncode}"
-        )
+        log(f"{self.program} ({self.pid}) complete, returncode={self._process.returncode}")
 
         return self._process.returncode
 

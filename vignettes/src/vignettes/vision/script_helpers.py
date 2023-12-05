@@ -7,10 +7,10 @@
 import importlib
 import importlib.util
 import inspect
+from collections.abc import Callable
 from os import PathLike
 from pathlib import Path
 from types import ModuleType
-from typing import Callable
 
 
 def load_script_from_string(source_code: str) -> ModuleType:
@@ -37,4 +37,5 @@ def first_function(m: ModuleType) -> Callable:
         v = getattr(m, k)
         if inspect.isfunction(v):
             return v
-    raise RuntimeError("No function defined")
+    msg = "No function defined"
+    raise ValueError(msg)

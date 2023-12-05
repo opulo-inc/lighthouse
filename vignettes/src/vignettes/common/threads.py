@@ -88,5 +88,5 @@ class ThreadedRedirectStream:
     def __enter__(self) -> io.StringIO:
         return self.start()
 
-    def __exit__(self, type, value, traceback) -> None:
+    def __exit__(self, type, value, traceback) -> None:  # noqa: A002
         self.end()

@@ -27,6 +27,7 @@ from multidict import CIMultiDict
 
 from vignettes.common import AsyncLoopThread, ThreadsafeSignal, WebAppRunner, log
 
+
 class VisionStreamManager:
     """Manages hosting an MJPEG stream created from application-generated
     images.
@@ -98,7 +99,7 @@ class VisionStreamApp:
         resp = web.StreamResponse(
             status=200,
             reason="OK",
-            headers={"Content-Type": "multipart/x-mixed-replace;boundary={}".format(boundary)},
+            headers={"Content-Type": f"multipart/x-mixed-replace;boundary={boundary}"},
         )
         headers = CIMultiDict({"Content-Type": "image/jpeg"})
 
@@ -129,7 +130,6 @@ class VisionStreamApp:
 
         except ConnectionError:
             log(f"connection closed by remote ({peer})")
-            pass
 
         log(f"connection ended ({peer})")
 

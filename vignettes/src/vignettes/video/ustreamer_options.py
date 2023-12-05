@@ -2,8 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from pathlib import Path
 import dataclasses
+from pathlib import Path
 
 
 @dataclasses.dataclass(kw_only=True, slots=True)
@@ -11,7 +11,7 @@ class UstreamerOptions:
     # Capturing options
     device: str
     resolution: str | None = None  # 640x480
-    format: str | None = None  # yvuv
+    format: str | None = None  # yvuv  # noqa: A003
     desired_fps: int | None = None
     min_frame_size: int | None = None  # 128 bytes
     persistent: bool | None = True
@@ -89,10 +89,12 @@ class UstreamerOptions:
             k = field.name.replace("_", "-")
             if v is None:
                 continue
-            elif v is True:
+
+            if v is True:
                 out.append(f"--{k}")
             elif isinstance(v, int):
                 out.append(f"--{k}={v}")
             else:
                 out.append(f"--{k}={v}")
+
         return out
