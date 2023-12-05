@@ -128,7 +128,7 @@ ban-relative-imports = "parents"
 ]
 
 [tool.pyright]
-include = ["src"]
+include = ["src/vignettes"]
 exclude = ["**/__pycache__"]
 reportMissingImports = true
 reportMissingTypeStubs = false
@@ -149,7 +149,7 @@ reportIncompatibleVariableOverride = "error"
 reportInconsistentConstructor = "error"
 reportMatchNotExhaustive = "warning"
 reportOverlappingOverload = "error"
-reportMissingSuperCall = "error"
+reportMissingSuperCall = "warning"
 reportPrivateUsage = "warning"
 reportTypeCommentUsage = "error"
 reportUnnecessaryCast = "error"

@@ -11,7 +11,8 @@ from pathlib import Path
 
 import v4l2py
 import v4l2py.device
-from common import log
+
+from vignettes.common import log
 
 
 class WebcamControls:
