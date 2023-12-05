@@ -11,7 +11,7 @@ class UstreamerOptions:
     # Capturing options
     device: str
     resolution: str | None = None  # 640x480
-    format: str | None = None  # yvuv  # noqa: A003
+    format: str | None = None  # yvuv
     desired_fps: int | None = None
     min_frame_size: int | None = None  # 128 bytes
     persistent: bool | None = True

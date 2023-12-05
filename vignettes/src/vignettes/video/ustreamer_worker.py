@@ -162,7 +162,7 @@ class SnapshotFrame:
 
     width: int
     height: int
-    format: int  # noqa: A003
+    format: int
     stride: int
     online: bool
     key: bool
