@@ -34,3 +34,5 @@ sdist/
 venv/
 wheels/
 *.log
+snapshot.jpeg
+.hatch/

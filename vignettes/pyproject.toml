@@ -29,7 +29,7 @@ path = "src/vignettes/__about__.py"
 
 [tool.hatch.envs.default]
 python = "python3.12"
-dependencies = ["pyright", "pytest", "ruff>=0.1.5", "ustreamer @ file:///home/pi/ustreamer/python"]
+dependencies = ["pyright", "pytest", "ruff>=0.1.5", "v4l2py", "ustreamer @ file:///home/pi/ustreamer/python"]
 
 [tool.hatch.envs.default.scripts]
 typing = "pyright"
@@ -38,7 +38,7 @@ format = ["ruff format --fix {args:.}"]
 lint = ["style", "typing"]
 vision = ["python3 -m vignettes.vision.main"]
 vision-stream = ["python3 -m vignettes.vision.vision_stream"]
-video-stream = ["python3 -m vignettes.video.main {args}"]
+video-stream = ["python3 -m vignettes.video.main {args:/dev/video0}"]
 camera-control = ["python3 -m vignettes.camera.main"]
 
 [tool.ruff]
