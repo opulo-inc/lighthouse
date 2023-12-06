@@ -24,7 +24,7 @@ def load_script_from_string(source_code: str) -> ModuleType:
     return module
 
 
-def load_script_from_file(path: PathLike) -> ModuleType:
+def load_script_from_file(path: PathLike | str) -> ModuleType:
     """Dynamically loads Python code from a file."""
     return load_script_from_string(Path(path).read_text())
 

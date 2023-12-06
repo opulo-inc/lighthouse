@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import cast
+import typing
 
 import cv2
 import numpy as np
@@ -41,7 +41,7 @@ def run(in_frame):
         print("No circles found")
         return out
 
-    circles = np.around(cast(np.ndarray, circles)).astype(np.uint16)[0]
+    circles = np.around(typing.cast(np.ndarray, circles)).astype(np.uint16)[0]
     smallest_circle = circles[0]
 
     print("Circles:")

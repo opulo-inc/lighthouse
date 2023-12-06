@@ -28,7 +28,6 @@ import functools
 import importlib.resources
 import random
 import sys
-from pathlib import Path
 
 import cv2
 from aiohttp import web
@@ -137,7 +136,8 @@ class VisionScriptManager:
         return frame
 
     def _load_script(self):
-        script_module = script_helpers.load_script_from_file(Path("scripts") / self._script)
+        script_file = str(FILES / "scripts" / self._script)
+        script_module = script_helpers.load_script_from_file(script_file)
         script_func = script_helpers.first_function(script_module)
         return script_func
 
