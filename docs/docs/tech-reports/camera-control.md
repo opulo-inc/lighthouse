@@ -8,12 +8,18 @@ This technical report covers activities related to the *camera control* vignette
 
 ## Report summary
 
-Glimmer's `./vignettes/video/camera_control.py` contains working code for:
+Glimmer's `./vignettes/src/vignettes/camera` contains working code for:
 
 - Getting a list of available camera settings, their current values, and their parameters.
 - Displaying a webpage with a form for changing camera settings.
 - Applying settings when changed.
 - Saving and loading settings from disk.
+
+You can run it using:
+
+```bash
+hatch run camera-control
+```
 
 ## Details
 

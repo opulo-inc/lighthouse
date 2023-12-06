@@ -8,13 +8,19 @@ This technical report covers activities related to the *video streaming* vignett
 
 ## Report summary
 
-Glimmer's `./vignettes/video` contains working code for:
+Glimmer's `./vignettes/src/vignettes/video/main.py` contains working code for:
 
 - Streaming webcam feeds to the browser over MJPEG-HTTP
 - Grabbing snapshots from the camera feed within Python
 - Streaming application-generated images to the browser over MJPEG-HTTP
 
 This code works efficiently on the Raspberry Pi 4, consuming about ~50% of one of the cores at most and using minimal amounts of RAM.
+
+You can run it using:
+
+```bash
+hatch run video-streaming
+```
 
 ## Details
 
