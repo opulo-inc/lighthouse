@@ -19,6 +19,7 @@ This code works efficiently on the Raspberry Pi 4, consuming about ~50% of one o
 You can run it using:
 
 ```bash
+cd vignettes/
 hatch run video-streaming
 ```
 

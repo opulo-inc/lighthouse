@@ -91,6 +91,7 @@ cd ~
 git clone https://github.com/pikvm/ustreamer.git
 cd ustreamer
 make
+ln -s /home/pi/ustreamer/ustreamer ~/.local/bin/ustreamer
 ```
 
 [ustreamer]: https://github.com/pikvm/ustreamer
@@ -101,6 +102,7 @@ make
 The vignettes live in the `./vignettes` directory of the repository and are organized as a small Python project, so that you can use [hatch] to run them:
 
 ```bash
+cd vignettes/
 hatch run vision
 ```
 
