@@ -119,9 +119,12 @@ This works well enough for our proof of concept, but this isn't robust if multip
 
 * Coordinating between `asyncio` and threads is pretty onerous, with Python's `asyncio` in general feeling [rather fragile][i-dont-understand-asyncio]. Even when just using `aiohttp`, normal termination can often result in warnings about tasks being terminated or not awaited properly. Adding multiple threads into the mix makes things even more complicated and fragile, as even though `asyncio` and related libraries have some [affordances for working with threads][thread-helpers] they are largely focused on running short-lived tasks, not long-running worker threads like we have here. It may make the most sense to limit our usage of `asyncio` to just the web app thread and keep the other thread workers synchronous, since they largely don't need concurrency.
 * `ThreadsafeSignal` is too low-level to work as the core synchronization and communication method for our worker threads. We'll need to adopt a request/response queue, possibly leveraging something like [janus] or [anyio streams].
+* It's worth considering the idea of implementing the host in TypeScript instead of Python. Doing so would have some advantages: shared code between host and client, more mature and robust async (especially regarding http and websockets), and threading via [WebWorkers]. Python enjoys far more integration with native libraries like OpenCV, but it's entirely possible we could continue to use Python for vision scripts. Food for thought.
 * `VisionScriptManager` will need to be more robust in the face of vision scripts that behave poorly or hang.
+* [OpenCV] is extremely powerful but also very low-level and difficult to use.
 
 
 [i-dont-understand-asyncio]: https://lucumr.pocoo.org/2016/10/30/i-dont-understand-asyncio/
 [thread-helpers]: https://anyio.readthedocs.io/en/stable/threads.html
 [anyio streams]: https://github.com/agronholm/anyio/discussions/521
+[WebWorkers]: https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers
