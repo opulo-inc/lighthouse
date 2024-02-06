@@ -1,0 +1,50 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+"""
+Creates a "mock" serial port that emulates the Lumen mobo.
+
+To run:
+
+    cd ./vignettes
+    hatch run machine-control-mock-mobo
+"""
+
+import os
+import pty
+import sys
+
+import serial
+
+
+def listener(server_fd):
+    port = os.fdopen(server_fd, mode="wb+")  # , encoding="ascii", newline="\n")
+
+    while True:
+        cmd = port.readline().strip()
+        print(f"command: {cmd}")
+
+        match cmd:
+            case b"M115":
+                # Firmware info
+                port.write(
+                    b"FIRMWARE_NAME:Marlin 1.1.0 (Github) SOURCE_CODE_URL:https://github.com/MarlinFirmware/Marlin PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap UUID:cede2a2f-41a2-4748-9b12-c55c62f367ff\n"
+                )
+            case _:
+                print(f"unknown command {cmd}")
+
+        port.write(b"ok\n")
+        port.flush()
+
+
+def main(*args):
+    server_fd, client_fd = pty.openpty()
+
+    print(f"Listening on {os.ttyname(client_fd)}")
+
+    listener(server_fd)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

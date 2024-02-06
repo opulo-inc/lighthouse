@@ -29,7 +29,14 @@ path = "src/vignettes/__about__.py"
 
 [tool.hatch.envs.default]
 python = "python3.12"
-dependencies = ["pyright", "pytest", "ruff>=0.1.5", "v4l2py", "ustreamer @ file:///home/pi/ustreamer/python"]
+dependencies = [
+    "pyright",
+    "pytest",
+    "ruff>=0.1.5",
+    "v4l2py",
+    "pyserial",
+    # "ustreamer @ file:///home/pi/ustreamer/python",
+]
 
 [tool.hatch.envs.default.scripts]
 typing = "pyright"
@@ -40,6 +47,8 @@ vision = ["python3 -m vignettes.vision.main"]
 vision-stream = ["python3 -m vignettes.vision.vision_stream"]
 video-stream = ["python3 -m vignettes.video.main {args:/dev/video0}"]
 camera-control = ["python3 -m vignettes.camera.main"]
+machine-control = ["python3 -m vignettes.control.main {args}"]
+machine-control-mock-mobo = ["python3 -m vignettes.control.mock_mobo"]
 
 [tool.ruff]
 target-version = "py312"
