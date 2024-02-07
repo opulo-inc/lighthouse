@@ -8,7 +8,7 @@ import serial
 
 def open(port_name: str, /, *args, encoding="utf-8", newline="\n", timeout=120, **kwargs):
     binaryio = serial.Serial(port_name, *args, timeout=timeout, **kwargs)
-    return SerialTextIOWrapper(binaryio)
+    return SerialTextIOWrapper(binaryio, encoding=encoding, newline=newline)
 
 
 class SerialTextIOWrapper:

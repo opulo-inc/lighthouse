@@ -36,23 +36,30 @@ def encode(**pairs) -> str:
     return " ".join(encoded)
 
 
-class Sender:
-    """Basic GCODE sender"""
+class GCodeSession:
+    """GCode sender and receiver
+
+    Provides an RPC-like interface for sending gcode and getting responses from
+    a connected device.
+    """
 
     def __init__(self, io):
         self.io = io
+        self.request_count = 0
 
-    def send(self, cmd: str) -> str:
-        log(f"GCODE send >> {cmd}")
+    def request(self, cmd: str) -> str:
+        self.request_count += 1
+
+        log(f"{self.request_count} 🡲 {cmd}")
 
         self.io.writeline(cmd)
 
         lines = []
 
         while True:
-            line = self.io.readline()
+            line = self.io.readline().strip()
 
-            log(f"GCODE recv << {line.strip()}")
+            log(f"gcode {self.request_count} 🡰 {line}")
 
             if line.startswith("ok"):
                 break
@@ -60,5 +67,3 @@ class Sender:
             lines.append(line)
 
         return "\n".join(lines)
-
-    __call__ = send

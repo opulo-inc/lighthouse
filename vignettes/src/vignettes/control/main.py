@@ -16,14 +16,12 @@ import sys
 
 from vignettes.common import log
 
-from . import serialio
-from . import machine
-from . import gcode
+from . import gcode, machine, serialio
 
 
 def main(*args):
     port = serialio.open(args[0])
-    s = gcode.Sender(port)
+    s = gcode.GCodeSession(port)
     m = machine.Machine(s)
 
     log(m.get_firmware_info())

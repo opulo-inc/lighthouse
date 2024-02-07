@@ -15,8 +15,6 @@ import os
 import pty
 import sys
 
-import serial
-
 
 def listener(server_fd):
     port = os.fdopen(server_fd, mode="wb+")  # , encoding="ascii", newline="\n")

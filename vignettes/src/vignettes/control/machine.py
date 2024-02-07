@@ -10,7 +10,7 @@ class Machine:
         self.sender = sender
 
     def send(self, cmd: str) -> str:
-        return self.sender.send(cmd)
+        return self.sender.request(cmd)
 
     def move(self, x=None, y=None, z=None, a=None, b=None):
         self.send(gcode.encode(g=0, x=x, y=y, z=z, a=a, b=b))
