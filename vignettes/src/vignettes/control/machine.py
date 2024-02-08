@@ -105,6 +105,9 @@ class Machine:
         # Response looks like "echo:i2c-reply: from:109 bytes:1 data:00"
         return self.send(gcode.encode(m=261, a=addr, b=count, s=int(style) if style else None))
 
+    def rs485(self, packet: bytes):
+        return self.send(f"M485 {packet.hex()}")
+
 
 I2C_RESPONSE_EXPR = re.compile(r"echo:i2c-reply: from:(?P<addr>\d+) bytes:(?P<bytes>\d+) data:(?P<data>[0-9A-Fa-f]+)")
 

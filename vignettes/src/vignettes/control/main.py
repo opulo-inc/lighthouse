@@ -18,7 +18,7 @@ from vignettes.common import log
 from vignettes.common.threads import WorkerThread
 from vignettes.control.timeout import TimeoutLike
 
-from . import dispatcher, gcode, machine, serialio
+from . import dispatcher, gcode, machine, serialio, photon
 
 
 class MachineManager:
@@ -73,13 +73,18 @@ def main(*args):
         log(p2)
 
         log("Reading vacuum...")
-        p3 = mm.machine.read_vacuum.promise()
+        p3 = mm.machine.read_vacuum.promise(which=1)
 
         while not p3.settled:
             time.sleep(0.1)
             log("waiting...")
 
         log(p3.result())
+
+        log("Getting Feeder address...")
+        request = photon.GetIDCommand(to_addr=1, from_addr=0, packet_id=0, payload_len=0, crc=0, command_id=0)
+        p4 = mm.machine.rs485(request.pack())
+        log(p4)
 
         log("Done!")
     except TimeoutError as exc:
