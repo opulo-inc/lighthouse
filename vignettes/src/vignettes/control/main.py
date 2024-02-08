@@ -12,6 +12,7 @@ To run:
 """
 
 import sys
+import time
 
 from vignettes.common import log
 from vignettes.common.threads import WorkerThread
@@ -60,8 +61,17 @@ def main(*args):
     p1 = mm.machine.get_firmware_info()
     log(p1)
 
-    p2 = mm.machine.get_machine_position.promise().result()
+    p2 = mm.machine.get_machine_position()
     log(p2)
+
+    p3 = mm.machine.read_vacuum.promise()
+
+    log("Waiting on vacuum reading...")
+    while not p3.settled:
+        time.sleep(0.25)
+        log(".")
+
+    log(p3.result())
 
     mm.stop()
 

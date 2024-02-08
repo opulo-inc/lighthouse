@@ -14,24 +14,67 @@ To run:
 import os
 import pty
 import sys
+import time
+
+from vignettes.common import log
+
+from . import gcode
 
 
 def listener(server_fd):
+    i2c_addr = 0
+    i2c_buf = []
+
     port = os.fdopen(server_fd, mode="wb+")  # , encoding="ascii", newline="\n")
 
     while True:
-        cmd = port.readline().strip()
-        print(f"command: {cmd}")
+        recv = port.readline().strip()
+        log(f"recv: {recv}")
+
+        cmd = recv.split(b" ")[0].strip()
 
         match cmd:
             case b"M114":
                 # Report position
                 port.write(b"X:0.00 Y:127.00 Z:145.00 E:0.00 Count X: 0 Y:10160 Z:116000\n")
+
             case b"M115":
                 # Firmware info
                 port.write(b"FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap\n")
+
+            case b"M260":
+                # i2c send
+                pairs = gcode.decode(recv.decode("utf-8"))
+
+                if "R" in pairs:
+                    i2c_buf.clear()
+
+                if "A" in pairs:
+                    i2c_addr = int(pairs["A"])
+
+                if "B" in pairs:
+                    i2c_buf.append(int(pairs["B"]))
+
+                if "S" in pairs:
+                    log(f"I2C send to 0x{i2c_addr:02x}: {i2c_buf}")
+                    i2c_buf.clear()
+
+            case b"M261":
+                # i2c request
+                pairs = gcode.decode(recv.decode("utf-8"))
+                addr = int(pairs["A"])
+                count = int(pairs["B"])
+                # style = int(pairs["S"])
+                log(f"I2C read {count} bytes from 0x{addr:0x}")
+
+                resp = 1
+                port.write(f"echo:i2c-reply: from:{addr} bytes:{count} data:{resp:02x}\n".encode("utf-8"))
+
             case _:
-                print(f"unknown command {cmd}")
+                log(f"unknown command {cmd}")
+
+        # simulate delay
+        time.sleep(0.1)
 
         port.write(b"ok\n")
         port.flush()

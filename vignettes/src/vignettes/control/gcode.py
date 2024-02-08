@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+import re
 from decimal import Decimal
 
 from vignettes.common import log
@@ -21,6 +22,10 @@ def encode(**pairs) -> str:
     for k, v in pairs.items():
         v_processed = v
         match v:
+            case True:
+                v_processed = "1"
+            case False:
+                v_processed = "0"
             case int():
                 v_processed = f"{v}"
             case float() | Decimal():
@@ -34,6 +39,19 @@ def encode(**pairs) -> str:
         encoded.append(f"{k.upper()}{v_processed}")
 
     return " ".join(encoded)
+
+
+_GCODE_PAIR_EXPR = re.compile(r"(([a-zA-Z])(-?\d*\.?\d*)\s?)")
+
+
+def decode(value: str) -> dict[str, Decimal]:
+    pairs = {}
+
+    for match in _GCODE_PAIR_EXPR.finditer(value):
+        _, name, val = match.groups()
+        pairs[name.upper()] = Decimal(val if val else 0)
+
+    return pairs
 
 
 class GCodeSession:
@@ -59,7 +77,7 @@ class GCodeSession:
         while True:
             line = self.io.readline().strip()
 
-            log(f"gcode {self.request_count} 🡰 {line}")
+            log(f"{self.request_count} 🡰 {line}")
 
             if line.startswith("ok"):
                 break
