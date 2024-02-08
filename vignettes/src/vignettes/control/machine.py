@@ -25,8 +25,7 @@ class Machine:
         self.send(gcode.encode(g=91))
 
     def get_machine_position(self):
-        pass
-        # resp = self.send("M114")
+        return self.send("M114")
         # resp = gcode.parse_multi_response(resp)
         # self.position = PositionReport.from_response(resp)
         # return self.position

@@ -16,12 +16,13 @@ ANIMALS_LEFT = []
 THREAD_EMOJI = {}
 
 
-def thread_emoji():
+def thread_emoji(thread_id=None):
     """Cute little helper that assigns each thread a unique emoji."""
-    if threading.current_thread() is threading.main_thread():
+    if thread_id is None and threading.current_thread() is threading.main_thread():
         return "⭐️"
 
-    thread_id = threading.get_native_id()
+    if thread_id is None:
+        thread_id = threading.get_native_id()
 
     if thread_id not in THREAD_EMOJI:
         if not ANIMALS_LEFT:

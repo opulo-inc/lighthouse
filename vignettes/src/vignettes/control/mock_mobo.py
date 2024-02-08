@@ -24,11 +24,12 @@ def listener(server_fd):
         print(f"command: {cmd}")
 
         match cmd:
+            case b"M114":
+                # Report position
+                port.write(b"X:0.00 Y:127.00 Z:145.00 E:0.00 Count X: 0 Y:10160 Z:116000\n")
             case b"M115":
                 # Firmware info
-                port.write(
-                    b"FIRMWARE_NAME:Marlin 1.1.0 (Github) SOURCE_CODE_URL:https://github.com/MarlinFirmware/Marlin PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap UUID:cede2a2f-41a2-4748-9b12-c55c62f367ff\n"
-                )
+                port.write(b"FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap\n")
             case _:
                 print(f"unknown command {cmd}")
 

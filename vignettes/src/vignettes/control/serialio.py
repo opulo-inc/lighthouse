@@ -6,7 +6,7 @@
 import serial
 
 
-def open(port_name: str, /, *args, encoding="utf-8", newline="\n", timeout=120, **kwargs):
+def open(port_name: str, /, *args, encoding="utf-8", newline="\n", timeout=120, **kwargs):  # noqa: A001
     binaryio = serial.Serial(port_name, *args, timeout=timeout, **kwargs)
     return SerialTextIOWrapper(binaryio, encoding=encoding, newline=newline)
 

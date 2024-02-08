@@ -8,18 +8,27 @@ import io
 import threading
 from typing import AnyStr
 
+from .log import log, thread_emoji
+
 
 class WorkerThread:
     """Simple helper for running a function in a background thread"""
 
-    def __init__(self, loop):
+    def __init__(self, loop, *, debug=False):
+        self.debug = debug
         self.thread = None
         self._loop = loop
         self._stop_event = threading.Event()
 
     def _thread_main(self):
+        if self.debug:
+            log("enter")
+
         while not self._stop_event.is_set():
             self._loop()
+
+        if self.debug:
+            log("exit")
 
     def start(self):
         assert self.thread is None
@@ -29,8 +38,17 @@ class WorkerThread:
     def stop(self):
         assert self.thread is not None
         self._stop_event.set()
+
+        if self.debug:
+            log(f"waiting for {self.emoji} to exit")
+
         self.thread.join()
         self.thread = None
+
+    @property
+    def emoji(self):
+        assert self.thread is not None
+        return thread_emoji(self.thread.native_id)
 
 
 class ThreadedRedirectStream:
