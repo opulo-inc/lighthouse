@@ -16,6 +16,12 @@ class Machine:
     def send(self, cmd: str) -> str:
         return self.sender.request(cmd)
 
+    def get_firmware_info(self):
+        return self.send(gcode.encode(m=115))
+
+    def tmc_info(self):
+        return self.send(gcode.encode(m=122))
+
     def move(self, x=None, y=None, z=None, a=None, b=None):
         self.send(gcode.encode(g=0, x=x, y=y, z=z, a=a, b=b))
 
@@ -40,18 +46,30 @@ class Machine:
     def disable_steppers(self):
         self.send(gcode.encode(m=18))
 
-    def get_firmware_info(self):
-        return self.send(gcode.encode(m=115))
+    def set_leds(self, brightness: int = 255, red: int = 255, green: int = 255, blue: int = 255):
+        self.send(gcode.encode(m=150, p=brightness, r=red, u=green, b=blue))
 
-    def tmc_info(self):
-        return self.send(gcode.encode(m=122))
+    def enable_leds(self):
+        self.set_leds(255, 255, 255, 255)
 
-    def rgb(self, r: int, g: int, b: int):
-        self.send(gcode.encode(m=150, r=r, g=g, b=b))
+    def disable_leds(self):
+        self.set_leds(0, 0, 0, 0)
 
-    def read_vacuum(self, which: int = 1):
+    def enable_vacuum(self, *, which: int):
+        pump_idx = 0 if which == 0 else 2
+        solenoid_idx = 1 if which == 0 else 3
+        self.send(gcode.encode(m=106, p=pump_idx, s=255))
+        self.send(gcode.encode(m=106, p=solenoid_idx, s=255))
+
+    def disable_vacuum(self, *, which: int):
+        pump_idx = 0 if which == 0 else 2
+        solenoid_idx = 1 if which == 0 else 3
+        self.send(gcode.encode(m=107, p=pump_idx, s=255))
+        self.send(gcode.encode(m=107, p=solenoid_idx, s=255))
+
+    def read_vacuum(self, *, which: int):
         # Set the i2c mux
-        self.i2c_send(0x70, bytes([which]))
+        self.i2c_send(0x70, bytes([1 if which == 0 else 2]))
 
         # Configure measurement
         self.i2c_send(0x6D, bytes([0x30, 0x0A]))
