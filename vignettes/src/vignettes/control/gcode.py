@@ -6,7 +6,7 @@
 import re
 from decimal import Decimal
 
-from vignettes.common import log
+from vignettes.common.log import ColorWheel, log
 
 
 def encode(**pairs) -> str:
@@ -64,11 +64,14 @@ class GCodeSession:
     def __init__(self, io):
         self.io = io
         self.request_count = 0
+        self._color_wheel = ColorWheel(hue_step=0.15)
 
     def request(self, cmd: str) -> str:
         self.request_count += 1
+        color = self._color_wheel.next()
+        log_prefix = f"[{color}]{self.request_count}[/]"
 
-        log(f"{self.request_count} 🡲 {cmd}")
+        log(f"{log_prefix} 🡲 {cmd}")
 
         self.io.writeline(cmd)
 
@@ -77,7 +80,7 @@ class GCodeSession:
         while True:
             line = self.io.readline().strip()
 
-            log(f"{self.request_count} 🡰 {line}")
+            log(f"{log_prefix} 🡰 {line}")
 
             if line.startswith("ok"):
                 break

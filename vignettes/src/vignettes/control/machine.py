@@ -49,9 +49,9 @@ class Machine:
     def rgb(self, r: int, g: int, b: int):
         self.send(gcode.encode(m=150, r=r, g=g, b=b))
 
-    def read_vacuum(self):
+    def read_vacuum(self, which: int = 1):
         # Set the i2c mux
-        self.i2c_send(0x70, bytes([1]))
+        self.i2c_send(0x70, bytes([which]))
 
         # Configure measurement
         self.i2c_send(0x6D, bytes([0x30, 0x0A]))

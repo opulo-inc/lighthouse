@@ -4,6 +4,7 @@
 
 """Helpers for pretty-printed logging."""
 
+import colorsys
 import inspect
 import threading
 
@@ -45,3 +46,21 @@ def log(*args, **kwargs):
 
     kwargs["flush"] = True
     return rich.print(f"{thread_emoji()} {caller}():", *args, **kwargs)
+
+
+class ColorWheel:
+    def __init__(self, hue_step=0.05) -> None:
+        self.hue = 0
+        self.hue_step = hue_step
+
+    def next(self):
+        r, g, b = colorsys.hsv_to_rgb(self.hue, 1, 1)
+        color = f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}"
+        self.hue += self.hue_step
+        return color
+
+    def __rich__(self):
+        return f"[{self.next()}]"
+
+    def __str__(self):
+        return self.__rich__()
