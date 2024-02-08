@@ -64,20 +64,24 @@ def main(*args):
     mm.connect().result()
 
     try:
+        log("Connected, getting firmware info...")
         p1 = mm.machine.get_firmware_info()
-        log(p1)
+        log(p1.splitlines()[0])
 
+        log("Getting machine position...")
         p2 = mm.machine.get_machine_position()
         log(p2)
 
+        log("Reading vacuum...")
         p3 = mm.machine.read_vacuum.promise()
 
-        log("Waiting on vacuum reading...")
         while not p3.settled:
-            time.sleep(0.25)
-            log(".")
+            time.sleep(0.1)
+            log("waiting...")
 
         log(p3.result())
+
+        log("Done!")
     except TimeoutError as exc:
         log("Operation timed out, exiting")
 

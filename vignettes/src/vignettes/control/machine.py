@@ -65,7 +65,7 @@ class Machine:
         for n in range(3):
             self.i2c_send(0x6D, bytes([0x06 + n]))
             byte = i2c_response_to_byte(self.i2c_request(0x6D, 1, I2COutputStyle.HEX_BYTES))
-            if not byte:
+            if byte is None:
                 msg = "Could not read byte from i2c response"
                 raise RuntimeError(msg)
             result_bytes.append(byte)
