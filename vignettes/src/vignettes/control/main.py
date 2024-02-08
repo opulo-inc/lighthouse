@@ -19,13 +19,6 @@ from vignettes.common.threads import WorkerThread
 from . import dispatcher, gcode, machine, serialio
 
 
-def do_the_thing(m: machine.Machine, thing: str):
-    if thing == "info":
-        return m.get_firmware_info()
-
-    return m.get_machine_position()
-
-
 def main(*args):
     dispatcher_ = dispatcher.CallQueueDispatcher()
     dispatcher_thread = WorkerThread(dispatcher_.dispatch, debug=True)
