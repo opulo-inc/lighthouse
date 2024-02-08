@@ -14,7 +14,8 @@ from .log import log, thread_emoji
 class WorkerThread:
     """Simple helper for running a function in a background thread"""
 
-    def __init__(self, loop, *, debug=False):
+    def __init__(self, loop, *, daemon=True, debug=False):
+        self.daemon = daemon
         self.debug = debug
         self.thread = None
         self._loop = loop
@@ -32,7 +33,7 @@ class WorkerThread:
 
     def start(self):
         assert self.thread is None
-        self.thread = threading.Thread(target=self._thread_main)
+        self.thread = threading.Thread(target=self._thread_main, daemon=self.daemon)
         self.thread.start()
 
     def stop(self):
