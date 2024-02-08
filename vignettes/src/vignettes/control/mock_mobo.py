@@ -11,6 +11,7 @@ To run:
     hatch run machine-control-mock-mobo
 """
 
+import argparse
 import os
 import pty
 import sys
@@ -21,7 +22,7 @@ from vignettes.common import log
 from . import gcode
 
 
-def listener(server_fd):
+def listener(server_fd, delay: float = 0):
     i2c_addr = 0
     i2c_buf = []
 
@@ -74,18 +75,22 @@ def listener(server_fd):
                 log(f"unknown command {cmd}")
 
         # simulate delay
-        time.sleep(0.1)
+        time.sleep(delay)
 
         port.write(b"ok\n")
         port.flush()
 
 
 def main(*args):
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument("--delay", type=float, default=0.01, help="Introduce a delay between receiving and replying.")
+    args = parser.parse_args(args)
+
     server_fd, client_fd = pty.openpty()
 
     print(f"Listening on {os.ttyname(client_fd)}")
 
-    listener(server_fd)
+    listener(server_fd, delay=args.delay)
 
 
 if __name__ == "__main__":
