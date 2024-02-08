@@ -8,6 +8,8 @@ from decimal import Decimal
 
 from vignettes.common.log import ColorWheel, log
 
+from .timeout import Timeout, TimeoutLike, format_seconds
+
 
 def encode(**pairs) -> str:
     """Simple GCODE command encoder.
@@ -61,8 +63,9 @@ class GCodeSession:
     a connected device.
     """
 
-    def __init__(self, io):
+    def __init__(self, io, *, timeout: TimeoutLike = 10):
         self.io = io
+        self.timeout = Timeout.ensure_timeout(timeout)
         self.request_count = 0
         self._color_wheel = ColorWheel(hue_step=0.15)
 
@@ -77,14 +80,26 @@ class GCodeSession:
 
         lines = []
 
-        while True:
+        self.timeout.reset()
+
+        while not self.timeout.expired:
             line = self.io.readline().strip()
 
-            log(f"{log_prefix} 🡰 {line}")
+            log(f"{log_prefix} 🡰 {line!r}")
+
+            if line.startswith("busy:"):
+                self.timeout.reset()
+                continue
 
             if line.startswith("ok"):
                 break
 
-            lines.append(line)
+            if line:
+                lines.append(line)
+
+        else:
+            log(f"{log_prefix} 🡰 Timeout after {self.timeout}")
+            msg = f"Didn't receive a response within {format_seconds(self.timeout.duration)}"
+            raise TimeoutError(msg)
 
         return "\n".join(lines)
