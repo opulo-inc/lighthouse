@@ -16,6 +16,7 @@ import time
 
 from vignettes.common import log
 from vignettes.common.threads import WorkerThread
+from vignettes.control.timeout import TimeoutLike
 
 from . import dispatcher, gcode, machine, serialio
 
@@ -27,8 +28,10 @@ class MachineManager:
     commands.
     """
 
-    def __init__(self, *, serial_port_name: str):
+    def __init__(self, *, serial_port_name: str, serial_timeout: float = 1, machine_timeout: TimeoutLike = 10):
         self._serial_port_name = serial_port_name
+        self._serial_timeout = serial_timeout
+        self._machine_timeout = machine_timeout
         self._dispatcher = dispatcher.CallQueueDispatcher()
         self._thread = WorkerThread(self._dispatcher.dispatch, debug=True)
 
@@ -47,8 +50,10 @@ class MachineManager:
         return self._dispatcher.queue(self._connect)
 
     def _connect(self):
-        self._port = serialio.open(self._serial_port_name)
-        self._session = gcode.GCodeSession(self._port)
+        self._port = serialio.open(
+            self._serial_port_name, read_timeout=self._serial_timeout, write_timeout=self._serial_timeout
+        )
+        self._session = gcode.GCodeSession(self._port, timeout=self._machine_timeout)
         self._machine = machine.Machine(self._session)
         self._machine_proxy = dispatcher.CallQueueObjectProxy(self._machine, self._dispatcher)
 
@@ -58,20 +63,23 @@ def main(*args):
     mm.start()
     mm.connect().result()
 
-    p1 = mm.machine.get_firmware_info()
-    log(p1)
+    try:
+        p1 = mm.machine.get_firmware_info()
+        log(p1)
 
-    p2 = mm.machine.get_machine_position()
-    log(p2)
+        p2 = mm.machine.get_machine_position()
+        log(p2)
 
-    p3 = mm.machine.read_vacuum.promise()
+        p3 = mm.machine.read_vacuum.promise()
 
-    log("Waiting on vacuum reading...")
-    while not p3.settled:
-        time.sleep(0.25)
-        log(".")
+        log("Waiting on vacuum reading...")
+        while not p3.settled:
+            time.sleep(0.25)
+            log(".")
 
-    log(p3.result())
+        log(p3.result())
+    except TimeoutError as exc:
+        log("Operation timed out, exiting")
 
     mm.stop()
 
