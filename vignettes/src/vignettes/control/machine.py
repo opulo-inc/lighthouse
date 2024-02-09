@@ -105,10 +105,19 @@ class Machine:
         # Response looks like "echo:i2c-reply: from:109 bytes:1 data:00"
         return self.send(gcode.encode(m=261, a=addr, b=count, s=int(style) if style else None))
 
-    def rs485(self, packet: bytes):
+    def rs485(self, packet: bytes) -> bytes | None:
         request = f"M485 {packet.hex()}"
-        # Response looks like "rs485-reply: 0001000DE3000026800B5055530420383037"
         response = self.send(request)
+
+        # Check for errors
+        if response.startswith("rs485-reply: TIMEOUT"):
+            return None
+            # TODO: Raise a custom exception so this can be distinguished from
+            # a serial timeout
+            # msg = "Timed out while waiting for an RS485 response"
+            # raise TimeoutError(msg)
+
+        # Response looks like "rs485-reply: 0001000DE3000026800B5055530420383037"
         response_data = rs485_response_to_bytes(response)
         return response_data
 
