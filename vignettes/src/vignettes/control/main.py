@@ -11,6 +11,7 @@ To run:
     hatch run machine-control
 """
 
+import colorsys
 import sys
 import time
 
@@ -87,9 +88,27 @@ def main(*args):
 
         log(p3.result())
 
-        log("Getting Feeder uuid...")
-        feeder_addr = mm.photon.get_feeder_uuid(1)
-        log(feeder_addr)
+        log("Scanning feeders")
+        found = mm.photon.scan(start=1, end=10)
+
+        for addr, uuid in found.items():
+            protocol_version = mm.photon.get_protocol_version(addr)
+            log(f"Found {uuid} @ {addr}, protocol version: {protocol_version}")
+
+            if mm.photon.initialize(addr, uuid):
+                log(f"Initialized {uuid}")
+            else:
+                log(f"Failed to initialize {uuid}!")
+
+            mm.photon.identify(uuid)
+            log(f"Asked feeder {uuid} to identify itself")
+
+            # mm.photon.feed(addr, 10)
+            # log(f"Sent feed command, expected time {expected_time}")
+
+        for n in range(100):
+            r, g, b = colorsys.hsv_to_rgb(n / 100, 1, 1)
+            mm.machine.set_leds(255, int(r * 255), int(g * 255), int(b * 255))
 
         log("Done!")
     except TimeoutError as exc:
