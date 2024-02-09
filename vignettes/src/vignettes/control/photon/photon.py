@@ -10,16 +10,20 @@ from . import packets
 class Photon:
     """Handles communication with Photon feeders"""
 
-    def __init__(self, io: Callable[[bytes], bytes]):
+    def __init__(self, io: Callable[[bytes], bytes | None]):
         self.io = io
         self._packet_id = 0
 
-    def send[T: packets.Response](self, command: packets.Command, response_type: type[T]) -> T:
+    def send[T: packets.Response](self, command: packets.Command, response_type: type[T]) -> T | None:
         command.packet_id = self._packet_id
         self._packet_id = (self._packet_id + 1) & 0xFF
 
         request_data = command.pack()
         response_data = self.io(request_data)
+
+        if response_data is None:
+            return None
+
         response = response_type.unpack(response_data)
 
         if response.packet_id != command.packet_id:
@@ -28,7 +32,7 @@ class Photon:
 
         return response
 
-    def get_feeder_uuid(self, addr: int):
+    def get_uuid(self, addr: int) -> str | None:
         resp = self.send(
             packets.GetFeederUUIDCommand(
                 from_addr=0,
@@ -36,11 +40,86 @@ class Photon:
             ),
             packets.GetFeederUUIDResponse,
         )
+
+        if resp is None:
+            return None
+
         return resp.uuid.hex()
 
-    def scan(self):
-        for addr in range(1, 51):
-            self.get_feeder_uuid(addr)
+    def scan(self, start=1, end=50):
+        found = {}
+
+        for addr in range(start, end + 1):
+            uuid = self.get_uuid(addr)
+
+            if uuid:
+                found[addr] = uuid
+
+        return found
+
+    def get_protocol_version(self, addr: int) -> int | None:
+        resp = self.send(
+            packets.GetProtocolVersionCommand(
+                from_addr=0,
+                to_addr=addr,
+            ),
+            packets.GetProtocolVersionResponse,
+        )
+
+        if resp is None:
+            return None
+
+        return resp.version
+
+    def initialize(self, addr: int, uuid: str) -> bool:
+        resp = self.send(
+            packets.InitializeFeederCommand(
+                from_addr=0,
+                to_addr=addr,
+                uuid=bytes.fromhex(uuid),
+            ),
+            packets.InitializeFeederResponse,
+        )
+
+        # TODO: Handle errors
+
+        return resp is not None and resp.status == packets.ResponseStatus.OK
+
+    def identify(self, uuid: str) -> bool:
+        resp = self.send(
+            packets.IdentifyFeederCommand(
+                from_addr=0,
+                to_addr=0xFF,
+                uuid=bytes.fromhex(uuid),
+            ),
+            packets.Response,
+        )
+
+        return resp is not None
+
+    def feed(self, addr: int, distance: int) -> int | None:
+        pkt = packets.MoveFowardCommand
+        if distance < 0:
+            pkt = packets.MoveBackwardCommand
+            distance = abs(distance)
+
+        resp = self.send(
+            pkt(
+                from_addr=0,
+                to_addr=addr,
+                distance=distance,
+            ),
+            packets.MoveResponse,
+        )
+
+        # TODO: Handle errors
+        # TODO: This currently always times out, maybe I need to update my
+        # firmware?
+
+        if resp is None:
+            return None
+
+        return resp.expected_time
 
 
 if __name__ == "__main__":
@@ -50,5 +129,5 @@ if __name__ == "__main__":
 
     p = Photon(io=mock_io)
 
-    print(p.get_feeder_uuid(1))
-    print(p.get_feeder_uuid(2))
+    print(p.get_uuid(1))
+    print(p.get_uuid(2))
