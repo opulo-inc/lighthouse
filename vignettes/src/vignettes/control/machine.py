@@ -106,7 +106,11 @@ class Machine:
         return self.send(gcode.encode(m=261, a=addr, b=count, s=int(style) if style else None))
 
     def rs485(self, packet: bytes):
-        return self.send(f"M485 {packet.hex()}")
+        request = f"M485 {packet.hex()}"
+        # Response looks like "rs485-reply: 0001000DE3000026800B5055530420383037"
+        response = self.send(request)
+        response_data = rs485_response_to_bytes(response)
+        return response_data
 
 
 I2C_RESPONSE_EXPR = re.compile(r"echo:i2c-reply: from:(?P<addr>\d+) bytes:(?P<bytes>\d+) data:(?P<data>[0-9A-Fa-f]+)")
@@ -127,3 +131,15 @@ class I2COutputStyle(enum.IntEnum):
     HEX_BYTES = 1
     DECIMAL_VALUE = 2
     DECIMAL_BYTES = 3
+
+
+RS485_RESPONSE_EXPR = re.compile(r"rs485-reply: (?P<data>[0-9A-Fa-f]+)")
+
+
+def rs485_response_to_bytes(resp: str) -> bytes | None:
+    matches = RS485_RESPONSE_EXPR.match(resp)
+
+    if not matches:
+        return None
+
+    return bytes.fromhex(matches["data"])

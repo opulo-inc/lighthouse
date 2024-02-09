@@ -16,9 +16,8 @@ import time
 
 from vignettes.common import log
 from vignettes.common.threads import WorkerThread
-from vignettes.control.timeout import TimeoutLike
 
-from . import dispatcher, gcode, machine, serialio, photon
+from . import dispatcher, gcode, machine, photon, serialio, timeout
 
 
 class MachineManager:
@@ -28,7 +27,7 @@ class MachineManager:
     commands.
     """
 
-    def __init__(self, *, serial_port_name: str, serial_timeout: float = 1, machine_timeout: TimeoutLike = 10):
+    def __init__(self, *, serial_port_name: str, serial_timeout: float = 1, machine_timeout: timeout.TimeoutLike = 10):
         self._serial_port_name = serial_port_name
         self._serial_timeout = serial_timeout
         self._machine_timeout = machine_timeout
@@ -39,6 +38,11 @@ class MachineManager:
     def machine(self):
         assert self._machine_proxy is not None
         return self._machine_proxy
+
+    @property
+    def photon(self):
+        assert self._photon_proxy is not None
+        return self._photon_proxy
 
     def start(self):
         self._thread.start()
@@ -56,6 +60,8 @@ class MachineManager:
         self._session = gcode.GCodeSession(self._port, timeout=self._machine_timeout)
         self._machine = machine.Machine(self._session)
         self._machine_proxy = dispatcher.CallQueueObjectProxy(self._machine, self._dispatcher)
+        self._photon = photon.Photon(self._machine.rs485)
+        self._photon_proxy = dispatcher.CallQueueObjectProxy(self._photon, self._dispatcher)
 
 
 def main(*args):
@@ -81,10 +87,9 @@ def main(*args):
 
         log(p3.result())
 
-        log("Getting Feeder address...")
-        request = photon.GetIDCommand(to_addr=1, from_addr=0, packet_id=0, payload_len=0, crc=0, command_id=0)
-        p4 = mm.machine.rs485(request.pack())
-        log(p4)
+        log("Getting Feeder uuid...")
+        feeder_addr = mm.photon.get_feeder_uuid(1)
+        log(feeder_addr)
 
         log("Done!")
     except TimeoutError as exc:

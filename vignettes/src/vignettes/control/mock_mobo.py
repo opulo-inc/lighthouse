@@ -71,6 +71,10 @@ def listener(server_fd, delay: float = 0):
                 resp = 1
                 port.write(f"echo:i2c-reply: from:{addr} bytes:{count} data:{resp:02x}\n".encode("utf-8"))
 
+            case b"M485":
+                # r485 request
+                port.write("rs485-reply: 0001000DE3000026800B5055530420383037\n".encode("utf-8"))
+
             case _:
                 log(f"unknown command {cmd}")
 
