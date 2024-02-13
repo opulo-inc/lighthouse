@@ -36,13 +36,14 @@ class Header(Serializable):
         return super().pack()
 
     @classmethod
-    def unpack(cls, data: bytes):
+    def unpack(cls, data: bytes, *, validate_crc: bool = True):
         inst = super().unpack(data)
 
-        expected_crc = inst.calculate_crc()
-        if inst.crc != expected_crc:
-            msg = "Expected crc {expected_crc:02x}, found {inst.crc:02x}"
-            raise ValueError(msg)
+        if validate_crc:
+            expected_crc = inst.calculate_crc()
+            if inst.crc != expected_crc:
+                msg = f"Expected crc {expected_crc:02x}, found {inst.crc:02x}"
+                raise ValueError(msg)
 
         return inst
 
@@ -55,7 +56,30 @@ class Command(Header):
     command_id: int = 0
 
     def __post_init__(self):
-        self.command_id = self.COMMAND_ID
+        if not self.command_id:
+            self.command_id = self.COMMAND_ID
+
+    @classmethod
+    def decode(cls, data: bytes):
+        command = Command.unpack(data, validate_crc=False)
+
+        for cmdcls in [
+            GetFeederUUIDCommand,
+            InitializeFeederCommand,
+            GetProtocolVersionCommand,
+            MoveFowardCommand,
+            MoveBackwardCommand,
+            MoveStatusCommand,
+            VendorOptionsCommand,
+            GetFeederAddressCommand,
+            IdentifyFeederCommand,
+            ProgramFeederFloorAddressCommand,
+            FindUninitializedFeedersCommand,
+        ]:
+            if command.command_id == cmdcls.COMMAND_ID:
+                return cmdcls.unpack(data)
+
+        return command
 
 
 @dataclasses.dataclass

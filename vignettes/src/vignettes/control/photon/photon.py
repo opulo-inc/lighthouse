@@ -22,12 +22,16 @@ class Photon:
         response_data = self.io.transaction(packet=request_data)
 
         if response_data is None:
-            return None
+            if response_type is None:
+                return None
+
+            msg = f"No response received for packet 0x{command.packet_id:02x}"
+            raise ValueError(msg)
 
         response = response_type.unpack(response_data)
 
         if response.packet_id != command.packet_id:
-            msg = f"Expected packet id {command.packet_id:02x}, got {response.packet_id:02x}"
+            msg = f"Expected packet id 0x{command.packet_id:02x}, got 0x{response.packet_id:02x}"
             raise ValueError(msg)
 
         return response

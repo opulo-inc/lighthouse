@@ -21,6 +21,12 @@ class Serializable:
 
     @classmethod
     def unpack(cls, data: bytes):
+        # Remove trailing extra bytes to allow for decoding things like the
+        # packet header from a longer packet.
+        size = struct.calcsize(cls.PACK_STRING)
+        if len(data) > size:
+            data = data[:size]
+
         values = struct.unpack(cls.PACK_STRING, data)
         names = [field.name for field in dataclasses.fields(cls)]  # type: ignore
         kwargs = dict(zip(names, values, strict=True))
