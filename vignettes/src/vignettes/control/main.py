@@ -91,7 +91,9 @@ def main(*args):
         log(p3.result())
 
         log("Scanning feeders")
-        found = mm.photon.scan(start=1, end=10)
+        found = mm.photon.scan(start=1, end=6)
+
+        log(f"Found {len(found)} feeders")
 
         for addr, uuid in found.items():
             protocol_version = mm.photon.get_protocol_version(addr)
@@ -101,12 +103,19 @@ def main(*args):
                 log(f"Initialized {uuid}")
             else:
                 log(f"Failed to initialize {uuid}!")
+                continue
 
             mm.photon.identify(uuid)
             log(f"Asked feeder {uuid} to identify itself")
 
-            # mm.photon.feed(addr, 10)
-            # log(f"Sent feed command, expected time {expected_time}")
+            expected_time = mm.photon.feed(addr, 10)
+            log(f"Sent feed command, expected time {expected_time}")
+
+            # Right now it takes about 2 seconds for the feeder to start talking
+            # again, not sure why.
+            time.sleep(1.8)
+            status = mm.photon.feed_status(addr)
+            log(f"Move status: {status}")
 
         for n in range(100):
             r, g, b = colorsys.hsv_to_rgb(n / 100, 1, 1)
