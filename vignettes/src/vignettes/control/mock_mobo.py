@@ -20,11 +20,13 @@ import time
 from vignettes.common import log
 
 from .machine import gcode
+from .photon import packets
 
 
 def listener(server_fd, delay: float = 0):
     i2c_addr = 0
     i2c_buf = []
+    i2c_count = 0
 
     port = os.fdopen(server_fd, mode="wb+")  # , encoding="ascii", newline="\n")
 
@@ -42,6 +44,15 @@ def listener(server_fd, delay: float = 0):
             case b"M115":
                 # Firmware info
                 port.write(b"FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap\n")
+
+            case b"M150":
+                # LED
+                pairs = gcode.decode(recv.decode("utf-8"))
+                r = int(pairs.get("R", 0))
+                g = int(pairs.get("U", 0))
+                b = int(pairs.get("B", 0))
+                color = f"#{r:02x}{g:02x}{b:02x}"
+                log(f"[{color}]Ring lights set to {color}[/]")
 
             case b"M260":
                 # i2c send
@@ -68,12 +79,54 @@ def listener(server_fd, delay: float = 0):
                 # style = int(pairs["S"])
                 log(f"I2C read {count} bytes from 0x{addr:0x}")
 
-                resp = 1
-                port.write(f"echo:i2c-reply: from:{addr} bytes:{count} data:{resp:02x}\n".encode("utf-8"))
+                i2c_count += 1
+                port.write(f"echo:i2c-reply: from:{addr} bytes:{count} data:{i2c_count:02x}\n".encode("utf-8"))
 
             case b"M485":
                 # r485 request
-                port.write("rs485-reply: 0001000DE3000026800B5055530420383037\n".encode("utf-8"))
+                payload = recv.decode("utf-8")[5:]
+                request_bytes = bytes.fromhex(payload)
+                command = packets.Command.decode(request_bytes)
+
+                log(f"RS485 request: {command}")
+
+                resp = None
+                match command:
+                    case packets.GetFeederUUIDCommand():
+                        resp = packets.GetFeederUUIDResponse(
+                            to_addr=command.from_addr,
+                            from_addr=command.to_addr,
+                            packet_id=command.packet_id,
+                            uuid=bytearray(
+                                [0xDE, 0xAD, 0xBE, 0xEF, 0xCA, 0xFE, 0xBA, 0xBE, 0xAA, 0xBB, 0xCC, command.to_addr]
+                            ),
+                        )
+                    case packets.GetProtocolVersionCommand():
+                        resp = packets.GetProtocolVersionResponse(
+                            to_addr=command.from_addr,
+                            from_addr=command.to_addr,
+                            packet_id=command.packet_id,
+                            version=42,
+                        )
+                    case packets.InitializeFeederCommand():
+                        resp = packets.InitializeFeederResponse(
+                            to_addr=command.from_addr,
+                            from_addr=command.to_addr,
+                            packet_id=command.packet_id,
+                            uuid=command.uuid,
+                        )
+                    case packets.IdentifyFeederCommand():
+                        resp = packets.Response(
+                            to_addr=command.from_addr,
+                            from_addr=command.to_addr,
+                            packet_id=command.packet_id,
+                            status=packets.ResponseStatus.OK,
+                        )
+                    case _:
+                        log("Unhandled RS-485 command")
+
+                if resp is not None:
+                    port.write(f"rs485-reply: {resp.pack().hex()}\n".encode("utf-8"))
 
             case _:
                 log(f"unknown command {cmd}")
