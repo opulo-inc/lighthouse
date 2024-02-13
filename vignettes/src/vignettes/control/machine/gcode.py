@@ -7,8 +7,7 @@ import re
 from decimal import Decimal
 
 from vignettes.common.log import ColorWheel, log
-
-from .timeout import Timeout, TimeoutLike, format_seconds
+from vignettes.control.concurrency.timeout import Timeout, TimeoutLike, format_seconds
 
 
 def encode(**pairs) -> str:

@@ -19,7 +19,7 @@ import time
 
 from vignettes.common import log
 
-from . import gcode
+from .machine import gcode
 
 
 def listener(server_fd, delay: float = 0):

@@ -18,7 +18,9 @@ import time
 from vignettes.common import log
 from vignettes.common.threads import WorkerThread
 
-from . import dispatcher, gcode, machine, photon, serialio, timeout
+from . import photon
+from .concurrency import dispatcher, timeout
+from .machine import gcode, machine, serialio
 
 
 class MachineManager:
@@ -111,7 +113,7 @@ def main(*args):
             mm.machine.set_leds(255, int(r * 255), int(g * 255), int(b * 255))
 
         log("Done!")
-    except TimeoutError as exc:
+    except TimeoutError:
         log("Operation timed out, exiting")
 
     mm.stop()
