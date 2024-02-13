@@ -120,3 +120,17 @@ class Photon:
             return None
 
         return resp.expected_time
+
+    def feed_status(self, addr: int):
+        resp = self.send(
+            packets.MoveStatusCommand(
+                from_addr=0,
+                to_addr=addr,
+            ),
+            packets.Response,
+        )
+
+        if not resp:
+            return None
+
+        return resp.status
