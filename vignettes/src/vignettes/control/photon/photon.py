@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from collections.abc import Callable
+from vignettes.control.machine import rs485
 
 from . import packets
 
@@ -10,7 +10,7 @@ from . import packets
 class Photon:
     """Handles communication with Photon feeders"""
 
-    def __init__(self, io: Callable[[bytes], bytes | None]):
+    def __init__(self, io: rs485.RS485):
         self.io = io
         self._packet_id = 0
 
@@ -19,7 +19,7 @@ class Photon:
         self._packet_id = (self._packet_id + 1) & 0xFF
 
         request_data = command.pack()
-        response_data = self.io(request_data)
+        response_data = self.io.transaction(packet=request_data)
 
         if response_data is None:
             return None
@@ -120,14 +120,3 @@ class Photon:
             return None
 
         return resp.expected_time
-
-
-if __name__ == "__main__":
-
-    def mock_io(request_data: bytes) -> bytes:
-        return bytes.fromhex("0001000DE3000026800B5055530420383037")
-
-    p = Photon(io=mock_io)
-
-    print(p.get_uuid(1))
-    print(p.get_uuid(2))

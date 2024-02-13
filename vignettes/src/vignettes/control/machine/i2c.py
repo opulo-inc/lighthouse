@@ -25,8 +25,8 @@ class I2C:
             self.io.request(cmd)
 
     def receive(self, *, addr: int, count: int):
-        resp = self.io.request(encode_receive(addr=addr, count=count, style=I2COutputStyle.HEX))
-        return decode_response(resp, style=I2COutputStyle.HEX)
+        resp = self.io.request(encode_receive(addr=addr, count=count, style=OutputStyle.HEX))
+        return decode_response(resp, style=OutputStyle.HEX)
 
     def transaction(self, *, addr: int, request_data: bytes, response_size: int):
         self.send(addr=addr, data=request_data)
@@ -52,7 +52,7 @@ def _encode_one(
     return gcode.encode(m=260, a=addr, b=byte, r=rewind, s=send)
 
 
-class I2COutputStyle(enum.IntEnum):
+class OutputStyle(enum.IntEnum):
     # See: https://github.com/MarlinFirmware/Marlin/blob/9e879a5b1f801e7572e7948be38a6dad16ad35d8/Marlin/src/feature/twibus.cpp#L100
     # Raw response looks like "echo:i2c-reply from:12 bytes:3 data:abc"
     # This is almost never what you want.
@@ -68,15 +68,15 @@ class I2COutputStyle(enum.IntEnum):
     UINT8 = 3
 
 
-def encode_receive(*, addr: int, count: int, style: I2COutputStyle | None = I2COutputStyle.HEX):
+def encode_receive(*, addr: int, count: int, style: OutputStyle | None = OutputStyle.HEX):
     return gcode.encode(m=261, a=addr, b=count, s=int(style) if style else None)
 
 
 _I2C_RESPONSE_EXPR = re.compile(r"echo:i2c-reply: from:(?P<addr>\d+) bytes:(?P<bytes>\d+) data:(?P<data>[0-9A-Fa-f]+)")
 
 
-def decode_response(resp: str, *, style: I2COutputStyle) -> int | None:
-    if style != I2COutputStyle.HEX:
+def decode_response(resp: str, *, style: OutputStyle) -> int | None:
+    if style != OutputStyle.HEX:
         msg = "Decoding only supported for HEX_BYTES right now"
         raise NotImplementedError(msg)
 

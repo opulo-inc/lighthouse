@@ -2,15 +2,14 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import re
-
-from . import gcode, i2c, xgzp6857d
+from . import gcode, i2c, rs485, xgzp6857d
 
 
 class Machine:
     def __init__(self, session: gcode.GCodeSession):
         self.io = session
         self.i2c = i2c.I2C(self.io)
+        self.rs485 = rs485.RS485(self.io)
 
     def send(self, cmd: str) -> str:
         return self.io.request(cmd)
@@ -74,31 +73,3 @@ class Machine:
             i2c=self.i2c,
             pressure_range_factor=xgzp6857d.PressureRange.K_65_TO_130_KPA,
         )
-
-    def rs485(self, packet: bytes) -> bytes | None:
-        request = f"M485 {packet.hex()}"
-        response = self.send(request)
-
-        # Check for errors
-        if response.startswith("rs485-reply: TIMEOUT"):
-            return None
-            # TODO: Raise a custom exception so this can be distinguished from
-            # a serial timeout
-            # msg = "Timed out while waiting for an RS485 response"
-            # raise TimeoutError(msg)
-
-        # Response looks like "rs485-reply: 0001000DE3000026800B5055530420383037"
-        response_data = rs485_response_to_bytes(response)
-        return response_data
-
-
-RS485_RESPONSE_EXPR = re.compile(r"rs485-reply: (?P<data>[0-9A-Fa-f]+)")
-
-
-def rs485_response_to_bytes(resp: str) -> bytes | None:
-    matches = RS485_RESPONSE_EXPR.match(resp)
-
-    if not matches:
-        return None
-
-    return bytes.fromhex(matches["data"])
