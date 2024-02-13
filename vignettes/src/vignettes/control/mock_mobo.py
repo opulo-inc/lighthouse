@@ -28,35 +28,38 @@ def listener(server_fd, delay: float = 0):
     i2c_buf = []
     i2c_count = 0
 
-    port = os.fdopen(server_fd, mode="wb+")  # , encoding="ascii", newline="\n")
+    port = os.fdopen(server_fd, mode="wb+")
+
+    def writeln(v: str):
+        port.write((v + "\n").encode("utf-8"))
 
     while True:
-        recv = port.readline().strip()
+        recv = port.readline().strip().decode("utf-8")
         log(f"recv: {recv}")
 
-        cmd = recv.split(b" ")[0].strip()
+        cmd = recv.split(" ")[0].strip()
 
         match cmd:
-            case b"M114":
+            case "M114":
                 # Report position
-                port.write(b"X:0.00 Y:127.00 Z:145.00 E:0.00 Count X: 0 Y:10160 Z:116000\n")
+                writeln("X:0.00 Y:127.00 Z:145.00 E:0.00 Count X: 0 Y:10160 Z:116000")
 
-            case b"M115":
+            case "M115":
                 # Firmware info
-                port.write(b"FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap\n")
+                writeln("FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap")
 
-            case b"M150":
+            case "M150":
                 # LED
-                pairs = gcode.decode(recv.decode("utf-8"))
+                pairs = gcode.decode(recv)
                 r = int(pairs.get("R", 0))
                 g = int(pairs.get("U", 0))
                 b = int(pairs.get("B", 0))
                 color = f"#{r:02x}{g:02x}{b:02x}"
                 log(f"[{color}]Ring lights set to {color}[/]")
 
-            case b"M260":
+            case "M260":
                 # i2c send
-                pairs = gcode.decode(recv.decode("utf-8"))
+                pairs = gcode.decode(recv)
 
                 if "R" in pairs:
                     i2c_buf.clear()
@@ -71,20 +74,20 @@ def listener(server_fd, delay: float = 0):
                     log(f"I2C send to 0x{i2c_addr:02x}: {i2c_buf}")
                     i2c_buf.clear()
 
-            case b"M261":
+            case "M261":
                 # i2c request
-                pairs = gcode.decode(recv.decode("utf-8"))
+                pairs = gcode.decode(recv)
                 addr = int(pairs["A"])
                 count = int(pairs["B"])
                 # style = int(pairs["S"])
                 log(f"I2C read {count} bytes from 0x{addr:0x}")
 
                 i2c_count += 1
-                port.write(f"echo:i2c-reply: from:{addr} bytes:{count} data:{i2c_count:02x}\n".encode("utf-8"))
+                writeln(f"echo:i2c-reply: from:{addr} bytes:{count} data:{i2c_count:02x}")
 
-            case b"M485":
+            case "M485":
                 # r485 request
-                payload = recv.decode("utf-8")[5:]
+                payload = recv[5:]
                 request_bytes = bytes.fromhex(payload)
                 command = packets.Command.decode(request_bytes)
 
@@ -126,7 +129,7 @@ def listener(server_fd, delay: float = 0):
                         log("Unhandled RS-485 command")
 
                 if resp is not None:
-                    port.write(f"rs485-reply: {resp.pack().hex()}\n".encode("utf-8"))
+                    writeln(f"rs485-reply: {resp.pack().hex()}")
 
             case _:
                 log(f"unknown command {cmd}")
@@ -134,7 +137,7 @@ def listener(server_fd, delay: float = 0):
         # simulate delay
         time.sleep(delay)
 
-        port.write(b"ok\n")
+        writeln("ok")
         port.flush()
 
 
