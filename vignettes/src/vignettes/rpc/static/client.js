@@ -30,13 +30,30 @@ function $make(tag_name, properties = {}) {
     return elem;
 }
 
-function $removeAttribute(elements, attribute) {
-    for (const e of elements) {
-        e.removeAttribute(attribute);
-    }
-}
-
 const ui = {
     connect: $("#connect"),
     output: $("#output"),
 };
+
+let socket;
+
+function main() {
+    socket = new WebSocket(relativeWebSocketURL("/websocket"));
+    socket.onopen = (event) => {
+        socket.send(JSON.stringify([{ meep: "moop" }]));
+    };
+    socket.onmessage = (event) => {
+        console.log(event.data);
+        socket.send("hello, back!");
+    };
+}
+
+main();
+
+function relativeWebSocketURL(path) {
+    return (
+        (window.location.protocol === "https:" ? "wss://" : "ws://") +
+        window.location.host +
+        path
+    );
+}

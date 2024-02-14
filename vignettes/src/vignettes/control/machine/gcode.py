@@ -6,7 +6,8 @@
 import re
 from decimal import Decimal
 
-from vignettes.common.log import ColorWheel, log
+from vignettes.common.color import ColorWheel
+from vignettes.common.log import log
 from vignettes.control.concurrency.timeout import Timeout, TimeoutLike, format_seconds
 
 
