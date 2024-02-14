@@ -40,7 +40,7 @@ let socket;
 function main() {
     socket = new WebSocket(relativeWebSocketURL("/websocket"));
     socket.onopen = (event) => {
-        socket.send(JSON.stringify([{ meep: "moop" }]));
+        socket.send(JSON.stringify({ jsonrpc: "2.1", method: "hello" }));
     };
     socket.onmessage = (event) => {
         console.log(event.data);

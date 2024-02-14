@@ -9,20 +9,29 @@ import importlib.resources
 import json
 import time
 
+import pydantic
 from aiohttp import WSMsgType, web
 
 from vignettes.common import AsyncLoopThread, WebAppRunner, log
 
-from .rpc.websocket import JSONWebSocketHandler, WebSocketConnection
+from .rpc import jsonrpc
+from .rpc.websocket import WebSocketConnection, WebSocketHandler
 
 FILES = importlib.resources.files()
 
 
-class RPCWebSocketHandler(JSONWebSocketHandler):
+class RPCWebSocketHandler(WebSocketHandler):
     async def on_message(self, msg: str):
-        cmd = await super().on_message(msg)
-        log(f"Got command: {cmd}")
-        self.send({"hello": "world"})
+        try:
+            req = jsonrpc.Request.decode(msg)
+        except pydantic.ValidationError as exc:
+            self.send(jsonrpc.validationerror_to_response(exc))
+            return
+
+        log(f"Got {req}")
+
+    def send(self, resp: jsonrpc.Response):
+        super().send(resp.encode())
 
 
 class HostApp:

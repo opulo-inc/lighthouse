@@ -59,7 +59,7 @@ class WebSocketHandler:
 
 class JSONWebSocketHandler(WebSocketHandler):
     """
-    Abstract class for handling JSON-formatted WebSocket messages.
+    Base class for handling JSON-formatted WebSocket messages.
     """
 
     async def on_message(self, msg: str):
