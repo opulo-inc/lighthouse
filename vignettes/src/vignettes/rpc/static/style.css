@@ -1,0 +1,89 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    font-size: 1rem;
+}
+
+body {
+    width: 100%;
+    min-height: 100vh;
+    height: 100vh;
+    font-size: 16px;
+    font-family: Public Sans;
+    background: var(--bg);
+    color: var(--fg);
+
+    --bg: #131218;
+    --fg: #f8f8f0;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+output {
+    font-family: "IBM Plex Mono", monospace;
+    white-space: pre;
+}
+
+button {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75em;
+    border-radius: var(--button-radius);
+    font-weight: medium;
+    font-size: 1em;
+    background: var(--button-bg);
+    color: var(--button-fg);
+    outline: var(--button-outline);
+    border: var(--button-border);
+    --button-radius: 0.25em;
+    --button-bg: #282634;
+    --button-fg: #f8f8f0;
+    --button-outline: transparent;
+    --button-border: 1px solid #8077a8;
+}
+
+button:hover {
+    --button-fg: #81eeff;
+}
+
+button[selected] {
+    --button-bg: #8077a8;
+}
+
+.button-toggle {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.button-toggle button {
+    border-radius: 0;
+    border-right: none;
+}
+
+.button-toggle button:first-child {
+    border-top-left-radius: var(--button-radius);
+    border-bottom-left-radius: var(--button-radius);
+}
+
+.button-toggle button:last-child {
+    border-top-right-radius: var(--button-radius);
+    border-bottom-right-radius: var(--button-radius);
+    border-right: var(--button-border);
+}
+
+.button-bar {
+    display: flex;
+    flex-direction: row;
+    padding: 0.25em;
+}
+.button-bar .button-toggle:first-child {
+    justify-content: flex-start;
+}
+.button-bar .button-toggle:last-child {
+    justify-content: flex-end;
+}
