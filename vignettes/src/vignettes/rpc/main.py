@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import asyncio
+import contextlib
 import functools
 import importlib.resources
 import json
@@ -42,6 +43,8 @@ class ClientConnection:
     def __init__(self, connection_id: int, request: web.Request):
         self.id = connection_id
         self.request = request
+        self._send_queue = asyncio.Queue()
+        self._sender_task = None
 
     @functools.cached_property
     def peer(self):
@@ -72,6 +75,8 @@ class ClientConnection:
         log(f"{pre} 🞷 Connection from {self.peer} established")
 
         try:
+            self._sender_task = asyncio.create_task(self._sender())
+
             while not sock.closed:
                 msg = await sock.receive()
 
@@ -94,17 +99,66 @@ class ClientConnection:
 
                 log(f"{pre} 🡰 Received: {cmd}")
 
+                for n in range(10):
+                    self.send(f"hello {n}!")
+
         except asyncio.CancelledError:
-            log(f"{pre} 🞷 Connection from {self.peer} cancelled")
+            log(f"{pre} 🞷 Cancelled")
             raise
 
         except Exception as exc:  # noqa: BLE001
             log(f"{pre} 🞷 Unexpected error {exc}")
 
         finally:
-            log(f"{pre} 🞷 Connection from {self.peer} closed")
+            log(f"{pre} 🞷 Connection closed")
+            await self._stop_sender()
+
+            self.socket = None
 
         return sock
+
+    def send(self, msg: str):
+        if self.socket is None or self.socket.closed:
+            log(f"{self.log_prefix} 🞷 Message not queued, connection closed")
+            return
+
+        self._send_queue.put_nowait(msg)
+
+    async def _sender(self):
+        pre = self.log_prefix
+        q = self._send_queue
+        sock = self.socket
+
+        assert sock is not None
+
+        try:
+            while not sock.closed:
+                msg = await q.get()
+
+                if msg is None:
+                    return
+
+                await sock.send_str(msg)
+                log(f"{pre} 🡲 {msg}")
+
+        except asyncio.CancelledError:
+            log(f"{pre} 🞷 Cancelled")
+            raise
+
+        except (RuntimeError, ConnectionResetError) as exc:
+            log(f"{pre} 🞷 Unexpected error: {exc}")
+
+        finally:
+            log(f"{pre} 🞷 Exited")
+
+    async def _stop_sender(self):
+        with contextlib.suppress(asyncio.QueueFull):
+            self._send_queue.put_nowait(None)
+
+        if self._sender_task is not None:
+            await self._sender_task
+
+        self._sender_task = None
 
 
 def main(*args):

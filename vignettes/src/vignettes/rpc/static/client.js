@@ -44,7 +44,7 @@ function main() {
     };
     socket.onmessage = (event) => {
         console.log(event.data);
-        socket.send("hello, back!");
+        // socket.send("hello, back!");
     };
 }
 
