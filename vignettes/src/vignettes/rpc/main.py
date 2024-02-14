@@ -54,11 +54,18 @@ class ClientConnection:
 
     @functools.cached_property
     def color(self):
-        return hsvf_to_hex(self.id / 100)
+        return hsvf_to_hex(self.id / 16)
 
     @functools.cached_property
     def log_prefix(self):
         return f"[{self.color}]{self.id}[/]"
+
+    def send(self, msg: str):
+        if self.socket is None or self.socket.closed:
+            log(f"{self.log_prefix} 🞷 Message not queued, connection closed")
+            return
+
+        self._send_queue.put_nowait(msg)
 
     async def handle(self) -> web.WebSocketResponse:
         pre = self.log_prefix
@@ -76,31 +83,7 @@ class ClientConnection:
 
         try:
             self._sender_task = asyncio.create_task(self._sender())
-
-            while not sock.closed:
-                msg = await sock.receive()
-
-                if msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.CLOSING):
-                    break
-
-                if msg.type is WSMsgType.BINARY:
-                    log(f"{pre} 🡰 Received binary message, ignoring")
-                    continue
-
-                if msg.type is not WSMsgType.TEXT:
-                    log(f"{pre} 🡰 Received non-text message {msg.type}, aborting")
-                    break
-
-                try:
-                    cmd = json.loads(msg.data)
-                except ValueError:
-                    log(f"{pre} 🡰 Received invalid JSON: {msg.data}, aborting")
-                    break
-
-                log(f"{pre} 🡰 Received: {cmd}")
-
-                for n in range(10):
-                    self.send(f"hello {n}!")
+            await self._receiver()
 
         except asyncio.CancelledError:
             log(f"{pre} 🞷 Cancelled")
@@ -117,12 +100,39 @@ class ClientConnection:
 
         return sock
 
-    def send(self, msg: str):
-        if self.socket is None or self.socket.closed:
-            log(f"{self.log_prefix} 🞷 Message not queued, connection closed")
-            return
+    async def _receiver(self):
+        pre = self.log_prefix
+        sock = self.socket
 
-        self._send_queue.put_nowait(msg)
+        assert sock is not None
+
+        # log(f"{sock}, {sock.closed}")
+
+        while not sock.closed:
+            msg = await sock.receive()
+
+            if msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.CLOSING):
+                log(f"{pre} 🡰 Received close message")
+                break
+
+            if msg.type is WSMsgType.BINARY:
+                log(f"{pre} 🡰 Received binary message, ignoring")
+                continue
+
+            if msg.type is not WSMsgType.TEXT:
+                log(f"{pre} 🡰 Received non-text message {msg.type}, aborting")
+                break
+
+            try:
+                cmd = json.loads(msg.data)
+            except ValueError:
+                log(f"{pre} 🡰 Received invalid JSON: {msg.data}, aborting")
+                break
+
+            log(f"{pre} 🡰 Received: {cmd}")
+
+            for n in range(10):
+                self.send(f"hello {n}!")
 
     async def _sender(self):
         pre = self.log_prefix
