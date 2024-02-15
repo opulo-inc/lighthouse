@@ -3,14 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Basic implementation of JSON-RPC 2.0
+Basic implementation of JSON-RPC 2.0 message types
 
 See:
 -https://www.jsonrpc.org/specification
 """
 
 import enum
-from collections.abc import Awaitable, Callable
 
 import pydantic
 
@@ -186,109 +185,3 @@ class Response(_Base):
             return cls.create_parse_error(message=err.title, data=details)
 
         return cls.create_invalid_request(id=None, message=err.title, data=details)
-
-
-type RPCMethodType = Callable[..., Awaitable[Response | ValueType]]
-
-
-class Dispatcher:
-    def __init__(self):
-        self._methods: dict[str, RPCMethodType] = {}
-
-    def register(self, name: str, method: RPCMethodType):
-        self._methods[name] = method
-
-    async def dispatch(self, req: Request) -> Response | None:
-        def maybe(resp):
-            return resp if not req.is_notification else None
-
-        method = self._methods.get(req.method)
-
-        if method is None:
-            return maybe(
-                Response(
-                    id=req.id,
-                    error=Error(
-                        code=ErrorCodes.METHOD_NOT_FOUND,
-                        message=f"method {req.method} not found",
-                    ),
-                )
-            )
-
-        args = []
-        kwargs = {}
-
-        if isinstance(req.params, list):
-            args = req.params
-        elif isinstance(req.params, dict):
-            kwargs = req.params
-        elif req.params is not None:
-            return maybe(
-                Response.create_invalid_params(
-                    req,
-                    f"params must be array or object, got {type(req.params)}",
-                )
-            )
-
-        try:
-            result = await method(*args, **kwargs)
-
-        except TypeError as err:
-            return maybe(
-                Response.create_invalid_params(
-                    req,
-                    f"invalid parameters: {err!s}",
-                )
-            )
-        except Exception as err:  # noqa: BLE001
-            maybe(
-                Response.create_internal_error(
-                    req,
-                    f"internal error: {err!s}",
-                )
-            )
-
-        if isinstance(result, Response):
-            return maybe(result)
-
-        return maybe(
-            Response(
-                id=req.id,
-                result=result,
-            )
-        )
-
-
-if __name__ == "__main__":
-    from rich import print
-
-    r = Request(method="hello", id=1, params=[1, 2, 3])
-    print(r)
-    r_json = r.encode()
-    print(r_json)
-    r_roundtrip = r.decode(r_json)
-    print(r_roundtrip)
-
-    r = Response(
-        id=2,
-        result="result",
-    )
-    print(r)
-    r_json = r.encode()
-    print(r_json)
-    r_roundtrip = r.decode(r_json)
-    print(r_roundtrip)
-
-    r = Response(
-        id=3,
-        error=Error(
-            code=ErrorCodes.INVALID_REQUEST,
-            message="message",
-            data={"a": 1},
-        ),
-    )
-    print(r)
-    r_json = r.encode()
-    print(r_json)
-    r_roundtrip = r.decode(r_json)
-    print(r_roundtrip)
