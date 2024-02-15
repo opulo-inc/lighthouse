@@ -24,16 +24,12 @@ class RPCService:
         return "hi!"
 
 
-SERVICE = RPCService()
-DISPATCHER = jsonrpc.Dispatcher()
-DISPATCHER.register("hello", SERVICE.hello)
-
-
 class HostApp:
     """aiohttp server that handles serving the host RPC interface"""
 
-    def __init__(self):
+    def __init__(self, dispatcher: jsonrpc.Dispatcher):
         self._connection_count = 0
+        self.dispatcher = dispatcher
         self.app = web.Application()
         self.app.add_routes(
             [
@@ -51,19 +47,24 @@ class HostApp:
         return await WebSocketConnection(
             connection_id=self._connection_count,
             request=request,
-            handler=jsonrpc.JSONRPCWebSocketHandler(DISPATCHER),
+            handler=jsonrpc.JSONRPCWebSocketHandler(self.dispatcher),
         ).handle()
 
 
 def main(*args):
-    log("Starting host app...")
-    host_app = HostApp()
+    service = RPCService()
+    dispatcher = jsonrpc.Dispatcher()
+    dispatcher.register("hello", service.hello)
+
+    host_app = HostApp(dispatcher)
     host_app_thread = AsyncLoopThread(
         main=WebAppRunner(
             host_app.app,
             name="host app",
         )
     )
+
+    log("Starting host app...")
     host_app_thread.start()
 
     try:

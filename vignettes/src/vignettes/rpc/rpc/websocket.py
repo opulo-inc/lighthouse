@@ -190,7 +190,7 @@ class WebSocketConnection:
                 log(f"{pre} 🡰 Received non-text message {msg.type}, aborting")
                 break
 
-            log(f"{pre} 🡰 Received: {msg.data}")
+            log(f"{pre} 🡰 {msg.data}")
 
             await self.handler.on_message(msg.data)
 
