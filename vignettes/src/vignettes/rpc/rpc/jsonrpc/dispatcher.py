@@ -3,6 +3,11 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
+Request dispatcher used to implement JSON-RPC servers.
+
+It functionally serves the same role as a WebApplication's Router: it matches
+a request to one of a set of named methods, invokes the method, and returns
+the result as a Response ready to send to the client.
 """
 
 from collections.abc import Awaitable, Callable

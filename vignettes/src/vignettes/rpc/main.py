@@ -11,7 +11,7 @@ from aiohttp import web
 from vignettes.common import AsyncLoopThread, WebAppRunner, log
 
 from .rpc import jsonrpc
-from .rpc.websocket import WebSocketConnection, WebSocketHandler
+from .rpc.websocket import WebSocketConnection
 
 FILES = importlib.resources.files()
 
@@ -27,25 +27,6 @@ class RPCService:
 SERVICE = RPCService()
 DISPATCHER = jsonrpc.Dispatcher()
 DISPATCHER.register("hello", SERVICE.hello)
-
-
-class RPCWebSocketHandler(WebSocketHandler):
-    async def on_message(self, msg: str):
-        req = jsonrpc.Request.decode(msg)
-
-        if isinstance(req, jsonrpc.Response):
-            self.send(req)
-            return
-
-        log(f"Got {req}")
-
-        resp = await DISPATCHER.dispatch(req)
-
-        if resp is not None:
-            self.send(resp)
-
-    def send(self, resp: jsonrpc.Response):
-        super().send(resp.encode())
 
 
 class HostApp:
@@ -70,7 +51,7 @@ class HostApp:
         return await WebSocketConnection(
             connection_id=self._connection_count,
             request=request,
-            handler=RPCWebSocketHandler(),
+            handler=jsonrpc.JSONRPCWebSocketHandler(DISPATCHER),
         ).handle()
 
 

@@ -25,7 +25,7 @@ class _Base(pydantic.BaseModel):
         return cls.model_validate_json(data)
 
     def encode(self):
-        return self.model_dump_json()
+        return self.model_dump_json(exclude_none=True)
 
 
 class Request(_Base):

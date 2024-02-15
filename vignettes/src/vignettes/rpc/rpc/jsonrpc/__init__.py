@@ -4,11 +4,13 @@
 
 from .dispatcher import Dispatcher
 from .messages import Error, ErrorCodes, Request, Response
+from .websocket_handler import JSONRPCWebSocketHandler
 
 __all__ = [
     "Dispatcher",
     "Error",
     "ErrorCodes",
+    "JSONRPCWebSocketHandler",
     "Request",
     "Response",
 ]
