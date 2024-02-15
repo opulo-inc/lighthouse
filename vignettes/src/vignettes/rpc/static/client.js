@@ -40,7 +40,9 @@ let socket;
 function main() {
     socket = new WebSocket(relativeWebSocketURL("/websocket"));
     socket.onopen = (event) => {
-        socket.send(JSON.stringify({ jsonrpc: "2.1", method: "hello" }));
+        socket.send(
+            JSON.stringify({ jsonrpc: "2.0", method: "hello", id: 42 })
+        );
     };
     socket.onmessage = (event) => {
         console.log(event.data);

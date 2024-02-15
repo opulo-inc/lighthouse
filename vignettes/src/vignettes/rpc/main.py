@@ -2,15 +2,11 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import asyncio
-import contextlib
 import functools
 import importlib.resources
-import json
 import time
 
-import pydantic
-from aiohttp import WSMsgType, web
+from aiohttp import web
 
 from vignettes.common import AsyncLoopThread, WebAppRunner, log
 
@@ -20,15 +16,33 @@ from .rpc.websocket import WebSocketConnection, WebSocketHandler
 FILES = importlib.resources.files()
 
 
+class RPCService:
+    def __init__(self):
+        pass
+
+    async def hello(self):
+        return "hi!"
+
+
+SERVICE = RPCService()
+DISPATCHER = jsonrpc.Dispatcher()
+DISPATCHER.register("hello", SERVICE.hello)
+
+
 class RPCWebSocketHandler(WebSocketHandler):
     async def on_message(self, msg: str):
-        try:
-            req = jsonrpc.Request.decode(msg)
-        except pydantic.ValidationError as exc:
-            self.send(jsonrpc.validationerror_to_response(exc))
+        req = jsonrpc.Request.decode(msg)
+
+        if isinstance(req, jsonrpc.Response):
+            self.send(req)
             return
 
         log(f"Got {req}")
+
+        resp = await DISPATCHER.dispatch(req)
+
+        if resp is not None:
+            self.send(resp)
 
     def send(self, resp: jsonrpc.Response):
         super().send(resp.encode())
