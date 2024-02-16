@@ -11,12 +11,55 @@
 <body>
   <main>
     <section>
-      <button id="connect">Connect to machine</button>
+      <div class="rpc-method" id="call-greet">
+        <h3>greet(name: string, place: string)</h3>
+        <button type="button">Call</button>
+        <p>
+          Example of a method with positional arguments.
+        </p>
+        <form>
+          <label for="name">Name</label>
+          <input type="text" name="name" />
+          <label for="place">Place</label>
+          <input type="text" name="place" />
+        </form>
+        <pre></pre>
+      </div>
+      <div class="rpc-method" id="call-format-date">
+        <h3>format_date(year?: number, month?: number, day?: number)</h3>
+        <button type="button">Call</button>
+        <p>
+          Example of a method with named and optional arguments, leaving any field blank will leave that field out of the request and the server will use the current date to fill
+          in the gap. Passing invalid numbers will result in a type error.
+        </p>
+        <form>
+          <label for="name">Year</label>
+          <input type="text" name="year" />
+          <label for="month">Month</label>
+          <input type="text" name="month" />
+          <label for="month">Day</label>
+          <input type="text" name="day" />
+        </form>
+        <pre></pre>
+      </div>
+      <div class="rpc-method" id="call-inspect">
+        <h3>inspect(obj: any)</h3>
+        <button type="button">Call</button>
+        <p>
+          Example of a method that takes a <em>structured</em> argument, such as an object. Fill in any valid JSON object and it'll respond with some information about it.
+        </p>
+        <form>
+          <label for="obj">Obj</label>
+          <input type="text" name="obj" />
+        </form>
+        <pre></pre>
+      </div>
     </section>
-    <output id="output">
-    </output>
+    <section>
+      <pre id="output"></pre>
+    </section>
   </main>
-  <script type="module" src="/static/client.js"></script>
+  <script type="module" src="/static/index.js"></script>
 </body>
 
 </html>

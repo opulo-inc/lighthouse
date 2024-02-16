@@ -7,11 +7,14 @@
 body {
     width: 100%;
     min-height: 100vh;
+    max-height: 100vh;
     height: 100vh;
     font-size: 16px;
     font-family: Public Sans;
     background: var(--bg);
     color: var(--fg);
+    overflow: hidden;
+    padding: 1rem;
 
     --bg: #131218;
     --fg: #f8f8f0;
@@ -19,11 +22,6 @@ body {
 
 [hidden] {
     display: none !important;
-}
-
-output {
-    font-family: "IBM Plex Mono", monospace;
-    white-space: pre;
 }
 
 button {
@@ -54,36 +52,68 @@ button[selected] {
     --button-bg: #8077a8;
 }
 
-.button-toggle {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
+main {
+    width: 100%;
+    max-width: 1440px;
+    height: 100%;
+    max-height: 100vh;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr minmax(50%, 1fr);
+    grid-column-gap: 1rem;
 }
 
-.button-toggle button {
-    border-radius: 0;
-    border-right: none;
+pre {
+    font-family: "IBM Plex Mono", monospace;
+    display: block;
+    width: 100%;
+    height: 100%;
+    white-space: pre;
+    word-wrap: normal;
+    overflow-x: auto;
+    overflow-y: auto;
+    line-height: 1.5;
+    color: white;
+    background: rgb(51, 51, 51);
+    padding: 0.5rem;
 }
 
-.button-toggle button:first-child {
-    border-top-left-radius: var(--button-radius);
-    border-bottom-left-radius: var(--button-radius);
-}
+.rpc-method {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 10fr 2fr;
+    grid-row-gap: 1rem;
+    align-items: center;
+    margin-bottom: 2rem;
 
-.button-toggle button:last-child {
-    border-top-right-radius: var(--button-radius);
-    border-bottom-right-radius: var(--button-radius);
-    border-right: var(--button-border);
-}
+    & h3 {
+        grid-area: 1 / 1 / 2 / 2;
+        font-size: 1.2rem;
+        font-family: "IBM Plex Mono", monospace;
+    }
+    & button {
+        grid-area: 1 / 2 / 2 / 2;
+    }
+    & p {
+        grid-area: 2 / 1 / 3 / 2;
+    }
 
-.button-bar {
-    display: flex;
-    flex-direction: row;
-    padding: 0.25em;
-}
-.button-bar .button-toggle:first-child {
-    justify-content: flex-start;
-}
-.button-bar .button-toggle:last-child {
-    justify-content: flex-end;
+    & form {
+        grid-area: 3 / 1 / 4 / 2;
+        display: grid;
+        grid-template-columns: minmax(80px, max-content) 1fr;
+        grid-row-gap: 0.25rem;
+        grid-column-gap: 1rem;
+        align-items: baseline;
+
+        & label {
+        }
+        & input {
+            max-width: 200px;
+        }
+    }
+
+    & pre {
+        grid-area: 4 / 1 / 5 / 3;
+    }
 }

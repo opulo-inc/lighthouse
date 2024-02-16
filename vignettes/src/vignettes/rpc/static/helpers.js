@@ -1,18 +1,18 @@
 /*
- * Copyright (c) 2023 Opulo, Inc
+ * Copyright (c) 2024 Opulo, Inc
  * Published under the Mozilla Public License
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-function $(selector) {
+export function $(selector) {
     return document.querySelector(selector);
 }
 
-function $$(selector) {
+export function $$(selector) {
     return document.querySelectorAll(selector);
 }
 
-function $make(tag_name, properties = {}) {
+export function $make(tag_name, properties = {}) {
     const elem = document.createElement(tag_name);
     for (const [name, value] of Object.entries(properties)) {
         if (name === "children") {
@@ -30,29 +30,23 @@ function $make(tag_name, properties = {}) {
     return elem;
 }
 
-const ui = {
-    connect: $("#connect"),
-    output: $("#output"),
-};
-
-let socket;
-
-function main() {
-    socket = new WebSocket(relativeWebSocketURL("/websocket"));
-    socket.onopen = (event) => {
-        socket.send(
-            JSON.stringify({ jsonrpc: "2.0", method: "hello", id: 42 })
-        );
-    };
-    socket.onmessage = (event) => {
-        console.log(event.data);
-        // socket.send("hello, back!");
-    };
+export function $log(...args) {
+    const dst = $("#output");
+    console.log(...args);
+    let text =
+        args
+            .map((v) => {
+                if (typeof v === "string") {
+                    return v;
+                } else {
+                    return `<${v.constructor.name} ${JSON.stringify(v)}>`;
+                }
+            })
+            .join(" ") + "\n";
+    dst.innerText += text;
 }
 
-main();
-
-function relativeWebSocketURL(path) {
+export function relativeWebSocketURL(path) {
     return (
         (window.location.protocol === "https:" ? "wss://" : "ws://") +
         window.location.host +
