@@ -2,9 +2,11 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import datetime
 import functools
 import importlib.resources
 import time
+import typing
 
 from aiohttp import web
 
@@ -22,6 +24,30 @@ class RPCService:
 
     async def hello(self):
         return "hi!"
+
+    async def greet(self, name: str, place: str):
+        return f"Hello {name} from {place}!"
+
+    async def format_date(self, year: int | None = None, month: int | None = None, day: int | None = None):
+        date = datetime.date.today()  # noqa: DTZ011
+
+        if year:
+            date = date.replace(year=int(year))
+        if month:
+            date = date.replace(month=int(month))
+        if day:
+            date = date.replace(day=int(day))
+
+        return date.strftime("%A, %B %e, %Y")
+
+    async def inspect(self, obj: typing.Any):
+        if isinstance(obj, str):
+            return "This is a string"
+        if isinstance(obj, int | float):
+            return "This is a number"
+        if isinstance(obj, dict):
+            return "This is a dict"
+        return type(obj)
 
 
 class HostApp:
@@ -54,7 +80,11 @@ class HostApp:
 def main(*args):
     service = RPCService()
     dispatcher = jsonrpc.Dispatcher()
+
     dispatcher.register("hello", service.hello)
+    dispatcher.register("greet", service.greet)
+    dispatcher.register("format_date", service.format_date)
+    dispatcher.register("inspect", service.inspect)
 
     host_app = HostApp(dispatcher)
     host_app_thread = AsyncLoopThread(
