@@ -56,6 +56,8 @@ class Dispatcher:
                 )
             )
 
+        result = None
+
         try:
             result = await method(*args, **kwargs)
 
@@ -67,7 +69,7 @@ class Dispatcher:
                 )
             )
         except Exception as err:  # noqa: BLE001
-            maybe(
+            return maybe(
                 Response.create_internal_error(
                     req,
                     f"internal error: {err!s}",
