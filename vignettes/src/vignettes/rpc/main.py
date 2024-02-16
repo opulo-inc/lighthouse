@@ -2,6 +2,26 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""
+Client/host RPC proof of concept.
+
+This demonstrates basic communication between the browser client and Python host.
+It uses JSON-RPC 2.0 over WebSockets, which allows for both RPC-style calls and
+events.
+
+The goal of the server-side interface is to make it easy to expose async
+functions that can be invoked by the client. The goal of the client-side
+interface is to make invoking server-side functions as straightforward and
+transparent as possible, that is, it should look largely like making non-remote
+function calls.
+
+
+To run:
+
+    cd ./vignettes
+    hatch run rpc
+"""
+
 import datetime
 import functools
 import importlib.resources
