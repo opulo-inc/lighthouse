@@ -39,6 +39,8 @@ FILES = importlib.resources.files()
 
 
 class RPCService:
+    """An example "Service" with methods that the client can call via RPC."""
+
     def __init__(self):
         pass
 
