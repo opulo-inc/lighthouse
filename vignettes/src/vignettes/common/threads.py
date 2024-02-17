@@ -14,22 +14,28 @@ from .log import log, thread_emoji
 class WorkerThread:
     """Simple helper for running a function in a background thread"""
 
-    def __init__(self, loop, *, daemon=True, debug=False):
+    def __init__(self, loop_fn, *, name=None, daemon=True, debug=False):
+        self.name = name
         self.daemon = daemon
         self.debug = debug
         self.thread = None
-        self._loop = loop
+        self._loop_fn = loop_fn
         self._stop_event = threading.Event()
 
+        if self.name is None:
+            self.name = repr(self._loop_fn)
+
     def _thread_main(self):
+        assert self.thread is not None
+
         if self.debug:
-            log("enter")
+            log(f"{self.name} enter")
 
         while not self._stop_event.is_set():
-            self._loop()
+            self._loop_fn()
 
         if self.debug:
-            log("exit")
+            log(f"{self.name} enter")
 
     def start(self):
         assert self.thread is None

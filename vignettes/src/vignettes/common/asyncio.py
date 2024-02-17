@@ -14,7 +14,8 @@ from .log import log
 class AsyncLoopThread:
     """A basic worker thread that handles running an asyncio loop."""
 
-    def __init__(self, *, main=None, loop=None):
+    def __init__(self, *, name=None, main=None, loop=None):
+        self.name = name
         if loop is None:
             loop = asyncio.new_event_loop()
         self.loop = loop
@@ -29,7 +30,7 @@ class AsyncLoopThread:
         assert self.thread is not None
         assert threading.current_thread() is self.thread
 
-        log("start")
+        log(f"{self.name} enter")
 
         self._main_task = self.loop.create_task(self._main(*self._args, **self._kwargs))
 
@@ -43,7 +44,7 @@ class AsyncLoopThread:
         self.loop.run_until_complete(self.loop.shutdown_asyncgens())
         self.loop.close()
 
-        log("exit")
+        log(f"{self.name} exit")
 
     def start(self, *args, main=None, **kwargs):
         assert self.thread is None
@@ -54,6 +55,9 @@ class AsyncLoopThread:
         assert self._main is not None
         self._args = args
         self._kwargs = kwargs
+
+        if self.name is None:
+            self.name = repr(self._main)
 
         self.thread = threading.Thread(target=self._thread_main)
         self.thread.start()
