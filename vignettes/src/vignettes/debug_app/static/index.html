@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RPC vignette</title>
+  <link rel="stylesheet" type="text/css" href="/static/style.css" />
+</head>
+
+<body>
+  <main>
+    <section>
+      <div class="rpc-method" id="call-machine-connect">
+        <h3>machine.connect()</h3>
+        <button type="button">Call</button>
+        <p>
+          Connect to the machine on the given port.
+        </p>
+        <form>
+          <label for="port">Port</label>
+          <input type="text" name="port" placeholder="/dev/ttyACM0" />
+        </form>
+        <pre></pre>
+      </div>
+      <div class="rpc-method" id="call-machine-info">
+        <h3>machine.firmware_info()</h3>
+        <button type="button">Call</button>
+        <p>
+          Get firmware details
+        </p>
+        <form></form>
+        <pre></pre>
+      </div>
+    </section>
+    <section>
+      <pre id="output"></pre>
+    </section>
+  </main>
+  <script type="module" src="/static/index.js"></script>
+</body>
+
+</html>
