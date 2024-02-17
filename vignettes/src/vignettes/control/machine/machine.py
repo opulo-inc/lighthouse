@@ -24,7 +24,14 @@ class Machine:
         self.send(gcode.encode(g=0, x=x, y=y, z=z, a=a, b=b))
 
     def home(self, x=None, y=None, z=None):
-        self.send(gcode.encode(g=28, x=x, y=y, z=z))
+        self.send(
+            gcode.encode(
+                g=28,
+                x=x if x else None,
+                y=y if y else None,
+                z=z if z else None,
+            )
+        )
 
     def absolute_positioning(self):
         self.send(gcode.encode(g=90))
@@ -53,17 +60,29 @@ class Machine:
     def disable_leds(self):
         self.set_leds(0, 0, 0, 0)
 
-    def enable_vacuum(self, *, which: int):
+    def enable_air_pump(self, *, which: int):
         pump_idx = 0 if which == 0 else 2
-        solenoid_idx = 1 if which == 0 else 3
         self.send(gcode.encode(m=106, p=pump_idx, s=255))
+
+    def disable_air_pump(self, *, which: int):
+        pump_idx = 0 if which == 0 else 2
+        self.send(gcode.encode(m=107, p=pump_idx))
+
+    def enable_solenoid(self, *, which: int):
+        solenoid_idx = 1 if which == 0 else 3
         self.send(gcode.encode(m=106, p=solenoid_idx, s=255))
 
-    def disable_vacuum(self, *, which: int):
-        pump_idx = 0 if which == 0 else 2
+    def disable_solenoid(self, *, which: int):
         solenoid_idx = 1 if which == 0 else 3
-        self.send(gcode.encode(m=107, p=pump_idx, s=255))
-        self.send(gcode.encode(m=107, p=solenoid_idx, s=255))
+        self.send(gcode.encode(m=107, p=solenoid_idx))
+
+    def enable_vacuum(self, *, which: int):
+        self.enable_air_pump(which=which)
+        self.enable_solenoid(which=which)
+
+    def disable_vacuum(self, *, which: int):
+        self.disable_air_pump(which=which)
+        self.disable_solenoid(which=which)
 
     def read_vacuum(self, *, which: int):
         # Set the i2c mux
