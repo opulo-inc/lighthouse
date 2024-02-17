@@ -19,7 +19,6 @@ To run:
     hatch run debug_app
 """
 
-import asyncio
 import functools
 import importlib.resources
 import time
@@ -53,11 +52,10 @@ class Glimmer:
 
     def _init_rpc_services(self):
         self._glimmer_rpc_service = GlimmerRPCService(self)
-        self._rpc_dispatcher.register("glimmer.hello", self._glimmer_rpc_service.hello)
         self._machine_rpc_service = MachineRPCService(self)
-        self._rpc_dispatcher.register("machine.connect", self._machine_rpc_service.connect)
-        self._rpc_dispatcher.register("machine.firmware_info", self._machine_rpc_service.firwmare_info)
-        self._rpc_dispatcher.register("machine.report_position", self._machine_rpc_service.report_position)
+
+        self._glimmer_rpc_service.register(self._rpc_dispatcher)
+        self._machine_rpc_service.register(self._rpc_dispatcher)
 
     def _init_web_application(self):
         self._web_app = GlimmerWebApp(self._rpc_dispatcher)
@@ -98,6 +96,9 @@ class GlimmerRPCService:
     def __init__(self, glimmer: Glimmer):
         self.glimmer = glimmer
 
+    def register(self, dispatcher: jsonrpc.Dispatcher):
+        dispatcher.register("glimmer.hello", self.hello)
+
     async def hello(self):
         return "hi!"
 
@@ -109,17 +110,77 @@ class MachineRPCService:
     def __init__(self, glimmer: Glimmer):
         self.glimmer = glimmer
 
+    def register(self, dispatcher: jsonrpc.Dispatcher):
+        dispatcher.register("machine.connect", self.connect)
+        dispatcher.register("machine.firmware_info", self.firwmare_info)
+        dispatcher.register("machine.report_position", self.report_position)
+        dispatcher.register("machine.home_axes", self.home_axes)
+        dispatcher.register("machine.move_axes", self.move_axes)
+        dispatcher.register("machine.enable_steppers", self.enable_steppers)
+        dispatcher.register("machine.disable_steppers", self.disable_steppers)
+        dispatcher.register("machine.enable_air_pump", self.enable_air_pump)
+        dispatcher.register("machine.disable_air_pump", self.disable_air_pump)
+        dispatcher.register("machine.enable_solenoid", self.enable_solenoid)
+        dispatcher.register("machine.disable_solenoid", self.disable_solenoid)
+        dispatcher.register("machine.enable_leds", self.enable_leds)
+        dispatcher.register("machine.disable_leds", self.disable_leds)
+
     async def connect(self, port: str):
         self.glimmer.start_machine_connection(port)
         return "ok"
 
     async def firwmare_info(self):
-        result = await self.glimmer.machine.get_firmware_info.promise()
-        return result
+        return await self.glimmer.machine.get_firmware_info.promise()
 
     async def report_position(self):
-        result = await self.glimmer.machine.get_machine_position.promise()
+        return await self.glimmer.machine.get_machine_position.promise()
+
+    async def home_axes(self, *, x=False, y=False, z=False):
+        return await self.glimmer.machine.home.promise(x=x, y=y, z=z)
+
+    async def move_axes(
+        self,
+        *,
+        x: float | None = None,
+        y: float | None = None,
+        z: float | None = None,
+        a: float | None = None,
+        b: float | None = None,
+        relative: bool = False,
+    ):
+        if relative:
+            await self.glimmer.machine.relative_positioning.promise()
+
+        result = await self.glimmer.machine.move.promise(x=x, y=y, z=z, a=a, b=b)
+
+        if relative:
+            await self.glimmer.machine.absolute_positioning.promise()
+
         return result
+
+    async def enable_steppers(self):
+        return await self.glimmer.machine.enable_steppers.promise()
+
+    async def disable_steppers(self):
+        return await self.glimmer.machine.disable_steppers.promise()
+
+    async def enable_air_pump(self, which: int):
+        return await self.glimmer.machine.enable_air_pump.promise(which=which)
+
+    async def disable_air_pump(self, which: int):
+        return await self.glimmer.machine.disable_air_pump.promise(which=which)
+
+    async def enable_solenoid(self, which: int):
+        return await self.glimmer.machine.enable_solenoid.promise(which=which)
+
+    async def disable_solenoid(self, which: int):
+        return await self.glimmer.machine.disable_solenoid.promise(which=which)
+
+    async def enable_leds(self):
+        return await self.glimmer.machine.enable_leds.promise()
+
+    async def disable_leds(self):
+        return await self.glimmer.machine.disable_leds.promise()
 
 
 class GlimmerWebApp:

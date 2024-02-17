@@ -50,9 +50,11 @@
               <sl-button name="home-z" size="large">Home Z</sl-button>
               <sl-button name="jog-min" size="large">Jog min</sl-button>
               <sl-button name="jog-max" size="large">Jog max</sl-button>
-              <sl-button name="report-location" size="large" style="grid-area: span 2 / span 1" class="full-height">Report location</sl-button>
+              <sl-button name="report-location" size="large">Report location</sl-button>
               <sl-button name="rotate-left-nozzle" size="large">Rotate left nozzle</sl-button>
               <sl-button name="rotate-right-nozzle" size="large">Rotate right nozzle</sl-button>
+              <sl-button name="firmware-info" size="large">Firmware info</sl-button>
+              <sl-input name="output" readonly disabled value="" size="large" style="grid-area: span 1 / span 3;"></sl-input>
             </form>
           </sl-tab-panel>
           <sl-tab-panel name="feeders">Feeders</sl-tab-panel>
@@ -60,14 +62,14 @@
         </sl-tab-group>
       </section>
       <section slot="end">
-        <sl-tab-group class="full-height">
+        <!-- <sl-tab-group class="full-height">
           <sl-tab slot="nav" panel="gcode">GCODE console</sl-tab>
           <sl-tab slot="nav" panel="rpc" active>RPC log</sl-tab>
           <sl-tab-panel name="gcode">GCODE console</sl-tab-panel>
-          <sl-tab-panel name="rpc">
-            <pre id="output"></pre>
-          </sl-tab-panel>
-        </sl-tab-group>
+          <sl-tab-panel name="rpc"> -->
+        <pre id="output"></pre>
+        <!-- </sl-tab-panel>
+        </sl-tab-group> -->
       </section>
     </sl-split-panel>
   </main>
