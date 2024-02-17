@@ -11,6 +11,8 @@ To run:
     hatch run machine-control
 """
 
+from typing import cast
+
 from vignettes.common.threads import WorkerThread
 from vignettes.control import photon
 from vignettes.control.concurrency import dispatcher, timeout
@@ -34,14 +36,14 @@ class MachineManager:
         )
 
     @property
-    def machine(self):
+    def machine(self) -> machine.Machine:
         assert self._machine_proxy is not None
-        return self._machine_proxy
+        return cast(machine.Machine, self._machine_proxy)
 
     @property
     def photon(self):
         assert self._photon_proxy is not None
-        return self._photon_proxy
+        return cast(photon.Photon, self._photon_proxy)
 
     def start(self):
         self._thread.start()
