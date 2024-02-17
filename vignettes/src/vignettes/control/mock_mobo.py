@@ -16,6 +16,7 @@ import os
 import pty
 import sys
 import time
+from decimal import Decimal
 
 from vignettes.common import log
 
@@ -24,6 +25,8 @@ from .photon import packets
 
 
 def listener(server_fd, delay: float = 0):
+    position_mode = "absolute"
+    axes = [Decimal(0), Decimal(0), Decimal(0), Decimal(0), Decimal(0)]
     i2c_addr = 0
     i2c_buf = []
     i2c_count = 0
@@ -35,21 +38,72 @@ def listener(server_fd, delay: float = 0):
 
     while True:
         recv = port.readline().strip().decode("utf-8")
-        log(f"recv: {recv}")
+        log(f"🡰 {recv}")
 
         cmd = recv.split(" ")[0].strip()
 
         match cmd:
+            case "G0":
+                pairs = gcode.decode(recv)
+
+                if position_mode == "absolute":
+                    axes[0] = pairs.get("X", axes[0])
+                    axes[1] = pairs.get("Y", axes[1])
+                    axes[2] = pairs.get("Z", axes[2])
+                    axes[3] = pairs.get("A", axes[3])
+                    axes[4] = pairs.get("B", axes[4])
+                else:
+                    axes[0] += pairs.get("X", 0)
+                    axes[1] += pairs.get("Y", 0)
+                    axes[2] += pairs.get("Z", 0)
+                    axes[3] += pairs.get("A", 0)
+                    axes[4] += pairs.get("B", 0)
+
+                log(
+                    f"Moved {position_mode}, axes now at X:{axes[0]:0.2f} Y:{axes[1]:0.2f} Z:{axes[2]:0.2f} A:{axes[3]:0.2f} B:{axes[4]:0.2f}"
+                )
+
+            case "G28":
+                pairs = gcode.decode(recv)
+
+                if pairs.get("X"):
+                    axes[0] = Decimal(0)
+                if pairs.get("Y"):
+                    axes[1] = Decimal(0)
+                if pairs.get("Z"):
+                    axes[2] = Decimal(0)
+
+                log(f"Homed, axes now at X:{axes[0]:0.2f} Y:{axes[1]:0.2f} Z:{axes[2]:0.2f}")
+
+            case "G90":
+                position_mode = "absolute"
+                log("Now using absolute positioning")
+
+            case "G91":
+                position_mode = "relative"
+                log("Now using relative positioning")
+
+            case "M17":
+                log("Steppers disabled")
+
+            case "M18":
+                log("Steppers enabled")
+
+            case "M106":
+                log("Fan(s) enabled")
+
+            case "M107":
+                log("Fan(s) disabled")
+
             case "M114":
-                # Report position
-                writeln("X:0.00 Y:127.00 Z:145.00 E:0.00 Count X: 0 Y:10160 Z:116000")
+                log("Reporting position")
+                writeln(f"X:{axes[0]:0.2f} Y:{axes[1]:0.2f} Z:{axes[2]:0.2f} A:{axes[3]:0.2f} B:{axes[4]:0.2f}")
 
             case "M115":
-                # Firmware info
+                log("Reporting firmware info")
                 writeln("FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap")
 
             case "M150":
-                # LED
                 pairs = gcode.decode(recv)
                 r = int(pairs.get("R", 0))
                 g = int(pairs.get("U", 0))
@@ -58,7 +112,6 @@ def listener(server_fd, delay: float = 0):
                 log(f"[{color}]Ring lights set to {color}[/]")
 
             case "M260":
-                # i2c send
                 pairs = gcode.decode(recv)
 
                 if "R" in pairs:
@@ -75,7 +128,6 @@ def listener(server_fd, delay: float = 0):
                     i2c_buf.clear()
 
             case "M261":
-                # i2c request
                 pairs = gcode.decode(recv)
                 addr = int(pairs["A"])
                 count = int(pairs["B"])
@@ -86,7 +138,6 @@ def listener(server_fd, delay: float = 0):
                 writeln(f"echo:i2c-reply: from:{addr} bytes:{count} data:{i2c_count:02x}")
 
             case "M485":
-                # r485 request
                 payload = recv[5:]
                 request_bytes = bytes.fromhex(payload)
                 command = packets.Command.decode(request_bytes)
@@ -148,7 +199,7 @@ def main(*args):
 
     server_fd, client_fd = pty.openpty()
 
-    print(f"Listening on {os.ttyname(client_fd)}")
+    log(f"Listening on {os.ttyname(client_fd)}")
 
     listener(server_fd, delay=args.delay)
 
