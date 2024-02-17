@@ -79,6 +79,9 @@ class Dispatcher:
         if isinstance(result, Response):
             return maybe(result)
 
+        if result is None:
+            result = "ok"
+
         return maybe(
             Response(
                 id=req.id,
