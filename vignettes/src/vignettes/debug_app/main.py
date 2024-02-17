@@ -57,6 +57,7 @@ class Glimmer:
         self._machine_rpc_service = MachineRPCService(self)
         self._rpc_dispatcher.register("machine.connect", self._machine_rpc_service.connect)
         self._rpc_dispatcher.register("machine.firmware_info", self._machine_rpc_service.firwmare_info)
+        self._rpc_dispatcher.register("machine.report_position", self._machine_rpc_service.report_position)
 
     def _init_web_application(self):
         self._web_app = GlimmerWebApp(self._rpc_dispatcher)
@@ -114,6 +115,10 @@ class MachineRPCService:
 
     async def firwmare_info(self):
         result = await self.glimmer.machine.get_firmware_info.promise()
+        return result
+
+    async def report_position(self):
+        result = await self.glimmer.machine.get_machine_position.promise()
         return result
 
 
