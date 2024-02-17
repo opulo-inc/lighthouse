@@ -25,12 +25,13 @@ class MachineManager:
     commands.
     """
 
-    def __init__(self, *, serial_port_name: str, serial_timeout: float = 1, machine_timeout: timeout.TimeoutLike = 10):
-        self._serial_port_name = serial_port_name
-        self._serial_timeout = serial_timeout
-        self._machine_timeout = machine_timeout
+    def __init__(self):
         self._dispatcher = dispatcher.CallQueueDispatcher()
-        self._thread = WorkerThread(self._dispatcher.dispatch, debug=True)
+        self._thread = WorkerThread(
+            self._dispatcher.dispatch,
+            name="machine-manager",
+            debug=True,
+        )
 
     @property
     def machine(self):
@@ -48,7 +49,16 @@ class MachineManager:
     def stop(self):
         self._thread.stop()
 
-    def connect(self):
+    def connect(
+        self,
+        *,
+        serial_port_name: str,
+        serial_timeout: float = 1,
+        machine_timeout: timeout.TimeoutLike = 10,
+    ):
+        self._serial_port_name = serial_port_name
+        self._serial_timeout = serial_timeout
+        self._machine_timeout = machine_timeout
         return self._dispatcher.queue(self._connect)
 
     def _connect(self):

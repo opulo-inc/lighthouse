@@ -21,9 +21,9 @@ from .machine.manager import MachineManager
 
 
 def main(*args):
-    mm = MachineManager(serial_port_name=args[0])
+    mm = MachineManager()
     mm.start()
-    mm.connect().result()
+    mm.connect(serial_port_name=args[0]).result()
 
     try:
         log("Connected, getting firmware info...")
