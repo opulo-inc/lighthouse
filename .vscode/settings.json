@@ -10,7 +10,9 @@
         },
         "dist/": true
     },
-    "cSpell.words": [],
+    "cSpell.words": [
+        "mobo"
+    ],
     "debug.console.closeOnEnd": true,
     "debug.terminal.clearBeforeReusing": true,
     "typescript.tsdk": "client/node_modules/typescript/lib",
