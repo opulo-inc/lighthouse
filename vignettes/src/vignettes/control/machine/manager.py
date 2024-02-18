@@ -2,18 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""
-Machine control proof of concept
-
-To run:
-
-    cd ./vignettes
-    hatch run machine-control
-"""
-
 from typing import cast
 
-from vignettes.common.threads import WorkerThread
 from vignettes.control import photon
 from vignettes.control.concurrency import dispatcher, timeout
 
@@ -23,14 +13,14 @@ from . import gcode, machine, serialio
 class MachineManager:
     """Manages the machine connection and communication.
 
-    Run a separate thread that maintains the serial connection and runs requested
-    commands.
+    Run a separate thread that maintains the serial connection and runs
+    requested commands.
     """
 
     def __init__(self):
         self._dispatcher = dispatcher.SequentialDispatcher()
-        self._thread = WorkerThread(
-            self._dispatcher.dispatch_one,
+        self._thread = dispatcher.create_dispatcher_thread(
+            self._dispatcher,
             name="machine-manager",
             debug=True,
         )

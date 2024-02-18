@@ -8,6 +8,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast, override
 
+from vignettes.common.threads import WorkerThread
+
 from .promise import Promise
 
 """
@@ -121,6 +123,15 @@ class _DeferredCall:
         self.fn_args = None  # type: ignore
         self.fn_kwargs = None  # type: ignore
         self.promise = None  # type: ignore
+
+
+def create_dispatcher_thread(dispatcher: AbstractDispatcher, *, name: str, debug: bool = False):
+    """Convenience method to make a simple WorkerThread for a given Dispatcher."""
+    return WorkerThread(
+        dispatcher.dispatch_one,
+        name=name,
+        debug=debug,
+    )
 
 
 class DeferredFnWrapper[**P, R]:
