@@ -28,9 +28,9 @@ class MachineManager:
     """
 
     def __init__(self):
-        self._dispatcher = dispatcher.CallQueueDispatcher()
+        self._dispatcher = dispatcher.SequentialDispatcher()
         self._thread = WorkerThread(
-            self._dispatcher.dispatch,
+            self._dispatcher.dispatch_one,
             name="machine-manager",
             debug=True,
         )
@@ -61,7 +61,7 @@ class MachineManager:
         self._serial_port_name = serial_port_name
         self._serial_timeout = serial_timeout
         self._machine_timeout = machine_timeout
-        return self._dispatcher.queue(self._connect)
+        return self._dispatcher.defer(self._connect)
 
     def _connect(self):
         self._port = serialio.open(
@@ -69,6 +69,6 @@ class MachineManager:
         )
         self._session = gcode.GCodeSession(self._port, timeout=self._machine_timeout)
         self._machine = machine.Machine(self._session)
-        self._machine_proxy = dispatcher.CallQueueObjectProxy(self._machine, self._dispatcher)
+        self._machine_proxy = dispatcher.DeferredObjectProxy(self._machine, self._dispatcher)
         self._photon = photon.Photon(self._machine.rs485)
-        self._photon_proxy = dispatcher.CallQueueObjectProxy(self._photon, self._dispatcher)
+        self._photon_proxy = dispatcher.DeferredObjectProxy(self._photon, self._dispatcher)

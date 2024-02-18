@@ -5,7 +5,7 @@
 import asyncio
 import enum
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from typing import Any
 
 from vignettes.common import log
@@ -29,7 +29,7 @@ class _PromiseState(enum.Enum):
     CANCELLED = 3
 
 
-class Promise:
+class Promise[T: Any]:
     """Represents the eventual result (or failure) of an asynchronous task.
 
     Promises allow tracking, waiting for, and getting the result of a task that
@@ -110,7 +110,7 @@ class Promise:
 
         self._call_done_callbacks()
 
-    def result(self, timeout: float | None = None):
+    def result(self, timeout: float | None = None) -> T:
         """Waits for the promise to finish and returns (or raises) the result."""
         settled = self._settled_event.wait(timeout=timeout)
 
@@ -165,10 +165,10 @@ class Promise:
 
         self.add_settled_callback(call_set_dst_state)
 
-    def __await__(self):
+    def __await__(self) -> Generator[Any, None, T]:
         """Allows for async code to use a Promise in the same way as a Future."""
         loop = asyncio.get_running_loop()
-        future = loop.create_future()
+        future: asyncio.Future[T] = loop.create_future()
         self.chain_future(future)
         return future.__await__()
 

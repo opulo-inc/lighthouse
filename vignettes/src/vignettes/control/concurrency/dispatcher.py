@@ -4,40 +4,110 @@
 
 import functools
 import queue
-from collections.abc import Callable
-from typing import Any
+from abc import ABC, abstractmethod
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, cast, override
 
 from .promise import Promise
 
+"""
+Differed (asynchronous) call executor.
 
-class CallQueueDispatcher:
+That sort description isn't all that helpful on its own, so it's useful to take
+a deeper look: The classes here are intended to allow *deferring* the execution
+of a function- that is, stashing away the function and its arguments to be
+called at some point in the future. Typically, deferred calls (*deferreds*) are
+called *concurrently* in a separate thread, which makes them especially useful
+for long-running or *blocking* functions. Deferring a function returns a Promise
+which can be used to get the result of the call once its done. For example:
+
+    count_promise = defer(count_all_humans_one_by_one, on="earth")
+    # do other stuff
+    count = count_promise.result()
+
+On a practical level, deferring a call adds the call to some *queue* that a
+*dispatcher* is watching. The dispatcher works through the queue of calls,
+executes them, and stores the results on the associated promise. The dispatcher
+typically, though not strictly, runs in a separate thread.
+
+In many ways this is all similar to existing concepts in Python: the Dispatcher
+looks a lot like an asyncio EventLoop, Promises look a lot like Futures and
+Twisted's Deferred. The difference here is in the relative simplicity and
+agnostic nature of this implementation: this is really only concerned with
+*control flow*, not making everything non-blocking. In fact, it's totally fine
+to use this in a blocking fashion!
+
+Another critical difference between this implementation and similar ones is that
+in most cases, concurrency libraries are extremely tuned for throughput and
+high concurrency. For example, concurrent.futures.Executor has a "fan-out"
+approach where it schedules a set of tasks onto a pool of ephemeral workers,
+and the tasks can be completed by any worker in any order. This is basically
+the opposite - a dispatcher is intended to be associated with a single,
+long-lived thread and calls are expected to be completed one at time.
+
+See:
+- https://docs.twisted.org/en/twisted-18.9.0/core/howto/defer-intro.html
+- https://github.com/klahnakoski/mo-threads/blob/dev/mo_threads/signals.py
+"""
+
+
+class AbstractDispatcher(ABC):
+    """Abstract base for all Dispatchers"""
+
+    @abstractmethod
+    def defer[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+        """Queues the function to be called sometime in the future and returns
+        a Promise."""
+        raise NotImplementedError()
+
+    @abstractmethod
+    def dispatch_one(self):
+        """Dequeue and dispatch one deferred call. Typically called by a worker
+        thread in a loop."""
+        raise NotImplementedError()
+
+    def wrap[**P, R](self, target: Callable[P, R]) -> "DeferredFnWrapper[P, R]":
+        """Wraps the given function so that whenever its called, the call
+        will get deferred to this dispatcher."""
+        wrapper = DeferredFnWrapper(self, target)
+        wrapper = functools.update_wrapper(wrapper=wrapper, wrapped=target)
+        return cast(DeferredFnWrapper[P, R], wrapper)
+
+
+class SequentialDispatcher(AbstractDispatcher):
+    """A dispatcher that ensures deferred calls are made sequentially.
+
+    This is useful for things like managing communication with a serial port,
+    where only one operation can be happening at a time and the order of
+    operations is important.
+    """
+
     def __init__(self):
         self._queue = queue.SimpleQueue()
 
-    def dispatch(self):
+    @override
+    def dispatch_one(self):
         try:
             call = self._queue.get(block=True, timeout=1.0)
             call()
         except queue.Empty:
             return
 
-    def queue(self, fn, *fn_args, **fn_kwargs):
-        call = _QueuedCall(fn, fn_args, fn_kwargs)
+    @override
+    def defer[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+        call = _DeferredCall(fn, fn_args, fn_kwargs)
         self._queue.put(call)
         return call.promise
 
-    def wrap(self, target: Callable[..., Any]) -> Callable[..., Any]:
-        wrapper = _CallQueueProxyFnWrapper(self, target)
-        wrapper = functools.update_wrapper(wrapper=wrapper, wrapped=target)
-        return wrapper
 
+class _DeferredCall:
+    __slots__ = ["fn", "fn_args", "fn_kwargs", "promise"]
 
-class _QueuedCall:
-    def __init__(self, fn, fn_args, fn_kwargs):
-        self.fn = fn
-        self.fn_args = fn_args
-        self.fn_kwargs = fn_kwargs
-        self.promise = Promise()
+    def __init__(self, fn: Callable[..., Any], fn_args, fn_kwargs):
+        self.fn: Callable[..., Any] = fn
+        self.fn_args: Sequence[Any] = fn_args
+        self.fn_kwargs: Mapping[str, Any] = fn_kwargs
+        self.promise: Promise = Promise()
 
     def __call__(self):
         try:
@@ -46,25 +116,57 @@ class _QueuedCall:
         except Exception as e:  # noqa: BLE001
             self.promise.reject(e)
 
+        # Release all references
+        self.fn = None  # type: ignore
+        self.fn_args = None  # type: ignore
+        self.fn_kwargs = None  # type: ignore
+        self.promise = None  # type: ignore
 
-class _CallQueueProxyFnWrapper:
-    def __init__(self, dispatcher, target):
+
+class DeferredFnWrapper[**P, R]:
+    """A function wrapper that defers all calls.
+
+    Simply calling a wrapped function should be identical to calling the
+    unwrapped function, it's just that the actual execution will be sent to a
+    dispatcher, that is:
+
+        result = normal_fn()
+        result = wrapped_fn()
+        assert result == result
+
+    This is because __call__() immediately fetches the result of the Promise
+    returned by the dispatcher. The really useful bit is that this adds a
+    special .promise() method to the wrapped function:
+
+        promise = wrapped_fn.promise()
+        # do other stuff
+        result = promise.result()
+
+    The cherry on top is that promises can also be awaited, so this
+    interoperates nicely with asyncio:
+
+        result = await wrapped_fn.promise()
+    """
+
+    def __init__(self, dispatcher: AbstractDispatcher, target: Callable[P, R]):
         self.dispatcher = dispatcher
         self.target = target
 
-    def promise(self, *args, **kwargs):
-        return self.dispatcher.queue(self.target, *args, **kwargs)
+    def promise(self, *args: P.args, **kwargs: P.kwargs) -> Promise[R]:
+        return self.dispatcher.defer(self.target, *args, **kwargs)
 
-    def __call__(self, *args, **kwargs):
+    def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         return self.promise(*args, **kwargs).result()
 
 
-class CallQueueObjectProxy:
-    def __init__(self, target: Any, dispatcher: CallQueueDispatcher):
+class DeferredObjectProxy:
+    """An object proxy that wraps an object so that all methods are deferred."""
+
+    def __init__(self, target: Any, dispatcher: AbstractDispatcher):
         self.target = target
         self.dispatcher = dispatcher
 
-    def __getattr__(self, name: str) -> _CallQueueProxyFnWrapper | Callable[..., Any] | Any:
+    def __getattr__(self, name: str) -> DeferredFnWrapper | Callable[..., Any] | Any:
         fn = getattr(self.target, name)
 
         if not callable(fn):
