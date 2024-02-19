@@ -92,5 +92,7 @@ export class JSONRPC {
         } else {
             promise.reject(response["error"]);
         }
+
+        this._calls.delete(key);
     }
 }
