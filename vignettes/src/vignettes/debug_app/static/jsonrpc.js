@@ -71,7 +71,10 @@ export class JSONRPC {
     }
 
     _on_message(msg) {
-        this.log("Received", msg.data);
+        this.log(
+            "Received",
+            msg.data.length > 80 ? msg.data.slice(0, 67) + "..." : msg.data
+        );
         const response = JSON.parse(msg.data);
         const id = response["id"];
 
