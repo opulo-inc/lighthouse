@@ -176,11 +176,35 @@ def listener(server_fd, delay: float = 0):
                             packet_id=command.packet_id,
                             status=packets.ResponseStatus.OK,
                         )
+                    case packets.MoveFowardCommand() | packets.MoveBackwardCommand():
+                        resp = packets.MoveResponse(
+                            to_addr=command.from_addr,
+                            from_addr=command.to_addr,
+                            packet_id=command.packet_id,
+                            status=packets.ResponseStatus.OK,
+                            expected_time=64,
+                        )
+                    case packets.GetFeederAddressCommand():
+                        resp = packets.Response(
+                            to_addr=command.from_addr,
+                            from_addr=command.uuid[-1],
+                            packet_id=command.packet_id,
+                            status=packets.ResponseStatus.OK,
+                        )
+                    case packets.ProgramFeederFloorAddressCommand():
+                        resp = packets.Response(
+                            to_addr=command.from_addr,
+                            from_addr=command.uuid[-1],
+                            packet_id=command.packet_id,
+                            status=packets.ResponseStatus.OK,
+                        )
                     case _:
                         log("Unhandled RS-485 command")
 
                 if resp is not None:
                     writeln(f"rs485-reply: {resp.pack().hex()}")
+                else:
+                    writeln("rs485-reply: TIMEOUT")
 
             case _:
                 log(f"unknown command {cmd}")
