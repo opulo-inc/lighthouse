@@ -44,6 +44,12 @@ class RPCService:
     def __init__(self):
         pass
 
+    def register(self, dispatcher: jsonrpc.Dispatcher):
+        dispatcher.register("hello", self.hello)
+        dispatcher.register("greet", self.greet)
+        dispatcher.register("format_date", self.format_date)
+        dispatcher.register("inspect", self.inspect)
+
     async def hello(self):
         return "hi!"
 
@@ -102,18 +108,15 @@ class HostApp:
 def main(*args):
     service = RPCService()
     dispatcher = jsonrpc.Dispatcher()
-
-    dispatcher.register("hello", service.hello)
-    dispatcher.register("greet", service.greet)
-    dispatcher.register("format_date", service.format_date)
-    dispatcher.register("inspect", service.inspect)
+    service.register(dispatcher)
 
     host_app = HostApp(dispatcher)
     host_app_thread = AsyncLoopThread(
         main=WebAppRunner(
             host_app.app,
             name="host app",
-        )
+        ),
+        name="host app",
     )
 
     log("Starting host app...")
