@@ -31,7 +31,7 @@ export function $make(tag_name, properties = {}) {
 }
 
 export function $log(...args) {
-    const dst = $("#output");
+    const dst = $("#log-output");
     console.log(...args);
     let text =
         args
@@ -39,11 +39,20 @@ export function $log(...args) {
                 if (typeof v === "string") {
                     return v;
                 } else {
-                    return `<${v.constructor.name} ${JSON.stringify(v)}>`;
+                    return `<${v.constructor.name} ${JSON.stringify(
+                        v,
+                        undefined,
+                        2
+                    )}>`;
                 }
             })
             .join(" ") + "\n";
-    dst.innerText += text;
+    dst.textContent += text;
+}
+
+export function getFormData(form) {
+    const formdata = new FormData(form);
+    return Object.fromEntries(formdata.entries());
 }
 
 export function relativeWebSocketURL(path) {
@@ -52,4 +61,8 @@ export function relativeWebSocketURL(path) {
         window.location.host +
         path
     );
+}
+
+export function strToInt(val) {
+    return parseInt(val, 10);
 }
