@@ -118,7 +118,7 @@ class MachineRPCService:
 
     def register(self, dispatcher: jsonrpc.Dispatcher):
         dispatcher.register("machine.connect", self.connect)
-        dispatcher.register("machine.firmware_info", self.firwmare_info)
+        dispatcher.register("machine.firmware_info", self.firmware_info)
         dispatcher.register("machine.report_position", self.report_position)
         dispatcher.register("machine.home_axes", self.home_axes)
         dispatcher.register("machine.move_axes", self.move_axes)
@@ -142,7 +142,7 @@ class MachineRPCService:
         self.glimmer.start_machine_connection(port)
         return "ok"
 
-    async def firwmare_info(self):
+    async def firmware_info(self):
         return await self.machine.get_firmware_info.promise()
 
     async def report_position(self):
