@@ -53,9 +53,11 @@ class Glimmer:
     def _init_rpc_services(self):
         self._glimmer_rpc_service = GlimmerRPCService(self)
         self._machine_rpc_service = MachineRPCService(self)
+        self._photon_rpc_service = PhotonRPCSevice(self)
 
         self._glimmer_rpc_service.register(self._rpc_dispatcher)
         self._machine_rpc_service.register(self._rpc_dispatcher)
+        self._photon_rpc_service.register(self._rpc_dispatcher)
 
     def _init_web_application(self):
         self._web_app = GlimmerWebApp(self._rpc_dispatcher)
@@ -85,6 +87,10 @@ class Glimmer:
     def machine(self):
         return self._machine_manager.machine
 
+    @property
+    def photon(self):
+        return self._machine_manager.photon
+
     def start_machine_connection(self, serial_port_name: str):
         promise = self._machine_manager.connect(serial_port_name=serial_port_name)
         promise.result()
@@ -104,7 +110,7 @@ class GlimmerRPCService:
 
 
 class MachineRPCService:
-    """An RPC service that allow communicating with the machine, via Glimmer's
+    """An RPC service that allows communicating with the machine, via Glimmer's
     MachineManager."""
 
     def __init__(self, glimmer: Glimmer):
@@ -125,18 +131,22 @@ class MachineRPCService:
         dispatcher.register("machine.enable_leds", self.enable_leds)
         dispatcher.register("machine.disable_leds", self.disable_leds)
 
+    @property
+    def machine(self):
+        return self.glimmer.machine
+
     async def connect(self, port: str):
         self.glimmer.start_machine_connection(port)
         return "ok"
 
     async def firwmare_info(self):
-        return await self.glimmer.machine.get_firmware_info.promise()
+        return await self.machine.get_firmware_info.promise()
 
     async def report_position(self):
-        return await self.glimmer.machine.get_machine_position.promise()
+        return await self.machine.get_machine_position.promise()
 
     async def home_axes(self, *, x=False, y=False, z=False):
-        return await self.glimmer.machine.home.promise(x=x, y=y, z=z)
+        return await self.machine.home.promise(x=x, y=y, z=z)
 
     async def move_axes(
         self,
@@ -149,38 +159,92 @@ class MachineRPCService:
         relative: bool = False,
     ):
         if relative:
-            await self.glimmer.machine.relative_positioning.promise()
+            await self.machine.relative_positioning.promise()
 
-        result = await self.glimmer.machine.move.promise(x=x, y=y, z=z, a=a, b=b)
+        result = await self.machine.move.promise(x=x, y=y, z=z, a=a, b=b)
 
         if relative:
-            await self.glimmer.machine.absolute_positioning.promise()
+            await self.machine.absolute_positioning.promise()
 
         return result
 
     async def enable_steppers(self):
-        return await self.glimmer.machine.enable_steppers.promise()
+        return await self.machine.enable_steppers.promise()
 
     async def disable_steppers(self):
-        return await self.glimmer.machine.disable_steppers.promise()
+        return await self.machine.disable_steppers.promise()
 
     async def enable_air_pump(self, which: int):
-        return await self.glimmer.machine.enable_air_pump.promise(which=which)
+        return await self.machine.enable_air_pump.promise(which=which)
 
     async def disable_air_pump(self, which: int):
-        return await self.glimmer.machine.disable_air_pump.promise(which=which)
+        return await self.machine.disable_air_pump.promise(which=which)
 
     async def enable_solenoid(self, which: int):
-        return await self.glimmer.machine.enable_solenoid.promise(which=which)
+        return await self.machine.enable_solenoid.promise(which=which)
 
     async def disable_solenoid(self, which: int):
-        return await self.glimmer.machine.disable_solenoid.promise(which=which)
+        return await self.machine.disable_solenoid.promise(which=which)
 
     async def enable_leds(self):
-        return await self.glimmer.machine.enable_leds.promise()
+        return await self.machine.enable_leds.promise()
 
     async def disable_leds(self):
-        return await self.glimmer.machine.disable_leds.promise()
+        return await self.machine.disable_leds.promise()
+
+
+class PhotonRPCSevice:
+    """An RPC service that allows communicating with the feeders, via Glimmer's
+    MachineManager."""
+
+    def __init__(self, glimmer: Glimmer):
+        self.glimmer = glimmer
+
+    @property
+    def photon(self):
+        return self.glimmer.photon
+
+    def register(self, dispatcher: jsonrpc.Dispatcher):
+        dispatcher.register("photon.scan", self.scan)
+        dispatcher.register("photon.get_uuid", self.get_uuid)
+        dispatcher.register("photon.get_protocol_version", self.get_protocol_version)
+        dispatcher.register("photon.initialize", self.initialize)
+        dispatcher.register("photon.feed", self.feed)
+        dispatcher.register("photon.feed_status", self.feed_status)
+        dispatcher.register("photon.identify", self.identify)
+        dispatcher.register("photon.get_address", self.get_address)
+        dispatcher.register("photon.find_uninitialized", self.find_uninitialized)
+        dispatcher.register("photon.program_floor_address", self.program_floor_address)
+
+    async def scan(self):
+        return await self.photon.scan.promise(1, 10)
+
+    async def get_uuid(self, addr: int) -> str | None:
+        return await self.photon.get_uuid.promise(addr)
+
+    async def get_protocol_version(self, addr: int):
+        return await self.photon.get_protocol_version.promise(addr)
+
+    async def initialize(self, addr: int, uuid: str):
+        return await self.photon.initialize.promise(addr, uuid)
+
+    async def feed(self, addr: int, distance: int):
+        return await self.photon.feed.promise(addr, distance)
+
+    async def feed_status(self, addr: int):
+        return await self.photon.feed_status.promise(addr)
+
+    async def identify(self, uuid: str):
+        return await self.photon.identify.promise(uuid)
+
+    async def get_address(self, uuid: str):
+        return await self.photon.get_address.promise(uuid)
+
+    async def find_uninitialized(self):
+        return await self.photon.find_uninitialized.promise()
+
+    async def program_floor_address(self, uuid: str, addr: int):
+        return await self.photon.program_floor_address.promise(uuid, addr)
 
 
 class GlimmerWebApp:
