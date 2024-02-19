@@ -103,6 +103,51 @@ def listener(server_fd, delay: float = 0):
                 log("Reporting firmware info")
                 writeln("FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap")
 
+            case "M122":
+                log("Reporting TMC info")
+                writeln(
+                    """\
+                  X       Y
+Enabled           false   false
+Set current       850     850
+RMS current       826     826
+MAX current       1165    1165
+Run current       26/31   26/31
+Hold current      13/31   13/31
+CS actual         13/31   13/31
+PWM scale 41      41
+vsense            1=.18   1=.18
+stealthChop       true    true
+msteps            16      16
+tstep             1048575 1048575
+pwm
+threshold         0       0
+[mm/s]            -       -
+OT prewarn        false   false
+OT prewarn has
+been triggered    false   false
+off time          5       5
+blank time        24      24
+hysterisis
+-end              2       2
+-start            3       3
+Stallguard thrs   0       0
+DRVSTATUS X       Y
+stallguard
+sg_result         0       0
+fsactive
+stst
+olb
+ola
+s2gb
+s2ga
+otpw
+ot
+'Driver registers:'
+  X = 0x80:0D:00:00
+  Y = 0x80:0D:00:00"""
+                )
+
             case "M150":
                 pairs = gcode.decode(recv)
                 r = int(pairs.get("R", 0))
