@@ -101,6 +101,51 @@ class Photon:
 
         return resp is not None
 
+    def get_address(self, uuid: str) -> int | None:
+        resp = self.send(
+            packets.GetFeederAddressCommand(
+                from_addr=0,
+                to_addr=0xFF,
+                uuid=bytes.fromhex(uuid),
+            ),
+            packets.Response,
+        )
+
+        if resp is None:
+            return None
+
+        return resp.from_addr
+
+    def find_uninitialized(self) -> int | None:
+        resp = self.send(
+            packets.FindUninitializedFeedersCommand(
+                from_addr=0,
+                to_addr=0xFF,
+            ),
+            packets.Response,
+        )
+
+        if resp is None:
+            return None
+
+        return resp.from_addr
+
+    def program_floor_address(self, uuid: bytes, addr: int) -> bool:
+        resp = self.send(
+            packets.ProgramFeederFloorAddressCommand(
+                from_addr=0,
+                to_addr=0xFF,
+                uuid=bytes.fromhex(uuid),
+                addr=addr,
+            ),
+            packets.Response,
+        )
+
+        if resp is None:
+            return False
+
+        return True
+
     def feed(self, addr: int, distance: int) -> int | None:
         pkt = packets.MoveFowardCommand
         if distance < 0:
