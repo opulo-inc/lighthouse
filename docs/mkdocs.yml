@@ -29,3 +29,4 @@ nav:
           - "Camera control": tech-reports/camera-control.md
           - "Machine vision": tech-reports/machine-vision.md
           - "Machine control": tech-reports/machine-control.md
+          - "RPC": tech-reports/rpc.md
