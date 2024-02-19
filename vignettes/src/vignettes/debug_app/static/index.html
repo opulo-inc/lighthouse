@@ -12,13 +12,13 @@
   <main>
     <sl-split-panel snap="50%" primary="end" style="--max: 70%;">
       <section slot="start">
-        <sl-tab-group class="full-height">
+        <sl-tab-group class="is-full-height">
           <sl-tab slot="nav" panel="control">Control</sl-tab>
           <sl-tab slot="nav" panel="feeders">Feeders</sl-tab>
           <sl-tab slot="nav" panel="tests" active>Tests</sl-tab>
 
           <sl-tab-panel name="control">
-            <form id="machine-control">
+            <form id="machine-control" class="grid">
               <sl-input name="port" label="Serial port path" size="large" style="grid-area: span 1 / span 2" placeholder="/dev/ttyACM0"></sl-input>
               <sl-button name="connect" size="large" variant="primary">Connect</sl-button>
               <sl-radio-group label="Left air" name="left-air" value="0" size="large">
@@ -59,47 +59,55 @@
           </sl-tab-panel>
 
           <sl-tab-panel name="feeders">
-            <form id="feeder-controls">
+            <form id="feeder-controls" class="grid">
               <sl-select name="feeder" label="Feeder" size="large" placement="bottom" placeholder="Scan to find feeders..." style="grid-area: span 1 / span 2">
               </sl-select>
               <sl-button name="scan" size="large">Scan</sl-button>
               <sl-button name="get-uuid" size="large">Get UUID</sl-button>
               <sl-button name="initialize" size="large">Initialize</sl-button>
               <sl-button name="get-version" size="large">Get version</sl-button>
-              <sl-input name="feeder-output" readonly disabled value="" size="large" style="grid-area: span 1 / span 3;"></sl-input>
               <sl-radio-group label="Direction" name="direction" value="forward" size="large">
                 <sl-radio-button value="back">⏪</sl-radio-button>
                 <sl-radio-button value="forward">⏩</sl-radio-button>
               </sl-radio-group>
               <sl-input type="number" name="distance" label="Distance" size="large" value="5" step="1" min="-255" max="255"></sl-input>
               <sl-button name="feed" size="large">Feed</sl-button>
+              <sl-input name="output" readonly disabled value="" size="large" style="grid-area: span 1 / span 3;"></sl-input>
+            </form>
+            <form id="feeder-broadcast-controls" class="grid">
               <sl-input name="uuid" label="Broadcast" size="large" style="grid-area: span 1 / span 3" placeholder="UUID (Hex)"></sl-input>
               <sl-button name="identify" size="large">Identify</sl-button>
               <sl-button name="get-address" size="large">Get address</sl-button>
               <sl-button name="find-uninitialized" size="large">Find uninitialized</sl-button>
               <sl-input type="number" name="floor-address" size="large" placeholder="Floor address" step="1" min="1" max="50"></sl-input>
               <sl-button name="program-floor-address" size="large" style="grid-area: span 1 / span 2">Program floor address</sl-button>
-              <sl-input name="broadcast-output" readonly disabled value="" size="large" style="grid-area: span 1 / span 3;"></sl-input>
+              <sl-input name="output" readonly disabled value="" size="large" style="grid-area: span 1 / span 3;"></sl-input>
             </form>
           </sl-tab-panel>
           <sl-tab-panel name="tests">
-            <form id="tests">
+            <form id="tests" class="grid">
               <sl-button name="test-tmc" size="large">Test TMC drivers</sl-button>
               <sl-button name="test-vacuum" size="large">Test vacuum sensors</sl-button>
-              <sl-textarea name="output" readonly rows="50" resize="none" style="grid-area: span 1 / span 2"></sl-textarea>
+              <sl-textarea name="output" readonly resize="none"></sl-textarea>
             </form>
           </sl-tab-panel>
         </sl-tab-group>
       </section>
       <section slot="end">
-        <!-- <sl-tab-group class="full-height">
+        <sl-tab-group class="is-full-height">
           <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
           <sl-tab slot="nav" panel="rpc" active>RPC log</sl-tab>
-          <sl-tab-panel name="gcode">G-code console</sl-tab-panel>
-          <sl-tab-panel name="rpc"> -->
-        <pre id="output"></pre>
-        <!-- </sl-tab-panel>
-        </sl-tab-group> -->
+          <sl-tab-panel name="gcode">
+            <form id="gcode" class="grid is-full-height">
+              <pre id="gcode-console"></pre>
+              <sl-input type="number" name="gcode" size="large" placeholder="Enter G-code"></sl-input>
+              <sl-button name="send" size="large">Send</sl-button>
+            </form>
+          </sl-tab-panel>
+          <sl-tab-panel name="rpc">
+            <pre id="log-output"></pre>
+          </sl-tab-panel>
+        </sl-tab-group>
       </section>
     </sl-split-panel>
   </main>

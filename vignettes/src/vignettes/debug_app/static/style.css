@@ -31,34 +31,6 @@ body {
     display: none !important;
 }
 
-button {
-    all: unset;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.75em;
-    border-radius: var(--button-radius);
-    font-weight: medium;
-    font-size: 1em;
-    background: var(--button-bg);
-    color: var(--button-fg);
-    outline: var(--button-outline);
-    border: var(--button-border);
-    --button-radius: 0.25em;
-    --button-bg: #282634;
-    --button-fg: #f8f8f0;
-    --button-outline: transparent;
-    --button-border: 1px solid #8077a8;
-}
-
-button:hover {
-    --button-fg: #81eeff;
-}
-
-button[selected] {
-    --button-bg: #8077a8;
-}
-
 main {
     width: 100%;
     max-width: 1440px;
@@ -103,7 +75,7 @@ section[slot="end"] {
     padding-inline-start: 1rem;
 }
 
-sl-tab-group.full-height {
+sl-tab-group.is-full-height {
     height: 100%;
     width: 100%;
 
@@ -123,25 +95,41 @@ sl-tab-group.full-height {
     }
 }
 
-[name="control"] form,
-[name="feeders"] form,
-[name="tests"] form {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    grid-gap: 1rem;
-    /* width: 100%; */
-    /* height: 100%; */
+form {
+    &:not(:last-child) {
+        margin-bottom: 1rem;
+    }
 
-    & sl-button,
-    sl-input,
-    sl-select {
-        &:not([label]) {
-            align-self: end;
+    &.grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        grid-gap: 1rem;
+
+        & sl-button,
+        sl-input,
+        sl-select {
+            &:not([label]) {
+                align-self: end;
+            }
         }
+    }
+
+    &.is-full-height {
+        height: 100%;
+    }
+
+    & sl-input,
+    sl-button,
+    sl-textarea,
+    sl-select,
+    sl-radio-group,
+    sl-radio-group::part(button-group),
+    sl-radio-button {
+        width: 100%;
     }
 }
 
-sl-tab-group.full-height sl-tab-panel[name="tests"] {
+[name="tests"] {
     &::part(base),
     &::part(body) {
         height: 100%;
@@ -149,16 +137,19 @@ sl-tab-group.full-height sl-tab-panel[name="tests"] {
     }
 
     & form {
+        height: 100%;
         grid-template-columns: 1fr 1fr;
+        grid-template-rows: min-content auto;
 
         & sl-textarea {
-            max-height: 50%;
-            height: 50%;
+            grid-area: span 1 / span 2;
+
             &::part(base),
             &::part(form-control),
             &::part(form-control-input) {
                 height: 100%;
             }
+
             &::part(textarea) {
                 max-height: 100%;
                 height: 100%;
@@ -168,18 +159,12 @@ sl-tab-group.full-height sl-tab-panel[name="tests"] {
     }
 }
 
-sl-button.full-height {
-    &::part(base) {
+[name="gcode"] form {
+    grid-template-columns: 4fr 1fr;
+    grid-template-rows: auto min-content;
+
+    & pre {
+        grid-area: span 1 / span 2;
         height: 100%;
     }
-    &::part(label) {
-        display: inline-flex;
-        align-items: center;
-    }
-}
-
-sl-radio-group,
-sl-radio-group::part(button-group),
-sl-radio-button {
-    width: 100%;
 }
