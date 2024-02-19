@@ -130,7 +130,7 @@ class Photon:
 
         return resp.from_addr
 
-    def program_floor_address(self, uuid: bytes, addr: int) -> bool:
+    def program_floor_address(self, uuid: str, addr: int) -> bool:
         resp = self.send(
             packets.ProgramFeederFloorAddressCommand(
                 from_addr=0,
