@@ -2,7 +2,7 @@
 
 > @theacodes, Feb 18th, 2024
 
-This technical report covers activities related to the *machine control* vignette. This vignette focuses on communicating with the Lumen motherboard with GCODE over USB serial.
+This technical report covers activities related to the *machine control* vignette. This vignette focuses on communicating with the Lumen motherboard with G-code over USB serial.
 
 [TOC]
 

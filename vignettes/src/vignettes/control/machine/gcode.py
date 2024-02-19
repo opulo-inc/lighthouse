@@ -12,7 +12,7 @@ from vignettes.control.concurrency.timeout import Timeout, TimeoutLike, format_s
 
 
 def encode(**pairs) -> str:
-    """Simple GCODE command encoder.
+    """Simple G-code command encoder.
 
     Example:
 

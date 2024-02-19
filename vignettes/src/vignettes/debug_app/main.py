@@ -6,7 +6,7 @@
 Proof-of-concept implement of debug.opulo.io using Glimmer.
 
 debug.opulo.io is a nifty little site that uses WebSerial to talk to Lumen
-machines directly with GCODE so that users can test various aspects of their
+machines directly with G-code so that users can test various aspects of their
 machine. This proof of concept replicates the features of that site, but with
 Glimmer sitting in-between. It's considerably more complicated because of that,
 but it's a good way to put Glimmer's fundamental RPC and machine communication

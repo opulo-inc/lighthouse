@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Helpers for communicating with RS485 devices via Marlin's GCODE implementation.
+Helpers for communicating with RS485 devices via Marlin's G-code implementation.
 
 See:
 - https://github.com/MarlinFirmware/Marlin/pull/25680

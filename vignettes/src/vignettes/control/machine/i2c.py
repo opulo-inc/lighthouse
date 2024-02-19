@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Helpers for communicating with i2c devices via Marlin's GCODE implementation.
+Helpers for communicating with i2c devices via Marlin's G-code implementation.
 
 See:
 - https://marlinfw.org/docs/gcode/M260.html
