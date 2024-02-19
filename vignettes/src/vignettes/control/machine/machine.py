@@ -11,8 +11,8 @@ class Machine:
         self.i2c = i2c.I2C(self.io)
         self.rs485 = rs485.RS485(self.io)
 
-    def send(self, cmd: str) -> str:
-        return self.io.request(cmd)
+    def send(self, cmd: str, *, include_all=False) -> str:
+        return self.io.request(cmd, include_all=include_all)
 
     def get_firmware_info(self):
         return self.send(gcode.encode(m=115))

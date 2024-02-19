@@ -132,6 +132,7 @@ class MachineRPCService:
         dispatcher.register("machine.enable_leds", self.enable_leds)
         dispatcher.register("machine.disable_leds", self.disable_leds)
         dispatcher.register("machine.tmc_info", method=self.tmc_info)
+        dispatcher.register("machine.gcode", method=self.gcode)
 
     @property
     def machine(self):
@@ -199,6 +200,9 @@ class MachineRPCService:
 
     async def tmc_info(self):
         return await self.machine.tmc_info.promise()
+
+    async def gcode(self, cmd):
+        return await self.machine.send.promise(cmd, include_all=True)
 
 
 class PhotonRPCSevice:

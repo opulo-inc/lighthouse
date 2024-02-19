@@ -69,7 +69,7 @@ class GCodeSession:
         self.request_count = 0
         self._color_wheel = ColorWheel(hue_step=0.15)
 
-    def request(self, cmd: str) -> str:
+    def request(self, cmd: str, *, include_all=False) -> str:
         self.request_count += 1
         color = self._color_wheel.next()
         log_prefix = f"[{color}]{self.request_count}[/]"
@@ -87,6 +87,9 @@ class GCodeSession:
 
             log(f"{log_prefix} 🡰 {line!r}")
 
+            if include_all:
+                lines.append(line)
+
             if line.startswith("busy:"):
                 self.timeout.reset()
                 continue
@@ -94,7 +97,7 @@ class GCodeSession:
             if line.startswith("ok"):
                 break
 
-            if line:
+            if line and not include_all:
                 lines.append(line)
 
         else:

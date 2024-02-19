@@ -27,6 +27,7 @@ window.addEventListener("load", async function main() {
     wireUpMachineControls();
     wireUpFeederControls();
     wireUpTestControls();
+    wireUpGcodeConsole();
 });
 
 function disableFormDefaultActions() {
@@ -217,9 +218,27 @@ function wireUpTestControls() {
     });
 }
 
+function wireUpGcodeConsole() {
+    const form = document.querySelector("#gcode");
+    const output = form.querySelector("#gcode-output");
+
+    wireUpButton(form, "send", async (btn, data) => {
+        const cmd = data["gcode"].toUpperCase();
+        if (!cmd) {
+            return;
+        }
+
+        output.textContent += `> ${cmd}\n`;
+
+        const resp = await rpcConnection.call("machine.gcode", [cmd]);
+
+        output.textContent += `${resp}\n`;
+    });
+}
+
 function wireUpButton(form, name, callback) {
     const btn = form.querySelector(`[name="${name}"]`);
-    const output = form.querySelector(`[name="output"]`);
+    const output = form.querySelector(`[name="output"]`) || {};
     btn.addEventListener("click", async () => {
         const data = getFormData(form);
         btn.loading = true;

@@ -96,11 +96,11 @@
       <section slot="end">
         <sl-tab-group class="is-full-height">
           <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
-          <sl-tab slot="nav" panel="rpc" active>RPC log</sl-tab>
+          <sl-tab slot="nav" panel="rpc">RPC log</sl-tab>
           <sl-tab-panel name="gcode">
             <form id="gcode" class="grid is-full-height">
-              <pre id="gcode-console"></pre>
-              <sl-input type="number" name="gcode" size="large" placeholder="Enter G-code"></sl-input>
+              <pre id="gcode-output"></pre>
+              <sl-input name="gcode" size="large" placeholder="Enter G-code"></sl-input>
               <sl-button name="send" size="large">Send</sl-button>
             </form>
           </sl-tab-panel>

@@ -83,8 +83,8 @@ class Response(_Base):
             msg = "id must be a valid int or non-empty string"
             raise ValueError(msg)
 
-        if not self.error is not None and self.result is not None:
-            msg = "result can not be present if error is set"
+        if self.error is not None and self.result is not None:
+            msg = f"result can not be present if error is set, error is {self.error!r}"
             raise ValueError(msg)
 
         return self
