@@ -18,17 +18,17 @@ let rpcConnection;
     await rpcConnection.call("glimmer.hello");
 
     wireUpMachineControls();
+    wireUpFeederControls();
 })();
 
 function wireUpMachineControls() {
     const form = $("#machine-control");
-    const connectBtn = form.querySelector(`[name="connect"]`);
 
     form.addEventListener("submit", (e) => {
         e.preventDefault();
     });
 
-    wireUpButton(form, "connect", async (btn, data) => {
+    wireUpButton(form, "connect", "output", async (btn, data) => {
         btn.disabled = true;
         const result = await rpcConnection.call("machine.connect", [
             data["port"],
@@ -38,37 +38,37 @@ function wireUpMachineControls() {
         return result;
     });
 
-    wireUpButton(form, "firmware-info", async () => {
+    wireUpButton(form, "firmware-info", "output", async () => {
         return await rpcConnection.call("machine.firmware_info", []);
     });
-    wireUpButton(form, "report-location", async () => {
+    wireUpButton(form, "report-location", "output", async () => {
         return await rpcConnection.call("machine.report_position", []);
     });
-    wireUpButton(form, "home-x", async () => {
+    wireUpButton(form, "home-x", "output", async () => {
         return await rpcConnection.call("machine.home_axes", { x: true });
     });
-    wireUpButton(form, "home-y", async () => {
+    wireUpButton(form, "home-y", "output", async () => {
         return await rpcConnection.call("machine.home_axes", { y: true });
     });
-    wireUpButton(form, "home-z", async () => {
+    wireUpButton(form, "home-z", "output", async () => {
         return await rpcConnection.call("machine.home_axes", { z: true });
     });
-    wireUpButton(form, "jog-min", async () => {
+    wireUpButton(form, "jog-min", "output", async () => {
         return await rpcConnection.call("machine.move_axes", { x: 10, y: 10 });
     });
-    wireUpButton(form, "jog-max", async () => {
+    wireUpButton(form, "jog-max", "output", async () => {
         return await rpcConnection.call("machine.move_axes", {
             x: 100,
             y: 100,
         });
     });
-    wireUpButton(form, "rotate-left-nozzle", async () => {
+    wireUpButton(form, "rotate-left-nozzle", "output", async () => {
         return await rpcConnection.call("machine.move_axes", {
             a: 360,
             relative: true,
         });
     });
-    wireUpButton(form, "rotate-right-nozzle", async () => {
+    wireUpButton(form, "rotate-right-nozzle", "output", async () => {
         return await rpcConnection.call("machine.move_axes", {
             b: 360,
             relative: true,
@@ -112,14 +112,103 @@ function wireUpMachineControls() {
     );
 }
 
+function wireUpFeederControls() {
+    const form = $("#feeder-controls");
+    const feederSelect = form.querySelector(`[name="feeder"]`);
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+    });
+
+    let feeders;
+
+    wireUpButton(form, "scan", "feeder-output", async (btn, data) => {
+        feeders = await rpcConnection.call("photon.scan", []);
+
+        feederSelect.innerHTML = "";
+        for (const [addr, uuid] of Object.entries(feeders)) {
+            const option = document.createElement("sl-option");
+            option.value = addr;
+            option.innerText = `${addr}: ${uuid}`;
+            feederSelect.appendChild(option);
+            console.log(option);
+            if (!feederSelect.value) {
+                feederSelect.value = addr;
+            }
+        }
+
+        return `Found ${Array.from(Object.keys(feeders)).length}`;
+    });
+
+    wireUpButton(form, "get-uuid", "feeder-output", async (btn, data) => {
+        const addr = parseInt(data["feeder"], 10);
+        return await rpcConnection.call("photon.get_uuid", [addr]);
+    });
+
+    wireUpButton(form, "initialize", "feeder-output", async (btn, data) => {
+        const addr = parseInt(data["feeder"], 10);
+        return await rpcConnection.call("photon.initialize", [
+            addr,
+            feeders[addr],
+        ]);
+    });
+
+    wireUpButton(form, "get-version", "feeder-output", async (btn, data) => {
+        const addr = parseInt(data["feeder"], 10);
+        return await rpcConnection.call("photon.get_protocol_version", [addr]);
+    });
+
+    wireUpButton(form, "feed", "feeder-output", async (btn, data) => {
+        const addr = parseInt(data["feeder"], 10);
+        let distance = parseInt(data["distance"], 10);
+        if (data["direction"] == "back") {
+            distance *= -1;
+        }
+        return await rpcConnection.call("photon.feed", [addr, distance]);
+    });
+
+    wireUpButton(form, "identify", "broadcast-output", async (btn, data) => {
+        const uuid = data["uuid"];
+        return await rpcConnection.call("photon.identify", [uuid]);
+    });
+
+    wireUpButton(form, "get-address", "broadcast-output", async (btn, data) => {
+        const uuid = data["uuid"];
+        return await rpcConnection.call("photon.get_address", [uuid]);
+    });
+
+    wireUpButton(
+        form,
+        "find-uninitialized",
+        "broadcast-output",
+        async (btn, data) => {
+            return await rpcConnection.call("photon.find_uninitialized", []);
+        }
+    );
+
+    wireUpButton(
+        form,
+        "program-floor-address",
+        "broadcast-output",
+        async (btn, data) => {
+            const uuid = data["uuid"];
+            const addr = parseInt(data["floor-address"], 10);
+            return await rpcConnection.call("photon.program_floor_address", [
+                uuid,
+                addr,
+            ]);
+        }
+    );
+}
+
 function getFormData(form) {
     const formdata = new FormData(form);
     return Object.fromEntries(formdata.entries());
 }
 
-function wireUpButton(form, name, callback) {
+function wireUpButton(form, name, output_name, callback) {
     const btn = form.querySelector(`[name="${name}"]`);
-    const output = form.querySelector(`[name="output"]`);
+    const output = form.querySelector(`[name="${output_name}"]`);
     btn.addEventListener("click", async () => {
         const data = getFormData(form);
         btn.loading = true;
@@ -137,7 +226,7 @@ function wireUpButton(form, name, callback) {
 }
 
 function wireUpToggle(form, name, rpc_methods, rpc_args) {
-    wireUpButton(form, name, async (btn, data) => {
+    wireUpButton(form, name, "output", async (btn, data) => {
         const method = data[name] === "1" ? rpc_methods[1] : rpc_methods[0];
         return await rpcConnection.call(method, rpc_args);
     });

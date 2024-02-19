@@ -119,10 +119,21 @@ section {
     }
 }
 
-[name="control"] form {
+[name="control"] form,
+[name="feeders"] form {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
     grid-gap: 1rem;
+    /* width: 100%; */
+    height: 100%;
+
+    & sl-button,
+    sl-input,
+    sl-select {
+        &:not([label]) {
+            align-self: end;
+        }
+    }
 }
 
 sl-button.full-height {
