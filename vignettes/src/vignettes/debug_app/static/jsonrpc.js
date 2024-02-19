@@ -87,7 +87,7 @@ export class JSONRPC {
             return;
         }
 
-        if (response["result"]) {
+        if (!response["error"]) {
             promise.resolve(response["result"]);
         } else {
             promise.reject(response["error"]);
