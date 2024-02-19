@@ -13,7 +13,7 @@ import enum
 
 import pydantic
 
-type ValueType = dict[str, "ValueType"] | list["ValueType"] | str | int | float | bool | None
+type ValueType = dict[str | int | float, "ValueType"] | list["ValueType"] | str | int | float | bool | None
 type ArrayType = list[ValueType]
 type ObjectType = dict[str, "ValueType"]
 type IDType = int | str | None
