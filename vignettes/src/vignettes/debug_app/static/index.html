@@ -12,10 +12,10 @@
   <main>
     <sl-split-panel snap="50%" primary="end" style="--max: 70%;">
       <section slot="start">
-        <sl-tab-group>
+        <sl-tab-group class="full-height">
           <sl-tab slot="nav" panel="control">Control</sl-tab>
           <sl-tab slot="nav" panel="feeders">Feeders</sl-tab>
-          <sl-tab slot="nav" panel="tests">Tests</sl-tab>
+          <sl-tab slot="nav" panel="tests" active>Tests</sl-tab>
 
           <sl-tab-panel name="control">
             <form id="machine-control">
@@ -82,7 +82,13 @@
               <sl-input name="broadcast-output" readonly disabled value="" size="large" style="grid-area: span 1 / span 3;"></sl-input>
             </form>
           </sl-tab-panel>
-          <sl-tab-panel name="tests">Tests</sl-tab-panel>
+          <sl-tab-panel name="tests">
+            <form id="tests">
+              <sl-button name="test-tmc" size="large">Test TMC drivers</sl-button>
+              <sl-button name="test-vacuum" size="large">Test vacuum sensors</sl-button>
+              <sl-textarea name="output" readonly rows="50" resize="none" style="grid-area: span 1 / span 2"></sl-textarea>
+            </form>
+          </sl-tab-panel>
         </sl-tab-group>
       </section>
       <section slot="end">

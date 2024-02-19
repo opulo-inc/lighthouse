@@ -128,8 +128,10 @@ class MachineRPCService:
         dispatcher.register("machine.disable_air_pump", self.disable_air_pump)
         dispatcher.register("machine.enable_solenoid", self.enable_solenoid)
         dispatcher.register("machine.disable_solenoid", self.disable_solenoid)
+        dispatcher.register("machine.read_vacuum", method=self.read_vacuum)
         dispatcher.register("machine.enable_leds", self.enable_leds)
         dispatcher.register("machine.disable_leds", self.disable_leds)
+        dispatcher.register("machine.tmc_info", method=self.tmc_info)
 
     @property
     def machine(self):
@@ -186,11 +188,17 @@ class MachineRPCService:
     async def disable_solenoid(self, which: int):
         return await self.machine.disable_solenoid.promise(which=which)
 
+    async def read_vacuum(self, which: int):
+        return await self.machine.read_vacuum.promise(which=which)
+
     async def enable_leds(self):
         return await self.machine.enable_leds.promise()
 
     async def disable_leds(self):
         return await self.machine.disable_leds.promise()
+
+    async def tmc_info(self):
+        return await self.machine.tmc_info.promise()
 
 
 class PhotonRPCSevice:

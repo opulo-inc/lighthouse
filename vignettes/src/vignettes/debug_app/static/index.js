@@ -19,6 +19,7 @@ let rpcConnection;
 
     wireUpMachineControls();
     wireUpFeederControls();
+    wireUpTestControls();
 })();
 
 function wireUpMachineControls() {
@@ -201,6 +202,28 @@ function wireUpFeederControls() {
     );
 }
 
+function wireUpTestControls() {
+    const form = $("#tests");
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+    });
+
+    wireUpButton(form, "test-tmc", "output", async (btn, data) => {
+        return await rpcConnection.call("machine.tmc_info", []);
+    });
+
+    wireUpButton(form, "test-vacuum", "output", async (btn, data) => {
+        const l_value = await rpcConnection.call("machine.read_vacuum", [0]);
+        const r_value = await rpcConnection.call("machine.read_vacuum", [1]);
+
+        return (
+            `Left: ${l_value.toFixed(2)} kPa\n` +
+            `Right: ${r_value.toFixed(2)} kPa`
+        );
+    });
+}
+
 function getFormData(form) {
     const formdata = new FormData(form);
     return Object.fromEntries(formdata.entries());
@@ -218,6 +241,7 @@ function wireUpButton(form, name, output_name, callback) {
             output.value = result;
             btn.loading = false;
         } catch (e) {
+            console.log(e);
             output.value = e.message;
             btn.disabled = false;
             btn.loading = false;
