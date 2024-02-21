@@ -181,7 +181,7 @@ class _StreamHandler:
         try:
             with MultipartWriter("image/jpeg", boundary=self.boundary) as writer:
                 # Send initial frame.
-                await self._send_frame(writer, count=2)
+                await self._send_frame(writer)
 
                 while True:
                     # Try to send at least 1 frame per second, even if the
@@ -207,7 +207,7 @@ class _StreamHandler:
 
         return resp
 
-    async def _send_frame(self, writer, count=1):
+    async def _send_frame(self, writer, count=2):
         if not self.manager.frame:
             return
 
