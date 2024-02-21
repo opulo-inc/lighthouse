@@ -28,18 +28,13 @@ import functools
 import importlib.resources
 import random
 import sys
+from typing import cast
 
 import cv2
 from aiohttp import web
 
-from vignettes.common import (
-    AsyncLoopThread,
-    MeasureTime,
-    ThreadedRedirectStream,
-    ThreadsafeSignal,
-    WebAppRunner,
-    log,
-)
+from vignettes.common import AsyncLoopThread, MeasureTime, ThreadedRedirectStream, WebAppRunner, log
+from vignettes.control.concurrency import dispatcher
 from vignettes.video.ustreamer_worker import SnapshotFrame, UstreamerWorker
 
 from . import script_helpers
@@ -65,12 +60,11 @@ TEST_IMAGES = [
 TEST_FRAMES = {img: cv2.imread(str(FILES / img)) for img in TEST_IMAGES}
 
 
-class VisionScriptManager:
-    """Manages running vision scripts against various sources.
+class VisionScriptError(Exception):
+    pass
 
-    Runs in a separate thread.
-    """
 
+class VisionScriptRunner:
     def __init__(
         self,
         vision_stream: VisionStreamManager,
@@ -80,84 +74,26 @@ class VisionScriptManager:
         self.vision_stream = vision_stream
         self.top_camera_stream = top_camera_stream
         self.bottom_camera_stream = bottom_camera_stream
-        self._thread = AsyncLoopThread(main=self._main_task)
-        self._run_event = ThreadsafeSignal()
-        self._run_complete_event = ThreadsafeSignal()
-        self._source = "top"
-        self._script = "top.py"
 
-    def start(self):
-        self._thread.start()
+    def run(self, source, script):
+        log(f"Running {script} against {source}...")
 
-    def stop(self):
-        self._thread.stop()
-
-    async def run_script(self, *, source: str | None = None, script: str | None = None):
-        """Runs the given vision script against the given source.
-
-        This is threadsafe & intended to be called from other threads, as it
-        schedules the script execution on the VisionScriptManager's thread.
-
-        This can be awaited to wait for the script to run and get the script's
-        output.
-        """
-        if source is not None:
-            self._source = source
-
-        if script is not None:
-            self._script = script
-
-        # Note: this won't hold up well to race conditions, specifically the
-        # case where this method is called while a script run is already
-        # happening. For production, we'll need to use something like a work
-        # queue.
-
-        self._run_event.send()
-        log(f"script run queued for {self._script} with {self._source}")
-        return await self._run_complete_event.once()
-
-    async def _main_task(self):
-        # Simple task that runs on the script manager's thread and watches for
-        # run events.
-        async for _ in self._run_event.events():
-            self._run_script()
-
-    def _capture_source(self):
-        if self._source == "top":
-            frame = self.top_camera_stream.snapshot()
-        elif self._source == "bottom":
-            frame = self.bottom_camera_stream.snapshot()
-        else:
-            frame = TEST_FRAMES[self._source]
-
-        if isinstance(frame, SnapshotFrame):
-            frame = frame.decode()
-
-        return frame
-
-    def _load_script(self):
-        script_file = str(FILES / "scripts" / self._script)
-        script_module = script_helpers.load_script_from_file(script_file)
-        script_func = script_helpers.first_function(script_module)
-        return script_func
-
-    def _run_script(self):
         timer = MeasureTime()
-        output = f"> script {self._script} with {self._source}:\n"
+        output = f"> Running script {script} with {source}:\n"
 
         with timer:
-            frame = self._capture_source()
+            frame = self._capture_source(source)
 
         output += f"> frame capture took {timer.elapsed:0.3f}s\n"
 
         if frame is None:
-            log(f"source {self._source} invalid or not ready")
-            self._run_complete_event.send(f"source {self._source} invalid or not ready")
-            return
+            msg = f"source {source} invalid or not ready"
+            log(msg)
+            raise VisionScriptError(msg)
 
         try:
             with timer, sys.stdout as cap:
-                script_func = self._load_script()
+                script_func = self._load_script(script)
                 result = script_func(frame)
 
                 self.vision_stream.update_frame(result)
@@ -169,13 +105,89 @@ class VisionScriptManager:
             output += f"> script failed with: {exc}"
 
         log(f"script output:\n{output}")
-        self._run_complete_event.send(output)
+        return output
+
+    def _capture_source(self, source: str):
+        if source == "top":
+            frame = self.top_camera_stream.snapshot()
+        elif source == "bottom":
+            frame = self.bottom_camera_stream.snapshot()
+        else:
+            frame = TEST_FRAMES[source]
+
+        if isinstance(frame, SnapshotFrame):
+            frame = frame.decode()  # type: ignore
+
+        return frame
+
+    def _load_script(self, script: str):
+        script_file = str(FILES / "scripts" / script)
+        script_module = script_helpers.load_script_from_file(script_file)
+        script_func = script_helpers.first_function(script_module)
+        return script_func
+
+
+class VisionScriptRunnerManager:
+    def __init__(
+        self,
+        vision_stream: VisionStreamManager,
+        top_camera_stream: UstreamerWorker,
+        bottom_camera_stream: UstreamerWorker,
+    ):
+        self._runner = VisionScriptRunner(
+            vision_stream,
+            top_camera_stream,
+            bottom_camera_stream,
+        )
+        self._dispatcher = dispatcher.SequentialDispatcher()
+        self._thread = dispatcher.create_dispatcher_thread(
+            self._dispatcher,
+            name="vision-script-manager",
+            debug=True,
+        )
+        self._runner_proxy = dispatcher.DeferredObjectProxy(
+            self._runner,
+            self._dispatcher,
+        )
+
+    def start(self):
+        self._thread.start()
+
+    def stop(self):
+        self._thread.stop()
+
+    @property
+    def runner(self) -> VisionScriptRunner:
+        return cast(VisionScriptRunner, self._runner_proxy)
+
+    @property
+    def vision_stream(self) -> VisionStreamManager:
+        return self._runner.vision_stream
+
+    @property
+    def top_camera_stream(self) -> UstreamerWorker:
+        return self._runner.top_camera_stream
+
+    @property
+    def bottom_camera_stream(self) -> UstreamerWorker:
+        return self._runner.bottom_camera_stream
+
+    def run_script(self, *, source: str, script: str):
+        """Runs the given vision script against the given source.
+
+        This is threadsafe & intended to be called from other threads, as it
+        schedules the script execution on the VisionScriptManager's thread.
+
+        This can be awaited to wait for the script to run and get the script's
+        output.
+        """
+        return self.runner.run.promise(source=source, script=script)
 
 
 class VisionApp:
     """aiohttp server that handles serving the vision user interface"""
 
-    def __init__(self, script_manager: VisionScriptManager):
+    def __init__(self, script_manager: VisionScriptRunnerManager):
         self.script_manager = script_manager
         self.app = web.Application()
         self.app.add_routes(
@@ -234,7 +246,11 @@ async def async_main():
     vision_stream_manager.start()
 
     log("starting script manager...")
-    script_manager = VisionScriptManager(vision_stream_manager, top_camera_stream, bottom_camera_stream)
+    script_manager = VisionScriptRunnerManager(
+        vision_stream_manager,
+        top_camera_stream,
+        bottom_camera_stream,
+    )
     script_manager.start()
 
     log("starting vision app...")
