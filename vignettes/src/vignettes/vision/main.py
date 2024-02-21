@@ -5,9 +5,9 @@
 """
 Machine vision proof of concept.
 
-This ties together the work done in the video vignette with OpenCV and demonstrates
-selecting from multiple video sources, capturing frames, running machine vision
-scripts, and communicating the output to the user.
+This ties together the work done in the video vignette with OpenCV and
+demonstrates selecting from multiple video sources, capturing frames, running
+machine vision scripts, and communicating the output to the user.
 
 This works by running several threads:
 - The main thread starts and wrangles the other threads.
@@ -16,9 +16,10 @@ This works by running several threads:
   main thread's event loop.
 - One thread runs the vision stream, which is used to show output images to the
   user.
-- One thread runs the ScriptManager. It listens for requests to run vision
-  scripts and facilitate all that by snapshotting the video feeds, running the
-  vision script, and pushing the output image to the vision stream.
+- The VisionScriptRunnerManager creates a thread for the VisionScriptRunner.
+  Calls to run_script() queue up on this thread, and the VisionScriptRunner
+  handles actually doing the work- including snapshotting the video feeds,
+  running the vision script, and pushing the output image to the vision stream.
 - Finally, one thread runs the VisionApp that handles serving the webpage and
   mapping web requests to actions on the ScriptManager.
 """
