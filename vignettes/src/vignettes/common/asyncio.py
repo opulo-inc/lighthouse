@@ -5,7 +5,6 @@
 import asyncio
 import asyncio.subprocess
 import threading
-import weakref
 from pathlib import Path
 
 from .log import log
@@ -70,88 +69,6 @@ class AsyncLoopThread:
         self.thread.join()
         self.thread = None
         self._main_task = None
-
-
-class ThreadsafeSignal:
-    """Used to asynchronously notify other threads, similar to aiosignals, just
-    threadsafe"""
-
-    def __init__(self):
-        self._listeners = set()
-        self._lock = threading.Lock()
-
-    def send(self, result=None):
-        with self._lock:
-            active_listeners = list(self._listeners)
-
-        for listener in active_listeners:
-            listener.send(result)
-
-    def _add(self, *, loop=None):
-        listener = _SignalListener(loop=loop)
-        with self._lock:
-            self._listeners.add(listener)
-        return listener
-
-    def _remove(self, listener):
-        with self._lock:
-            self._listeners.remove(listener)
-
-    async def events(self, *, loop=None):
-        """Listens for events and yields them."""
-        listener = self._add(loop=loop)
-
-        try:
-            while True:
-                yield await listener
-        finally:
-            self._remove(listener)
-
-    def listen(self, callback, *, loop):
-        if loop is None:
-            loop = asyncio.get_running_loop()
-
-        assert loop is not None
-
-        async def signal_watcher():
-            async for res in self.events():
-                callback(res)
-
-        return asyncio.run_coroutine_threadsafe(signal_watcher(), loop)
-
-    async def once(self, *, loop=None):
-        """Waits for the signal to happen once"""
-        listener = self._add(loop=loop)
-        result = await listener
-        self._remove(listener)
-        return result
-
-
-class _SignalListener:
-    def __init__(self, *, loop: asyncio.AbstractEventLoop | None = None):
-        if loop is None:
-            loop = asyncio.get_running_loop()
-
-        self._loop = weakref.ref(loop)
-        self._event = asyncio.Event()
-        self._result = None
-
-    def send(self, result=None):
-        loop = self._loop()
-        if loop is not None:
-            self._result = result
-            loop.call_soon_threadsafe(self._event.set)
-
-    async def wait(self):
-        loop = self._loop()
-        assert loop is not None
-        assert asyncio.get_running_loop() is loop
-        await self._event.wait()
-        self._event.clear()
-        return self._result
-
-    def __await__(self):
-        return self.wait().__await__()
 
 
 class Process:
