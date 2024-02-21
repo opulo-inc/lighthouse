@@ -17,11 +17,17 @@ import pathlib
 
 import cv2
 import numpy as np
-import ustreamer
 
 from vignettes.common import Process, log
 
 from .ustreamer_options import UstreamerOptions
+
+try:
+    import ustreamer
+
+    HAS_USTREAMER = True
+except ImportError:
+    HAS_USTREAMER = False
 
 DEFAULT_OPTIONS = UstreamerOptions(
     device="/dev/video0",
@@ -151,6 +157,41 @@ class UstreamerWorker:
     @property
     def stream_url(self):
         return f"http://{self.options.host}:{self.options.port}/stream?advance_headers=1"
+
+
+class MockUstreamerWorker(UstreamerWorker):
+    def __init__(self, options=DEFAULT_OPTIONS):
+        self.options = options
+
+    @property
+    def running(self):
+        return True
+
+    async def start(self):
+        pass
+
+    async def stop(self):
+        pass
+
+    async def run(self):
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            pass
+
+        finally:
+            await self.stop()
+
+    def snapshot(self):
+        return None
+
+    @property
+    def stream_url(self):
+        return f"http://{self.options.host}:{self.options.port}/stream?advance_headers=1"
+
+
+if not HAS_USTREAMER:
+    UstreamerWorker = MockUstreamerWorker
 
 
 @dataclasses.dataclass(kw_only=True, slots=True)
