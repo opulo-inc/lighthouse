@@ -14,9 +14,11 @@ To run:
     hatch run vision-stream
 """
 
-
 import asyncio
+import contextlib
+import functools
 import importlib.resources
+import threading
 import time
 import uuid
 
@@ -25,7 +27,7 @@ from aiohttp import MultipartWriter, web
 from cv2.typing import MatLike
 from multidict import CIMultiDict
 
-from vignettes.common import AsyncLoopThread, ThreadsafeSignal, WebAppRunner, log
+from vignettes.common import AsyncLoopThread, WebAppRunner, color, log
 
 
 class VisionStreamManager:
@@ -41,10 +43,12 @@ class VisionStreamManager:
     connected clients.
     """
 
-    def __init__(self, *, host="0.0.0.0", port=8081):
-        self._stream_app = VisionStreamApp(wait_frame=self._wait_frame, host=host, port=port)
+    def __init__(self, *, host="0.0.0.0", port=8081, jpeg_quality=80):
+        self._stream_app = _StreamApp(host=host, port=port, manager=self)
         self._server_thread = AsyncLoopThread(main=self._stream_app.run)
-        self._frame_ready = ThreadsafeSignal()
+        self._frame_lock = threading.Lock()
+        self.jpeg_quality = jpeg_quality
+        self.frame_counter = 0
         self.frame = None
 
     def start(self):
@@ -53,92 +57,175 @@ class VisionStreamManager:
     def stop(self):
         self._server_thread.stop()
 
-    # TODO: update_frame is CPU-bound and blocks the thread that calls it.
-    # We'll probably need to make it an async function and push encode_frame
-    # into a thread.
+    # TODO: update_frame calls _encode_frame which is CPU-bound and blocks the
+    # thread that calls it, it may make sense to push that to another thread.
 
     def update_frame(self, frame: MatLike):
-        self.frame = self._encode_frame(frame)
-        self._frame_ready.send()
+        with self._frame_lock:
+            encoded = self._encode_frame(frame)
+            self.frame = encoded
+            self.frame_counter += 1
+            self._stream_app.notify_connections()
 
     def _encode_frame(self, frame: MatLike):
-        _, encoded = cv2.imencode(".jpg", frame)
+        _, encoded = cv2.imencode(
+            ".jpg",
+            frame,
+            [cv2.IMWRITE_JPEG_QUALITY, self.jpeg_quality],
+        )
         return encoded.tobytes()
 
-    async def _wait_frame(self) -> bytes:
-        await self._frame_ready.once()
-        assert self.frame is not None
-        return self.frame
 
+class _StreamApp:
+    """aiohttp app for managing stream connections.
 
-class VisionStreamApp:
-    """aiohttp server that handles serving an MJPEG stream."""
+    The VisionStreamManager runs this in a separate background thread. It
+    accepts incoming connections and keeps track of the so VisionStreamManager
+    can notify them of new frames.
+    """
 
-    def __init__(self, *, wait_frame, host="0.0.0.0", port=8080):
+    def __init__(self, *, manager: VisionStreamManager, host="0.0.0.0", port=8080):
+        self.manager = manager
         self.host = host
         self.port = port
-        self._wait_frame = wait_frame
-        self._frame = None
-        self._frame_ready = ThreadsafeSignal()
+        self.connection_count = 0
+        self._connections = set()
+        self._loop = None
         self._app = web.Application()
-        self._app.add_routes([web.get("/", self._handle_req)])
+        self._app.add_routes([web.get("/", self._handle_stream_request)])
 
     async def run(self):
+        self._loop = asyncio.get_running_loop()
         runner = WebAppRunner(self._app, host=self.host, port=self.port, name="vision stream")
-        async with asyncio.TaskGroup() as tg:
-            tg.create_task(runner())
-            tg.create_task(self._frame_task())
+        await runner()
 
-    async def _frame_task(self):
-        while True:
-            self._frame = await self._wait_frame()
-            self._frame_ready.send()
+    def notify_connections(self):
+        """Notify all connections that a new frame is ready.
 
-    async def _handle_req(self, req: web.Request):
-        boundary = f"boundary-{uuid.uuid4().hex}"
-        resp = web.StreamResponse(
+        This can be called from any thread, it schedules the actual notification
+        on its own event loop.
+        """
+        assert self._loop
+        asyncio.run_coroutine_threadsafe(self._notify_connections(), self._loop)
+
+    async def _notify_connections(self):
+        for conn in self._connections:
+            conn.notify()
+
+    async def _handle_stream_request(self, req: web.Request) -> web.StreamResponse:
+        self.connection_count += 1
+
+        handler = _StreamHandler(connection_id=self.connection_count, request=req, manager=self.manager)
+
+        self._connections.add(handler)
+
+        try:
+            return await handler(req)
+        finally:
+            self._connections.remove(handler)
+
+
+class _StreamHandler:
+    """aiohttp web handler that handles relaying frames to a single client.
+
+    The VisionStreamManager notifies individual handlers of new frames by
+    calling _StreamApp.notify() which, in turn, calls _StreamHandler.notify()
+    for each active client.
+    """
+
+    headers = CIMultiDict({"Content-Type": "image/jpeg"})
+
+    def __init__(self, connection_id: int, request: web.Request, manager: VisionStreamManager):
+        self.id = connection_id
+        self.request: web.Request = request
+        self.manager: VisionStreamManager = manager
+        self._event = asyncio.Event()
+        self._last_frame_id = None
+
+    def _dispose(self):
+        # Drop references to resources to avoid garbage collection cycles
+        self.request = None  # type: ignore
+        self.response = None  # type: ignore
+        self.manager = None  # type: ignore
+
+    @functools.cached_property
+    def peer(self):
+        assert self.request.transport is not None
+        peername = self.request.transport.get_extra_info("peername")
+        return f"{peername[0]}:{peername[1]}"
+
+    @functools.cached_property
+    def color(self):
+        return color.hsvf_to_hex(self.id / 16)
+
+    @functools.cached_property
+    def log_prefix(self):
+        return f"[{self.color}]{self.id}[/]"
+
+    def notify(self):
+        self._event.set()
+
+    async def __call__(self, req: web.Request) -> web.StreamResponse:
+        pre = self.log_prefix
+        self.boundary = f"boundary-{uuid.uuid4().hex}"
+        resp = self.response = web.StreamResponse(
             status=200,
             reason="OK",
-            headers={"Content-Type": f"multipart/x-mixed-replace;boundary={boundary}"},
+            headers={"Content-Type": f"multipart/x-mixed-replace;boundary={self.boundary}"},
         )
-        headers = CIMultiDict({"Content-Type": "image/jpeg"})
 
         await resp.prepare(req)
 
-        assert req.transport
-        peer = req.transport.get_extra_info("peername")
-        peer = f"{peer[0]}:{peer[1]}"
-
-        log(f"connected ({peer})")
+        log(f"{pre} 🞷 Stream to {self.peer} started")
 
         try:
-            if self._frame is not None:
-                log("sending initial frame")
-                await self._send_frame(resp, headers, boundary, self._frame)
-                await self._send_frame(resp, headers, boundary, self._frame)
+            with MultipartWriter("image/jpeg", boundary=self.boundary) as writer:
+                # Send initial frame.
+                await self._send_frame(writer, count=2)
 
-            while True:
-                await self._frame_ready.once()
-                log(f"frame ready, sending ({peer})")
+                while True:
+                    # Try to send at least 1 frame per second, even if the
+                    # event doesn't get set. _send_frame() will avoid
+                    # duplicates.
+                    with contextlib.suppress(TimeoutError):
+                        await asyncio.wait_for(self._event.wait(), timeout=5)
+                        self._event.clear()
 
-                await self._send_frame(resp, headers, boundary, self._frame)
-                # Chrome has a silly bug that sometimes requires the frame to
-                # be sent twice lol
-                await self._send_frame(resp, headers, boundary, self._frame)
+                    await self._send_frame(writer)
 
-                await asyncio.sleep(0)
+        except asyncio.CancelledError:
+            log(f"{pre} 🞷 Cancelled")
+            raise
 
         except ConnectionError:
-            log(f"connection closed by remote ({peer})")
+            # Closed by peer.
+            pass
 
-        log(f"connection ended ({peer})")
+        finally:
+            log(f"{pre} 🞷 Connection closed")
+            self._dispose()
 
         return resp
 
-    async def _send_frame(self, resp, headers, boundary, frame):
-        with MultipartWriter("image/jpeg", boundary=boundary) as writer:
-            writer.append(frame, headers=headers)
-            await writer.write(resp, close_boundary=False)
+    async def _send_frame(self, writer, count=1):
+        if not self.manager.frame:
+            return
+
+        frame = self.manager.frame
+        frame_no = self.manager.frame_counter
+
+        if id(frame) == self._last_frame_id:
+            return
+
+        log(f"{self.log_prefix} 🡲 frame {frame_no} @ {id(frame):x}")
+
+        # Chrome has a silly bug that sometimes requires the frame to
+        # be sent twice lol
+        for _ in range(count):
+            writer.append(self.manager.frame, headers=self.headers)
+            await writer.write(self.response, close_boundary=False)
+
+        self._last_frame_id = id(self.manager.frame)
 
 
 def main():
