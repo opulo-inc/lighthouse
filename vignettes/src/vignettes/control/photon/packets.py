@@ -197,7 +197,7 @@ class GetProtocolVersionResponse(Response):
 
 @dataclasses.dataclass
 class MoveResponse(Response):
-    PACK_STRING = Response.PACK_STRING + "B"
+    PACK_STRING = Response.PACK_STRING + "H"
     expected_time: int = 0
 
 
