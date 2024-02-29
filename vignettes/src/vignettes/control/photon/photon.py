@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import contextlib
+
 from vignettes.control.machine import rs485
 
 from . import packets
@@ -26,7 +28,7 @@ class Photon:
                 return None
 
             msg = f"No response received for packet 0x{command.packet_id:02x}"
-            raise ValueError(msg)
+            raise TimeoutError(msg)
 
         response = response_type.unpack(response_data)
 
@@ -54,7 +56,10 @@ class Photon:
         found = {}
 
         for addr in range(start, end + 1):
-            uuid = self.get_uuid(addr)
+            uuid = None
+
+            with contextlib.suppress(TimeoutError):
+                uuid = self.get_uuid(addr)
 
             if uuid:
                 found[addr] = uuid
@@ -160,10 +165,6 @@ class Photon:
             ),
             packets.MoveResponse,
         )
-
-        # TODO: Handle errors
-        # TODO: This currently always times out, maybe I need to update my
-        # firmware?
 
         if resp is None:
             return None
