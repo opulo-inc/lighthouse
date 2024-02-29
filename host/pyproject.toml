@@ -7,13 +7,13 @@ name = "glimmer"
 dynamic = ["version"]
 description = ''
 readme = "../README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = "MPL-2.0"
 keywords = []
 authors = [{ name = "Opulo Inc", email = "support@opulo.io" }]
 classifiers = [
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: Implementation :: CPython",
 ]
 dependencies = []
@@ -29,29 +29,27 @@ path = "src/glimmer/__about__.py"
 
 [tool.hatch.envs.default]
 dependencies = [
-    "black>=23.1.0",
     "coverage[toml]>=6.5",
+    "pydantic>=2.0",
     "pyright",
+    "pyserial",
     "pytest",
-    "ruff>=0.0.243",
+    "ruff>=0.1.5",
+    "v4l2py",
 ]
 
 [tool.hatch.envs.default.scripts]
+cov = ["test-cov", "cov-report"]
+cov-report = ["- coverage combine", "coverage report"]
+format = ["ruff format --fix {args:.}"]
+lint = ["style", "typing"]
+style = ["ruff check {args:.}"]
 test = "pytest {args:tests}"
 test-cov = "coverage run -m pytest {args:tests}"
-cov-report = ["- coverage combine", "coverage report"]
-cov = ["test-cov", "cov-report"]
 typing = "pyright"
-style = ["ruff {args:.}", "black --check --diff {args:.}"]
-format = ["black {args:.}", "ruff --fix {args:.}", "style"]
-lint = ["style", "typing"]
-
-[tool.black]
-target-version = ["py311"]
-line-length = 120
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 120
 select = [
     # Note: these are ordered to match https://beta.ruff.rs/docs/rules/
@@ -67,7 +65,6 @@ select = [
     "B",     # flake8-bugbear
     "A",     # flake8-builtins
     "COM",   # flake8-commas
-    "CPY",   # flake8-copyright
     "C4",    # flake8-comprehensions
     "DTZ",   # flake8-datetimez
     "T10",   # flake8-debugger
@@ -80,7 +77,6 @@ select = [
     "SLOT",  # flake8-slots
     "SIM",   # flake8-simplify
     "TID",   # flake8-tidy-imports
-    "ARG",   # flake8-unused-arguments
     "PTH",   # flake8-pathlib
     "TD",    # flake8-todo
     "PL",    # PyLint
@@ -89,13 +85,38 @@ select = [
     "RUF",   # Ruff
 ]
 ignore = [
-    "TD002", # missing-todo-author
+    #----- Rules recommended by https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules
+    "W191",   # tab-identation
+    "E111",   # indentation-with-invalid-multiple
+    "E114",   # indentation-with-invalid-multiple-comment
+    "E117",   # over-indented
+    "E501",   # line-too-long
+    "D206",   # indent-with-spaces
+    "D300",   # triple-single-quotes
+    "Q000",   # bad-quotes-inline-string
+    "Q001",   # bad-quotes-multiline-string
+    "Q002",   # bad-quotes-docstring
+    "Q003",   # avoidable-escaped-quote
+    "COM812", # missing-trailing-comma
+    "COM819", # prohibited-trailing-comma
+    "ISC001", # single-line-implicit-string-concatenation
+    "ISC002", # multi-line-implicit-string-concatenation
+    #-----
+    "A003",   # builtin-attribute-shadowing
+    "TD002",  # missing-todo-author
+    "TD003",  # missing-todo-link
+    "SIM108", # if-else-block-instead-of-if-exp
+    "C408",   # unnecessary-collection-call
+    "UP012",  # unnecessary-encode-utf8
+    "RET504", # unnecessary-assign
     # PyLint too aggressive about too many args, statements, branches, and
     # returns
-    "PLR0911",
-    "PLR0912",
-    "PLR0913",
-    "PLR0915",
+    "PLR0904", # too-many-public-methods
+    "PLR0911", # too-many-return-statements
+    "PLR0912", # too-many-branches
+    "PLR0913", # too-many-arguments
+    "PLR0915", # too-many-statements
+    "PLR2004", # magic-value-comparison
 ]
 unfixable = [
     # Don't touch unused imports
@@ -110,7 +131,13 @@ ban-relative-imports = "parents"
 
 [tool.ruff.per-file-ignores]
 # Tests can use magic values, assertions, and relative imports
-"tests/**/*" = ["PLR2004", "S101", "TID252"]
+# Tests have relaxed rules compared to package code.
+"tests/**/*" = [
+    "PLR2004", # magic-value-comparison
+    "S101",    # assert
+    "TID252",  # relative-imports
+    "ARG001",  # unused-arguments
+]
 
 [tool.coverage.run]
 source_pkgs = ["glimmer", "tests"]
@@ -126,11 +153,11 @@ tests = ["tests", "*/glimmer/tests"]
 exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
 
 [tool.pyright]
-include = ["src"]
+include = ["src/glimmer", "tests"]
 exclude = ["**/__pycache__"]
 reportMissingImports = true
 reportMissingTypeStubs = false
-pythonVersion = "3.11"
+pythonVersion = "3.12"
 pythonPlatform = "Linux"
 typeCheckingMode = "basic"
 strictListInference = true
