@@ -16,6 +16,7 @@ import { JSONRPC } from "./jsonrpc.js";
 let rpcConnection;
 
 window.addEventListener("load", async function main() {
+    /* Immediately connect to the host when the page loads. */
     $log("Connecting...");
 
     rpcConnection = new JSONRPC(relativeWebSocketURL("/websocket"), $log);
@@ -31,6 +32,7 @@ window.addEventListener("load", async function main() {
 });
 
 function disableFormDefaultActions() {
+    /* Prevents <form> elements from submitting, since we handle all their stuff in JavaScript */
     for (const form of document.querySelectorAll("form")) {
         form.addEventListener("submit", (e) => {
             e.preventDefault();

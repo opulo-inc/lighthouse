@@ -92,12 +92,11 @@ class Glimmer:
         return self._machine_manager.photon
 
     def start_machine_connection(self, serial_port_name: str):
-        promise = self._machine_manager.connect(serial_port_name=serial_port_name)
-        promise.result()
+        return self._machine_manager.connect(serial_port_name=serial_port_name)
 
 
 class GlimmerRPCService:
-    """A very basic RPC service that just gives information about Glimmer"""
+    """A very basic RPC service that provides a "hello" function."""
 
     def __init__(self, glimmer: Glimmer):
         self.glimmer = glimmer
@@ -139,8 +138,7 @@ class MachineRPCService:
         return self.glimmer.machine
 
     async def connect(self, port: str):
-        self.glimmer.start_machine_connection(port)
-        return "ok"
+        return await self.glimmer.start_machine_connection(port)
 
     async def firmware_info(self):
         return await self.machine.get_firmware_info.promise()
@@ -260,6 +258,9 @@ class PhotonRPCSevice:
 
 
 class GlimmerWebApp:
+    """The web app responsible for serving static files and handing off
+    WebSocket connections to Glimmer's JSONRPCDispatcher."""
+
     def __init__(self, dispatcher: jsonrpc.Dispatcher):
         self._connection_count = 0
         self.dispatcher = dispatcher
