@@ -45,7 +45,7 @@ class MachineManager:
         self,
         *,
         serial_port_name: str,
-        serial_timeout: float = 1,
+        serial_timeout: float = 5,
         machine_timeout: timeout.TimeoutLike = 10,
     ):
         self._serial_port_name = serial_port_name
