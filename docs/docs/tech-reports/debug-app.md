@@ -15,7 +15,7 @@ This is accomplished by re-creating [debug.opulo.io](https://debug.opulo.io) usi
 
 ## Report summary
 
-Glimmer's `./vignettes/src/vignettes/debug_app` contains a working re-creation of [debug.opulo.io]. This can be run using:
+Glimmer's `./vignettes/src/vignettes/debug_app` contains a working re-creation of debug.opulo.io. This can be run using:
 
 ```shell
 cd ./vignettes
