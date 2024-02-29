@@ -30,3 +30,4 @@ nav:
           - "Machine vision": tech-reports/machine-vision.md
           - "Machine control": tech-reports/machine-control.md
           - "RPC": tech-reports/rpc.md
+          - "Debug app": tech-reports/debug-app.md
