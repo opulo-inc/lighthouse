@@ -7,7 +7,7 @@ import threading
 from typing import AnyStr
 
 
-class ThreadedRedirectStream:
+class ThreadLocalCapture:
     """Thread-aware sys.stdout patching / capturing"""
 
     def __init__(self, upstream):

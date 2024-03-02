@@ -4,7 +4,7 @@
 
 import threading
 
-from .log import log, thread_emoji
+from glimmer.common.log import log, thread_emoji
 
 
 class WorkerThread:

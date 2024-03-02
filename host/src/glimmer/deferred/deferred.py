@@ -8,7 +8,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast, override
 
-from glimmer.common.worker_thread import WorkerThread
+from glimmer.threading.worker import WorkerThread
 
 from .promise import Promise
 

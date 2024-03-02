@@ -8,8 +8,8 @@ from asyncio.runners import _cancel_all_tasks  # type: ignore
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from glimmer.common.threading import PromisedThread
 from glimmer.deferred.promise import Promise
+from glimmer.threading.promised import PromisedThread
 
 
 class RunnerThread:
