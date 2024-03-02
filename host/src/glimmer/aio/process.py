@@ -6,7 +6,7 @@ import asyncio
 import asyncio.subprocess
 from pathlib import Path
 
-from .log import log
+from glimmer.common.log import log
 
 
 class Process:

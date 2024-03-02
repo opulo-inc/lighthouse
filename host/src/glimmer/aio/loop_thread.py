@@ -5,7 +5,7 @@
 import asyncio
 import threading
 
-from .log import log
+from glimmer.common.log import log
 
 
 class AsyncLoopThread:

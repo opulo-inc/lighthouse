@@ -23,8 +23,8 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
-from .color import hsvf_to_hex
-from .log import log
+from glimmer.common.color import hsvf_to_hex
+from glimmer.common.log import log
 
 
 class WebSocketHandler:
