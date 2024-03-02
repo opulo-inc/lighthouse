@@ -36,6 +36,7 @@ dependencies = [
     "pytest",
     "ruff>=0.1.5",
     "v4l2py",
+    "aiohttp",
 ]
 
 [tool.hatch.envs.default.scripts]
