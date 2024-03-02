@@ -24,11 +24,11 @@ class WebAppRunner:
         self.name = name if name else repr(app)
 
     async def __call__(self):
-        runner = web.AppRunner(self.app, handle_signals=False)
+        runner = web.AppRunner(self.app, handle_signals=False, shutdown_timeout=60)
         await runner.setup()
 
         try:
-            site = web.TCPSite(runner, self.host, self.port, shutdown_timeout=1)
+            site = web.TCPSite(runner, self.host, self.port)
             await site.start()
 
             log(f"serving {self.name} on {site.name}")
@@ -37,9 +37,9 @@ class WebAppRunner:
                 if self.idle is None:
                     await asyncio.sleep(3600)
                 else:
-                    await self.idle
+                    await self.idle()
 
-        except asyncio.CancelledError:
+        except (asyncio.CancelledError, web.GracefulExit):
             log("serving task cancelled")
 
         finally:

@@ -35,6 +35,7 @@ dependencies = [
     "pyright",
     "pyserial",
     "pytest",
+    "pytest-aiohttp",
     "pytest-asyncio",
     "rich",
     "ruff>=0.1.5",
