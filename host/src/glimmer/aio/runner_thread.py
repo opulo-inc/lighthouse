@@ -39,12 +39,14 @@ class RunnerThread:
         assert self.loop is not None
         assert self.thread is not None
         assert threading.current_thread() is self.thread
-        cancelled = False
-        asyncio.set_event_loop(self.loop)
 
+        cancelled = False
+
+        asyncio.set_event_loop(self.loop)
         self._main_task = self.loop.create_task(self._main_fn(*self._main_args, **self._main_kwargs))
 
         # Release references
+        self._main_kwargs = None
         self._main_args = None
         self._main_kwargs = None
 
@@ -89,8 +91,8 @@ class RunnerThread:
             self.thread.join(timeout=timeout)
         finally:
             self.thread = None
-            self._main_task = None
             self.loop = None
+            self._main_task = None
 
     def result(self, timeout: float | None = None):
         assert self.promise is not None
