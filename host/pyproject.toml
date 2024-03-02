@@ -29,14 +29,16 @@ path = "src/glimmer/__about__.py"
 
 [tool.hatch.envs.default]
 dependencies = [
+    "aiohttp",
     "coverage[toml]>=6.5",
     "pydantic>=2.0",
     "pyright",
     "pyserial",
     "pytest",
+    "pytest-asyncio",
+    "rich",
     "ruff>=0.1.5",
     "v4l2py",
-    "aiohttp",
 ]
 
 [tool.hatch.envs.default.scripts]

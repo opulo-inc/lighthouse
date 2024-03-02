@@ -50,18 +50,21 @@ class Promise[T: Any]:
     This class is intentionally threadsafe.
     """
 
-    __slots__ = ["_state", "_value", "_lock", "_settled_event", "_callbacks", "__weakref__"]
+    __slots__ = ["_state", "_value", "_cond", "_callbacks", "__weakref__"]
 
     def __init__(self):
         self._state: _PromiseState = _PromiseState.PENDING
         self._value: Any = None
-        self._lock = threading.Lock()
-        self._settled_event = threading.Event()
+        self._cond = threading.Condition()
         self._callbacks: list[Callable[["Promise"], None]] = []
 
     @property
+    def pending(self) -> bool:
+        return self._state == _PromiseState.PENDING
+
+    @property
     def settled(self) -> bool:
-        return self.rejected or self.fulfilled
+        return not self.pending
 
     @property
     def rejected(self) -> bool:
@@ -76,10 +79,14 @@ class Promise[T: Any]:
         return self._state == _PromiseState.CANCELLED
 
     def resolve(self, value: Any):
-        self._settle(_PromiseState.FULFILLED, value)
+        with self._cond:
+            self._settle(_PromiseState.FULFILLED, value)
+        self._call_done_callbacks()
 
     def reject(self, value: Any):
-        self._settle(_PromiseState.REJECTED, value)
+        with self._cond:
+            self._settle(_PromiseState.REJECTED, value)
+        self._call_done_callbacks()
 
     def cancel(self, reason: str | None = None) -> bool:
         """Cancels the promise.
@@ -87,35 +94,35 @@ class Promise[T: Any]:
         If this promise has already been settled then this will return False.
         Otherwise, it'll reject the promise with a CancelledError().
         """
-        with self._lock:
+        with self._cond:
             if self.settled:
                 return False
 
             self._settle(_PromiseState.CANCELLED, CancelledError(reason))
 
-            return True
-
-    def _settle(self, state: _PromiseState, value: Any):
-        with self._lock:
-            if self._state == _PromiseState.CANCELLED:
-                return
-
-            if self._state != _PromiseState.PENDING:
-                msg = "Can not settle a promise that's already settled."
-                raise InvalidStateError(msg)
-
-            self._state = state
-            self._value = value
-            self._settled_event.set()
-
         self._call_done_callbacks()
 
-    def result(self, timeout: float | None = None) -> T:
-        """Waits for the promise to finish and returns (or raises) the result."""
-        settled = self._settled_event.wait(timeout=timeout)
+        return True
 
-        if not settled:
-            raise TimeoutError()
+    def _settle(self, state: _PromiseState, value: Any):
+        if self._state != _PromiseState.PENDING:
+            msg = "Can not settle a promise that's already settled, state={self._state.name}"
+            raise InvalidStateError(msg)
+
+        self._state = state
+        self._value = value
+        self._cond.notify_all()
+
+    def result(self, timeout: float | None = None) -> T:
+        """Waits for the promise to finish and returns (or raises) the result.
+
+        Raises TimeoutError if the result is not ready within the given timeout.
+        """
+        with self._cond:
+            if not self.settled:
+                notified: bool = self._cond.wait(timeout=timeout)
+                if not notified:
+                    raise TimeoutError()
 
         if self.fulfilled:
             return self._value
@@ -123,10 +130,11 @@ class Promise[T: Any]:
         if self.rejected or self.cancelled:
             raise self._value
 
-        raise InvalidStateError()
+        msg = f"Unexpected state: {self._state!r}"
+        raise InvalidStateError(msg)
 
     def add_settled_callback(self, fn: Callable[["Promise"], None]):
-        with self._lock:
+        with self._cond:
             if self.settled:
                 self._call_single_callback(fn)
             else:
@@ -139,6 +147,9 @@ class Promise[T: Any]:
             log(f"Exception while invoking callbacks: {exc!r}")
 
     def _call_done_callbacks(self):
+        if not self._callbacks:
+            return
+
         for fn in self._callbacks:
             self._call_single_callback(fn)
 
@@ -146,16 +157,19 @@ class Promise[T: Any]:
 
     def chain_future(self, dst: asyncio.Future):
         """Chains this Promise to an asyncio.Future, so that when this promise
-        is settled the Future is also resolved."""
+        is settled the future is also resolved. Also handles cancelling this
+        promise if the destination future is cancelled."""
 
         dst_loop = dst.get_loop()
 
         def set_dst_state():
             if dst.cancelled():
                 return
-            if self.rejected:
+            if self.cancelled:
+                dst.cancel()
+            elif self.rejected:
                 dst.set_exception(self._value)
-            if self.fulfilled:
+            elif self.fulfilled:
                 dst.set_result(self._value)
 
         def call_set_dst_state(_):
@@ -163,7 +177,12 @@ class Promise[T: Any]:
                 return
             dst_loop.call_soon_threadsafe(set_dst_state)
 
+        def maybe_cancel(_):
+            if dst.cancelled:
+                self.cancel()
+
         self.add_settled_callback(call_set_dst_state)
+        dst.add_done_callback(maybe_cancel)
 
     def __await__(self) -> Generator[Any, None, T]:
         """Allows for async code to use a Promise in the same way as a Future."""
@@ -173,7 +192,7 @@ class Promise[T: Any]:
         return future.__await__()
 
     def __repr__(self):
-        return f"<{self.__class__.__name__} at {id(self):x} state={self._state.name} value={self._value:!r}>"
+        return f"<{self.__class__.__name__} #{id(self):x} state={self._state.name} value={self._value!r}>"
 
 
 class CancelledError(Exception):
