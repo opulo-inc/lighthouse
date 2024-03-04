@@ -10,42 +10,40 @@ from unittest import mock
 import pytest
 
 from glimmer.aio.runner_thread import RunnerThread
+from glimmer.deferred.promise import CancelledError
 
 
 def test_basic():
-    t = RunnerThread()
-
     async def task(arg):
         await asyncio.sleep(0)
         return arg
 
-    t.start(task, 42)
-    result = t.result()
+    t = RunnerThread(task, (42,))
+    t.start()
 
-    assert result == 42
+    assert t.result() == 42
 
     t.stop()
 
-    assert t.thread is None
-
 
 def test_basic_exception():
-    t = RunnerThread()
+    class CustomError(Exception):
+        pass
 
     async def task():
         await asyncio.sleep(0)
-        raise RuntimeError()
+        raise CustomError()
 
-    t.start(task)
+    t = RunnerThread(task)
+    t.start()
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(CustomError):
         t.result()
 
     t.stop()
 
 
 def test_cancels_main_task():
-    t = RunnerThread()
     ev = threading.Event()
 
     async def task():
@@ -53,16 +51,16 @@ def test_cancels_main_task():
         await asyncio.sleep(10)
         return 123
 
-    t.start(task)
+    t = RunnerThread(task)
+    t.start()
     ev.wait()
     t.stop()
 
-    with pytest.raises(asyncio.CancelledError):
+    with pytest.raises(CancelledError):
         assert t.result()
 
 
 def test_cancels_hanging_tasks():
-    t = RunnerThread()
     lo_task = None
 
     async def leftover():
@@ -73,7 +71,8 @@ def test_cancels_hanging_tasks():
         lo_task = asyncio.create_task(leftover())
         return 123
 
-    t.start(task)
+    t = RunnerThread(task)
+    t.start()
 
     result = t.result()
 
