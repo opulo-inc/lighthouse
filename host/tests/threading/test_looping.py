@@ -50,3 +50,36 @@ def test_basic():
     assert counter[0] == 3  # One more iteration would've happened
     assert t.promise.cancelled
     assert not t.is_alive
+
+
+def test_pause():
+    loop_itered = threading.Event()
+    counter = [0]
+
+    def task():
+        counter[0] += 1
+        loop_itered.set()
+
+    t = LoopingThread(task)
+    t.start()
+
+    _ = loop_itered.wait(timeout=0.5)
+    loop_itered.clear()
+    assert counter[0] > 0
+
+    t.pause()
+    _ = loop_itered.wait(timeout=0.5)
+    loop_itered.clear()
+    val_1 = counter[0]
+
+    # Thread should not loop while paused, so the counter should stay the same.
+    time.sleep(0)
+    assert counter[0] == val_1
+
+    # Resuming the thread should allow it to continue and increase the counter.
+    loop_itered.clear()
+    t.resume()
+    _ = loop_itered.wait(timeout=0.5)
+
+    assert counter[0] > val_1
+    t.stop()
