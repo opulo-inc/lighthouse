@@ -11,6 +11,7 @@ class ThreadLocalCapture:
     """Thread-aware sys.stdout patching / capturing"""
 
     def __init__(self, upstream):
+        super().__init__()
         self._upstream = upstream
         self._redirected = {}
 

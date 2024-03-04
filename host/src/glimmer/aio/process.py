@@ -17,6 +17,7 @@ class Process:
     stderr = None
 
     def __init__(self, program: str, args: list[str], *, stdout=None, stderr=None):
+        super().__init__()
         self.program = program
         self.args = args
         self._stdout = stdout
@@ -79,12 +80,12 @@ class Process:
             try:
                 async with asyncio.timeout(timeout):
                     self._process.terminate()
-                    await self._process.communicate()
+                    _ = await self._process.communicate()
             except TimeoutError:
                 log(f"{self.program} ({self.pid}) did not exit gracefully within {timeout}s, killing")
                 self._process.kill()
 
         if self._stdout is not None and hasattr(self._stdout, "close"):
-            self._stdout.close()
+            _ = self._stdout.close()
         if self._stderr is not None and hasattr(self._stderr, "close"):
-            self._stderr.close()
+            _ = self._stderr.close()

@@ -3,6 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from typing import override
+
 from .base import BaseThread
 
 
@@ -10,6 +12,7 @@ class LoopingThread(BaseThread):
     """Runs the given function in a loop in a separate thread, until stop()
     is called or the thread's promise is settled."""
 
+    @override
     def _main(self):
         while not self.promise.settled:
             try:
@@ -19,6 +22,7 @@ class LoopingThread(BaseThread):
 
         del self._fn, self._args, self._kwargs
 
-    def stop(self):
-        self.promise.cancel()
-        super().stop()
+    @override
+    def stop(self, timeout: float | None = None):
+        _ = self.promise.cancel()
+        super().stop(timeout=timeout)

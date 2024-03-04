@@ -6,6 +6,7 @@
 """Helpers for working with colors"""
 
 import colorsys
+from typing import override
 
 
 def rgbi_to_hex(r: int, g: int, b: int) -> str:
@@ -29,6 +30,7 @@ class ColorWheel:
     like request and connections."""
 
     def __init__(self, hue_step=0.05) -> None:
+        super().__init__()
         self.hue = 0
         self.hue_step = hue_step
 
@@ -40,5 +42,6 @@ class ColorWheel:
     def __rich__(self):
         return f"[{self.next()}]"
 
+    @override
     def __str__(self):
         return self.__rich__()

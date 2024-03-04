@@ -26,6 +26,7 @@ class BaseThread:
     promise: Promise
 
     def __init__(self, fn, args=(), kwargs=None, *, name: str | None = None, daemon: bool = False):
+        super().__init__()
         self._fn = fn
         self._args = args
         self._kwargs = kwargs if kwargs is not None else {}
@@ -85,7 +86,7 @@ class BaseThread:
             del self._fn, self._args, self._kwargs
 
     def start(self):
-        if self._thread is None:
+        if self.__start_called:
             msg = "Thread can only be started once"
             raise RuntimeError(msg)
         self.__start_called = True

@@ -33,7 +33,7 @@ def make_app():
     return app, startup_handler, cleanup_handler
 
 
-def test_run(patched_loop: asyncio.AbstractEventLoop):
+def test_run(patched_loop):
     app, startup, cleanup = make_app()
 
     runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=web.GracefulExit()))

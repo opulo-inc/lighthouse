@@ -6,7 +6,7 @@ import asyncio
 import enum
 import threading
 from collections.abc import Callable, Generator
-from typing import Any
+from typing import Any, override
 
 from glimmer.common.log import log
 
@@ -53,6 +53,7 @@ class Promise[T: Any]:
     __slots__ = ["_state", "_value", "_cond", "_callbacks", "__weakref__"]
 
     def __init__(self):
+        super().__init__()
         self._state: _PromiseState = _PromiseState.PENDING
         self._value: Any = None
         self._cond = threading.Condition()
@@ -166,7 +167,7 @@ class Promise[T: Any]:
             if dst.cancelled():
                 return
             if self.cancelled:
-                dst.cancel()
+                _ = dst.cancel()
             elif self.rejected:
                 dst.set_exception(self._value)
             elif self.fulfilled:
@@ -175,11 +176,11 @@ class Promise[T: Any]:
         def call_set_dst_state(_):
             if dst_loop.is_closed():
                 return
-            dst_loop.call_soon_threadsafe(set_dst_state)
+            _ = dst_loop.call_soon_threadsafe(set_dst_state)
 
         def maybe_cancel(_):
-            if dst.cancelled:
-                self.cancel()
+            if dst.cancelled():
+                _ = self.cancel()
 
         self.add_settled_callback(call_set_dst_state)
         dst.add_done_callback(maybe_cancel)
@@ -191,6 +192,7 @@ class Promise[T: Any]:
         self.chain_future(future)
         return future.__await__()
 
+    @override
     def __repr__(self):
         return f"<{self.__class__.__name__} #{id(self):x} state={self._state.name} value={self._value!r}>"
 

@@ -9,6 +9,7 @@ handling, we should switch to [pint](https://pint.readthedocs.io/en/stable/index
 
 import functools
 from decimal import Decimal
+from typing import override
 
 type Quantity = int | float | Decimal
 
@@ -38,6 +39,7 @@ class _Unit:
     __slots__ = ["name", "symbol", "decades"]
 
     def __init__(self, name: str, symbol: str, decades):
+        super().__init__()
         self.name = name
         self.symbol = symbol
         self.decades = decades
@@ -59,14 +61,19 @@ class _Unit:
 
 
 class _Quantity:
+    __slots__ = ["unit", "value"]
+
     def __init__(self, unit: _Unit, value: Quantity):
+        super().__init__()
         self.unit = unit
         self.value = value
 
+    @override
     def __format__(self, spec: str) -> str:
         precision, spacing, full = _parse_format_spec(spec)
         return self.unit.format(self.value, precision=precision, spacing=spacing, full=full)
 
+    @override
     def __str__(self):
         return self.__format__("")
 

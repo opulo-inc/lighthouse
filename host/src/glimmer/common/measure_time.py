@@ -2,7 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-
 import time
 
 
@@ -20,6 +19,7 @@ class MeasureTime:
     elapsed: float | None
 
     def __init__(self):
+        super().__init__()
         self._start = None
         self.elapsed = None
 
@@ -38,4 +38,4 @@ class MeasureTime:
         return self
 
     def __exit__(self, type, value, traceback) -> None:  # noqa: A002
-        self.end()
+        _ = self.end()

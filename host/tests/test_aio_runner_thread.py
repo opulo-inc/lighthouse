@@ -53,7 +53,7 @@ def test_cancels_main_task():
 
     t = RunnerThread(task)
     t.start()
-    ev.wait()
+    assert ev.wait()
     t.stop()
 
     with pytest.raises(CancelledError):

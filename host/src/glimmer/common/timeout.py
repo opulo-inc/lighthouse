@@ -4,6 +4,7 @@
 
 
 import time
+from typing import override
 
 
 class Timeout:
@@ -21,6 +22,7 @@ class Timeout:
         return cls(duration=value)
 
     def __init__(self, duration: float | None = 0):
+        super().__init__()
         self.duration = duration
         self._start_time = None
         self.reset()
@@ -69,6 +71,7 @@ class Timeout:
 
         return time.monotonic() - self._start_time
 
+    @override
     def __str__(self) -> str:
         if self.is_infinite:
             return "infinite"

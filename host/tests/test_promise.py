@@ -78,7 +78,7 @@ def test_reject():
     with pytest.raises(RuntimeError) as e:
         p.result()
 
-    e.match("oh, no!")
+    assert e.match("oh, no!")
 
     assert not p.cancel()
 
@@ -132,19 +132,19 @@ async def test_await_reject():
     with pytest.raises(RuntimeError) as e:
         await p.result()
 
-    e.match("oh, no!")
+    assert e.match("oh, no!")
 
 
 @pytest.mark.asyncio()
 async def test_await_cancelled():
     p = Promise()
 
-    p.cancel("oh, no!")
+    assert p.cancel("oh, no!")
 
     with pytest.raises(CancelledError) as e:
         await p.result()
 
-    e.match("oh, no!")
+    assert e.match("oh, no!")
 
 
 @pytest.mark.asyncio()
@@ -171,21 +171,21 @@ async def test_chain_future():
     assert f.exception()
 
     p, f = entangle()
-    p.cancel("oh, no!")
+    assert p.cancel("oh, no!")
     await asyncio.sleep(0)
     assert f.done()
     assert f.cancelled()
 
     # Cancelling the future should also cancel the promise.
     p, f = entangle()
-    f.cancel()
+    assert f.cancel()
     await asyncio.sleep(0)
     assert p.cancelled
 
     # But not if it's already settled.
     p, f = entangle()
     p.resolve(42)
-    f.cancel()
+    assert f.cancel()
     await asyncio.sleep(0)
     assert not p.cancelled
     assert p.fulfilled

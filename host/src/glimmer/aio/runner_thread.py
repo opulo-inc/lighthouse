@@ -4,6 +4,7 @@
 
 import asyncio
 from asyncio.runners import _cancel_all_tasks  # type: ignore
+from typing import override
 
 from glimmer.threading.base import BaseThread
 
@@ -34,11 +35,10 @@ class RunnerThread(BaseThread):
 
         self.loop = loop
 
+    @override
     def _main(self):
         if self.promise.cancelled:
             return
-
-        print("enter")
 
         asyncio.set_event_loop(self.loop)
         self._main_task = self.loop.create_task(self._fn(*self._args, **self._kwargs))
@@ -46,11 +46,12 @@ class RunnerThread(BaseThread):
         # Release references
         self._fn, self._args, self._kwargs = (None, None, None)  # type: ignore
 
+        result = None
         try:
             result = self.loop.run_until_complete(self._main_task)
             print(f"{result=}")
         except asyncio.CancelledError:
-            self.promise.cancel()
+            _ = self.promise.cancel()
         except BaseException as exc:  # noqa: BLE001
             self.promise.reject(exc)
 
@@ -61,11 +62,12 @@ class RunnerThread(BaseThread):
         if not self.promise.settled:
             self.promise.resolve(result)
 
+    @override
     def stop(self, timeout: float | None = None):
         assert self._main_task is not None
 
         if self.loop and not self.loop.is_closed():
-            self.loop.call_soon_threadsafe(self._main_task.cancel)
+            _ = self.loop.call_soon_threadsafe(self._main_task.cancel)
 
         try:
             super().stop(timeout=timeout)

@@ -17,6 +17,7 @@ class WebAppRunner:
     """
 
     def __init__(self, app: web.Application, *, host="0.0.0.0", port=8080, name=None, idle=None):
+        super().__init__()
         self.app = app
         self.host = host
         self.port = port

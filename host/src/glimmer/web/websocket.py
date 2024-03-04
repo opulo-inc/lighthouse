@@ -19,7 +19,7 @@ import asyncio
 import contextlib
 import functools
 import json
-from typing import Any
+from typing import Any, override
 
 from aiohttp import WSMsgType, web
 
@@ -39,6 +39,7 @@ class WebSocketHandler:
     """
 
     def __init__(self):
+        super().__init__()
         self.connection: "WebSocketConnection"
 
     async def on_open(self, connection: "WebSocketConnection"):
@@ -62,6 +63,7 @@ class JSONWebSocketHandler(WebSocketHandler):
     Base class for handling JSON-formatted WebSocket messages.
     """
 
+    @override
     async def on_message(self, msg: str):
         try:
             msg_data = json.loads(msg)
@@ -71,6 +73,7 @@ class JSONWebSocketHandler(WebSocketHandler):
 
         return msg_data
 
+    @override
     def send(self, msg: str | Any):
         if isinstance(msg, str):
             super().send(msg)
@@ -97,6 +100,7 @@ class WebSocketConnection:
     """
 
     def __init__(self, connection_id: int, request: web.Request, handler: WebSocketHandler):
+        super().__init__()
         self.id: int = connection_id
         self.request: web.Request = request
         self.handler: WebSocketHandler = handler
@@ -109,8 +113,8 @@ class WebSocketConnection:
         self.request = None  # type: ignore
         self.handler = None  # type: ignore
         self._send_queue = None  # type: ignore
-        self._sender_task = None  # type: ignore
-        self._socket = None  # type: ignore
+        self._sender_task = None
+        self._socket = None
 
     @functools.cached_property
     def peer(self):
@@ -128,7 +132,7 @@ class WebSocketConnection:
 
     def send(self, msg: str):
         """Queues a message to be sent to the client. Returns immediately."""
-        if self.socket is None or self.socket.closed:
+        if self._socket is None or self._socket.closed:
             log(f"{self.log_prefix} 🞷 Message not queued, connection closed")
             return
 
@@ -138,11 +142,11 @@ class WebSocketConnection:
         """Called by an aiohttp Application to serve a WebSocket connection"""
         pre = self.log_prefix
         req = self.request
-        sock = self.socket = web.WebSocketResponse()
+        sock = self._socket = web.WebSocketResponse()
 
         try:
             async with asyncio.timeout(10):
-                await sock.prepare(req)
+                _ = await sock.prepare(req)
         except TimeoutError:
             log(f"{pre} 🞷 Timeout preparing connection from {self.peer}")
             return sock
@@ -173,7 +177,10 @@ class WebSocketConnection:
     async def _receiver(self):
         """Coroutine to handle receiving messages from the client"""
         pre = self.log_prefix
-        sock = self.socket
+        sock = self._socket
+
+        if sock is None:
+            return
 
         while not sock.closed:
             msg = await sock.receive()
@@ -192,7 +199,7 @@ class WebSocketConnection:
 
             log(f"{pre} 🡰 {msg.data}")
 
-            await self.handler.on_message(msg.data)
+            _ = await self.handler.on_message(msg.data)
 
     async def _sender(self):
         """Coroutine to handle sending queued messages to the client.
@@ -201,7 +208,10 @@ class WebSocketConnection:
         """
         pre = self.log_prefix
         q = self._send_queue
-        sock = self.socket
+        sock = self._socket
+
+        if sock is None:
+            return
 
         try:
             while not sock.closed:
@@ -227,9 +237,8 @@ class WebSocketConnection:
         # Place a single "None" on the send queue to wake the task if it's
         # currently blocked on queue.get(). If the queue is full, the task
         # can't be blocked on queue.get(), so it's not a issue here.
-        if self._send_queue is not None:
-            with contextlib.suppress(asyncio.QueueFull):
-                self._send_queue.put_nowait(None)
+        with contextlib.suppress(asyncio.QueueFull):
+            self._send_queue.put_nowait(None)
 
         if self._sender_task is not None:
             await self._sender_task

@@ -69,7 +69,7 @@ def test_cancel_before_start():
     task = mock.Mock()
     t = BaseThread(task)
 
-    t.promise.cancel()
+    assert t.promise.cancel()
     t.start()
     t.stop()
 
@@ -83,12 +83,12 @@ def test_stop_timeout():
 
     def task():
         started.set()
-        should_stop.wait()
+        _ = should_stop.wait()
 
     t = BaseThread(task)
     t.start()
 
-    started.wait()
+    assert started.wait()
     assert t.is_alive
 
     with pytest.raises(TimeoutError):

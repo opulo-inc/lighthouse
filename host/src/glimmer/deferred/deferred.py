@@ -8,7 +8,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast, override
 
-from glimmer.threading.worker import WorkerThread
+from glimmer.threading import LoopingThread
 
 from .promise import Promise
 
@@ -85,6 +85,7 @@ class SequentialDispatcher(AbstractDispatcher):
     """
 
     def __init__(self):
+        super().__init__()
         self._queue = queue.SimpleQueue()
 
     @override
@@ -106,6 +107,7 @@ class _DeferredCall:
     __slots__ = ["fn", "fn_args", "fn_kwargs", "promise"]
 
     def __init__(self, fn: Callable[..., Any], fn_args, fn_kwargs):
+        super().__init__()
         self.fn: Callable[..., Any] = fn
         self.fn_args: Sequence[Any] = fn_args
         self.fn_kwargs: Mapping[str, Any] = fn_kwargs
@@ -125,12 +127,11 @@ class _DeferredCall:
         self.promise = None  # type: ignore
 
 
-def create_dispatcher_thread(dispatcher: AbstractDispatcher, *, name: str, debug: bool = False):
+def create_dispatcher_thread(dispatcher: AbstractDispatcher, *, name: str):
     """Convenience method to make a simple WorkerThread for a given Dispatcher."""
-    return WorkerThread(
+    return LoopingThread(
         dispatcher.dispatch_one,
         name=name,
-        debug=debug,
     )
 
 
@@ -160,6 +161,7 @@ class DeferredFnWrapper[**P, R]:
     """
 
     def __init__(self, dispatcher: AbstractDispatcher, target: Callable[P, R]):
+        super().__init__()
         self.dispatcher = dispatcher
         self.target = target
 
@@ -174,6 +176,7 @@ class DeferredObjectProxy:
     """An object proxy that wraps an object so that all methods are deferred."""
 
     def __init__(self, target: Any, dispatcher: AbstractDispatcher):
+        super().__init__()
         self.target = target
         self.dispatcher = dispatcher
 
