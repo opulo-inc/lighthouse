@@ -1,0 +1,133 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+import threading
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
+
+from glimmer.common.log import thread_emoji
+from glimmer.deferred.promise import InvalidStateError, Promise
+
+
+class BaseThread:
+    """A wrapper over threading.Thread with helpful behaviors:
+
+    - Result & exception tracking via Promise
+    - start() and stop()
+    - with statement support
+    """
+
+    __start_called: bool = False
+    _fn: Callable
+    _args: Iterable[Any]
+    _kwargs: Mapping[str, Any]
+    _thread: threading.Thread
+    promise: Promise
+
+    def __init__(self, fn, args=(), kwargs=None, *, name: str | None = None, daemon: bool = False):
+        self._fn = fn
+        self._args = args
+        self._kwargs = kwargs if kwargs is not None else {}
+
+        if name is None:
+            name = repr(self._fn)
+
+        self._thread = threading.Thread(
+            target=self._main,
+            name=name,
+            daemon=daemon,
+        )
+        self.promise = Promise()
+
+    def __del__(self):
+        # TODO: Check for unhandled promise rejection
+        self.promise, self._thread = (None, None)  # type: ignore
+
+    @property
+    def name(self):
+        return self._thread.name
+
+    @name.setter
+    def name(self, val: str):
+        self._thread.name = val
+
+    @property
+    def id(self):
+        return self._thread.native_id
+
+    @property
+    def emoji(self):
+        return thread_emoji(self.id)
+
+    @property
+    def is_alive(self):
+        return self._thread.is_alive()
+
+    @property
+    def is_current_thread(self):
+        return threading.current_thread() == self._thread
+
+    def _main(self):
+        if self.promise.cancelled:
+            return
+
+        try:
+            result = self._fn(*self._args, **self._kwargs)
+            self.promise.resolve(result)
+        except InvalidStateError:
+            pass
+        except BaseException as exc:  # noqa: BLE001
+            self.promise.reject(exc)
+        finally:
+            # Avoid a refcycle if the thread is running a function with
+            # an argument that has a member that points to the thread.
+            del self._fn, self._args, self._kwargs
+
+    def start(self):
+        if self._thread is None:
+            msg = "Thread can only be started once"
+            raise RuntimeError(msg)
+        self.__start_called = True
+        self._thread.start()
+
+    def stop(self, timeout: float | None = 0):
+        """Stop the thread.
+
+        Note that this base class does not inherently handle signalling the
+        thread itself to stop, since that is going to be implementation-specific
+        (for example, a simple loop thread might use an Event, whereas a Queue
+        worker thread might use a "None" entry).
+        """
+        if not self.is_alive:
+            return
+
+        self._thread.join(timeout=timeout)
+
+        if self._thread.is_alive():
+            msg = f"{self} did not stop cleanly, waited {timeout} seconds."
+            raise TimeoutError(msg)
+
+        if not self.promise.settled:
+            self.promise.resolve(None)
+
+    def __check_started(self):
+        if not self.__start_called:
+            msg = "Thread.result() will deadlock when Thread.start() has not been called"
+            raise RuntimeError(msg)
+
+    def result(self, timeout: float | None = None):
+        self.__check_started()
+        return self.promise.result(timeout=timeout)
+
+    async def __await__(self):
+        self.__check_started()
+        return await self.promise
+
+    def __enter__(self):
+        self.start()
+        return self
+
+    def __exit__(self, ttype, value, tb):
+        self.stop()
+        return ttype is None
