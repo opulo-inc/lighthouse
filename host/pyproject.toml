@@ -55,6 +55,8 @@ typing = "pyright"
 [tool.ruff]
 target-version = "py312"
 line-length = 120
+
+[tool.ruff.lint]
 select = [
     # Note: these are ordered to match https://beta.ruff.rs/docs/rules/
     "F",     # PyFlakes
@@ -127,13 +129,13 @@ unfixable = [
     "F401",
 ]
 
-[tool.ruff.isort]
+[tool.ruff.lint.isort]
 known-first-party = ["glimmer"]
 
-[tool.ruff.flake8-tidy-imports]
+[tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "parents"
 
-[tool.ruff.per-file-ignores]
+[tool.ruff.lint.per-file-ignores]
 # Tests can use magic values, assertions, and relative imports
 # Tests have relaxed rules compared to package code.
 "tests/**/*" = [
