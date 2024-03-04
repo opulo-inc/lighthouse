@@ -19,6 +19,7 @@ class LoopingThread(BaseThread):
                 self._fn(*self._args, **self._kwargs)
             except BaseException as exc:  # noqa: BLE001
                 self.promise.reject(exc)
+                break
 
         del self._fn, self._args, self._kwargs
 
