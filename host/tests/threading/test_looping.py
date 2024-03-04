@@ -4,9 +4,6 @@
 
 import threading
 import time
-from unittest import mock
-
-import pytest
 
 from glimmer.threading.looping import LoopingThread
 

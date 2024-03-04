@@ -9,6 +9,8 @@ from typing import Any, override
 from glimmer.common.log import thread_emoji
 from glimmer.deferred.promise import InvalidStateError, Promise
 
+_active_threads: dict[int, "BaseThread"] = {}
+
 
 class BaseThread:
     """A wrapper over threading.Thread with helpful behaviors:
@@ -35,7 +37,7 @@ class BaseThread:
             name = getattr(self._fn, "__qualname__", getattr(self._fn, "__name__", repr(self._fn)))
 
         self._thread = threading.Thread(
-            target=self._main,
+            target=self.__bootstrap,
             name=name,
             daemon=daemon,
         )
@@ -54,8 +56,12 @@ class BaseThread:
         self._thread.name = val
 
     @property
+    def daemonic(self):
+        return self._thread.daemon
+
+    @property
     def id(self):
-        return self._thread.native_id
+        return self._thread.ident
 
     @property
     def emoji(self):
@@ -70,6 +76,16 @@ class BaseThread:
     @property
     def is_current_thread(self):
         return threading.current_thread() == self._thread
+
+    def __bootstrap(self):
+        ident = self._thread.ident
+        assert ident is not None
+
+        _active_threads[ident] = self
+        try:
+            self._main()
+        finally:
+            del _active_threads[ident]
 
     def _main(self):
         if self.promise.cancelled:
@@ -97,6 +113,8 @@ class BaseThread:
     def stop(self, timeout: float | None = None):
         """Stop the thread.
 
+        If the thread's promise is not already resolved, it'll be cancelled.
+
         Note that this base class does not inherently handle signalling the
         thread itself to stop, since that is going to be implementation-specific
         (for example, a simple loop thread might use an Event, whereas a Queue
@@ -105,14 +123,13 @@ class BaseThread:
         if not self.is_alive:
             return
 
+        _ = self.promise.cancel()
+
         self._thread.join(timeout=timeout)
 
         if self._thread.is_alive():
             msg = f"{self} did not stop cleanly, waited {timeout} seconds."
             raise TimeoutError(msg)
-
-        if not self.promise.settled:
-            self.promise.resolve(None)
 
     def __check_started(self):
         if not self.__start_called:
@@ -152,3 +169,11 @@ class BaseThread:
             status = "stopped"
 
         return f"<{cls_name} {thread_emoji} name={thread_name} id={thread_id} daemon={daemon} status={status} promise={self.promise!r}>"
+
+
+def active_threads() -> list[BaseThread]:
+    """Returns the list of currently active managed threads.
+
+    Does not include threads that have never been started, have been stopped,
+    or threads created directly using builtin threading.Thread()."""
+    return list(_active_threads.values())
