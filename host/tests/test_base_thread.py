@@ -95,3 +95,31 @@ def test_stop_timeout():
         t.stop(timeout=0)
 
     should_stop.set()
+
+
+def test_repr():
+    started = threading.Event()
+    should_stop = threading.Event()
+
+    def task():
+        started.set()
+        _ = should_stop.wait()
+
+    t = BaseThread(task)
+
+    # Will look like <BaseThread None name=test_repr.<locals>.task id=None daemon=False status=not started promise=<Promise #102a40be0 state=PENDING value=None>>
+    rep = f"{t!r}"
+    assert rep.startswith("<BaseThread")
+    assert "status=not started" in rep
+
+    t.start()
+    assert started.wait()
+
+    rep = f"{t!r}"
+    assert "status=running" in rep
+
+    should_stop.set()
+    t.stop()
+
+    rep = f"{t!r}"
+    assert "status=stopped" in rep

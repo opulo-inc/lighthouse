@@ -4,7 +4,7 @@
 
 import threading
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any
+from typing import Any, override
 
 from glimmer.common.log import thread_emoji
 from glimmer.deferred.promise import InvalidStateError, Promise
@@ -32,7 +32,7 @@ class BaseThread:
         self._kwargs = kwargs if kwargs is not None else {}
 
         if name is None:
-            name = repr(self._fn)
+            name = getattr(self._fn, "__qualname__", getattr(self._fn, "__name__", repr(self._fn)))
 
         self._thread = threading.Thread(
             target=self._main,
@@ -59,6 +59,8 @@ class BaseThread:
 
     @property
     def emoji(self):
+        if not self.id:
+            return None
         return thread_emoji(self.id)
 
     @property
@@ -92,7 +94,7 @@ class BaseThread:
         self.__start_called = True
         self._thread.start()
 
-    def stop(self, timeout: float | None = 0):
+    def stop(self, timeout: float | None = None):
         """Stop the thread.
 
         Note that this base class does not inherently handle signalling the
@@ -132,3 +134,21 @@ class BaseThread:
     def __exit__(self, ttype, value, tb):
         self.stop()
         return ttype is None
+
+    @override
+    def __repr__(self):
+        cls_name = self.__class__.__name__
+        thread_name = self.name
+        thread_emoji = self.emoji
+        thread_id = self.id
+        daemon = self._thread.daemon
+
+        status = "not started"
+        if self.__start_called:
+            status = "starting"
+        if self.__start_called and self.is_alive:
+            status = "running"
+        if self.__start_called and not self.is_alive:
+            status = "stopped"
+
+        return f"<{cls_name} {thread_emoji} name={thread_name} id={thread_id} daemon={daemon} status={status} promise={self.promise!r}>"
