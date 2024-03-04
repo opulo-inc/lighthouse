@@ -3,15 +3,12 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import ctypes
-import os
 import sys
 import threading
 import traceback
 from warnings import warn
 
 from .base import active_threads
-
-_DEBUG_THREADS = "DEBUG_THREADS" in os.environ
 
 
 def shutdown_managed_threads(*, timeout: float = 5, show_warnings=True):
