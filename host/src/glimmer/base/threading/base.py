@@ -6,8 +6,9 @@ import threading
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, override
 
-from glimmer.common.log import thread_emoji
-from glimmer.deferred.promise import InvalidStateError, Promise
+from glimmer.base.log import thread_emoji
+
+from .promise import InvalidStateError, Promise
 
 _active_threads: dict[int, "BaseThread"] = {}
 

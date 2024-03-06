@@ -7,7 +7,7 @@ from unittest import mock
 
 import pytest
 
-from glimmer.deferred.promise import CancelledError, InvalidStateError, Promise
+from glimmer.base.threading import CancelledError, InvalidStateError, Promise
 
 
 def test_initial_state():

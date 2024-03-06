@@ -5,7 +5,7 @@
 
 import pytest
 
-from glimmer.common import format_units
+from glimmer.base import format_units
 
 
 @pytest.mark.parametrize(

@@ -8,7 +8,7 @@ import threading
 from collections.abc import Callable, Generator
 from typing import Any, override
 
-from glimmer.common.log import log
+from glimmer.base.log import log
 
 """Promises for asynchronous work in a separate thread.
 

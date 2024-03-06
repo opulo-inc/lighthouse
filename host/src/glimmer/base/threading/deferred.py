@@ -8,8 +8,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast, override
 
-from glimmer.threading import LoopingThread
-
+from .looping import LoopingThread
 from .promise import Promise
 
 """

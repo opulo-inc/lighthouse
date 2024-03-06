@@ -10,7 +10,7 @@ import pytest
 import pytest_asyncio
 from aiohttp import ClientWebSocketResponse, test_utils, web
 
-from glimmer.web.websocket import WebSocketConnection, WebSocketHandler
+from glimmer.base.web import WebSocketConnection, WebSocketHandler
 
 
 class StubHandler(WebSocketHandler):

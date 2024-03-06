@@ -5,7 +5,7 @@
 import threading
 import time
 
-from glimmer.threading import BaseThread, shutdown
+from glimmer.base.threading import BaseThread, shutdown
 
 
 def test_well_behaved_shutdown():

@@ -21,8 +21,8 @@ import functools
 
 from aiohttp import WSMsgType, web
 
-from glimmer.common.color import hsvf_to_hex
-from glimmer.common.log import log
+from glimmer.base.color import hsvf_to_hex
+from glimmer.base.log import log
 
 
 class WebSocketHandler:
