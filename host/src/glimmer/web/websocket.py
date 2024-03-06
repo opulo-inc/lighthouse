@@ -18,8 +18,6 @@ See:
 import asyncio
 import contextlib
 import functools
-import json
-from typing import Any, override
 
 from aiohttp import WSMsgType, web
 
@@ -38,15 +36,13 @@ class WebSocketHandler:
     - https://developer.mozilla.org/en-US/docs/Web/API/WebSocket
     """
 
-    def __init__(self):
-        super().__init__()
-        self.connection: "WebSocketConnection"
+    connection: "WebSocketConnection | None" = None
 
     async def on_open(self, connection: "WebSocketConnection"):
         self.connection = connection
 
     async def on_message(self, msg: str):
-        return msg
+        pass
 
     async def on_close(self):
         pass
@@ -55,31 +51,8 @@ class WebSocketHandler:
         pass
 
     def send(self, msg: str):
+        assert self.connection
         self.connection.send(msg)
-
-
-class JSONWebSocketHandler(WebSocketHandler):
-    """
-    Base class for handling JSON-formatted WebSocket messages.
-    """
-
-    @override
-    async def on_message(self, msg: str):
-        try:
-            msg_data = json.loads(msg)
-        except ValueError:
-            log(f"{self.connection.log_prefix} 🡰 Received invalid JSON: {msg}, aborting")
-            raise
-
-        return msg_data
-
-    @override
-    def send(self, msg: str | Any):
-        if isinstance(msg, str):
-            super().send(msg)
-
-        msg_str = json.dumps(msg)
-        super().send(msg=msg_str)
 
 
 class WebSocketConnection:
@@ -98,6 +71,8 @@ class WebSocketConnection:
     though it's used for RPC it could be used for other WebSocket stuff, like
     an event stream or pub/sub.
     """
+
+    __slots__ = ("id", "request", "handler", "_send_queue", "_socket", "_sender_task", "__dict__")
 
     def __init__(self, connection_id: int, request: web.Request, handler: WebSocketHandler):
         super().__init__()
@@ -167,10 +142,16 @@ class WebSocketConnection:
             await self.handler.on_error(exc)
 
         finally:
-            log(f"{pre} 🞷 Connection closed")
-            await self.handler.on_close()
-            await self._stop_sender()
-            self._dispose()
+            try:
+                log(f"{pre} 🞷 Closing connection")
+
+                await self.handler.on_close()
+
+                _ = await sock.close()
+                await self._stop_sender()
+            finally:
+                self._dispose()
+                log(f"{pre} 🞷 Closed")
 
         return sock
 
@@ -199,7 +180,7 @@ class WebSocketConnection:
 
             log(f"{pre} 🡰 {msg.data}")
 
-            _ = await self.handler.on_message(msg.data)
+            await self.handler.on_message(msg.data)
 
     async def _sender(self):
         """Coroutine to handle sending queued messages to the client.
@@ -234,13 +215,15 @@ class WebSocketConnection:
             log(f"{pre} 🞷 Exited")
 
     async def _stop_sender(self):
+        if self._sender_task is None:
+            return
+
         # Place a single "None" on the send queue to wake the task if it's
         # currently blocked on queue.get(). If the queue is full, the task
         # can't be blocked on queue.get(), so it's not a issue here.
         with contextlib.suppress(asyncio.QueueFull):
             self._send_queue.put_nowait(None)
 
-        if self._sender_task is not None:
-            await self._sender_task
+        await self._sender_task
 
         self._sender_task = None
