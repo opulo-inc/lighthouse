@@ -76,7 +76,7 @@ type SetupWs = Callable[..., Coroutine[Any, Any, tuple[StubApp, test_utils.TestC
 
 @pytest.mark.asyncio()
 async def test_basic_echo(setup_ws: SetupWs):
-    app, _, ws = await setup_ws(lambda self, msg: self.send(msg))
+    app, _, ws = await setup_ws(lambda self, msg: self.send_str(msg))
 
     _ = await ws.send_str("abc")
     resp = await ws.receive_str()
@@ -89,7 +89,7 @@ async def test_basic_echo(setup_ws: SetupWs):
 async def test_send_queue(setup_ws: SetupWs):
     def on_msg(handler, msg):
         for n in range(100):
-            handler.send(f"{n}")
+            handler.send_str(f"{n}")
 
     _, _, ws = await setup_ws(on_msg)
 

@@ -50,7 +50,7 @@ class WebSocketHandler:
     async def on_error(self, exc: Exception):
         pass
 
-    def send(self, msg: str):
+    def send_str(self, msg):
         assert self.connection
         self.connection.send(msg)
 
