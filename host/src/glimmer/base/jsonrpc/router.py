@@ -11,10 +11,14 @@ the result as a Response ready to send to the client.
 """
 
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 
 from .messages import Error, ErrorCodes, Request, Response, ResultType
 
 type MethodType = Callable[..., Awaitable[Response | ResultType]]
+
+
+current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
 
 
 class Router:
@@ -62,6 +66,8 @@ class Router:
 
         result = None
 
+        current_request_token = current_request.set(req)
+
         try:
             result = await method(*args, **kwargs)
 
@@ -79,6 +85,9 @@ class Router:
                     f"{type(err)}: {err!s}",
                 )
             )
+
+        finally:
+            current_request.reset(current_request_token)
 
         if isinstance(result, Response):
             return maybe_respond(result)

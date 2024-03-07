@@ -4,7 +4,7 @@
 
 import pytest
 
-from glimmer.base.jsonrpc import Error, ErrorCodes, Request, Response, Router, unset
+from glimmer.base.jsonrpc import Error, ErrorCodes, Request, Response, Router, current_request, unset
 
 
 def make_router():
@@ -45,6 +45,12 @@ def make_router():
         raise RuntimeError(msg)
 
     router.register("raises", raises)
+
+    async def check_current_request(id_should_be):
+        req = current_request.get()
+        return req is not None and req.id == id_should_be
+
+    router.register("check_current_request", check_current_request)
 
     return router
 
@@ -161,3 +167,12 @@ async def test_dispatch_exception():
     # A notification won't get a response, even if the method returns an error.
     resp = await router.dispatch(Request(method="raises"))
     assert resp is None
+
+
+@pytest.mark.asyncio()
+async def test_dispatch_current_request():
+    router = make_router()
+
+    resp = await router.dispatch(Request(method="check_current_request", id=42, params=[42]))
+    assert resp is not None
+    assert resp.result is True

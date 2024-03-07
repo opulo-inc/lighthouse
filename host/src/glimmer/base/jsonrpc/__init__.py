@@ -3,17 +3,18 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .messages import Error, ErrorCodes, Request, Response, Unset, ValidationError, unset
-from .router import Router
+from .router import Router, current_request
 from .websocket_handler import JSONRPCWebSocketHandler
 
 __all__ = [
+    "current_request",
     "Error",
     "ErrorCodes",
     "JSONRPCWebSocketHandler",
     "Request",
     "Response",
     "Router",
-    "ValidationError",
-    "Unset",
     "unset",
+    "Unset",
+    "ValidationError",
 ]
