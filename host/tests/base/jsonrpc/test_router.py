@@ -4,7 +4,7 @@
 
 import pytest
 
-from glimmer.base.jsonrpc import Error, ErrorCodes, Request, Router, unset
+from glimmer.base.jsonrpc import Error, ErrorCodes, Request, Response, Router, unset
 
 
 def make_router():
@@ -25,6 +25,11 @@ def make_router():
 
     router.register("returns_dict", returns_dict)
 
+    async def returns_response():
+        return Response(id=0, result="cool!")
+
+    router.register("returns_response", returns_response)
+
     async def hello_positional(name):
         return f"hello, {name}"
 
@@ -34,6 +39,12 @@ def make_router():
         return f"hello, {name}"
 
     router.register("hello_named", hello_named)
+
+    async def raises():
+        msg = "oh, no!"
+        raise RuntimeError(msg)
+
+    router.register("raises", raises)
 
     return router
 
@@ -58,13 +69,22 @@ async def test_dispatch_basics():
     assert resp.id == 2
     assert resp.result == dict(a=1, b="2")
 
-    resp = await router.dispatch(Request(method="hello_positional", id=3, params=["george"]))
+    resp = await router.dispatch(Request(method="returns_response", id=3))
+    assert resp is not None
+    assert resp.id == 3
+    assert resp.result == "cool!"
+
+    resp = await router.dispatch(Request(method="hello_positional", id=4, params=["george"]))
     assert resp is not None
     assert resp.result == "hello, george"
 
-    resp = await router.dispatch(Request(method="hello_named", id=3, params=dict(name="george")))
+    resp = await router.dispatch(Request(method="hello_named", id=5, params=dict(name="george")))
     assert resp is not None
     assert resp.result == "hello, george"
+
+    # Notifications do not get a response.
+    resp = await router.dispatch(Request(method="hello_positional", params=["george"]))
+    assert resp is None
 
 
 @pytest.mark.asyncio()
@@ -107,3 +127,37 @@ async def test_dispatch_invalid_arguments():
     assert isinstance(resp.error, Error)
     assert resp.error.code == ErrorCodes.INVALID_PARAMS
     assert "positional" in str(resp.error.message)
+
+    # A notification won't get a response, even if the request is invalid
+    resp = await router.dispatch(Request(method="hello_named", params=[1, 2, 3]))
+    assert resp is None
+
+
+@pytest.mark.asyncio()
+async def test_dispatch_not_found():
+    router = make_router()
+
+    resp = await router.dispatch(Request(method="does_not_exist", id=0))
+    assert resp is not None
+    assert isinstance(resp.error, Error)
+    assert resp.error.code == ErrorCodes.METHOD_NOT_FOUND
+
+    # A notification won't get a response if the method isn't found.
+    resp = await router.dispatch(Request(method="does_not_exist"))
+    assert resp is None
+
+
+@pytest.mark.asyncio()
+async def test_dispatch_exception():
+    router = make_router()
+
+    resp = await router.dispatch(Request(method="raises", id=0))
+    assert resp is not None
+    assert isinstance(resp.error, Error)
+    assert resp.error.code == ErrorCodes.INTERNAL_ERROR
+    assert "RuntimeError" in str(resp.error.message)
+    assert "oh, no" in str(resp.error.message)
+
+    # A notification won't get a response, even if the method returns an error.
+    resp = await router.dispatch(Request(method="raises"))
+    assert resp is None

@@ -27,7 +27,10 @@ class Router:
 
     async def dispatch(self, req: Request) -> Response | None:
         def maybe_respond(resp):
-            return resp if not req.is_notification else None
+            if req.is_notification:
+                return None
+            resp.id = req.id
+            return resp
 
         method = self._methods.get(req.method)
 
@@ -73,7 +76,7 @@ class Router:
             return maybe_respond(
                 Response.create_internal_error(
                     req,
-                    f"{err!s}",
+                    f"{type(err)}: {err!s}",
                 )
             )
 
@@ -82,7 +85,7 @@ class Router:
 
         return maybe_respond(
             Response(
-                id=req.id,
+                id=req.id or -1,
                 result=result,
             )
         )
