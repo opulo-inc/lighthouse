@@ -12,9 +12,9 @@ the result as a Response ready to send to the client.
 
 from collections.abc import Awaitable, Callable
 
-from .messages import Error, ErrorCodes, Request, Response, ValueType
+from .messages import Error, ErrorCodes, Request, Response, ResultType
 
-type MethodType = Callable[..., Awaitable[Response | ValueType]]
+type MethodType = Callable[..., Awaitable[Response | ResultType]]
 
 
 class Router:
@@ -66,14 +66,14 @@ class Router:
             return maybe_respond(
                 Response.create_invalid_params(
                     req,
-                    f"invalid parameters: {err!s}",
+                    f"{err!s}",
                 )
             )
         except Exception as err:  # noqa: BLE001
             return maybe_respond(
                 Response.create_internal_error(
                     req,
-                    f"internal error: {err!s}",
+                    f"{err!s}",
                 )
             )
 

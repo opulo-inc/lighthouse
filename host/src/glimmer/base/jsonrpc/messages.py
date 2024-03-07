@@ -10,13 +10,15 @@ See:
 """
 
 import enum
+from collections.abc import Mapping, Sequence
 from typing import Self, final
 
 import pydantic
 
-type ValueType = dict[str | int | float, "ValueType"] | list["ValueType"] | str | int | float | bool | None
-type ArrayType = list[ValueType]
-type ObjectType = dict[str, "ValueType"]
+type ValueType = Mapping[str, "ValueType"] | Sequence["ValueType"] | str | int | float | bool | None
+type ArrayType = Sequence[ValueType]
+type ObjectType = Mapping[str, "ValueType"]
+type ResultType = ArrayType | ObjectType | ValueType | None
 type IDType = int | str | None
 ValidationError = pydantic.ValidationError
 
@@ -78,8 +80,12 @@ class Error(_Base):
 class Response(_Base):
     jsonrpc: str = "2.0"
     id: IDType
-    result: ValueType | Unset = unset
+    result: ResultType | Unset = unset
     error: Error | Unset = unset
+
+    @property
+    def is_error(self):
+        return self.error != unset
 
     @pydantic.model_validator(mode="after")
     def validate_response(self):
