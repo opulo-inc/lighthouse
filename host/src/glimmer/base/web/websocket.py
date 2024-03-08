@@ -19,7 +19,7 @@ import asyncio
 import contextlib
 import functools
 
-from aiohttp import WSMsgType, web
+from aiohttp import WSMessage, WSMsgType, web
 
 from glimmer.base.color import hsvf_to_hex
 from glimmer.base.log import log
@@ -128,40 +128,52 @@ class WebSocketConnection:
 
         log(f"{pre} 🞷 Connection from {self.peer} established")
 
-        try:
-            self._sender_task = asyncio.create_task(self._sender())
-            await self.handler.on_open(self)
-            await self._receiver()
-
-        except asyncio.CancelledError:
-            log(f"{pre} 🞷 Cancelled")
-            raise
-
-        except Exception as exc:  # noqa: BLE001
-            log(f"{pre} 🞷 Unexpected error {exc}")
-            await self.handler.on_error(exc)
-
-        finally:
+        async with asyncio.TaskGroup() as tg:
             try:
-                log(f"{pre} 🞷 Closing connection")
+                self._sender_task = tg.create_task(self._sender())
+                await self.handler.on_open(self)
+                await self._receiver(tg=tg)
 
-                await self.handler.on_close()
+            except asyncio.CancelledError:
+                log(f"{pre} 🞷 Cancelled")
+                raise
 
-                _ = await sock.close()
-                await self._stop_sender()
+            except Exception as exc:  # noqa: BLE001
+                log(f"{pre} 🞷 Unexpected error {exc}")
+                await self.handler.on_error(exc)
+
             finally:
-                self._dispose()
-                log(f"{pre} 🞷 Closed")
+                try:
+                    log(f"{pre} 🞷 Closing connection")
+
+                    await asyncio.shield(self.handler.on_close())
+
+                    _ = await sock.close()
+                    await self._stop_sender()
+                finally:
+                    self._dispose()
+                    log(f"{pre} 🞷 Closed")
 
         return sock
 
-    async def _receiver(self):
+    async def _receiver(self, tg: asyncio.TaskGroup):
         """Coroutine to handle receiving messages from the client"""
         pre = self.log_prefix
         sock = self._socket
 
         if sock is None:
             return
+
+        async def relay_msg(msg: WSMessage):
+            try:
+                await self.handler.on_message(msg.data)
+            except Exception as exc:  # noqa: BLE001
+                log(f"{self.log_prefix} 🞷 Unexpected error {exc}")
+                try:
+                    await self.handler.on_error(exc)
+                finally:
+                    if self._socket is not None:
+                        _ = await self._socket.close()
 
         while not sock.closed:
             msg = await sock.receive()
@@ -180,7 +192,7 @@ class WebSocketConnection:
 
             log(f"{pre} 🡰 {msg.data}")
 
-            await self.handler.on_message(msg.data)
+            _ = tg.create_task(relay_msg(msg))
 
     async def _sender(self):
         """Coroutine to handle sending queued messages to the client.

@@ -25,7 +25,7 @@ class StubHandler(WebSocketHandler):
     @override
     async def on_message(self, msg: str):
         self.received_msgs.append(msg)
-        self.on_msg_fn(self, msg)
+        await self.on_msg_fn(self, msg)
 
     @override
     async def on_error(self, exc: Exception):
@@ -87,7 +87,7 @@ async def test_basic_echo(setup_ws: SetupWs):
 
 @pytest.mark.asyncio()
 async def test_send_queue(setup_ws: SetupWs):
-    def on_msg(handler, msg):
+    async def on_msg(handler, msg):
         for n in range(100):
             handler.send_str(f"{n}")
 
@@ -104,7 +104,7 @@ async def test_send_queue(setup_ws: SetupWs):
 async def test_exception_in_msg_handler(setup_ws: SetupWs):
     asyncio.get_event_loop().set_debug(True)
 
-    def on_msg(handler, msg):
+    async def on_msg(handler, msg):
         raise RuntimeError()
 
     app, _, ws = await setup_ws(on_msg)
@@ -114,8 +114,34 @@ async def test_exception_in_msg_handler(setup_ws: SetupWs):
     assert len(app.handler.errors) == 1
     assert type(app.handler.errors[0]) == RuntimeError
 
-    # The client does have to read for the handler to finalize closing.
-    _ = await ws.receive()
-    assert ws.closed
-
     await asyncio.create_task(app.handler.closed.wait())
+
+
+@pytest.mark.asyncio()
+async def test_concurrent_msgs(setup_ws: SetupWs):
+    # Checks that messages are handled concurrently- that is, each call to
+    # handler.on_message is scheduled in its own task. This works by having the
+    # first request take longer to complete than the second, so we should see
+    # the responses in reverse order.
+    first = True
+
+    async def on_msg(handler, msg):
+        nonlocal first
+
+        if first:
+            first = False
+            await asyncio.sleep(0)
+            handler.send_str("first")
+        else:
+            handler.send_str("second")
+
+    app, _, ws = await setup_ws(on_msg)
+
+    _ = await ws.send_str("first")
+    _ = await ws.send_str("second")
+    resp = await ws.receive_str()
+    assert resp == "second"
+    resp = await ws.receive_str()
+    assert resp == "first"
+
+    assert app.handler.received_msgs == ["first", "second"]
