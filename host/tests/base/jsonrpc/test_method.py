@@ -7,7 +7,7 @@ import decimal
 import pytest
 from pydantic import ValidationError
 
-from glimmer.base.jsonrpc.method import Method
+from glimmer.base.jsonrpc.method import InvalidMethodError, Method, MethodValidationError
 
 
 def test_parameter_styles():
@@ -56,7 +56,7 @@ def test_parameter_styles():
     def mixed(a: int, /, *, b: int):
         pass
 
-    with pytest.raises(ValueError, match="can not have both"):
+    with pytest.raises(InvalidMethodError, match="can not have both"):
         _ = Method(mixed)
 
 
@@ -64,7 +64,7 @@ def test_missing_annotations():
     def missing_types(a, b, c):
         pass
 
-    with pytest.raises(ValueError, match="Missing type annotation"):
+    with pytest.raises(InvalidMethodError, match="Missing type annotation"):
         _ = Method(missing_types)
 
 
@@ -79,26 +79,26 @@ def test_validate_basics():
     _ = m.validate("hello", place="world")
 
 
-def test_validate_type_errors():
+def test_validate_invocation_errors():
     m = Method(hello)
 
-    with pytest.raises(TypeError, match="missing a required argument"):
+    with pytest.raises(MethodValidationError, match="missing a required argument"):
         _ = m.validate()
 
-    with pytest.raises(TypeError, match="too many positional arguments"):
+    with pytest.raises(MethodValidationError, match="too many positional arguments"):
         _ = m.validate("hello", "world")
 
-    with pytest.raises(TypeError, match="unexpected keyword argument"):
+    with pytest.raises(MethodValidationError, match="unexpected keyword argument"):
         _ = m.validate("hello", where="world")
 
 
 def test_validate_validation_errors():
     m = Method(hello)
 
-    with pytest.raises(ValidationError, match="should be a valid string"):
+    with pytest.raises(MethodValidationError, match="should be a valid string"):
         _ = m.validate(123)
 
-    with pytest.raises(ValidationError, match="should be a valid string"):
+    with pytest.raises(MethodValidationError, match="should be a valid string"):
         _ = m.validate("hello", place=123)
 
 

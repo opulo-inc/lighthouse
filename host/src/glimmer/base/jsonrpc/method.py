@@ -30,10 +30,13 @@ class Method:
         self._signature = inspect.signature(self._fn)
         self.param_style = _check_param_style(self._fn, self._signature)
         self._model = _model_from_signature(
+            self._fn,
             self._signature,
-            self._fn.__name__,
-            self._fn.__module__,
         )
+
+    @property
+    def name(self):
+        return self._fn.__name__
 
     def validate(self, *args, **kwargs):
         # Signature.bind() is useful for two reasons: first, validates that
@@ -41,11 +44,19 @@ class Method:
         # keyword-only arguments must appear in kwargs. Second, it matches up
         # the names for both positional and named args with the given values,
         # which gives us a nice dictionary to pass on to Pydantic.
-        bound = self._signature.bind(*args, **kwargs)
+        try:
+            bound = self._signature.bind(*args, **kwargs)
+        except TypeError as err:
+            msg = f"Invalid invocation for {self.name}(): {err}"
+            raise MethodValidationError(msg) from err
 
         # BaseModel.validate() does actual *type* validation on the passed
         # arguments. Signature verifies the *shape*, this verifies the *value*.
-        validated = self._model.model_validate(bound.arguments)
+        try:
+            validated = self._model.model_validate(bound.arguments)
+        except pydantic.ValidationError as err:
+            msg = f"Invalid arguments for {self.name}(): {err}"
+            raise MethodValidationError(msg) from err
 
         # Since Pydantic will do type coercion, the values in bound need to be
         # updated with the possibly coerced values.
@@ -53,6 +64,14 @@ class Method:
             bound.arguments[k] = getattr(validated, k)
 
         return bound
+
+
+class InvalidMethodError(TypeError):
+    pass
+
+
+class MethodValidationError(ValueError):
+    pass
 
 
 def _check_param_style(fn: MethodFnType, sig: inspect.Signature):
@@ -72,8 +91,8 @@ def _check_param_style(fn: MethodFnType, sig: inspect.Signature):
             has_pos_only = True
 
     if has_pos_only and has_kw_only:
-        msg = "JSON-RPC method {self._fn!r} can not have both positional and named arguments."
-        raise ValueError(msg)
+        msg = f"JSON-RPC method {fn.__name__}() can not have both positional and named arguments."
+        raise InvalidMethodError(msg)
 
     if has_kw_only:
         return Method.NAMED
@@ -82,26 +101,30 @@ def _check_param_style(fn: MethodFnType, sig: inspect.Signature):
     return Method.POSITIONAL_OR_NAMED
 
 
-def _model_from_signature(sig: inspect.Signature, name: str, module: str):
+def _model_from_signature(fn: MethodFnType, sig: inspect.Signature):
     fields = {}
 
     for param_name, param in sig.parameters.items():
         if param.annotation == param.empty:
-            msg = "Missing type annotation for parameter {param_name} of method {self._fn!r}. Use jsonrpc.ValueType to accept any valid JSON."
-            raise ValueError(msg)
+            msg = f"Missing type annotation for parameter {param_name} of method {fn.__name__}(). Use jsonrpc.ValueType to accept any valid JSON."
+            raise InvalidMethodError(msg)
 
         default = param.default if param.default is not param.empty else ...
         fields[param_name] = (param.annotation, default)
 
-    model = pydantic.create_model(
-        name,
-        __config__=None,
-        __doc__=None,
-        __base__=None,
-        __module__=module,
-        __validators__=None,
-        __cls_kwargs__=None,
-        **fields,
-    )
+    try:
+        model = pydantic.create_model(
+            fn.__name__,
+            __config__=None,
+            __doc__=None,
+            __base__=None,
+            __module__=fn.__module__,
+            __validators__=None,
+            __cls_kwargs__=None,
+            **fields,
+        )
+    except pydantic.PydanticUserError as err:
+        msg = f"Failed to create validation model for {fn.__name__}()"
+        raise InvalidMethodError(msg) from err
 
     return model
