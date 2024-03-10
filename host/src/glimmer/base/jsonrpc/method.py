@@ -9,7 +9,7 @@ import pydantic
 
 from .messages import Response, ResultType
 
-type MethodType = Callable[..., Awaitable[Response | ResultType] | Response | ResultType]
+type MethodFnType = Callable[..., Awaitable[Response | ResultType] | Response | ResultType]
 
 
 class Method:
@@ -17,48 +17,21 @@ class Method:
     NAMED = "named"
     POSITIONAL_OR_NAMED = "positional_or_named"
 
-    _fn: MethodType
+    _fn: MethodFnType
     _signature: inspect.Signature
     _model: type[pydantic.BaseModel]
     param_style: str = POSITIONAL_OR_NAMED
 
-    def __init__(self, fn: MethodType):
+    def __init__(self, fn: MethodFnType):
         super().__init__()
         self._fn = fn
         self._signature = inspect.signature(self._fn)
-        self._check_param_style()
+        self.param_style = _check_param_style(self._fn, self._signature)
         self._model = _model_from_signature(
             self._signature,
             self._fn.__name__,
             self._fn.__module__,
         )
-
-    def _check_param_style(self):
-        """Checks that the method has either named arguments or positional
-        arguments, but not both.
-
-        JSON-RPC requires that Request.params is either an Array (for positional
-        parameters) or an Object (for named parameters), whereas Python is a bit
-        more loose.
-        """
-        has_pos_only = False
-        has_kw_only = False
-        for p in self._signature.parameters.values():
-            if p.kind in (inspect.Parameter.KEYWORD_ONLY, inspect.Parameter.VAR_KEYWORD):
-                has_kw_only = True
-            elif p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.VAR_POSITIONAL):
-                has_pos_only = True
-
-        if has_pos_only and has_kw_only:
-            msg = "JSON-RPC method {self._fn!r} can not have both positional and named arguments."
-            raise ValueError(msg)
-
-        if has_kw_only:
-            self.param_style = Method.NAMED
-        elif has_pos_only:
-            self.param_style = Method.POSITIONAL
-        else:
-            self.param_style = Method.POSITIONAL_OR_NAMED
 
     def validate(self, *args, **kwargs):
         # Signature.bind() is useful for two reasons: first, validates that
@@ -78,6 +51,33 @@ class Method:
             bound.arguments[k] = getattr(validated, k)
 
         return bound
+
+
+def _check_param_style(fn: MethodFnType, sig: inspect.Signature):
+    """Checks that the function has either named arguments or positional
+    arguments, but not both.
+
+    JSON-RPC requires that Request.params is either an Array (for positional
+    parameters) or an Object (for named parameters), whereas Python is a bit
+    more loose.
+    """
+    has_pos_only = False
+    has_kw_only = False
+    for p in sig.parameters.values():
+        if p.kind in (inspect.Parameter.KEYWORD_ONLY, inspect.Parameter.VAR_KEYWORD):
+            has_kw_only = True
+        elif p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.VAR_POSITIONAL):
+            has_pos_only = True
+
+    if has_pos_only and has_kw_only:
+        msg = "JSON-RPC method {self._fn!r} can not have both positional and named arguments."
+        raise ValueError(msg)
+
+    if has_kw_only:
+        return Method.NAMED
+    if has_pos_only:
+        return Method.POSITIONAL
+    return Method.POSITIONAL_OR_NAMED
 
 
 def _model_from_signature(sig: inspect.Signature, name: str, module: str):
