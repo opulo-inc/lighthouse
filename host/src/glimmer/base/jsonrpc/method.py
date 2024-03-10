@@ -13,6 +13,8 @@ type MethodFnType = Callable[..., Awaitable[Response | ResultType] | Response | 
 
 
 class Method:
+    __slots__ = ("_fn", "_signature", "_model", "param_style")
+
     POSITIONAL = "positional"
     NAMED = "named"
     POSITIONAL_OR_NAMED = "positional_or_named"
@@ -20,7 +22,7 @@ class Method:
     _fn: MethodFnType
     _signature: inspect.Signature
     _model: type[pydantic.BaseModel]
-    param_style: str = POSITIONAL_OR_NAMED
+    param_style: str
 
     def __init__(self, fn: MethodFnType):
         super().__init__()
