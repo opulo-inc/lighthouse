@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import decimal
+
 import pytest
 from pydantic import ValidationError
 
@@ -98,3 +100,14 @@ def test_validate_validation_errors():
 
     with pytest.raises(ValidationError, match="should be a valid string"):
         _ = m.validate("hello", place=123)
+
+
+def test_validate_coercion():
+    def has_coercion(value: decimal.Decimal):
+        pass
+
+    m = Method(has_coercion)
+    v = m.validate("123.456")
+
+    assert isinstance(v.arguments["value"], decimal.Decimal)
+    assert v.arguments["value"] == decimal.Decimal("123.456")

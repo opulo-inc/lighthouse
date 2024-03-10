@@ -61,9 +61,23 @@ class Method:
             self.param_style = Method.POSITIONAL_OR_NAMED
 
     def validate(self, *args, **kwargs):
+        # Signature.bind() is useful for two reasons: first, validates that
+        # args and kwargs are valid parameters for our method- for example,
+        # keyword-only arguments must appear in kwargs. Second, it matches up
+        # the names for both positional and named args with the given values,
+        # which gives us a nice dictionary to pass on to Pydantic.
         bound = self._signature.bind(*args, **kwargs)
-        validated = self._model(**bound.arguments)
-        return validated
+
+        # BaseModel.validate() does actual *type* validation on the passed
+        # arguments. Signature verifies the *shape*, this verifies the *value*.
+        validated = self._model.model_validate(bound.arguments)
+
+        # Since Pydantic will do type coercion, the values in bound need to be
+        # updated with the possibly coerced values.
+        for k in validated.model_fields_set:
+            bound.arguments[k] = getattr(validated, k)
+
+        return bound
 
 
 def _model_from_signature(sig: inspect.Signature, name: str, module: str):
