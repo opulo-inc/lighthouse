@@ -8,6 +8,64 @@ from pydantic import ValidationError
 from glimmer.base.jsonrpc.method import Method
 
 
+def test_parameter_styles():
+    def pos_only(a: int, b: int, c: int, /):
+        pass
+
+    m = Method(pos_only)
+    assert m.param_style == Method.POSITIONAL
+
+    def kw_only(*, a: int, b: int, c: int):
+        pass
+
+    m = Method(kw_only)
+    assert m.param_style == Method.NAMED
+
+    def unspecified(a: int, b: int, c: int):
+        pass
+
+    m = Method(unspecified)
+    assert m.param_style == Method.POSITIONAL_OR_NAMED
+
+    def pos_only_with_unspecified(a: int, b: int, /, c: int):
+        pass
+
+    m = Method(pos_only_with_unspecified)
+    assert m.param_style == Method.POSITIONAL
+
+    def kw_only_with_unspecified(a: int, b: int, *, c: int):
+        pass
+
+    m = Method(kw_only_with_unspecified)
+    assert m.param_style == Method.NAMED
+
+    def pos_only_var(a: int, b: int, c: int, /, *args: list[str]):
+        pass
+
+    m = Method(pos_only_var)
+    assert m.param_style == Method.POSITIONAL
+
+    def named_only_var(*, a: int, b: int, c: int, **kwargs: dict[str, str]):
+        pass
+
+    m = Method(named_only_var)
+    assert m.param_style == Method.NAMED
+
+    def mixed(a: int, /, *, b: int):
+        pass
+
+    with pytest.raises(ValueError, match="can not have both"):
+        _ = Method(mixed)
+
+
+def test_missing_annotations():
+    def missing_types(a, b, c):
+        pass
+
+    with pytest.raises(ValueError, match="Missing type annotation"):
+        _ = Method(missing_types)
+
+
 async def hello(name: str, *, place: str | None = None):
     return name, place
 
