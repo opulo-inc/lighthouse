@@ -11,6 +11,7 @@ from .deferred import (
     DeferredObjectProxy,
     SequentialDispatcher,
     create_dispatcher_thread,
+    promise_for,
 )
 from .looping import LoopingThread
 from .promise import CancelledError, InvalidStateError, Promise
@@ -24,6 +25,7 @@ __all__ = [
     "DeferredObjectProxy",
     "InvalidStateError",
     "LoopingThread",
+    "promise_for",
     "Promise",
     "SequentialDispatcher",
     "shutdown",
