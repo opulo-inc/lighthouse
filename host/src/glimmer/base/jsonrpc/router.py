@@ -10,91 +10,82 @@ a request to one of a set of named methods, invokes the method, and returns
 the result as a Response ready to send to the client.
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from contextvars import ContextVar
 
-from .messages import Error, ErrorCodes, Request, Response, ResultType
-
-type MethodType = Callable[..., Awaitable[Response | ResultType]]
-
+from .messages import Request, Response, ResultType
+from .method import Method, MethodFnType, MethodValidationError
 
 current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
+
+type _RegisterDecoratorType[T] = Callable[[T], T]
 
 
 class Router:
     def __init__(self):
         super().__init__()
-        self._methods: dict[str, MethodType] = {}
+        self._methods: dict[str, Method] = {}
 
-    def register(self, name: str, method: MethodType):
-        self._methods[name] = method
+    def register[T: MethodFnType](self, name: str | None = None) -> _RegisterDecoratorType[T]:
+        def _register(fn: T) -> T:
+            nonlocal name
+            if name is None:
+                name = fn.__name__
+            self._methods[name] = Method(fn, name=name)
+            return fn
+
+        return _register
 
     async def dispatch(self, req: Request) -> Response | None:
-        def maybe_respond(resp):
-            if req.is_notification:
-                return None
-            resp.id = req.id
-            return resp
-
         method = self._methods.get(req.method)
 
         if method is None:
-            return maybe_respond(
-                Response(
-                    id=req.id,
-                    error=Error(
-                        code=ErrorCodes.METHOD_NOT_FOUND,
-                        message=f"method {req.method} not found",
-                    ),
-                )
-            )
+            return _make_response(req, Response.create_method_not_found(req))
 
-        args = []
-        kwargs = {}
-
-        if isinstance(req.params, list):
-            args = req.params
-        elif isinstance(req.params, dict):
-            kwargs = req.params
-        elif req.params is not None:
-            return maybe_respond(
-                Response.create_invalid_params(
-                    req,
-                    f"params must be array or object, got {type(req.params)}",
-                )
-            )
-
-        result = None
+        try:
+            bound = method.validate(req.params)
+        except MethodValidationError as err:
+            return _make_response(req, err)
 
         current_request_token = current_request.set(req)
 
         try:
-            result = await method(*args, **kwargs)
+            result = await method.call(bound)
 
-        except TypeError as err:
-            return maybe_respond(
-                Response.create_invalid_params(
-                    req,
-                    f"{err!s}",
-                )
-            )
         except Exception as err:  # noqa: BLE001
-            return maybe_respond(
-                Response.create_internal_error(
-                    req,
-                    f"{type(err)}: {err!s}",
-                )
-            )
+            return _make_response(req, err)
 
         finally:
             current_request.reset(current_request_token)
 
-        if isinstance(result, Response):
-            return maybe_respond(result)
+        return _make_response(req, result)
 
-        return maybe_respond(
-            Response(
-                id=req.id or -1,
+
+def _make_response(req: Request, result: ResultType | Response | BaseException) -> Response | None:
+    if req.is_notification:
+        return None
+
+    match result:
+        case TypeError():
+            result = Response.create_invalid_params(
+                req,
+                f"{result}",
+            )
+        case MethodValidationError():
+            if result.__cause__:
+                result = result.__cause__
+            result = Response.create_invalid_params(req, f"{result}")
+        case BaseException():
+            result = Response.create_internal_error(
+                req,
+                f"{type(result)}: {result}",
+            )
+        case Response():
+            result.id = req.id
+        case _:
+            result = Response(
+                id=req.id,
                 result=result,
             )
-        )
+
+    return result

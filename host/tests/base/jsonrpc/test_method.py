@@ -5,7 +5,6 @@
 import decimal
 
 import pytest
-from pydantic import ValidationError
 
 from glimmer.base.jsonrpc.method import InvalidMethodError, Method, MethodValidationError
 
@@ -75,31 +74,31 @@ async def hello(name: str, *, place: str | None = None):
 def test_validate_basics():
     m = Method(hello)
 
-    _ = m.validate("hello")
-    _ = m.validate("hello", place="world")
+    _ = m.validate(dict(name="hello"))
+    _ = m.validate(dict(name="hello", place="world"))
 
 
 def test_validate_invocation_errors():
     m = Method(hello)
 
     with pytest.raises(MethodValidationError, match="missing a required argument"):
-        _ = m.validate()
+        _ = m.validate(None)
 
-    with pytest.raises(MethodValidationError, match="too many positional arguments"):
-        _ = m.validate("hello", "world")
+    with pytest.raises(MethodValidationError, match="should be a dict"):
+        _ = m.validate(["hello", "world"])
 
     with pytest.raises(MethodValidationError, match="unexpected keyword argument"):
-        _ = m.validate("hello", where="world")
+        _ = m.validate(dict(name="hello", not_valid="world"))
 
 
 def test_validate_validation_errors():
     m = Method(hello)
 
     with pytest.raises(MethodValidationError, match="should be a valid string"):
-        _ = m.validate(123)
+        _ = m.validate(dict(name=123))
 
     with pytest.raises(MethodValidationError, match="should be a valid string"):
-        _ = m.validate("hello", place=123)
+        _ = m.validate(dict(name="hello", place=123))
 
 
 def test_validate_coercion():
@@ -107,7 +106,7 @@ def test_validate_coercion():
         pass
 
     m = Method(has_coercion)
-    v = m.validate("123.456")
+    v = m.validate(["123.456"])
 
     assert isinstance(v.arguments["value"], decimal.Decimal)
     assert v.arguments["value"] == decimal.Decimal("123.456")

@@ -2,55 +2,49 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+# type: ignore[reportUnusedFunction]
+
 import pytest
 
 from glimmer.base.jsonrpc import Error, ErrorCodes, Request, Response, Router, current_request, unset
 
 
-def make_router():
+def make_router() -> Router:
     router = Router()
 
+    @router.register()
     async def nullary():
         return None
 
-    router.register("nullary", nullary)
-
+    @router.register()
     async def returns_list():
         return [1, 2, 3]
 
-    router.register("returns_list", returns_list)
-
+    @router.register()
     async def returns_dict():
         return dict(a=1, b="2")
 
-    router.register("returns_dict", returns_dict)
-
+    @router.register()
     async def returns_response():
         return Response(id=0, result="cool!")
 
-    router.register("returns_response", returns_response)
-
-    async def hello_positional(name):
+    @router.register()
+    async def hello_positional(name: str, /):
         return f"hello, {name}"
 
-    router.register("hello_positional", hello_positional)
-
-    async def hello_named(*, name):
+    @router.register()
+    async def hello_named(*, name: str):
         return f"hello, {name}"
 
-    router.register("hello_named", hello_named)
-
+    @router.register()
     async def raises():
         msg = "oh, no!"
         raise RuntimeError(msg)
 
-    router.register("raises", raises)
-
-    async def check_current_request(id_should_be):
+    @router.register()
+    async def check_current_request(id_should_be: str | int):
         req = current_request.get()
         return req is not None and req.id == id_should_be
-
-    router.register("check_current_request", check_current_request)
 
     return router
 
@@ -118,7 +112,7 @@ async def test_dispatch_invalid_arguments():
     assert resp is not None
     assert isinstance(resp.error, Error)
     assert resp.error.code == ErrorCodes.INVALID_PARAMS
-    assert "unexpected keyword" in str(resp.error.message)
+    assert "params should be a list" in str(resp.error.message)
 
     # Missing params for a function that takes named params
     resp = await router.dispatch(Request(method="hello_named", id=0))
@@ -132,7 +126,7 @@ async def test_dispatch_invalid_arguments():
     assert resp is not None
     assert isinstance(resp.error, Error)
     assert resp.error.code == ErrorCodes.INVALID_PARAMS
-    assert "positional" in str(resp.error.message)
+    assert "params should be a dict" in str(resp.error.message)
 
     # A notification won't get a response, even if the request is invalid
     resp = await router.dispatch(Request(method="hello_named", params=[1, 2, 3]))

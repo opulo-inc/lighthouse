@@ -3,17 +3,21 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import inspect
+import typing
 from collections.abc import Awaitable, Callable
 
 import pydantic
 
-from .messages import Response, ResultType
+from .messages import RequestParamsType, Response, ResultType
 
-type MethodFnType = Callable[..., Awaitable[Response | ResultType] | Response | ResultType]
+type MethodFnReturnType = Response | ResultType
+type _AsyncMethodFnType = Callable[..., Awaitable[MethodFnReturnType]]
+type _SyncMethodFnType = Callable[..., MethodFnReturnType]
+type MethodFnType = _AsyncMethodFnType | _SyncMethodFnType
 
 
 class Method:
-    __slots__ = ("_fn", "_signature", "_model", "param_style")
+    __slots__ = ("name", "_fn", "_signature", "_model", "param_style")
 
     POSITIONAL = "positional"
     NAMED = "named"
@@ -24,9 +28,10 @@ class Method:
     _model: type[pydantic.BaseModel]
     param_style: str
 
-    def __init__(self, fn: MethodFnType):
+    def __init__(self, fn: MethodFnType, *, name: str | None = None):
         super().__init__()
         self._fn = fn
+        self.name = name if name is not None else fn.__name__
         self._signature = inspect.signature(self._fn)
         self.param_style = _check_param_style(self._fn, self._signature)
         self._model = _model_from_signature(
@@ -34,11 +39,31 @@ class Method:
             self._signature,
         )
 
-    @property
-    def name(self):
-        return self._fn.__name__
+    def validate(self, params: RequestParamsType) -> inspect.BoundArguments:
+        args = ()
+        kwargs = {}
 
-    def validate(self, *args, **kwargs):
+        if isinstance(params, list):
+            args = params
+        elif isinstance(params, dict):
+            kwargs = params
+
+        if self.param_style == Method.POSITIONAL and not isinstance(params, list | tuple | None):
+            msg = f"params should be a list, got {type(params).__name__}"
+            raise MethodValidationError(msg)
+
+        if self.param_style == Method.NAMED and not isinstance(params, dict | None):
+            msg = f"params should be a dict, got {type(params).__name__}"
+            raise MethodValidationError(msg)
+
+        if isinstance(params, list):
+            args = params
+        elif isinstance(params, dict):
+            kwargs = params
+        elif params is not None:
+            msg = f"params must be array or object, got {type(params).__name__}"
+            raise MethodValidationError(msg)
+
         # Signature.bind() is useful for two reasons: first, validates that
         # args and kwargs are valid parameters for our method- for example,
         # keyword-only arguments must appear in kwargs. Second, it matches up
@@ -64,6 +89,13 @@ class Method:
             bound.arguments[k] = getattr(validated, k)
 
         return bound
+
+    async def call(self, bound: inspect.BoundArguments) -> MethodFnReturnType:
+        if inspect.iscoroutinefunction(self._fn):
+            return await self._fn(*bound.args, **bound.kwargs)
+
+        fn = typing.cast(_SyncMethodFnType, self._fn)
+        return fn(*bound.args, **bound.kwargs)
 
 
 class InvalidMethodError(TypeError):
@@ -101,7 +133,7 @@ def _check_param_style(fn: MethodFnType, sig: inspect.Signature):
     return Method.POSITIONAL_OR_NAMED
 
 
-def _model_from_signature(fn: MethodFnType, sig: inspect.Signature):
+def _model_from_signature(fn: MethodFnType, sig: inspect.Signature) -> type[pydantic.BaseModel]:
     fields = {}
 
     for param_name, param in sig.parameters.items():

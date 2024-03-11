@@ -18,6 +18,7 @@ import pydantic
 type ValueType = Mapping[str, "ValueType"] | Sequence["ValueType"] | str | int | float | bool | None
 type ArrayType = Sequence[ValueType]
 type ObjectType = Mapping[str, "ValueType"]
+type RequestParamsType = ArrayType | ObjectType | None
 type ResultType = ArrayType | ObjectType | ValueType | None
 type IDType = int | str | None
 ValidationError = pydantic.ValidationError
@@ -49,7 +50,7 @@ class Request(_Base):
     jsonrpc: str = "2.0"
     method: str
     id: IDType = None
-    params: ArrayType | ObjectType | None = None
+    params: RequestParamsType = None
 
     @property
     def is_notification(self):
