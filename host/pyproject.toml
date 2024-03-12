@@ -39,6 +39,7 @@ dependencies = [
     "pytest-asyncio",
     "rich",
     "ruff>=0.1.5",
+    "structlog",
     "v4l2py",
 ]
 
