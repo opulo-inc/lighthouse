@@ -4,6 +4,8 @@
 
 """Global configuration for structlog & Glimmer's specialized logging infrastructure."""
 
+import sys
+
 import structlog
 from structlog.contextvars import merge_contextvars
 from structlog.dev import set_exc_info
@@ -16,6 +18,8 @@ from structlog.processors import (
 from ._processors import add_log_level, add_thread_native_id
 from ._renderer import RichRenderer
 from ._wrappers import GlimmerBoundLogger, GlimmerPrintLoggerFactory
+
+_is_running_pytest = "pytest" in sys.modules
 
 structlog.configure_once(
     processors=[

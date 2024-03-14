@@ -21,8 +21,8 @@ import functools
 
 from aiohttp import WSMessage, WSMsgType, web
 
+from glimmer.base import logging
 from glimmer.base.color import hsvf_to_hex
-from glimmer.base.log import log
 
 
 class WebSocketHandler:
@@ -72,7 +72,16 @@ class WebSocketConnection:
     an event stream or pub/sub.
     """
 
-    __slots__ = ("id", "request", "handler", "_send_queue", "_socket", "_sender_task", "__dict__")
+    __slots__ = (
+        "id",
+        "request",
+        "handler",
+        "_send_queue",
+        "_socket",
+        "_sender_task",
+        "_log",
+        "__dict__",
+    )
 
     def __init__(self, connection_id: int, request: web.Request, handler: WebSocketHandler):
         super().__init__()
@@ -82,6 +91,9 @@ class WebSocketConnection:
         self._send_queue: asyncio.Queue = asyncio.Queue()
         self._socket: web.WebSocketResponse | None = None
         self._sender_task: asyncio.Task | None = None
+
+        color = hsvf_to_hex(self.id / 16)
+        self._log = logging.logger(f"[{color}]{self.id}[/]")
 
     def _dispose(self):
         # Drop references to resources to avoid garbage collection cycles
@@ -97,25 +109,16 @@ class WebSocketConnection:
         peername = self.request.transport.get_extra_info("peername")
         return f"{peername[0]}:{peername[1]}"
 
-    @functools.cached_property
-    def color(self):
-        return hsvf_to_hex(self.id / 16)
-
-    @functools.cached_property
-    def log_prefix(self):
-        return f"[{self.color}]{self.id}[/]"
-
     def send(self, msg: str):
         """Queues a message to be sent to the client. Returns immediately."""
         if self._socket is None or self._socket.closed:
-            log(f"{self.log_prefix} 🞷 Message not queued, connection closed")
+            self._log.debug("Message not queued, connection closed")
             return
 
         self._send_queue.put_nowait(msg)
 
     async def handle(self) -> web.WebSocketResponse:
         """Called by an aiohttp Application to serve a WebSocket connection"""
-        pre = self.log_prefix
         req = self.request
         sock = self._socket = web.WebSocketResponse()
 
@@ -123,10 +126,10 @@ class WebSocketConnection:
             async with asyncio.timeout(10):
                 _ = await sock.prepare(req)
         except TimeoutError:
-            log(f"{pre} 🞷 Timeout preparing connection from {self.peer}")
+            self._log.warning(f"Timeout preparing connection from {self.peer}")
             return sock
 
-        log(f"{pre} 🞷 Connection from {self.peer} established")
+        self._log.info(f"Connection from {self.peer} established")
 
         async with asyncio.TaskGroup() as tg:
             try:
@@ -135,16 +138,16 @@ class WebSocketConnection:
                 await self._receiver(tg=tg)
 
             except asyncio.CancelledError:
-                log(f"{pre} 🞷 Cancelled")
+                self._log.debug("Cancelled")
                 raise
 
             except Exception as exc:  # noqa: BLE001
-                log(f"{pre} 🞷 Unexpected error {exc}")
+                self._log.exception("Unexpected error")
                 await self.handler.on_error(exc)
 
             finally:
                 try:
-                    log(f"{pre} 🞷 Closing connection")
+                    self._log.debug("Closing connection")
 
                     await asyncio.shield(self.handler.on_close())
 
@@ -152,14 +155,14 @@ class WebSocketConnection:
                     await self._stop_sender()
                 finally:
                     self._dispose()
-                    log(f"{pre} 🞷 Closed")
+                    self._log.info("Closed")
 
         return sock
 
     async def _receiver(self, tg: asyncio.TaskGroup):
         """Coroutine to handle receiving messages from the client"""
-        pre = self.log_prefix
         sock = self._socket
+        log = self._log.bind(icon="🡰")
 
         if sock is None:
             return
@@ -168,7 +171,7 @@ class WebSocketConnection:
             try:
                 await self.handler.on_message(msg.data)
             except Exception as exc:  # noqa: BLE001
-                log(f"{self.log_prefix} 🞷 Unexpected error {exc}")
+                self._log.exception("Unexpected error")
                 try:
                     await self.handler.on_error(exc)
                 finally:
@@ -179,18 +182,18 @@ class WebSocketConnection:
             msg = await sock.receive()
 
             if msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.CLOSING):
-                log(f"{pre} 🡰 Received close message")
+                log.debug("Received close message", icon="🡰")
                 break
 
             if msg.type is WSMsgType.BINARY:
-                log(f"{pre} 🡰 Received binary message, ignoring")
+                log.warning("Received binary message, ignoring")
                 continue
 
             if msg.type is not WSMsgType.TEXT:
-                log(f"{pre} 🡰 Received non-text message {msg.type}, aborting")
+                log.warning("Received non-text message {msg.type}, aborting")
                 break
 
-            log(f"{pre} 🡰 {msg.data}")
+            log.debug(f"{msg.data}")
 
             _ = tg.create_task(relay_msg(msg))
 
@@ -199,7 +202,7 @@ class WebSocketConnection:
 
         This is started by handle() and runs concurrently with _receiver().
         """
-        pre = self.log_prefix
+        log = self._log.bind(icon="🡲")
         q = self._send_queue
         sock = self._socket
 
@@ -214,17 +217,17 @@ class WebSocketConnection:
                     return
 
                 await sock.send_str(msg)
-                log(f"{pre} 🡲 {msg}")
+                log(f"{msg}")
 
         except asyncio.CancelledError:
-            log(f"{pre} 🞷 Cancelled")
+            log.debug("Cancelled")
             raise
 
-        except (RuntimeError, ConnectionResetError) as exc:
-            log(f"{pre} 🞷 Unexpected error: {exc}")
+        except (RuntimeError, ConnectionResetError):
+            log.exception("Unexpected error")
 
         finally:
-            log(f"{pre} 🞷 Exited")
+            log.debug("Exited")
 
     async def _stop_sender(self):
         if self._sender_task is None:

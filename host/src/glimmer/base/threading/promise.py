@@ -8,7 +8,7 @@ import threading
 from collections.abc import Callable, Generator
 from typing import Any, override
 
-from glimmer.base.log import log
+from glimmer.base import logging
 
 """Promises for asynchronous work in a separate thread.
 
@@ -144,8 +144,8 @@ class Promise[T: Any]:
     def _call_single_callback(self, fn: Callable[["Promise"], None]):
         try:
             fn(self)
-        except Exception as exc:  # noqa: BLE001
-            log(f"Exception while invoking callbacks: {exc!r}")
+        except Exception:  # noqa: BLE001
+            logging.exception("Exception while invoking callbacks")
 
     def _call_done_callbacks(self):
         if not self._callbacks:

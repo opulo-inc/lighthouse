@@ -25,5 +25,7 @@ def add_log_level(logger: Any, method_name: str, event_dict: EventDict) -> Event
 
 
 def add_thread_native_id(logger: Any, method_name: str, event_dict: EventDict) -> EventDict:
-    event_dict["thread_native_id"] = threading.current_thread().native_id
+    current_thread = threading.current_thread()
+    event_dict["thread_native_id"] = current_thread.native_id
+    event_dict["thread_name"] = current_thread.name
     return event_dict

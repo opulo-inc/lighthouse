@@ -116,6 +116,7 @@ class RichRenderer:
         timestamp = event_dict.pop("timestamp")
         level = event_dict.pop("level")
         thread_id = event_dict.pop("thread_native_id")
+        _ = event_dict.pop("thread_name")
         emoji = thread_emoji(thread_id)
         event = event_dict.pop("event")
         callsite = _format_callsite(event_dict)

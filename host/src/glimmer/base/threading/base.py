@@ -6,8 +6,6 @@ import threading
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, override
 
-from glimmer.base.log import thread_emoji
-
 from .promise import InvalidStateError, Promise
 
 _active_threads: dict[int, "BaseThread"] = {}
@@ -63,12 +61,6 @@ class BaseThread:
     @property
     def id(self):
         return self._thread.ident
-
-    @property
-    def emoji(self):
-        if not self.id:
-            return None
-        return thread_emoji(self.id)
 
     @property
     def is_alive(self):
@@ -157,7 +149,6 @@ class BaseThread:
     def __repr__(self):
         cls_name = self.__class__.__name__
         thread_name = self.name
-        thread_emoji = self.emoji
         thread_id = self.id
         daemon = self._thread.daemon
 
@@ -169,7 +160,9 @@ class BaseThread:
         if self.__start_called and not self.is_alive:
             status = "stopped"
 
-        return f"<{cls_name} {thread_emoji} name={thread_name} id={thread_id} daemon={daemon} status={status} promise={self.promise!r}>"
+        return (
+            f"<{cls_name} name={thread_name} id={thread_id} daemon={daemon} status={status} promise={self.promise!r}>"
+        )
 
 
 def active_threads() -> list[BaseThread]:

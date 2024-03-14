@@ -6,7 +6,7 @@ import asyncio
 import asyncio.subprocess
 from pathlib import Path
 
-from glimmer.base.log import log
+from glimmer.base import logging
 
 
 class Process:
@@ -26,12 +26,12 @@ class Process:
     async def start(self):
         assert self._process is None
 
-        extra_log = ""
+        extra_log = {}
         if isinstance(self._stdout, Path):
-            extra_log += f", stdout -> {self._stdout}"
+            extra_log["stdout"] = self._stdout
             self._stdout = self._stdout.open("w")
         if isinstance(self._stderr, Path):
-            extra_log += f", stderr -> {self._stderr}"
+            extra_log["stderr"] = self._stderr
             self._stderr = self._stderr.open("w")
 
         self._process = await asyncio.create_subprocess_exec(
@@ -41,7 +41,7 @@ class Process:
             stderr=self._stderr,
         )
 
-        log(f"started {self.program} ({self.pid}){extra_log}")
+        logging.info(f"started {self.program} ({self.pid})", **extra_log)
 
     async def run(self, *, input=None):  # noqa: A002
         if self._process is None:
@@ -53,10 +53,10 @@ class Process:
             self.stderr, self.stdout = await self._process.communicate(input=input)
 
         except asyncio.CancelledError:
-            log(f"{self.program} ({self.pid}) cancelled")
+            logging.info(f"{self.program} ({self.pid}) cancelled")
             await self.stop()
 
-        log(f"{self.program} ({self.pid}) complete, returncode={self._process.returncode}")
+        logging.info(f"{self.program} ({self.pid}) complete", returncode={self._process.returncode})
 
         return self._process.returncode
 
@@ -82,7 +82,7 @@ class Process:
                     self._process.terminate()
                     _ = await self._process.communicate()
             except TimeoutError:
-                log(f"{self.program} ({self.pid}) did not exit gracefully within {timeout}s, killing")
+                logging.warning(f"{self.program} ({self.pid}) did not exit gracefully within {timeout}s, killing")
                 self._process.kill()
 
         if self._stdout is not None and hasattr(self._stdout, "close"):

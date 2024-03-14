@@ -6,7 +6,7 @@ import asyncio
 
 from aiohttp import web
 
-from glimmer.base.log import log
+from glimmer.base import logging
 
 
 class WebAppRunner:
@@ -32,7 +32,7 @@ class WebAppRunner:
             site = web.TCPSite(runner, self.host, self.port)
             await site.start()
 
-            log(f"serving {self.name} on {site.name}")
+            logging.info(f"serving {self.name} on {site.name}")
 
             while True:
                 if self.idle is None:
@@ -41,8 +41,8 @@ class WebAppRunner:
                     await self.idle()
 
         except (asyncio.CancelledError, web.GracefulExit):
-            log("serving task cancelled")
+            logging.debug("serving task cancelled")
 
         finally:
             await runner.cleanup()
-            log("exit")
+            logging.debug("exit")

@@ -9,7 +9,7 @@ import contextvars
 import sys
 from collections.abc import Callable, Iterable
 from types import FrameType
-from typing import Any, TextIO, override
+from typing import Any, Self, TextIO, cast, override
 
 from structlog import BoundLoggerBase, PrintLogger
 from structlog.typing import Context, Processor, WrappedLogger
@@ -20,6 +20,10 @@ class GlimmerBoundLogger(BoundLoggerBase):
 
     def __init__(self, logger: WrappedLogger, processors: Iterable[Processor], context: Context):
         super().__init__(logger, processors, context)
+
+    @override
+    def bind(self, **new_values: Any) -> Self:
+        return cast(Self, super().bind(**new_values))
 
     @override
     def _proxy_to_logger(self, method_name: str, event: str | None = None, **event_kw: Any):
