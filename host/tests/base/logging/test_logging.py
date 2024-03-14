@@ -6,10 +6,13 @@ import pytest
 
 from glimmer.base import logging
 
+from ...utils import assert_dict_subset
+
 
 def test_capture(log_output):
     logging.info("Hello!", some="extra", context="meep!")
-    assert log_output.pop() == dict(event="Hello!", prefix=None, log_level="info", some="extra", context="meep!")
+
+    assert_dict_subset(log_output.pop(), dict(event="Hello!", log_level="info", some="extra", context="meep!"))
 
     err = None
     try:
@@ -20,6 +23,8 @@ def test_capture(log_output):
         logging.exception("oops!")
 
     output = log_output.pop()
+
+    assert_dict_subset(output, dict(event="oops!", prefix=None, log_level="error", exception=...))
+
     exception = output.pop("exception")
-    assert output == dict(event="oops!", prefix=None, log_level="error")
     assert exception[:2] == (KeyError, err)

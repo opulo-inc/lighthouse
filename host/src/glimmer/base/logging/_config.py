@@ -8,7 +8,6 @@ import sys
 
 import structlog
 from structlog.contextvars import merge_contextvars
-from structlog.dev import set_exc_info
 from structlog.processors import (
     CallsiteParameter,
     CallsiteParameterAdder,
@@ -16,8 +15,8 @@ from structlog.processors import (
 )
 
 from ._bound_logger import GlimmerBoundLogger
-from ._processors import add_log_level, add_thread_native_id
-from ._renderer import NullRenderer, RichRenderer
+from ._processors import add_log_level, add_thread_native_id, capture_exc_and_stack_info
+from ._renderers import NullRenderer, RichRenderer
 from ._wrapped_loggers import GlimmerPrintLoggerFactory
 
 _is_running_pytest = "pytest" in sys.modules
@@ -39,13 +38,16 @@ if not _is_running_pytest:
         merge_contextvars,
         add_log_level,
         TimeStamper(fmt="%H:%M", utc=False),
-        _callsite_adder,
-        add_thread_native_id,
-        set_exc_info,
         RichRenderer(),
     ]
 else:
     _processors = [NullRenderer()]
+
+GlimmerBoundLogger.eager_processors = [
+    capture_exc_and_stack_info,
+    _callsite_adder,
+    add_thread_native_id,
+]
 
 structlog.configure_once(
     processors=_processors,
