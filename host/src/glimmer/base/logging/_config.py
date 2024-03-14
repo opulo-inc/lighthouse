@@ -16,31 +16,38 @@ from structlog.processors import (
 )
 
 from ._processors import add_log_level, add_thread_native_id
-from ._renderer import RichRenderer
+from ._renderer import NullRenderer, RichRenderer
 from ._wrappers import GlimmerBoundLogger, GlimmerPrintLoggerFactory
 
 _is_running_pytest = "pytest" in sys.modules
 
-structlog.configure_once(
-    processors=[
+_callsite_adder = CallsiteParameterAdder(
+    parameters=(
+        CallsiteParameter.PATHNAME,
+        CallsiteParameter.FUNC_NAME,
+        CallsiteParameter.MODULE,
+        CallsiteParameter.LINENO,
+    ),
+    additional_ignores=[
+        "glimmer.base.logging._",
+    ],
+)
+
+if not _is_running_pytest:
+    _processors = [
         merge_contextvars,
         add_log_level,
         TimeStamper(fmt="%H:%M", utc=False),
-        CallsiteParameterAdder(
-            parameters=(
-                CallsiteParameter.PATHNAME,
-                CallsiteParameter.FUNC_NAME,
-                CallsiteParameter.MODULE,
-                CallsiteParameter.LINENO,
-            ),
-            additional_ignores=[
-                "glimmer.base.logging._",
-            ],
-        ),
+        _callsite_adder,
         add_thread_native_id,
         set_exc_info,
         RichRenderer(),
-    ],
+    ]
+else:
+    _processors = [NullRenderer()]
+
+structlog.configure_once(
+    processors=_processors,
     wrapper_class=GlimmerBoundLogger,
     context_class=dict,
     logger_factory=GlimmerPrintLoggerFactory(),

@@ -191,3 +191,8 @@ def _format_entries(highlight, event_dict: EventDict):
             case _:
                 yield highlight(repr(v))
         yield " "
+
+
+class NullRenderer:
+    def __call__(self, logger: WrappedLogger, method: str, event_dict: EventDict) -> str:
+        return ""
