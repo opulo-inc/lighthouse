@@ -2,11 +2,14 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""Top-level logging module intended to be used by application code.
+
+Contains aliases and shortcuts for quickly doing logging stuff."""
 
 import structlog
 
 from . import _config
-from ._wrappers import GlimmerBoundLogger
+from ._bound_logger import GlimmerBoundLogger
 
 _ = _config
 

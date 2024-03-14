@@ -2,16 +2,16 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""Wrappers over structlog to enable .success() and some other Glimmer-specific stuff."""
+"""Implementation of structlog's BoundLoggerBase that adds success())"""
 
 import asyncio
 import contextvars
 import sys
 from collections.abc import Callable, Iterable
 from types import FrameType
-from typing import Any, Self, TextIO, cast, override
+from typing import Any, Self, cast, override
 
-from structlog import BoundLoggerBase, PrintLogger
+from structlog import BoundLoggerBase
 from structlog.typing import Context, Processor, WrappedLogger
 
 
@@ -118,22 +118,6 @@ class GlimmerBoundLogger(BoundLoggerBase):
     async def aexception(self, event: str | None, *args: Any, **kwargs: Any):
         kwargs.setdefault("exc_info", True)
         await self._dispatch_to_sync(self.exception, event, args, kwargs)
-
-
-class GlimmerPrintLogger(PrintLogger):
-    def success(self, message: str) -> None:
-        return super().msg(message)
-
-
-class GlimmerPrintLoggerFactory:
-    __slots__ = ("_file",)
-
-    def __init__(self, file: TextIO | None = None):
-        super().__init__()
-        self._file = file
-
-    def __call__(self, *args: Any) -> PrintLogger:
-        return GlimmerPrintLogger(self._file)
 
 
 def _prune_stack(stack: FrameType, ignores=("structlog", "glimmer.base.logging._wrappers")) -> FrameType:

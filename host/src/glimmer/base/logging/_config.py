@@ -15,9 +15,10 @@ from structlog.processors import (
     TimeStamper,
 )
 
+from ._bound_logger import GlimmerBoundLogger
 from ._processors import add_log_level, add_thread_native_id
 from ._renderer import NullRenderer, RichRenderer
-from ._wrappers import GlimmerBoundLogger, GlimmerPrintLoggerFactory
+from ._wrapped_loggers import GlimmerPrintLoggerFactory
 
 _is_running_pytest = "pytest" in sys.modules
 
