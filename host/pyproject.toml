@@ -29,18 +29,17 @@ path = "src/glimmer/__about__.py"
 
 [tool.hatch.envs.default]
 dependencies = [
-    "aiohttp",
-    "coverage[toml]>=6.5",
-    "pydantic>=2.0",
+    "aiohttp>=3.9.3",
+    "coverage[toml]>=7.4.4",
+    "pydantic>=2.6.4",
     "pyright>=v1.1.354",
-    "pyserial",
-    "pytest",
-    "pytest-aiohttp",
-    "pytest-asyncio",
-    "rich",
-    "ruff>=0.1.5",
-    "structlog",
-    "v4l2py",
+    "pyserial>=3.5",
+    "pytest>=8.1.1",
+    "pytest-aiohttp>=1.0.5",
+    "pytest-asyncio>=0.23.5.post1",
+    "rich>=13.7.1",
+    "ruff>=0.3.3",
+    "v4l2py>=3.0.0",
     "loglady @ git+https://github.com/theacodes/loglady.git",
 ]
 
