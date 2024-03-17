@@ -93,7 +93,7 @@ class WebSocketConnection:
         self._sender_task: asyncio.Task | None = None
 
         color = hsvf_to_hex(self.id / 16)
-        self._log = logging.logger(f"[{color}]{self.id}[/]")
+        self._log = logging.bind(prefix=f"[{color}]{self.id}[/]")
 
     def _dispose(self):
         # Drop references to resources to avoid garbage collection cycles
@@ -217,7 +217,7 @@ class WebSocketConnection:
                     return
 
                 await sock.send_str(msg)
-                log(f"{msg}")
+                log.debug(f"{msg}")
 
         except asyncio.CancelledError:
             log.debug("Cancelled")

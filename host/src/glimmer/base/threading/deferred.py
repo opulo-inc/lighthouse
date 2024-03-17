@@ -167,13 +167,23 @@ class DeferredFnWrapper[**P, R]:
         result = await wrapped_fn.promise()
     """
 
+    __name__: str  # pyright: ignore[reportUninitializedInstanceVariable]
+
     def __init__(self, dispatcher: AbstractDispatcher, target: Callable[P, R]):
         super().__init__()
-        self.dispatcher = dispatcher
-        self.target = target
+        self.__dispatcher__ = dispatcher
+        self.__wrapped__ = target
+
+        for attr in functools.WRAPPER_ASSIGNMENTS:
+            try:
+                value = getattr(target, attr)
+            except AttributeError:
+                pass
+            else:
+                setattr(self, attr, value)
 
     def promise(self, *args: P.args, **kwargs: P.kwargs) -> Promise[R]:
-        return self.dispatcher.defer(self.target, *args, **kwargs)
+        return self.__dispatcher__.defer(self.__wrapped__, *args, **kwargs)
 
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         return self.promise(*args, **kwargs).result()

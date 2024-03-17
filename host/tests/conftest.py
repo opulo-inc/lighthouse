@@ -2,11 +2,13 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import loglady.testing
 import pytest
-import structlog.testing
+
+# import logging so that configure() gets called.
+import glimmer.base.logging  # noqa: F401 # pyright: ignore[reportUnusedImport]
 
 
-@pytest.fixture(name="log_output")
-def log_output():
-    with structlog.testing.capture_logs() as entries:
-        yield entries
+@pytest.fixture(scope="session", autouse=True)
+def _configure_logging():  # pyright: ignore[reportUnusedFunction]
+    _ = loglady.testing.configure_for_tests()
