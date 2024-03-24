@@ -1,0 +1,252 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+"""
+Lumen motherboard simulator used for testing and such.
+"""
+
+import os
+import pty
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Literal, TextIO
+
+from glimmer.base import logging
+
+from . import gcode
+
+
+@dataclass
+class LumenSimulatorState:
+    x_axis: Decimal = field(default_factory=Decimal)
+    y_axis: Decimal = field(default_factory=Decimal)
+    z_axis: Decimal = field(default_factory=Decimal)
+    a_axis: Decimal = field(default_factory=Decimal)
+    b_axis: Decimal = field(default_factory=Decimal)
+    position_mode: Literal["absolute"] | Literal["relative"] = "absolute"
+    steppers_enabled: bool = True
+    leds: tuple[int, int, int] = (0, 0, 0)
+    left_pump: bool = False
+    right_pump: bool = False
+    left_valve: bool = False
+    right_valve: bool = False
+    i2c_addr: int = 0
+    i2c_buf: list[int] = field(default_factory=list)
+    i2c_count: int = 0
+
+
+class LumenSimulator:
+    def __init__(self, *, port: TextIO):
+        super().__init__()
+        self.port = port
+        self.state = LumenSimulatorState()
+        self._gcode_log = logging.bind(prefix="gcode")
+
+    def _writeln(self, line: str):
+        __tracebackhide__ = True
+        self._gcode_log.debug(line, icon="🡲")
+        _ = self.port.write(f"{line}\n")
+
+    def _reply(self, resp: str = "", *, ok: bool = False):
+        __tracebackhide__ = True
+        if resp:
+            self._writeln(f"{resp}")
+        if ok:
+            self._writeln("ok")
+
+    def run(self):
+        while True:
+            line = self.port.readline().strip()
+            self._gcode_log.info(f"{line}", icon="🡰")
+
+            try:
+                cmd = gcode.parse(line)
+            except ValueError:
+                logging.warning("Invalid gcode.")
+                self._reply("invalid command", ok=True)
+                continue
+
+            if cmd is None or not cmd.cmd:
+                self._reply(ok=True)
+                continue
+
+            match cmd.cmd:
+                case "M115":
+                    self.cmd_firmware_info(cmd)
+                case "G0" | "G1":
+                    self.cmd_linear_move(cmd)
+                case "G28":
+                    self.cmd_auto_home(cmd)
+                case "G90":
+                    self.cmd_absolute_positioning(cmd)
+                case "G91":
+                    self.cmd_relative_positioning(cmd)
+                case "M17":
+                    self.cmd_disable_steppers(cmd)
+                case "M18":
+                    self.cmd_enable_steppers(cmd)
+                case "M106":
+                    self.cmd_enable_fans(cmd)
+                case "M107":
+                    self.cmd_disable_fans(cmd)
+                case "M114":
+                    self.cmd_report_position(cmd)
+                case "M115":
+                    self.cmd_firmware_info(cmd)
+                case "M122":
+                    self.cmd_tmc_info(cmd)
+                case "M150":
+                    self.cmd_set_leds(cmd)
+                case "M260":
+                    self.cmd_i2c_send(cmd)
+                case "M261":
+                    self.cmd_i2c_request(cmd)
+                case "M485":
+                    self.cmd_rs485(cmd)
+                case _:
+                    logging.warning("Unknown command.")
+                    self._reply("unknown command", ok=True)
+
+    def cmd_linear_move(self, cmd: gcode.Command):
+        s = self.state
+        if s.position_mode == "absolute":
+            s.x_axis = cmd.decimal("X", s.x_axis)
+            s.y_axis = cmd.decimal("Y", s.y_axis)
+            s.z_axis = cmd.decimal("Z", s.z_axis)
+            s.a_axis = cmd.decimal("A", s.a_axis)
+            s.b_axis = cmd.decimal("B", s.b_axis)
+        else:
+            s.x_axis += cmd.decimal("X", Decimal(0))
+            s.y_axis += cmd.decimal("Y", Decimal(0))
+            s.z_axis += cmd.decimal("Z", Decimal(0))
+            s.a_axis += cmd.decimal("A", Decimal(0))
+            s.b_axis += cmd.decimal("B", Decimal(0))
+
+        logging.success(
+            f"Moved axes to X:{s.x_axis:0.2f} Y:{s.y_axis:0.2f} Z:{s.z_axis:0.2f} A:{s.a_axis:0.2f} B:{s.b_axis:0.2f}"
+        )
+        self._reply(ok=True)
+
+    def cmd_auto_home(self, cmd: gcode.Command):
+        s = self.state
+
+        if "X" in cmd:
+            s.x_axis = Decimal(0)
+        if "Y" in cmd:
+            s.y_axis = Decimal(0)
+        if "Z" in cmd:
+            s.z_axis = Decimal(0)
+
+        logging.success(f"Homed, axes now at X:{s.x_axis:0.2f} Y:{s.y_axis:0.2f} Z:{s.z_axis:0.2f}")
+        self._reply(ok=True)
+
+    def cmd_absolute_positioning(self, cmd: gcode.Command):
+        self.state.position_mode = "absolute"
+        self._reply(ok=True)
+
+    def cmd_relative_positioning(self, cmd: gcode.Command):
+        self.state.position_mode = "relative"
+        self._reply(ok=True)
+
+    def cmd_report_position(self, cmd: gcode.Command):
+        s = self.state
+        self._reply(
+            f"X:{s.x_axis:0.3f} Y:{s.y_axis:0.3f} Z:{s.z_axis:0.3f} A:{s.a_axis:0.2f} B:{s.b_axis:0.2f}", ok=True
+        )
+
+    def cmd_disable_steppers(self, cmd: gcode.Command):
+        self.state.steppers_enabled = False
+        logging.success("Steppers disabled")
+        self._reply(ok=True)
+
+    def cmd_enable_steppers(self, cmd: gcode.Command):
+        self.state.steppers_enabled = True
+        logging.success("Steppers enabled")
+        self._reply(ok=True)
+
+    def cmd_enable_fans(self, cmd: gcode.Command):
+        s = self.state
+        which = cmd.int("P", 0)
+
+        match which:
+            case 0:
+                logging.success("Turned on left pump")
+                s.left_pump = True
+            case 1:
+                logging.success("Turned on left valve")
+                s.left_valve = True
+            case 2:
+                logging.success("Turned on right pump")
+                s.right_pump = True
+            case 3:
+                logging.success("Turned on right valve")
+                s.right_pump = True
+            case _:
+                pass
+
+        self._reply(ok=True)
+
+    def cmd_disable_fans(self, cmd: gcode.Command):
+        s = self.state
+        which = cmd.int("P", 0)
+
+        match which:
+            case 0:
+                logging.success("Turned off left pump")
+                s.left_pump = False
+            case 1:
+                logging.success("Turned off left valve")
+                s.left_valve = False
+            case 2:
+                logging.success("Turned off right pump")
+                s.right_pump = False
+            case 3:
+                logging.success("Turned off right valve")
+                s.right_pump = False
+            case _:
+                pass
+
+        self._reply(ok=True)
+
+    def cmd_firmware_info(self, cmd: gcode.Command):
+        self._reply("FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap", ok=True)
+
+    def cmd_tmc_info(self, cmd: gcode.Command):
+        self._reply("This is where TMC info would be.", ok=True)
+
+    def cmd_set_leds(self, cmd: gcode.Command):
+        r = cmd.int("R", 0)
+        g = cmd.int("U", 0)
+        b = cmd.int("B", 0)
+        self.state.leds = (r, g, b)
+        logging.success(f"Set LEDs to #{r:02x}{g:02x}{b:02x}")
+        self._reply(ok=True)
+
+    def cmd_i2c_send(self, cmd: gcode.Command):
+        self._reply(ok=True)
+
+    def cmd_i2c_request(self, cmd: gcode.Command):
+        self._reply(ok=True)
+
+    def cmd_rs485(self, cmd: gcode.Command):
+        self._reply(ok=True)
+
+
+def _main():
+    server_fd, client_fd = pty.openpty()
+    server_port = os.fdopen(server_fd, mode="w+")
+    client_fn = os.ttyname(client_fd)
+
+    logging.success(f"Simulator listening on {client_fn}")
+
+    simulator = LumenSimulator(port=server_port)
+
+    try:
+        simulator.run()
+    except KeyboardInterrupt:
+        logging.info("Interrupted, shutting down")
+
+
+if __name__ == "__main__":
+    _main()

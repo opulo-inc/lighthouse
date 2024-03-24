@@ -8,6 +8,17 @@ from glimmer.machine import gcode
 
 
 def test_parser():
+    r = gcode.parse("G28")
+    assert r is not None
+    assert r.cmd == "G28"
+
+    r = gcode.parse("G28 X Y")
+    assert r is not None
+    assert r.cmd == "G28"
+    assert "X" in r
+    assert "Y" in r
+    assert "Z" not in r
+
     r = gcode.parse("G0 X30 Y-31 Z+28.342 ;Comment")
     assert r is not None
     assert r.cmd == "G0"

@@ -84,12 +84,15 @@ class Command:
     def string(self, k: str) -> str:
         return self.params[k]
 
+    def __contains__(self, key: str):
+        return key in self.params
+
     @override
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} cmd={self.cmd} params={self.params} message={self.message} comment={self.comment}>"
 
 
-def parse(line):
+def parse(line: str):
     """Parses a given line of G-Code and returns a single Command.
 
     Returns None for an empty line, raises ValueError for an invalid line.
@@ -109,7 +112,12 @@ def parse(line):
     if not line and comment:
         return Command(cmd="", params={}, comment=comment)
 
-    cmd, raw_params = line.split(" ", 1)
+    cmd_and_params = line.split(" ", 1)
+
+    if len(cmd_and_params) == 1:
+        cmd_and_params.append("")
+
+    cmd, raw_params = cmd_and_params
 
     is_msg_command = cmd in ("M117", "M118")
     is_standard_command = len(cmd) > 1 and cmd.startswith(("G", "M")) and cmd[1].isdigit()
