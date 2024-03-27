@@ -4,7 +4,7 @@
 
 """Utilities for working with PySerial."""
 
-from io import TextIOBase
+from io import TextIOBase, UnsupportedOperation
 from typing import override
 
 import serial
@@ -16,8 +16,8 @@ def open(  # noqa: A001
     *args,
     encoding="utf-8",
     newline="\n",
-    read_timeout: float = 10,
-    write_timeout: float = 10,
+    read_timeout: float = 1,
+    write_timeout: float = 5,
     **kwargs,
 ) -> "SerialTextIO":
     """Opens the given serial port, returns a SerialTextIO instance for
@@ -33,7 +33,23 @@ def open(  # noqa: A001
     return SerialTextIO(binaryio, encoding=encoding, newline=newline)
 
 
-class SerialTextIO(TextIOBase):
+class SerialTextIOBase(TextIOBase):
+    def writeline(self, data: str) -> int:
+        raise UnsupportedOperation()
+
+    def cancel_read(self) -> None:
+        raise UnsupportedOperation()
+
+    @property
+    def read_timeout(self) -> float | None:
+        raise NotImplementedError
+
+    @property
+    def write_timeout(self) -> float | None:
+        raise NotImplementedError
+
+
+class SerialTextIO(SerialTextIOBase):
     """Wraps a PySerial port for text I/O
 
     Used instead of io.TextIOWrapper for performance and consistency, since
@@ -53,6 +69,7 @@ class SerialTextIO(TextIOBase):
         return self._encoding
 
     @property
+    @override
     def read_timeout(self) -> float | None:
         return self.io.timeout
 
@@ -61,6 +78,7 @@ class SerialTextIO(TextIOBase):
         self.io.timeout = timeout
 
     @property
+    @override
     def write_timeout(self) -> float | None:
         return self.io.write_timeout
 
@@ -73,12 +91,17 @@ class SerialTextIO(TextIOBase):
         res = self.io.write(data.encode(self.encoding))
         return res if res is not None else 0
 
-    def writeline(self, data: str) -> int | None:
+    @override
+    def writeline(self, data: str) -> int:
         return self.write(data + self.newline)
 
     @override
     def readline(self, size=-1) -> str:
         return self.io.readline(size).decode(self.encoding)
+
+    @override
+    def cancel_read(self) -> None:
+        return self.io.cancel_read()
 
     @override
     def flush(self):
