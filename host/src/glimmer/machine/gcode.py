@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""G-code helpers"""
+"""G-code encoding and parsing"""
 
 from decimal import Decimal
 from typing import override
@@ -153,7 +153,13 @@ def _parse_extended_params(raw_params):
     parts = raw_params.split(" ")
     params = {}
 
+    if not parts:
+        return params
+
     for p in parts:
+        if "=" not in p:
+            continue
+
         c, val = p.split("=", 1)
         params[c.upper()] = val
 
