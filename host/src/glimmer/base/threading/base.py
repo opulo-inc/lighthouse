@@ -47,7 +47,7 @@ class BaseThread:
         self.promise, self._thread = (None, None)  # type: ignore
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._thread.name
 
     @name.setter
@@ -55,20 +55,24 @@ class BaseThread:
         self._thread.name = val
 
     @property
-    def daemonic(self):
+    def daemonic(self) -> bool:
         return self._thread.daemon
 
     @property
-    def id(self):
+    def id(self) -> int | None:
         return self._thread.ident
 
     @property
-    def is_alive(self):
+    def is_alive(self) -> bool:
         return self._thread.is_alive()
 
     @property
-    def is_current_thread(self):
+    def is_current_thread(self) -> bool:
         return threading.current_thread() == self._thread
+
+    @property
+    def stopped(self) -> bool:
+        return self.promise.settled
 
     def __bootstrap(self):
         ident = self._thread.ident
@@ -113,10 +117,10 @@ class BaseThread:
         (for example, a simple loop thread might use an Event, whereas a Queue
         worker thread might use a "None" entry).
         """
+        _ = self.promise.cancel()
+
         if not self.is_alive:
             return
-
-        _ = self.promise.cancel()
 
         self._thread.join(timeout=timeout)
 
