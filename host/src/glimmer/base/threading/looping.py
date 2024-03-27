@@ -30,13 +30,13 @@ class LoopingThread(BaseThread):
             # promise gets cancelled without notifying the pause event, which
             # would deadlock the thread.
             if not self._not_paused.wait(timeout=5):
-                print("paused")
                 continue
 
             try:
                 self._fn(*self._args, **self._kwargs)
             except BaseException as exc:  # noqa: BLE001
-                self.promise.reject(exc)
+                if not self.promise.settled:
+                    self.promise.reject(exc)
                 break
 
         del self._fn, self._args, self._kwargs
