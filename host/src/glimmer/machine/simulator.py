@@ -8,6 +8,8 @@ Lumen motherboard simulator used for testing and such.
 
 import os
 import pty
+import selectors
+import time
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal, TextIO
@@ -25,6 +27,7 @@ class LumenSimulatorState:
     a_axis: Decimal = field(default_factory=Decimal)
     b_axis: Decimal = field(default_factory=Decimal)
     position_mode: Literal["absolute"] | Literal["relative"] = "absolute"
+    position_auto_report_interval: float = 0
     steppers_enabled: bool = True
     leds: tuple[int, int, int] = (0, 0, 0)
     left_pump: bool = False
@@ -42,6 +45,7 @@ class LumenSimulator:
         self.port = port
         self.state = LumenSimulatorState()
         self._gcode_log = logging.bind(prefix="gcode")
+        self._last_report_time = 0
 
     def _writeln(self, line: str):
         __tracebackhide__ = True
@@ -56,57 +60,86 @@ class LumenSimulator:
             self._writeln("ok")
 
     def run(self):
+        selector = selectors.DefaultSelector()
+        _ = selector.register(self.port, selectors.EVENT_READ)
+
+        self._last_report_time = time.monotonic()
+
         while True:
-            line = self.port.readline().strip()
-            self._gcode_log.info(f"{line}", icon="🡰")
+            events = selector.select(timeout=1)
 
-            try:
-                cmd = gcode.parse(line)
-            except ValueError:
-                logging.warning("Invalid gcode.")
-                self._reply("invalid command", ok=True)
-                continue
+            if events:
+                self._read_and_dispatch()
 
-            if cmd is None or not cmd.cmd:
+            self._tick()
+
+    def _tick(self):
+        current_time = time.monotonic()
+        if self.state.position_auto_report_interval != 0:  # noqa: SIM102
+            if current_time - self._last_report_time > self.state.position_auto_report_interval:
+                self.cmd_report_position(ok=False)
+                self._last_report_time = current_time
+
+    def _read_and_dispatch(self):
+        line = self.port.readline().strip()
+        self._gcode_log.info(f"{line}", icon="🡰")
+
+        try:
+            cmd = gcode.parse(line)
+        except ValueError as err:
+            logging.exception("Invalid gcode.", err=err)
+            self._reply(f'Unknown command: "{line}"', ok=True)
+            return
+
+        if cmd is None or not cmd.cmd:
+            self._reply(ok=True)
+            return
+
+        match cmd.cmd:
+            case "M115":
+                self.cmd_firmware_info(cmd)
+            case "G0" | "G1":
+                self.cmd_linear_move(cmd)
+            case "G28":
+                self.cmd_auto_home(cmd)
+            case "G90":
+                self.cmd_absolute_positioning(cmd)
+            case "G91":
+                self.cmd_relative_positioning(cmd)
+            case "M17":
+                self.cmd_disable_steppers(cmd)
+            case "M18":
+                self.cmd_enable_steppers(cmd)
+            case "M106":
+                self.cmd_enable_fans(cmd)
+            case "M107":
+                self.cmd_disable_fans(cmd)
+            case "M114":
+                self.cmd_report_position(cmd)
+            case "M115":
+                self.cmd_firmware_info(cmd)
+            case "M122":
+                self.cmd_tmc_info(cmd)
+            case "M150":
+                self.cmd_set_leds(cmd)
+            case "M154":
+                self.cmd_position_auto_report(cmd)
+            case "M260":
+                self.cmd_i2c_send(cmd)
+            case "M261":
+                self.cmd_i2c_request(cmd)
+            case "M485":
+                self.cmd_rs485(cmd)
+            case "SIMULATE_ERROR":
+                self._reply("error:This is a simulated error")
+            case "SIMULATE_BUSY":
+                for n in range(3):
+                    time.sleep(1)
+                    self._reply(f"busy: waiting {n + 1}/3s")
                 self._reply(ok=True)
-                continue
-
-            match cmd.cmd:
-                case "M115":
-                    self.cmd_firmware_info(cmd)
-                case "G0" | "G1":
-                    self.cmd_linear_move(cmd)
-                case "G28":
-                    self.cmd_auto_home(cmd)
-                case "G90":
-                    self.cmd_absolute_positioning(cmd)
-                case "G91":
-                    self.cmd_relative_positioning(cmd)
-                case "M17":
-                    self.cmd_disable_steppers(cmd)
-                case "M18":
-                    self.cmd_enable_steppers(cmd)
-                case "M106":
-                    self.cmd_enable_fans(cmd)
-                case "M107":
-                    self.cmd_disable_fans(cmd)
-                case "M114":
-                    self.cmd_report_position(cmd)
-                case "M115":
-                    self.cmd_firmware_info(cmd)
-                case "M122":
-                    self.cmd_tmc_info(cmd)
-                case "M150":
-                    self.cmd_set_leds(cmd)
-                case "M260":
-                    self.cmd_i2c_send(cmd)
-                case "M261":
-                    self.cmd_i2c_request(cmd)
-                case "M485":
-                    self.cmd_rs485(cmd)
-                case _:
-                    logging.warning("Unknown command.")
-                    self._reply("unknown command", ok=True)
+            case _:
+                logging.warning("Unknown command.")
+                self._reply(f'Unknown command: "{line}"', ok=True)
 
     def cmd_linear_move(self, cmd: gcode.Command):
         s = self.state
@@ -149,11 +182,13 @@ class LumenSimulator:
         self.state.position_mode = "relative"
         self._reply(ok=True)
 
-    def cmd_report_position(self, cmd: gcode.Command):
+    def cmd_report_position(self, cmd: gcode.Command | None = None, *, ok: bool = True):
         s = self.state
-        self._reply(
-            f"X:{s.x_axis:0.3f} Y:{s.y_axis:0.3f} Z:{s.z_axis:0.3f} A:{s.a_axis:0.2f} B:{s.b_axis:0.2f}", ok=True
-        )
+        self._reply(f"X:{s.x_axis:0.3f} Y:{s.y_axis:0.3f} Z:{s.z_axis:0.3f} A:{s.a_axis:0.2f} B:{s.b_axis:0.2f}", ok=ok)
+
+    def cmd_position_auto_report(self, cmd: gcode.Command):
+        self.state.position_auto_report_interval = cmd.float("S", 0)
+        self._reply(ok=True)
 
     def cmd_disable_steppers(self, cmd: gcode.Command):
         self.state.steppers_enabled = False
@@ -235,7 +270,7 @@ class LumenSimulator:
 
 def _main():
     server_fd, client_fd = pty.openpty()
-    server_port = os.fdopen(server_fd, mode="w+")
+    server_port = os.fdopen(server_fd, mode="w+", buffering=1)
     client_fn = os.ttyname(client_fd)
 
     logging.success(f"Simulator listening on {client_fn}")
@@ -245,7 +280,7 @@ def _main():
     try:
         simulator.run()
     except KeyboardInterrupt:
-        logging.info("Interrupted, shutting down")
+        logging.info("Interrupted, shutting down.")
 
 
 if __name__ == "__main__":
