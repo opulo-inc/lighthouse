@@ -107,7 +107,7 @@ class Promise[T: Any]:
 
     def _settle(self, state: _PromiseState, value: Any):
         if self._state != _PromiseState.PENDING:
-            msg = "Can not settle a promise that's already settled, state={self._state.name}"
+            msg = f"Can not settle a promise that's already settled, state={self._state.name}"
             raise InvalidStateError(msg)
 
         self._state = state
@@ -133,6 +133,16 @@ class Promise[T: Any]:
 
         msg = f"Unexpected state: {self._state!r}"
         raise InvalidStateError(msg)
+
+    @property
+    def value(self) -> Any:
+        return self._value
+
+    @property
+    def error(self) -> Exception | None:
+        if self.rejected or self.cancelled:
+            return self.value
+        return None
 
     def add_settled_callback(self, fn: Callable[["Promise"], None]):
         with self._cond:
