@@ -1,0 +1,292 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+"""High-level interface for communicating over G-code."""
+
+import contextlib
+from queue import Empty, SimpleQueue
+
+from glimmer.base import format_units, logging
+from glimmer.base.threading.looping import LoopingThread
+from glimmer.base.threading.promise import Promise
+from glimmer.base.timeout import Timeout, TimeoutLike
+from glimmer.machine.serialio import SerialTextIOBase
+
+
+class GCodeSession:
+    """A G-code session manages sending commands and receiving responses from
+    a Marlin-based device.
+
+    All communication happens in a separate background thread, so none of the
+    methods here are blocking. The serial port should already be open()ed before
+    passing it on to a session.
+
+    This implementation is tailored to Glimmer's use case and it not suited for
+    communicating with other devices using G-code. Specifically, this sends only
+    one command at a time to the device. Marlin and most other firmwares
+    encourage the host to send multiple commands at a time so that motion does
+    not pause between consecutive move commands, but that isn't a concern for
+    pick and place machines. Therefore, we can stick to just one command at a
+    time and avoid dealing with device flow control and the complexity therein.
+
+    It's also important to note the limitations of G-code as a communication
+    method: G-code was designed around the idea that G-code commands would live
+    in a *file* and the machine would process the file and execute the commands.
+    It wasn't intended for real-time control, as such, there's no standards for
+    how different G-code firmwares handle real-time communication. This is
+    designed around Marlin, but even within that narrow focus there's a
+    surprisingly vast number of behaviors that are difficult to account for.
+
+    That is to say this almost certainly contains bugs. You've been warned.
+    """
+
+    def __init__(self, io: SerialTextIOBase, *, reply_timeout: TimeoutLike = 5):
+        super().__init__()
+
+        self.io = io
+
+        self._log = logging.bind(prefix="gcode")
+        self._reply_timeout = Timeout.ensure_timeout(reply_timeout)
+        self._request_count = 0
+
+        self._send_queue = SimpleQueue[tuple[str, Promise]]()
+        self._loop_thread = LoopingThread(fn=self._loop)
+
+        self._current_promise = None
+        self._current_error = None
+        self._collected_lines = []
+
+        self._loop_thread.promise.add_settled_callback(self._cleanup)
+
+        if self.io.read_timeout is None:
+            msg = "Serial read timeout must be specified"
+            raise RuntimeError(msg)
+        if self.io.read_timeout > 1:
+            self._log.warning(
+                f"serial read timeout is {format_units.seconds(self.io.read_timeout)}, "
+                "recommended is <= 1s, otherwise commands may be unnecessarily delayed."
+            )
+
+    def start(self):
+        """Start the session's background thread."""
+        self._loop_thread.start()
+
+    def stop(self):
+        """Stop the session and its background thread."""
+        self._loop_thread.stop()
+
+    @property
+    def stopped(self):
+        """True if the session has been stopped."""
+        return self._loop_thread.stopped
+
+    @property
+    def error(self) -> Exception | None:
+        """The error that caused the session to stop, if the session stopped due to an error."""
+        p = self._loop_thread.promise
+        if p.cancelled:
+            return None
+        return p.error
+
+    def send(self, cmd: str) -> Promise[str]:
+        """Queues the given command and returns a promise for the result.
+
+        The promise is resolved when Marlin acknowledges the command. This does
+        *not* mean that the action requested by the command has finished. For
+        example, a move command (G0) will be acknowledged *before* the physical
+        movement is complete. You'd need to use a command like M400 to wait for
+        moves to complete.
+
+        For commands that ask Marlin to report values, Marlin will report the
+        value before acknowledging the command. That means that promise.result()
+        should contain the report. It is possible that Marlin will include
+        unrelated sideband information (such as periodic position reports) with
+        a reply, so care should be taken when handling replies.
+        """
+        promise = Promise()
+
+        # Don't queue new commands if the thread has been stopped
+        if self.stopped:
+            _ = promise.cancel("session closed")
+        else:
+            self._send_queue.put((cmd, promise))
+
+        return promise
+
+    def _loop(self):
+        self._receiver()
+        self._sender()
+
+    def _receiver(self):
+        # Handles reading and processing a single line from the serial port.
+        # Note that reading from io *should* block but only for around a second,
+        # since waiting any longer would delay writing new commands.
+
+        line = self.io.readline().strip()
+
+        if not line:
+            return
+
+        logging.debug(line, prefix="gcode", icon="🡰")
+
+        linelower: str = line.lower()
+
+        # Happy path - "ok" means the command has been acknowledged, so we can
+        # resolve/reject the current command's promise.
+        if linelower.startswith("ok"):
+            self._handle_ok()
+            return
+
+        # Marlin responds with "busy" if it's still executing a long-running
+        # command, such as waiting for moves to finish. In this case, reset
+        # the reply timeout.
+        #
+        # Actual strings from Marlin:
+        # - echo:busy: processing
+        if linelower.startswith(("echo:busy:", "busy:")):
+            self._reply_timeout.reset()
+            return
+
+        # Marlin's fatal errors call kill() which always replies with
+        # "Error:Printer halted. kill() called!" *except* for the watchdog
+        # timer kill, which responds with "Error:Watchdog timeout. Reset required."
+        # We also treat "printer stopped" as fatal, even though it's technically
+        # recoverable.
+        #
+        # Actual strings from Marlin:
+        # - Error:Printer halted. kill() called!
+        # - Error:Printer stopped due to errors. Fix the error and use M999 to restart. (Temperature is reset. Set it after restarting)
+        if linelower.startswith(("error:printer halted", "error:printer stopped", "error:watchdog")):
+            raise FatalError(line)
+
+        # For an unknown command or invalid g-code, Marlin will respond
+        # with "echo:Unknown command" followed by an "ok". This is non-fatal
+        # for us.
+        #
+        # Actual strings from Marlin:
+        # - echo:Unknown command: "M250"
+        if linelower.startswith(("echo:unknown command:", "unknown command:")):
+            self._current_error = line
+            return
+
+        # Other errors are treated as command errors and are non-fatal as far
+        # as the session is concerned. Marlin also follows these with an "ok".
+        # The application might decide to either retry or fail or whatever.
+        #
+        # Actual strings from Marlin:
+        # - Error:G2/G3 bad parameters
+        # - Error:!! KILL caused by ...
+        # - Error:RX BUF overflow, increase RX_BUFFER_SIZE
+        # - Error:Bad i2c request
+        if linelower.startswith(("error:",)):
+            self._current_error = line
+            return
+
+        # If the line didn't start with any of those magic phrases, it's saved
+        # to be passed back if/when the "ok" comes in.
+        self._collected_lines.append(line)
+
+    def _sender(self):
+        # Handles sending a command to the serial port.
+        # Note that even though it's technically possible to send multiple
+        # commands to Marlin at a time (since it buffers commands), for our
+        # use case it isn't really necessary, so this waits for the previous
+        # command to be acknowledged by Marlin before sending a new one.
+
+        # If we've already sent a command but haven't yet gotten an "ok" reply
+        # from Marlin, check the reply timeout and error if it's passed.
+        if self._current_promise is not None:
+            if self._reply_timeout.expired:
+                msg = "reply not received within timeout"
+                raise FatalError(msg)
+
+            # If the timeout hasn't expired, then bail out- we only send one
+            # command at a time.
+            return
+
+        try:
+            item = self._send_queue.get(block=False)
+        except Empty:
+            return
+
+        cmd, promise = item
+
+        self._current_promise = promise
+        self._current_error = None
+        self._reply_timeout.reset()
+        self._request_count += 1
+
+        logging.debug(cmd, prefix="gcode", icon="🡲", num=self._request_count)
+
+        _ = self.io.writeline(cmd)
+
+    def _handle_ok(self):
+        # Handles resolving or rejecting the current command's promise.
+        # If a non-fatal error occurred, then the promise is rejected with
+        # the error message. Otherwise, the promise is resolved with any lines
+        # collected since the command was written.
+
+        if self._current_promise is None:
+            return
+
+        if self._current_error is None:
+            self._current_promise.resolve("\n".join(self._collected_lines))
+
+        else:
+            self._log.warning("command failed", err=self._current_error)
+            self._current_promise.reject(CommandError(self._current_error))
+
+        self._current_promise = None
+        self._current_error = None
+        self._collected_lines = []
+
+    def _cleanup(self, p: Promise):
+        # Cleanup any resources created by the background thread.
+        # This is called when the background thread exits for any reason.
+
+        # Close the serial port if it hasn't already been closed. This prevents
+        # calls to read() or write().
+        with contextlib.suppress(Exception):
+            self.io.close()
+
+        if p.rejected:
+            self._log.error("fatal error occurred during communication", err=p.value)
+        elif p.cancelled:
+            self._log.info("session closed due to stop()")
+        else:
+            self._log.info("session closed due to deus ex machina, i guess?", result=p.value)
+
+        # If there was a command in process, reject its promise. This must be
+        # done because otherwise any threads waiting on the result will never
+        # wake.
+        if self._current_promise is not None:
+            _ = self._current_promise.cancel()
+            self._current_promise = None
+
+        # Likewise, cancel any commands left in the queue to wake any threads
+        # waiting for their promises.
+        self._cancel_pending_commands()
+
+    def _cancel_pending_commands(self):
+        count = 0
+
+        while not self._send_queue.empty():
+            with contextlib.suppress(Empty):
+                _, promise = self._send_queue.get(block=False)
+                _ = promise.cancel("connection closed")
+
+        if count:
+            self._log.debug(f"Cancelled {count} pending commands")
+
+
+class SessionError(RuntimeError):
+    pass
+
+
+class FatalError(SessionError):
+    pass
+
+
+class CommandError(SessionError):
+    pass
