@@ -29,7 +29,8 @@ class LumenSimulatorState:
     position_mode: Literal["absolute"] | Literal["relative"] = "absolute"
     position_auto_report_interval: float = 0
     steppers_enabled: bool = True
-    leds: tuple[int, int, int] = (0, 0, 0)
+    top_leds: tuple[int, int, int] = (0, 0, 0)
+    bottom_leds: tuple[int, int, int] = (0, 0, 0)
     left_pump: bool = False
     right_pump: bool = False
     left_valve: bool = False
@@ -37,6 +38,7 @@ class LumenSimulatorState:
     i2c_addr: int = 0
     i2c_buf: list[int] = field(default_factory=list)
     i2c_count: int = 0
+    keepalive: float = 2
 
 
 class LumenSimulator:
@@ -44,6 +46,7 @@ class LumenSimulator:
         super().__init__()
         self.port = port
         self.state = LumenSimulatorState()
+        self.stop = False
         self._gcode_log = logging.bind(prefix="gcode")
         self._last_report_time = 0
 
@@ -65,7 +68,7 @@ class LumenSimulator:
 
         self._last_report_time = time.monotonic()
 
-        while True:
+        while not self.stop:
             events = selector.select(timeout=1)
 
             if events:
@@ -100,6 +103,9 @@ class LumenSimulator:
                 self.cmd_firmware_info(cmd)
             case "G0" | "G1":
                 self.cmd_linear_move(cmd)
+            case "G21":
+                # Millimeter units
+                self._reply(ok=True)
             case "G28":
                 self.cmd_auto_home(cmd)
             case "G90":
@@ -107,13 +113,18 @@ class LumenSimulator:
             case "G91":
                 self.cmd_relative_positioning(cmd)
             case "M17":
-                self.cmd_disable_steppers(cmd)
-            case "M18":
                 self.cmd_enable_steppers(cmd)
+            case "M18":
+                self.cmd_disable_steppers(cmd)
+            case "M85":
+                # Inactivity timeout
+                self._reply(ok=True)
             case "M106":
                 self.cmd_enable_fans(cmd)
             case "M107":
                 self.cmd_disable_fans(cmd)
+            case "M113":
+                self.cmd_host_keepalive(cmd)
             case "M114":
                 self.cmd_report_position(cmd)
             case "M115":
@@ -134,8 +145,8 @@ class LumenSimulator:
                 self._reply("error:This is a simulated error")
             case "SIMULATE_BUSY":
                 for n in range(3):
-                    time.sleep(1)
-                    self._reply(f"busy: waiting {n + 1}/3s")
+                    time.sleep(self.state.keepalive)
+                    self._reply(f"busy: waiting {self.state.keepalive:.2f}s {n + 1}/3")
                 self._reply(ok=True)
             case _:
                 logging.warning("Unknown command.")
@@ -216,7 +227,7 @@ class LumenSimulator:
                 s.right_pump = True
             case 3:
                 logging.success("Turned on right valve")
-                s.right_pump = True
+                s.right_valve = True
             case _:
                 pass
 
@@ -238,7 +249,7 @@ class LumenSimulator:
                 s.right_pump = False
             case 3:
                 logging.success("Turned off right valve")
-                s.right_pump = False
+                s.right_valve = False
             case _:
                 pass
 
@@ -250,11 +261,21 @@ class LumenSimulator:
     def cmd_tmc_info(self, cmd: gcode.Command):
         self._reply("This is where TMC info would be.", ok=True)
 
+    def cmd_host_keepalive(self, cmd: gcode.Command):
+        self.state.keepalive = cmd.float("s", self.state.keepalive)
+        self._reply(ok=True)
+
     def cmd_set_leds(self, cmd: gcode.Command):
         r = cmd.int("R", 0)
         g = cmd.int("U", 0)
         b = cmd.int("B", 0)
-        self.state.leds = (r, g, b)
+        i = cmd.int("I", 0)
+
+        if i == 0:
+            self.state.bottom_leds = (r, g, b)
+        else:
+            self.state.top_leds = (r, g, b)
+
         logging.success(f"Set LEDs to #{r:02x}{g:02x}{b:02x}")
         self._reply(ok=True)
 
