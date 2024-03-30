@@ -21,6 +21,7 @@ class SerialIOStub(SerialTextIOBase):
         self.responses = SimpleQueue()
         self.requests = []
         self.write_event = threading.Condition()
+        self._closed = False
 
     @property
     @override
@@ -28,7 +29,22 @@ class SerialIOStub(SerialTextIOBase):
         return 0.01
 
     @override
+    def cancel_read(self) -> None:
+        self.responses.put(None)
+
+    @override
+    def close(self):
+        self._closed = True
+
+    @property
+    @override
+    def closed(self):
+        return self._closed
+
+    @override
     def readline(self, __size: int = -1) -> str:
+        if self.closed:
+            raise OSError()
         try:
             resp = self.responses.get(timeout=self.read_timeout)
             if isinstance(resp, Exception):
@@ -39,6 +55,8 @@ class SerialIOStub(SerialTextIOBase):
 
     @override
     def writeline(self, data: str) -> int:
+        if self.closed:
+            raise OSError()
         self.requests.append(data)
         with self.write_event:
             self.write_event.notify_all()
@@ -82,6 +100,7 @@ def test_basics(session):
 def test_response_text(session):
     # Check that any time sent after the command is collected and returned.
     p1 = session.send("M114")
+    session.io.wait_for_writer()
 
     position_report = "X:0.00 Y:127.00 Z:145.00 E:0.00 Count X: 0 Y:10160 Z:116000"
     session.io.responses.put(position_report)

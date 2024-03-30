@@ -5,9 +5,10 @@
 """High-level interface for communicating over G-code."""
 
 import contextlib
+import threading
 from queue import Empty, SimpleQueue
 
-from glimmer.base import format_units, logging
+from glimmer.base import logging
 from glimmer.base.threading.looping import LoopingThread
 from glimmer.base.threading.promise import Promise
 from glimmer.base.timeout import Timeout, TimeoutLike
@@ -18,9 +19,12 @@ class GCodeSession:
     """A G-code session manages sending commands and receiving responses from
     a Marlin-based device.
 
-    All communication happens in a separate background thread, so none of the
-    methods here are blocking. The serial port should already be open()ed before
-    passing it on to a session.
+    The serial port should already be open()ed before passing it on to a
+    session.
+
+    All communication happens in two background threads, so none of the methods
+    here are blocking. The two threads are used for reading and writing,
+    respectively.
 
     This implementation is tailored to Glimmer's use case and it not suited for
     communicating with other devices using G-code. Specifically, this sends only
@@ -50,44 +54,45 @@ class GCodeSession:
         self._reply_timeout = Timeout.ensure_timeout(reply_timeout)
         self._request_count = 0
 
-        self._send_queue = SimpleQueue[tuple[str, Promise]]()
-        self._loop_thread = LoopingThread(fn=self._loop)
+        self._send_queue = SimpleQueue[tuple[str, Promise] | None]()
+        self._reader_thread = LoopingThread(fn=self._reader)
+        self._writer_thread = LoopingThread(fn=self._writer)
 
         self._current_promise = None
         self._current_error = None
         self._collected_lines = []
+        self._ok_signal = threading.Condition()
 
-        self._loop_thread.promise.add_settled_callback(self._cleanup)
+        self._reader_thread.promise.add_settled_callback(self._on_reader_thread_exit)
+        self._writer_thread.promise.add_settled_callback(self._on_writer_thread_exit)
 
         if self.io.read_timeout is None:
             msg = "Serial read timeout must be specified"
             raise RuntimeError(msg)
-        if self.io.read_timeout > 1:
-            self._log.warning(
-                f"serial read timeout is {format_units.seconds(self.io.read_timeout)}, "
-                "recommended is <= 1s, otherwise commands may be unnecessarily delayed."
-            )
 
     def start(self):
-        """Start the session's background thread."""
-        self._loop_thread.start()
+        """Start the session's background threads."""
+        self._reader_thread.start()
+        self._writer_thread.start()
 
     def stop(self):
-        """Stop the session and its background thread."""
-        self._loop_thread.stop()
+        """Stop the session and its background threads."""
+        self._shutdown_threads()
+        self._reader_thread.stop()
+        self._writer_thread.stop()
 
     @property
     def stopped(self):
         """True if the session has been stopped."""
-        return self._loop_thread.stopped
+        return self._writer_thread.stopped or self._reader_thread.stopped
 
     @property
     def error(self) -> Exception | None:
         """The error that caused the session to stop, if the session stopped due to an error."""
-        p = self._loop_thread.promise
-        if p.cancelled:
-            return None
-        return p.error
+        for p in (self._writer_thread.promise, self._reader_thread.promise):
+            if p.rejected:
+                return p.error
+        return None
 
     def send(self, cmd: str) -> Promise[str]:
         """Queues the given command and returns a promise for the result.
@@ -106,7 +111,7 @@ class GCodeSession:
         """
         promise = Promise()
 
-        # Don't queue new commands if the thread has been stopped
+        # Don't queue new commands if the session has been stopped
         if self.stopped:
             _ = promise.cancel("session closed")
         else:
@@ -114,14 +119,9 @@ class GCodeSession:
 
         return promise
 
-    def _loop(self):
-        self._receiver()
-        self._sender()
-
-    def _receiver(self):
+    def _reader(self):
         # Handles reading and processing a single line from the serial port.
-        # Note that reading from io *should* block but only for around a second,
-        # since waiting any longer would delay writing new commands.
+        # Blocks on self.io.read()
 
         line = self.io.readline().strip()
 
@@ -187,8 +187,12 @@ class GCodeSession:
         # to be passed back if/when the "ok" comes in.
         self._collected_lines.append(line)
 
-    def _sender(self):
+    def _writer(self):
         # Handles sending a command to the serial port.
+        #
+        # Blocks on self.io.write(), self._send_queue.get(),
+        # and self._ok_signal.wait()
+        #
         # Note that even though it's technically possible to send multiple
         # commands to Marlin at a time (since it buffers commands), for our
         # use case it isn't really necessary, so this waits for the previous
@@ -203,23 +207,30 @@ class GCodeSession:
 
             # If the timeout hasn't expired, then bail out- we only send one
             # command at a time.
+            # Optimization: to avoid needlessly burning CPU cycles, use the
+            # ok condition to wait until either the timeout expires *or* the
+            # reader thread gets an "ok" message.
+            with self._ok_signal:
+                _ = self._ok_signal.wait(timeout=max(self._reply_timeout.remaining or 0, 0))
             return
 
         try:
-            item = self._send_queue.get(block=False)
+            item = self._send_queue.get(timeout=1)
         except Empty:
+            return
+
+        if item is None:
             return
 
         cmd, promise = item
 
-        self._current_promise = promise
-        self._current_error = None
-        self._reply_timeout.reset()
-        self._request_count += 1
-
         logging.debug(cmd, prefix="gcode", icon="🡲", num=self._request_count)
 
+        self._current_promise = promise
+        self._current_error = None
         _ = self.io.writeline(cmd)
+        self._reply_timeout.reset()
+        self._request_count += 1
 
     def _handle_ok(self):
         # Handles resolving or rejecting the current command's promise.
@@ -237,25 +248,56 @@ class GCodeSession:
             self._log.warning("command failed", err=self._current_error)
             self._current_promise.reject(CommandError(self._current_error))
 
-        self._current_promise = None
         self._current_error = None
         self._collected_lines = []
+        self._current_promise = None
 
-    def _cleanup(self, p: Promise):
-        # Cleanup any resources created by the background thread.
-        # This is called when the background thread exits for any reason.
+        with self._ok_signal:
+            self._ok_signal.notify_all()
 
-        # Close the serial port if it hasn't already been closed. This prevents
-        # calls to read() or write().
-        with contextlib.suppress(Exception):
+    def _shutdown_threads(self):
+        # Sets background thread states so they can exit, then wakes them if
+        # they're blocking.
+        # This can be called by stop() or _cleanup_common() and it must
+        # gracefully handle being called multiple times.
+
+        # Cancelling the promise should ensure that the LoopingThread exits
+        # as soon as it loops again.
+        if not self._reader_thread.stopped:
+            _ = self._reader_thread.promise.cancel()
+
+        if not self._writer_thread.stopped:
+            _ = self._writer_thread.promise.cancel()
+            # Putting None on the queue should wake the thread if its blocked
+            # on queue.get()
+            self._send_queue.put(None)
+            # Signalling the ok condition should wake the thread if its blocked
+            # waiting for a reply timeout.
+            with self._ok_signal:
+                self._ok_signal.notify_all()
+
+        # Closing I/O should wake the threads if they're blocked on read()
+        # write.
+        with contextlib.suppress(OSError):
             self.io.close()
 
+    def _on_either_thread_exit(self, p: Promise, which: str):
+        # This is called when either of the background threads exit.
         if p.rejected:
-            self._log.error("fatal error occurred during communication", err=p.value)
+            self._log.error("{which} raised fatal error", err=p.value)
         elif p.cancelled:
-            self._log.info("session closed due to stop()")
+            self._log.info(f"{which} closed due to stop()")
         else:
-            self._log.info("session closed due to deus ex machina, i guess?", result=p.value)
+            self._log.info(f"{which} closed due to deus ex machina, i guess?", result=p.value)
+
+        # Shutdown the other thread, if needed.
+        self._shutdown_threads()
+
+    def _on_reader_thread_exit(self, p: Promise):
+        self._on_either_thread_exit(p, "reader")
+
+    def _on_writer_thread_exit(self, p: Promise):
+        self._on_either_thread_exit(p, "writer")
 
         # If there was a command in process, reject its promise. This must be
         # done because otherwise any threads waiting on the result will never
@@ -273,7 +315,10 @@ class GCodeSession:
 
         while not self._send_queue.empty():
             with contextlib.suppress(Empty):
-                _, promise = self._send_queue.get(block=False)
+                item = self._send_queue.get(block=False)
+                if item is None:
+                    continue
+                _, promise = item
                 _ = promise.cancel("connection closed")
 
         if count:
