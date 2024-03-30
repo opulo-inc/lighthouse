@@ -107,6 +107,22 @@ def test_move(simulator, controller):
     assert simulator.state.z_axis == 0
 
 
+def test_report_position(simulator, controller):
+    simulator.state.x_axis = Decimal("1.23")
+    simulator.state.y_axis = Decimal("3.145")
+    simulator.state.z_axis = Decimal("4.2")
+    simulator.state.a_axis = Decimal("3.3")
+    simulator.state.b_axis = Decimal("178.01")
+
+    report = controller.read_position()
+
+    assert controller.state.axes["x"].position == report.x == Decimal("1.23")
+    assert controller.state.axes["y"].position == report.y == Decimal("3.145")
+    assert controller.state.axes["z"].position == report.z == Decimal("4.2")
+    assert controller.state.axes["a"].position == report.a == Decimal("3.3")
+    assert controller.state.axes["b"].position == report.b == Decimal("178.01")
+
+
 def test_peripherals(simulator, controller):
     controller.enable_light("top", color=(255, 127, 0))
     controller.enable_light("bottom", color=(0, 127, 255))

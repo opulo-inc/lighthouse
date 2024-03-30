@@ -5,6 +5,7 @@
 """G-code encoding and parsing"""
 
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import override
 
 
@@ -164,3 +165,39 @@ def _parse_extended_params(raw_params):
         params[c.upper()] = val
 
     return params
+
+
+def parse_position_report(line: str):
+    """Parses a standard M114 position report, for example:
+
+    > X:0.00 Y:127.00 Z:145.00 E:0.00 Count X:0 Y:10160 Z:116000
+
+    Will parse as:
+
+    > SimpleNamespace(x=0, y=127, z=145, e=0)
+    """
+    # Deal with unrelated lines in the response, such as echo and such. This
+    # currently has a hard assumption that the report line will always start
+    # with the X axis.
+    lines = line.split("\n")
+    for candidate in lines:
+        if candidate.startswith("X:"):
+            line = candidate
+            break
+    else:
+        msg = f"No position report could be parsed from {line}"
+        raise ValueError(msg)
+
+    results = dict()
+    parts = line.split(" ")
+
+    for part in parts:
+        # Ignore internal units
+        if part.lower() == "count":
+            break
+
+        axis, value = part.split(":")
+
+        results[axis.lower()] = Decimal(value)
+
+    return SimpleNamespace(**results)

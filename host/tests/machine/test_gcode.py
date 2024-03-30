@@ -41,3 +41,19 @@ def test_parser():
     r = gcode.parse(";Comment")
     assert r is not None
     assert r.comment == "Comment"
+
+
+def test_parse_position_report():
+    r = gcode.parse_position_report("X:0.00 Y:127.00 Z:-145.00 E:0.00 Count X:0 Y:10160 Z:116000")
+    assert r.x == 0
+    assert r.y == 127
+    assert r.z == -145
+    assert r.e == 0
+
+    r = gcode.parse_position_report(
+        "echo:busy\n\nok\nX:0.00 Y:127.00 Z:-145.00 E:0.00 Count X:0 Y:10160 Z:116000\nmeep\n"
+    )
+    assert r.x == 0
+    assert r.y == 127
+    assert r.z == -145
+    assert r.e == 0

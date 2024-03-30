@@ -17,6 +17,7 @@ two heads- Controller doesn't really concern itself with that, but Machine will.
 
 import abc
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Literal, override
 
 import pydantic
@@ -80,7 +81,7 @@ class ControllerBase(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def read_position(self) -> str:
+    def read_position(self) -> SimpleNamespace:
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -209,9 +210,15 @@ class LumenController(ControllerBase):
         _ = self.send(gcode.encode(m=400))
 
     @override
-    def read_position(self) -> str:
-        return self.send(gcode.encode(m=114))
-        # TODO: Update self.state
+    def read_position(self) -> SimpleNamespace:
+        result = self.send(gcode.encode(m=114))
+        report = gcode.parse_position_report(result)
+
+        for name, axis in self.state.axes.items():
+            if hasattr(report, name):
+                axis.position = getattr(report, name)
+
+        return report
 
     @override
     def enable_movement(self) -> None:
