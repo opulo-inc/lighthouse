@@ -71,6 +71,14 @@ class Timeout:
 
         return time.monotonic() - self._start_time
 
+    @property
+    def remaining(self) -> float | None:
+        """The number of seconds left until the timer expires. If the time has expired, this can be negative."""
+        expires = self.expires
+        if expires is None:
+            return None
+        return expires - time.monotonic()
+
     @override
     def __str__(self) -> str:
         if self.is_infinite:
