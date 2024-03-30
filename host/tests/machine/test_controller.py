@@ -7,6 +7,7 @@
 
 import os
 import pty
+from decimal import Decimal
 
 import pytest
 
@@ -18,58 +19,133 @@ from glimmer.machine.gcode_session import GCodeSession
 
 
 @pytest.fixture(scope="module")
-def simulator():
+def virtual_serial_port():
     server_fd, client_fd = pty.openpty()
     server_port = os.fdopen(server_fd, mode="w+", buffering=1)
     client_port_name = os.ttyname(client_fd)
+    return server_port, client_port_name
+
+
+@pytest.fixture(scope="module")
+def simulator(virtual_serial_port):
+    server_port, _ = virtual_serial_port
 
     sim = glimmer.machine.simulator.LumenSimulator(port=server_port)
-    server = BaseThread(sim.run)
+    thread = BaseThread(sim.run)
 
-    # TODO: Fix GCodeSession not to block on read if at all possible
-    client_port = serialio.open(client_port_name, read_timeout=0.1)
-    session = GCodeSession(client_port)
-
-    server.start()
-    session.start()
+    thread.start()
 
     try:
-        yield sim, session
+        yield sim
     finally:
-        print("done")
-        session.stop()
         sim.stop = True
-        server.stop()
+        thread.stop()
 
 
-def test_get_firmware_info(simulator):
-    _, session = simulator
-    ctrl = LumenController(session)
+@pytest.fixture(scope="module")
+def session(virtual_serial_port, simulator):
+    _, client_port_name = virtual_serial_port
+    client_port = serialio.open(client_port_name)
+    session = GCodeSession(client_port)
 
-    fw_info = ctrl.read_firmware_info()
+    session.start()
+    try:
+        yield session
+    finally:
+        session.stop()
+
+
+@pytest.fixture()
+def controller(simulator, session):
+    simulator.reset()
+    return LumenController(session)
+
+
+def test_get_firmware_info(controller):
+    fw_info = controller.read_firmware_info()
 
     assert "Marlin" in fw_info
-    assert fw_info == ctrl.state.firmware_info
+    assert fw_info == controller.state.firmware_info
 
 
-def test_reset(simulator):
-    sim, session = simulator
-    ctrl = LumenController(session)
+def test_reset(simulator, controller) -> None:
+    sim_state = simulator.state
+    sim_state.top_leds = (1, 2, 3)
+    sim_state.bottom_leds = (4, 5, 6)
+    sim_state.left_pump = True
+    sim_state.right_pump = True
+    sim_state.left_valve = True
+    sim_state.right_valve = True
+    sim_state.steppers_enabled = False
 
-    sim.state.top_leds = (1, 2, 3)
-    sim.state.bottom_leds = (4, 5, 6)
-    sim.state.left_pump = True
-    sim.state.right_pump = True
-    sim.state.left_valve = True
-    sim.state.right_valve = True
-    sim.state.steppers_enabled = False
+    controller.reset()
 
-    ctrl.reset()
+    assert sim_state.top_leds == (0, 0, 0)
+    assert sim_state.bottom_leds == (0, 0, 0)
+    assert not sim_state.left_pump
+    assert not sim_state.right_pump
+    assert not sim_state.left_valve
+    assert not sim_state.right_valve
+    assert sim_state.steppers_enabled
 
-    assert sim.state.top_leds == (0, 0, 0)
-    assert sim.state.bottom_leds == (0, 0, 0)
-    assert not sim.state.left_pump
-    assert not sim.state.right_pump
-    assert not sim.state.left_valve
-    assert not sim.state.right_valve
-    assert sim.state.steppers_enabled
+
+def test_move(simulator, controller):
+    controller.home(*controller.state.axes)
+
+    for axis in controller.state.axes.values():
+        assert axis.homed
+        assert axis.position == 0
+
+    controller.move(x=Decimal(42), y=Decimal(37))
+
+    assert controller.state.axes["x"].position == 42
+    assert controller.state.axes["y"].position == 37
+    assert controller.state.axes["z"].position == 0
+
+    assert simulator.state.x_axis == 42
+    assert simulator.state.y_axis == 37
+    assert simulator.state.z_axis == 0
+
+
+def test_peripherals(simulator, controller):
+    controller.enable_light("top", color=(255, 127, 0))
+    controller.enable_light("bottom", color=(0, 127, 255))
+    controller.enable_pump("left")
+    controller.enable_valve("left")
+    controller.enable_pump("right")
+    controller.enable_valve("right")
+
+    assert controller.state.lights["top"] == (255, 127, 0)
+    assert controller.state.lights["bottom"] == (0, 127, 255)
+    assert controller.state.pumps["left"] is True
+    assert controller.state.pumps["right"] is True
+    assert controller.state.valves["left"] is True
+    assert controller.state.valves["right"] is True
+
+    assert simulator.state.top_leds == (255, 127, 0)
+    assert simulator.state.bottom_leds == (0, 127, 255)
+    assert simulator.state.left_pump is True
+    assert simulator.state.right_pump is True
+    assert simulator.state.left_valve is True
+    assert simulator.state.right_valve is True
+
+    controller.disable_light("top")
+    controller.disable_light("bottom")
+    controller.disable_pump("left")
+    controller.disable_valve("left")
+    controller.disable_pump("right")
+    controller.disable_valve("right")
+
+    assert controller.state.lights["top"] is False
+    assert controller.state.lights["bottom"] is False
+    assert controller.state.pumps["left"] is False
+    assert controller.state.pumps["right"] is False
+    assert controller.state.valves["left"] is False
+    assert controller.state.valves["right"] is False
+
+    assert simulator.state.top_leds == (0, 0, 0)
+    assert simulator.state.bottom_leds == (0, 0, 0)
+    assert simulator.state.left_pump is False
+    assert simulator.state.right_pump is False
+    assert simulator.state.left_valve is False
+    assert simulator.state.right_valve is False

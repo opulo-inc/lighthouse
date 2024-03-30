@@ -18,6 +18,8 @@ from glimmer.base import logging
 
 from . import gcode
 
+type RGBColorValue = tuple[int, int, int]
+
 
 @dataclass
 class LumenSimulatorState:
@@ -29,8 +31,8 @@ class LumenSimulatorState:
     position_mode: Literal["absolute"] | Literal["relative"] = "absolute"
     position_auto_report_interval: float = 0
     steppers_enabled: bool = True
-    top_leds: tuple[int, int, int] = (0, 0, 0)
-    bottom_leds: tuple[int, int, int] = (0, 0, 0)
+    top_leds: RGBColorValue = (0, 0, 0)
+    bottom_leds: RGBColorValue = (0, 0, 0)
     left_pump: bool = False
     right_pump: bool = False
     left_valve: bool = False
@@ -49,6 +51,9 @@ class LumenSimulator:
         self.stop = False
         self._gcode_log = logging.bind(prefix="gcode")
         self._last_report_time = 0
+
+    def reset(self):
+        self.state = LumenSimulatorState()
 
     def _writeln(self, line: str):
         __tracebackhide__ = True
