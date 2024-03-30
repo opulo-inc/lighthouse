@@ -206,6 +206,113 @@ class Promise[T: Any]:
     def __repr__(self):
         return f"<{self.__class__.__name__} #{id(self):x} state={self._state.name} value={self._value!r}>"
 
+    @classmethod
+    def all_settled(cls, *promises):
+        """Returns a promise that fulfills when all given promises settle. The
+        result is a list of the promises, which can then be checked for
+        resolution or rejection."""
+        promises = list(promises)
+        r = Promise()
+
+        # Early out- empty list of promises
+        if not promises:
+            r.resolve(promises)
+            return r
+
+        # Optimization: all promises already settled
+        if all(p.settled for p in promises):
+            r.resolve(promises)
+            return r
+
+        remaining = set(promises)
+
+        def _settle(p):
+            if r.cancelled:
+                return
+
+            remaining.discard(p)
+
+            if not remaining:
+                r.resolve(promises)
+
+        for p in promises:
+            p.add_settled_callback(_settle)
+
+        return r
+
+    @classmethod
+    def all(cls, *promises):
+        """Returns a promise that fulfills when *all* given promises fulfill, or
+        rejects when the *first* of the given promises reject or cancel.
+
+        When resolved, the value is a list of the values of all promises.
+        When rejected, the value is the first error encountered by any of the
+        promises.
+        """
+        promises = list(promises)
+
+        r = Promise()
+
+        # Early out- empty list of promises
+        if not promises:
+            r.resolve([])
+            return r
+
+        remaining = set(promises)
+
+        def _settle(p) -> None:
+            if r.settled:
+                return
+
+            if p.rejected:
+                r.reject(p.value)
+            if p.cancelled:
+                _ = r.cancel(p.value)
+
+            remaining.discard(p)
+
+            if not remaining:
+                r.resolve([p.value for p in promises])
+
+        for p in promises:
+            p.add_settled_callback(_settle)
+            # Optimization: if any promise immediately invokes the callback and
+            # settles the return promise, we can exit.
+            if r.settled:
+                break
+
+        return r
+
+    @classmethod
+    def race(cls, *promises):
+        """Returns a promise that settles when the first of the two promises resolve."""
+        r = Promise()
+
+        # Early out- empty list of promises
+        if not promises:
+            r.resolve(None)
+            return r
+
+        def _settle(p: Promise) -> None:
+            if r.settled:
+                return
+
+            if p.fulfilled:
+                r.resolve(p.value)
+            if p.rejected:
+                r.reject(p.value)
+            if p.cancelled:
+                _ = r.cancel(p.value)
+
+        for p in promises:
+            p.add_settled_callback(_settle)
+            # Optimization: if any promise immediately invokes the callback and
+            # settles the return promise, we can exit.
+            if r.settled:
+                break
+
+        return r
+
 
 class CancelledError(Exception):
     """The promise was cancelled."""

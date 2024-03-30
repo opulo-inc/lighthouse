@@ -190,3 +190,105 @@ async def test_chain_future():
     assert not p.cancelled
     assert p.fulfilled
     assert p.result() == 42
+
+
+def test_all_settled():
+    # Trivial case: empty list of promises
+    pn = Promise.all_settled()
+    assert pn.settled
+    assert len(pn.value) == 0
+
+    # Optimized case: all promises already resolved
+    p1 = Promise()
+    p2 = Promise()
+    p3 = Promise()
+    p1.resolve(42)
+    p2.reject(ValueError())
+    _ = p3.cancel()
+
+    pn = Promise.all_settled(p1, p2, p3)
+    assert pn.fulfilled
+    assert pn.result() == [p1, p2, p3]
+
+    # Three promises - one fulfilled, one rejected, one cancelled.
+    p1 = Promise()
+    p2 = Promise()
+    p3 = Promise()
+    pn = Promise.all_settled(p1, p2, p3)
+
+    assert not pn.settled
+
+    p1.resolve(42)
+    assert not pn.settled
+
+    p2.reject(ValueError())
+    assert not pn.settled
+
+    _ = p3.cancel()
+
+    assert pn.fulfilled
+    assert pn.result() == [p1, p2, p3]
+
+
+def test_all():
+    # Trivial case: empty list of promises
+    pn = Promise.all()
+    assert pn.settled
+    assert len(pn.value) == 0
+
+    # Case 1: two promises, both fulfill. Result should be the two promises.
+    p1 = Promise()
+    p2 = Promise()
+    pn = Promise.all(p1, p2)
+
+    assert not pn.settled
+
+    p1.resolve(42)
+    assert not pn.settled
+
+    p2.resolve(43)
+    assert pn.fulfilled
+    assert pn.result() == [42, 43]
+
+    # Case 2: three promises, one fulfills but the other two reject. Result
+    # should be the error for the first rejected promise.
+    p1 = Promise()
+    p2 = Promise()
+    p3 = Promise()
+    pn = Promise.all(p1, p2, p3)
+
+    assert not pn.settled
+
+    p1.resolve(42)
+    err = ValueError()
+    p2.reject(err)
+    p3.reject(RuntimeError())
+
+    assert pn.rejected
+    assert pn.value == err
+
+
+def test_race():
+    # Trivial case: empty list of promises
+    pn = Promise.race()
+    assert pn.settled
+    assert pn.value is None
+
+    # Two promises, the second one resolves first.
+    p1 = Promise()
+    p2 = Promise()
+    pn = Promise.race(p1, p2)
+
+    assert not pn.settled
+
+    p2.resolve(42)
+
+    assert pn.fulfilled
+    assert pn.value == 42
+
+    # Resolve the slower promise now, this shouldn't cause the destination
+    # promise to change.
+    p1.resolve(43)
+
+    assert pn.fulfilled
+    assert pn.value == 42
