@@ -1,6 +1,7 @@
 name: Client CI
 
 on:
+  workflow_dispatch:
   push:
     branches: main
     paths:
@@ -10,36 +11,33 @@ on:
     paths:
       - "client/**"
 
+defaults:
+  run:
+    working-directory: client
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 21.x
           cache: "npm"
           cache-dependency-path: "client/package-lock.json"
       - run: npm ci
-        working-directory: client
       - run: npm run lint:eslint
-        working-directory: client
       - run: npm run lint:prettier
-        working-directory: client
       - run: npm run lint:types
-        working-directory: client
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 21.x
           cache: "npm"
           cache-dependency-path: "client/package-lock.json"
       - run: npm ci
-        working-directory: client
       - run: npm run build
-        working-directory: client
       - run: npm run test
-        working-directory: client

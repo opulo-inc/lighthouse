@@ -1,6 +1,7 @@
 name: Host CI
 
 on:
+  workflow_dispatch:
   push:
     branches: main
     paths:
@@ -10,26 +11,26 @@ on:
     paths:
       - "host/**"
 
+defaults:
+  run:
+    working-directory: host
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: 3.11.4
+          python-version: "3.12"
       - run: pip install hatch
-        working-directory: host
       - run: hatch run lint
-        working-directory: client
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: 3.11.4
+          python-version: "3.12"
       - run: pip install hatch
-        working-directory: host
       - run: hatch run test
-        working-directory: client
