@@ -5,8 +5,6 @@
 # Note: These tests use the Simulator to test the whole communication stack
 # from Controller -> GCodeSession -> SerialIO.
 
-import contextlib
-import io
 import os
 import pty
 from decimal import Decimal
