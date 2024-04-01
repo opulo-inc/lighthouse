@@ -2,6 +2,9 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import time
+
+from glimmer.app.api import APIServerSubsystem
 from glimmer.base import logging
 
 
@@ -19,15 +22,22 @@ class App:
 
     def __init__(self):
         super().__init__()
+        self.api = APIServerSubsystem()
 
     def start(self):
         logging.info("glimmer is starting...")
+
+        self.api.start()
+
         logging.success("glimmer is ready!")
 
     def run(self):
         while True:
-            pass
+            time.sleep(1)
 
     def stop(self):
         logging.info("glimmer is stopping...")
+
+        self.api.stop()
+
         logging.success("all subsystems shutdown successfully")
