@@ -12,7 +12,7 @@ import selectors
 import time
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Literal, TextIO
+from typing import Literal
 
 from glimmer.base import logging
 
@@ -44,9 +44,9 @@ class LumenSimulatorState:
 
 
 class LumenSimulator:
-    def __init__(self, *, port: TextIO):
+    def __init__(self, *, fd: int):
         super().__init__()
-        self.port = port
+        self.fd = fd
         self.state = LumenSimulatorState()
         self.stop = False
         self._gcode_log = logging.bind(prefix="gcode")
@@ -58,7 +58,7 @@ class LumenSimulator:
     def _writeln(self, line: str):
         __tracebackhide__ = True
         self._gcode_log.debug(line, icon="🡲")
-        _ = self.port.write(f"{line}\n")
+        _ = os.write(self.fd, f"{line}\n".encode("utf-8"))
 
     def _reply(self, resp: str = "", *, ok: bool = False):
         __tracebackhide__ = True
@@ -67,9 +67,20 @@ class LumenSimulator:
         if ok:
             self._writeln("ok")
 
+    def _readline(self):
+        buf = bytearray()
+
+        while True:
+            b = os.read(self.fd, 1)
+            if b in (b"\n", b"\r"):
+                break
+            buf += b
+
+        return buf.decode("utf-8")
+
     def run(self):
         selector = selectors.DefaultSelector()
-        _ = selector.register(self.port, selectors.EVENT_READ)
+        _ = selector.register(self.fd, selectors.EVENT_READ)
 
         self._last_report_time = time.monotonic()
 
@@ -89,7 +100,7 @@ class LumenSimulator:
                 self._last_report_time = current_time
 
     def _read_and_dispatch(self):
-        line = self.port.readline().strip()
+        line = self._readline().strip()
         self._gcode_log.info(f"{line}", icon="🡰")
 
         try:
@@ -296,17 +307,18 @@ class LumenSimulator:
 
 def _main():
     server_fd, client_fd = pty.openpty()
-    server_port = os.fdopen(server_fd, mode="w+", buffering=1)
     client_fn = os.ttyname(client_fd)
 
     logging.success(f"Simulator listening on {client_fn}")
 
-    simulator = LumenSimulator(port=server_port)
+    simulator = LumenSimulator(fd=server_fd)
 
     try:
         simulator.run()
     except KeyboardInterrupt:
         logging.info("Interrupted, shutting down.")
+
+    os.close(server_fd)
 
 
 if __name__ == "__main__":

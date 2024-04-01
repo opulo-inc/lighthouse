@@ -284,7 +284,7 @@ class GCodeSession:
     def _on_either_thread_exit(self, p: Promise, which: str):
         # This is called when either of the background threads exit.
         if p.rejected:
-            self._log.error("{which} raised fatal error", err=p.value)
+            self._log.error(f"{which} raised fatal error", err=p.value)
         elif p.cancelled:
             self._log.info(f"{which} closed due to stop()")
         else:

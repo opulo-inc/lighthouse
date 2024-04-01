@@ -5,6 +5,8 @@
 # Note: These tests use the Simulator to test the whole communication stack
 # from Controller -> GCodeSession -> SerialIO.
 
+import contextlib
+import io
 import os
 import pty
 from decimal import Decimal
@@ -21,16 +23,18 @@ from glimmer.machine.gcode_session import GCodeSession
 @pytest.fixture(scope="module")
 def virtual_serial_port():
     server_fd, client_fd = pty.openpty()
-    server_port = os.fdopen(server_fd, mode="w+", buffering=1)
-    client_port_name = os.ttyname(client_fd)
-    return server_port, client_port_name
+    client_tty = os.ttyname(client_fd)
+
+    yield server_fd, client_tty
+
+    os.close(server_fd)
 
 
 @pytest.fixture(scope="module")
 def simulator(virtual_serial_port):
-    server_port, _ = virtual_serial_port
+    server_fd, _ = virtual_serial_port
 
-    sim = glimmer.machine.simulator.LumenSimulator(port=server_port)
+    sim = glimmer.machine.simulator.LumenSimulator(fd=server_fd)
     thread = BaseThread(sim.run)
 
     thread.start()
