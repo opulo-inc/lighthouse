@@ -23,6 +23,7 @@ class WebAppRunner:
         self.port = port
         self.idle = idle
         self.name = name if name else repr(app)
+        self.ready = asyncio.Event()
 
     async def __call__(self):
         runner = web.AppRunner(self.app, handle_signals=False, shutdown_timeout=60)
@@ -33,6 +34,8 @@ class WebAppRunner:
             await site.start()
 
             logging.info(f"serving {self.name} on {site.name}")
+
+            self.ready.set()
 
             while True:
                 if self.idle is None:
@@ -45,4 +48,4 @@ class WebAppRunner:
 
         finally:
             await runner.cleanup()
-            logging.debug("exit")
+            self.ready.clear()
