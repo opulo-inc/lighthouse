@@ -1,0 +1,23 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from glimmer.base import logging
+
+from .app import App
+
+
+def main():
+    app = App()
+    try:
+        app.start()
+        app.run()
+    except KeyboardInterrupt:
+        print(" Interrupted\n")
+        app.stop()
+    except Exception:  # noqa: BLE001
+        logging.exception("unexpected, unhandled error while running app:")
+
+
+if __name__ == "__main__":
+    main()
