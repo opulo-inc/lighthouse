@@ -4,6 +4,7 @@
 
 import asyncio
 from asyncio.runners import _cancel_all_tasks  # type: ignore
+from collections.abc import Coroutine
 from typing import override
 
 from glimmer.base.threading import BaseThread
@@ -49,13 +50,13 @@ class RunnerThread(BaseThread):
         result = None
         try:
             result = self.loop.run_until_complete(self._main_task)
-            print(f"{result=}")
         except asyncio.CancelledError:
             _ = self.promise.cancel()
         except BaseException as exc:  # noqa: BLE001
             self.promise.reject(exc)
 
         self.loop.run_until_complete(self.loop.shutdown_asyncgens())
+        self.loop.run_until_complete(self.loop.shutdown_default_executor())
         _cancel_all_tasks(self.loop)
         self.loop.close()
 
@@ -73,3 +74,7 @@ class RunnerThread(BaseThread):
             super().stop(timeout=timeout)
         finally:
             self.loop, self._main_task = (None, None)  # type: ignore
+
+    def run_in_loop(self, coro: Coroutine):
+        fut = asyncio.run_coroutine_threadsafe(coro, self.loop)
+        return fut.result()
