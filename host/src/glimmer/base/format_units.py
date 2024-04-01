@@ -52,7 +52,6 @@ class _Unit:
         for decade, prefix_name, prefix_symbol, replace in self.decades:
             if abs(value) >= decade:
                 value = value / decade
-                print(value, decade)
                 prefix = prefix_name if full else prefix_symbol
                 unit = "" if replace else unit
                 break
