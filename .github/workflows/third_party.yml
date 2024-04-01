@@ -1,6 +1,7 @@
 name: Third party check
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "third_party/*"
