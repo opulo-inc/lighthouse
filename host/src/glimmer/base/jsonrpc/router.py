@@ -12,9 +12,13 @@ the result as a Response ready to send to the client.
 
 from collections.abc import Callable
 from contextvars import ContextVar
+from typing import Any
+
+import pydantic
 
 from .messages import Request, Response, ResultType
 from .method import Method, MethodFnType, MethodValidationError
+from .service import service_methods, service_name
 
 current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
 
@@ -35,6 +39,19 @@ class Router:
             return fn
 
         return _register
+
+    def register_function(self, fn: MethodFnType, name: str | None = None) -> None:
+        if name is None:
+            name = fn.__name__
+
+        self._methods[name] = Method(fn, name=name)
+
+    def register_instance(self, inst: Any) -> None:
+        svc_name = service_name(inst)
+
+        for method_name, method_fn in service_methods(inst):
+            full_name = f"{svc_name}.{method_name}"
+            self.register_function(method_fn, name=full_name)
 
     async def dispatch(self, req: Request) -> Response | None:
         method = self._methods.get(req.method)
@@ -82,6 +99,11 @@ def _make_response(req: Request, result: ResultType | Response | BaseException) 
             )
         case Response():
             result.id = req.id
+        case pydantic.BaseModel():
+            result = Response[type(result)](
+                id=req.id,
+                result=result,
+            )
         case _:
             result = Response(
                 id=req.id,

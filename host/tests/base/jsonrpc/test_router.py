@@ -4,9 +4,14 @@
 
 # type: ignore[reportUnusedFunction]
 
+import pydantic
 import pytest
 
 from glimmer.base.jsonrpc import Error, ErrorCodes, Request, Response, Router, current_request, unset
+
+
+class ExampleModel(pydantic.BaseModel):
+    field: str
 
 
 def make_router() -> Router:
@@ -27,6 +32,10 @@ def make_router() -> Router:
     @router.register()
     async def returns_response():
         return Response(id=0, result="cool!")
+
+    @router.register()
+    async def returns_model():
+        return ExampleModel(field="hello!")
 
     @router.register()
     async def hello_positional(name: str, /):
@@ -74,11 +83,17 @@ async def test_dispatch_basics():
     assert resp.id == 3
     assert resp.result == "cool!"
 
-    resp = await router.dispatch(Request(method="hello_positional", id=4, params=["george"]))
+    resp = await router.dispatch(Request(method="returns_model", id=4))
+    assert resp is not None
+    assert resp.id == 4
+    assert isinstance(resp.result, ExampleModel)
+    assert resp.result.field == "hello!"
+
+    resp = await router.dispatch(Request(method="hello_positional", id=5, params=["george"]))
     assert resp is not None
     assert resp.result == "hello, george"
 
-    resp = await router.dispatch(Request(method="hello_named", id=5, params=dict(name="george")))
+    resp = await router.dispatch(Request(method="hello_named", id=6, params=dict(name="george")))
     assert resp is not None
     assert resp.result == "hello, george"
 

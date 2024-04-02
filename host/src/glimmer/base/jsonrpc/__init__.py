@@ -4,6 +4,7 @@
 
 from .messages import Error, ErrorCodes, Request, Response, Unset, ValidationError, unset
 from .router import Router, current_request
+from .service import method, service
 from .websocket_handler import JSONRPCWebSocketHandler
 
 __all__ = [
@@ -11,9 +12,11 @@ __all__ = [
     "Error",
     "ErrorCodes",
     "JSONRPCWebSocketHandler",
+    "method",
     "Request",
     "Response",
     "Router",
+    "service",
     "unset",
     "Unset",
     "ValidationError",

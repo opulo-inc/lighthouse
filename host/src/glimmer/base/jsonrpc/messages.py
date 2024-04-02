@@ -11,15 +11,16 @@ See:
 
 import enum
 from collections.abc import Mapping, Sequence
-from typing import Self, final
+from typing import Generic, Self, final
 
 import pydantic
+from typing_extensions import TypeVar
 
 type ValueType = Mapping[str, "ValueType"] | Sequence["ValueType"] | str | int | float | bool | None
 type ArrayType = Sequence[ValueType]
 type ObjectType = Mapping[str, "ValueType"]
 type RequestParamsType = ArrayType | ObjectType | None
-type ResultType = ArrayType | ObjectType | ValueType | None
+type ResultType = pydantic.BaseModel | ArrayType | ObjectType | ValueType | None
 type IDType = int | str | None
 ValidationError = pydantic.ValidationError
 
@@ -78,10 +79,13 @@ class Error(_Base):
     data: ValueType | None = None
 
 
-class Response(_Base):
+_ResultTypeT = TypeVar("_ResultTypeT", bound=ResultType)
+
+
+class Response(_Base, Generic[_ResultTypeT]):
     jsonrpc: str = "2.0"
     id: IDType
-    result: ResultType | Unset = unset
+    result: _ResultTypeT | Unset = unset
     error: Error | Unset = unset
 
     @property

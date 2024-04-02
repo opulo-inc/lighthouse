@@ -34,7 +34,7 @@ class JSONRPCWebSocketHandler(WebSocketHandler):
         resp = await self.router.dispatch(req)
 
         if resp is not None:
-            self.send_str(resp)
+            self.send(resp)
 
     def send(self, msg: Response):
         super().send_str(msg.encode())
