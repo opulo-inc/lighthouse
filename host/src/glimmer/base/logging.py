@@ -16,3 +16,7 @@ success = loglady.success
 error = loglady.error
 exception = loglady.exception
 bind = loglady.bind
+
+
+def flush():
+    loglady.config.manager().flush()
