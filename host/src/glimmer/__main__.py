@@ -11,6 +11,7 @@ def main():
     app = App()
 
     try:
+        app.setup()
         app.start()
         app.run()
 

@@ -4,8 +4,11 @@
 
 import time
 
-from glimmer.app.api import APIServerSubsystem
 from glimmer.base import logging
+from glimmer.base.system_info import system_info
+
+from .api import APIServerSubsystem
+from .host_api_service import HostAPIService
 
 
 class App:
@@ -23,6 +26,23 @@ class App:
     def __init__(self):
         super().__init__()
         self.api = APIServerSubsystem()
+
+    def setup(self):
+        logging.info("glimmer is setting everything up...")
+
+        sysinfo = system_info()
+
+        logging.debug(
+            "system information:",
+            hostname=sysinfo.hostname,
+            platform=sysinfo.platform,
+            python=sysinfo.python_version,
+            cpu_cores=sysinfo.cpu_cores,
+            memory=sysinfo.memory,
+        )
+
+        host_api = HostAPIService()
+        self.api.router.register_instance(host_api)
 
     def start(self):
         logging.info("glimmer is starting...")
