@@ -33,6 +33,10 @@ class App:
 
     def run(self):
         while True:
+            for ss in [self.api]:
+                if ss.stopped and ss.error:
+                    raise ss.error
+
             time.sleep(1)
 
     def stop(self):

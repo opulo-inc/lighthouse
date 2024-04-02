@@ -9,14 +9,22 @@ from .app import App
 
 def main():
     app = App()
+
     try:
         app.start()
         app.run()
+
     except KeyboardInterrupt:
         print(" Interrupted\n")
-        app.stop()
+        try:
+            app.stop()
+        except Exception:  # noqa: BLE001
+            logging.exception("unexpected, unhandled error while stopping app")
+
     except Exception:  # noqa: BLE001
-        logging.exception("unexpected, unhandled error while running app:")
+        logging.exception("unexpected, unhandled error while running app")
+
+    logging.flush()
 
 
 if __name__ == "__main__":
