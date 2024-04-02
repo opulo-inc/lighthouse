@@ -34,7 +34,7 @@ class APIServerSubsystem:
 
         runner = WebAppRunner(
             self._http_app,
-            name="API server",
+            name="API",
         )
 
         self._http_app_thread = RunnerThread(
@@ -51,6 +51,16 @@ class APIServerSubsystem:
     def stop(self):
         if self._http_app_thread and not self._http_app_thread.stopped:
             self._http_app_thread.stop()
+
+    @property
+    def stopped(self):
+        return self._http_app_thread and self._http_app_thread.stopped
+
+    @property
+    def error(self):
+        if not self._http_app_thread:
+            return None
+        return self._http_app_thread.promise.error
 
     async def _handle_connection(self, request: web.Request):
         self._connection_count += 1
