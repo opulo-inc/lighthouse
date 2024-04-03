@@ -8,7 +8,7 @@ from glimmer.base.system_info import system_info
 
 
 @service(name="host")
-class HostAPIService:
+class HostRPC:
     def __init__(self):
         super().__init__()
 

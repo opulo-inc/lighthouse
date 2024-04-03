@@ -1,0 +1,84 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from typing import cast, override
+
+from glimmer.base import logging
+from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher
+from glimmer.base.threading.looping import LoopingThread
+from glimmer.base.threading.promise import Promise
+from glimmer.machine import serialio
+from glimmer.machine.controller import ControllerBase, LumenController
+from glimmer.machine.gcode_session import GCodeSession
+
+from .subsystem import AbstractSubsystem
+
+log = logging.bind(prefix="machine")
+
+
+class MachineSubsystem(AbstractSubsystem):
+    _dispatcher: SequentialDispatcher
+    _dispatcher_thread: LoopingThread
+    _serial: serialio.SerialTextIOBase | None = None
+    _session: GCodeSession | None = None
+    _controller: ControllerBase | None = None
+    _controller_proxy: DeferredObjectProxy | None = None
+
+    def __init__(self):
+        super().__init__()
+
+    @override
+    def setup(self):
+        self._dispatcher = SequentialDispatcher()
+        self._dispatcher_thread = LoopingThread(self._dispatcher.dispatch_one, name="machine-dispacher")
+
+    @override
+    def start(self):
+        self._dispatcher_thread.start()
+
+    @override
+    def stop(self):
+        self._dispatcher_thread.stop()
+        if self._session:
+            self._session.stop()
+
+    @property
+    @override
+    def started(self):
+        return self._dispatcher_thread.is_alive
+
+    @property
+    @override
+    def stopped(self):
+        return self._dispatcher_thread.stopped
+
+    @property
+    @override
+    def error(self):
+        return self._dispatcher_thread.promise.error
+
+    def connect(
+        self,
+        *,
+        port_name: str,
+    ) -> Promise:
+        return self._dispatcher.defer(self._connect, port_name)
+
+    def _connect(self, port_name: str):
+        log.info(f"connecting to {port_name}...")
+        self._serial = serialio.open(port_name)
+        self._session = GCodeSession(self._serial)
+        self._session.start()
+        self._controller = LumenController(self._session)
+        self._controller_proxy = DeferredObjectProxy(target=self._controller, dispatcher=self._dispatcher)
+        log.success("connected")
+
+    @property
+    def connected(self):
+        return self._session is not None and not self._session.stopped
+
+    @property
+    def controller(self) -> ControllerBase:
+        assert self._controller_proxy is not None
+        return cast(ControllerBase, self._controller_proxy)

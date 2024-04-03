@@ -2,13 +2,26 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import dataclasses
 import time
 
+from glimmer.app.machine import MachineSubsystem
+from glimmer.app.machine_rpc import MachineRPC
 from glimmer.base import logging
 from glimmer.base.system_info import system_info
 
-from .api import APIServerSubsystem
-from .host_api_service import HostAPIService
+from .host_rpc import HostRPC
+from .rpc import RPCServerSubsystem
+
+
+@dataclasses.dataclass
+class Subsystems:
+    rpc: RPCServerSubsystem
+    machine: MachineSubsystem
+
+    def __iter__(self):
+        for f in dataclasses.fields(self):
+            yield getattr(self, f.name)
 
 
 class App:
@@ -23,9 +36,14 @@ class App:
     - Managing all background threads
     """
 
+    subsystems: Subsystems
+
     def __init__(self):
         super().__init__()
-        self.api = APIServerSubsystem()
+        self.subsystems = Subsystems(
+            rpc=RPCServerSubsystem(),
+            machine=MachineSubsystem(),
+        )
 
     def setup(self):
         logging.info("glimmer is setting everything up...")
@@ -41,19 +59,33 @@ class App:
             memory=sysinfo.memory,
         )
 
-        host_api = HostAPIService()
-        self.api.router.register_instance(host_api)
+        for ss in self.subsystems:
+            ss.setup()
+            logging.debug(f"{ss.name()} setup")
+
+        self._register_rpcs()
+
+    def _register_rpcs(self):
+        router = self.subsystems.rpc.router
+
+        host_api = HostRPC()
+        router.register_instance(host_api)
+
+        machine_api = MachineRPC(self.subsystems.machine)
+        router.register_instance(machine_api)
 
     def start(self):
         logging.info("glimmer is starting...")
 
-        self.api.start()
+        for ss in self.subsystems:
+            ss.start()
+            logging.debug(f"{ss.name()} started")
 
         logging.success("glimmer is ready!")
 
     def run(self):
         while True:
-            for ss in [self.api]:
+            for ss in self.subsystems:
                 if ss.stopped and ss.error:
                     raise ss.error
 
@@ -62,6 +94,8 @@ class App:
     def stop(self):
         logging.info("glimmer is stopping...")
 
-        self.api.stop()
+        for ss in self.subsystems:
+            ss.stop()
+            logging.debug(f"{ss.name()} stopped")
 
         logging.success("all subsystems shutdown successfully")
