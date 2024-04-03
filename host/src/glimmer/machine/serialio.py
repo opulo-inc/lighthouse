@@ -34,6 +34,10 @@ def open(  # noqa: A001
 
 
 class AbstractSerialTextIO(TextIOBase):
+    @property
+    def name(self) -> str:
+        raise NotImplementedError
+
     def writeline(self, data: str) -> int:
         raise UnsupportedOperation()
 
@@ -62,6 +66,12 @@ class SerialTextIO(AbstractSerialTextIO):
         self._encoding = encoding
         self.io = io
         self.newline = newline
+
+    @property
+    @override
+    def name(self) -> str:
+        assert self.io.port is not None
+        return self.io.port
 
     @property
     @override
