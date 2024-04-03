@@ -18,7 +18,6 @@ See:
 import asyncio
 import contextlib
 import functools
-from typing import override
 
 from aiohttp import WSCloseCode, WSMessage, WSMsgType, web
 
@@ -74,6 +73,7 @@ class WebSocketConnection:
     """
 
     __slots__ = (
+        "manager",
         "id",
         "request",
         "handler",
@@ -81,11 +81,15 @@ class WebSocketConnection:
         "_socket",
         "_sender_task",
         "_log",
+        # Required for @cached_property
         "__dict__",
     )
 
-    def __init__(self, connection_id: int, request: web.Request, handler: WebSocketHandler):
+    def __init__(
+        self, manager: "WebSocketConnectionManager", connection_id: int, request: web.Request, handler: WebSocketHandler
+    ):
         super().__init__()
+        self.manager = manager
         self.id: int = connection_id
         self.request: web.Request = request
         self.handler: WebSocketHandler = handler
@@ -96,15 +100,25 @@ class WebSocketConnection:
         color = hsvf_to_hex(self.id / 16)
         self._log = logging.bind(prefix=f"[{color}]{self.id}[/]")
 
+    def __del__(self):
+        # Typically this will already be removed from the manager, but it's
+        # fine to call it again to be sure.
+        with contextlib.suppress(AttributeError):
+            self.manager.remove(self)
+
     async def close(self):
         if self._socket is not None:
             _ = await self._socket.close(code=WSCloseCode.GOING_AWAY)
 
     def _dispose(self):
+        self.manager.remove(self)
+
         # Drop references to resources to avoid garbage collection cycles
-        self.request = None  # type: ignore
-        self.handler = None  # type: ignore
-        self._send_queue = None  # type: ignore
+        del self._log
+        del self.manager
+        del self.request
+        del self.handler
+        del self._send_queue
         self._sender_task = None
         self._socket = None
 
@@ -159,8 +173,8 @@ class WebSocketConnection:
                     _ = await sock.close()
                     await self._stop_sender()
                 finally:
-                    self._dispose()
                     self._log.info("connection closed")
+                    self._dispose()
 
         return sock
 
@@ -180,8 +194,7 @@ class WebSocketConnection:
                 try:
                     await self.handler.on_error(exc)
                 finally:
-                    if self._socket is not None:
-                        _ = await self._socket.close()
+                    await self.close()
 
         while not sock.closed:
             msg = await sock.receive()
@@ -231,9 +244,6 @@ class WebSocketConnection:
         except (RuntimeError, ConnectionResetError):
             log.exception("unexpected error")
 
-        finally:
-            log.debug("exited")
-
     async def _stop_sender(self):
         if self._sender_task is None:
             return
@@ -250,6 +260,12 @@ class WebSocketConnection:
 
 
 class WebSocketConnectionManager:
+    """Manages a set of connections to clients over WebSockets.
+
+    Critically, this allows the application to track open connections, broadcast
+    messages, and close connections properly during termination.
+    """
+
     connection_count: int = 0
     _connections: set[WebSocketConnection]
 
@@ -259,11 +275,11 @@ class WebSocketConnectionManager:
 
     def create(self, request: web.Request, handler: WebSocketHandler):
         self.connection_count += 1
-        managed_handler = _ManagedHandler(self, handler)
         conn = WebSocketConnection(
+            self,
             connection_id=self.connection_count,
             request=request,
-            handler=managed_handler,
+            handler=handler,
         )
         self.add(conn)
         return conn
@@ -272,40 +288,14 @@ class WebSocketConnectionManager:
         self._connections.add(conn)
 
     def remove(self, conn):
-        self._connections.remove(conn)
+        self._connections.discard(conn)
+
+    @property
+    def connections(self):
+        return list(self._connections)
 
     async def close_all(self):
         connections = list(self._connections)
         logging.debug(f"closing {len(connections)} websocket connections")
         for conn in connections:
             await conn.close()
-
-
-class _ManagedHandler(WebSocketHandler):
-    def __init__(self, manager: WebSocketConnectionManager, wrapped: WebSocketHandler):
-        super().__init__()
-        self._manager = manager
-        self._wrapped = wrapped
-
-    @override
-    async def on_open(self, connection: "WebSocketConnection"):
-        await self._wrapped.on_open(connection)
-
-    @override
-    async def on_message(self, msg: str):
-        await self._wrapped.on_message(msg)
-
-    @override
-    async def on_close(self):
-        try:
-            await self._wrapped.on_close()
-        finally:
-            self._manager.remove(self._wrapped.connection)
-
-    @override
-    async def on_error(self, exc: Exception):
-        await self._wrapped.on_error(exc)
-
-    @override
-    def send_str(self, msg):
-        return self._wrapped.send_str(msg)
