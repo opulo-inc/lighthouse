@@ -32,6 +32,10 @@ def method(name: str | None = None):
         if name is None:
             name = fn.__name__
 
+        if fn.__name__.startswith("_"):
+            msg = f"Can not expose private method {name}"
+            raise ValueError(msg)
+
         setattr(fn, "_rpc_method_name", name)  # noqa: B010
 
         return fn
@@ -48,10 +52,17 @@ def service_name(svc: Any) -> str:
 
 
 def service_methods(service: Any):
-    for _, fn in inspect.getmembers_static(service, predicate=inspect.ismethod):
+    # Use getmembers_static to avoid invoking property()s
+    for fn_name, fn in inspect.getmembers_static(service, predicate=inspect.isfunction):
+        if fn_name.startswith("_"):
+            continue
+
         method_name = getattr(fn, "_rpc_method_name", None)
 
         if not method_name:
             continue
 
-        yield (method_name, fn)
+        # Get the bound instance function instead of the class's unbound function.
+        inst_fn = getattr(service, fn_name)
+
+        yield (method_name, inst_fn)
