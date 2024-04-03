@@ -53,6 +53,9 @@ class Router:
             full_name = f"{svc_name}.{method_name}"
             self.register_function(method_fn, name=full_name)
 
+    def methods(self):
+        return self._methods.keys()
+
     async def dispatch(self, req: Request) -> Response | None:
         method = self._methods.get(req.method)
 
