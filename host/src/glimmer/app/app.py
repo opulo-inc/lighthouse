@@ -68,11 +68,10 @@ class App:
     def _register_rpcs(self):
         router = self.subsystems.rpc.router
 
-        host_api = HostRPC()
-        router.register_instance(host_api)
+        router.register_instance(HostRPC())
+        router.register_instance(MachineRPC(self.subsystems.machine))
 
-        machine_api = MachineRPC(self.subsystems.machine)
-        router.register_instance(machine_api)
+        logging.debug("available RPC methods: ", methods=list(router.methods()))
 
     def start(self):
         logging.info("glimmer is starting...")

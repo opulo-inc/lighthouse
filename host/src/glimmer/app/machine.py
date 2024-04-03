@@ -66,6 +66,18 @@ class MachineSubsystem(AbstractSubsystem):
         return self._dispatcher.defer(self._connect, port_name)
 
     def _connect(self, port_name: str):
+        # Note: locking is not needed here, since SequentialDispatcher ensures
+        # that this is never called concurrently.
+        if self.connected:
+            assert self._session is not None
+
+            if self._session.io.name == port_name:
+                logging.info(f"already connected to {port_name}, doing nothing")
+                return
+
+            msg = "already connected!"
+            raise ValueError(msg)
+
         log.info(f"connecting to {port_name}...")
         self._serial = serialio.open(port_name)
         self._session = GCodeSession(self._serial)

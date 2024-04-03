@@ -50,7 +50,7 @@ class RPCServerSubsystem(AbstractSubsystem):
 
         self._http_thread = RunnerThread(
             self._http_runner,
-            name="api-server",
+            name="rpc-server",
         )
 
     @override

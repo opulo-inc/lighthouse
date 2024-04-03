@@ -19,6 +19,10 @@ class MachineRPC:
         return self.machine.controller
 
     @method()
+    async def status(self):
+        return dict(connected=self.machine.connected)
+
+    @method()
     async def connect(self, port: str):
         await self.machine.connect(port_name=port)
 
