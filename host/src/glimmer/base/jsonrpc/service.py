@@ -9,11 +9,12 @@ sugar.
 """
 
 import inspect
+from collections.abc import Callable
 from typing import Any
 
 
 def service(name: str | None = None):
-    def _service(cls: type):
+    def _service[T: type](cls: T) -> T:
         nonlocal name
         if name is None:
             name = cls.__name__.lower()
@@ -26,12 +27,12 @@ def service(name: str | None = None):
 
 
 def method(name: str | None = None):
-    def _method(fn):
+    def _method[T: Callable[..., Any]](fn: T) -> T:
         nonlocal name
         if name is None:
             name = fn.__name__
 
-        fn._rpc_method_name = name
+        setattr(fn, "_rpc_method_name", name)  # noqa: B010
 
         return fn
 
@@ -47,7 +48,7 @@ def service_name(svc: Any) -> str:
 
 
 def service_methods(service: Any):
-    for _, fn in inspect.getmembers(service, predicate=inspect.ismethod):
+    for _, fn in inspect.getmembers_static(service, predicate=inspect.ismethod):
         method_name = getattr(fn, "_rpc_method_name", None)
 
         if not method_name:
