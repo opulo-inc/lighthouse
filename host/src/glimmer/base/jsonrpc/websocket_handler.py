@@ -5,13 +5,13 @@
 
 from typing import override
 
-from glimmer.base.web import WebSocketHandler
+from glimmer.base.web import AbstractWebSocketHandler
 
 from .messages import Request, Response, ValidationError
 from .router import Router
 
 
-class JSONRPCWebSocketHandler(WebSocketHandler):
+class JSONRPCWebSocketHandler(AbstractWebSocketHandler):
     """Bridge between WebSockets and JSON-RPC
 
     Handles incoming JSON-RPC requests from a WebSocket connection and

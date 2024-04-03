@@ -12,7 +12,7 @@ from glimmer.base import logging
 from glimmer.base.threading.looping import LoopingThread
 from glimmer.base.threading.promise import Promise
 from glimmer.base.timeout import Timeout, TimeoutLike
-from glimmer.machine.serialio import SerialTextIOBase
+from glimmer.machine.serialio import AbstractSerialTextIO
 
 
 class GCodeSession:
@@ -45,7 +45,7 @@ class GCodeSession:
     That is to say this almost certainly contains bugs. You've been warned.
     """
 
-    def __init__(self, io: SerialTextIOBase, *, reply_timeout: TimeoutLike = 5):
+    def __init__(self, io: AbstractSerialTextIO, *, reply_timeout: TimeoutLike = 5):
         super().__init__()
 
         self.io = io

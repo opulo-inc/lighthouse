@@ -45,7 +45,7 @@ class ControllerState(pydantic.BaseModel):
     pressure: dict[str, float] = pydantic.Field(default_factory=dict)
 
 
-class ControllerBase(abc.ABC):
+class AbstractController(abc.ABC):
     state: ControllerState
 
     def __init__(self):
@@ -121,7 +121,7 @@ class ControllerBase(abc.ABC):
         raise NotImplementedError
 
 
-class LumenController(ControllerBase):
+class LumenController(AbstractController):
     def __init__(self, session: GCodeSession):
         super().__init__()
         self._io = session

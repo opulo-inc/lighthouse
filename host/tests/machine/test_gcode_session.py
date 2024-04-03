@@ -12,10 +12,10 @@ import pytest
 from glimmer.base.threading import promise
 from glimmer.base.timeout import Timeout
 from glimmer.machine import gcode_session
-from glimmer.machine.serialio import SerialTextIOBase
+from glimmer.machine.serialio import AbstractSerialTextIO
 
 
-class SerialIOStub(SerialTextIOBase):
+class SerialIOStub(AbstractSerialTextIO):
     def __init__(self):
         super().__init__()
         self.responses = SimpleQueue()

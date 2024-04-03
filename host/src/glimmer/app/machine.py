@@ -9,7 +9,7 @@ from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispa
 from glimmer.base.threading.looping import LoopingThread
 from glimmer.base.threading.promise import Promise
 from glimmer.machine import serialio
-from glimmer.machine.controller import ControllerBase, LumenController
+from glimmer.machine.controller import AbstractController, LumenController
 from glimmer.machine.gcode_session import GCodeSession
 
 from .subsystem import AbstractSubsystem
@@ -20,9 +20,9 @@ log = logging.bind(prefix="machine")
 class MachineSubsystem(AbstractSubsystem):
     _dispatcher: SequentialDispatcher
     _dispatcher_thread: LoopingThread
-    _serial: serialio.SerialTextIOBase | None = None
+    _serial: serialio.AbstractSerialTextIO | None = None
     _session: GCodeSession | None = None
-    _controller: ControllerBase | None = None
+    _controller: AbstractController | None = None
     _controller_proxy: DeferredObjectProxy | None = None
 
     def __init__(self):
@@ -79,6 +79,6 @@ class MachineSubsystem(AbstractSubsystem):
         return self._session is not None and not self._session.stopped
 
     @property
-    def controller(self) -> ControllerBase:
+    def controller(self) -> AbstractController:
         assert self._controller_proxy is not None
-        return cast(ControllerBase, self._controller_proxy)
+        return cast(AbstractController, self._controller_proxy)

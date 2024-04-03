@@ -15,6 +15,7 @@ See:
 - https://github.com/home-assistant/core/blob/b3452dc3f3c41d9efee3c3cc63f6981fc5da3f5d/homeassistant/components/websocket_api/connection.py
 """
 
+import abc
 import asyncio
 import contextlib
 import functools
@@ -25,7 +26,7 @@ from glimmer.base import logging
 from glimmer.base.color import hsvf_to_hex
 
 
-class WebSocketHandler:
+class AbstractWebSocketHandler(abc.ABC):
     """
     Base class for handling incoming messages from a WebSocket connection as
     well as providing means to send messages back to the client.
@@ -38,21 +39,24 @@ class WebSocketHandler:
 
     connection: "WebSocketConnection | None" = None
 
-    async def on_open(self, connection: "WebSocketConnection"):
-        self.connection = connection
-
-    async def on_message(self, msg: str):
-        pass
-
-    async def on_close(self):
-        pass
-
-    async def on_error(self, exc: Exception):
-        pass
-
     def send_str(self, msg):
         assert self.connection
         self.connection.send(msg)
+
+    async def on_open(self, connection: "WebSocketConnection"):
+        self.connection = connection
+
+    @abc.abstractmethod
+    async def on_message(self, msg: str):
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    async def on_close(self):
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    async def on_error(self, exc: Exception):
+        raise NotImplementedError
 
 
 class WebSocketConnection:
@@ -86,13 +90,17 @@ class WebSocketConnection:
     )
 
     def __init__(
-        self, manager: "WebSocketConnectionManager", connection_id: int, request: web.Request, handler: WebSocketHandler
+        self,
+        manager: "WebSocketConnectionManager",
+        connection_id: int,
+        request: web.Request,
+        handler: AbstractWebSocketHandler,
     ):
         super().__init__()
         self.manager = manager
         self.id: int = connection_id
         self.request: web.Request = request
-        self.handler: WebSocketHandler = handler
+        self.handler: AbstractWebSocketHandler = handler
         self._send_queue: asyncio.Queue = asyncio.Queue()
         self._socket: web.WebSocketResponse | None = None
         self._sender_task: asyncio.Task | None = None
@@ -273,7 +281,7 @@ class WebSocketConnectionManager:
         super().__init__()
         self._connections = set()
 
-    def create(self, request: web.Request, handler: WebSocketHandler):
+    def create(self, request: web.Request, handler: AbstractWebSocketHandler):
         self.connection_count += 1
         conn = WebSocketConnection(
             self,

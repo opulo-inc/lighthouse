@@ -33,7 +33,7 @@ def open(  # noqa: A001
     return SerialTextIO(binaryio, encoding=encoding, newline=newline)
 
 
-class SerialTextIOBase(TextIOBase):
+class AbstractSerialTextIO(TextIOBase):
     def writeline(self, data: str) -> int:
         raise UnsupportedOperation()
 
@@ -49,7 +49,7 @@ class SerialTextIOBase(TextIOBase):
         raise NotImplementedError
 
 
-class SerialTextIO(SerialTextIOBase):
+class SerialTextIO(AbstractSerialTextIO):
     """Wraps a PySerial port for text I/O
 
     Used instead of io.TextIOWrapper for performance and consistency, since

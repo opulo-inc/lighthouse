@@ -3,11 +3,11 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .runner import WebAppRunner
-from .websocket import WebSocketConnection, WebSocketConnectionManager, WebSocketHandler
+from .websocket import AbstractWebSocketHandler, WebSocketConnection, WebSocketConnectionManager
 
 __all__ = [
     "WebAppRunner",
     "WebSocketConnection",
     "WebSocketConnectionManager",
-    "WebSocketHandler",
+    "AbstractWebSocketHandler",
 ]
