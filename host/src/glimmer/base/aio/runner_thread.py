@@ -65,9 +65,7 @@ class RunnerThread(BaseThread):
 
     @override
     def stop(self, timeout: float | None = None):
-        assert self._main_task is not None
-
-        if self.loop and not self.loop.is_closed():
+        if self._main_task and self.loop and not self.loop.is_closed():
             _ = self.loop.call_soon_threadsafe(self._main_task.cancel)
 
         try:
