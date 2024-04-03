@@ -36,5 +36,13 @@ class JSONRPCWebSocketHandler(AbstractWebSocketHandler):
         if resp is not None:
             self.send(resp)
 
+    @override
+    async def on_error(self, exc: Exception):
+        pass
+
+    @override
+    async def on_close(self):
+        pass
+
     def send(self, msg: Response):
         super().send_str(msg.encode())
