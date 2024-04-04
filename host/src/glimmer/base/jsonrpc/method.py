@@ -35,9 +35,16 @@ class Method:
         self._signature = inspect.signature(self._fn)
         self.param_style = _check_param_style(self._fn, self._signature)
         self._model = _model_from_signature(
-            self._fn,
-            self._signature,
+            name=self.name,
+            fn=self._fn,
+            sig=self._signature,
         )
+
+    def schema(self):
+        schema = self._model.model_json_schema(mode="serialization")
+        schema.pop("title")
+        schema.pop("type")
+        return schema
 
     def validate(self, params: RequestParamsType) -> inspect.BoundArguments:
         args = ()
@@ -133,7 +140,7 @@ def _check_param_style(fn: MethodFnType, sig: inspect.Signature):
     return Method.POSITIONAL_OR_NAMED
 
 
-def _model_from_signature(fn: MethodFnType, sig: inspect.Signature) -> type[pydantic.BaseModel]:
+def _model_from_signature(name: str, fn: MethodFnType, sig: inspect.Signature) -> type[pydantic.BaseModel]:
     fields = {}
 
     for param_name, param in sig.parameters.items():
@@ -146,7 +153,7 @@ def _model_from_signature(fn: MethodFnType, sig: inspect.Signature) -> type[pyda
 
     try:
         model = pydantic.create_model(
-            fn.__name__,
+            name,
             __config__=None,
             __doc__=None,
             __base__=None,

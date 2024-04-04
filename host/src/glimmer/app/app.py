@@ -71,7 +71,7 @@ class App:
         router.register_instance(HostRPC(router=router))
         router.register_instance(MachineRPC(machine=self.subsystems.machine))
 
-        logging.debug("available RPC methods: ", methods=list(router.methods()))
+        logging.debug(f"available RPC methods: {", ".join(router.methods.keys())}")
 
     def start(self):
         logging.info("glimmer is starting...")

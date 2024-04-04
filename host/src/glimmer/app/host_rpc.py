@@ -20,4 +20,4 @@ class HostRPC:
     @method()
     def methods(self):
         """Returns a list of available RPC methods."""
-        return list(self.router.methods())
+        return {k: v.schema() for k, v in self.router.methods.items()}

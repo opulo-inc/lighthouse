@@ -12,6 +12,7 @@ the result as a Response ready to send to the client.
 
 from collections.abc import Callable
 from contextvars import ContextVar
+from types import MappingProxyType
 from typing import Any
 
 import pydantic
@@ -53,8 +54,9 @@ class Router:
             full_name = f"{svc_name}.{method_name}"
             self.register_function(method_fn, name=full_name)
 
-    def methods(self):
-        return self._methods.keys()
+    @property
+    def methods(self) -> MappingProxyType[str, Method]:
+        return MappingProxyType(self._methods)
 
     async def dispatch(self, req: Request) -> Response | None:
         method = self._methods.get(req.method)
