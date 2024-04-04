@@ -4,4 +4,4 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-export const glimmer_version = "0.0.0";
+export const VERSION = "0.0.0";

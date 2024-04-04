@@ -6,10 +6,10 @@
 
 import { assert } from "@esm-bundle/chai";
 
-import { glimmer_version } from "../src";
+import { VERSION } from "../src";
 
-suite("example", function () {
-    test(".glimmer_version", function () {
-        assert.isString(glimmer_version);
+suite("glimmer", function () {
+    test(".VERSION", function () {
+        assert.isString(VERSION);
     });
 });
