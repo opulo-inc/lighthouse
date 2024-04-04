@@ -67,6 +67,11 @@
         "reportUnnecessaryTypeIgnoreComment": "warning",
         "reportUnusedCallResult": "warning",
     },
-    "python.testing.cwd": "host",
-    // "python.testing.pytestEnabled": true
+    "python.testing.cwd": "${workspaceFolder}/host",
+    "python.testing.pytestPath": "pytest",
+    "python.testing.pytestArgs": [
+        "tests"
+    ],
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestEnabled": true,
 }
