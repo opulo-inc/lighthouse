@@ -6,10 +6,7 @@
 
 import { bundle } from "./bundle.js";
 
-let { options, context } = await bundle({
-    outfile: "www/dist/glimmer.js",
-    sourcemap: true,
-});
+let { options, context } = await bundle(false);
 
 await context.watch();
 

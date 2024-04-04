@@ -10,6 +10,20 @@
             "options": {
                 "parser": "typescript"
             }
+        },
+        {
+            "files": ["tsconfig.json"],
+            "options": {
+                "parser": "json5",
+                "quoteProps": "preserve"
+            }
+        },
+        {
+            "files": ["*.html"],
+            "options": {
+                "tabWidth": 2,
+                "htmlWhitespaceSensitivity": "ignore"
+            }
         }
     ]
 }

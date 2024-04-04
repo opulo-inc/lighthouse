@@ -5,19 +5,18 @@
 */
 
 import esbuild from "esbuild";
-import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 
-export const ENTRY = resolve("src/index.ts");
-
-export async function bundle(options = {}) {
+export async function bundle(minify = false, options = {}) {
     options = {
-        entryPoints: [ENTRY],
+        entryPoints: ["src/index.ts"],
+        outfile: "dist/glimmer.js",
         bundle: true,
         format: "esm",
         target: "es2022",
         keepNames: true,
-        sourcemap: false,
+        minify: minify,
+        sourcemap: true,
         loader: {
             ".js": "ts",
             ".css": "text",
@@ -28,17 +27,42 @@ export async function bundle(options = {}) {
     return { options: options, context: await esbuild.context(options) };
 }
 
-// Minify CSS when used with the file loader.
+// Minify CSS when used with the text loader.
 export const CSSMinifyPlugin = {
     name: "CSSMinifyPlugin",
     setup(build) {
+        const options = build.initialOptions;
+
         build.onLoad({ filter: /\.css$/ }, async (args) => {
-            const f = await readFile(args.path);
-            const css = await esbuild.transform(f, {
+            let output = await readFile(args.path);
+            let sourcemap = "";
+            const { code, map } = await esbuild.transform(output, {
                 loader: "css",
-                minify: true,
+                minify: options.minify,
+                sourcemap: options.sourcemap,
+                sourcefile: args.path,
             });
-            return { loader: "text", contents: css.code };
+            if (options.sourcemap) {
+                sourcemap = toSourceMapURL(map);
+            }
+
+            output = sanitize(code);
+            return `import { css } from '${this.specifier}';
+        export const styles = css\`${output}\`;
+        export default styles;${sourcemap}`;
         });
     },
 };
+
+function sanitize(input) {
+    return input.replace(/(\$\{|`)/g, "\\$1");
+}
+
+function toSourceMapURL(map) {
+    return (
+        "\n" +
+        `//# sourceMappingURL=data:application/json;base64,${Buffer.from(
+            map,
+        ).toString("base64")}`
+    );
+}
