@@ -11,6 +11,7 @@ body {
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     background: #111;
+    color: white;
 }
 img,
 picture,

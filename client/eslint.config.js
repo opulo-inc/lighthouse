@@ -24,6 +24,8 @@ export default [
         plugins: {
             "@typescript-eslint": typescriptPlugin,
             mocha: mochaPlugin,
+            lit: litPlugin,
+            wc: wcPlugin,
         },
         rules: {
             ...typescriptPlugin.configs.recommended.rules,
@@ -48,6 +50,7 @@ export default [
                 { ignoreProperties: true, ignoreParameters: true },
             ],
             "mocha/max-top-level-suites": "off",
+            "wc/guard-super-call": "off",
         },
     },
 ];
