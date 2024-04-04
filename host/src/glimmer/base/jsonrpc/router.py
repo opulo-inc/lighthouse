@@ -16,7 +16,7 @@ from typing import Any
 
 import pydantic
 
-from .messages import Request, Response, ResultType
+from .messages import ErrorCodes, Request, Response, ResultType, ValueType
 from .method import Method, MethodFnType, MethodValidationError
 from .service import service_methods, service_name
 
@@ -81,6 +81,36 @@ class Router:
         return _make_response(req, result)
 
 
+class RPCError(Exception):
+    """Generic exception that can be raised by RPC methods to indicate an error with additional details."""
+
+    def __init__(self, msg: str, *, code: int = ErrorCodes.INTERNAL_ERROR, data: ValueType | None = None) -> None:
+        super().__init__(msg)
+        self.message = msg
+        self.code = code
+        self.data = data
+
+
+def abort(
+    msg,
+    *,
+    code: int = ErrorCodes.INTERNAL_ERROR,
+    data: ValueType | None = None,
+    **kwargs: ValueType,
+):
+    """Helper for raising an RPCError, similar to Flask.abort."""
+    __tracebackhide__ = True
+
+    if data is not None and kwargs:
+        msg = "abort() takes either a data argument or keyword arguments, not both"
+        raise TypeError(msg)
+
+    if data is None and kwargs:
+        data = kwargs
+
+    raise RPCError(msg, code=code, data=data)
+
+
 def _make_response(req: Request, result: ResultType | Response | BaseException) -> Response | None:
     if req.is_notification:
         return None
@@ -95,10 +125,17 @@ def _make_response(req: Request, result: ResultType | Response | BaseException) 
             if result.__cause__:
                 result = result.__cause__
             result = Response.create_invalid_params(req, f"{result}")
+        case RPCError():
+            result = Response.create_error(
+                id=req.id,
+                code=result.code,
+                message=result.message,
+                data=result.data,
+            )
         case BaseException():
             result = Response.create_internal_error(
                 req,
-                f"{type(result)}: {result}",
+                f"{type(result).__name__}: {result}",
             )
         case Response():
             result.id = req.id
