@@ -10,10 +10,10 @@ import pytest
 import pytest_asyncio
 from aiohttp import ClientWebSocketResponse, test_utils, web
 
-from glimmer.base.web.websocket import AbstractWebSocketHandler, WebSocketConnectionManager
+from glimmer.base.web.websocket import AbstractHandler, ConnectionManager
 
 
-class StubHandler(AbstractWebSocketHandler):
+class StubHandler(AbstractHandler):
     def __init__(self, on_msg_fn):
         super().__init__()
         self.on_msg_fn = on_msg_fn
@@ -40,7 +40,7 @@ class StubHandler(AbstractWebSocketHandler):
 class StubApp:
     def __init__(self, handler):
         super().__init__()
-        self.manager = WebSocketConnectionManager()
+        self.manager = ConnectionManager()
         self.handler = handler
         self.app = web.Application()
         _ = self.app.add_routes(

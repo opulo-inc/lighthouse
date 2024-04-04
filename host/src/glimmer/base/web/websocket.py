@@ -26,7 +26,7 @@ from glimmer.base import logging
 from glimmer.base.color import hsvf_to_hex
 
 
-class AbstractWebSocketHandler(abc.ABC):
+class AbstractHandler(abc.ABC):
     """
     Base class for handling incoming messages from a WebSocket connection as
     well as providing means to send messages back to the client.
@@ -37,13 +37,13 @@ class AbstractWebSocketHandler(abc.ABC):
     - https://developer.mozilla.org/en-US/docs/Web/API/WebSocket
     """
 
-    connection: "WebSocketConnection | None" = None
+    connection: "Connection | None" = None
 
     def send_str(self, msg):
         assert self.connection
         self.connection.send(msg)
 
-    async def on_open(self, connection: "WebSocketConnection"):
+    async def on_open(self, connection: "Connection"):
         self.connection = connection
 
     @abc.abstractmethod
@@ -59,7 +59,7 @@ class AbstractWebSocketHandler(abc.ABC):
         raise NotImplementedError
 
 
-class WebSocketConnection:
+class Connection:
     """
     Manages a connection from a client over WebSockets.
 
@@ -91,16 +91,16 @@ class WebSocketConnection:
 
     def __init__(
         self,
-        manager: "WebSocketConnectionManager",
+        manager: "ConnectionManager",
         connection_id: int,
         request: web.Request,
-        handler: AbstractWebSocketHandler,
+        handler: AbstractHandler,
     ):
         super().__init__()
         self.manager = manager
         self.id: int = connection_id
         self.request: web.Request = request
-        self.handler: AbstractWebSocketHandler = handler
+        self.handler: AbstractHandler = handler
         self._send_queue: asyncio.Queue = asyncio.Queue()
         self._socket: web.WebSocketResponse | None = None
         self._sender_task: asyncio.Task | None = None
@@ -243,7 +243,8 @@ class WebSocketConnection:
                     return
 
                 await sock.send_str(msg)
-                log.debug(f"{msg}")
+
+                log.debug(logging.shorten(msg))
 
         except asyncio.CancelledError:
             log.debug("cancelled")
@@ -267,7 +268,7 @@ class WebSocketConnection:
         self._sender_task = None
 
 
-class WebSocketConnectionManager:
+class ConnectionManager:
     """Manages a set of connections to clients over WebSockets.
 
     Critically, this allows the application to track open connections, broadcast
@@ -275,15 +276,15 @@ class WebSocketConnectionManager:
     """
 
     connection_count: int = 0
-    _connections: set[WebSocketConnection]
+    _connections: set[Connection]
 
     def __init__(self):
         super().__init__()
         self._connections = set()
 
-    def create(self, request: web.Request, handler: AbstractWebSocketHandler):
+    def create(self, request: web.Request, handler: AbstractHandler):
         self.connection_count += 1
-        conn = WebSocketConnection(
+        conn = Connection(
             self,
             connection_id=self.connection_count,
             request=request,

@@ -8,16 +8,16 @@ from aiohttp import web
 
 from glimmer.base.aio.runner_thread import RunnerThread
 from glimmer.base.jsonrpc.router import Router
-from glimmer.base.jsonrpc.websocket_handler import JSONRPCWebSocketHandler
+from glimmer.base.jsonrpc.websocket_handler import JSONRPCHandler
 from glimmer.base.web.runner import WebAppRunner
-from glimmer.base.web.websocket import WebSocketConnectionManager
+from glimmer.base.web.websocket import ConnectionManager
 
 from .subsystem import AbstractSubsystem
 
 
 class RPCServerSubsystem(AbstractSubsystem):
     router: Router
-    _manager: WebSocketConnectionManager
+    _manager: ConnectionManager
     _http_app: web.Application
     _http_runner: WebAppRunner
     _http_thread: RunnerThread | None = None
@@ -25,12 +25,12 @@ class RPCServerSubsystem(AbstractSubsystem):
     def __init__(self):
         super().__init__()
         self.router = Router()
-        self._manager = WebSocketConnectionManager()
+        self._manager = ConnectionManager()
 
     async def _handle_connection(self, request: web.Request):
         conn = self._manager.create(
             request=request,
-            handler=JSONRPCWebSocketHandler(self.router),
+            handler=JSONRPCHandler(self.router),
         )
         return await conn.handle()
 
