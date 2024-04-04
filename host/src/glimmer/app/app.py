@@ -68,8 +68,8 @@ class App:
     def _register_rpcs(self):
         router = self.subsystems.rpc.router
 
-        router.register_instance(HostRPC())
-        router.register_instance(MachineRPC(self.subsystems.machine))
+        router.register_instance(HostRPC(router=router))
+        router.register_instance(MachineRPC(machine=self.subsystems.machine))
 
         logging.debug("available RPC methods: ", methods=list(router.methods()))
 
