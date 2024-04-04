@@ -30,7 +30,7 @@ class App:
     This is the main task overseeing *all* of Glimmer's various subsystems. App
     is responsible for:
     - Configuring any application-wide settings, such as logging and data persistence
-    - Starting the API server
+    - Starting the RPC server
     - Starting the machine manager
     - Starting the machine vision manager
     - Managing all background threads

@@ -45,7 +45,7 @@ class RPCServerSubsystem(AbstractSubsystem):
 
         self._http_runner = WebAppRunner(
             self._http_app,
-            name="API",
+            name="RPC",
         )
 
         self._http_thread = RunnerThread(
