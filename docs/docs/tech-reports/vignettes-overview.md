@@ -26,7 +26,6 @@ sudo apt-get install -y \
     curl \
     gdb \
     git \
-    ibncursesw5-dev \
     lcov \
     libbsd-dev \
     libbz2-dev \
@@ -37,6 +36,7 @@ sudo apt-get install -y \
     libjpeg62-turbo \
     liblzma-dev \
     libncurses5-dev \
+    libncursesw5-dev \
     libreadline-dev \
     libsqlite3-dev \
     libssl-dev \
@@ -54,9 +54,9 @@ sudo apt-get install -y \
 You'll need to download, build, and install Python 3.12- this will take a while:
 
 ```bash
-wget https://www.python.org/ftp/python/3.12.0/Python-3.12.0.tgz
-tar xzf Python-3.12.0.tgz
-cd Python-3.12.0
+wget https://www.python.org/ftp/python/3.12.2/Python-3.12.2.tgz
+tar xzf Python-3.12.2.tgz
+cd Python-3.12.2
 ./configure \
     --prefix=/opt/python3.12 \
     --enable-loadable-sqlite-extensions \
@@ -71,11 +71,13 @@ Then make an alias to Python3.12:
 
 ```bash
 mkdir -p ~/.local/bin
-ln -s /opt/python3.12/bin/python3.12         /home/pi/.local/bin/python3.12
-ln -s /opt/python3.12/bin/pip3.12            /home/pi/.local/bin/pip3.12
-ln -s /opt/python3.12/bin/pydoc3.12          /home/pi/.local/bin/pydoc3.12
-ln -s /opt/python3.12/bin/python3.12-config  /home/pi/.local/bin/python3.12-config
+ln -s /opt/python3.12/bin/python3.12         /home/$USER/.local/bin/python3.12
+ln -s /opt/python3.12/bin/pip3.12            /home/$USER/.local/bin/pip3.12
+ln -s /opt/python3.12/bin/pydoc3.12          /home/$USER/.local/bin/pydoc3.12
+ln -s /opt/python3.12/bin/python3.12-config  /home/$USER/.local/bin/python3.12-config
 ```
+
+Before continuing, **log out** and log back in.
 
 Install pip and Hatch:
 
@@ -91,7 +93,7 @@ cd ~
 git clone https://github.com/pikvm/ustreamer.git
 cd ustreamer
 make
-ln -s /home/pi/ustreamer/ustreamer ~/.local/bin/ustreamer
+ln -s /home/$USER/ustreamer/ustreamer ~/.local/bin/ustreamer
 ```
 
 [ustreamer]: https://github.com/pikvm/ustreamer
