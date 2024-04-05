@@ -18,7 +18,18 @@ Glimmer's initial development focused on a series of *vignettes*, deep-dive proo
 
 ## Preparing a host
 
-The vignettes are intended to be run on a **64-bit** Raspberry Pi 4 host with Python 3.12. Working from a fresh Raspberry Pi OS image, you'll need to install:
+The vignettes are intended to be run on a **64-bit** Raspberry Pi 4 host with Python 3.12.
+
+First, make sure you're running **64-bit** Raspberry Pi OS:
+
+```
+$ uname -a
+Linux rpi4-one 6.1.21-v8+ #1642 SMP PREEMPT Mon Apr  3 17:24:16 BST 2023 aarch64 GNU/Linux
+```
+
+You should see `aarch64`
+
+Working from a fresh Raspberry Pi OS image, you'll need to install:
 
 ```bash
 sudo apt-get install -y \
