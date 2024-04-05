@@ -6,6 +6,7 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
+import "./shoelace";
 import baseStyles from "./styles";
 
 @customElement("gl-app")
@@ -17,6 +18,6 @@ export class GlimmerAppElement extends LitElement {
     }
 
     override render() {
-        return html`<p>Hello!</p>`;
+        return html`<p>Hello! <sl-button>Shoelace!</sl-button></p>`;
     }
 }
