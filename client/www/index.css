@@ -6,6 +6,7 @@
 }
 * {
     margin: 0;
+    font-size: 1rem;
 }
 body {
     line-height: 1.5;
@@ -39,4 +40,11 @@ h6 {
 #root,
 #__next {
     isolation: isolate;
+}
+
+body {
+    width: 100%;
+    min-height: 100vh;
+    max-height: 100vh;
+    height: 100vh;
 }

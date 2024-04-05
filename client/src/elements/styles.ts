@@ -7,22 +7,17 @@
 import { css } from "lit";
 
 export default css`
-    :host {
-        box-sizing: border-box;
-        display: block;
-    }
-
     :host *,
     :host *::before,
     :host *::after {
         box-sizing: inherit;
     }
 
-    [hidden] {
-        display: none !important;
+    :host {
+        display: block;
     }
 
-    .elevated {
-        box-shadow: var(--elevation-shadow, none);
+    [hidden] {
+        display: none !important;
     }
 `;

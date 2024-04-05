@@ -90,6 +90,7 @@ sl-tab-group.is-full-height {
 
     & sl-tab-panel::part(body),
     & sl-tab-panel::part(base) {
+        padding: 0;
         height: 100%;
         overflow-y: auto;
     }
