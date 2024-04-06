@@ -7,6 +7,7 @@
 import { fileURLToPath } from "url";
 import { defaultReporter, summaryReporter } from "@web/test-runner";
 import { esbuildPlugin } from "@web/dev-server-esbuild";
+import { importMapsPlugin } from "@web/dev-server-import-maps";
 
 // https://modern-web.dev/docs/test-runner/cli-and-configuration/
 
@@ -17,13 +18,23 @@ export default {
     },
     debugger: true,
     plugins: [
+        importMapsPlugin({
+            inject: {
+                importMap: {
+                    imports: {
+                        "mock-socket":
+                            "./node_modules/mock-socket/dist/mock-socket.es.mjs",
+                    },
+                },
+            },
+        }),
         esbuildPlugin({
             ts: true,
             tsconfig: fileURLToPath(
                 new URL("../tsconfig.json", import.meta.url),
             ),
             define: {
-                DEBUG: "false",
+                DEBUG: "true",
             },
             loaders: {
                 ".js": "ts",

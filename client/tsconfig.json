@@ -2,8 +2,14 @@
     "compilerOptions": {
         /* Visit https://aka.ms/tsconfig to read more about this file */
         /* Language and Environment */
-        "target": "es2022" /* Set the JavaScript language version for emitted JavaScript and include compatible library declarations. */,
+        /* Set the JavaScript language version for emitted JavaScript and include compatible library declarations. */
+        "target": "es2022",
         "moduleResolution": "bundler",
+        "lib": [
+            "DOM",
+            "DOM.Iterable",
+            "ES2023",
+        ],
         // "moduleDetection": "auto", /* Control what method is used to detect module-format JS files. */
         "experimentalDecorators": true,
         "useDefineForClassFields": false, // required to use experimental decorators
