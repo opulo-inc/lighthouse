@@ -4,7 +4,7 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-import { assert } from "@esm-bundle/chai";
+import { assert } from "chai";
 
 import { VERSION } from "../src";
 
