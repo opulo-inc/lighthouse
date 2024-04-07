@@ -29,10 +29,7 @@ export function isNumber(value: unknown): value is number {
 }
 
 export function isIterable<T>(value: unknown): value is Iterable<T> {
-    return (
-        Array.isArray(value) ||
-        typeof (value as any)?.[Symbol.iterator] === "function"
-    );
+    return isArray(value) || Symbol.iterator in Object(value);
 }
 
 export function isArray<T = unknown>(value: unknown): value is T[] {

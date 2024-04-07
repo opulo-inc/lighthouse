@@ -7,7 +7,6 @@
         "moduleResolution": "bundler",
         "lib": [
             "DOM",
-            "DOM.Iterable",
             "ES2023",
         ],
         // "moduleDetection": "auto", /* Control what method is used to detect module-format JS files. */

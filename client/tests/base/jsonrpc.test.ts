@@ -31,7 +31,7 @@ suite("base.jsonrpc", function () {
             });
         });
 
-        conn.connect();
+        await conn.connect();
 
         await connected;
         assert.isTrue(conn.connected);

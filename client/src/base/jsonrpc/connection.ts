@@ -14,6 +14,7 @@ export class Connection {
     public ready = new DeferredPromise<void>();
 
     protected idCount: number = 0;
+
     protected pendingCalls: Map<number, DeferredPromise<any>> = new Map();
     protected socket?: WebSocket;
     protected log: (...data: any[]) => void;
@@ -92,7 +93,7 @@ export class Connection {
 
     protected onError(err: Event | Error) {
         if (!(err instanceof Error)) {
-            err = Error(`${err}`);
+            err = Error(`${err.type}`);
         }
         this.log(`socket error`, err);
         this.ready.reject(err);
