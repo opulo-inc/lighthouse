@@ -32,16 +32,18 @@ export class Connection {
         );
     }
 
-    async connect() {
+    connect() {
         this.ready = new DeferredPromise<void>();
 
-        await this.socket?.close();
+        this.socket?.close();
 
         this.socket = new WebSocket(this.url);
         this.socket.onopen = () => this.onConnect();
         this.socket.onerror = (event: Event) => this.onError(event);
         this.socket.onclose = (event: CloseEvent) => this.onClose(event);
-        this.socket.onmessage = (msg: MessageEvent) => this.onMessage(msg);
+        this.socket.onmessage = (msg: MessageEvent<string>) => {
+            this.onMessage(msg);
+        };
     }
 
     close() {
@@ -66,7 +68,7 @@ export class Connection {
 
     /* Internal methods */
 
-    protected sendRequest(id: number, method: string, params: any) {
+    protected sendRequest(id: number, method: string, params: unknown) {
         if (!this.socket) {
             this.log(`not connected, dropping call to ${method}`);
             return;
@@ -120,13 +122,14 @@ export class Connection {
         }, this.reconnectInterval);
     }
 
-    protected onMessage(msg: MessageEvent) {
+    protected onMessage(msg: MessageEvent<string>) {
         this.log(
             "received",
             msg.data.length > 80 ? msg.data.slice(0, 67) + "..." : msg.data,
         );
 
-        const response = JSON.parse(msg.data);
+        const response = JSON.parse(msg.data) as Response;
+
         const id = response["id"];
 
         if (id === null || id === undefined) {
@@ -143,10 +146,16 @@ export class Connection {
             return;
         }
 
-        if (!response["error"]) {
-            promise.resolve(response["result"]);
+        if (response.error) {
+            promise.reject(
+                new CallError(
+                    response.error.code,
+                    response.error.message ?? "",
+                    response.error.data,
+                ),
+            );
         } else {
-            promise.reject(response["error"]);
+            promise.resolve(response.result);
         }
     }
 }
@@ -156,3 +165,24 @@ export class ConnectionError extends Error {
         super(reason, options);
     }
 }
+
+export class CallError extends Error {
+    constructor(
+        public code: number,
+        public override message: string,
+        public data?: unknown,
+    ) {
+        super(message, {});
+    }
+}
+
+type Response = {
+    id?: number;
+    method?: string;
+    result?: unknown;
+    error?: {
+        code: number;
+        message?: string;
+        data?: unknown;
+    };
+};
