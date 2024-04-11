@@ -25,6 +25,9 @@ export class GlimmerRPC {
     constructor(public connection: Connection) {}
 
     public async system_info() {
-        return await this.connection.call("host.system_info", []);
+        return (await this.connection.call("host.system_info", [])) as Record<
+            string,
+            any
+        >;
     }
 }
