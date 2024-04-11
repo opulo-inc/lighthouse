@@ -39,7 +39,7 @@ class RPCServerSubsystem(AbstractSubsystem):
         self._http_app = web.Application()
         _ = self._http_app.add_routes(
             [
-                web.get("/websocket", self._handle_connection),
+                web.get("/rpc", self._handle_connection),
             ]
         )
 
