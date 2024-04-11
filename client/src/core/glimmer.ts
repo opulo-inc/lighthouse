@@ -16,14 +16,18 @@ import { GlimmerRPC, defaultMakeConnection } from "./rpc";
  *
  */
 export class Glimmer {
-    public rpc: GlimmerRPC;
+    public rpc!: GlimmerRPC;
     public state: GlimmerState = new GlimmerState();
 
     private _onStateChange = new Emitter<GlimmerState>();
     public onStateChange = this._onStateChange.event;
 
-    constructor(protected readonly options?: GlimmerOptions) {
-        const connection = (options?.makeConnection ?? defaultMakeConnection)();
+    constructor(protected readonly options?: GlimmerOptions) {}
+
+    public async initialize() {
+        const connection = (
+            this.options?.makeConnection ?? defaultMakeConnection
+        )();
         this.rpc = new GlimmerRPC(connection);
 
         connection.onStateChange((state) => {
@@ -36,14 +40,7 @@ export class Glimmer {
             });
         });
 
-        this.connect().catch(console.error);
-    }
-
-    public async connect() {
         await this.rpc.connection.connect();
-
-        const resp = await this.rpc.system_info();
-        console.log(resp);
     }
 
     public get connected() {
@@ -58,11 +55,10 @@ export class Glimmer {
 
 export class GlimmerState {
     connection: {
-        url: string;
         status: ConnectionState;
+        url?: string;
         error?: string | undefined;
     } = {
-        url: "",
         status: "none",
     };
 }
