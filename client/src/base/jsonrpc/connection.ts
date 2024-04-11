@@ -5,72 +5,94 @@
  */
 
 import { DeferredPromise } from "../async";
+import { Emitter } from "../events";
+
+export type ConnectionState = "none" | "connecting" | "ready" | "closed";
 
 export class Connection {
     public url: string;
-    public maxReconnects: number = 5;
-    public reconnectInterval: number = 1000;
-    public error: string | undefined;
+    public maxReconnects: number = 3;
+    public reconnectInterval: number = 200;
+    public error: ConnectionError | null = null;
     public ready = new DeferredPromise<void>();
 
-    protected idCount: number = 0;
+    protected _state: ConnectionState = "none";
+    protected _onStateChange = new Emitter<ConnectionState>();
+    public onStateChange = this._onStateChange.event;
+    public get state() {
+        return this._state;
+    }
+    protected _updateState(state: ConnectionState) {
+        this._state = state;
+        this._onStateChange.fire(this._state);
+    }
 
-    protected pendingCalls: Map<number, DeferredPromise<any>> = new Map();
-    protected socket?: WebSocket;
-    protected log: (...data: any[]) => void;
-    protected reconnectAttempts = 0;
+    protected _idCount: number = 0;
+    protected _pendingCalls: Map<number, DeferredPromise<any>> = new Map();
+    protected _socket?: WebSocket;
+    protected _log: (...data: any[]) => void;
+    protected _reconnectAttempts = 0;
 
     constructor(url: string, log = console.log) {
         this.url = url;
-        this.log = log;
+        this._log = log;
     }
 
     get connected() {
         return (
-            this.socket !== undefined &&
-            this.socket.readyState == WebSocket.OPEN
+            this._socket !== undefined &&
+            this._socket.readyState == WebSocket.OPEN
         );
     }
 
-    connect() {
+    async connect() {
         this.ready = new DeferredPromise<void>();
+        this._updateState("connecting");
 
-        this.socket?.close();
+        this._socket?.close();
 
-        this.socket = new WebSocket(this.url);
-        this.socket.onopen = () => this.onConnect();
-        this.socket.onerror = (event: Event) => this.onError(event);
-        this.socket.onclose = (event: CloseEvent) => this.onClose(event);
-        this.socket.onmessage = (msg: MessageEvent<string>) => {
-            this.onMessage(msg);
+        this._socket = new WebSocket(this.url);
+        this._socket.onopen = () => {
+            this._onSocketOpen();
         };
+        this._socket.onerror = (event: Event) => {
+            this._onSocketError(event);
+        };
+        this._socket.onclose = (event: CloseEvent) => {
+            this._onSocketClose(event);
+        };
+        this._socket.onmessage = (msg: MessageEvent<string>) => {
+            this._onSocketMessage(msg);
+        };
+
+        return this.ready;
     }
 
     close() {
-        this.socket?.close();
+        this._socket?.close();
     }
 
     call(method: string, params: any) {
         const promise = new DeferredPromise();
 
         if (!this.connected) {
-            promise.reject(new ConnectionError("not connected"));
+            promise.reject(new ConnectionError(undefined, "not connected"));
             return promise;
         }
 
-        const id = ++this.idCount;
-        this.pendingCalls.set(id, promise);
+        const id = ++this._idCount;
+        this._pendingCalls.set(id, promise);
 
-        this.sendRequest(id, method, params);
+        this._sendRequest(id, method, params);
 
         return promise;
     }
 
     /* Internal methods */
 
-    protected sendRequest(id: number, method: string, params: unknown) {
-        if (!this.socket) {
-            this.log(`not connected, dropping call to ${method}`);
+    protected _sendRequest(id: number, method: string, params: unknown) {
+        if (!this._socket) {
+            this._log(`not connected, dropping call to ${method}`);
             return;
         }
 
@@ -83,47 +105,49 @@ export class Connection {
 
         const encoded = JSON.stringify(body);
 
-        this.log("sending", encoded);
-        this.socket.send(encoded);
+        this._log("sending", encoded);
+        this._socket.send(encoded);
     }
 
-    protected onConnect() {
-        this.log(`connected to ${this.url}`);
-        this.reconnectAttempts = 0;
+    protected _onSocketOpen() {
+        this._log(`connected to ${this.url}`);
+        this._reconnectAttempts = 0;
+        this._updateState("ready");
         this.ready.resolve();
     }
 
-    protected onError(err: Event | Error) {
-        if (!(err instanceof Error)) {
-            err = Error(`${err.type}`);
-        }
-        this.log(`socket error`, err);
-        this.ready.reject(err);
-        this.close();
+    protected _onSocketError(err: Event) {
+        this._log(`socket error`, err);
     }
 
-    protected onClose(e: CloseEvent) {
+    protected _onSocketClose(e: CloseEvent) {
+        console.log("socket closed", e);
+
+        this.error = new ConnectionError(e.code, e.reason);
+
         if (e.wasClean) {
+            this._updateState("closed");
             return;
         }
 
-        if (this.reconnectAttempts > this.maxReconnects) {
-            this.log(
-                `could not reconnect after ${this.reconnectAttempts} tries`,
+        if (this._reconnectAttempts > this.maxReconnects) {
+            this._log(
+                `could not reconnect after ${this._reconnectAttempts} tries, last error: ${this.error.message}`,
             );
-            this.error = e.reason;
+            this.ready.reject(this.error);
+            this._updateState("closed");
             return;
         }
 
-        this.reconnectAttempts++;
+        this._reconnectAttempts++;
 
         setTimeout(() => {
-            this.connect();
+            void this.connect();
         }, this.reconnectInterval);
     }
 
-    protected onMessage(msg: MessageEvent<string>) {
-        this.log(
+    protected _onSocketMessage(msg: MessageEvent<string>) {
+        this._log(
             "received",
             msg.data.length > 80 ? msg.data.slice(0, 67) + "..." : msg.data,
         );
@@ -134,15 +158,15 @@ export class Connection {
 
         if (id === null || id === undefined) {
             // TODO: Handle notifications
-            this.log(`unknown notification: ${response["method"]}`);
+            this._log(`unknown notification: ${response["method"]}`);
             return;
         }
 
-        const promise = this.pendingCalls.get(id);
-        this.pendingCalls.delete(id);
+        const promise = this._pendingCalls.get(id);
+        this._pendingCalls.delete(id);
 
         if (!promise) {
-            this.log(`no request found for response ${id}`);
+            this._log(`no request found for response ${id}`);
             return;
         }
 
@@ -160,9 +184,43 @@ export class Connection {
     }
 }
 
+/**
+ * WebSocket close codes to reasons, see https://datatracker.ietf.org/doc/html/rfc6455#section-7.1.5
+ */
+const codeToReason = new Map<number, string>([
+    [1000, "ok"],
+    [1001, "going away"],
+    [1002, "protocol error"],
+    [1003, "unsupported data"],
+    [1004, "reserved"],
+    [1005, "reserved"],
+    [1006, "abnormal closure"],
+    [1007, "invalid text"],
+    [1008, "policy violation"],
+    [1009, "message too large"],
+    [1010, "mandatory extension"],
+    [1011, "internal error"],
+    [1012, "service restart"],
+    [1013, "try again later"],
+    [1014, "bad gateway"],
+]);
+
 export class ConnectionError extends Error {
-    constructor(reason?: string, options?: ErrorOptions) {
-        super(reason, options);
+    constructor(
+        public readonly code?: number,
+        public reason?: string,
+        options?: ErrorOptions,
+    ) {
+        if (!reason && code !== undefined) {
+            reason = codeToReason.get(code);
+            console.log(code, reason);
+        }
+
+        const message = `${code ?? "0000"}: ${reason || `unknown`}`;
+
+        super(message, options);
+
+        this.reason = reason;
     }
 }
 
