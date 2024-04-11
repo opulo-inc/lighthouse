@@ -9,6 +9,7 @@ export { default as SlTab } from "@shoelace-style/shoelace/dist/components/tab/t
 export { default as SlTabGroup } from "@shoelace-style/shoelace/dist/components/tab-group/tab-group.js";
 export { default as SlTabPanel } from "@shoelace-style/shoelace/dist/components/tab-panel/tab-panel.js";
 export { default as SlInput } from "@shoelace-style/shoelace/dist/components/input/input.js";
+export { default as SlBadge } from "@shoelace-style/shoelace/dist/components/badge/badge.js";
 import { setBasePath } from "@shoelace-style/shoelace/dist/utilities/base-path.js";
 
 setBasePath("/shoelace");
