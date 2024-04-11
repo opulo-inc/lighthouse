@@ -30,15 +30,16 @@ export class Disposables implements IDisposable {
     private _disposables: Set<IDisposable> = new Set();
     private _is_disposed: boolean = false;
 
-    public add<T extends IDisposable>(item: T): T {
+    public add<T extends Array<IDisposable>>(...items: T): T {
         if (this._is_disposed) {
-            throw new Error(
-                "Tried to add item to a DisposableStack that's already been disposed",
-            );
+            throw new Error("Tried to add item that's already been disposed");
         }
-        this._disposables.add(item);
 
-        return item;
+        for (const item of items) {
+            this._disposables.add(item);
+        }
+
+        return items;
     }
 
     public disposeAndRemove<T extends IDisposable>(item: T) {
