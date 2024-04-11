@@ -6,15 +6,16 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { BoundedDeque } from "../base/array";
+import type { Request, Response } from "../base/jsonrpc/connection";
+import { WithDisposable } from "../base/lit/disposable";
+import type { GlimmerState } from "../core/glimmer";
 import { glimmer } from "../core/globals";
 import "./shoelace";
 import baseStyles from "./styles";
-import type { GlimmerState } from "../core/glimmer";
-import type { Request, Response } from "../base/jsonrpc/connection";
-import { BoundedDeque } from "../base/array";
 
 @customElement("gl-rpc-debug")
-export class GlRPCDebugElement extends LitElement {
+export class GlRPCDebugElement extends WithDisposable(LitElement) {
     static override styles = [
         baseStyles,
         css`
@@ -86,18 +87,19 @@ export class GlRPCDebugElement extends LitElement {
 
         this._connectionState = glimmer.state.connection;
 
-        // TODO: Dispose
-        glimmer.onStateChange((state) => {
-            this._connectionState = state.connection;
-        });
-        glimmer.rpc.connection.onResponseRecv((r) => {
-            this._entries.pushEnd({ response: r });
-            this.requestUpdate();
-        });
-        glimmer.rpc.connection.onRequestSend((r) => {
-            this._entries.pushEnd({ request: r });
-            this.requestUpdate();
-        });
+        this.addDisposables(
+            glimmer.onStateChange((state) => {
+                this._connectionState = state.connection;
+            }),
+            glimmer.rpc.connection.onResponseRecv((r) => {
+                this._entries.pushEnd({ response: r });
+                this.requestUpdate();
+            }),
+            glimmer.rpc.connection.onRequestSend((r) => {
+                this._entries.pushEnd({ request: r });
+                this.requestUpdate();
+            }),
+        );
     }
 
     override render() {

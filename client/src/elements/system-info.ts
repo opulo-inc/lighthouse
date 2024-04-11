@@ -6,14 +6,15 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { WithDisposable } from "../base/lit/disposable";
+import { isPrimitive } from "../base/types";
+import type { GlimmerState } from "../core/glimmer";
 import { glimmer } from "../core/globals";
 import "./shoelace";
 import baseStyles from "./styles";
-import type { GlimmerState } from "../core/glimmer";
-import { isPrimitive } from "../base/types";
 
 @customElement("gl-system-info")
-export class GlSystemInfo extends LitElement {
+export class GlSystemInfo extends WithDisposable(LitElement) {
     static override styles = [
         baseStyles,
         css`
@@ -66,10 +67,11 @@ export class GlSystemInfo extends LitElement {
 
         this._systemInfo = glimmer.state.system_info;
 
-        // TODO: Dispose
-        glimmer.onStateChange((state) => {
-            this._systemInfo = state.system_info;
-        });
+        this.addDisposable(
+            glimmer.onStateChange((state) => {
+                this._systemInfo = state.system_info;
+            }),
+        );
     }
 
     override render() {
