@@ -41,6 +41,8 @@ export class Glimmer {
         });
 
         await this.rpc.connection.connect();
+
+        this.setState({ system_info: await this.rpc.system_info() });
     }
 
     public get connected() {
@@ -61,6 +63,7 @@ export class GlimmerState {
     } = {
         status: "none",
     };
+    system_info: Record<string, string> = {};
 }
 
 export type GlimmerOptions = {
