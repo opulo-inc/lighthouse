@@ -69,7 +69,7 @@ export class GlimmerAppElement extends LitElement {
     override render() {
         return html`
             <sl-tab-group class="is-full-height">
-                <sl-tab slot="nav" panel="rpc">RPC log</sl-tab>
+                <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
                 <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
                 <sl-tab-panel name="rpc">
                     <gl-rpc-debug></gl-rpc-debug>

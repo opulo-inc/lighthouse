@@ -11,6 +11,8 @@ import "./console-output";
 import "./shoelace";
 import baseStyles from "./styles";
 import type { GlimmerState } from "../core/glimmer";
+import type { Request, Response } from "../base/jsonrpc/connection";
+import { BoundedDeque } from "../base/array";
 
 @customElement("gl-rpc-debug")
 export class GlRPCDebugElement extends LitElement {
@@ -19,16 +21,17 @@ export class GlRPCDebugElement extends LitElement {
         css`
             :host {
                 height: 100%;
-                display: grid;
-                grid-template-rows: min-content auto;
-            }
-
-            .rpc-status {
+                display: flex;
+                flex-direction: column;
+                //grid-template-rows: min-content auto;
                 font-family: var(--sl-font-sans);
                 font-size: var(--sl-font-size-small);
                 font-weight: var(--sl-font-weight-normal);
-                color: var(--sl-color-neutral-900);
                 line-height: var(--sl-line-height-normal);
+            }
+
+            .rpc-status {
+                color: var(--sl-color-neutral-900);
                 white-space: nowrap;
                 padding: var(--sl-spacing-x-small);
             }
@@ -38,23 +41,65 @@ export class GlRPCDebugElement extends LitElement {
             .rpc-status.closed {
                 color: var(--sl-color-danger-600);
             }
+
+            ul,
+            li {
+                all: unset;
+                box-sizing: inherit;
+                font: inherit;
+            }
+
+            ul {
+                background: rgb(51, 51, 51);
+                display: grid;
+                max-height: 100%;
+                overflow-y: scroll;
+                grid-template-columns: min-content min-content 1fr;
+                grid-template-rows: min-content;
+            }
+
+            li {
+                display: contents;
+            }
+
+            li span {
+                display: block;
+                padding: var(--sl-spacing-x-small);
+            }
+
+            li span:last-child {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
         `,
     ];
 
     @property({ attribute: false })
-    private connectionState: GlimmerState["connection"] = { status: "none" };
+    private _connectionState: GlimmerState["connection"] = { status: "none" };
+    private _entries = new BoundedDeque<LogEntry>(50);
 
     override connectedCallback(): void {
         super.connectedCallback();
-        this.connectionState = glimmer.state.connection;
+
+        this._connectionState = glimmer.state.connection;
+
         // TODO: Dispose
         glimmer.onStateChange((state) => {
-            this.connectionState = state.connection;
+            this._connectionState = state.connection;
+        });
+        glimmer.rpc.connection.onResponseRecv((r) => {
+            this._entries.pushEnd({ response: r });
+            this.requestUpdate();
+        });
+        glimmer.rpc.connection.onRequestSend((r) => {
+            this._entries.pushEnd({ request: r });
+            this.requestUpdate();
         });
     }
 
     override render() {
-        const s = this.connectionState;
+        const s = this._connectionState;
 
         let conn_message;
         switch (s.status) {
@@ -71,13 +116,30 @@ export class GlRPCDebugElement extends LitElement {
                 conn_message = `Error connecting to ${s.url}: ${s.error}`;
                 break;
         }
-        const conn_info = html`<div class="rpc-status ${s.status}">
-            ${conn_message}
-        </div>`;
 
-        return html`
-            ${conn_info}
-            <gl-console-output>...</gl-console-output>
-        `;
+        return html`<div class="rpc-status ${s.status}">${conn_message}</div>
+            <ul class="rpc-log">
+                ${this._entries.map((entry) => {
+                    if (entry.request) {
+                        const r = entry.request;
+                        return html`<li>
+                            <span><sl-badge>${r.id} 🡲</sl-badge></span>
+                            <span>${r.method}</span>
+                            <span>${JSON.stringify(r)}</span>
+                        </li>`;
+                    } else if (entry.response) {
+                        const r = entry.response;
+                        return html`<li>
+                            <span><sl-badge>🡰 ${r.id}</sl-badge></span>
+                            <span>${r.method}</span>
+                            <span>${JSON.stringify(r)}</span>
+                        </li>`;
+                    } else {
+                        return;
+                    }
+                })}
+            </ul>`;
     }
 }
+
+type LogEntry = { request?: Request; response?: Response };
