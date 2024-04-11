@@ -17,6 +17,13 @@ export interface IDisposable {
 }
 
 /**
+ * A disposable that does nothing when disposed.
+ */
+export const EmptyDisposable: IDisposable = Object.freeze<IDisposable>({
+    dispose() {},
+});
+
+/**
  * A collection of Disposable items that can be disposed of together.
  */
 export class Disposables implements IDisposable {
