@@ -86,7 +86,7 @@ export class Emitter<T> {
 
             /* Optimization for the common case of a single event listener,
             where we forgo the Set(). */
-            if (this._listeners == null) {
+            if (this._listeners === null) {
                 this._listeners = listener;
             } else if (isSet(this._listeners)) {
                 this._listeners.add(listener);
@@ -95,6 +95,7 @@ export class Emitter<T> {
                 const first = this._listeners;
                 this._listeners = new Set();
                 this._listeners.add(first);
+                this._listeners.add(listener);
             }
 
             return {
