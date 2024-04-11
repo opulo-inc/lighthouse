@@ -7,7 +7,6 @@
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { glimmer } from "../core/globals";
-import "./console-output";
 import "./shoelace";
 import baseStyles from "./styles";
 import type { GlimmerState } from "../core/glimmer";
@@ -23,7 +22,6 @@ export class GlRPCDebugElement extends LitElement {
                 height: 100%;
                 display: flex;
                 flex-direction: column;
-                //grid-template-rows: min-content auto;
                 font-family: var(--sl-font-sans);
                 font-size: var(--sl-font-size-small);
                 font-weight: var(--sl-font-weight-normal);
@@ -50,16 +48,20 @@ export class GlRPCDebugElement extends LitElement {
             }
 
             ul {
-                background: rgb(51, 51, 51);
+                background-color: var(--sl-color-neutral-50);
                 display: grid;
                 max-height: 100%;
-                overflow-y: scroll;
+                overflow-y: auto;
                 grid-template-columns: min-content min-content 1fr;
                 grid-template-rows: min-content;
             }
 
             li {
                 display: contents;
+            }
+
+            li:nth-child(even) span {
+                background-color: var(--sl-color-neutral-100);
             }
 
             li span {

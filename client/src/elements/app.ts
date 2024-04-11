@@ -9,6 +9,7 @@ import { customElement } from "lit/decorators.js";
 import { glimmer } from "../core/globals";
 import "./console-output";
 import "./rpc-debug";
+import "./system-info";
 import "./shoelace";
 import baseStyles from "./styles";
 
@@ -70,9 +71,13 @@ export class GlimmerAppElement extends LitElement {
         return html`
             <sl-tab-group class="is-full-height">
                 <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
+                <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
                 <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
                 <sl-tab-panel name="rpc">
                     <gl-rpc-debug></gl-rpc-debug>
+                </sl-tab-panel>
+                <sl-tab-panel name="sysinfo">
+                    <gl-system-info></gl-system-info>
                 </sl-tab-panel>
                 <sl-tab-panel name="gcode">
                     <form id="gcode">
