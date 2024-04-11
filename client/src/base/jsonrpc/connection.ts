@@ -27,6 +27,11 @@ export class Connection {
         this._onStateChange.fire(this._state);
     }
 
+    protected _onRequestSend = new Emitter<Request>();
+    public onRequestSend = this._onRequestSend.event;
+    protected _onResponseRecv = new Emitter<Response>();
+    public onResponseRecv = this._onResponseRecv.event;
+
     protected _idCount: number = 0;
     protected _pendingCalls: Map<number, DeferredPromise<any>> = new Map();
     protected _socket?: WebSocket;
@@ -72,7 +77,7 @@ export class Connection {
         this._socket?.close();
     }
 
-    call(method: string, params: any) {
+    call(method: string, params?: RequestParams) {
         const promise = new DeferredPromise();
 
         if (!this.connected) {
@@ -83,30 +88,31 @@ export class Connection {
         const id = ++this._idCount;
         this._pendingCalls.set(id, promise);
 
-        this._sendRequest(id, method, params);
+        this._sendRequest(id, method, params ?? []);
 
         return promise;
     }
 
     /* Internal methods */
 
-    protected _sendRequest(id: number, method: string, params: unknown) {
+    protected _sendRequest(id: number, method: string, params: RequestParams) {
         if (!this._socket) {
             this._log(`not connected, dropping call to ${method}`);
             return;
         }
 
-        const body = {
+        const request = {
             jsonrpc: "2.0",
             method: method,
             id: id,
             params: params,
         };
 
-        const encoded = JSON.stringify(body);
+        const encoded = JSON.stringify(request);
 
         this._log("sending", encoded);
         this._socket.send(encoded);
+        this._onRequestSend.fire(request);
     }
 
     protected _onSocketOpen() {
@@ -153,6 +159,8 @@ export class Connection {
         );
 
         const response = JSON.parse(msg.data) as Response;
+
+        this._onResponseRecv.fire(response);
 
         const id = response["id"];
 
@@ -234,7 +242,17 @@ export class CallError extends Error {
     }
 }
 
-type Response = {
+export type RequestParams = Array<unknown> | Record<string, unknown>;
+
+export type Request = {
+    jsonrpc?: string;
+    id?: number;
+    method?: string;
+    params?: RequestParams;
+};
+
+export type Response = {
+    jsonrpc?: string;
     id?: number;
     method?: string;
     result?: unknown;
