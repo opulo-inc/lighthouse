@@ -36,6 +36,10 @@ export function isArray<T = unknown>(value: unknown): value is T[] {
     return Array.isArray(value);
 }
 
+export function isSet<T = unknown>(value: unknown): value is Set<T> {
+    return value instanceof Set;
+}
+
 // eslint-disable-next-line @typescript-eslint/ban-types
 export function isObject(value: unknown): value is Object {
     return (
