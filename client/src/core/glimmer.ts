@@ -19,7 +19,7 @@ export class Glimmer {
     public rpc!: GlimmerRPC;
     public state: GlimmerState = new GlimmerState();
 
-    private _onStateChange = new Emitter<GlimmerState>();
+    private _onStateChange = new Emitter<[GlimmerState, Set<string>]>();
     public onStateChange = this._onStateChange.event;
 
     constructor(protected readonly options?: GlimmerOptions) {}
@@ -42,7 +42,7 @@ export class Glimmer {
 
         await this.rpc.connection.connect();
 
-        this.setState({ system_info: await this.rpc.system_info() });
+        this.setState({ systemInfo: await this.rpc.system_info() });
     }
 
     public get connected() {
@@ -51,7 +51,7 @@ export class Glimmer {
 
     public setState(state: Partial<GlimmerState>) {
         Object.assign(this.state, state);
-        this._onStateChange.fire(this.state);
+        this._onStateChange.fire([this.state, new Set(Object.keys(state))]);
     }
 }
 
@@ -63,7 +63,7 @@ export class GlimmerState {
     } = {
         status: "none",
     };
-    system_info: Record<string, string> = {};
+    systemInfo: Record<string, string> = {};
 }
 
 export type GlimmerOptions = {
