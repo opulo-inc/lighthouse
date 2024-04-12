@@ -59,10 +59,6 @@ export class GlSystemInfo extends LitElement {
 
     private _glimmerState = new GlimmerStateController(this, "systemInfo");
 
-    override connectedCallback(): void {
-        super.connectedCallback();
-    }
-
     override render() {
         const renderObj = (o: object) => {
             return html`<ul>
