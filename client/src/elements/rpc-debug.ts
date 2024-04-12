@@ -5,14 +5,14 @@
  */
 
 import { LitElement, css, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement } from "lit/decorators.js";
 import { BoundedDeque } from "../base/array";
 import type { Request, Response } from "../base/jsonrpc/connection";
 import { WithDisposable } from "../base/lit/disposable";
-import type { GlimmerState } from "../core/glimmer";
 import { glimmer } from "../core/globals";
 import "./shoelace";
 import baseStyles from "./styles";
+import { GlimmerStateController } from "./controllers/glimmer-state";
 
 @customElement("gl-rpc-debug")
 export class GlRPCDebugElement extends WithDisposable(LitElement) {
@@ -78,19 +78,13 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
         `,
     ];
 
-    @property({ attribute: false })
-    private _connectionState: GlimmerState["connection"] = { status: "none" };
+    private _glimmerState = new GlimmerStateController(this, "connection");
     private _entries = new BoundedDeque<LogEntry>(50);
 
     override connectedCallback(): void {
         super.connectedCallback();
 
-        this._connectionState = glimmer.state.connection;
-
         this.addDisposables(
-            glimmer.onStateChange((state) => {
-                this._connectionState = state.connection;
-            }),
             glimmer.rpc.connection.onResponseRecv((r) => {
                 this._entries.pushEnd({ response: r });
                 this.requestUpdate();
@@ -103,7 +97,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
     }
 
     override render() {
-        const s = this._connectionState;
+        const s = this._glimmerState.value.connection;
 
         let conn_message;
         switch (s.status) {
