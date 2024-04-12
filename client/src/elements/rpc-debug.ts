@@ -121,7 +121,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
                     if (entry.request) {
                         const r = entry.request;
                         return html`<li>
-                            <span><sl-badge>${r.id} 🡲</sl-badge></span>
+                            <span><sl-badge>🡲 ${r.id}</sl-badge></span>
                             <span>${r.method}</span>
                             <span>${JSON.stringify(r)}</span>
                         </li>`;
