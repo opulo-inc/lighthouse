@@ -6,9 +6,9 @@
 
 import { isArray, isIterable } from "./types";
 
+export function asArray<T>(x: Iterable<T>): T[];
 export function asArray<T>(x: T | T[]): T[];
 export function asArray<T>(x: T | readonly T[]): readonly T[];
-export function asArray<T>(x: Iterable<T>): T[];
 export function asArray<T>(x: T | T[] | Iterable<T>): T[] {
     if (isArray(x)) {
         return x;
@@ -21,7 +21,10 @@ export function asArray<T>(x: T | T[] | Iterable<T>): T[] {
 
 const collator = new Intl.Collator(undefined, { numeric: true });
 
-export function sortedUsingNumeric<T>(array: T[], getter: (item: T) => string) {
+export function sortedUsingNumeric<T>(
+    array: T[],
+    getter: (item: T) => string = (item) => item as string,
+) {
     return array.slice().sort((a, b) => collator.compare(getter(a), getter(b)));
 }
 
