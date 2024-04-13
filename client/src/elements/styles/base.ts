@@ -14,17 +14,22 @@ export default css`
     :host *::before,
     :host *::after {
         box-sizing: inherit;
+        font-variation-settings:
+            "MONO" var(--MONO),
+            "slnt" var(--slnt);
     }
 
     :host {
         display: block;
-        font-family: var(--sl-font-sans);
-        font-size: var(--sl-font-size-medium);
-        font-weight: var(--sl-font-weight-normal);
-        line-height: var(--sl-line-height-normal);
     }
 
     [hidden] {
         display: none !important;
+    }
+
+    .is-monospace {
+        font-family: var(--sl-font-mono);
+        --MONO: 1;
+        letter-spacing: var(--sl-letter-spacing-dense);
     }
 `;

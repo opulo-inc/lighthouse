@@ -112,7 +112,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
         }
 
         return html`<div class="rpc-status ${s.status}">${conn_message}</div>
-            <ul class="rpc-log">
+            <ul class="rpc-log is-monospace">
                 ${this._entries.map((entry) => {
                     if (entry.request) {
                         const r = entry.request;

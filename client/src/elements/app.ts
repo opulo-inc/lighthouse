@@ -13,12 +13,14 @@ import "./rpc-debug";
 import "./shoelace";
 import baseStyles from "./styles/base";
 import tabGroupStyles from "./styles/tab-group";
+import themeStyles from "./styles/theme";
 import "./system-info";
 
 @customElement("gl-app")
 export class GlimmerAppElement extends LitElement {
     static override styles = [
         baseStyles,
+        themeStyles,
         tabGroupStyles,
         css`
             :host {
