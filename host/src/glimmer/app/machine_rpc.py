@@ -16,6 +16,7 @@ from glimmer.machine.controller import ControllerState
 
 class MachineStatusResponse(pydantic.BaseModel):
     connected: bool = False
+    port: str | None = None
     state: ControllerState | None = None
 
 
@@ -41,6 +42,7 @@ class MachineRPC:
         if not resp.connected:
             return resp
 
+        resp.port = self.machine.port
         resp.state = self.machine.controller.state
 
         return resp

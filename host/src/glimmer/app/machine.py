@@ -91,6 +91,10 @@ class MachineSubsystem(AbstractSubsystem):
         return self._session is not None and not self._session.stopped
 
     @property
+    def port(self) -> str | None:
+        return self._serial and self._serial.name
+
+    @property
     def controller(self) -> AbstractController:
         assert self._controller_proxy is not None
         return cast(AbstractController, self._controller_proxy)
