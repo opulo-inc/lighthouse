@@ -18,6 +18,10 @@ export default css`
 
     :host {
         display: block;
+        font-family: var(--sl-font-sans);
+        font-size: var(--sl-font-size-medium);
+        font-weight: var(--sl-font-weight-normal);
+        line-height: var(--sl-line-height-normal);
     }
 
     [hidden] {

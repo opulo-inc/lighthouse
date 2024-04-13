@@ -22,10 +22,6 @@ export class GlMachineStatus extends LitElement {
                 display: flex;
                 flex-direction: column;
                 gap: var(--sl-spacing-small);
-                font-family: var(--sl-font-sans);
-                font-size: var(--sl-font-size-small);
-                font-weight: var(--sl-font-weight-normal);
-                line-height: var(--sl-line-height-normal);
                 padding: var(--sl-spacing-x-small) var(--sl-spacing-small);
             }
 

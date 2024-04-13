@@ -20,10 +20,6 @@ export class GlSystemInfo extends LitElement {
                 height: 100%;
                 display: flex;
                 flex-direction: column;
-                font-family: var(--sl-font-sans);
-                font-size: var(--sl-font-size-small);
-                font-weight: var(--sl-font-weight-normal);
-                line-height: var(--sl-line-height-normal);
             }
         `,
     ];

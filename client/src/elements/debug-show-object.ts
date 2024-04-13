@@ -26,10 +26,7 @@ export class GlDebugShowObject extends LitElement {
             :host {
                 display: flex;
                 flex-direction: column;
-                font-family: var(--sl-font-sans);
                 font-size: var(--sl-font-size-small);
-                font-weight: var(--sl-font-weight-normal);
-                line-height: var(--sl-line-height-normal);
             }
 
             ul,
