@@ -11,39 +11,20 @@ import "./console-output";
 import "./machine-status";
 import "./rpc-debug";
 import "./shoelace";
-import baseStyles from "./styles";
+import baseStyles from "./styles/base";
+import tabGroupStyles from "./styles/tab-group";
 import "./system-info";
 
 @customElement("gl-app")
 export class GlimmerAppElement extends LitElement {
     static override styles = [
         baseStyles,
+        tabGroupStyles,
         css`
             :host {
                 display: block;
                 width: 100%;
                 height: 100%;
-            }
-
-            sl-tab-group.is-full-height {
-                height: 100%;
-                width: 100%;
-
-                &::part(base),
-                &::part(body) {
-                    height: 100%;
-                }
-
-                & sl-tab-panel {
-                    height: 100%;
-                }
-
-                & sl-tab-panel::part(body),
-                & sl-tab-panel::part(base) {
-                    height: 100%;
-                    overflow-y: auto;
-                    padding: 0;
-                }
             }
 
             [name="gcode"] form {
@@ -70,7 +51,7 @@ export class GlimmerAppElement extends LitElement {
 
     override render() {
         return html`
-            <sl-tab-group class="is-full-height">
+            <sl-tab-group class="expand-and-scroll">
                 <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
                 <sl-tab slot="nav" panel="machine" active
                     >Machine status</sl-tab
@@ -86,7 +67,7 @@ export class GlimmerAppElement extends LitElement {
                 <sl-tab-panel name="sysinfo">
                     <gl-system-info></gl-system-info>
                 </sl-tab-panel>
-                <sl-tab-panel name="gcode">
+                <sl-tab-panel name="gcode" class="expand">
                     <form id="gcode">
                         <gl-console-output>...</gl-console-output>
                         <sl-input
