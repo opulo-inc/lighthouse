@@ -6,10 +6,11 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement, query } from "lit/decorators.js";
+import { glimmer } from "../core/globals";
 import { GlimmerStateController } from "./controllers/glimmer-state";
+import "./debug-show-object";
 import "./shoelace";
 import baseStyles from "./styles";
-import { glimmer } from "../core/globals";
 
 @customElement("gl-machine-status")
 export class GlMachineStatus extends LitElement {
@@ -95,7 +96,7 @@ export class GlMachineStatus extends LitElement {
                         <strong>Connected to ${s.port}</strong><br />
                     </sl-alert>
                 </div>
-                <pre class="">${JSON.stringify(s, undefined, 2)}</pre>
+                <gl-debug-show-object .object=${s}></gl-debug-show-object>
             `;
         }
     }

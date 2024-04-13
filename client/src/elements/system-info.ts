@@ -6,10 +6,10 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { isPrimitive } from "../base/types";
+import { GlimmerStateController } from "./controllers/glimmer-state";
+import "./debug-show-object";
 import "./shoelace";
 import baseStyles from "./styles";
-import { GlimmerStateController } from "./controllers/glimmer-state";
 
 @customElement("gl-system-info")
 export class GlSystemInfo extends LitElement {
@@ -25,56 +25,17 @@ export class GlSystemInfo extends LitElement {
                 font-weight: var(--sl-font-weight-normal);
                 line-height: var(--sl-line-height-normal);
             }
-
-            ul,
-            li {
-                all: unset;
-                box-sizing: inherit;
-                font: inherit;
-            }
-
-            ul {
-                background-color: var(--sl-color-neutral-50);
-                display: grid;
-                max-height: 100%;
-                overflow-y: auto;
-                grid-template-columns: min-content auto;
-                grid-template-rows: min-content;
-            }
-
-            li {
-                display: contents;
-            }
-
-            li:nth-child(even) span {
-                background-color: var(--sl-color-neutral-100);
-            }
-
-            li span {
-                display: block;
-                padding: var(--sl-spacing-x-small);
-            }
         `,
     ];
 
     private _glimmerState = new GlimmerStateController(this, "systemInfo");
 
     override render() {
-        const renderObj = (o: object) => {
-            return html`<ul>
-                ${Object.entries(o).map(([k, v]) => {
-                    if (!isPrimitive(v)) {
-                        v = renderObj(v as object);
-                    }
-                    return html`<li><span>${k}</span><span>${v}</span></li>`;
-                })}
-            </ul>`;
-        };
-
         const sysinfo = this._glimmerState.value.systemInfo;
 
         if (sysinfo) {
-            return renderObj(sysinfo);
+            return html`<gl-debug-show-object
+                .object=${sysinfo}></gl-debug-show-object>`;
         } else {
             return html`System info not available`;
         }
