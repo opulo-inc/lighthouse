@@ -11,7 +11,7 @@ import type { Request, Response } from "../base/jsonrpc/connection";
 import { WithDisposable } from "../base/lit/disposable";
 import { glimmer } from "../core/globals";
 import "./shoelace";
-import baseStyles from "./styles";
+import baseStyles from "./styles/base";
 import { GlimmerStateController } from "./controllers/glimmer-state";
 
 @customElement("gl-rpc-debug")

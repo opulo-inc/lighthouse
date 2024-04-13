@@ -11,7 +11,7 @@ import { glimmer } from "../core/globals";
 import { GlimmerStateController } from "./controllers/glimmer-state";
 import "./debug-show-object";
 import "./shoelace";
-import baseStyles from "./styles";
+import baseStyles from "./styles/base";
 
 @customElement("gl-machine-status")
 export class GlMachineStatus extends LitElement {

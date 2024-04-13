@@ -8,7 +8,7 @@ import { LitElement, css, html, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { isArray, isObject, isPrimitive, isSet } from "../base/types";
 import "./shoelace";
-import baseStyles from "./styles";
+import baseStyles from "./styles/base";
 import { asArray } from "../base/array";
 
 /**

@@ -9,7 +9,7 @@ import { customElement } from "lit/decorators.js";
 import { GlimmerStateController } from "./controllers/glimmer-state";
 import "./debug-show-object";
 import "./shoelace";
-import baseStyles from "./styles";
+import baseStyles from "./styles/base";
 
 @customElement("gl-system-info")
 export class GlSystemInfo extends LitElement {
