@@ -10,7 +10,9 @@ import {
     Connection,
     type ConnectionState,
 } from "../base/jsonrpc/connection";
-import { GlimmerRPC, defaultMakeConnection } from "./rpc";
+import type { SystemInfo } from "./rpc/host";
+import type { MachineStatus } from "./rpc/machine";
+import { GlimmerRPC, defaultMakeConnection } from "./rpc/rpc";
 
 /**
  * Glimmer's core application class
@@ -29,9 +31,10 @@ export class Glimmer {
     constructor(protected readonly options?: GlimmerOptions) {}
 
     public async initialize() {
-        const connection = (
-            this.options?.makeConnection ?? defaultMakeConnection
-        )();
+        const makeConnection =
+            this.options?.makeConnection ?? defaultMakeConnection;
+        const connection: Connection = makeConnection();
+
         this.rpc = new GlimmerRPC(connection);
 
         connection.onStateChange((state) => {
@@ -46,10 +49,9 @@ export class Glimmer {
 
         await this.rpc.connection.connect();
 
-        this.setState({ systemInfo: await this.rpc.systemInfo() });
+        this.setState({ systemInfo: await this.rpc.host.systemInfo() });
         this.setState({
-            machineStatus:
-                (await this.rpc.machineStatus()) as GlimmerState["machineStatus"],
+            machineStatus: await this.rpc.machine.status(),
         });
     }
 
@@ -64,10 +66,9 @@ export class Glimmer {
 
     async connectToPort(port: string) {
         try {
-            await this.rpc.machineConnect(port);
+            await this.rpc.machine.connect(port);
             this.setState({
-                machineStatus:
-                    (await this.rpc.machineStatus()) as GlimmerState["machineStatus"],
+                machineStatus: await this.rpc.machine.status(),
             });
         } catch (err) {
             if (err instanceof CallError) {
@@ -89,13 +90,8 @@ export class GlimmerState {
     } = {
         status: "none",
     };
-    systemInfo: Record<string, string> = {};
-    machineStatus: {
-        connected: boolean;
-        port?: string;
-        state?: any;
-        error?: Error | undefined;
-    } = {
+    systemInfo?: SystemInfo;
+    machineStatus: MachineStatus | { connected: false; error: Error } = {
         connected: false,
     };
 }

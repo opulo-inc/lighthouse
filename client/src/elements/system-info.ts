@@ -71,6 +71,12 @@ export class GlSystemInfo extends LitElement {
             </ul>`;
         };
 
-        return renderObj(this._glimmerState.value.systemInfo);
+        const sysinfo = this._glimmerState.value.systemInfo;
+
+        if (sysinfo) {
+            return renderObj(sysinfo);
+        } else {
+            return html`System info not available`;
+        }
     }
 }

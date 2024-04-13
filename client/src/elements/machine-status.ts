@@ -78,7 +78,7 @@ export class GlMachineStatus extends LitElement {
                 </form>
                 <div class="connection-info">
                     <sl-alert variant="danger" open>
-                        ${s.error
+                        ${"error" in s
                             ? html`<strong>Connection error</strong><br />
                                   ${s.error.message}<br />
                                   Update the serial port path and click
