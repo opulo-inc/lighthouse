@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { LitElement, css, html } from "lit";
 import { customElement, query } from "lit/decorators.js";
 import { glimmer } from "../core/globals";
@@ -51,12 +52,8 @@ export class GlMachineStatus extends LitElement {
 
     private async _onSubmit(e: SubmitEvent) {
         e.preventDefault();
-        const formdata = new FormData(this._serialPortForm);
-        const data: Record<string, FormDataEntryValue> = Object.fromEntries(
-            formdata.entries(),
-        );
+        const data = serialize(this._serialPortForm);
         const port = data["port"];
-
         await glimmer.connectToPort(port as string);
     }
 
