@@ -44,6 +44,8 @@ export default tseslint.config(
                     varsIgnorePattern: "([Ii]gnored)|([Uu]nused)|(_)",
                 },
             ],
+            // See https://github.com/43081j/eslint-plugin-lit/issues/188
+            "@typescript-eslint/unbound-method": "off",
         },
     },
     {
