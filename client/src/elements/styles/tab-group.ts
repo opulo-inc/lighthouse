@@ -16,11 +16,8 @@ import { css } from "lit";
  */
 export default css`
     /* Allows a tab group to take up the full size of its container and scroll
-    on overflow.
-
-    */
+    on overflow. */
     sl-tab-group.expand-and-scroll {
-        background: orange;
         height: 100%;
         width: 100%;
         max-height: 100%;
@@ -28,7 +25,6 @@ export default css`
 
         &::part(base) {
             height: 100%;
-            background: teal;
         }
 
         /* This element contains the actual scrollbars */
@@ -37,11 +33,9 @@ export default css`
             width: 100%;
             max-height: 100%;
             max-width: 100%;
-            background: orange;
         }
 
         & sl-tab-panel {
-            background: royalblue;
             min-height: 100%;
 
             &::part(base) {
