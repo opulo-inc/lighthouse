@@ -5,7 +5,11 @@
  */
 
 import { Emitter } from "../base/events";
-import { Connection, type ConnectionState } from "../base/jsonrpc/connection";
+import {
+    CallError,
+    Connection,
+    type ConnectionState,
+} from "../base/jsonrpc/connection";
 import { GlimmerRPC, defaultMakeConnection } from "./rpc";
 
 /**
@@ -42,7 +46,11 @@ export class Glimmer {
 
         await this.rpc.connection.connect();
 
-        this.setState({ systemInfo: await this.rpc.system_info() });
+        this.setState({ systemInfo: await this.rpc.systemInfo() });
+        this.setState({
+            machineStatus:
+                (await this.rpc.machineStatus()) as GlimmerState["machineStatus"],
+        });
     }
 
     public get connected() {
@@ -52,6 +60,24 @@ export class Glimmer {
     public setState(state: Partial<GlimmerState>) {
         Object.assign(this.state, state);
         this._onStateChange.fire([this.state, new Set(Object.keys(state))]);
+    }
+
+    async connectToPort(port: string) {
+        try {
+            await this.rpc.machineConnect(port);
+            this.setState({
+                machineStatus:
+                    (await this.rpc.machineStatus()) as GlimmerState["machineStatus"],
+            });
+        } catch (err) {
+            if (err instanceof CallError) {
+                this.setState({
+                    machineStatus: { connected: false, error: err },
+                });
+            } else {
+                throw err;
+            }
+        }
     }
 }
 
@@ -64,6 +90,14 @@ export class GlimmerState {
         status: "none",
     };
     systemInfo: Record<string, string> = {};
+    machineStatus: {
+        connected: boolean;
+        port?: string;
+        state?: any;
+        error?: Error | undefined;
+    } = {
+        connected: false,
+    };
 }
 
 export type GlimmerOptions = {
