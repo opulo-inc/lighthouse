@@ -6,6 +6,9 @@
 
 import { css } from "lit";
 
+/**
+ * Minimal base styles for compoonents
+ */
 export default css`
     :host *,
     :host *::before,
