@@ -24,10 +24,21 @@ export function defaultMakeConnection() {
 export class GlimmerRPC {
     constructor(public connection: Connection) {}
 
-    public async system_info() {
+    public async systemInfo() {
         return (await this.connection.call("host.system_info", [])) as Record<
             string,
             any
         >;
+    }
+
+    public async machineStatus() {
+        return (await this.connection.call("machine.status", [])) as Record<
+            string,
+            any
+        >;
+    }
+
+    public async machineConnect(port: string): Promise<void> {
+        return (await this.connection.call("machine.connect", [port])) as void;
     }
 }
