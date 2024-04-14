@@ -16,32 +16,40 @@ export class GlConsoleOutput extends LitElement {
             :host {
                 display: block;
                 width: 100%;
-                max-width: 100%;
                 height: 100%;
-                max-height: 100%;
+                overflow-y: scroll;
+                overflow-x: auto;
+                background: rgb(51, 51, 51);
             }
 
             pre {
                 font-family: "IBM Plex Mono", monospace;
                 display: block;
-                width: 100%;
-                max-width: 100%;
-                height: 100%;
-                max-height: 100%;
                 white-space: pre;
                 word-wrap: normal;
-                overflow-x: scroll;
-                overflow-y: scroll;
                 line-height: 1.5;
                 color: white;
-                background: rgb(51, 51, 51);
                 padding: 0.5rem;
                 margin: 0;
+            }
+
+            * {
+                overflow-anchor: none;
+            }
+
+            #anchor {
+                overflow-anchor: auto;
+                height: 1px;
             }
         `,
     ];
 
     override render() {
-        return html`<pre><slot></slot></pre>`;
+        return html`<pre><slot></slot></pre>
+            <div id="anchor"></div>`;
+    }
+
+    public scrollToBottom() {
+        this.shadowRoot?.querySelector("#anchor")?.scrollIntoView();
     }
 }
