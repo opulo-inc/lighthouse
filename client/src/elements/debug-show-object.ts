@@ -68,10 +68,10 @@ export class GlDebugShowObject extends LitElement {
     ];
 
     @property({ attribute: false })
-    public object: unknown | null | undefined;
+    public object: unknown;
 
     override render() {
-        const renderObj = (o: unknown | null | undefined) => {
+        const renderObj = (o: unknown) => {
             if (o === null) {
                 return html`null`;
             }
