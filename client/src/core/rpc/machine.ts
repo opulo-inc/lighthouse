@@ -25,6 +25,12 @@ export class MachineRPC {
         return (await this.connection.call("machine.debug_info")) as string;
     }
 
+    public async gcode(command: string): Promise<string> {
+        return (await this.connection.call("machine.gcode", [
+            command,
+        ])) as string;
+    }
+
     public async home(
         axes: { x?: boolean; y?: boolean; z?: boolean } = {},
     ): Promise<void> {

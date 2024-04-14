@@ -7,7 +7,7 @@
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { glimmer } from "../core/globals";
-import "./console-output";
+import "./gcode-console";
 import "./machine-status";
 import "./rpc-debug";
 import "./shoelace";
@@ -27,18 +27,6 @@ export class GlimmerAppElement extends LitElement {
                 display: block;
                 width: 100%;
                 height: 100%;
-            }
-
-            [name="gcode"] form {
-                height: 100%;
-                display: grid;
-                grid-template-columns: 4fr 1fr;
-                grid-template-rows: auto min-content;
-
-                & gl-console-output {
-                    grid-area: span 1 / span 2;
-                    height: 100%;
-                }
             }
         `,
     ];
@@ -70,14 +58,7 @@ export class GlimmerAppElement extends LitElement {
                     <gl-system-info></gl-system-info>
                 </sl-tab-panel>
                 <sl-tab-panel name="gcode" class="expand">
-                    <form id="gcode">
-                        <gl-console-output>...</gl-console-output>
-                        <sl-input
-                            name="gcode"
-                            size="large"
-                            placeholder="Enter G-code"></sl-input>
-                        <sl-button name="send" size="large">Send</sl-button>
-                    </form>
+                    <gl-gcode-console></gl-gcode-console>
                 </sl-tab-panel>
             </sl-tab-group>
         `;
