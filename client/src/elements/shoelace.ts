@@ -11,6 +11,7 @@ export { default as SlInput } from "@shoelace-style/shoelace/dist/components/inp
 export { default as SlTabGroup } from "@shoelace-style/shoelace/dist/components/tab-group/tab-group.js";
 export { default as SlTabPanel } from "@shoelace-style/shoelace/dist/components/tab-panel/tab-panel.js";
 export { default as SlTab } from "@shoelace-style/shoelace/dist/components/tab/tab.js";
+export { default as SlCopyButton } from "@shoelace-style/shoelace/dist/components/copy-button/copy-button.js";
 import { setBasePath } from "@shoelace-style/shoelace/dist/utilities/base-path.js";
 
 setBasePath("/shoelace");
