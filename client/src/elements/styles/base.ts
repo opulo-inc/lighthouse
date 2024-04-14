@@ -14,9 +14,6 @@ export default css`
     :host *::before,
     :host *::after {
         box-sizing: inherit;
-        font-variation-settings:
-            "MONO" var(--MONO),
-            "slnt" var(--slnt);
     }
 
     :host {
@@ -29,7 +26,6 @@ export default css`
 
     .is-monospace {
         font-family: var(--sl-font-mono);
-        --MONO: 1;
         letter-spacing: var(--sl-letter-spacing-dense);
     }
 `;

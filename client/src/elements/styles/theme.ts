@@ -13,27 +13,19 @@ import { css } from "lit";
  */
 export default css`
     :host {
-        --MONO: 0;
-        --slnt: 0;
-        --sl-font-mono: "Recursive", Consolas, "Liberation Mono", Menlo,
-            monospace;
-        --sl-font-sans: "Recursive", -apple-system, BlinkMacSystemFont,
-            "Segoe UI", Roboto, Helvetica, Arial, sans-serif,
-            "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
-        --sl-font-serif: Georgia, "Times New Roman", serif;
+        --sl-font-serif: font-family: Constantia, "Lucida Bright", Lucidabright,
+            "Lucida Serif", Lucida, "DejaVu Serif", "Bitstream Vera Serif",
+            "Liberation Serif", Georgia, serif;
+        --sl-font-sans: "Inter", "Roboto", BlinkMacSystemFont, "Segoe UI",
+            Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji",
+            "Segoe UI Emoji", "Segoe UI Symbol";
+        --sl-font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code",
+            "Source Code Pro", Menlo, Consolas, "DejaVu Sans Mono", monospace;
 
         font-family: var(--sl-font-sans);
         font-size: var(--sl-font-size-medium);
         font-weight: var(--sl-font-weight-normal);
         line-height: var(--sl-line-height-normal);
         letter-spacing: var(--sl-letter-spacing-normal);
-    }
-
-    *,
-    *:before,
-    *:after {
-        font-variation-settings:
-            "MONO" var(--MONO),
-            "slnt" var(--slnt);
     }
 `;
