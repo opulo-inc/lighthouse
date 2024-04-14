@@ -10,9 +10,10 @@ import { BoundedDeque } from "../base/array";
 import type { Request, Response } from "../base/jsonrpc/connection";
 import { WithDisposable } from "../base/lit/disposable";
 import { glimmer } from "../core/globals";
+import { GlimmerStateController } from "./controllers/glimmer-state";
+import "./icon";
 import "./shoelace";
 import baseStyles from "./styles/base";
-import { GlimmerStateController } from "./controllers/glimmer-state";
 
 @customElement("gl-rpc-debug")
 export class GlRPCDebugElement extends WithDisposable(LitElement) {
@@ -49,7 +50,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
                 display: grid;
                 max-height: 100%;
                 overflow-y: auto;
-                grid-template-columns: min-content min-content 1fr;
+                grid-template-columns: min-content min-content 1fr min-content;
                 grid-template-rows: min-content;
             }
 
@@ -66,7 +67,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
                 padding: var(--sl-spacing-x-small);
             }
 
-            li span:last-child {
+            li span.truncate {
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
@@ -113,20 +114,32 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
 
         return html`<div class="rpc-status ${s.status}">${conn_message}</div>
             <ul class="rpc-log is-monospace">
-                ${this._entries.map((entry) => {
+                ${this._entries.map((entry, index) => {
+                    const id = `rpc-debug-entry-${index}`;
+                    const copyBtn = html`<span
+                        ><sl-copy-button from=${id}>
+                            <gl-icon slot="copy-icon">content_copy</gl-icon>
+                        </sl-copy-button></span
+                    >`;
                     if (entry.request) {
                         const r = entry.request;
                         return html`<li>
                             <span><sl-badge>🡲 ${r.id}</sl-badge></span>
                             <span>${r.method}</span>
-                            <span>${JSON.stringify(r)}</span>
+                            <span id=${id} class="truncate"
+                                >${JSON.stringify(r)}</span
+                            >
+                            ${copyBtn}
                         </li>`;
                     } else if (entry.response) {
                         const r = entry.response;
                         return html`<li>
                             <span><sl-badge>🡰 ${r.id}</sl-badge></span>
                             <span>${r.method}</span>
-                            <span>${JSON.stringify(r)}</span>
+                            <span id=${id} class="truncate"
+                                >${JSON.stringify(r)}</span
+                            >
+                            ${copyBtn}
                         </li>`;
                     } else {
                         return;
