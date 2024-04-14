@@ -60,6 +60,10 @@ class MachineRPC:
         return await promise_for(self.controller.read_debug_info)
 
     @method()
+    async def gcode(self, command: str) -> str:
+        return await promise_for(self.controller.gcode, command)
+
+    @method()
     async def home(self, *, x: bool = False, y: bool = False, z: bool = False):
         axes = filter(None, ["x" if x else None, "y" if y else None, "z" if z else None])
         if not axes:

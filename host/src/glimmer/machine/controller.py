@@ -53,6 +53,10 @@ class AbstractController(abc.ABC):
         self.state = ControllerState()
 
     @abc.abstractmethod
+    def gcode(self, command: str) -> str:
+        raise NotImplementedError
+
+    @abc.abstractmethod
     def reset(self) -> None:
         raise NotImplementedError
 
@@ -142,21 +146,22 @@ class LumenController(AbstractController):
         self.state.pressure["left"] = 0
         self.state.pressure["right"] = 0
 
-    def send(self, cmd: str) -> str:
-        return self._io.send(cmd).result()
+    @override
+    def gcode(self, command: str) -> str:
+        return self._io.send(command).result()
 
     @override
     def reset(self):
         self.__reset_state()
 
         # Set host keepalive
-        _ = self.send(gcode.encode(m=113, s=2))
+        _ = self.gcode(gcode.encode(m=113, s=2))
         # Absolute positioning
-        _ = self.send(gcode.encode(g=90))
+        _ = self.gcode(gcode.encode(g=90))
         # Millimeter units
-        _ = self.send(gcode.encode(g=21))
+        _ = self.gcode(gcode.encode(g=21))
         # Disable inactivity timeout
-        _ = self.send(gcode.encode(m=85, s=0))
+        _ = self.gcode(gcode.encode(m=85, s=0))
 
         # Disable all lights, pumps, and valves
         for k in self.state.lights:
@@ -171,12 +176,12 @@ class LumenController(AbstractController):
 
     @override
     def read_firmware_info(self) -> str:
-        res = self.send(gcode.encode(m=115))
+        res = self.gcode(gcode.encode(m=115))
         self.state.firmware_info = res
         return res
 
     def _read_trinamic_info(self) -> str:
-        return self.send(gcode.encode(m=122))
+        return self.gcode(gcode.encode(m=122))
 
     @override
     def read_debug_info(self) -> str:
@@ -187,11 +192,11 @@ class LumenController(AbstractController):
     @override
     def emergency_stop(self) -> None:
         # TODO: This should jump the command queue.
-        _ = self.send(gcode.encode(m=112))
+        _ = self.gcode(gcode.encode(m=112))
 
     @override
     def home(self, *axes: str) -> None:
-        _ = self.send(gcode.encode(g=28, **{axis: True for axis in axes}))
+        _ = self.gcode(gcode.encode(g=28, **{axis: True for axis in axes}))
         for k in axes:
             axis = self.state.axes[k]
             axis.homed = True
@@ -199,7 +204,7 @@ class LumenController(AbstractController):
 
     @override
     def move(self, **axes: Decimal) -> None:
-        _ = self.send(gcode.encode(g=0, **axes))
+        _ = self.gcode(gcode.encode(g=0, **axes))
 
         for k, v in axes.items():
             axis = self.state.axes[k]
@@ -207,11 +212,11 @@ class LumenController(AbstractController):
 
     @override
     def finish_moves(self) -> None:
-        _ = self.send(gcode.encode(m=400))
+        _ = self.gcode(gcode.encode(m=400))
 
     @override
     def read_position(self) -> SimpleNamespace:
-        result = self.send(gcode.encode(m=114))
+        result = self.gcode(gcode.encode(m=114))
         report = gcode.parse_position_report(result)
 
         for name, axis in self.state.axes.items():
@@ -222,19 +227,19 @@ class LumenController(AbstractController):
 
     @override
     def enable_movement(self) -> None:
-        _ = self.send(gcode.encode(m=17))
+        _ = self.gcode(gcode.encode(m=17))
         self.state.movement_enabled = True
 
     @override
     def disable_movement(self) -> None:
-        _ = self.send(gcode.encode(m=18))
+        _ = self.gcode(gcode.encode(m=18))
         self.state.movement_enabled = False
 
     @override
     def enable_light(self, which: str, *, color: RGBColorValue = (255, 255, 255), brightness=255) -> None:
         r, g, b = color
         i = 0 if which == "bottom" else 1
-        _ = self.send(gcode.encode(m=150, i=i, p=brightness, r=r, u=g, b=b))
+        _ = self.gcode(gcode.encode(m=150, i=i, p=brightness, r=r, u=g, b=b))
         self.state.lights[which] = color
 
     @override
@@ -245,25 +250,25 @@ class LumenController(AbstractController):
     @override
     def enable_pump(self, which: str) -> None:
         pump_idx = 0 if which == "left" else 2
-        _ = self.send(gcode.encode(m=106, p=pump_idx, s=255))
+        _ = self.gcode(gcode.encode(m=106, p=pump_idx, s=255))
         self.state.pumps[which] = True
 
     @override
     def disable_pump(self, which: str) -> None:
         pump_idx = 0 if which == "left" else 2
-        _ = self.send(gcode.encode(m=107, p=pump_idx))
+        _ = self.gcode(gcode.encode(m=107, p=pump_idx))
         self.state.pumps[which] = False
 
     @override
     def enable_valve(self, which: str) -> None:
         solenoid_idx = 1 if which == "left" else 3
-        _ = self.send(gcode.encode(m=106, p=solenoid_idx, s=255))
+        _ = self.gcode(gcode.encode(m=106, p=solenoid_idx, s=255))
         self.state.valves[which] = True
 
     @override
     def disable_valve(self, which: str) -> None:
         solenoid_idx = 1 if which == "left" else 3
-        _ = self.send(gcode.encode(m=107, p=solenoid_idx))
+        _ = self.gcode(gcode.encode(m=107, p=solenoid_idx))
         self.state.valves[which] = False
 
     @override
