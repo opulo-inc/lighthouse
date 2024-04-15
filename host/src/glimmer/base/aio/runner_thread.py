@@ -74,5 +74,7 @@ class RunnerThread(BaseThread):
             self.loop, self._main_task = (None, None)  # type: ignore
 
     def run_in_loop(self, coro: Coroutine):
-        fut = asyncio.run_coroutine_threadsafe(coro, self.loop)
-        return fut.result()
+        return self.run_in_loop_future(coro).result()
+
+    def run_in_loop_future(self, coro: Coroutine):
+        return asyncio.run_coroutine_threadsafe(coro, self.loop)
