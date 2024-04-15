@@ -5,7 +5,7 @@
  */
 
 import { LitElement, css, html } from "lit";
-import { customElement } from "lit/decorators.js";
+import { customElement, state } from "lit/decorators.js";
 import { BoundedDeque } from "../base/array";
 import type { Request, Response } from "../base/jsonrpc/connection";
 import { WithDisposable } from "../base/lit/disposable";
@@ -78,6 +78,9 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
     private _glimmerState = new GlimmerStateController(this, "connection");
     private _entries = new BoundedDeque<LogEntry>(50);
 
+    @state()
+    private _lastHeartbeat: number = 0;
+
     override connectedCallback(): void {
         super.connectedCallback();
 
@@ -89,6 +92,11 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
             glimmer.rpc.connection.onRequestSend((r) => {
                 this._entries.pushEnd({ request: r });
                 this.requestUpdate();
+            }),
+            glimmer.rpc.connection.subscribe("event.heartbeat", (n) => {
+                this._lastHeartbeat = (n.params as Record<string, number>)[
+                    "ts"
+                ] as number;
             }),
         );
     }
@@ -112,7 +120,9 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
                 break;
         }
 
-        return html`<div class="rpc-status ${s.status}">${conn_message}</div>
+        return html`<div class="rpc-status ${s.status}">
+                ${conn_message}, last heartbeat at ${this._lastHeartbeat}
+            </div>
             <ul class="rpc-log is-monospace">
                 ${this._entries.map((entry, index) => {
                     const id = `rpc-debug-entry-${index}`;
