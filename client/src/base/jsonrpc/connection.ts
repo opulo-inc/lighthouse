@@ -5,7 +5,8 @@
  */
 
 import { DeferredPromise } from "../async";
-import { Emitter } from "../events";
+import type { IDisposable } from "../disposable";
+import { Emitter, type EventCallback } from "../events";
 
 export type ConnectionState = "none" | "connecting" | "ready" | "closed";
 
@@ -31,6 +32,8 @@ export class Connection {
     public onRequestSend = this._onRequestSend.event;
     protected _onResponseRecv = new Emitter<Response>();
     public onResponseRecv = this._onResponseRecv.event;
+    protected _onNotification = new Emitter<Request>();
+    public onNotification = this._onNotification.event;
 
     protected _idCount: number = 0;
     protected _pendingCalls: Map<number, DeferredPromise<any>> = new Map();
@@ -91,6 +94,14 @@ export class Connection {
         this._sendRequest(id, method, params ?? []);
 
         return promise;
+    }
+
+    subscribe(name: string, callback: EventCallback<Request>): IDisposable {
+        return this.onNotification((notification) => {
+            if (notification.method == name) {
+                callback(notification);
+            }
+        });
     }
 
     /* Internal methods */
@@ -165,8 +176,7 @@ export class Connection {
         const id = response["id"];
 
         if (id === null || id === undefined) {
-            // TODO: Handle notifications
-            this._log(`unknown notification: ${response["method"]}`);
+            this._onNotification.fire(response as Request);
             return;
         }
 
