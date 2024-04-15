@@ -59,7 +59,7 @@ class AbstractHandler(abc.ABC):
         raise NotImplementedError
 
 
-class Connection:
+class Connection[T: AbstractHandler]:
     """
     Manages a connection from a client over WebSockets.
 
@@ -94,13 +94,13 @@ class Connection:
         manager: "ConnectionManager",
         connection_id: int,
         request: web.Request,
-        handler: AbstractHandler,
+        handler: T,
     ):
         super().__init__()
         self.manager = manager
         self.id: int = connection_id
         self.request: web.Request = request
-        self.handler: AbstractHandler = handler
+        self.handler: T = handler
         self._send_queue: asyncio.Queue = asyncio.Queue()
         self._socket: web.WebSocketResponse | None = None
         self._sender_task: asyncio.Task | None = None
@@ -268,7 +268,7 @@ class Connection:
         self._sender_task = None
 
 
-class ConnectionManager:
+class ConnectionManager[T: AbstractHandler]:
     """Manages a set of connections to clients over WebSockets.
 
     Critically, this allows the application to track open connections, broadcast
@@ -276,13 +276,13 @@ class ConnectionManager:
     """
 
     connection_count: int = 0
-    _connections: set[Connection]
+    _connections: set[Connection[T]]
 
     def __init__(self):
         super().__init__()
         self._connections = set()
 
-    def create(self, request: web.Request, handler: AbstractHandler):
+    def create(self, request: web.Request, handler: T):
         self.connection_count += 1
         conn = Connection(
             self,
