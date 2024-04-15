@@ -94,6 +94,9 @@ class RPCServerSubsystem(AbstractSubsystem):
             raise RuntimeError(msg)
 
         # TODO: Use WebAppRunner's idle task and a queue for this.
+        # Note: although send() is non-blocking, it's not threadsafe, and rather than
+        # creating a bunch of tasks for each send call, we create one task to handle
+        # calling send on everything.
         _ = self._http_thread.run_in_loop_future(self._notify(req))
 
     async def _notify(self, req: Request):
