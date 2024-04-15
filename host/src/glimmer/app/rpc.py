@@ -93,6 +93,7 @@ class RPCServerSubsystem(AbstractSubsystem):
             msg = "RPC subsystem is not running."
             raise RuntimeError(msg)
 
+        # TODO: Use WebAppRunner's idle task and a queue for this.
         _ = self._http_thread.run_in_loop_future(self._notify(req))
 
     async def _notify(self, req: Request):
