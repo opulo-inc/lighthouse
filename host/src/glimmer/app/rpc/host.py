@@ -8,7 +8,7 @@ from glimmer.base.system_info import system_info
 
 
 @service(name="host")
-class HostRPC:
+class HostService:
     def __init__(self, router: Router):
         super().__init__()
         self.router = router

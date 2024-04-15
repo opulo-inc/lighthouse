@@ -21,7 +21,7 @@ class MachineStatusResponse(pydantic.BaseModel):
 
 
 @service(name="machine")
-class MachineRPC:
+class MachineService:
     def __init__(self, machine: MachineSubsystem):
         super().__init__()
         self.machine = machine

@@ -6,14 +6,13 @@ from typing import override
 
 from aiohttp import web
 
+from glimmer.app.subsystem import AbstractSubsystem
 from glimmer.base.aio.runner_thread import RunnerThread
 from glimmer.base.jsonrpc.messages import Request
 from glimmer.base.jsonrpc.router import Router
 from glimmer.base.jsonrpc.websocket_handler import JSONRPCHandler
 from glimmer.base.web.runner import WebAppRunner
 from glimmer.base.web.websocket import ConnectionManager
-
-from .subsystem import AbstractSubsystem
 
 
 class RPCServerSubsystem(AbstractSubsystem):
