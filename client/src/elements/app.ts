@@ -42,23 +42,21 @@ export class GlimmerAppElement extends LitElement {
     override render() {
         return html`
             <sl-tab-group class="expand-and-scroll">
-                <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
-                <sl-tab slot="nav" panel="machine" active
-                    >Machine status</sl-tab
-                >
-                <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
+                <sl-tab slot="nav" panel="machine">Machine status</sl-tab>
                 <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
-                <sl-tab-panel name="rpc">
-                    <gl-rpc-debug></gl-rpc-debug>
-                </sl-tab-panel>
+                <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
+                <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
                 <sl-tab-panel name="machine">
                     <gl-machine-status></gl-machine-status>
+                </sl-tab-panel>
+                <sl-tab-panel name="gcode" class="expand">
+                    <gl-gcode-console></gl-gcode-console>
                 </sl-tab-panel>
                 <sl-tab-panel name="sysinfo">
                     <gl-system-info></gl-system-info>
                 </sl-tab-panel>
-                <sl-tab-panel name="gcode" class="expand">
-                    <gl-gcode-console></gl-gcode-console>
+                <sl-tab-panel name="rpc">
+                    <gl-rpc-debug></gl-rpc-debug>
                 </sl-tab-panel>
             </sl-tab-group>
         `;
