@@ -8,6 +8,7 @@ import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { glimmer } from "../core/globals";
 import "./gcode-console";
+import "./machine-control";
 import "./machine-status";
 import "./rpc-debug";
 import "./shoelace";
@@ -42,11 +43,19 @@ export class GlimmerAppElement extends LitElement {
     override render() {
         return html`
             <sl-tab-group class="expand-and-scroll">
-                <sl-tab slot="nav" panel="machine">Machine status</sl-tab>
+                <sl-tab slot="nav" panel="machine-control"
+                    >Machine control</sl-tab
+                >
+                <sl-tab slot="nav" panel="machine-status"
+                    >Machine status</sl-tab
+                >
                 <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
                 <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
                 <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
-                <sl-tab-panel name="machine">
+                <sl-tab-panel name="machine-control">
+                    <gl-machine-control></gl-machine-control>
+                </sl-tab-panel>
+                <sl-tab-panel name="machine-status">
                     <gl-machine-status></gl-machine-status>
                 </sl-tab-panel>
                 <sl-tab-panel name="gcode" class="expand">

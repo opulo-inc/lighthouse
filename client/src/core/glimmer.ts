@@ -50,9 +50,8 @@ export class Glimmer {
         await this.rpc.connection.connect();
 
         this.setState({ systemInfo: await this.rpc.host.systemInfo() });
-        this.setState({
-            machineStatus: await this.rpc.machine.status(),
-        });
+
+        await this.refreshMachineStatus();
     }
 
     public get connected() {
@@ -79,6 +78,24 @@ export class Glimmer {
                 throw err;
             }
         }
+    }
+
+    async refreshMachineStatus() {
+        let status = this.state.machineStatus;
+
+        if (!status.connected) {
+            status = await this.rpc.machine.status();
+        }
+
+        // TODO: Move this into the host, add an RPC that updates all machine reports
+        if (status.connected) {
+            await this.rpc.machine.position();
+            status = await this.rpc.machine.status();
+        }
+
+        this.setState({
+            machineStatus: status,
+        });
     }
 }
 
