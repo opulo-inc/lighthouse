@@ -131,7 +131,8 @@ export interface ControllerState {
 }
 
 export interface AxisState {
-    readonly position: number;
+    readonly position: string;
+    readonly reported_position: string;
     readonly kind: "linear" | "rotational";
     readonly homed: boolean;
 }

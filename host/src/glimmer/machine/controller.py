@@ -30,6 +30,7 @@ type RGBColorValue = tuple[int, int, int]
 
 class AxisState(pydantic.BaseModel):
     position: Decimal = pydantic.Field(default_factory=Decimal)
+    reported_position: Decimal = pydantic.Field(default_factory=Decimal)
     kind: Literal["linear"] | Literal["rotational"] = "linear"
     homed: bool = False
 
@@ -201,14 +202,18 @@ class LumenController(AbstractController):
             axis = self.state.axes[k]
             axis.homed = True
             axis.position = Decimal(0)
+            axis.reported_position = Decimal(0)
+
+        # Updated reported_position for all axes
+        _ = self.read_position()
 
     @override
     def move(self, **axes: Decimal) -> None:
-        _ = self.gcode(gcode.encode(g=0, **axes))
-
         for k, v in axes.items():
             axis = self.state.axes[k]
             axis.position = v
+
+        _ = self.gcode(gcode.encode(g=0, **axes))
 
     @override
     def finish_moves(self) -> None:
@@ -222,6 +227,7 @@ class LumenController(AbstractController):
         for name, axis in self.state.axes.items():
             if hasattr(report, name):
                 axis.position = getattr(report, name)
+                axis.reported_position = getattr(report, name)
 
         return report
 

@@ -89,7 +89,7 @@ export class Glimmer {
 
         // TODO: Move this into the host, add an RPC that updates all machine reports
         if (status.connected) {
-            await this.rpc.machine.position();
+            // await this.rpc.machine.position();
             status = await this.rpc.machine.status();
         }
 
