@@ -8,6 +8,7 @@ import time
 from glimmer.app.machine import MachineSubsystem
 from glimmer.app.machine_rpc import MachineRPC
 from glimmer.base import logging
+from glimmer.base.jsonrpc.messages import Request
 from glimmer.base.system_info import system_info
 
 from .host_rpc import HostRPC
@@ -88,7 +89,9 @@ class App:
                 if ss.stopped and ss.error:
                     raise ss.error
 
-            time.sleep(1)
+            time.sleep(5)
+
+            self.subsystems.rpc.notify(Request(method="event.heartbeat", params=dict(ts=time.monotonic())))
 
     def stop(self):
         logging.info("glimmer is stopping...")
