@@ -44,5 +44,5 @@ class JSONRPCHandler(AbstractHandler):
     async def on_close(self):
         pass
 
-    def send(self, msg: Response):
+    def send(self, msg: Response | Request):
         super().send_str(msg.encode())
