@@ -78,7 +78,8 @@ export class GlMachineControl extends LitElement {
                             label: "X",
                             min: 0,
                             max: 500,
-                            step: 5,
+                            step: 0.01,
+                            moveStep: 5,
                             extents: ["left", "right"],
                         })}
                         ${this._renderAxisControl({
@@ -86,7 +87,8 @@ export class GlMachineControl extends LitElement {
                             label: "Y",
                             min: 0,
                             max: 500,
-                            step: 5,
+                            step: 0.01,
+                            moveStep: 5,
                             extents: ["down", "up"],
                         })}
                         ${this._renderAxisControl({
@@ -94,7 +96,8 @@ export class GlMachineControl extends LitElement {
                             label: "Z",
                             min: 0,
                             max: 100,
-                            step: 1,
+                            step: 0.01,
+                            moveStep: 1,
                             extents: ["down", "up"],
                         })}
                     </sl-card>
@@ -109,6 +112,7 @@ export class GlMachineControl extends LitElement {
         min: number;
         max: number;
         step: number;
+        moveStep: number;
         extents: [string, string];
     }) {
         const s = this._glimmerState.value.machineStatus;
@@ -117,7 +121,7 @@ export class GlMachineControl extends LitElement {
         if ("state" in s) {
             axes = s.state.axes;
         } else {
-            axes = { [options.name]: { homed: false, position: 0 } };
+            axes = { [options.name]: { homed: false, position: "0" } };
         }
 
         const getInput = (): SlInput => {
@@ -132,43 +136,47 @@ export class GlMachineControl extends LitElement {
 
         const moveMin = async () => {
             const input = getInput();
-            input.valueAsNumber = options.min;
+            input.value = options.min.toFixed(2);
             await this._onAxisChange();
         };
         const moveMax = async () => {
             const input = getInput();
-            input.valueAsNumber = options.max;
+            input.value = options.max.toFixed(2);
             await this._onAxisChange();
         };
         const moveNegative = async () => {
             const input = getInput();
-            input.valueAsNumber = Math.max(
+            input.value = Math.max(
                 options.min,
-                input.valueAsNumber - options.step,
-            );
+                input.valueAsNumber - options.moveStep,
+            ).toFixed(2);
             await this._onAxisChange();
         };
         const movePositive = async () => {
             const input = getInput();
-            input.valueAsNumber = Math.min(
+            input.value = Math.min(
                 options.max,
-                input.valueAsNumber + options.step,
-            );
+                input.valueAsNumber + options.moveStep,
+            ).toFixed(2);
             await this._onAxisChange();
         };
         const home = async () => {
             await this._homeAxis(options.name);
         };
 
+        const axisPosition = axes[options.name]?.position ?? "0";
+        const axisPosFormatted = parseFloat(axisPosition).toFixed(2);
+
         return html`<sl-input
                 name=${options.name}
                 label=${options.label}
-                value=${axes[options.name]?.position ?? 0}
+                value=${axisPosFormatted}
                 type="number"
                 min=${options.min}
                 max=${options.max}
+                step=${options.step}
                 no-spin-buttons
-                @change=${this._onAxisChange}></sl-input>
+                @sl-change=${this._onAxisChange}></sl-input>
             <sl-button-group label="${options.label} controls">
                 <sl-tooltip content="Move to minimum position">
                     <sl-button @click=${moveMin}
