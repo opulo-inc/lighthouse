@@ -100,7 +100,8 @@ class MachineRPC:
 
     @method()
     async def position(self):
-        return await promise_for(self.controller.read_position)
+        result = await promise_for(self.controller.read_position)
+        return {k: float(v) for k, v in result.__dict__.items()}
 
     @method()
     async def enable_movement(self):
