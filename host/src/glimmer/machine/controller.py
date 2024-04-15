@@ -204,7 +204,7 @@ class LumenController(AbstractController):
             axis.position = Decimal(0)
             axis.reported_position = Decimal(0)
 
-        # Updated reported_position for all axes
+        # Update reported_position for all axes
         _ = self.read_position()
 
     @override

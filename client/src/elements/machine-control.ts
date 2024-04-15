@@ -13,6 +13,7 @@ import "./debug-show-object";
 import "./shoelace";
 import baseStyles from "./styles/base";
 import { SlInput } from "./shoelace";
+import type { AxisState } from "../core/rpc/machine";
 
 @customElement("gl-machine-control")
 export class GlMachineControl extends LitElement {
@@ -116,13 +117,20 @@ export class GlMachineControl extends LitElement {
         extents: [string, string];
     }) {
         const s = this._glimmerState.value.machineStatus;
-        let axes;
+
+        let axis: AxisState = {
+            kind: "linear",
+            homed: false,
+            position: "0",
+            reported_position: "0",
+        };
 
         if ("state" in s) {
-            axes = s.state.axes;
-        } else {
-            axes = { [options.name]: { homed: false, position: "0" } };
+            axis = s.state.axes[options.name] ?? axis;
         }
+
+        const axisPos = parseFloat(axis.position).toFixed(2);
+        const axisReportedPos = parseFloat(axis.reported_position).toFixed(2);
 
         const getInput = (): SlInput => {
             const elm = this.shadowRoot?.querySelector<SlInput>(
@@ -164,13 +172,11 @@ export class GlMachineControl extends LitElement {
             await this._homeAxis(options.name);
         };
 
-        const axisPosition = axes[options.name]?.position ?? "0";
-        const axisPosFormatted = parseFloat(axisPosition).toFixed(2);
-
         return html`<sl-input
                 name=${options.name}
                 label=${options.label}
-                value=${axisPosFormatted}
+                value=${axisPos}
+                help-text="${axisReportedPos}"
                 type="number"
                 min=${options.min}
                 max=${options.max}
