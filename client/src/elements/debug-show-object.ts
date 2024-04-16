@@ -105,8 +105,6 @@ export class GlDebugShowObject extends LitElement {
             return html`${o}`;
         };
 
-        console.log("rendering", this.object);
-
         return renderObj(this.object);
     }
 }
