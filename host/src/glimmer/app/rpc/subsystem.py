@@ -19,7 +19,7 @@ from .base import AbstractRPCServerContext
 from .host import HostService
 from .machine import MachineService
 
-HEARTBEAT_INTERVAL = 5
+HEARTBEAT_INTERVAL = 30
 
 
 class RPCServerContext(AbstractRPCServerContext):
