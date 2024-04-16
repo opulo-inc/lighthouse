@@ -3,16 +3,14 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.base.jsonrpc import Router, method, service
+from glimmer.base.jsonrpc import method, service
 from glimmer.base.system_info import system_info
+
+from .base import BaseRPCService
 
 
 @service(name="host")
-class HostService:
-    def __init__(self, router: Router):
-        super().__init__()
-        self.router = router
-
+class HostService(BaseRPCService):
     @method()
     def system_info(self):
         return system_info()
@@ -20,4 +18,5 @@ class HostService:
     @method()
     def methods(self):
         """Returns a list of available RPC methods."""
-        return {k: v.schema() for k, v in self.router.methods.items()}
+        router = self.server.router
+        return {k: v.schema() for k, v in router.methods.items()}
