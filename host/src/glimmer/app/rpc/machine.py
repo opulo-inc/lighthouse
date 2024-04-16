@@ -5,26 +5,22 @@
 
 from decimal import Decimal
 
-import pydantic
-
-from glimmer.app.machine import MachineSubsystem
-from glimmer.base.jsonrpc import method, service
-from glimmer.base.jsonrpc.router import abort
+from glimmer.app.machine import MachineState, MachineSubsystem
+from glimmer.base.jsonrpc import Request, abort, method, service
 from glimmer.base.threading.deferred import promise_for
-from glimmer.machine.controller import ControllerState
 
-
-class MachineStatusResponse(pydantic.BaseModel):
-    connected: bool = False
-    port: str | None = None
-    state: ControllerState | None = None
+from .base import AbstractRPCServerContext, BaseRPCService
 
 
 @service(name="machine")
-class MachineService:
-    def __init__(self, machine: MachineSubsystem):
-        super().__init__()
+class MachineService(BaseRPCService):
+    def __init__(self, server: AbstractRPCServerContext, machine: MachineSubsystem):
+        super().__init__(server)
         self.machine = machine
+        _ = machine.state_changed.connect(self._on_machine_state_updated)
+
+    def _on_machine_state_updated(self, machine, state):
+        self.server.notify(Request(method="event.machine.state", params=[state]))
 
     def _ensure_connected(self):
         if not self.machine.connected:
@@ -36,16 +32,8 @@ class MachineService:
         return self.machine.controller
 
     @method()
-    async def status(self) -> MachineStatusResponse:
-        resp = MachineStatusResponse(connected=self.machine.connected)
-
-        if not resp.connected:
-            return resp
-
-        resp.port = self.machine.port
-        resp.state = self.machine.controller.state
-
-        return resp
+    async def status(self) -> MachineState:
+        return self.machine.update_state()
 
     @method()
     async def connect(self, port: str):
