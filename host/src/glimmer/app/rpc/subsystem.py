@@ -2,19 +2,24 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import time
 from typing import override
 
 from aiohttp import web
 
-from glimmer.app.rpc.base import AbstractRPCServerContext
-from glimmer.app.rpc.host import HostService
-from glimmer.app.rpc.machine import MachineService
 from glimmer.app.subsystem import AbstractSubsystem
 from glimmer.base import logging
+from glimmer.base.aio.periodic import call_periodically
 from glimmer.base.aio.runner_thread import RunnerThread
 from glimmer.base.jsonrpc import JSONRPCHandler, Request, Router
 from glimmer.base.web.runner import WebAppRunner
 from glimmer.base.web.websocket import ConnectionManager
+
+from .base import AbstractRPCServerContext
+from .host import HostService
+from .machine import MachineService
+
+HEARTBEAT_INTERVAL = 5
 
 
 class RPCServerContext(AbstractRPCServerContext):
@@ -89,6 +94,11 @@ class RPCServerSubsystem(AbstractSubsystem):
 
         self._http_thread.run_in_loop(wait_for_ready())
 
+        async def spawn_heartbeat():
+            _ = call_periodically(HEARTBEAT_INTERVAL, self._notify_heartbeat)
+
+        self._http_thread.run_in_loop(spawn_heartbeat())
+
     @override
     def stop(self):
         if self._http_thread and not self._http_thread.stopped:
@@ -125,3 +135,6 @@ class RPCServerSubsystem(AbstractSubsystem):
     async def _notify(self, req: Request):
         for conn in self._manager.connections:
             conn.handler.send(req)
+
+    async def _notify_heartbeat(self):
+        self.notify(Request(method="event.heartbeat", params=dict(ts=time.monotonic())))
