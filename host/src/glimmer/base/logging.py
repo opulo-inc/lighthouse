@@ -2,7 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import textwrap
 from typing import Any
 
 import loglady
@@ -23,10 +22,12 @@ flush = loglady.flush
 
 
 def shorten(val: str | Any, length: int = 100, *, include_total_len: bool = True):
-    val = str(val)
-    shortened = textwrap.shorten(val, width=length, placeholder="…")
+    shortened = str(val)
 
-    if include_total_len and val != shortened:
-        shortened += f" [{len(val)}]"
+    if len(val) > length:
+        shortened = val[:length] + "…"
+
+        if include_total_len:
+            shortened += f" [{len(val)}]"
 
     return shortened
