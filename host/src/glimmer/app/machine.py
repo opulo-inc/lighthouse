@@ -4,17 +4,26 @@
 
 from typing import cast, override
 
+import pydantic
+from blinker import Signal
+
 from glimmer.base import logging
 from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher
 from glimmer.base.threading.looping import LoopingThread
 from glimmer.base.threading.promise import Promise
 from glimmer.machine import serialio
-from glimmer.machine.controller import AbstractController, LumenController
+from glimmer.machine.controller import AbstractController, ControllerState, LumenController
 from glimmer.machine.gcode_session import GCodeSession
 
 from .subsystem import AbstractSubsystem
 
 log = logging.bind(prefix="machine")
+
+
+class MachineState(pydantic.BaseModel):
+    connected: bool = False
+    port: str | None = None
+    controller: ControllerState | None = None
 
 
 class MachineSubsystem(AbstractSubsystem):
@@ -25,8 +34,40 @@ class MachineSubsystem(AbstractSubsystem):
     _controller: AbstractController | None = None
     _controller_proxy: DeferredObjectProxy | None = None
 
+    state: MachineState
+    state_changed: Signal
+
     def __init__(self):
         super().__init__()
+        self.state_changed = Signal()
+        self.state = MachineState()
+
+    @property
+    def connected(self):
+        return self._session is not None and not self._session.stopped
+
+    @property
+    def port(self) -> str | None:
+        return self._serial and self._serial.name
+
+    @property
+    def controller(self) -> AbstractController:
+        assert self._controller_proxy is not None
+        return cast(AbstractController, self._controller_proxy)
+
+    def update_state(self):
+        self.state.connected = self.connected
+        self.state.port = self.port
+
+        if self.state.connected:
+            self.state.controller = self.controller.state
+
+        _ = self.state_changed.send(self, state=self.state)
+
+        return self.state
+
+    def _on_controller_state_changed(self, sender, state):
+        _ = self.update_state()
 
     @override
     def setup(self):
@@ -79,22 +120,13 @@ class MachineSubsystem(AbstractSubsystem):
             raise ValueError(msg)
 
         log.info(f"connecting to {port_name}...")
+
         self._serial = serialio.open(port_name)
         self._session = GCodeSession(self._serial)
         self._session.start()
         self._controller = LumenController(self._session)
         self._controller_proxy = DeferredObjectProxy(target=self._controller, dispatcher=self._dispatcher)
+
+        _ = self._controller.state_changed.connect(self._on_controller_state_changed)
+
         log.success("connected")
-
-    @property
-    def connected(self):
-        return self._session is not None and not self._session.stopped
-
-    @property
-    def port(self) -> str | None:
-        return self._serial and self._serial.name
-
-    @property
-    def controller(self) -> AbstractController:
-        assert self._controller_proxy is not None
-        return cast(AbstractController, self._controller_proxy)
