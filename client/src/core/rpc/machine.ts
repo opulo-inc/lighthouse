@@ -116,7 +116,7 @@ export class MachineRPC {
 export interface MachineStatus {
     readonly connected: boolean;
     readonly port?: string;
-    readonly state?: ControllerState;
+    readonly controller?: ControllerState;
 }
 
 export interface ControllerState {

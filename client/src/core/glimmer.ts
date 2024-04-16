@@ -49,9 +49,21 @@ export class Glimmer {
 
         await this.rpc.connection.connect();
 
-        this.setState({ systemInfo: await this.rpc.host.systemInfo() });
+        // Get initial state.
+        this.setState({
+            systemInfo: await this.rpc.host.systemInfo(),
+            machineStatus: await this.rpc.machine.status(),
+        });
 
-        await this.refreshMachineStatus();
+        // Subscribe to state changes.
+        this.rpc.connection.subscribe("event.machine.state", (n) => {
+            this.setState({
+                // TODO: Create a generically typed version of subscribe so we can avoid
+                // type subversion.
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                machineStatus: (n.params as Array<MachineStatus>)[0]!,
+            });
+        });
     }
 
     public get connected() {
@@ -78,24 +90,6 @@ export class Glimmer {
                 throw err;
             }
         }
-    }
-
-    async refreshMachineStatus() {
-        let status = this.state.machineStatus;
-
-        if (!status.connected) {
-            status = await this.rpc.machine.status();
-        }
-
-        // TODO: Move this into the host, add an RPC that updates all machine reports
-        if (status.connected) {
-            // await this.rpc.machine.position();
-            status = await this.rpc.machine.status();
-        }
-
-        this.setState({
-            machineStatus: status,
-        });
     }
 }
 

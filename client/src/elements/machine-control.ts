@@ -50,12 +50,10 @@ export class GlMachineControl extends LitElement {
         const axis_data = serialize(this._form);
 
         await glimmer.rpc.machine.move(axis_data);
-        await glimmer.refreshMachineStatus();
     }
 
     private async _homeAxis(axis: string) {
         await glimmer.rpc.machine.home({ [axis]: true });
-        await glimmer.refreshMachineStatus();
     }
 
     override render() {
@@ -70,6 +68,7 @@ export class GlMachineControl extends LitElement {
                 </div>
             `;
         } else {
+            console.warn("rendering, axis state", s.controller?.axes);
             return html`
                 <form @submit=${(e: Event) => e.preventDefault()}>
                     <sl-card>
@@ -125,8 +124,8 @@ export class GlMachineControl extends LitElement {
             reported_position: "0",
         };
 
-        if ("state" in s) {
-            axis = s.state.axes[options.name] ?? axis;
+        if ("controller" in s) {
+            axis = s.controller.axes[options.name] ?? axis;
         }
 
         const axisPos = parseFloat(axis.position).toFixed(2);
