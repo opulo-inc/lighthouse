@@ -51,7 +51,7 @@ class Request(_Base):
     jsonrpc: str = "2.0"
     method: str
     id: IDType = None
-    params: RequestParamsType = None
+    params: pydantic.SerializeAsAny[RequestParamsType] = None
 
     @property
     def is_notification(self):
