@@ -19,7 +19,7 @@ from typing_extensions import TypeVar
 type ValueType = Mapping[str, "ValueType"] | Sequence["ValueType"] | str | int | float | bool | None
 type ArrayType = Sequence[ValueType]
 type ObjectType = Mapping[str, "ValueType"]
-type RequestParamsType = ArrayType | ObjectType | None
+type RequestParamsType = Sequence[pydantic.BaseModel] | ArrayType | ObjectType | None
 type ResultType = pydantic.BaseModel | ArrayType | ObjectType | ValueType | None
 type IDType = int | str | None
 ValidationError = pydantic.ValidationError
