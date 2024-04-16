@@ -6,13 +6,11 @@ import dataclasses
 import time
 
 from glimmer.app.machine import MachineSubsystem
-from glimmer.app.rpc.machine import MachineService
 from glimmer.base import logging
 from glimmer.base.jsonrpc.messages import Request
 from glimmer.base.system_info import system_info
 
 from .rpc import RPCServerSubsystem
-from .rpc.host import HostService
 
 
 @dataclasses.dataclass
@@ -64,15 +62,7 @@ class App:
             ss.setup()
             logging.debug(f"{ss.name()} setup")
 
-        self._register_rpcs()
-
-    def _register_rpcs(self):
-        router = self.subsystems.rpc.router
-
-        router.register_instance(HostService(router=router))
-        router.register_instance(MachineService(machine=self.subsystems.machine))
-
-        logging.debug(f"available RPC methods: {", ".join(router.methods.keys())}")
+        self.subsystems.rpc.register_rpcs(self.subsystems)
 
     def start(self):
         logging.info("glimmer is starting...")

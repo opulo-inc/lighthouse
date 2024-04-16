@@ -6,13 +6,30 @@ from typing import override
 
 from aiohttp import web
 
+from glimmer.app.rpc.base import AbstractRPCServerContext
+from glimmer.app.rpc.host import HostService
+from glimmer.app.rpc.machine import MachineService
 from glimmer.app.subsystem import AbstractSubsystem
+from glimmer.base import logging
 from glimmer.base.aio.runner_thread import RunnerThread
-from glimmer.base.jsonrpc.messages import Request
-from glimmer.base.jsonrpc.router import Router
-from glimmer.base.jsonrpc.websocket_handler import JSONRPCHandler
+from glimmer.base.jsonrpc import JSONRPCHandler, Request, Router
 from glimmer.base.web.runner import WebAppRunner
 from glimmer.base.web.websocket import ConnectionManager
+
+
+class RPCServerContext(AbstractRPCServerContext):
+    def __init__(self, ss: "RPCServerSubsystem"):
+        super().__init__()
+        self._ss = ss
+
+    @property
+    @override
+    def router(self) -> Router:
+        return self._ss.router
+
+    @override
+    def notify(self, req: Request) -> None:
+        return self._ss.notify(req)
 
 
 class RPCServerSubsystem(AbstractSubsystem):
@@ -52,6 +69,14 @@ class RPCServerSubsystem(AbstractSubsystem):
             self._http_runner,
             name="rpc-server",
         )
+
+    def register_rpcs(self, subsystems):
+        context = RPCServerContext(self)
+
+        self.router.register_instance(HostService(context))
+        self.router.register_instance(MachineService(context, machine=subsystems.machine))
+
+        logging.debug(f"available RPC methods: {", ".join(self.router.methods.keys())}")
 
     @override
     def start(self):
