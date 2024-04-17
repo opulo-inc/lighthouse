@@ -11,11 +11,11 @@
 type EmptyDetail = Record<PropertyKey, never>;
 
 export type GlChangeEvent = CustomEvent<EmptyDetail>;
-export type GlAxisHomeEvent = CustomEvent<{ name: string }>;
+export type GlHomeAxesEvent = CustomEvent<{ axes: Record<string, true> }>;
 
 declare global {
     interface GlEventMap {
         "gl-change": GlChangeEvent;
-        "gl-axis-home": GlAxisHomeEvent;
+        "gl-home-axes": GlHomeAxesEvent;
     }
 }
