@@ -78,4 +78,14 @@
     "eslint.useFlatConfig": true,
     "eslint.enable": true,
     "eslint.run": "onType",
+    "spellright.language": [
+        "en"
+    ],
+    "spellright.documentTypes": [
+        "markdown",
+        "latex",
+        "plaintext",
+        "python",
+        "typescript"
+    ],
 }
