@@ -54,7 +54,6 @@ suite("base.lit.sub-form", function () {
         const { form, el } = await setupElements();
 
         el.field2.value = "123";
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         el[subForm]!.dispatchEvent(new SubmitEvent("submit"));
 
         const data = new FormData(form);
@@ -65,11 +64,18 @@ suite("base.lit.sub-form", function () {
         const { form, el } = await setupElements();
 
         el.field2.value = "invalid";
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         el[subForm]!.dispatchEvent(new SubmitEvent("submit"));
 
         const data = new FormData(form);
         assert.strictEqual(data.get("field1"), "meep");
         assert.strictEqual(data.get("field2"), "", "should leave field empty when invalid");
+    });
+    test(".name", async function () {
+        const { form, el } = await setupElements();
+        el.name = "subform";
+
+        const data = new FormData(form);
+
+        assert.strictEqual(data.get("subform.field1"), "meep");
     });
 });

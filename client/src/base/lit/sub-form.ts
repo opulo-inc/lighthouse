@@ -52,7 +52,19 @@ export const HasSubForm = <T extends MixinBase>(superClass: T) => {
                 return null;
             }
 
-            return new FormData(f);
+            const data = new FormData(f);
+
+            if (!this.name) {
+                return data;
+            }
+
+            const namespacedData = new FormData();
+
+            for (const [k, v] of data.entries()) {
+                namespacedData.append(`${this.name}.${k}`, v);
+            }
+
+            return namespacedData;
         }
     }
 
