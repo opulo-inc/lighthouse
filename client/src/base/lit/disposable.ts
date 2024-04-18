@@ -4,17 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement } from "lit";
-import type { Constructor } from "../types";
 import { Disposables, type IDisposable } from "../disposable";
+import type { MixinBase, MixinReturn } from "./mixin";
 
 /**
  * LitElement mixin that tracks Disposables, automatically disposing of all
  * of them when the element is removed.
  */
-export const WithDisposable = <T extends Constructor<LitElement>>(
-    superClass: T,
-) => {
+export const WithDisposable = <T extends MixinBase>(superClass: T) => {
     class DisposableElement extends superClass {
         private _disposables = new Disposables();
 
@@ -35,5 +32,5 @@ export const WithDisposable = <T extends Constructor<LitElement>>(
             this._disposables.disposeAndRemove(item);
         }
     }
-    return DisposableElement as Constructor<DisposableElement> & T;
+    return DisposableElement as MixinReturn<T, DisposableElement>;
 };
