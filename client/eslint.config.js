@@ -8,10 +8,7 @@ import wcPlugin from "eslint-plugin-wc";
 export default tseslint.config(
     {
         files: ["src/**/*.ts", "tests/**/*.ts"],
-        extends: [
-            eslint.configs.recommended,
-            ...tseslint.configs.recommendedTypeChecked,
-        ],
+        extends: [eslint.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
         languageOptions: {
             parserOptions: {
                 project: true,
@@ -31,10 +28,7 @@ export default tseslint.config(
             "@typescript-eslint/no-explicit-any": "off",
             "@typescript-eslint/no-empty-function": "off",
             "@typescript-eslint/no-non-null-assertion": "warn",
-            "@typescript-eslint/no-inferrable-types": [
-                "warn",
-                { ignoreProperties: true, ignoreParameters: true },
-            ],
+            "@typescript-eslint/no-inferrable-types": ["warn", { ignoreProperties: true, ignoreParameters: true }],
             "@typescript-eslint/no-unused-vars": [
                 "error",
                 {
@@ -56,6 +50,7 @@ export default tseslint.config(
         rules: {
             ...mochaPlugin.configs.recommended.rules,
             "mocha/max-top-level-suites": "off",
+            "@typescript-eslint/no-non-null-assertion": "off",
         },
     },
     {
