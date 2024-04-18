@@ -5,7 +5,7 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
-import { LitElement, css, html, type PropertyValueMap } from "lit";
+import { LitElement, css, html } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { glimmer } from "../core/globals";
 import { GlimmerStateController } from "./controllers/glimmer-state";
@@ -15,9 +15,9 @@ import baseStyles from "./styles/base";
 import { SlInput } from "./shoelace";
 import type { AxisState } from "../core/rpc/machine";
 import { emitGlEvent } from "./internals/custom-event-helpers";
-import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import type { GlHomeAxesEvent } from "./internals/events";
 import { isNumber } from "../base/types";
+import { HasSubForm, subFormChangedCallback, subform } from "../base/lit/sub-form";
 
 @customElement("gl-machine-control")
 export class GlMachineControl extends LitElement {
@@ -73,7 +73,7 @@ export class GlMachineControl extends LitElement {
                 }}>
                 <gl-axis-controls
                     .axes=${s.controller.axes}
-                    @gl-change=${this._handleAxisChange}
+                    @change=${this._handleAxisChange}
                     @gl-home-axes=${this._handleHomeAxes}></gl-axis-controls>
             </form>`;
         }
@@ -81,7 +81,7 @@ export class GlMachineControl extends LitElement {
 }
 
 @customElement("gl-axis-controls")
-export class GlAxisControls extends LitElement {
+export class GlAxisControls extends HasSubForm(LitElement) {
     static override styles = [
         baseStyles,
         css`
@@ -143,9 +143,6 @@ export class GlAxisControls extends LitElement {
         `,
     ];
 
-    static formAssociated = true;
-    private internals: ElementInternals = this.attachInternals();
-
     @property({ attribute: false })
     public axes!: Record<string, AxisState>;
 
@@ -154,9 +151,6 @@ export class GlAxisControls extends LitElement {
 
     @property({ attribute: "z-jog-step", type: Number })
     public zJogStep: number = 1;
-
-    @query("form")
-    protected _form!: HTMLFormElement;
 
     @query("sl-input[name=x]", true)
     protected _xInput!: SlInput;
@@ -167,29 +161,9 @@ export class GlAxisControls extends LitElement {
     @query("sl-input[name=z]", true)
     protected _zInput!: SlInput;
 
-    protected override async firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
-        super.firstUpdated(_changedProperties);
-        await this.updateComplete;
-        this._updateInternals(false);
-    }
-
-    protected _updateInternals(emit: boolean = true) {
-        if (!this._form.checkValidity()) {
-            console.warn("Form invalid");
-            return;
-        }
-
-        const data = new FormData(this._form);
-        this.internals.setFormValue(data);
-
-        if (emit) {
-            emitGlEvent(this, "gl-change");
-        }
-    }
-
     protected override render() {
         return html`
-            <form @submit=${(e: Event) => e.preventDefault()}>
+            <form ${subform()}>
                 <sl-card>
                     <div slot="header">Axes</div>
                     <div class="body">
@@ -233,7 +207,7 @@ export class GlAxisControls extends LitElement {
                                 ><sl-button name="jog-z-down"><gl-icon>south</gl-icon></sl-button></sl-tooltip
                             >
                         </div>
-                        <div class="xyz-inputs" @sl-change=${this._handleInputChange}>
+                        <div class="xyz-inputs">
                             ${this._renderAxisInput({
                                 label: "X",
                                 name: "x",
@@ -288,11 +262,6 @@ export class GlAxisControls extends LitElement {
         >`;
     }
 
-    protected _handleInputChange(e: SlChangeEvent) {
-        e.stopPropagation();
-        this._updateInternals();
-    }
-
     protected _handleButtonClick(e: PointerEvent) {
         const button = (e.target as HTMLElement).closest("sl-button");
         if (!button) {
@@ -337,12 +306,12 @@ export class GlAxisControls extends LitElement {
     protected _jogXY(x: number, y: number) {
         this._setInputValue(this._xInput, this._xInput.valueAsNumber + x);
         this._setInputValue(this._yInput, this._yInput.valueAsNumber + y);
-        this._updateInternals();
+        this._emitChange();
     }
 
     protected _jogZ(z: number) {
         this._setInputValue(this._zInput, this._zInput.valueAsNumber + z);
-        this._updateInternals();
+        this._emitChange();
     }
 
     protected _setInputValue(input: SlInput, val: number, places: number = 2) {
@@ -350,5 +319,9 @@ export class GlAxisControls extends LitElement {
         const max = parseFloat(input.max.toString());
         val = Math.max(Math.min(val, max), min);
         input.value = val.toFixed(places);
+    }
+
+    protected _emitChange() {
+        this[subFormChangedCallback]({ emitChange: true });
     }
 }

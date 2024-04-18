@@ -20,6 +20,13 @@ import { Directive, PartType, directive, type DirectiveParameters, type PartInfo
 /** Unique symbol to access the sub form of an element. */
 export const subForm = Symbol("subForm");
 
+/** Unique symbol for the form change callback */
+export const subFormChangedCallback = Symbol("subFormChangedCallback");
+
+export type SubFormChangedCallbackOptions = {
+    emitChange?: boolean;
+};
+
 /**
  * Mixin for CustomElements that contain a <form> element and want to provide
  * that data to a host form.
@@ -66,6 +73,18 @@ export const HasSubForm = <T extends MixinBase>(superClass: T) => {
 
             return namespacedData;
         }
+
+        /**
+         * A callback that's invoked whenever the subform's value changes due
+         * *user* action. By default, this calls [updateFormValue];
+         */
+        [subFormChangedCallback](options: SubFormChangedCallbackOptions = { emitChange: true }) {
+            this[updateFormValue]();
+
+            if (options.emitChange) {
+                this.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        }
     }
 
     return HasSubForm as MixinReturn<T, HasSubForm>;
@@ -105,10 +124,13 @@ class SubFormDirective extends Directive {
 
         el.addEventListener("submit", (e) => {
             e.preventDefault();
-            host[updateFormValue]();
+            host[subFormChangedCallback]({ emitChange: true });
         });
         el.addEventListener("change", (e) => {
-            host[updateFormValue]();
+            host[subFormChangedCallback]({ emitChange: true });
+        });
+        el.addEventListener("sl-change", (e) => {
+            host[subFormChangedCallback]({ emitChange: true });
         });
 
         return noChange;
