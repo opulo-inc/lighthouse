@@ -33,7 +33,8 @@
     },
     "dependencies": {
         "@shoelace-style/shoelace": "^2.15.0",
-        "lit": "^3.1.2"
+        "lit": "^3.1.2",
+        "sinon": "^17.0.1"
     },
     "scripts": {
         "test:watch": "web-test-runner --config scripts/web-test-runner.config.mjs --watch",
