@@ -7,7 +7,7 @@
 import { property } from "lit/decorators.js";
 import { WithElementInternals, internals } from "./element-internals";
 import type { MixinBase, MixinReturn } from "./mixin";
-import type { PropertyDeclaration } from "lit";
+import type { PropertyDeclaration, PropertyValueMap } from "lit";
 
 /**
  * Mixin for CustomElements that are form associated.
@@ -113,6 +113,13 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
                This is done synchronously at this stage in the lifecycle to
                make sure that the data is updated before other event listeners
                are called. */
+            this[updateFormValue]();
+        }
+
+        protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
+            super.firstUpdated(_changedProperties);
+            /* Update the form value here to gather any initial values that might have been populated with the first
+               call to render() */
             this[updateFormValue]();
         }
 
