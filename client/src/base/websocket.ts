@@ -11,9 +11,5 @@
  * relativeWebSocketURL("/ws") would return "ws://machine.local/ws".
  */
 export function relativeWebSocketURL(path: string): string {
-    return (
-        (window.location.protocol === "https:" ? "wss://" : "ws://") +
-        window.location.host +
-        path
-    );
+    return (window.location.protocol === "https:" ? "wss://" : "ws://") + window.location.host + path;
 }

@@ -59,10 +59,5 @@ function sanitize(input) {
 }
 
 function toSourceMapURL(map) {
-    return (
-        "\n" +
-        `//# sourceMappingURL=data:application/json;base64,${Buffer.from(
-            map,
-        ).toString("base64")}`
-    );
+    return "\n" + `//# sourceMappingURL=data:application/json;base64,${Buffer.from(map).toString("base64")}`;
 }

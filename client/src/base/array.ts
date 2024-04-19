@@ -21,10 +21,7 @@ export function asArray<T>(x: T | T[] | Iterable<T>): T[] {
 
 const collator = new Intl.Collator(undefined, { numeric: true });
 
-export function sortedUsingNumeric<T>(
-    array: T[],
-    getter: (item: T) => string = (item) => item as string,
-) {
+export function sortedUsingNumeric<T>(array: T[], getter: (item: T) => string = (item) => item as string) {
     return array.slice().sort((a, b) => collator.compare(getter(a), getter(b)));
 }
 
@@ -78,10 +75,7 @@ export class BoundedDeque<T> {
         return this._store.at(index);
     }
 
-    map<U>(
-        callbackfn: (value: T, index: number, array: T[]) => U,
-        thisArg?: any,
-    ): U[] {
+    map<U>(callbackfn: (value: T, index: number, array: T[]) => U, thisArg?: any): U[] {
         return this._store.map<U>(callbackfn, thisArg);
     }
 

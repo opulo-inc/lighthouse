@@ -26,14 +26,10 @@ export class MachineRPC {
     }
 
     public async gcode(command: string): Promise<string> {
-        return (await this.connection.call("machine.gcode", [
-            command,
-        ])) as string;
+        return (await this.connection.call("machine.gcode", [command])) as string;
     }
 
-    public async home(
-        axes: { x?: boolean; y?: boolean; z?: boolean } = {},
-    ): Promise<void> {
+    public async home(axes: { x?: boolean; y?: boolean; z?: boolean } = {}): Promise<void> {
         return (await this.connection.call("machine.home", axes)) as void;
     }
     public async move(
@@ -53,9 +49,7 @@ export class MachineRPC {
     }
 
     public async position(): Promise<PositionReport> {
-        return (await this.connection.call(
-            "machine.position",
-        )) as PositionReport;
+        return (await this.connection.call("machine.position")) as PositionReport;
     }
 
     public async enableMovement(): Promise<void> {
@@ -66,10 +60,7 @@ export class MachineRPC {
         return (await this.connection.call("machine.disable_movement")) as void;
     }
 
-    public async enableLight(
-        which: string,
-        color: [number, number, number] = [255, 255, 255],
-    ): Promise<void> {
+    public async enableLight(which: string, color: [number, number, number] = [255, 255, 255]): Promise<void> {
         return (await this.connection.call("machine.enable_light", {
             which,
             color,

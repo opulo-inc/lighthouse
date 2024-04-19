@@ -10,10 +10,7 @@ export class HostRPC {
     constructor(public connection: Connection) {}
 
     public async systemInfo(): Promise<SystemInfo> {
-        return (await this.connection.call(
-            "host.system_info",
-            [],
-        )) as SystemInfo;
+        return (await this.connection.call("host.system_info", [])) as SystemInfo;
     }
 
     public async methods() {

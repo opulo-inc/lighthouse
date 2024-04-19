@@ -12,11 +12,7 @@ import { MachineRPC } from "./machine";
 export function defaultMakeConnection() {
     const host = window.location.host;
 
-    if (
-        host.includes("0.0.0.0") ||
-        host.includes("localhost") ||
-        host.includes("127.0.0.1")
-    ) {
+    if (host.includes("0.0.0.0") || host.includes("localhost") || host.includes("127.0.0.1")) {
         return new Connection("ws://localhost:8080/rpc");
     } else {
         return new Connection(relativeWebSocketURL("/rpc"));

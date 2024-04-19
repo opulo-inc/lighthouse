@@ -47,10 +47,7 @@ export class Connection {
     }
 
     get connected() {
-        return (
-            this._socket !== undefined &&
-            this._socket.readyState == WebSocket.OPEN
-        );
+        return this._socket !== undefined && this._socket.readyState == WebSocket.OPEN;
     }
 
     async connect() {
@@ -148,9 +145,7 @@ export class Connection {
         }
 
         if (this._reconnectAttempts > this.maxReconnects) {
-            this._log(
-                `could not reconnect after ${this._reconnectAttempts} tries, last error: ${this.error.message}`,
-            );
+            this._log(`could not reconnect after ${this._reconnectAttempts} tries, last error: ${this.error.message}`);
             this.ready.reject(this.error);
             this._updateState("closed");
             return;
@@ -164,10 +159,7 @@ export class Connection {
     }
 
     protected _onSocketMessage(msg: MessageEvent<string>) {
-        this._log(
-            "received",
-            msg.data.length > 80 ? msg.data.slice(0, 67) + "..." : msg.data,
-        );
+        this._log("received", msg.data.length > 80 ? msg.data.slice(0, 67) + "..." : msg.data);
 
         const response = JSON.parse(msg.data) as Response;
 
@@ -189,13 +181,7 @@ export class Connection {
         }
 
         if (response.error) {
-            promise.reject(
-                new CallError(
-                    response.error.code,
-                    response.error.message ?? "",
-                    response.error.data,
-                ),
-            );
+            promise.reject(new CallError(response.error.code, response.error.message ?? "", response.error.data));
         } else {
             promise.resolve(response.result);
         }

@@ -22,10 +22,7 @@ export interface SetReadOperations<T> {
  *
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/isSupersetOf
  */
-export function isSubsetOf<T>(
-    set: SetReadOperations<T>,
-    superset: SetReadOperations<T>,
-): boolean {
+export function isSubsetOf<T>(set: SetReadOperations<T>, superset: SetReadOperations<T>): boolean {
     for (const elem of set) {
         if (!superset.has(elem)) {
             return false;
@@ -39,10 +36,7 @@ export function isSubsetOf<T>(
  *
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/isSupersetOf
  */
-export function isSupersetOf<T>(
-    set: SetReadOperations<T>,
-    subset: SetReadOperations<T>,
-): boolean {
+export function isSupersetOf<T>(set: SetReadOperations<T>, subset: SetReadOperations<T>): boolean {
     for (const elem of subset) {
         if (!set.has(elem)) {
             return false;
@@ -56,10 +50,7 @@ export function isSupersetOf<T>(
  *
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/isDisjointFrom
  */
-export function isDisjointFrom<T>(
-    setA: SetReadOperations<T>,
-    setB: SetReadOperations<T>,
-): boolean {
+export function isDisjointFrom<T>(setA: SetReadOperations<T>, setB: SetReadOperations<T>): boolean {
     if (setA.size <= setB.size) {
         for (const elem of setA) {
             if (setB.has(elem)) return false;
@@ -77,10 +68,7 @@ export function isDisjointFrom<T>(
  *
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/union
  */
-export function union<T>(
-    setA: SetReadOperations<T>,
-    setB: SetReadOperations<T>,
-): Set<T> {
+export function union<T>(setA: SetReadOperations<T>, setB: SetReadOperations<T>): Set<T> {
     const _union = new Set<T>(setA);
     for (const elem of setB) {
         _union.add(elem);
@@ -93,10 +81,7 @@ export function union<T>(
  *
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/intersection
  */
-export function intersection<T>(
-    setA: SetReadOperations<T>,
-    setB: SetReadOperations<T>,
-): Set<T> {
+export function intersection<T>(setA: SetReadOperations<T>, setB: SetReadOperations<T>): Set<T> {
     const _intersection = new Set<T>();
     for (const elem of setB) {
         if (setA.has(elem)) {
@@ -112,10 +97,7 @@ export function intersection<T>(
  *
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/symmetricDifference
  */
-export function symmetricDifference<T>(
-    setA: SetReadOperations<T>,
-    setB: SetReadOperations<T>,
-): Set<T> {
+export function symmetricDifference<T>(setA: SetReadOperations<T>, setB: SetReadOperations<T>): Set<T> {
     const _difference = new Set<T>(setA);
     for (const elem of setB) {
         if (_difference.has(elem)) {
@@ -131,10 +113,7 @@ export function symmetricDifference<T>(
  * Returns a new set containing elements in the first set but not in the second set.
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/difference
  */
-export function difference<T>(
-    setA: SetReadOperations<T>,
-    setB: SetReadOperations<T>,
-): Set<T> {
+export function difference<T>(setA: SetReadOperations<T>, setB: SetReadOperations<T>): Set<T> {
     const _difference = new Set<T>(setA);
     for (const elem of setB) {
         _difference.delete(elem);

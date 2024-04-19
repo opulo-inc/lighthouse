@@ -50,10 +50,7 @@ export function delegate<K extends keyof GlobalEventHandlersEventMap>(
     target: EventTarget,
     match: string,
     type: K,
-    handler: (
-        event: GlobalEventHandlersEventMap[K],
-        source: HTMLElement,
-    ) => void,
+    handler: (event: GlobalEventHandlersEventMap[K], source: HTMLElement) => void,
     use_capture_or_options?: boolean | AddEventListenerOptions,
 ): IDisposable;
 export function delegate(

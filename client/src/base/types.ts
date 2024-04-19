@@ -4,20 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export type Primitive =
-    | null
-    | undefined
-    | boolean
-    | number
-    | string
-    | symbol
-    | bigint;
+export type Primitive = null | undefined | boolean | number | string | symbol | bigint;
 
 export function isPrimitive(value: unknown): value is Primitive {
-    return (
-        value === null ||
-        (typeof value != "object" && typeof value != "function")
-    );
+    return value === null || (typeof value != "object" && typeof value != "function");
 }
 
 export function isString(value: unknown): value is string {
@@ -53,9 +43,5 @@ export function isObject(value: unknown): value is Object {
 
 export type Constructor<T = unknown> = new (...args: any[]) => T;
 export type AnyFunction = (...args: any[]) => any;
-export type InferArgs<T> = T extends (...t: [...infer Arg]) => any
-    ? Arg
-    : never;
-export type InferReturn<T> = T extends (...t: [...infer Arg]) => infer Res
-    ? Res
-    : never;
+export type InferArgs<T> = T extends (...t: [...infer Arg]) => any ? Arg : never;
+export type InferReturn<T> = T extends (...t: [...infer Arg]) => infer Res ? Res : never;

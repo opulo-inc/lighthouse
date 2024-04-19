@@ -45,9 +45,7 @@ export type GlEventsWithoutDetail = Omit<GlEventMap, keyof GlEventsWithDetail>;
 // All registered events
 export type GlValidEvents = GlEventsWithDetail | GlEventsWithoutDetail;
 
-export type GlEventInit<T extends keyof GlEventMap> = CustomEventInit<
-    EventDetailType<T>
->;
+export type GlEventInit<T extends keyof GlEventMap> = CustomEventInit<EventDetailType<T>>;
 
 /** Emits a glimmer custom event with convenient defaults and strong typing. */
 export function emitGlEvent<T extends keyof GlEventsWithoutDetail>(

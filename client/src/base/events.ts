@@ -66,16 +66,12 @@ export class Emitter<T> {
      * added. Note that once "upgraded" to a Set, it's never "downgraded" back
      * to a single item.
      */
-    protected _listeners: Set<EventCallback<T>> | EventCallback<T> | null =
-        null;
+    protected _listeners: Set<EventCallback<T>> | EventCallback<T> | null = null;
 
     constructor(protected readonly options?: EmitterOptions) {}
 
     get event(): Event<T> {
-        this._event ??= (
-            listener: EventCallback<T>,
-            thisArg?: any,
-        ): IDisposable => {
+        this._event ??= (listener: EventCallback<T>, thisArg?: any): IDisposable => {
             if (this._disposed) {
                 return EmptyDisposable;
             }
@@ -152,8 +148,7 @@ export class Emitter<T> {
         try {
             listener(data);
         } catch (err) {
-            const handler =
-                this.options?.onListenerError ?? _defaultOnListenerError;
+            const handler = this.options?.onListenerError ?? _defaultOnListenerError;
             handler(err);
         }
     }

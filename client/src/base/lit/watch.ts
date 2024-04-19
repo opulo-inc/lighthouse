@@ -55,21 +55,13 @@ export function watch(propertyName: string | string[], options?: WatchOptions) {
         ...options,
     };
 
-    return <ElemClass extends LitElement>(
-        proto: ElemClass,
-        decoratedFnName: UpdateHandlerFunctionKeys<ElemClass>,
-    ) => {
+    return <ElemClass extends LitElement>(proto: ElemClass, decoratedFnName: UpdateHandlerFunctionKeys<ElemClass>) => {
         // @ts-expect-error - update is a protected property
         const { update } = proto;
-        const watchedProperties = Array.isArray(propertyName)
-            ? propertyName
-            : [propertyName];
+        const watchedProperties = Array.isArray(propertyName) ? propertyName : [propertyName];
 
         // @ts-expect-error - update is a protected property
-        proto.update = function (
-            this: ElemClass,
-            changedProps: Map<keyof ElemClass, ElemClass[keyof ElemClass]>,
-        ) {
+        proto.update = function (this: ElemClass, changedProps: Map<keyof ElemClass, ElemClass[keyof ElemClass]>) {
             watchedProperties.forEach((property) => {
                 const key = property as keyof ElemClass;
                 if (changedProps.has(key)) {
@@ -77,14 +69,8 @@ export function watch(propertyName: string | string[], options?: WatchOptions) {
                     const newValue = this[key];
 
                     if (oldValue !== newValue) {
-                        if (
-                            !resolvedOptions.waitUntilFirstUpdate ||
-                            this.hasUpdated
-                        ) {
-                            (this[decoratedFnName] as unknown as UpdateHandler)(
-                                oldValue,
-                                newValue,
-                            );
+                        if (!resolvedOptions.waitUntilFirstUpdate || this.hasUpdated) {
+                            (this[decoratedFnName] as unknown as UpdateHandler)(oldValue, newValue);
                         }
                     }
                 }

@@ -5,11 +5,7 @@
  */
 
 import { Emitter } from "../base/events";
-import {
-    CallError,
-    Connection,
-    type ConnectionState,
-} from "../base/jsonrpc/connection";
+import { CallError, Connection, type ConnectionState } from "../base/jsonrpc/connection";
 import type { SystemInfo } from "./rpc/host";
 import type { MachineStatus } from "./rpc/machine";
 import { GlimmerRPC, defaultMakeConnection } from "./rpc/rpc";
@@ -31,8 +27,7 @@ export class Glimmer {
     constructor(protected readonly options?: GlimmerOptions) {}
 
     public async initialize() {
-        const makeConnection =
-            this.options?.makeConnection ?? defaultMakeConnection;
+        const makeConnection = this.options?.makeConnection ?? defaultMakeConnection;
         const connection: Connection = makeConnection();
 
         this.rpc = new GlimmerRPC(connection);
