@@ -5,11 +5,7 @@
  */
 
 import { assert } from "chai";
-import {
-    BoundedDeque,
-    asArray,
-    sortedUsingNumeric,
-} from "../../src/base/array";
+import { BoundedDeque, asArray, sortedUsingNumeric } from "./array";
 
 suite("base.array", function () {
     test("asArray", function () {
@@ -20,10 +16,15 @@ suite("base.array", function () {
     });
 
     test("sortedUsingNumeric", function () {
-        assert.deepEqual(
-            sortedUsingNumeric(["1", "10", "2", "3", "a1", "a10", "a3"]),
-            ["1", "2", "3", "10", "a1", "a3", "a10"],
-        );
+        assert.deepEqual(sortedUsingNumeric(["1", "10", "2", "3", "a1", "a10", "a3"]), [
+            "1",
+            "2",
+            "3",
+            "10",
+            "a1",
+            "a3",
+            "a10",
+        ]);
     });
 
     test("BoundedDeque", function () {

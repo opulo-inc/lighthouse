@@ -88,4 +88,9 @@
         "python",
         "typescript"
     ],
+    "[typescript]": {
+        "editor.codeActionsOnSave": {
+            "source.organizeImports": "explicit",
+        },
+    },
 }

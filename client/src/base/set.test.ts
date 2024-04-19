@@ -5,15 +5,7 @@
  */
 
 import { assert } from "chai";
-import {
-    difference,
-    intersection,
-    isDisjointFrom,
-    isSubsetOf,
-    isSupersetOf,
-    symmetricDifference,
-    union,
-} from "../../src/base/set";
+import { difference, intersection, isDisjointFrom, isSubsetOf, isSupersetOf, symmetricDifference, union } from "./set";
 
 function s<T>(...args: T[]): Set<T> {
     return new Set<T>(args);
@@ -39,10 +31,7 @@ suite("base.set", function () {
         assert.deepEqual(intersection(s(1, 2, 3), s(2, 3, 4, 5)), s(2, 3));
     });
     test("symmetricDifference", function () {
-        assert.deepEqual(
-            symmetricDifference(s(1, 2, 3), s(2, 3, 4, 5)),
-            s(1, 4, 5),
-        );
+        assert.deepEqual(symmetricDifference(s(1, 2, 3), s(2, 3, 4, 5)), s(1, 4, 5));
     });
     test("difference", function () {
         assert.deepEqual(difference(s(1, 2, 3), s(2, 3, 4, 5)), s(1));

@@ -12,7 +12,7 @@ import { importMapsPlugin } from "@web/dev-server-import-maps";
 // https://modern-web.dev/docs/test-runner/cli-and-configuration/
 
 export default {
-    files: "tests/**/*.test.ts",
+    files: "src/**/*.test.ts",
     nodeResolve: {
         exportConditions: ["production", "default"],
     },
@@ -22,17 +22,14 @@ export default {
             inject: {
                 importMap: {
                     imports: {
-                        "mock-socket":
-                            "./node_modules/mock-socket/dist/mock-socket.es.mjs",
+                        "mock-socket": "./node_modules/mock-socket/dist/mock-socket.es.mjs",
                     },
                 },
             },
         }),
         esbuildPlugin({
             ts: true,
-            tsconfig: fileURLToPath(
-                new URL("../tsconfig.json", import.meta.url),
-            ),
+            tsconfig: fileURLToPath(new URL("../tsconfig.json", import.meta.url)),
             define: {
                 DEBUG: "true",
             },
@@ -42,10 +39,7 @@ export default {
             },
         }),
     ],
-    reporters: [
-        defaultReporter({ reportTestResults: true, reportTestProgress: true }),
-        summaryReporter(),
-    ],
+    reporters: [defaultReporter({ reportTestResults: true, reportTestProgress: true }), summaryReporter()],
     testFramework: {
         config: {
             ui: "tdd",

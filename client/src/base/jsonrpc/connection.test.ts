@@ -6,8 +6,8 @@
 
 import { assert } from "chai";
 import { Server } from "mock-socket";
-import { Connection } from "../../src/base/jsonrpc/connection";
-import { Barrier, DeferredPromise } from "../../src/base/async";
+import { Barrier, DeferredPromise } from "../async";
+import { Connection } from "./connection";
 
 suite("base.jsonrpc", function () {
     test("basics", async function () {
@@ -38,10 +38,7 @@ suite("base.jsonrpc", function () {
         const req = conn.call("test-method", [1, 2, 3]);
 
         const sentData = await gotMessage;
-        assert.equal(
-            sentData,
-            `{"jsonrpc":"2.0","method":"test-method","id":1,"params":[1,2,3]}`,
-        );
+        assert.equal(sentData, `{"jsonrpc":"2.0","method":"test-method","id":1,"params":[1,2,3]}`);
 
         const resp = await req;
         assert.deepEqual(resp, [4, 5, 6]);

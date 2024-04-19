@@ -6,7 +6,7 @@
 
 import { assert } from "chai";
 
-import { VERSION } from "../src";
+import { VERSION } from ".";
 
 suite("glimmer", function () {
     test(".VERSION", function () {

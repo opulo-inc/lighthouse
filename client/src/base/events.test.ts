@@ -5,7 +5,7 @@
  */
 
 import { assert } from "chai";
-import { DeferredEmitter, Emitter, Event } from "../../src/base/events";
+import { DeferredEmitter, Emitter, Event } from "./events";
 
 suite("base.events", function () {
     test("basics", function () {

@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { fixture, html } from "@open-wc/testing";
 import { assert } from "chai";
-import { customElement, query } from "lit/decorators.js";
 import { LitElement } from "lit";
-import { html, fixture } from "@open-wc/testing";
-import { HasSubForm, subForm, subform } from "../../../src/base/lit/sub-form";
+import { customElement, query } from "lit/decorators.js";
+import { HasSubForm, subForm, subform } from "./sub-form";
 
 @customElement("test-sub-form")
 class TestSubForm extends HasSubForm(LitElement) {

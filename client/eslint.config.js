@@ -7,7 +7,7 @@ import wcPlugin from "eslint-plugin-wc";
 
 export default tseslint.config(
     {
-        files: ["src/**/*.ts", "tests/**/*.ts"],
+        files: ["src/**/*.ts"],
         extends: [eslint.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
         languageOptions: {
             parserOptions: {
@@ -43,7 +43,8 @@ export default tseslint.config(
         },
     },
     {
-        files: ["tests/**/*.ts"],
+        /* Overrides for test files */
+        files: ["src/**/*.test.ts"],
         plugins: {
             mocha: mochaPlugin,
         },

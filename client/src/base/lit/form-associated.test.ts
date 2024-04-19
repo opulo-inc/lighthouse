@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import sinon from "sinon";
+import { fixture, html } from "@open-wc/testing";
 import { assert } from "chai";
-import { customElement, property } from "lit/decorators.js";
-import { IsFormAssociated, getFormValue } from "../../../src/base/lit/form-associated";
 import { LitElement } from "lit";
-import { html, fixture } from "@open-wc/testing";
+import { customElement, property } from "lit/decorators.js";
+import sinon from "sinon";
+import { IsFormAssociated, getFormValue } from "./form-associated";
 
 @customElement("test-form-associated")
 class TestFormAssociated extends IsFormAssociated(LitElement) {
