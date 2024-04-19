@@ -86,7 +86,8 @@
         "latex",
         "plaintext",
         "python",
-        "typescript"
+        "typescript",
+        "git-commit"
     ],
     "[typescript]": {
         "editor.codeActionsOnSave": {
