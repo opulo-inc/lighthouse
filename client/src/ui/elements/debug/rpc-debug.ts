@@ -4,21 +4,21 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, html } from "lit";
+import { html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { BoundedDeque } from "../../../base/array";
 import type { Request, Response } from "../../../base/jsonrpc/connection";
 import { WithDisposable } from "../../../base/lit/disposable";
 import { glimmer } from "../../../core/globals";
 import { GlimmerStateController } from "../../controllers/glimmer-state";
+import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base.styles";
 import "../icon/icon";
 import styles from "./debug-show-object.styles";
 
 @customElement("gl-rpc-debug")
-export class GlRPCDebugElement extends WithDisposable(LitElement) {
-    static override styles = [baseStyles, styles];
+export class GlRPCDebugElement extends WithDisposable(GlimmerElement) {
+    static override styles = [...GlimmerElement.styles, styles];
 
     private _glimmerState = new GlimmerStateController(this, "connection");
     private _entries = new BoundedDeque<LogEntry>(50);

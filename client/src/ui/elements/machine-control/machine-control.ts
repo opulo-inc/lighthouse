@@ -5,7 +5,7 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { HasSubForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
 import { isNumber } from "../../../base/types";
@@ -16,13 +16,12 @@ import type { GlHomeAxesEvent } from "../../internals/events";
 import { GlimmerElement, emit } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import { SlInput } from "../../internals/shoelace";
-import baseStyles from "../../styles/base.styles";
 import "../debug/debug-show-object";
 import styles from "./machine-control.styles";
 
 @customElement("gl-machine-control")
-export class GlMachineControl extends LitElement {
-    static override styles = [baseStyles, styles];
+export class GlMachineControl extends GlimmerElement {
+    static override styles = [...GlimmerElement.styles, styles];
 
     private _glimmerState = new GlimmerStateController(this);
 
@@ -74,7 +73,7 @@ export class GlMachineControl extends LitElement {
 @customElement("gl-axis-controls")
 export class GlAxisControls extends HasSubForm(GlimmerElement) {
     static override styles = [
-        baseStyles,
+        ...GlimmerElement.styles,
         css`
             .body {
                 display: grid;

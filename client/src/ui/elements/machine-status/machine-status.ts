@@ -5,18 +5,18 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
-import { LitElement, html } from "lit";
+import { html } from "lit";
 import { customElement, query } from "lit/decorators.js";
 import { glimmer } from "../../../core/globals";
 import { GlimmerStateController } from "../../controllers/glimmer-state";
+import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base.styles";
 import "../debug/debug-show-object";
 import styles from "./machine-status.styles";
 
 @customElement("gl-machine-status")
-export class GlMachineStatus extends LitElement {
-    static override styles = [baseStyles, styles];
+export class GlMachineStatus extends GlimmerElement {
+    static override styles = [...GlimmerElement.styles, styles];
 
     private _glimmerState = new GlimmerStateController(this);
 

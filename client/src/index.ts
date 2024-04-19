@@ -6,4 +6,4 @@
 
 export const VERSION = "0.0.0";
 export * from "./core/globals";
-export { GlimmerAppElement } from "./ui/elements/app/app";
+export { GlApp } from "./ui/elements/app/app";

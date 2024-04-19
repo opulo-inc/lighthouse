@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, html } from "lit";
+import { css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { glimmer } from "../../../core/globals";
+import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base.styles";
 import tabGroupStyles from "../../styles/sl-tab-group.styles";
 import "../debug/rpc-debug";
 import "../gcode-console/gcode-console";
@@ -18,9 +18,9 @@ import "../system-info/system-info";
 import themeStyles from "./theme.styles";
 
 @customElement("gl-app")
-export class GlimmerAppElement extends LitElement {
+export class GlApp extends GlimmerElement {
     static override styles = [
-        baseStyles,
+        ...GlimmerElement.styles,
         themeStyles,
         tabGroupStyles,
         css`

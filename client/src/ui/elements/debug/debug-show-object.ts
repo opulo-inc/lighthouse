@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, html, type TemplateResult } from "lit";
+import { html, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { asArray } from "../../../base/array";
 import { isArray, isObject, isPrimitive, isSet } from "../../../base/types";
+import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base.styles";
 import styles from "./debug-show-object.styles";
 
 /**
@@ -20,8 +20,8 @@ import styles from "./debug-show-object.styles";
  *  <gl-debug-show-object .object=${thing}></gl-debug-show-object>
  */
 @customElement("gl-debug-show-object")
-export class GlDebugShowObject extends LitElement {
-    static override styles = [baseStyles, styles];
+export class GlDebugShowObject extends GlimmerElement {
+    static override styles = [...GlimmerElement.styles, styles];
 
     @property({ attribute: false })
     public object: unknown;
