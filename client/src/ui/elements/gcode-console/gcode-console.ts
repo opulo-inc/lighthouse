@@ -5,37 +5,18 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
-import { LitElement, css, html } from "lit";
+import { LitElement, html } from "lit";
 import { customElement, query } from "lit/decorators.js";
 import { glimmer } from "../../../core/globals";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base";
+import baseStyles from "../../styles/base.styles";
 import "../console-output/console-output";
 import type { GlConsoleOutput } from "../console-output/console-output";
+import styles from "./gcode-console.styles";
 
 @customElement("gl-gcode-console")
 export class GlGcodeConsole extends LitElement {
-    static override styles = [
-        baseStyles,
-        css`
-            :host {
-                display: block;
-                width: 100%;
-                height: 100%;
-            }
-
-            form {
-                height: 100%;
-                display: grid;
-                grid-template-columns: 4fr 1fr;
-                grid-template-rows: auto min-content;
-            }
-
-            gl-console-output {
-                grid-area: span 1 / span 2;
-            }
-        `,
-    ];
+    static override styles = [baseStyles, styles];
 
     @query("form")
     private _form!: HTMLFormElement;

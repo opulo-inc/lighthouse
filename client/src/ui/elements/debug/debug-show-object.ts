@@ -4,12 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, html, type TemplateResult } from "lit";
+import { LitElement, html, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { asArray } from "../../../base/array";
 import { isArray, isObject, isPrimitive, isSet } from "../../../base/types";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base";
+import baseStyles from "../../styles/base.styles";
+import styles from "./debug-show-object.styles";
 
 /**
  * Generic element that displays a JavaScript value in a nice table/list.
@@ -20,52 +21,7 @@ import baseStyles from "../../styles/base";
  */
 @customElement("gl-debug-show-object")
 export class GlDebugShowObject extends LitElement {
-    static override styles = [
-        baseStyles,
-        css`
-            :host {
-                display: flex;
-                flex-direction: column;
-                font-size: var(--sl-font-size-small);
-            }
-
-            ul,
-            li {
-                all: unset;
-                box-sizing: inherit;
-                font: inherit;
-            }
-
-            ul {
-                background-color: var(--sl-color-neutral-50);
-                display: grid;
-                grid-template-columns: min-content auto;
-                grid-template-rows: min-content;
-            }
-
-            li {
-                display: contents;
-            }
-
-            li:nth-child(even) span {
-                background-color: var(--sl-color-neutral-100);
-            }
-
-            li span {
-                display: block;
-                padding: var(--sl-spacing-x-small);
-            }
-
-            span.key {
-                font-weight: bold;
-            }
-
-            span.value:has(ul) {
-                padding-inline: 0;
-                padding-block: 0;
-            }
-        `,
-    ];
+    static override styles = [baseStyles, styles];
 
     @property({ attribute: false })
     public object: unknown;

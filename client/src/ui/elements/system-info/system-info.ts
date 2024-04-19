@@ -4,25 +4,17 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, html } from "lit";
+import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { GlimmerStateController } from "../../controllers/glimmer-state";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base";
+import baseStyles from "../../styles/base.styles";
 import "../debug/debug-show-object";
+import styles from "./system-info.styles";
 
 @customElement("gl-system-info")
 export class GlSystemInfo extends LitElement {
-    static override styles = [
-        baseStyles,
-        css`
-            :host {
-                height: 100%;
-                display: flex;
-                flex-direction: column;
-            }
-        `,
-    ];
+    static override styles = [baseStyles, styles];
 
     private _glimmerState = new GlimmerStateController(this, "systemInfo");
 

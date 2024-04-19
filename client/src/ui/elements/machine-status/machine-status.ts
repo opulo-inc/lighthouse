@@ -5,37 +5,18 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
-import { LitElement, css, html } from "lit";
+import { LitElement, html } from "lit";
 import { customElement, query } from "lit/decorators.js";
 import { glimmer } from "../../../core/globals";
 import { GlimmerStateController } from "../../controllers/glimmer-state";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base";
+import baseStyles from "../../styles/base.styles";
 import "../debug/debug-show-object";
+import styles from "./machine-status.styles";
 
 @customElement("gl-machine-status")
 export class GlMachineStatus extends LitElement {
-    static override styles = [
-        baseStyles,
-        css`
-            :host {
-                display: flex;
-                flex-direction: column;
-                gap: var(--sl-spacing-small);
-                padding: var(--sl-spacing-x-small) var(--sl-spacing-small);
-            }
-
-            .serial-port {
-                display: grid;
-                gap: var(--sl-spacing-small);
-                grid-template-columns: 1fr min-content;
-            }
-
-            sl-button {
-                align-self: end;
-            }
-        `,
-    ];
+    static override styles = [baseStyles, styles];
 
     private _glimmerState = new GlimmerStateController(this);
 

@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, html } from "lit";
+import { LitElement, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { BoundedDeque } from "../../../base/array";
 import type { Request, Response } from "../../../base/jsonrpc/connection";
@@ -12,68 +12,13 @@ import { WithDisposable } from "../../../base/lit/disposable";
 import { glimmer } from "../../../core/globals";
 import { GlimmerStateController } from "../../controllers/glimmer-state";
 import "../../internals/shoelace";
-import baseStyles from "../../styles/base";
+import baseStyles from "../../styles/base.styles";
 import "../icon/icon";
+import styles from "./debug-show-object.styles";
 
 @customElement("gl-rpc-debug")
 export class GlRPCDebugElement extends WithDisposable(LitElement) {
-    static override styles = [
-        baseStyles,
-        css`
-            :host {
-                height: 100%;
-                display: flex;
-                flex-direction: column;
-            }
-
-            .rpc-status {
-                color: var(--sl-color-neutral-900);
-                white-space: nowrap;
-                padding: var(--sl-spacing-x-small);
-            }
-            .rpc-status.ready {
-                color: var(--sl-color-success-600);
-            }
-            .rpc-status.closed {
-                color: var(--sl-color-danger-600);
-            }
-
-            ul,
-            li {
-                all: unset;
-                box-sizing: inherit;
-                font: inherit;
-            }
-
-            ul {
-                background-color: var(--sl-color-neutral-50);
-                display: grid;
-                max-height: 100%;
-                overflow-y: auto;
-                grid-template-columns: min-content min-content 1fr min-content;
-                grid-template-rows: min-content;
-            }
-
-            li {
-                display: contents;
-            }
-
-            li:nth-child(even) span {
-                background-color: var(--sl-color-neutral-100);
-            }
-
-            li span {
-                display: block;
-                padding: var(--sl-spacing-x-small);
-            }
-
-            li span.truncate {
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-            }
-        `,
-    ];
+    static override styles = [baseStyles, styles];
 
     private _glimmerState = new GlimmerStateController(this, "connection");
     private _entries = new BoundedDeque<LogEntry>(50);

@@ -16,22 +16,13 @@ import { emitGlEvent } from "../../internals/custom-event-helpers";
 import type { GlHomeAxesEvent } from "../../internals/events";
 import "../../internals/shoelace";
 import { SlInput } from "../../internals/shoelace";
-import baseStyles from "../../styles/base";
+import baseStyles from "../../styles/base.styles";
 import "../debug/debug-show-object";
+import styles from "./machine-control.styles";
 
 @customElement("gl-machine-control")
 export class GlMachineControl extends LitElement {
-    static override styles = [
-        baseStyles,
-        css`
-            :host {
-                display: flex;
-                flex-direction: column;
-                gap: var(--sl-spacing-small);
-                padding: var(--sl-spacing-small);
-            }
-        `,
-    ];
+    static override styles = [baseStyles, styles];
 
     private _glimmerState = new GlimmerStateController(this);
 
