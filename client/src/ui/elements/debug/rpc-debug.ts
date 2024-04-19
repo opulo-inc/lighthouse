@@ -17,7 +17,7 @@ import "../icon/icon";
 import styles from "./debug-show-object.styles";
 
 @customElement("gl-rpc-debug")
-export class GlRPCDebugElement extends WithDisposable(GlimmerElement) {
+export class GlRPCDebug extends WithDisposable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     private _glimmerState = new GlimmerStateController(this, "connection");
