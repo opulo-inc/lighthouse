@@ -6,10 +6,10 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { GlimmerStateController } from "./controllers/glimmer-state";
+import { GlimmerStateController } from "../controllers/glimmer-state";
 import "./debug-show-object";
 import "./shoelace";
-import baseStyles from "./styles/base";
+import baseStyles from "../styles/base";
 
 @customElement("gl-system-info")
 export class GlSystemInfo extends LitElement {
@@ -30,8 +30,7 @@ export class GlSystemInfo extends LitElement {
         const sysinfo = this._glimmerState.value.systemInfo;
 
         if (sysinfo) {
-            return html`<gl-debug-show-object
-                .object=${sysinfo}></gl-debug-show-object>`;
+            return html`<gl-debug-show-object .object=${sysinfo}></gl-debug-show-object>`;
         } else {
             return html`System info not available`;
         }

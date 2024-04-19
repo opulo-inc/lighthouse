@@ -13,14 +13,12 @@ import { css } from "lit";
  */
 export default css`
     :host {
-        --sl-font-serif: font-family: Constantia, "Lucida Bright", Lucidabright,
-            "Lucida Serif", Lucida, "DejaVu Serif", "Bitstream Vera Serif",
-            "Liberation Serif", Georgia, serif;
-        --sl-font-sans: "Inter", "Roboto", BlinkMacSystemFont, "Segoe UI",
-            Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji",
-            "Segoe UI Emoji", "Segoe UI Symbol";
-        --sl-font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code",
-            "Source Code Pro", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+        --sl-font-serif: font-family: Constantia, "Lucida Bright", Lucidabright, "Lucida Serif", Lucida, "DejaVu Serif",
+            "Bitstream Vera Serif", "Liberation Serif", Georgia, serif;
+        --sl-font-sans: "Inter", "Roboto", BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif,
+            "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+        --sl-font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas,
+            "DejaVu Sans Mono", monospace;
 
         font-family: var(--sl-font-sans);
         font-size: var(--sl-font-size-medium);

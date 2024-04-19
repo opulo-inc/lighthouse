@@ -7,10 +7,10 @@
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { LitElement, css, html } from "lit";
 import { customElement, query } from "lit/decorators.js";
-import { glimmer } from "../core/globals";
+import { glimmer } from "../../core/globals";
 import "./console-output";
 import "./shoelace";
-import baseStyles from "./styles/base";
+import baseStyles from "../styles/base";
 import type { GlConsoleOutput } from "./console-output";
 
 @customElement("gl-gcode-console")
@@ -79,13 +79,8 @@ export class GlGcodeConsole extends LitElement {
         return html`
             <form @submit=${this._onSubmit}>
                 <gl-console-output></gl-console-output>
-                <sl-input
-                    name="gcode"
-                    size="large"
-                    placeholder="Enter G-code"></sl-input>
-                <sl-button type="submit" size="large" variant="primary"
-                    >Send</sl-button
-                >
+                <sl-input name="gcode" size="large" placeholder="Enter G-code"></sl-input>
+                <sl-button type="submit" size="large" variant="primary">Send</sl-button>
             </form>
         `;
     }

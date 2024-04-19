@@ -6,15 +6,15 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { glimmer } from "../core/globals";
+import { glimmer } from "../../core/globals";
 import "./gcode-console";
 import "./machine-control";
 import "./machine-status";
 import "./rpc-debug";
 import "./shoelace";
-import baseStyles from "./styles/base";
-import tabGroupStyles from "./styles/tab-group";
-import themeStyles from "./styles/theme";
+import baseStyles from "../styles/base";
+import tabGroupStyles from "../styles/tab-group";
+import themeStyles from "../styles/theme";
 import "./system-info";
 
 @customElement("gl-app")
@@ -43,12 +43,8 @@ export class GlimmerAppElement extends LitElement {
     override render() {
         return html`
             <sl-tab-group class="expand-and-scroll">
-                <sl-tab slot="nav" panel="machine-control"
-                    >Machine control</sl-tab
-                >
-                <sl-tab slot="nav" panel="machine-status"
-                    >Machine status</sl-tab
-                >
+                <sl-tab slot="nav" panel="machine-control">Machine control</sl-tab>
+                <sl-tab slot="nav" panel="machine-status">Machine status</sl-tab>
                 <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
                 <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
                 <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>

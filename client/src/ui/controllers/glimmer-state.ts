@@ -40,10 +40,7 @@ export class GlimmerStateController implements ReactiveController {
                 this._host.requestUpdate();
             }
 
-            const watchedChangedKeys = intersection(
-                this.watchedKeys,
-                changedKeys,
-            );
+            const watchedChangedKeys = intersection(this.watchedKeys, changedKeys);
 
             if (watchedChangedKeys.size == 0) {
                 return;

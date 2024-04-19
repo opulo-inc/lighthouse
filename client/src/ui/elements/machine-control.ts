@@ -7,17 +7,17 @@
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { LitElement, css, html } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
-import { glimmer } from "../core/globals";
-import { GlimmerStateController } from "./controllers/glimmer-state";
+import { glimmer } from "../../core/globals";
+import { GlimmerStateController } from "../controllers/glimmer-state";
 import "./debug-show-object";
 import "./shoelace";
-import baseStyles from "./styles/base";
+import baseStyles from "../styles/base";
 import { SlInput } from "./shoelace";
-import type { AxisState } from "../core/rpc/machine";
-import { emitGlEvent } from "./internals/custom-event-helpers";
-import type { GlHomeAxesEvent } from "./internals/events";
-import { isNumber } from "../base/types";
-import { HasSubForm, subFormChangedCallback, subform } from "../base/lit/sub-form";
+import type { AxisState } from "../../core/rpc/machine";
+import { emitGlEvent } from "../internals/custom-event-helpers";
+import type { GlHomeAxesEvent } from "../internals/events";
+import { isNumber } from "../../base/types";
+import { HasSubForm, subFormChangedCallback, subform } from "../../base/lit/sub-form";
 
 @customElement("gl-machine-control")
 export class GlMachineControl extends LitElement {

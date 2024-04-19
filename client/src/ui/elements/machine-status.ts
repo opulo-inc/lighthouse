@@ -7,11 +7,11 @@
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { LitElement, css, html } from "lit";
 import { customElement, query } from "lit/decorators.js";
-import { glimmer } from "../core/globals";
-import { GlimmerStateController } from "./controllers/glimmer-state";
+import { glimmer } from "../../core/globals";
+import { GlimmerStateController } from "../controllers/glimmer-state";
 import "./debug-show-object";
 import "./shoelace";
-import baseStyles from "./styles/base";
+import baseStyles from "../styles/base";
 
 @customElement("gl-machine-status")
 export class GlMachineStatus extends LitElement {
@@ -58,25 +58,16 @@ export class GlMachineStatus extends LitElement {
 
         if (!s.connected) {
             return html`
-                <form
-                    id="serial-port"
-                    class="serial-port"
-                    @submit=${this._onSubmit}>
-                    <sl-input
-                        name="port"
-                        label="Serial port path"
-                        placeholder="/dev/ttyACM0"></sl-input>
-                    <sl-button name="connect" variant="primary" type="submit"
-                        >Connect</sl-button
-                    >
+                <form id="serial-port" class="serial-port" @submit=${this._onSubmit}>
+                    <sl-input name="port" label="Serial port path" placeholder="/dev/ttyACM0"></sl-input>
+                    <sl-button name="connect" variant="primary" type="submit">Connect</sl-button>
                 </form>
                 <div class="connection-info">
                     <sl-alert variant="danger" open>
                         ${"error" in s
                             ? html`<strong>Connection error</strong><br />
                                   ${s.error.message}<br />
-                                  Update the serial port path and click
-                                  "connect" to try again.`
+                                  Update the serial port path and click "connect" to try again.`
                             : html`<strong>Not connected</strong><br />
                                   Enter a serial port path and click "connect".`}
                     </sl-alert>
@@ -85,9 +76,7 @@ export class GlMachineStatus extends LitElement {
         } else {
             return html`
                 <div class="connection-info">
-                    <sl-alert variant="success" open>
-                        <strong>Connected to ${s.port}</strong><br />
-                    </sl-alert>
+                    <sl-alert variant="success" open> <strong>Connected to ${s.port}</strong><br /> </sl-alert>
                 </div>
                 <gl-debug-show-object .object=${s}></gl-debug-show-object>
             `;

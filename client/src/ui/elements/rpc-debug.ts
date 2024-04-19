@@ -6,14 +6,14 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { BoundedDeque } from "../base/array";
-import type { Request, Response } from "../base/jsonrpc/connection";
-import { WithDisposable } from "../base/lit/disposable";
-import { glimmer } from "../core/globals";
-import { GlimmerStateController } from "./controllers/glimmer-state";
+import { BoundedDeque } from "../../base/array";
+import type { Request, Response } from "../../base/jsonrpc/connection";
+import { WithDisposable } from "../../base/lit/disposable";
+import { glimmer } from "../../core/globals";
+import { GlimmerStateController } from "../controllers/glimmer-state";
 import "./icon";
 import "./shoelace";
-import baseStyles from "./styles/base";
+import baseStyles from "../styles/base";
 
 @customElement("gl-rpc-debug")
 export class GlRPCDebugElement extends WithDisposable(LitElement) {
@@ -94,9 +94,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
                 this.requestUpdate();
             }),
             glimmer.rpc.connection.subscribe("event.heartbeat", (n) => {
-                this._lastHeartbeat = (n.params as Record<string, number>)[
-                    "ts"
-                ] as number;
+                this._lastHeartbeat = (n.params as Record<string, number>)["ts"] as number;
             }),
         );
     }
@@ -120,9 +118,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
                 break;
         }
 
-        return html`<div class="rpc-status ${s.status}">
-                ${conn_message}, last heartbeat at ${this._lastHeartbeat}
-            </div>
+        return html`<div class="rpc-status ${s.status}">${conn_message}, last heartbeat at ${this._lastHeartbeat}</div>
             <ul class="rpc-log is-monospace">
                 ${this._entries.map((entry, index) => {
                     const id = `rpc-debug-entry-${index}`;
@@ -136,9 +132,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
                         return html`<li>
                             <span><sl-badge>🡲 ${r.id}</sl-badge></span>
                             <span>${r.method}</span>
-                            <span id=${id} class="truncate"
-                                >${JSON.stringify(r)}</span
-                            >
+                            <span id=${id} class="truncate">${JSON.stringify(r)}</span>
                             ${copyBtn}
                         </li>`;
                     } else if (entry.response) {
@@ -146,9 +140,7 @@ export class GlRPCDebugElement extends WithDisposable(LitElement) {
                         return html`<li>
                             <span><sl-badge>🡰 ${r.id}</sl-badge></span>
                             <span>${r.method}</span>
-                            <span id=${id} class="truncate"
-                                >${JSON.stringify(r)}</span
-                            >
+                            <span id=${id} class="truncate">${JSON.stringify(r)}</span>
                             ${copyBtn}
                         </li>`;
                     } else {

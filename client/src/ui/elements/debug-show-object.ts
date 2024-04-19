@@ -6,10 +6,10 @@
 
 import { LitElement, css, html, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { isArray, isObject, isPrimitive, isSet } from "../base/types";
+import { isArray, isObject, isPrimitive, isSet } from "../../base/types";
 import "./shoelace";
-import baseStyles from "./styles/base";
-import { asArray } from "../base/array";
+import baseStyles from "../styles/base";
+import { asArray } from "../../base/array";
 
 /**
  * Generic element that displays a JavaScript value in a nice table/list.
@@ -90,14 +90,9 @@ export class GlDebugShowObject extends LitElement {
                 </ul>`;
             }
             if (isObject(o)) {
-                const entries: TemplateResult[] = Object.entries(o).map(
-                    ([k, v]) => {
-                        return html`<li>
-                            <span class="key">${k}</span
-                            ><span class="value">${renderObj(v)}</span>
-                        </li>`;
-                    },
-                );
+                const entries: TemplateResult[] = Object.entries(o).map(([k, v]) => {
+                    return html`<li><span class="key">${k}</span><span class="value">${renderObj(v)}</span></li>`;
+                });
                 return html`<ul class="object">
                     ${entries}
                 </ul>`;
