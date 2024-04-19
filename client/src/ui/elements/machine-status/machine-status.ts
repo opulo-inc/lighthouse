@@ -7,11 +7,11 @@
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { LitElement, css, html } from "lit";
 import { customElement, query } from "lit/decorators.js";
-import { glimmer } from "../../core/globals";
-import { GlimmerStateController } from "../controllers/glimmer-state";
-import "./debug-show-object";
-import "./shoelace";
-import baseStyles from "../styles/base";
+import { glimmer } from "../../../core/globals";
+import { GlimmerStateController } from "../../controllers/glimmer-state";
+import "../../internals/shoelace";
+import baseStyles from "../../styles/base";
+import "../debug/debug-show-object";
 
 @customElement("gl-machine-status")
 export class GlMachineStatus extends LitElement {

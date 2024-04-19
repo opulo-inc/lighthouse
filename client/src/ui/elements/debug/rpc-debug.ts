@@ -6,14 +6,14 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { BoundedDeque } from "../../base/array";
-import type { Request, Response } from "../../base/jsonrpc/connection";
-import { WithDisposable } from "../../base/lit/disposable";
-import { glimmer } from "../../core/globals";
-import { GlimmerStateController } from "../controllers/glimmer-state";
-import "./icon";
-import "./shoelace";
-import baseStyles from "../styles/base";
+import { BoundedDeque } from "../../../base/array";
+import type { Request, Response } from "../../../base/jsonrpc/connection";
+import { WithDisposable } from "../../../base/lit/disposable";
+import { glimmer } from "../../../core/globals";
+import { GlimmerStateController } from "../../controllers/glimmer-state";
+import "../../internals/shoelace";
+import baseStyles from "../../styles/base";
+import "../icon/icon";
 
 @customElement("gl-rpc-debug")
 export class GlRPCDebugElement extends WithDisposable(LitElement) {

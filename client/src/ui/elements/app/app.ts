@@ -6,16 +6,16 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { glimmer } from "../../core/globals";
-import "./gcode-console";
-import "./machine-control";
-import "./machine-status";
-import "./rpc-debug";
-import "./shoelace";
-import baseStyles from "../styles/base";
-import tabGroupStyles from "../styles/tab-group";
-import themeStyles from "../styles/theme";
-import "./system-info";
+import { glimmer } from "../../../core/globals";
+import "../../internals/shoelace";
+import baseStyles from "../../styles/base";
+import tabGroupStyles from "../../styles/tab-group";
+import themeStyles from "../../styles/theme";
+import "../debug/rpc-debug";
+import "../gcode-console/gcode-console";
+import "../machine-control/machine-control";
+import "../machine-status/machine-status";
+import "../system-info/system-info";
 
 @customElement("gl-app")
 export class GlimmerAppElement extends LitElement {

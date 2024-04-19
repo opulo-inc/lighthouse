@@ -6,10 +6,10 @@
 
 import { LitElement, css, html, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { isArray, isObject, isPrimitive, isSet } from "../../base/types";
-import "./shoelace";
-import baseStyles from "../styles/base";
-import { asArray } from "../../base/array";
+import { asArray } from "../../../base/array";
+import { isArray, isObject, isPrimitive, isSet } from "../../../base/types";
+import "../../internals/shoelace";
+import baseStyles from "../../styles/base";
 
 /**
  * Generic element that displays a JavaScript value in a nice table/list.

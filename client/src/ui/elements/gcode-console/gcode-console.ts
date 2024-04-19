@@ -7,11 +7,11 @@
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { LitElement, css, html } from "lit";
 import { customElement, query } from "lit/decorators.js";
-import { glimmer } from "../../core/globals";
-import "./console-output";
-import "./shoelace";
-import baseStyles from "../styles/base";
-import type { GlConsoleOutput } from "./console-output";
+import { glimmer } from "../../../core/globals";
+import "../../internals/shoelace";
+import baseStyles from "../../styles/base";
+import "../console-output/console-output";
+import type { GlConsoleOutput } from "../console-output/console-output";
 
 @customElement("gl-gcode-console")
 export class GlGcodeConsole extends LitElement {

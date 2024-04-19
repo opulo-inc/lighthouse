@@ -6,7 +6,7 @@
 
 import { LitElement, css, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { watch } from "../../base/lit/watch";
+import { watch } from "../../../base/lit/watch";
 
 /**
  * Material Symbols icon element.
