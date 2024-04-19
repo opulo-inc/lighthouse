@@ -10,7 +10,7 @@ import { glimmer } from "../../../core/globals";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import tabGroupStyles from "../../styles/sl-tab-group.styles";
-import "../debug/rpc-debug";
+import "../debug/debug-rpc";
 import "../gcode-console/gcode-console";
 import "../machine-control/machine-control";
 import "../machine-status/machine-status";
@@ -61,7 +61,7 @@ export class GlApp extends GlimmerElement {
                     <gl-system-info></gl-system-info>
                 </sl-tab-panel>
                 <sl-tab-panel name="rpc">
-                    <gl-rpc-debug></gl-rpc-debug>
+                    <gl-debug-rpc></gl-debug-rpc>
                 </sl-tab-panel>
             </sl-tab-group>
         `;
