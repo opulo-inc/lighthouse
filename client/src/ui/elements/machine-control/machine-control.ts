@@ -12,8 +12,8 @@ import { isNumber } from "../../../base/types";
 import { glimmer } from "../../../core/globals";
 import type { AxisState } from "../../../core/rpc/machine";
 import { GlimmerStateController } from "../../controllers/glimmer-state";
-import { emitGlEvent } from "../../internals/custom-event-helpers";
 import type { GlHomeAxesEvent } from "../../internals/events";
+import { GlimmerElement, emit } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import { SlInput } from "../../internals/shoelace";
 import baseStyles from "../../styles/base.styles";
@@ -72,7 +72,7 @@ export class GlMachineControl extends LitElement {
 }
 
 @customElement("gl-axis-controls")
-export class GlAxisControls extends HasSubForm(LitElement) {
+export class GlAxisControls extends HasSubForm(GlimmerElement) {
     static override styles = [
         baseStyles,
         css`
@@ -291,7 +291,7 @@ export class GlAxisControls extends HasSubForm(LitElement) {
     }
 
     protected _home(axes: { x?: true; y?: true; z?: true }) {
-        emitGlEvent(this, "gl-home-axes", { detail: { axes } });
+        this[emit]("gl-home-axes", { detail: { axes } });
     }
 
     protected _jogXY(x: number, y: number) {

@@ -8,13 +8,11 @@
  * Custom events emitted by Glimmer elements
  */
 
-type EmptyDetail = Record<PropertyKey, never>;
-
-export type GlChangeEvent = CustomEvent<EmptyDetail>;
+export type GlChangeEvent = CustomEvent<void>;
 export type GlHomeAxesEvent = CustomEvent<{ axes: Record<string, true> }>;
 
 declare global {
-    interface GlEventMap {
+    interface GlobalGlEventMap {
         "gl-change": GlChangeEvent;
         "gl-home-axes": GlHomeAxesEvent;
     }
