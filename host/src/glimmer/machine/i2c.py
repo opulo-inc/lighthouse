@@ -10,30 +10,48 @@ See:
 - https://marlinfw.org/docs/gcode/M261.html
 """
 
+import abc
 import re
+from typing import override
 
 from . import gcode
 from .gcodeio import AbstractGCodeIO
 
 
-class I2C:
+class AbstractI2C(abc.ABC):
+    @abc.abstractmethod
+    def send(self, *, addr: int, data: bytes):
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def receive(self, *, addr: int, count: int) -> bytes:
+        raise NotImplementedError
+
+    def transaction(self, *, addr: int, request_data: bytes, response_size: int) -> bytes:
+        self.send(addr=addr, data=request_data)
+        return self.receive(addr=addr, count=response_size)
+
+
+class I2C(AbstractI2C):
     def __init__(self, io: AbstractGCodeIO):
         super().__init__()
         self.io = io
 
+    @override
     def send(self, *, addr: int, data: bytes):
         for cmd in _encode_send(addr, data):
             _ = self.io.send(cmd)
 
+    @override
     def receive(self, *, addr: int, count: int) -> bytes:
         # s=1 means hex style output.
         cmd = gcode.encode(m=261, a=addr, b=count, s=1)
         resp = self.io.send(cmd).result()
         return _decode_response(resp)
 
-    def transaction(self, *, addr: int, request_data: bytes, response_size: int) -> bytes:
-        self.send(addr=addr, data=request_data)
-        return self.receive(addr=addr, count=response_size)
+
+class I2CError(OSError):
+    pass
 
 
 def _encode_send(addr: int, data: bytes):
@@ -57,7 +75,7 @@ def _decode_response(resp: str) -> bytes:
 
     if not matches:
         msg = f"Could not decode i2c response: {resp}"
-        raise ValueError(msg)
+        raise I2CError(msg)
 
     data = matches["data"]
     data_split = data.split(" ")
