@@ -61,6 +61,7 @@ class Command:
         self.comment = comment
 
     def _get[T](self, k: str, default: T | None) -> T | str:
+        k = k.upper()
         v = self.params.get(k, None)
         if v is None:
             if default is not None:
@@ -82,11 +83,11 @@ class Command:
         v = self._get(k, default)
         return int(v)
 
-    def string(self, k: str) -> str:
-        return self.params[k]
+    def string(self, k: str, default: str | None = None) -> str:
+        return self._get(k, default)
 
     def __contains__(self, key: str):
-        return key in self.params
+        return key.upper() in self.params
 
     @override
     def __repr__(self) -> str:

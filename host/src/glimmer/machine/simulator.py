@@ -37,9 +37,13 @@ class LumenSimulatorState:
     right_pump: bool = False
     left_valve: bool = False
     right_valve: bool = False
+    left_pressure: int = 0
+    right_pressure: int = 0
     i2c_addr: int = 0
-    i2c_buf: list[int] = field(default_factory=list)
+    i2c_buf: bytearray = field(default_factory=bytearray)
     i2c_count: int = 0
+    i2c_mux: int = 0x0
+    next_i2c_reply: bytes | None = None
     keepalive: float = 2
 
 
@@ -163,6 +167,16 @@ class LumenSimulator:
                 for n in range(3):
                     time.sleep(self.state.keepalive)
                     self._reply(f"busy: waiting {self.state.keepalive:.2f}s {n + 1}/3")
+                self._reply(ok=True)
+            case "SIMULATE_PRESSURE":
+                which = cmd.string("which")
+                value = cmd.int("value")
+                if which == "left":
+                    self.state.left_pressure = value
+                    logging.success(f"Set left pressure to {value}")
+                else:
+                    self.state.right_pressure = value
+                    logging.success(f"Set right pressure to {value}")
                 self._reply(ok=True)
             case _:
                 logging.warning("Unknown command.")
@@ -296,10 +310,86 @@ class LumenSimulator:
         self._reply(ok=True)
 
     def cmd_i2c_send(self, cmd: gcode.Command):
+        # https://marlinfw.org/docs/gcode/M260.html
+
+        if "R" in cmd:
+            self.state.i2c_buf.clear()
+
+        if "A" in cmd:
+            self.state.i2c_addr = cmd.int("A")
+
+        if "B" in cmd:
+            self.state.i2c_buf.append(cmd.int("B"))
+
+        if "S" in cmd:
+            logging.success(f"I2C send to 0x{self.state.i2c_addr:02x}: {self.state.i2c_buf.hex(" ")}")
+            self.dispatch_i2c(self.state.i2c_addr, self.state.i2c_buf)
+            self.state.i2c_buf.clear()
+
         self._reply(ok=True)
 
+    def dispatch_i2c(self, addr: int, data: bytes):
+        match addr:
+            # i2c MUX
+            case 0x70:
+                self.state.i2c_mux = data[0]
+
+            # pressure sensor
+            case 0x6D:
+                which = "left" if self.state.i2c_mux == 1 else "right"
+                pressure = self.state.left_pressure if which == "left" else self.state.right_pressure
+                reg = data[0]
+                match reg:
+                    # Command register
+                    case 0x30:
+                        cmd = data[1]
+                        if cmd != 0b1010:
+                            logging.warning(f"Invalid command for pressure sensor: 0x{cmd:02x}")
+                        else:
+                            logging.info(f"Pressure sensor conversion started for {which}")
+                    # Value registers
+                    case 0x06:
+                        resp = (pressure >> 16) & 0xFF
+                        self.state.next_i2c_reply = bytes([resp])
+                    case 0x07:
+                        resp = (pressure >> 8) & 0xFF
+                        self.state.next_i2c_reply = bytes([resp])
+                    case 0x08:
+                        resp = (pressure) & 0xFF
+                        self.state.next_i2c_reply = bytes([resp])
+                    case _:
+                        logging.warning(f"Invalid register for pressure sensor 0x{reg:02x}")
+            case _:
+                logging.warning(f"No I2C device at address 0x{addr:02x}")
+
     def cmd_i2c_request(self, cmd: gcode.Command):
-        self._reply(ok=True)
+        # https://marlinfw.org/docs/gcode/M261.html
+        # https://github.com/MarlinFirmware/Marlin/blob/9e879a5b1f801e7572e7948be38a6dad16ad35d8/Marlin/src/gcode/feature/i2c/M260_M261.cpp
+        # https://github.com/MarlinFirmware/Marlin/blob/9e879a5b1f801e7572e7948be38a6dad16ad35d8/Marlin/src/feature/twibus.cpp#L100
+        # Note that Marlin doesn't show an error if i2c fails, it just says "ok".
+
+        addr = cmd.int("A")
+        count = cmd.int("B")
+        style = cmd.int("S", 0)
+
+        if style != 1:
+            logging.warning(f"Ignoring unsupported I2C output style {style}")
+
+        reply = self.state.next_i2c_reply
+
+        if reply is None:
+            logging.error("There's no I2C data!")
+            self._reply(ok=True)
+            return
+
+        if len(reply) != count:
+            logging.error(f"I2C reply isn't the expected length, expected {count}, have {len(reply)}")
+            self._reply(ok=True)
+            return
+
+        logging.success(f"I2C read from 0x{addr:0x}: {len(reply)} bytes")
+
+        self._reply(f"echo:i2c-reply: from:{addr} bytes:{len(reply)} data:{reply.hex(" ")}", ok=True)
 
     def cmd_rs485(self, cmd: gcode.Command):
         self._reply(ok=True)
