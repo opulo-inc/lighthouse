@@ -13,6 +13,7 @@ export { default as SlCopyButton } from "@shoelace-style/shoelace/dist/component
 export { default as SlInput } from "@shoelace-style/shoelace/dist/components/input/input.js";
 export { default as SlRadioButton } from "@shoelace-style/shoelace/dist/components/radio-button/radio-button.js";
 export { default as SlRadioGroup } from "@shoelace-style/shoelace/dist/components/radio-group/radio-group.js";
+export { default as SlSwitch } from "@shoelace-style/shoelace/dist/components/switch/switch.js";
 export { default as SlTabGroup } from "@shoelace-style/shoelace/dist/components/tab-group/tab-group.js";
 export { default as SlTabPanel } from "@shoelace-style/shoelace/dist/components/tab-panel/tab-panel.js";
 export { default as SlTab } from "@shoelace-style/shoelace/dist/components/tab/tab.js";
