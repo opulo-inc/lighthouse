@@ -16,7 +16,7 @@ import "../../internals/shoelace";
 import "../icon/icon";
 import styles from "./debug-show-object.styles";
 
-@customElement("gl-rpc-debug")
+@customElement("gl-debug-rpc")
 export class GlRPCDebug extends WithDisposable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
