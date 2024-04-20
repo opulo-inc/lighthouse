@@ -4,9 +4,11 @@
 
 """High-level interface for communicating over G-code."""
 
+import abc
 import contextlib
 import threading
 from queue import Empty, SimpleQueue
+from typing import override
 
 from glimmer.base import logging
 from glimmer.base.threading.looping import LoopingThread
@@ -15,7 +17,13 @@ from glimmer.base.timeout import Timeout, TimeoutLike
 from glimmer.machine.serialio import AbstractSerialTextIO
 
 
-class GCodeSession:
+class AbstractGCodeSession(abc.ABC):
+    @abc.abstractmethod
+    def send(self, cmd: str) -> Promise[str]:
+        raise NotImplementedError
+
+
+class GCodeSession(AbstractGCodeSession):
     """A G-code session manages sending commands and receiving responses from
     a Marlin-based device.
 
@@ -94,6 +102,7 @@ class GCodeSession:
                 return p.error
         return None
 
+    @override
     def send(self, cmd: str) -> Promise[str]:
         """Queues the given command and returns a promise for the result.
 
