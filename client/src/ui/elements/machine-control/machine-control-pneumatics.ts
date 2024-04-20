@@ -31,8 +31,8 @@ export class GlMachineControlPneumatics extends GlimmerElement {
             const pressure = this.pressures[which];
             let pressureFormatted = "Unknown";
 
-            if (pressure) {
-                pressureFormatted = `${pressure} kPa`;
+            if (pressure !== null) {
+                pressureFormatted = `${pressure} Pa`;
             }
 
             return html` <div class="group">
