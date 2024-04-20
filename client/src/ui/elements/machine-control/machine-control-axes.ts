@@ -9,6 +9,7 @@ import { customElement, property, query } from "lit/decorators.js";
 import { HasSubForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
 import { isNumber } from "../../../base/types";
 import type { AxisState } from "../../../core/rpc/machine";
+import type { GlEvent } from "../../internals/events";
 import { GlimmerElement, emit } from "../../internals/glimmer-element";
 import { SlInput } from "../../internals/shoelace";
 import styles from "./machine-control-axes.styles";
@@ -174,7 +175,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     }
 
     protected _home(axes: { x?: true; y?: true; z?: true }) {
-        this[emit]("gl-home-axes", { detail: { axes } });
+        this[emit]("gl-machine-control-axes:home", { detail: { axes } });
     }
 
     protected _jogXY(x: number, y: number) {
@@ -197,5 +198,13 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
 
     protected _emitChange() {
         this[subFormChangedCallback]({ emitChange: true });
+    }
+}
+
+export type GlMachineControlAxesHomeEvent = GlEvent<{ axes: Record<string, true> }>;
+
+declare global {
+    interface GlobalGlEventMap {
+        "gl-machine-control-axes:home": GlMachineControlAxesHomeEvent;
     }
 }

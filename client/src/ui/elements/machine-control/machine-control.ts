@@ -9,10 +9,10 @@ import { html } from "lit";
 import { customElement, query } from "lit/decorators.js";
 import { glimmer } from "../../../core/globals";
 import { GlimmerStateController } from "../../controllers/glimmer-state";
-import type { GlHomeAxesEvent } from "../../internals/events";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "./machine-control-axes";
+import type { GlMachineControlAxesHomeEvent } from "./machine-control-axes";
 import "./machine-control-pneumatics";
 import type {
     GlMachineControlPneumaticsChangeEvent,
@@ -43,8 +43,7 @@ export class GlMachineControl extends GlimmerElement {
         await glimmer.rpc.machine.move(axis_data);
     }
 
-    private async _handleHomeAxes(e: GlHomeAxesEvent) {
-        const axes = e.detail.axes;
+    private async _handleAxesHome({ detail: { axes } }: GlMachineControlAxesHomeEvent) {
         await glimmer.rpc.machine.home(axes);
     }
 
@@ -90,7 +89,7 @@ export class GlMachineControl extends GlimmerElement {
                 <gl-machine-controls-axes
                     .axes=${s.controller.axes}
                     @change=${this._handleAxisChange}
-                    @gl-home-axes=${this._handleHomeAxes}></gl-machine-controls-axes>
+                    @gl-machine-control-axes:home=${this._handleAxesHome}></gl-machine-controls-axes>
                 <gl-machine-controls-pneumatics
                     .pumps=${s.controller.pumps}
                     .valves=${s.controller.valves}
