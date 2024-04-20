@@ -13,6 +13,11 @@ import type { GlHomeAxesEvent } from "../../internals/events";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "./machine-control-axes";
+import "./machine-control-pneumatics";
+import type {
+    GlMachineControlPneumaticsChangeEvent,
+    GlMachineControlPneumaticsRefreshPressureEvent,
+} from "./machine-control-pneumatics";
 import styles from "./machine-control.styles";
 
 @customElement("gl-machine-control")
@@ -43,6 +48,31 @@ export class GlMachineControl extends GlimmerElement {
         await glimmer.rpc.machine.home(axes);
     }
 
+    private async _handlePneumaticsChange({ detail: { kind, which, state } }: GlMachineControlPneumaticsChangeEvent) {
+        const machine = glimmer.rpc.machine;
+        let fn;
+
+        switch (kind) {
+            case "pump":
+                fn = state ? machine.enablePump : machine.disablePump;
+                break;
+            case "valve":
+                fn = state ? machine.enableValve : machine.disableValve;
+                break;
+            default:
+                console.warn("unexpected pneumatic control", kind, which);
+                return;
+        }
+
+        await fn.call(glimmer.rpc.machine, which);
+    }
+
+    private async _handlePneumaticsRefreshPressure({
+        detail: { which },
+    }: GlMachineControlPneumaticsRefreshPressureEvent) {
+        await glimmer.rpc.machine.pressure(which);
+    }
+
     override render() {
         const s = this._glimmerState.value.machineStatus;
 
@@ -61,6 +91,13 @@ export class GlMachineControl extends GlimmerElement {
                     .axes=${s.controller.axes}
                     @change=${this._handleAxisChange}
                     @gl-home-axes=${this._handleHomeAxes}></gl-machine-controls-axes>
+                <gl-machine-controls-pneumatics
+                    .pumps=${s.controller.pumps}
+                    .valves=${s.controller.valves}
+                    .pressures=${s.controller.pressure}
+                    @gl-machine-control-pneumatics:change=${this._handlePneumaticsChange}
+                    @gl-machine-control-pneumatics:refresh-pressure=${this
+                        ._handlePneumaticsRefreshPressure}></gl-machine-controls-pneumatics>
             </form>`;
         }
     }
