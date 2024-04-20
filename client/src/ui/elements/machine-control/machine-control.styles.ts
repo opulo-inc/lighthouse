@@ -7,10 +7,14 @@
 import { css } from "lit";
 
 export default css`
-    :host {
+    form {
         display: flex;
         flex-direction: column;
         gap: var(--sl-spacing-small);
         padding: var(--sl-spacing-small);
+
+        & * {
+            width: min(500px, 100%);
+        }
     }
 `;

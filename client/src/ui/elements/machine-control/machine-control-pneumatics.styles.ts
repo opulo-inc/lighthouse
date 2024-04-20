@@ -7,6 +7,10 @@
 import { css } from "lit";
 
 export default css`
+    sl-card {
+        width: 100%;
+    }
+
     .body {
         display: flex;
         flex-direction: row;
@@ -16,6 +20,7 @@ export default css`
     .group {
         display: flex;
         flex-direction: column;
+        width: 100%;
     }
 
     h2 {

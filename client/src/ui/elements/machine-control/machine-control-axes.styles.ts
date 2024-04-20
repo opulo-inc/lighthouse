@@ -7,7 +7,12 @@
 import { css } from "lit";
 
 export default css`
+    sl-card {
+        width: 100%;
+    }
+
     .body {
+        width: 100%;
         display: grid;
         grid-template-columns: repeat(3, min-content);
         gap: 1rem;
