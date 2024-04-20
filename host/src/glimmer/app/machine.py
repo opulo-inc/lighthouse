@@ -13,7 +13,7 @@ from glimmer.base.threading.looping import LoopingThread
 from glimmer.base.threading.promise import Promise
 from glimmer.machine import serialio
 from glimmer.machine.controller import AbstractController, ControllerState, LumenController
-from glimmer.machine.gcode_session import GCodeSession
+from glimmer.machine.gcodeio import GCodeIO
 
 from .subsystem import AbstractSubsystem
 
@@ -30,7 +30,7 @@ class MachineSubsystem(AbstractSubsystem):
     _dispatcher: SequentialDispatcher
     _dispatcher_thread: LoopingThread
     _serial: serialio.AbstractSerialTextIO | None = None
-    _session: GCodeSession | None = None
+    _session: GCodeIO | None = None
     _controller: AbstractController | None = None
     _controller_proxy: DeferredObjectProxy | None = None
 
@@ -122,7 +122,7 @@ class MachineSubsystem(AbstractSubsystem):
         log.info(f"connecting to {port_name}...")
 
         self._serial = serialio.open(port_name)
-        self._session = GCodeSession(self._serial)
+        self._session = GCodeIO(self._serial)
         self._session.start()
         self._controller = LumenController(self._session)
         self._controller_proxy = DeferredObjectProxy(target=self._controller, dispatcher=self._dispatcher)

@@ -13,11 +13,11 @@ See:
 import re
 
 from . import gcode
-from .gcode_session import AbstractGCodeSession
+from .gcodeio import AbstractGCodeIO
 
 
 class I2C:
-    def __init__(self, io: AbstractGCodeSession):
+    def __init__(self, io: AbstractGCodeIO):
         super().__init__()
         self.io = io
 

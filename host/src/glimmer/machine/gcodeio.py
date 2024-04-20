@@ -17,15 +17,15 @@ from glimmer.base.timeout import Timeout, TimeoutLike
 from glimmer.machine.serialio import AbstractSerialTextIO
 
 
-class AbstractGCodeSession(abc.ABC):
+class AbstractGCodeIO(abc.ABC):
     @abc.abstractmethod
     def send(self, cmd: str) -> Promise[str]:
         raise NotImplementedError
 
 
-class GCodeSession(AbstractGCodeSession):
-    """A G-code session manages sending commands and receiving responses from
-    a Marlin-based device.
+class GCodeIO(AbstractGCodeIO):
+    """A G-code I/O session manages sending commands and receiving responses
+    from a Marlin-based device.
 
     The serial port should already be open()ed before passing it on to a
     session.
@@ -334,13 +334,13 @@ class GCodeSession(AbstractGCodeSession):
             self._log.debug(f"Cancelled {count} pending commands")
 
 
-class SessionError(RuntimeError):
+class GCodeIOError(IOError):
     pass
 
 
-class FatalError(SessionError):
+class FatalError(GCodeIOError):
     pass
 
 
-class CommandError(SessionError):
+class CommandError(GCodeIOError):
     pass

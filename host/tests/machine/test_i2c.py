@@ -5,11 +5,11 @@
 from typing import override
 
 from glimmer.base.threading.promise import Promise
-from glimmer.machine.gcode_session import AbstractGCodeSession
+from glimmer.machine.gcodeio import AbstractGCodeIO
 from glimmer.machine.i2c import I2C
 
 
-class SessionStub(AbstractGCodeSession):
+class SessionStub(AbstractGCodeIO):
     requests: list[str]
     responses: list[str]
 

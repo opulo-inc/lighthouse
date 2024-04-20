@@ -15,7 +15,7 @@ import glimmer.machine.simulator
 from glimmer.base.threading import BaseThread
 from glimmer.machine import serialio
 from glimmer.machine.controller import LumenController
-from glimmer.machine.gcode_session import GCodeSession
+from glimmer.machine.gcodeio import GCodeIO
 
 
 @pytest.fixture(scope="module")
@@ -48,7 +48,7 @@ def simulator(virtual_serial_port):
 def session(virtual_serial_port, simulator):
     _, client_port_name = virtual_serial_port
     client_port = serialio.open(client_port_name)
-    session = GCodeSession(client_port)
+    session = GCodeIO(client_port)
 
     session.start()
     try:

@@ -24,7 +24,7 @@ import pydantic
 from blinker import Signal
 
 from . import gcode
-from .gcode_session import GCodeSession
+from .gcodeio import AbstractGCodeIO
 
 type RGBColorValue = tuple[int, int, int]
 
@@ -133,9 +133,9 @@ class AbstractController(abc.ABC):
 
 
 class LumenController(AbstractController):
-    def __init__(self, session: GCodeSession):
+    def __init__(self, io: AbstractGCodeIO):
         super().__init__()
-        self._io = session
+        self._io = io
         self.__reset_state()
 
     def __reset_state(self):
