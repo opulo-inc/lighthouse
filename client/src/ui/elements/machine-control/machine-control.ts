@@ -94,7 +94,7 @@ export class GlMachineControl extends GlimmerElement {
                 <gl-machine-controls-pneumatics
                     .pumps=${s.controller.pumps}
                     .valves=${s.controller.valves}
-                    .pressures=${s.controller.pressure}
+                    .pressures=${s.controller.pressures}
                     @gl-machine-control-pneumatics:change=${this._handlePneumaticsChange}
                     @gl-machine-control-pneumatics:refresh-pressure=${this
                         ._handlePneumaticsRefreshPressure}></gl-machine-controls-pneumatics>

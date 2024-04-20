@@ -118,7 +118,7 @@ export interface ControllerState {
     readonly pumps: Record<string, boolean>;
     readonly valves: Record<string, boolean>;
     readonly lights: Record<string, false | [number, number, number]>;
-    readonly pressure: Record<string, number>;
+    readonly pressures: Record<string, number>;
 }
 
 export interface AxisState {

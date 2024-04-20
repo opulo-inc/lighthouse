@@ -44,7 +44,7 @@ class ControllerState(pydantic.BaseModel):
     pumps: dict[str, bool] = pydantic.Field(default_factory=dict)
     valves: dict[str, bool] = pydantic.Field(default_factory=dict)
     lights: dict[str, Literal[False] | RGBColorValue] = pydantic.Field(default_factory=dict)
-    pressure: dict[str, float] = pydantic.Field(default_factory=dict)
+    pressures: dict[str, float] = pydantic.Field(default_factory=dict)
 
 
 class AbstractController(abc.ABC):
@@ -150,8 +150,8 @@ class LumenController(AbstractController):
         self.state.pumps["right"] = False
         self.state.valves["left"] = False
         self.state.valves["right"] = False
-        self.state.pressure["left"] = 0
-        self.state.pressure["right"] = 0
+        self.state.pressures["left"] = 0
+        self.state.pressures["right"] = 0
 
     @override
     def gcode(self, command: str) -> str:
@@ -302,6 +302,6 @@ class LumenController(AbstractController):
     @override
     def read_pressure(self, which: str) -> float:
         # TODO: implement pressure sensor read
-        self.state.pressure[which] = 123
+        self.state.pressures[which] = 123
         self.notify_state_change()
-        return self.state.pressure[which]
+        return self.state.pressures[which]
