@@ -14,7 +14,7 @@ import { GlimmerStateController } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "../icon/icon";
-import styles from "./debug-show-object.styles";
+import styles from "./debug-rpc.styles";
 
 @customElement("gl-debug-rpc")
 export class GlRPCDebug extends WithDisposable(GlimmerElement) {
