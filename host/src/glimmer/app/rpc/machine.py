@@ -124,5 +124,5 @@ class MachineService(BaseRPCService):
         return await promise_for(self.controller.disable_valve, which)
 
     @method()
-    async def pressure(self, which: str):
+    async def pressure(self, which: str) -> float:
         return await promise_for(self.controller.read_pressure, which)

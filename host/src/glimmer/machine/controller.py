@@ -128,7 +128,7 @@ class AbstractController(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def read_pressure(self, which: str) -> int:
+    def read_pressure(self, which: str) -> float:
         raise NotImplementedError
 
 
@@ -300,6 +300,8 @@ class LumenController(AbstractController):
         self.notify_state_change()
 
     @override
-    def read_pressure(self, which: str) -> int:
+    def read_pressure(self, which: str) -> float:
         # TODO: implement pressure sensor read
-        raise NotImplementedError
+        self.state.pressure[which] = 123
+        self.notify_state_change()
+        return self.state.pressure[which]
