@@ -167,3 +167,21 @@ def test_peripherals(simulator, controller):
     assert simulator.state.right_pump is False
     assert simulator.state.left_valve is False
     assert simulator.state.right_valve is False
+
+
+def test_pressure(simulator, controller):
+    assert controller.state.pressures["left"] == 0
+    assert controller.state.pressures["right"] == 0
+
+    simulator.state.left_pressure = 1234
+    simulator.state.right_pressure = 5678
+
+    resp = controller.read_pressure("left")
+    assert simulator.state.i2c_mux == 1
+    assert resp == 1234
+    assert controller.state.pressures["left"] == 1234
+
+    resp = controller.read_pressure("right")
+    assert simulator.state.i2c_mux == 2
+    assert resp == 5678
+    assert controller.state.pressures["right"] == 5678

@@ -23,6 +23,10 @@ from typing import Literal, override
 import pydantic
 from blinker import Signal
 
+from glimmer.machine.i2c import I2C
+from glimmer.machine.pca9545a import PCA9545A
+from glimmer.machine.xgzp6857d import XGZP6857D
+
 from . import gcode
 from .gcodeio import AbstractGCodeIO
 
@@ -136,6 +140,9 @@ class LumenController(AbstractController):
     def __init__(self, io: AbstractGCodeIO):
         super().__init__()
         self._io = io
+        self._i2c = I2C(io)
+        self._pressure_sensor = XGZP6857D(self._i2c)
+        self._sensor_mux = PCA9545A(self._i2c)
         self.__reset_state()
 
     def __reset_state(self):
@@ -301,7 +308,11 @@ class LumenController(AbstractController):
 
     @override
     def read_pressure(self, which: str) -> float:
-        # TODO: implement pressure sensor read
-        self.state.pressures[which] = 123
+        mux_channel = 0 if which == "left" else 1
+        self._sensor_mux.select_channel(mux_channel)
+
+        pressure = self._pressure_sensor.read_pressure()
+
+        self.state.pressures[which] = pressure
         self.notify_state_change()
-        return self.state.pressures[which]
+        return pressure
