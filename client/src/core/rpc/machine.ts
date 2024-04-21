@@ -9,8 +9,8 @@ import { Connection } from "../../base/jsonrpc/connection";
 export class MachineRPC {
     constructor(public connection: Connection) {}
 
-    public async status(): Promise<MachineStatus> {
-        return (await this.connection.call("machine.status")) as MachineStatus;
+    public async status(): Promise<MachineState> {
+        return (await this.connection.call("machine.status")) as MachineState;
     }
 
     public async connect(port: string): Promise<void> {
@@ -104,7 +104,7 @@ export class MachineRPC {
     }
 }
 
-export interface MachineStatus {
+export interface MachineState {
     readonly connected: boolean;
     readonly port?: string;
     readonly controller?: ControllerState;

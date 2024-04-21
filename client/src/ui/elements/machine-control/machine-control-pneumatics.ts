@@ -19,7 +19,7 @@ import styles from "./machine-control-pneumatics.styles";
 export class GlMachineControlPneumatics extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @glimmerState("machineStatus.controller")
+    @glimmerState("machine.controller")
     private _controllerState?: ControllerState;
 
     protected override render() {

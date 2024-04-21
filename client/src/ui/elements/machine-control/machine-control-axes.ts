@@ -21,7 +21,7 @@ import styles from "./machine-control-axes.styles";
 export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @glimmerState("machineStatus.controller.axes")
+    @glimmerState("machine.controller.axes")
     protected axes?: Record<string, AxisState>;
 
     @property({ attribute: "xy-jog-step", type: Number })

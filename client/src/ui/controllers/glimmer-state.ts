@@ -8,8 +8,8 @@ import { ReactiveElement, type ReactiveController, type ReactiveControllerHost }
 import { state } from "lit/decorators.js";
 import type { IDisposable } from "../../base/disposable";
 import { getByPath } from "../../base/object";
-import type { GlimmerState } from "../../core/glimmer";
 import { glimmer } from "../../core/globals";
+import type { GlimmerState } from "../../core/state";
 
 /**
  * Property decorator for LitElement that creates a reactive property that is
@@ -44,7 +44,7 @@ export class GlimmerStateConsumer implements ReactiveController {
     }
 
     private _update(state: GlimmerState) {
-        const val = getByPath(state, this._path);
+        const val = getByPath(state as object, this._path);
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         (this._host as any)[this._propertyName] = val;
     }

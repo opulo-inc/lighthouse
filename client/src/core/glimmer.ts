@@ -5,10 +5,14 @@
  */
 
 import { Emitter } from "../base/events";
-import { CallError, Connection, type ConnectionState } from "../base/jsonrpc/connection";
-import type { SystemInfo } from "./rpc/host";
-import type { MachineStatus } from "./rpc/machine";
+import { CallError, Connection } from "../base/jsonrpc/connection";
+import type { MachineState } from "./rpc/machine";
 import { GlimmerRPC, defaultMakeConnection } from "./rpc/rpc";
+import { GlimmerState } from "./state";
+
+export type GlimmerOptions = {
+    makeConnection: () => Connection;
+};
 
 /**
  * Glimmer's core application class
@@ -36,7 +40,7 @@ export class Glimmer {
             this.setState({
                 connection: {
                     url: connection.url,
-                    status: state,
+                    state: state,
                     error: connection.error?.message,
                 },
             });
@@ -47,7 +51,7 @@ export class Glimmer {
         // Get initial state.
         this.setState({
             systemInfo: await this.rpc.host.systemInfo(),
-            machineStatus: await this.rpc.machine.status(),
+            machine: await this.rpc.machine.status(),
         });
 
         // Subscribe to state changes.
@@ -56,7 +60,7 @@ export class Glimmer {
                 // TODO: Create a generically typed version of subscribe so we can avoid
                 // type subversion.
                 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                machineStatus: (n.params as Array<MachineStatus>)[0]!,
+                machine: (n.params as Array<MachineState>)[0]!,
             });
         });
     }
@@ -74,12 +78,12 @@ export class Glimmer {
         try {
             await this.rpc.machine.connect(port);
             this.setState({
-                machineStatus: await this.rpc.machine.status(),
+                machine: await this.rpc.machine.status(),
             });
         } catch (err) {
             if (err instanceof CallError) {
                 this.setState({
-                    machineStatus: { connected: false, error: err },
+                    machine: { connected: false, error: err.message },
                 });
             } else {
                 throw err;
@@ -87,25 +91,3 @@ export class Glimmer {
         }
     }
 }
-
-export type GlimmerHostConnectionState = {
-    status: ConnectionState;
-    url?: string;
-    error?: string | undefined;
-};
-
-export type GlimmerMachineStatus = MachineStatus | { connected: false; error?: Error };
-
-export class GlimmerState {
-    connection: GlimmerHostConnectionState = {
-        status: "none",
-    };
-    systemInfo?: SystemInfo;
-    machineStatus: GlimmerMachineStatus = {
-        connected: false,
-    };
-}
-
-export type GlimmerOptions = {
-    makeConnection: () => Connection;
-};

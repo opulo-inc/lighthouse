@@ -6,7 +6,7 @@
 
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
-import type { MachineStatus } from "../../../core/rpc/machine";
+import type { GlimmerMachineState } from "../../../core/state";
 import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
@@ -18,11 +18,11 @@ import styles from "./machine-control.styles";
 export class GlMachineControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @glimmerState("machineStatus")
-    private _machineStatus?: MachineStatus;
+    @glimmerState("machine")
+    private _machine?: GlimmerMachineState;
 
     override render() {
-        const s = this._machineStatus;
+        const s = this._machine;
 
         if (!s || !s.connected || !s.controller) {
             return html`

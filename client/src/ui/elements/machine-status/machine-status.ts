@@ -7,8 +7,8 @@
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { html, nothing } from "lit";
 import { customElement, query } from "lit/decorators.js";
-import type { GlimmerMachineStatus } from "../../../core/glimmer";
 import { glimmer } from "../../../core/globals";
+import type { GlimmerMachineState } from "../../../core/state";
 import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
@@ -19,8 +19,8 @@ import styles from "./machine-status.styles";
 export class GlMachineStatus extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @glimmerState("machineStatus")
-    private _machineStatus?: GlimmerMachineStatus;
+    @glimmerState("machine")
+    private _machine?: GlimmerMachineState;
 
     @query("#serial-port")
     private _serialPortForm!: HTMLFormElement;
@@ -33,7 +33,7 @@ export class GlMachineStatus extends GlimmerElement {
     }
 
     override render() {
-        const s = this._machineStatus;
+        const s = this._machine;
 
         if (!s) {
             return nothing;
@@ -47,9 +47,9 @@ export class GlMachineStatus extends GlimmerElement {
                 </form>
                 <div class="connection-info">
                     <sl-alert variant="danger" open>
-                        ${s.error
+                        ${"error" in s
                             ? html`<strong>Connection error</strong><br />
-                                  ${s.error.toString()}<br />
+                                  ${s.error}<br />
                                   Update the serial port path and click "connect" to try again.`
                             : html`<strong>Not connected</strong><br />
                                   Enter a serial port path and click "connect".`}

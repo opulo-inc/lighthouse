@@ -9,8 +9,8 @@ import { customElement, state } from "lit/decorators.js";
 import { BoundedDeque } from "../../../base/array";
 import type { Request, Response } from "../../../base/jsonrpc/connection";
 import { WithDisposable } from "../../../base/lit/disposable";
-import type { GlimmerHostConnectionState } from "../../../core/glimmer";
 import { glimmer } from "../../../core/globals";
+import type { GlimmerHostConnectionState } from "../../../core/state";
 import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
@@ -24,7 +24,7 @@ export class GlRPCDebug extends WithDisposable(GlimmerElement) {
     private _entries = new BoundedDeque<LogEntry>(50);
 
     @glimmerState("connection")
-    private _connectionState?: GlimmerHostConnectionState;
+    private _connection?: GlimmerHostConnectionState;
 
     @state()
     private _lastHeartbeat: number = 0;
@@ -48,14 +48,14 @@ export class GlRPCDebug extends WithDisposable(GlimmerElement) {
     }
 
     override render() {
-        const s = this._connectionState;
+        const s = this._connection;
 
         if (!s) {
             return nothing;
         }
 
         let conn_message;
-        switch (s.status) {
+        switch (s.state) {
             case "none":
                 conn_message = `Not connected`;
                 break;
@@ -70,7 +70,7 @@ export class GlRPCDebug extends WithDisposable(GlimmerElement) {
                 break;
         }
 
-        return html`<div class="rpc-status ${s.status}">${conn_message}, last heartbeat at ${this._lastHeartbeat}</div>
+        return html`<div class="rpc-status ${s.state}">${conn_message}, last heartbeat at ${this._lastHeartbeat}</div>
             <ul class="rpc-log is-monospace">
                 ${this._entries.map((entry, index) => {
                     const id = `rpc-debug-entry-${index}`;
