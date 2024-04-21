@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { PropertyDeclaration, PropertyValueMap } from "lit";
 import { property } from "lit/decorators.js";
 import { WithElementInternals, internals } from "./element-internals";
 import type { MixinBase, MixinReturn } from "./mixin";
-import type { PropertyDeclaration, PropertyValueMap } from "lit";
 
 /**
  * Mixin for CustomElements that are form associated.

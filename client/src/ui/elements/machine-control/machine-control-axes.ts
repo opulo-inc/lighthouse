@@ -4,13 +4,15 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { html } from "lit";
+import { serialize } from "@shoelace-style/shoelace";
+import { html, nothing } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
-import { HasSubForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
+import { HasSubForm, subForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
 import { isNumber } from "../../../base/types";
-import type { AxisState } from "../../../core/rpc/machine";
+import { glimmer } from "../../../core/globals";
+import { GlimmerStateController } from "../../controllers/glimmer-state";
 import type { GlEvent } from "../../internals/events";
-import { GlimmerElement, emit } from "../../internals/glimmer-element";
+import { GlimmerElement } from "../../internals/glimmer-element";
 import { SlInput } from "../../internals/shoelace";
 import styles from "./machine-control-axes.styles";
 
@@ -18,8 +20,7 @@ import styles from "./machine-control-axes.styles";
 export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @property({ attribute: false })
-    public axes!: Record<string, AxisState>;
+    private _glimmerState = new GlimmerStateController(this, "machineStatus");
 
     @property({ attribute: "xy-jog-step", type: Number })
     public xyJogStep: number = 10;
@@ -37,6 +38,14 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     protected _zInput!: SlInput;
 
     protected override render() {
+        const s = this._glimmerState.value.machineStatus;
+
+        if (!s.connected || !s.controller) {
+            return nothing;
+        }
+
+        const axes = s.controller?.axes;
+
         return html`
             <form ${subform()}>
                 <sl-card>
@@ -86,7 +95,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                             ${this._renderAxisInput({
                                 label: "X",
                                 name: "x",
-                                val: this.axes["x"]?.position ?? 0,
+                                val: axes["x"]?.position ?? 0,
                                 min: 0,
                                 max: 500,
                                 step: 0.01,
@@ -94,7 +103,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                             ${this._renderAxisInput({
                                 label: "Y",
                                 name: "y",
-                                val: this.axes["y"]?.position ?? 0,
+                                val: axes["y"]?.position ?? 0,
                                 min: 0,
                                 max: 500,
                                 step: 0.01,
@@ -102,7 +111,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                             ${this._renderAxisInput({
                                 label: "Z",
                                 name: "z",
-                                val: this.axes["z"]?.position ?? 0,
+                                val: axes["z"]?.position ?? 0,
                                 min: 0,
                                 max: 100,
                                 step: 0.01,
@@ -137,7 +146,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
         >`;
     }
 
-    protected _handleButtonClick(e: PointerEvent) {
+    protected async _handleButtonClick(e: PointerEvent) {
         const button = (e.target as HTMLElement).closest("sl-button");
         if (!button) {
             return;
@@ -148,45 +157,54 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
 
         switch (button.name) {
             case "jog-n":
-                return this._jogXY(0, step);
+                return await this._jogXY(0, step);
             case "jog-s":
-                return this._jogXY(0, -step);
+                return await this._jogXY(0, -step);
             case "jog-e":
-                return this._jogXY(step, 0);
+                return await this._jogXY(step, 0);
             case "jog-w":
-                return this._jogXY(-step, 0);
+                return await this._jogXY(-step, 0);
             case "jog-ne":
-                return this._jogXY(step, step);
+                return await this._jogXY(step, step);
             case "jog-nw":
-                return this._jogXY(-step, step);
+                return await this._jogXY(-step, step);
             case "jog-se":
-                return this._jogXY(step, -step);
+                return await this._jogXY(step, -step);
             case "jog-sw":
-                return this._jogXY(-step, -step);
+                return await this._jogXY(-step, -step);
             case "jog-z-up":
-                return this._jogZ(zstep);
+                return await this._jogZ(zstep);
             case "jog-z-down":
-                return this._jogZ(-zstep);
+                return await this._jogZ(-zstep);
             case "jog-xy-home":
-                return this._home({ x: true, y: true });
+                return await this._home({ x: true, y: true });
             case "jog-z-home":
-                return this._home({ z: true });
+                return await this._home({ z: true });
         }
     }
 
-    protected _home(axes: { x?: true; y?: true; z?: true }) {
-        this[emit]("gl-machine-control-axes:home", { detail: { axes } });
+    protected async _home(axes: { x?: true; y?: true; z?: true }) {
+        await glimmer.rpc.machine.home(axes);
     }
 
-    protected _jogXY(x: number, y: number) {
+    protected async _move() {
+        if (!this[subForm]) {
+            return;
+        }
+        const axes = serialize(this[subForm]);
+
+        await glimmer.rpc.machine.move(axes);
+    }
+
+    protected async _jogXY(x: number, y: number) {
         this._setInputValue(this._xInput, this._xInput.valueAsNumber + x);
         this._setInputValue(this._yInput, this._yInput.valueAsNumber + y);
-        this._emitChange();
+        await this._move();
     }
 
-    protected _jogZ(z: number) {
+    protected async _jogZ(z: number) {
         this._setInputValue(this._zInput, this._zInput.valueAsNumber + z);
-        this._emitChange();
+        await this._move();
     }
 
     protected _setInputValue(input: SlInput, val: number, places: number = 2) {
@@ -194,10 +212,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
         const max = parseFloat(input.max.toString());
         val = Math.max(Math.min(val, max), min);
         input.value = val.toFixed(places);
-    }
-
-    protected _emitChange() {
-        this[subFormChangedCallback]({ emitChange: true });
+        this[subFormChangedCallback]();
     }
 }
 

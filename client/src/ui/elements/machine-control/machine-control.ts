@@ -4,15 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { html } from "lit";
-import { customElement, query } from "lit/decorators.js";
+import { customElement } from "lit/decorators.js";
 import { glimmer } from "../../../core/globals";
 import { GlimmerStateController } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "./machine-control-axes";
-import type { GlMachineControlAxesHomeEvent } from "./machine-control-axes";
 import "./machine-control-pneumatics";
 import type {
     GlMachineControlPneumaticsChangeEvent,
@@ -25,27 +23,6 @@ export class GlMachineControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     private _glimmerState = new GlimmerStateController(this);
-
-    @query("form")
-    private _form!: HTMLFormElement;
-
-    override connectedCallback(): void {
-        super.connectedCallback();
-    }
-
-    private async _handleAxisChange() {
-        if (!this._form.checkValidity()) {
-            return;
-        }
-
-        const axis_data = serialize(this._form);
-
-        await glimmer.rpc.machine.move(axis_data);
-    }
-
-    private async _handleAxesHome({ detail: { axes } }: GlMachineControlAxesHomeEvent) {
-        await glimmer.rpc.machine.home(axes);
-    }
 
     private async _handlePneumaticsChange({ detail: { kind, which, state } }: GlMachineControlPneumaticsChangeEvent) {
         const machine = glimmer.rpc.machine;
@@ -86,10 +63,7 @@ export class GlMachineControl extends GlimmerElement {
                 @submit=${(e: Event) => {
                     e.preventDefault();
                 }}>
-                <gl-machine-controls-axes
-                    .axes=${s.controller.axes}
-                    @change=${this._handleAxisChange}
-                    @gl-machine-control-axes:home=${this._handleAxesHome}></gl-machine-controls-axes>
+                <gl-machine-controls-axes></gl-machine-controls-axes>
                 <gl-machine-controls-pneumatics
                     .pumps=${s.controller.pumps}
                     .valves=${s.controller.valves}
