@@ -10,7 +10,8 @@ import { customElement, property, query } from "lit/decorators.js";
 import { HasSubForm, subForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
 import { isNumber } from "../../../base/types";
 import { glimmer } from "../../../core/globals";
-import { GlimmerStateController } from "../../controllers/glimmer-state";
+import type { AxisState } from "../../../core/rpc/machine";
+import { glimmerState } from "../../controllers/glimmer-state";
 import type { GlEvent } from "../../internals/events";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import { SlInput } from "../../internals/shoelace";
@@ -20,7 +21,8 @@ import styles from "./machine-control-axes.styles";
 export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _glimmerState = new GlimmerStateController(this, "machineStatus");
+    @glimmerState("machineStatus.controller.axes")
+    protected axes?: Record<string, AxisState>;
 
     @property({ attribute: "xy-jog-step", type: Number })
     public xyJogStep: number = 10;
@@ -38,13 +40,11 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     protected _zInput!: SlInput;
 
     protected override render() {
-        const s = this._glimmerState.value.machineStatus;
+        const axes = this.axes;
 
-        if (!s.connected || !s.controller) {
+        if (!axes) {
             return nothing;
         }
-
-        const axes = s.controller?.axes;
 
         return html`
             <form ${subform()}>

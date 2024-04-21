@@ -4,50 +4,69 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type ReactiveController, type ReactiveControllerHost } from "lit";
+import { ReactiveElement, type ReactiveController, type ReactiveControllerHost } from "lit";
+import { state } from "lit/decorators.js";
 import type { IDisposable } from "../../base/disposable";
-import { intersection } from "../../base/set";
+import { getByPath } from "../../base/object";
 import type { GlimmerState } from "../../core/glimmer";
 import { glimmer } from "../../core/globals";
 
 /**
- * A reactive controller that watches the global Glimmer instance for changes
- * to its state and requests updates to its host element.
+ * Property decorator for LitElement that creates a reactive property that is
+ * attached to Glimmer's global state.
  *
- * A subset of GlimmerState's keys can be watched, reducing the number of render
- * cycles.
+ * The passed in path can be used to access nested properties on the GlimmerState
+ * object.
  */
-export class GlimmerStateController implements ReactiveController {
-    public watchedKeys: Set<string>;
+export function glimmerState(path: string) {
+    return <T extends ReactiveElement>(proto: T, name: string): any => {
+        (proto.constructor as typeof ReactiveElement).addInitializer((element: ReactiveElement): void => {
+            new GlimmerStateConsumer(element, path, name);
+        });
+        return state()(proto, name);
+    };
+}
+
+/**
+ * A reactive controller that watches the global Glimmer instance for changes
+ * to its state and requests updates to its host element. This is typically
+ * constructed using the `@glimmerState` decorator.
+ */
+export class GlimmerStateConsumer implements ReactiveController {
     private _subscription?: IDisposable;
 
     constructor(
         private _host: ReactiveControllerHost,
-        ...watchedKeys: (keyof GlimmerState)[]
+        private _path: string,
+        private _propertyName: PropertyKey,
     ) {
-        this.watchedKeys = new Set(watchedKeys);
         _host.addController(this);
     }
 
-    get value(): GlimmerState {
-        return glimmer.state;
+    private _update(state: GlimmerState) {
+        const val = getByPath(state, this._path);
+        console.warn("updated", this._path, val);
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+        (this._host as any)[this._propertyName] = val;
     }
 
     hostConnected() {
-        this._subscription = glimmer.onStateChange(([_, changedKeys]) => {
-            // No watched keys means every change causes an update.
-            if (this.watchedKeys.size == 0) {
-                this._host.requestUpdate();
-            }
+        if (this._subscription) {
+            return;
+        }
 
-            const watchedChangedKeys = intersection(this.watchedKeys, changedKeys);
+        const rootKey = this._path.split(".")[0] as string;
 
-            if (watchedChangedKeys.size == 0) {
+        // Listen for changes
+        this._subscription = glimmer.onStateChange(([state, changedKeys]) => {
+            if (!changedKeys.has(rootKey)) {
                 return;
             }
-
-            this._host.requestUpdate();
+            this._update(state);
         });
+
+        // Assign initial value
+        this._update(glimmer.state);
     }
 
     hostDisconnected() {

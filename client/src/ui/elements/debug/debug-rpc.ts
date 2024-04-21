@@ -4,13 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { html } from "lit";
+import { html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { BoundedDeque } from "../../../base/array";
 import type { Request, Response } from "../../../base/jsonrpc/connection";
 import { WithDisposable } from "../../../base/lit/disposable";
+import type { GlimmerHostConnectionState } from "../../../core/glimmer";
 import { glimmer } from "../../../core/globals";
-import { GlimmerStateController } from "../../controllers/glimmer-state";
+import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "../icon/icon";
@@ -20,8 +21,10 @@ import styles from "./debug-rpc.styles";
 export class GlRPCDebug extends WithDisposable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _glimmerState = new GlimmerStateController(this, "connection");
     private _entries = new BoundedDeque<LogEntry>(50);
+
+    @glimmerState("connection")
+    private _connectionState?: GlimmerHostConnectionState;
 
     @state()
     private _lastHeartbeat: number = 0;
@@ -45,7 +48,11 @@ export class GlRPCDebug extends WithDisposable(GlimmerElement) {
     }
 
     override render() {
-        const s = this._glimmerState.value.connection;
+        const s = this._connectionState;
+
+        if (!s) {
+            return nothing;
+        }
 
         let conn_message;
         switch (s.status) {

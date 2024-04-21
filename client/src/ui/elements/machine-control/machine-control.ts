@@ -7,7 +7,8 @@
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { glimmer } from "../../../core/globals";
-import { GlimmerStateController } from "../../controllers/glimmer-state";
+import type { MachineStatus } from "../../../core/rpc/machine";
+import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "./machine-control-axes";
@@ -22,7 +23,8 @@ import styles from "./machine-control.styles";
 export class GlMachineControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _glimmerState = new GlimmerStateController(this);
+    @glimmerState("machineStatus")
+    private _machineStatus?: MachineStatus;
 
     private async _handlePneumaticsChange({ detail: { kind, which, state } }: GlMachineControlPneumaticsChangeEvent) {
         const machine = glimmer.rpc.machine;
@@ -50,9 +52,9 @@ export class GlMachineControl extends GlimmerElement {
     }
 
     override render() {
-        const s = this._glimmerState.value.machineStatus;
+        const s = this._machineStatus;
 
-        if (!s.connected || !s.controller) {
+        if (!s || !s.connected || !s.controller) {
             return html`
                 <div class="connection-info">
                     <sl-alert variant="danger" open><strong>Not connected</strong> </sl-alert>

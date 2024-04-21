@@ -6,7 +6,8 @@
 
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { GlimmerStateController } from "../../controllers/glimmer-state";
+import type { SystemInfo } from "../../../core/rpc/host";
+import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "../debug/debug-show-object";
@@ -16,13 +17,12 @@ import styles from "./system-info.styles";
 export class GlSystemInfo extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _glimmerState = new GlimmerStateController(this, "systemInfo");
+    @glimmerState("systemInfo")
+    private _systemInfo?: SystemInfo;
 
     override render() {
-        const sysinfo = this._glimmerState.value.systemInfo;
-
-        if (sysinfo) {
-            return html`<gl-debug-show-object .object=${sysinfo}></gl-debug-show-object>`;
+        if (this._systemInfo) {
+            return html`<gl-debug-show-object .object=${this._systemInfo}></gl-debug-show-object>`;
         } else {
             return html`System info not available`;
         }

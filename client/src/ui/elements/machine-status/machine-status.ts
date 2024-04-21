@@ -5,10 +5,11 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
-import { html } from "lit";
+import { html, nothing } from "lit";
 import { customElement, query } from "lit/decorators.js";
+import type { GlimmerMachineStatus } from "../../../core/glimmer";
 import { glimmer } from "../../../core/globals";
-import { GlimmerStateController } from "../../controllers/glimmer-state";
+import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "../debug/debug-show-object";
@@ -18,14 +19,11 @@ import styles from "./machine-status.styles";
 export class GlMachineStatus extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _glimmerState = new GlimmerStateController(this);
+    @glimmerState("machineStatus")
+    private _machineStatus?: GlimmerMachineStatus;
 
     @query("#serial-port")
     private _serialPortForm!: HTMLFormElement;
-
-    override connectedCallback(): void {
-        super.connectedCallback();
-    }
 
     private async _onSubmit(e: SubmitEvent) {
         e.preventDefault();
@@ -35,7 +33,11 @@ export class GlMachineStatus extends GlimmerElement {
     }
 
     override render() {
-        const s = this._glimmerState.value.machineStatus;
+        const s = this._machineStatus;
+
+        if (!s) {
+            return nothing;
+        }
 
         if (!s.connected) {
             return html`
@@ -45,9 +47,9 @@ export class GlMachineStatus extends GlimmerElement {
                 </form>
                 <div class="connection-info">
                     <sl-alert variant="danger" open>
-                        ${"error" in s
+                        ${s.error
                             ? html`<strong>Connection error</strong><br />
-                                  ${s.error.message}<br />
+                                  ${s.error.toString()}<br />
                                   Update the serial port path and click "connect" to try again.`
                             : html`<strong>Not connected</strong><br />
                                   Enter a serial port path and click "connect".`}
