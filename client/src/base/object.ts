@@ -1,0 +1,34 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { isObject } from "./types";
+
+/**
+ * Gets the value of a nested property specified by path.
+ *
+ * Note: it's possible to get some level of typesafety here (see types for
+ * Lodash's Object.get), but the amount of nonsense needed just isn't worth it.
+ */
+export function getByPath<TResult = unknown>(data: object, path: string): TResult | undefined;
+export function getByPath<TResult = unknown>(data: object, path: string, defaultValue: TResult): TResult;
+export function getByPath<TResult = unknown>(data: object, path: string, defaultValue?: TResult): TResult | undefined {
+    const keys = path.split(".");
+
+    let result: Record<string, unknown> | TResult | undefined = data as Record<string, unknown>;
+
+    for (const key of keys) {
+        if (!isObject(result)) {
+            break;
+        }
+
+        result = result[key] as Record<string, unknown>;
+    }
+
+    if (result === undefined) {
+        result = defaultValue;
+    }
+    return result as TResult | undefined;
+}
