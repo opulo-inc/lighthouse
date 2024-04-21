@@ -88,16 +88,20 @@ export class Glimmer {
     }
 }
 
+export type GlimmerHostConnectionState = {
+    status: ConnectionState;
+    url?: string;
+    error?: string | undefined;
+};
+
+export type GlimmerMachineStatus = MachineStatus | { connected: false; error?: Error };
+
 export class GlimmerState {
-    connection: {
-        status: ConnectionState;
-        url?: string;
-        error?: string | undefined;
-    } = {
+    connection: GlimmerHostConnectionState = {
         status: "none",
     };
     systemInfo?: SystemInfo;
-    machineStatus: MachineStatus | { connected: false; error: Error } = {
+    machineStatus: GlimmerMachineStatus = {
         connected: false,
     };
 }
