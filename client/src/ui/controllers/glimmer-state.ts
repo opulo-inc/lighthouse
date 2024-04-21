@@ -45,7 +45,6 @@ export class GlimmerStateConsumer implements ReactiveController {
 
     private _update(state: GlimmerState) {
         const val = getByPath(state, this._path);
-        console.warn("updated", this._path, val);
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         (this._host as any)[this._propertyName] = val;
     }
