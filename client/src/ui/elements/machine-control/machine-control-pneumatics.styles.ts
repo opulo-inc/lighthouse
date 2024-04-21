@@ -45,9 +45,6 @@ export default css`
 
     .input-group {
         & sl-input {
-            /* width: 100%; */
-            width: 20ch;
-
             &::part(input) {
                 width: 100%;
             }

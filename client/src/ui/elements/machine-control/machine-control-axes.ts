@@ -30,14 +30,23 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     @property({ attribute: "z-jog-step", type: Number })
     public zJogStep: number = 1;
 
+    @property({ attribute: "ab-jog-step", type: Number })
+    public abJogStep: number = 10;
+
     @query("sl-input[name=x]", true)
-    protected _xInput!: SlInput;
+    protected _x!: SlInput;
 
     @query("sl-input[name=y]", true)
-    protected _yInput!: SlInput;
+    protected _y!: SlInput;
 
     @query("sl-input[name=z]", true)
-    protected _zInput!: SlInput;
+    protected _z!: SlInput;
+
+    @query("sl-input[name=a]", true)
+    protected _a!: SlInput;
+
+    @query("sl-input[name=b]", true)
+    protected _b!: SlInput;
 
     protected override render() {
         const axes = this.axes;
@@ -80,6 +89,26 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                                 ><sl-button name="jog-se"><gl-icon>south_east</gl-icon></sl-button></sl-tooltip
                             >
                         </div>
+                        <div class="ab-jog" @click=${this._handleButtonClick}>
+                            <sl-tooltip content="Rotate A nozzle left"
+                                ><sl-button name="jog-a-ccw"><gl-icon>rotate_left</gl-icon></sl-button></sl-tooltip
+                            >
+                            <sl-tooltip content="Center A nozzle"
+                                ><sl-button name="jog-a-home"><gl-icon>circle</gl-icon></sl-button></sl-tooltip
+                            >
+                            <sl-tooltip content="Rotate A nozzle right"
+                                ><sl-button name="jog-a-cw"><gl-icon>rotate_right</gl-icon></sl-button></sl-tooltip
+                            >
+                            <sl-tooltip content="Rotate B nozzle left"
+                                ><sl-button name="jog-b-ccw"><gl-icon>rotate_left</gl-icon></sl-button></sl-tooltip
+                            >
+                            <sl-tooltip content="Center B nozzle"
+                                ><sl-button name="jog-b-home"><gl-icon>circle</gl-icon></sl-button></sl-tooltip
+                            >
+                            <sl-tooltip content="Rotate B nozzle right"
+                                ><sl-button name="jog-b-cw"><gl-icon>rotate_right</gl-icon></sl-button></sl-tooltip
+                            >
+                        </div>
                         <div class="z-jog" @click=${this._handleButtonClick}>
                             <sl-tooltip content="Move Z up"
                                 ><sl-button name="jog-z-up"><gl-icon>north</gl-icon></sl-button></sl-tooltip
@@ -99,6 +128,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                                 min: 0,
                                 max: 500,
                                 step: 0.01,
+                                unit: "mm",
                             })}
                             ${this._renderAxisInput({
                                 label: "Y",
@@ -107,6 +137,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                                 min: 0,
                                 max: 500,
                                 step: 0.01,
+                                unit: "mm",
                             })}
                             ${this._renderAxisInput({
                                 label: "Z",
@@ -115,6 +146,25 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                                 min: 0,
                                 max: 100,
                                 step: 0.01,
+                                unit: "mm",
+                            })}
+                            ${this._renderAxisInput({
+                                label: "A",
+                                name: "a",
+                                val: axes["a"]?.position ?? 0,
+                                min: -360,
+                                max: 360,
+                                step: 0.01,
+                                unit: "deg",
+                            })}
+                            ${this._renderAxisInput({
+                                label: "B",
+                                name: "b",
+                                val: axes["b"]?.position ?? 0,
+                                min: -360,
+                                max: 360,
+                                step: 0.01,
+                                unit: "deg",
                             })}
                         </div>
                     </div>
@@ -130,6 +180,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
         min: number;
         max: number;
         step: number;
+        unit: string;
     }) {
         const val = (isNumber(opts.val) ? opts.val : parseFloat(opts.val)).toFixed(2);
 
@@ -142,7 +193,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
             max=${opts.max.toFixed(2)}
             step=${opts.step}
             no-spin-buttons
-            ><span slot="suffix">mm</span></sl-input
+            ><span slot="suffix">${opts.unit}</span></sl-input
         >`;
     }
 
@@ -154,6 +205,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
 
         const step = this.xyJogStep;
         const zstep = this.zJogStep;
+        const abstep = this.xyJogStep;
 
         switch (button.name) {
             case "jog-n":
@@ -172,14 +224,26 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                 return await this._jogXY(step, -step);
             case "jog-sw":
                 return await this._jogXY(-step, -step);
-            case "jog-z-up":
-                return await this._jogZ(zstep);
-            case "jog-z-down":
-                return await this._jogZ(-zstep);
             case "jog-xy-home":
                 return await this._home({ x: true, y: true });
+            case "jog-z-up":
+                return await this._jog(this._z, zstep);
+            case "jog-z-down":
+                return await this._jog(this._z, -zstep);
             case "jog-z-home":
                 return await this._home({ z: true });
+            case "jog-a-ccw":
+                return await this._jog(this._a, -abstep);
+            case "jog-a-cw":
+                return await this._jog(this._a, abstep);
+            case "jog-a-home":
+                return await this._jog(this._a, 0, true);
+            case "jog-b-ccw":
+                return await this._jog(this._b, -abstep);
+            case "jog-b-cw":
+                return await this._jog(this._b, abstep);
+            case "jog-b-home":
+                return await this._jog(this._b, 0, true);
         }
     }
 
@@ -196,14 +260,15 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
         await glimmer.rpc.machine.move(axes);
     }
 
-    protected async _jogXY(x: number, y: number) {
-        this._setInputValue(this._xInput, this._xInput.valueAsNumber + x);
-        this._setInputValue(this._yInput, this._yInput.valueAsNumber + y);
+    protected async _jog(input: SlInput, amount: number, absolute: boolean = false) {
+        const val = absolute ? amount : input.valueAsNumber + amount;
+        this._setInputValue(input, val);
         await this._move();
     }
 
-    protected async _jogZ(z: number) {
-        this._setInputValue(this._zInput, this._zInput.valueAsNumber + z);
+    protected async _jogXY(x: number, y: number) {
+        this._setInputValue(this._x, this._x.valueAsNumber + x);
+        this._setInputValue(this._y, this._y.valueAsNumber + y);
         await this._move();
     }
 
