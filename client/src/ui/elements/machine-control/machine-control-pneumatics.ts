@@ -5,11 +5,13 @@
  */
 
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
-import { html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { html, nothing } from "lit";
+import { customElement } from "lit/decorators.js";
 import { uppercaseFirstLetter } from "../../../base/string";
-import type { GlEvent } from "../../internals/events";
-import { GlimmerElement, emit } from "../../internals/glimmer-element";
+import { glimmer } from "../../../core/globals";
+import type { ControllerState } from "../../../core/rpc/machine";
+import { glimmerState } from "../../controllers/glimmer-state";
+import { GlimmerElement } from "../../internals/glimmer-element";
 import "../icon/icon";
 import styles from "./machine-control-pneumatics.styles";
 
@@ -17,18 +19,19 @@ import styles from "./machine-control-pneumatics.styles";
 export class GlMachineControlPneumatics extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @property({ attribute: false })
-    public pumps: Record<string, boolean> = {};
-
-    @property({ attribute: false })
-    public valves: Record<string, boolean> = {};
-
-    @property({ attribute: false })
-    public pressures: Record<string, number> = {};
+    @glimmerState("machineStatus.controller")
+    private _controllerState?: ControllerState;
 
     protected override render() {
+        const c = this._controllerState;
+        if (!c) {
+            return nothing;
+        }
+
+        const { pumps, valves, pressures } = c;
+
         const renderGroup = (which: string) => {
-            const pressure = this.pressures[which];
+            const pressure = pressures[which];
             let pressureFormatted = "Unknown";
 
             if (pressure !== null) {
@@ -37,8 +40,8 @@ export class GlMachineControlPneumatics extends GlimmerElement {
 
             return html` <div class="group">
                 <h2>${uppercaseFirstLetter(which)}</h2>
-                <sl-switch name="${which}.pump" ?checked=${this.pumps[which]}>Pump</sl-switch>
-                <sl-switch name="${which}.valve" ?checked=${this.valves[which]}>Valve</sl-switch>
+                <sl-switch name="${which}.pump" ?checked=${pumps[which]}>Pump</sl-switch>
+                <sl-switch name="${which}.valve" ?checked=${valves[which]}>Valve</sl-switch>
                 <div class="input-group">
                     <sl-input name="${which}.pressure" readonly value=${pressureFormatted} label="Pressure">
                         <sl-button
@@ -60,28 +63,33 @@ export class GlMachineControlPneumatics extends GlimmerElement {
         `;
     }
 
-    protected _handleToggle(e: SlChangeEvent) {
+    protected async _handleToggle(e: SlChangeEvent) {
         const toggle = (e.target as HTMLElement).closest("sl-switch");
         if (!toggle) {
             return;
         }
 
         const [which, kind] = toggle.name.split(".") as [string, string];
+        const state = toggle.checked;
+        const machine = glimmer.rpc.machine;
+        let fn;
 
-        this[emit]("gl-machine-control-pneumatics:change", { detail: { kind, which, state: toggle.checked } });
+        switch (kind) {
+            case "pump":
+                fn = state ? machine.enablePump : machine.disablePump;
+                break;
+            case "valve":
+                fn = state ? machine.enableValve : machine.disableValve;
+                break;
+            default:
+                console.warn("unexpected pneumatic control", kind, which);
+                return;
+        }
+
+        await fn.call(glimmer.rpc.machine, which);
     }
 
-    protected _handleRefresh(which: string) {
-        this[emit]("gl-machine-control-pneumatics:refresh-pressure", { detail: { which } });
-    }
-}
-
-export type GlMachineControlPneumaticsChangeEvent = GlEvent<{ kind: string; which: string; state: boolean }>;
-export type GlMachineControlPneumaticsRefreshPressureEvent = GlEvent<{ which: string }>;
-
-declare global {
-    interface GlobalGlEventMap {
-        "gl-machine-control-pneumatics:change": GlMachineControlPneumaticsChangeEvent;
-        "gl-machine-control-pneumatics:refresh-pressure": GlMachineControlPneumaticsRefreshPressureEvent;
+    protected async _handleRefresh(which: string) {
+        await glimmer.rpc.machine.pressure(which);
     }
 }
