@@ -15,7 +15,7 @@ import { GlimmerElement } from "../../internals/glimmer-element";
 import "../icon/icon";
 import styles from "./machine-control-pneumatics.styles";
 
-@customElement("gl-machine-controls-pneumatics")
+@customElement("gl-machine-control-pneumatics")
 export class GlMachineControlPneumatics extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 

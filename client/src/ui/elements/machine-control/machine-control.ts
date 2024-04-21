@@ -35,8 +35,8 @@ export class GlMachineControl extends GlimmerElement {
                 @submit=${(e: Event) => {
                     e.preventDefault();
                 }}>
-                <gl-machine-controls-axes></gl-machine-controls-axes>
-                <gl-machine-controls-pneumatics></gl-machine-controls-pneumatics>
+                <gl-machine-control-axes></gl-machine-control-axes>
+                <gl-machine-control-pneumatics></gl-machine-control-pneumatics>
             </form>`;
         }
     }

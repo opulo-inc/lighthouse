@@ -17,7 +17,7 @@ import { GlimmerElement } from "../../internals/glimmer-element";
 import { SlInput } from "../../internals/shoelace";
 import styles from "./machine-control-axes.styles";
 
-@customElement("gl-machine-controls-axes")
+@customElement("gl-machine-control-axes")
 export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
