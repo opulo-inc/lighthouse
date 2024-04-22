@@ -25,7 +25,7 @@ export class Glimmer {
     public rpc!: GlimmerRPC;
     public state: GlimmerState = new GlimmerState();
 
-    private _onStateChange = new Emitter<[GlimmerState, Set<string>]>();
+    private _onStateChange = new Emitter<{ state: GlimmerState; changed: Set<keyof GlimmerState> }>();
     public onStateChange = this._onStateChange.event;
 
     constructor(protected readonly options?: GlimmerOptions) {}
@@ -71,7 +71,8 @@ export class Glimmer {
 
     public setState(state: Partial<GlimmerState>) {
         Object.assign(this.state, state);
-        this._onStateChange.fire([this.state, new Set(Object.keys(state))]);
+        const changed = new Set(Object.keys(state) as (keyof GlimmerState)[]);
+        this._onStateChange.fire({ state: this.state, changed });
     }
 
     async connectToPort(port: string) {
