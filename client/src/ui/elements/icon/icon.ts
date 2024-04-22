@@ -6,7 +6,7 @@
 
 import { LitElement, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { watch } from "../../../base/lit/watch";
+import { IsWatchable, watch } from "../../../base/lit/watch";
 import styles from "./icon.styles";
 
 /**
@@ -27,7 +27,7 @@ import styles from "./icon.styles";
  *
  */
 @customElement("gl-icon")
-export class GlIcon extends LitElement {
+export class GlIcon extends IsWatchable(LitElement) {
     static override styles = [styles];
 
     /**
