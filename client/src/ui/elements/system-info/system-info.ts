@@ -7,8 +7,8 @@
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 import type { SystemInfo } from "../../../core/rpc/host";
-import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
+import { glimmerState } from "../../internals/glimmer-state";
 import "../../internals/shoelace";
 import "../debug/debug-show-object";
 import styles from "./system-info.styles";

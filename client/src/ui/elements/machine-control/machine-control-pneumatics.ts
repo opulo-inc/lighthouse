@@ -10,8 +10,8 @@ import { customElement } from "lit/decorators.js";
 import { uppercaseFirstLetter } from "../../../base/string";
 import { glimmer } from "../../../core/globals";
 import type { ControllerState } from "../../../core/rpc/machine";
-import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
+import { glimmerState } from "../../internals/glimmer-state";
 import "../icon/icon";
 import styles from "./machine-control-pneumatics.styles";
 

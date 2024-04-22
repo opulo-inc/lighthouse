@@ -7,8 +7,8 @@
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 import type { GlimmerMachineState } from "../../../core/state";
-import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
+import { glimmerState } from "../../internals/glimmer-state";
 import "../../internals/shoelace";
 import "./machine-control-axes";
 import "./machine-control-connection";

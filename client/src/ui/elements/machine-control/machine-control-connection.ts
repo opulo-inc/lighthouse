@@ -9,8 +9,8 @@ import { html, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { glimmer } from "../../../core/globals";
 import type { GlimmerMachineState } from "../../../core/state";
-import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
+import { glimmerState } from "../../internals/glimmer-state";
 import "../icon/icon";
 import styles from "./machine-control-connection.styles";
 

@@ -11,9 +11,9 @@ import { HasSubForm, subForm, subFormChangedCallback, subform } from "../../../b
 import { isNumber } from "../../../base/types";
 import { glimmer } from "../../../core/globals";
 import type { AxisState } from "../../../core/rpc/machine";
-import { glimmerState } from "../../controllers/glimmer-state";
 import type { GlEvent } from "../../internals/events";
 import { GlimmerElement } from "../../internals/glimmer-element";
+import { glimmerState } from "../../internals/glimmer-state";
 import { SlInput } from "../../internals/shoelace";
 import styles from "./machine-control-axes.styles";
 
