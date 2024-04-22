@@ -11,6 +11,7 @@ import { glimmerState } from "../../controllers/glimmer-state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "./machine-control-axes";
+import "./machine-control-connection";
 import "./machine-control-pneumatics";
 import styles from "./machine-control.styles";
 
@@ -22,22 +23,12 @@ export class GlMachineControl extends GlimmerElement {
     private _machine?: GlimmerMachineState;
 
     override render() {
-        const s = this._machine;
-
-        if (!s || !s.connected || !s.controller) {
-            return html`
-                <div class="connection-info">
-                    <sl-alert variant="danger" open><strong>Not connected</strong> </sl-alert>
-                </div>
-            `;
-        } else {
-            return html`<form
-                @submit=${(e: Event) => {
-                    e.preventDefault();
-                }}>
-                <gl-machine-control-axes></gl-machine-control-axes>
-                <gl-machine-control-pneumatics></gl-machine-control-pneumatics>
-            </form>`;
+        if (!this._machine?.connected) {
+            return html`<gl-machine-control-connection></gl-machine-control-connection>`;
         }
+
+        return html`<gl-machine-control-connection></gl-machine-control-connection>
+            <gl-machine-control-axes></gl-machine-control-axes>
+            <gl-machine-control-pneumatics></gl-machine-control-pneumatics>`;
     }
 }
