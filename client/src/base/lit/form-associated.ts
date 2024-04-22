@@ -6,7 +6,7 @@
 
 import type { PropertyDeclaration, PropertyValueMap } from "lit";
 import { property } from "lit/decorators.js";
-import { WithElementInternals, internals } from "./element-internals";
+import { HasElementInternals, internals } from "./element-internals";
 import type { MixinBase, MixinReturn } from "./mixin";
 
 /**
@@ -31,7 +31,7 @@ export const updateFormValue = Symbol("updateFormValue");
  * Mixin for elements that participate in forms.
  */
 export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
-    class IsFormAssociated extends WithElementInternals(superClass) {
+    class IsFormAssociated extends HasElementInternals(superClass) {
         static readonly formAssociated = true;
 
         get form() {

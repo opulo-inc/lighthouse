@@ -24,7 +24,7 @@ export const privateInternals = Symbol("internals");
 /**
  * Mixin that adds ElementInternals
  */
-export const WithElementInternals = <T extends MixinBase>(superClass: T) => {
+export const HasElementInternals = <T extends MixinBase>(superClass: T) => {
     class HasElementInternals extends superClass {
         public get [internals](): ElementInternals {
             /* This is done this way so that it works during the construction of
