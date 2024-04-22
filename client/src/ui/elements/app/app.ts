@@ -13,7 +13,6 @@ import tabGroupStyles from "../../styles/sl-tab-group.styles";
 import "../debug/debug-rpc";
 import "../gcode-console/gcode-console";
 import "../machine-control/machine-control";
-import "../machine-status/machine-status";
 import "../system-info/system-info";
 import themeStyles from "./theme.styles";
 
@@ -44,15 +43,11 @@ export class GlApp extends GlimmerElement {
         return html`
             <sl-tab-group class="expand-and-scroll">
                 <sl-tab slot="nav" panel="machine-control">Machine control</sl-tab>
-                <sl-tab slot="nav" panel="machine-status">Machine status</sl-tab>
                 <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
                 <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
                 <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
                 <sl-tab-panel name="machine-control">
                     <gl-machine-control></gl-machine-control>
-                </sl-tab-panel>
-                <sl-tab-panel name="machine-status">
-                    <gl-machine-status></gl-machine-status>
                 </sl-tab-panel>
                 <sl-tab-panel name="gcode" class="expand">
                     <gl-gcode-console></gl-gcode-console>
