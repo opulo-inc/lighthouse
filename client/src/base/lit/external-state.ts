@@ -9,7 +9,6 @@ import { state as litState } from "lit/decorators.js";
 import type { IDisposable } from "../../base/disposable";
 import { getByPath } from "../../base/object";
 import type { Event } from "../events";
-import type { OptionalPropertyKeyOf } from "../types";
 
 export type StateChangeEventData<T> = {
     state: T;
@@ -38,7 +37,9 @@ export type ExternalStateAdapter<T> = {
  * The destination property must be optional.
  */
 export function externalState<StateT>(path: string, state: ExternalStateAdapter<StateT>) {
-    return <T extends ReactiveElement>(proto: T, propertyName: OptionalPropertyKeyOf<T>): any => {
+    // Note: it would be nice to have propertyName constrained to only include optional properties,
+    // but [keyof T] doesn't work on protected or private members.
+    return <T extends ReactiveElement>(proto: T, propertyName: PropertyKey): any => {
         (proto.constructor as typeof ReactiveElement).addInitializer((element: ReactiveElement): void => {
             new ExternalStateConsumer<StateT>(element, propertyName, path, state);
         });
