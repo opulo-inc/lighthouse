@@ -14,6 +14,24 @@ export type GlimmerOptions = {
     makeConnection: () => Connection;
 };
 
+export abstract class IGlimmer {
+    public rpc!: GlimmerRPC;
+    public state: GlimmerState = new GlimmerState();
+    protected _onStateChange = new Emitter<{ state: GlimmerState; changed: Set<keyof GlimmerState> }>();
+    public onStateChange = this._onStateChange.event;
+    public setState(state: Partial<GlimmerState>) {
+        Object.assign(this.state, state);
+        const changed = new Set(Object.keys(state) as (keyof GlimmerState)[]);
+        this._onStateChange.fire({ state: this.state, changed });
+    }
+
+    constructor(protected readonly options?: GlimmerOptions) {}
+
+    public abstract initialize(): Promise<void>;
+
+    public abstract connectToPort(port: string): Promise<void>;
+}
+
 /**
  * Glimmer's core application class
  *
@@ -21,16 +39,8 @@ export type GlimmerOptions = {
  * including communication with the host. It does *not* handle UI.
  *
  */
-export class Glimmer {
-    public rpc!: GlimmerRPC;
-    public state: GlimmerState = new GlimmerState();
-
-    private _onStateChange = new Emitter<{ state: GlimmerState; changed: Set<keyof GlimmerState> }>();
-    public onStateChange = this._onStateChange.event;
-
-    constructor(protected readonly options?: GlimmerOptions) {}
-
-    public async initialize() {
+export class Glimmer extends IGlimmer {
+    public override async initialize() {
         const makeConnection = this.options?.makeConnection ?? defaultMakeConnection;
         const connection: Connection = makeConnection();
 
@@ -63,16 +73,6 @@ export class Glimmer {
                 machine: (n.params as Array<MachineState>)[0]!,
             });
         });
-    }
-
-    public get connected() {
-        return this.rpc.connection.connected;
-    }
-
-    public setState(state: Partial<GlimmerState>) {
-        Object.assign(this.state, state);
-        const changed = new Set(Object.keys(state) as (keyof GlimmerState)[]);
-        this._onStateChange.fire({ state: this.state, changed });
     }
 
     async connectToPort(port: string) {
