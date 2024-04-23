@@ -6,34 +6,14 @@
 
 import { DeferredPromise } from "../async";
 import type { IDisposable } from "../disposable";
-import { Emitter, type EventCallback } from "../events";
+import { type EventCallback } from "../events";
+import { ConnectionBase } from "./common";
+import { CallError, ConnectionError } from "./errors";
+import type { IConnection, Request, RequestParams, Response } from "./types";
 
-export type ConnectionState = "none" | "connecting" | "ready" | "closed";
-
-export class Connection {
-    public url: string;
+export class Connection extends ConnectionBase implements IConnection {
     public maxReconnects: number = 3;
     public reconnectInterval: number = 200;
-    public error: ConnectionError | null = null;
-    public ready = new DeferredPromise<void>();
-
-    protected _state: ConnectionState = "none";
-    protected _onStateChange = new Emitter<ConnectionState>();
-    public onStateChange = this._onStateChange.event;
-    public get state() {
-        return this._state;
-    }
-    protected _updateState(state: ConnectionState) {
-        this._state = state;
-        this._onStateChange.fire(this._state);
-    }
-
-    protected _onRequestSend = new Emitter<Request>();
-    public onRequestSend = this._onRequestSend.event;
-    protected _onResponseRecv = new Emitter<Response>();
-    public onResponseRecv = this._onResponseRecv.event;
-    protected _onNotification = new Emitter<Request>();
-    public onNotification = this._onNotification.event;
 
     protected _idCount: number = 0;
     protected _pendingCalls: Map<number, DeferredPromise<any>> = new Map();
@@ -42,17 +22,18 @@ export class Connection {
     protected _reconnectAttempts = 0;
 
     constructor(url: string, log = console.log) {
+        super();
         this.url = url;
         this._log = log;
     }
 
-    get connected() {
+    override get connected() {
         return this._socket !== undefined && this._socket.readyState == WebSocket.OPEN;
     }
 
     async connect() {
         this.ready = new DeferredPromise<void>();
-        this._updateState("connecting");
+        this.state = "connecting";
 
         this._socket?.close();
 
@@ -60,7 +41,7 @@ export class Connection {
         this._socket.onopen = () => {
             this._onSocketOpen();
         };
-        this._socket.onerror = (event: Event) => {
+        this._socket.onerror = (event: globalThis.Event) => {
             this._onSocketError(event);
         };
         this._socket.onclose = (event: CloseEvent) => {
@@ -77,8 +58,8 @@ export class Connection {
         this._socket?.close();
     }
 
-    call(method: string, params?: RequestParams) {
-        const promise = new DeferredPromise();
+    call<T>(method: string, params?: RequestParams): Promise<T> {
+        const promise = new DeferredPromise<T>();
 
         if (!this.connected) {
             promise.reject(new ConnectionError(undefined, "not connected"));
@@ -126,11 +107,11 @@ export class Connection {
     protected _onSocketOpen() {
         this._log(`connected to ${this.url}`);
         this._reconnectAttempts = 0;
-        this._updateState("ready");
+        this.state = "ready";
         this.ready.resolve();
     }
 
-    protected _onSocketError(err: Event) {
+    protected _onSocketError(err: globalThis.Event) {
         this._log(`socket error`, err);
     }
 
@@ -140,14 +121,14 @@ export class Connection {
         this.error = new ConnectionError(e.code, e.reason);
 
         if (e.wasClean) {
-            this._updateState("closed");
+            this.state = "closed";
             return;
         }
 
         if (this._reconnectAttempts > this.maxReconnects) {
             this._log(`could not reconnect after ${this._reconnectAttempts} tries, last error: ${this.error.message}`);
             this.ready.reject(this.error);
-            this._updateState("closed");
+            this.state = "closed";
             return;
         }
 
@@ -187,74 +168,3 @@ export class Connection {
         }
     }
 }
-
-/**
- * WebSocket close codes to reasons, see https://datatracker.ietf.org/doc/html/rfc6455#section-7.1.5
- */
-const codeToReason = new Map<number, string>([
-    [1000, "ok"],
-    [1001, "going away"],
-    [1002, "protocol error"],
-    [1003, "unsupported data"],
-    [1004, "reserved"],
-    [1005, "reserved"],
-    [1006, "abnormal closure"],
-    [1007, "invalid text"],
-    [1008, "policy violation"],
-    [1009, "message too large"],
-    [1010, "mandatory extension"],
-    [1011, "internal error"],
-    [1012, "service restart"],
-    [1013, "try again later"],
-    [1014, "bad gateway"],
-]);
-
-export class ConnectionError extends Error {
-    constructor(
-        public readonly code?: number,
-        public reason?: string,
-        options?: ErrorOptions,
-    ) {
-        if (!reason && code !== undefined) {
-            reason = codeToReason.get(code);
-            console.log(code, reason);
-        }
-
-        const message = `${code ?? "0000"}: ${reason || `unknown`}`;
-
-        super(message, options);
-
-        this.reason = reason;
-    }
-}
-
-export class CallError extends Error {
-    constructor(
-        public code: number,
-        public override message: string,
-        public data?: unknown,
-    ) {
-        super(message, {});
-    }
-}
-
-export type RequestParams = Array<unknown> | Record<string, unknown>;
-
-export type Request = {
-    jsonrpc?: string;
-    id?: number;
-    method?: string;
-    params?: RequestParams;
-};
-
-export type Response = {
-    jsonrpc?: string;
-    id?: number;
-    method?: string;
-    result?: unknown;
-    error?: {
-        code: number;
-        message?: string;
-        data?: unknown;
-    };
-};
