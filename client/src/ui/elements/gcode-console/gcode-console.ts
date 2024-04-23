@@ -7,8 +7,7 @@
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import { html } from "lit";
 import { customElement, query } from "lit/decorators.js";
-import { getGlimmer } from "../../../core/globals";
-import { GlimmerElement } from "../../internals/glimmer-element";
+import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import "../console-output/console-output";
 import type { GlConsoleOutput } from "../console-output/console-output";
@@ -39,7 +38,7 @@ export class GlGcodeConsole extends GlimmerElement {
 
         let result: string;
         try {
-            result = await getGlimmer().rpc.machine.gcode(gcode);
+            result = await this[glimmer].rpc.machine.gcode(gcode);
         } catch (err) {
             if (err instanceof Error) {
                 result = `${err.name}: ${err.message}`;

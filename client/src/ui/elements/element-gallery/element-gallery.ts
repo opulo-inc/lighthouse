@@ -82,7 +82,7 @@ export class GlElementGallery extends GlimmerElement {
         }
         return html`
             <nav>
-                <sl-tree @sl-selection-change=${this._handleSelect}>${elementItems}</sl-tree>
+                <sl-tree selection="leaf" @sl-selection-change=${this._handleSelect}>${elementItems}</sl-tree>
             </nav>
             <main>${this._renderCurrentView()}</main>
         `;

@@ -8,9 +8,8 @@ import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import { html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 import { uppercaseFirstLetter } from "../../../base/string";
-import { getGlimmer } from "../../../core/globals";
 import type { ControllerState } from "../../../core/rpc/machine";
-import { GlimmerElement } from "../../internals/glimmer-element";
+import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../icon/icon";
 import styles from "./machine-control-pneumatics.styles";
@@ -71,7 +70,7 @@ export class GlMachineControlPneumatics extends GlimmerElement {
 
         const [which, kind] = toggle.name.split(".") as [string, string];
         const state = toggle.checked;
-        const machine = getGlimmer().rpc.machine;
+        const machine = this[glimmer].rpc.machine;
         let fn;
 
         switch (kind) {
@@ -86,10 +85,10 @@ export class GlMachineControlPneumatics extends GlimmerElement {
                 return;
         }
 
-        await fn.call(getGlimmer().rpc.machine, which);
+        await fn.call(this[glimmer].rpc.machine, which);
     }
 
     protected async _handleRefresh(which: string) {
-        await getGlimmer().rpc.machine.pressure(which);
+        await this[glimmer].rpc.machine.pressure(which);
     }
 }

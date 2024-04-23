@@ -7,9 +7,8 @@
 import { serialize } from "@shoelace-style/shoelace";
 import { html, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
-import { getGlimmer } from "../../../core/globals";
 import type { GlimmerMachineState } from "../../../core/state";
-import { GlimmerElement } from "../../internals/glimmer-element";
+import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../icon/icon";
 import styles from "./machine-control-connection.styles";
@@ -86,7 +85,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
         this._connecting = true;
         try {
-            await getGlimmer().connectToPort(port as string);
+            await this[glimmer].connectToPort(port as string);
         } finally {
             this._connecting = false;
         }
@@ -95,7 +94,7 @@ export class GlMachineControlConnection extends GlimmerElement {
     protected async _handleFirmwareInfoRefresh(e: Event) {
         this._loadingFirmwareInfo = true;
         try {
-            await getGlimmer().rpc.machine.firmwareInfo();
+            await this[glimmer].rpc.machine.firmwareInfo();
         } finally {
             this._loadingFirmwareInfo = false;
         }

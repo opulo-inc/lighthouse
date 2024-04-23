@@ -9,9 +9,8 @@ import { customElement, state } from "lit/decorators.js";
 import { BoundedDeque } from "../../../base/array";
 import type { Request, Response } from "../../../base/jsonrpc/connection";
 import { WithDisposable } from "../../../base/lit/disposable";
-import { getGlimmer } from "../../../core/globals";
 import type { GlimmerHostConnectionState } from "../../../core/state";
-import { GlimmerElement } from "../../internals/glimmer-element";
+import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../../internals/shoelace";
 import "../icon/icon";
@@ -32,18 +31,16 @@ export class GlRPCDebug extends WithDisposable(GlimmerElement) {
     override connectedCallback(): void {
         super.connectedCallback();
 
-        const glimmer = getGlimmer();
-
         this.addDisposables(
-            glimmer.rpc.connection.onResponseRecv((r) => {
+            this[glimmer].rpc.connection.onResponseRecv((r) => {
                 this._entries.pushEnd({ response: r });
                 this.requestUpdate();
             }),
-            glimmer.rpc.connection.onRequestSend((r) => {
+            this[glimmer].rpc.connection.onRequestSend((r) => {
                 this._entries.pushEnd({ request: r });
                 this.requestUpdate();
             }),
-            glimmer.rpc.connection.subscribe("event.heartbeat", (n) => {
+            this[glimmer].rpc.connection.subscribe("event.heartbeat", (n) => {
                 this._lastHeartbeat = (n.params as Record<string, number>)["ts"] as number;
             }),
         );

@@ -9,10 +9,9 @@ import { html, nothing } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
 import { HasSubForm, subForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
 import { isNumber } from "../../../base/types";
-import { getGlimmer } from "../../../core/globals";
 import type { AxisState } from "../../../core/rpc/machine";
 import type { GlEvent } from "../../internals/events";
-import { GlimmerElement } from "../../internals/glimmer-element";
+import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import { SlInput } from "../../internals/shoelace";
 import styles from "./machine-control-axes.styles";
@@ -248,7 +247,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
     }
 
     protected async _home(axes: { x?: true; y?: true; z?: true }) {
-        await getGlimmer().rpc.machine.home(axes);
+        await this[glimmer].rpc.machine.home(axes);
     }
 
     protected async _move() {
@@ -257,7 +256,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
         }
         const axes = serialize(this[subForm]);
 
-        await getGlimmer().rpc.machine.move(axes);
+        await this[glimmer].rpc.machine.move(axes);
     }
 
     protected async _jog(input: SlInput, amount: number, absolute: boolean = false) {

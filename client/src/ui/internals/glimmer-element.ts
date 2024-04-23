@@ -5,6 +5,8 @@
  */
 
 import { LitElement } from "lit";
+import type { Glimmer } from "../../core/glimmer";
+import { getGlimmer } from "../../core/globals";
 import {
     emitGlEvent,
     type GlEventInit,
@@ -14,8 +16,9 @@ import {
 } from "./event-typing";
 import styles from "./glimmer-element.styles";
 
-/** Unique symbol for the [emit] function on GlimmerElements, to avoid namespace issues. */
+/** Unique symbols for the unctions on GlimmerElements, to avoid namespace issues. */
 export const emit = Symbol("emit");
+export const glimmer = Symbol("glimmer");
 
 /**
  * Base element for all Glimmer UI elements.
@@ -35,5 +38,9 @@ export class GlimmerElement extends LitElement {
     protected [emit]<T extends keyof GlEventsWithDetail>(name: T, options: GlEventInit<T>): GlobalGlEventMap[T];
     protected [emit]<T extends keyof GlEvents>(name: T, options?: GlEventInit<T> | undefined): GlobalGlEventMap[T] {
         return emitGlEvent(this, name, options);
+    }
+
+    protected get [glimmer](): Glimmer {
+        return getGlimmer();
     }
 }

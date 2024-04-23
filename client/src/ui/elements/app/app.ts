@@ -7,9 +7,8 @@
 import { css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { cache } from "lit/directives/cache.js";
-import { getGlimmer } from "../../../core/globals";
 import type { GlimmerHostConnectionState } from "../../../core/state";
-import { GlimmerElement } from "../../internals/glimmer-element";
+import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../../internals/shoelace";
 import tabGroupStyles from "../../styles/sl-tab-group.styles";
@@ -40,7 +39,7 @@ export class GlApp extends GlimmerElement {
 
     override connectedCallback(): void {
         super.connectedCallback();
-        void getGlimmer().initialize();
+        void this[glimmer].initialize();
     }
 
     override render() {
