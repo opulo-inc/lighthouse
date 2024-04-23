@@ -70,7 +70,7 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     },
     "<gl-debug-rpc>": {
         example: {
-            async afterRender({ glimmer, disposables, connection }) {
+            async afterRender({ disposables, connection }) {
                 disposables.add(
                     connection.onRequestSend((r: Request) => {
                         connection.reply(
@@ -99,7 +99,6 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
                     params: { ts: 1234 },
                 });
             },
-            teardown() {},
             render() {
                 return html`<gl-debug-rpc></gl-debug-rpc>`;
             },
