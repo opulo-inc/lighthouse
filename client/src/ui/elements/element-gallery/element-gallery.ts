@@ -40,7 +40,6 @@ export class GlElementGallery extends GlimmerElement {
 
                 display: grid;
                 grid-template-columns: max-content 1fr;
-                gap: 1rem;
             }
 
             nav {
@@ -54,6 +53,12 @@ export class GlElementGallery extends GlimmerElement {
             nav,
             main {
                 padding: 1rem;
+            }
+
+            main {
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
             }
         `,
     ];
