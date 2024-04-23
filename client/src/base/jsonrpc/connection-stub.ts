@@ -14,8 +14,9 @@ import type { IConnection, Request, RequestParams, Response } from "./types";
 /**
  * A stub connection useful for testing.
  *
- * You can use the reply() method to reply to any requests that are sent. Use
- * onRequestSend() to listen for requests.
+ * stub() can be used to quickly stub specific methods.
+ * reply() and notify() can be used for sending responses and notifications.
+ * onRequestSend() can be used to to listen for all requests.
  */
 export class ConnectionStub extends ConnectionBase implements IConnection {
     protected _idCount: number = 0;
@@ -51,6 +52,17 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
         this._onRequestSend.fire({ id, method, params: params });
 
         return promise;
+    }
+
+    stub(method: string, callback: (request: Request) => Response): IDisposable {
+        return this.onRequestSend((req: Request) => {
+            if (req.method == method) {
+                const resp = callback(req);
+                resp.id = req.id ?? -1;
+                resp.method = req.method;
+                this.reply(resp);
+            }
+        });
     }
 
     reply(response: Response) {
