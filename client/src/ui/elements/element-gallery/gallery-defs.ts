@@ -5,6 +5,7 @@
  */
 
 import { html, type TemplateResult } from "lit";
+import type { DeferredPromise } from "../../../base/async";
 import { Disposables } from "../../../base/disposable";
 import { ConnectionStub, type Request } from "../../../base/jsonrpc";
 import type { Glimmer } from "../../../core/glimmer";
@@ -14,17 +15,24 @@ import "../debug/debug-rpc";
 import "../debug/debug-show-object";
 import "../icon/icon";
 
+export interface GalleryContext {
+    glimmer: Glimmer;
+    connection: ConnectionStub;
+    disposables: Disposables;
+    renderComplete: DeferredPromise<void>;
+}
+
 export interface GalleryEntry {
-    disposables?: Disposables;
-    setup?(glimmer: Glimmer): void;
-    teardown?(glimmer: Glimmer): void;
+    setup?(context: GalleryContext): void | Promise<void>;
+    teardown?(context: GalleryContext): void | Promise<void>;
     render(): TemplateResult;
+    afterRender?(context: GalleryContext): void | Promise<void>;
 }
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "<gl-connecting-to-host>": {
         connecting: {
-            setup(glimmer) {
+            setup({ glimmer }) {
                 glimmer.setState({
                     connection: {
                         state: "connecting",
@@ -36,7 +44,7 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
             },
         },
         error: {
-            setup(glimmer) {
+            setup({ glimmer }) {
                 glimmer.setState({
                     connection: {
                         state: "closed",
@@ -62,11 +70,10 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     },
     "<gl-debug-rpc>": {
         example: {
-            setup(glimmer) {
-                const conn = glimmer.rpc.connection as ConnectionStub;
-                this.disposables?.add(
-                    glimmer.rpc.connection.onRequestSend((r: Request) => {
-                        conn.reply(
+            async afterRender({ glimmer, disposables, connection }) {
+                disposables?.add(
+                    connection.onRequestSend((r: Request) => {
+                        connection.reply(
                             r.method == "example"
                                 ? {
                                       id: r.id ?? 0,
@@ -82,17 +89,15 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
                                       },
                                   },
                         );
-
-                        conn.notify({
-                            method: "event.heartbeat",
-                            params: { ts: 1234 },
-                        });
                     }),
                 );
-                window.setTimeout(() => {
-                    void conn.call("example", [1, 2, 3]);
-                    void conn.call("causes error", { oh: "no" }).catch(() => {});
-                }, 100);
+
+                await connection.call("example", [1, 2, 3]);
+                await connection.call("causes error", { oh: "no" }).catch(() => {});
+                connection.notify({
+                    method: "event.heartbeat",
+                    params: { ts: 1234 },
+                });
             },
             teardown() {},
             render() {
@@ -102,7 +107,6 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     },
     "<gl-debug-show-object>": {
         example: {
-            setup(glimmer) {},
             render() {
                 return html`<gl-debug-show-object
                     .object=${{

@@ -5,8 +5,9 @@
  */
 
 import type { SlSelectionChangeEvent } from "@shoelace-style/shoelace";
-import { css, html } from "lit";
+import { css, html, type PropertyValueMap } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { DeferredPromise } from "../../../base/async";
 import { Disposables } from "../../../base/disposable";
 import { ConnectionStub } from "../../../base/jsonrpc";
 import { IGlimmer } from "../../../core/glimmer";
@@ -15,13 +16,19 @@ import { GlimmerRPC } from "../../../core/rpc/rpc";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import themeStyles from "../app/theme.styles";
-import { galleryDefs, type GalleryEntry } from "./gallery-defs";
+import { galleryDefs, type GalleryContext, type GalleryEntry } from "./gallery-defs";
 
 class GlimmerStub extends IGlimmer {
     override rpc = new GlimmerRPC(new ConnectionStub());
 
     public override async initialize(): Promise<void> {
         await this.rpc.connection.connect();
+        this.setState({
+            connection: {
+                state: this.rpc.connection.state,
+                url: "http://example.com",
+            },
+        });
     }
     public get connected(): boolean {
         return this.rpc.connection.connected;
@@ -69,12 +76,21 @@ export class GlElementGallery extends GlimmerElement {
 
     @state()
     protected _currentGalleryItem?: GalleryEntry | undefined;
+    private _galleryContext!: GalleryContext;
 
     private _glimmer = new GlimmerStub();
 
     override async connectedCallback() {
         await this._glimmer.initialize();
         setGlimmer(this._glimmer);
+
+        this._galleryContext = {
+            glimmer: this._glimmer,
+            connection: this._glimmer.rpc.connection as ConnectionStub,
+            disposables: new Disposables(),
+            renderComplete: new DeferredPromise(),
+        };
+
         super.connectedCallback();
     }
 
@@ -98,6 +114,17 @@ export class GlElementGallery extends GlimmerElement {
         `;
     }
 
+    protected override updated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
+        super.updated(_changedProperties);
+        if (!this._galleryContext.renderComplete.settled) {
+            // Use requestAnimationFrame to wait for all child elements to render.
+            window.requestAnimationFrame(() => {
+                this._galleryContext.renderComplete.resolve();
+                void this._currentGalleryItem?.afterRender?.(this._galleryContext);
+            });
+        }
+    }
+
     _renderCurrentView() {
         if (this._currentGalleryItem) {
             return this._currentGalleryItem.render();
@@ -106,19 +133,22 @@ export class GlElementGallery extends GlimmerElement {
         }
     }
 
-    _handleSelect({ detail: { selection } }: SlSelectionChangeEvent) {
+    async _handleSelect({ detail: { selection } }: SlSelectionChangeEvent) {
         const element = selection[0]?.dataset["element"];
         const state = selection[0]?.dataset["state"];
         if (!element || !state) {
             return;
         }
 
-        this._currentGalleryItem?.teardown?.(this._glimmer);
-        this._currentGalleryItem?.disposables?.dispose();
+        await this._currentGalleryItem?.teardown?.(this._galleryContext);
+        this._galleryContext.disposables.dispose();
+        this._galleryContext.disposables = new Disposables();
+        this._galleryContext.renderComplete = new DeferredPromise();
+
         this._currentGalleryItem = galleryDefs[element]?.[state];
+
         if (this._currentGalleryItem) {
-            this._currentGalleryItem.disposables = new Disposables();
-            this._currentGalleryItem.setup?.(this._glimmer);
+            await this._currentGalleryItem.setup?.(this._galleryContext);
         }
     }
 }
