@@ -71,7 +71,7 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "<gl-debug-rpc>": {
         example: {
             async afterRender({ glimmer, disposables, connection }) {
-                disposables?.add(
+                disposables.add(
                     connection.onRequestSend((r: Request) => {
                         connection.reply(
                             r.method == "example"
