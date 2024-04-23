@@ -53,9 +53,9 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
         return promise;
     }
 
-    reply(id: number, response: Response) {
-        const promise = this._pendingCalls.get(id);
-        this._pendingCalls.delete(id);
+    reply(response: Response) {
+        const promise = this._pendingCalls.get(response.id ?? -1);
+        this._pendingCalls.delete(response.id ?? -1);
 
         this._onResponseRecv.fire(response);
 
@@ -70,6 +70,10 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
         }
 
         return true;
+    }
+
+    notify(request: Request) {
+        this._onNotification.fire(request);
     }
 
     subscribe(name: string, callback: EventCallback<Request>): IDisposable {

@@ -5,13 +5,19 @@
  */
 
 import { html, type TemplateResult } from "lit";
+import { Disposables } from "../../../base/disposable";
+import { ConnectionStub, type Request } from "../../../base/jsonrpc";
 import type { Glimmer } from "../../../core/glimmer";
 import "../app/connecting-to-host";
 import "../console-output/console-output";
+import "../debug/debug-rpc";
+import "../debug/debug-show-object";
 import "../icon/icon";
 
 export interface GalleryEntry {
+    disposables?: Disposables;
     setup?(glimmer: Glimmer): void;
+    teardown?(glimmer: Glimmer): void;
     render(): TemplateResult;
 }
 
@@ -54,8 +60,49 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
             },
         },
     },
+    "<gl-debug-rpc>": {
+        example: {
+            setup(glimmer) {
+                const conn = glimmer.rpc.connection as ConnectionStub;
+                this.disposables?.add(
+                    glimmer.rpc.connection.onRequestSend((r: Request) => {
+                        conn.reply(
+                            r.method == "example"
+                                ? {
+                                      id: r.id ?? 0,
+                                      method: r.method ?? "",
+                                      result: r.params,
+                                  }
+                                : {
+                                      id: r.id ?? 0,
+                                      method: r.method ?? "",
+                                      error: {
+                                          code: -32600,
+                                          message: "Invalid request example!",
+                                      },
+                                  },
+                        );
+
+                        conn.notify({
+                            method: "event.heartbeat",
+                            params: { ts: 1234 },
+                        });
+                    }),
+                );
+                window.setTimeout(() => {
+                    void conn.call("example", [1, 2, 3]);
+                    void conn.call("causes error", { oh: "no" }).catch(() => {});
+                }, 100);
+            },
+            teardown() {},
+            render() {
+                return html`<gl-debug-rpc></gl-debug-rpc>`;
+            },
+        },
+    },
     "<gl-debug-show-object>": {
         example: {
+            setup(glimmer) {},
             render() {
                 return html`<gl-debug-show-object
                     .object=${{
