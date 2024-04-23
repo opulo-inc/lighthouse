@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { ConnectionState } from "../base/jsonrpc/connection";
+import type { ConnectionState } from "../base/jsonrpc";
 import type { SystemInfo } from "./rpc/host";
 import type { MachineState } from "./rpc/machine";
 

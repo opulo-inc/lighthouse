@@ -4,33 +4,33 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Connection } from "../../base/jsonrpc/connection";
+import { type IConnection } from "../../base/jsonrpc";
 
 export class MachineRPC {
-    constructor(public connection: Connection) {}
+    constructor(public connection: IConnection) {}
 
     public async status(): Promise<MachineState> {
-        return (await this.connection.call("machine.status")) as MachineState;
+        return await this.connection.call("machine.status");
     }
 
     public async connect(port: string): Promise<void> {
-        return (await this.connection.call("machine.connect", [port])) as void;
+        return await this.connection.call("machine.connect", [port]);
     }
 
     public async firmwareInfo(): Promise<string> {
-        return (await this.connection.call("machine.firmware_info")) as string;
+        return await this.connection.call("machine.firmware_info");
     }
 
     public async debugInfo(): Promise<string> {
-        return (await this.connection.call("machine.debug_info")) as string;
+        return await this.connection.call("machine.debug_info");
     }
 
     public async gcode(command: string): Promise<string> {
-        return (await this.connection.call("machine.gcode", [command])) as string;
+        return await this.connection.call("machine.gcode", [command]);
     }
 
     public async home(axes: { x?: boolean; y?: boolean; z?: boolean } = {}): Promise<void> {
-        return (await this.connection.call("machine.home", axes)) as void;
+        return await this.connection.call("machine.home", axes);
     }
     public async move(
         axes: {
@@ -41,66 +41,66 @@ export class MachineRPC {
             b?: number;
         } = {},
     ): Promise<void> {
-        return (await this.connection.call("machine.move", axes)) as void;
+        return await this.connection.call("machine.move", axes);
     }
 
     public async finishMoves(): Promise<void> {
-        return (await this.connection.call("machine.finish_moves")) as void;
+        return await this.connection.call("machine.finish_moves");
     }
 
     public async position(): Promise<PositionReport> {
-        return (await this.connection.call("machine.position")) as PositionReport;
+        return await this.connection.call("machine.position");
     }
 
     public async enableMovement(): Promise<void> {
-        return (await this.connection.call("machine.enable_movement")) as void;
+        return await this.connection.call("machine.enable_movement");
     }
 
     public async disableMovement(): Promise<void> {
-        return (await this.connection.call("machine.disable_movement")) as void;
+        return await this.connection.call("machine.disable_movement");
     }
 
     public async enableLight(which: string, color: [number, number, number] = [255, 255, 255]): Promise<void> {
-        return (await this.connection.call("machine.enable_light", {
+        return await this.connection.call("machine.enable_light", {
             which,
             color,
-        })) as void;
+        });
     }
 
     public async disableLight(which: string): Promise<void> {
-        return (await this.connection.call("machine.disable_light", {
+        return await this.connection.call("machine.disable_light", {
             which,
-        })) as void;
+        });
     }
 
     public async enablePump(which: string): Promise<void> {
-        return (await this.connection.call("machine.enable_pump", {
+        return await this.connection.call("machine.enable_pump", {
             which,
-        })) as void;
+        });
     }
 
     public async disablePump(which: string): Promise<void> {
-        return (await this.connection.call("machine.disable_pump", {
+        return await this.connection.call("machine.disable_pump", {
             which,
-        })) as void;
+        });
     }
 
     public async enableValve(which: string): Promise<void> {
-        return (await this.connection.call("machine.enable_valve", {
+        return await this.connection.call("machine.enable_valve", {
             which,
-        })) as void;
+        });
     }
 
     public async disableValve(which: string): Promise<void> {
-        return (await this.connection.call("machine.disable_valve", {
+        return await this.connection.call("machine.disable_valve", {
             which,
-        })) as void;
+        });
     }
 
     public async pressure(which: string): Promise<number> {
-        return (await this.connection.call("machine.pressure", {
+        return await this.connection.call("machine.pressure", {
             which,
-        })) as number;
+        });
     }
 }
 

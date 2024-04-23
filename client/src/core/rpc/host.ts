@@ -4,17 +4,17 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Connection } from "../../base/jsonrpc/connection";
+import { type IConnection } from "../../base/jsonrpc";
 
 export class HostRPC {
-    constructor(public connection: Connection) {}
+    constructor(public connection: IConnection) {}
 
     public async systemInfo(): Promise<SystemInfo> {
-        return (await this.connection.call("host.system_info", [])) as SystemInfo;
+        return await this.connection.call("host.system_info", []);
     }
 
-    public async methods() {
-        return (await this.connection.call("host.system_info", [])) as Methods;
+    public async methods(): Promise<Methods> {
+        return await this.connection.call("host.system_info", []);
     }
 }
 

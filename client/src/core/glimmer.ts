@@ -5,13 +5,13 @@
  */
 
 import { Emitter } from "../base/events";
-import { CallError, Connection } from "../base/jsonrpc/connection";
+import { CallError, type IConnection } from "../base/jsonrpc";
 import type { MachineState } from "./rpc/machine";
 import { GlimmerRPC, defaultMakeConnection } from "./rpc/rpc";
 import { GlimmerState } from "./state";
 
 export type GlimmerOptions = {
-    makeConnection: () => Connection;
+    makeConnection: () => IConnection;
 };
 
 export abstract class IGlimmer {
@@ -42,7 +42,7 @@ export abstract class IGlimmer {
 export class Glimmer extends IGlimmer {
     public override async initialize() {
         const makeConnection = this.options?.makeConnection ?? defaultMakeConnection;
-        const connection: Connection = makeConnection();
+        const connection: IConnection = makeConnection();
 
         this.rpc = new GlimmerRPC(connection);
 
