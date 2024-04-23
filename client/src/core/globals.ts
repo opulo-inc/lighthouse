@@ -5,4 +5,15 @@
  */
 import { Glimmer } from "./glimmer";
 
-export const glimmer = new Glimmer();
+let glimmerInstance: Glimmer | null;
+
+export function getGlimmer(): Glimmer {
+    if (!glimmerInstance) {
+        glimmerInstance = new Glimmer();
+    }
+    return glimmerInstance;
+}
+
+export function setGlimmer(instance: Glimmer) {
+    glimmerInstance = instance;
+}

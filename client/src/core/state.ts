@@ -20,6 +20,11 @@ export class GlimmerState {
     connection: GlimmerHostConnectionState = {
         state: "none",
     };
+
+    get connected(): boolean {
+        return this.connection.state == "ready";
+    }
+
     systemInfo?: SystemInfo;
     machine: GlimmerMachineState = {
         connected: false,

@@ -5,7 +5,7 @@
  */
 
 import { externalState } from "../../base/lit/external-state";
-import { glimmer } from "../../core/globals";
+import { getGlimmer } from "../../core/globals";
 import { GlimmerState } from "../../core/state";
 
 /**
@@ -17,8 +17,8 @@ import { GlimmerState } from "../../core/state";
 export function glimmerState(path: string) {
     return externalState<GlimmerState>(path, {
         get() {
-            return glimmer.state;
+            return getGlimmer().state;
         },
-        subscribe: glimmer.onStateChange,
+        subscribe: (listener) => getGlimmer().onStateChange(listener),
     });
 }

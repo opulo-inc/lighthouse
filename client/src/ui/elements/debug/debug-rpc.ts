@@ -9,7 +9,7 @@ import { customElement, state } from "lit/decorators.js";
 import { BoundedDeque } from "../../../base/array";
 import type { Request, Response } from "../../../base/jsonrpc/connection";
 import { WithDisposable } from "../../../base/lit/disposable";
-import { glimmer } from "../../../core/globals";
+import { getGlimmer } from "../../../core/globals";
 import type { GlimmerHostConnectionState } from "../../../core/state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
@@ -31,6 +31,8 @@ export class GlRPCDebug extends WithDisposable(GlimmerElement) {
 
     override connectedCallback(): void {
         super.connectedCallback();
+
+        const glimmer = getGlimmer();
 
         this.addDisposables(
             glimmer.rpc.connection.onResponseRecv((r) => {
