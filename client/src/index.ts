@@ -7,3 +7,4 @@
 export const VERSION = "0.0.0";
 export * from "./core/globals";
 export { GlApp } from "./ui/elements/app/app";
+export { GlElementGallery } from "./ui/elements/element-gallery/element-gallery.ts";

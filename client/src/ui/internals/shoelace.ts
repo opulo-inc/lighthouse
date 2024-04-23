@@ -19,6 +19,8 @@ export { default as SlTabGroup } from "@shoelace-style/shoelace/dist/components/
 export { default as SlTabPanel } from "@shoelace-style/shoelace/dist/components/tab-panel/tab-panel.js";
 export { default as SlTab } from "@shoelace-style/shoelace/dist/components/tab/tab.js";
 export { default as SlTooltip } from "@shoelace-style/shoelace/dist/components/tooltip/tooltip.js";
+export { default as SlTreeItem } from "@shoelace-style/shoelace/dist/components/tree-item/tree-item.js";
+export { default as SlTree } from "@shoelace-style/shoelace/dist/components/tree/tree.js";
 import { setBasePath } from "@shoelace-style/shoelace/dist/utilities/base-path.js";
 
 setBasePath("/shoelace");
