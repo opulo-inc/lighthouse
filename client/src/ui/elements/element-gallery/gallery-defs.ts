@@ -7,12 +7,13 @@
 import { html, type TemplateResult } from "lit";
 import type { DeferredPromise } from "../../../base/async";
 import { Disposables } from "../../../base/disposable";
-import { ConnectionStub, type Request } from "../../../base/jsonrpc";
+import { ConnectionStub } from "../../../base/jsonrpc";
 import type { Glimmer } from "../../../core/glimmer";
 import "../app/connecting-to-host";
 import "../console-output/console-output";
 import "../debug/debug-rpc";
 import "../debug/debug-show-object";
+import "../gcode-console/gcode-console";
 import "../icon/icon";
 
 export interface GalleryContext {
@@ -72,28 +73,23 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
         example: {
             async afterRender({ disposables, connection }) {
                 disposables.add(
-                    connection.onRequestSend((r: Request) => {
-                        connection.reply(
-                            r.method == "example"
-                                ? {
-                                      id: r.id ?? 0,
-                                      method: r.method ?? "",
-                                      result: r.params,
-                                  }
-                                : {
-                                      id: r.id ?? 0,
-                                      method: r.method ?? "",
-                                      error: {
-                                          code: -32600,
-                                          message: "Invalid request example!",
-                                      },
-                                  },
-                        );
+                    connection.stub("example", (r) => {
+                        return {
+                            result: r.params,
+                        };
+                    }),
+                    connection.stub("causes-error", (r) => {
+                        return {
+                            error: {
+                                code: -32600,
+                                message: "Invalid request example!",
+                            },
+                        };
                     }),
                 );
 
                 await connection.call("example", [1, 2, 3]);
-                await connection.call("causes error", { oh: "no" }).catch(() => {});
+                await connection.call("causes-error", { oh: "no" }).catch(() => {});
                 connection.notify({
                     method: "event.heartbeat",
                     params: { ts: 1234 },
@@ -114,6 +110,22 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
                         options: { size: "large", volume: 123.45234, count: 3, "can-we-nest-more": { well: "yes!" } },
                         3: "keys can be numbers",
                     }}></gl-debug-show-object>`;
+            },
+        },
+    },
+    "<gl-gcode-console>": {
+        example: {
+            setup({ disposables, connection }) {
+                disposables.add(
+                    connection.stub("machine.gcode", () => {
+                        return {
+                            result: "ok",
+                        };
+                    }),
+                );
+            },
+            render() {
+                return html`<gl-gcode-console></gl-gcode-console>`;
             },
         },
     },
