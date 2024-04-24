@@ -19,6 +19,8 @@ import type { IConnection, Request, RequestParams, Response } from "./types";
  * onRequestSend() can be used to to listen for all requests.
  */
 export class ConnectionStub extends ConnectionBase implements IConnection {
+    public override url = "http://stub";
+
     protected _idCount: number = 0;
     protected _pendingCalls: Map<number, DeferredPromise<any>> = new Map();
 
