@@ -57,7 +57,7 @@ export class GlElementGallery extends GlimmerElement {
     protected _currentGalleryItem?: GalleryEntry | undefined;
     private _galleryContext!: GalleryContext;
 
-    private _glimmer = new Glimmer({ makeConnection: () => new ConnectionStub() });
+    private _glimmer = new Glimmer({ makeConnection: makeStubConnection });
 
     override async connectedCallback() {
         await this._glimmer.initialize();
@@ -130,4 +130,36 @@ export class GlElementGallery extends GlimmerElement {
             await this._currentGalleryItem.setup?.(this._galleryContext);
         }
     }
+}
+
+function makeStubConnection() {
+    const connection = new ConnectionStub();
+    /* Glimmer calls these two RPCs during initialize(), so they need to be stubbed with something */
+    connection.stub("host.system_info", () => {
+        return {
+            result: {
+                hostname: "example",
+                platform: "linux",
+                python_version: "3.12",
+                os_name: "linux",
+                os_version: "1",
+                kernel_name: "linux",
+                kernel_version: "1",
+                cpu_name: "example",
+                cpu_cores: 1,
+                cpu_freq: 1,
+                cpu_arch: "example",
+                memory: 1,
+                python_info: {},
+            },
+        };
+    });
+    connection.stub("machine.status", () => {
+        return {
+            result: {
+                connected: false,
+            },
+        };
+    });
+    return connection;
 }
