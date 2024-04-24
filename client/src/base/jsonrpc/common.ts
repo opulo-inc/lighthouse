@@ -4,7 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 import { DeferredPromise } from "../async";
-import { Emitter } from "../events";
+import { Emitter, Event } from "../events";
+import { observable } from "../observable";
 import type { ConnectionError } from "./errors";
 import type { ConnectionState, IConnectionEvents, IConnectionProperties, Request, Response } from "./types";
 
@@ -15,17 +16,10 @@ export class ConnectionBase implements IConnectionProperties, IConnectionEvents 
     public onResponseRecv = this._onResponseRecv.event;
     protected _onNotification = new Emitter<Request>();
     public onNotification = this._onNotification.event;
-    protected _onStateChange = new Emitter<ConnectionState>();
-    public onStateChange = this._onStateChange.event;
 
-    private _state: ConnectionState = "none";
-    public get state() {
-        return this._state;
-    }
-    protected set state(state: ConnectionState) {
-        this._state = state;
-        this._onStateChange.fire(this._state);
-    }
+    @observable()
+    public state: ConnectionState = "none";
+    onStateChange!: Event<ConnectionState>;
 
     url: string = "";
     error: ConnectionError | null = null;
