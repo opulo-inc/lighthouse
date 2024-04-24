@@ -10,33 +10,12 @@ import { customElement, state } from "lit/decorators.js";
 import { DeferredPromise } from "../../../base/async";
 import { Disposables } from "../../../base/disposable";
 import { ConnectionStub } from "../../../base/jsonrpc";
-import { IGlimmer } from "../../../core/glimmer";
+import { Glimmer } from "../../../core/glimmer";
 import { setGlimmer } from "../../../core/globals";
-import { GlimmerRPC } from "../../../core/rpc/rpc";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import themeStyles from "../app/theme.styles";
 import { galleryDefs, type GalleryContext, type GalleryEntry } from "./gallery-defs";
-
-class GlimmerStub extends IGlimmer {
-    override rpc = new GlimmerRPC(new ConnectionStub());
-
-    public override async initialize(): Promise<void> {
-        await this.rpc.connection.connect();
-        this.setState({
-            connection: {
-                state: this.rpc.connection.state,
-                url: "http://example.com",
-            },
-        });
-    }
-    public get connected(): boolean {
-        return this.rpc.connection.connected;
-    }
-    connectToPort(port: string): Promise<void> {
-        throw new Error("Method not implemented.");
-    }
-}
 
 @customElement("gl-element-gallery")
 export class GlElementGallery extends GlimmerElement {
@@ -78,7 +57,7 @@ export class GlElementGallery extends GlimmerElement {
     protected _currentGalleryItem?: GalleryEntry | undefined;
     private _galleryContext!: GalleryContext;
 
-    private _glimmer = new GlimmerStub();
+    private _glimmer = new Glimmer({ makeConnection: () => new ConnectionStub() });
 
     override async connectedCallback() {
         await this._glimmer.initialize();
