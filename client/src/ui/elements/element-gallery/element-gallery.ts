@@ -68,7 +68,7 @@ export class GlElementGallery extends GlimmerElement {
 
         await this._glimmer.initialize();
         setGlimmer(this._glimmer);
-        const initialGlimmerState = this._glimmer.state;
+        const initialGlimmerState = { ...this._glimmer.state };
 
         this._galleryContext = {
             glimmer: this._glimmer,
@@ -92,7 +92,7 @@ export class GlElementGallery extends GlimmerElement {
                         const ctx = getContext();
                         ctx.disposables.dispose();
                         ctx.disposables = new Disposables();
-                        ctx.glimmer.state = initialGlimmerState;
+                        ctx.glimmer.state = { ...initialGlimmerState };
                         await def.setup?.(getContext());
                     },
                     render() {
