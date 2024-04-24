@@ -5,6 +5,7 @@
  */
 
 import { html } from "lit";
+import type { GalleryEntries } from "../element-gallery/types";
 import "./icon";
 
 export default {
@@ -32,4 +33,4 @@ export default {
             `;
         },
     },
-};
+} satisfies GalleryEntries;

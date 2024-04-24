@@ -23,3 +23,5 @@ export interface GalleryEntry {
     render(): TemplateResult;
     afterRender?(context: GalleryContext): void | Promise<void>;
 }
+
+export type GalleryEntries = Record<string, GalleryEntry>;
