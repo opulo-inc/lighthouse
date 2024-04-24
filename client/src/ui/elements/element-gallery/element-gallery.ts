@@ -8,6 +8,7 @@ import type { SlSelectionChangeEvent } from "@shoelace-style/shoelace";
 import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Disposables } from "../../../base/disposable";
+import { enableLiveReload } from "../../../base/esbuild";
 import { ConnectionStub } from "../../../base/jsonrpc";
 import { LocationHashSource, RouteController } from "../../../base/lit/route";
 import { Glimmer } from "../../../core/glimmer";
@@ -63,6 +64,8 @@ export class GlElementGallery extends GlimmerElement {
     private _glimmer = new Glimmer({ makeConnection: makeStubConnection });
 
     override async connectedCallback() {
+        enableLiveReload();
+
         await this._glimmer.initialize();
         setGlimmer(this._glimmer);
         const initialGlimmerState = this._glimmer.state;
