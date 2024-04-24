@@ -5,11 +5,11 @@
  */
 
 import type { SlSelectionChangeEvent } from "@shoelace-style/shoelace";
-import { css, html, type PropertyValueMap } from "lit";
+import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { DeferredPromise } from "../../../base/async";
 import { Disposables } from "../../../base/disposable";
 import { ConnectionStub } from "../../../base/jsonrpc";
+import { LocationHashSource, RouteController } from "../../../base/lit/route";
 import { Glimmer } from "../../../core/glimmer";
 import { setGlimmer } from "../../../core/globals";
 import { GlimmerElement } from "../../internals/glimmer-element";
@@ -54,6 +54,8 @@ export class GlElementGallery extends GlimmerElement {
         `,
     ];
 
+    protected _router = new RouteController(this);
+
     @state()
     protected _currentGalleryItem?: GalleryEntry | undefined;
     private _galleryContext!: GalleryContext;
@@ -63,13 +65,42 @@ export class GlElementGallery extends GlimmerElement {
     override async connectedCallback() {
         await this._glimmer.initialize();
         setGlimmer(this._glimmer);
+        const initialGlimmerState = this._glimmer.state;
 
         this._galleryContext = {
             glimmer: this._glimmer,
             connection: this._glimmer.rpc.connection as ConnectionStub,
             disposables: new Disposables(),
-            renderComplete: new DeferredPromise(),
         };
+
+        this._router.source = new LocationHashSource();
+        this._router.fallback = {
+            render() {
+                return html`No item selected`;
+            },
+        };
+
+        const getContext = () => this._galleryContext;
+
+        for (const [elementName, stateDefs] of Object.entries(galleryDefs)) {
+            for (const [stateName, def] of Object.entries(stateDefs)) {
+                this._router.add(`/${elementName}/${stateName}`, {
+                    async enter() {
+                        const ctx = getContext();
+                        ctx.disposables.dispose();
+                        ctx.disposables = new Disposables();
+                        ctx.glimmer.state = initialGlimmerState;
+                        await def.setup?.(getContext());
+                    },
+                    render() {
+                        return def.render(getContext());
+                    },
+                    async rendered() {
+                        await def.afterRender?.(getContext());
+                    },
+                });
+            }
+        }
 
         super.connectedCallback();
     }
@@ -83,19 +114,15 @@ export class GlElementGallery extends GlimmerElement {
             if (stateDefArray.length == 1) {
                 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                 const defaultStateName = stateDefArray[0]![0];
-                elementItems.push(
-                    html`<sl-tree-item data-element=${elementName} data-state=${defaultStateName}
-                        >${elementName}</sl-tree-item
-                    >`,
-                );
+                const route = `/${elementName}/${defaultStateName}`;
+                elementItems.push(html`<sl-tree-item data-route=${route}>${elementName}</sl-tree-item>`);
                 continue;
             }
 
             const stateItems = [];
             for (const [stateName] of stateDefArray) {
-                stateItems.push(
-                    html`<sl-tree-item data-element=${elementName} data-state=${stateName}>${stateName}</sl-tree-item>`,
-                );
+                const route = `/${elementName}/${stateName}`;
+                stateItems.push(html`<sl-tree-item data-route=${route}>${stateName}</sl-tree-item>`);
             }
             elementItems.push(html`<sl-tree-item expanded>${elementName} ${stateItems}</sl-tree-item>`);
         }
@@ -103,46 +130,12 @@ export class GlElementGallery extends GlimmerElement {
             <nav>
                 <sl-tree selection="leaf" @sl-selection-change=${this._handleSelect}>${elementItems}</sl-tree>
             </nav>
-            <main>${this._renderCurrentView()}</main>
+            <main>${this._router.outlet()}</main>
         `;
     }
 
-    protected override updated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
-        super.updated(_changedProperties);
-        if (!this._galleryContext.renderComplete.settled) {
-            // Use requestAnimationFrame to wait for all child elements to render.
-            window.requestAnimationFrame(() => {
-                this._galleryContext.renderComplete.resolve();
-                void this._currentGalleryItem?.afterRender?.(this._galleryContext);
-            });
-        }
-    }
-
-    _renderCurrentView() {
-        if (this._currentGalleryItem) {
-            return this._currentGalleryItem.render();
-        } else {
-            return html`No item selected`;
-        }
-    }
-
     async _handleSelect({ detail: { selection } }: SlSelectionChangeEvent) {
-        const element = selection[0]?.dataset["element"];
-        const state = selection[0]?.dataset["state"];
-        if (!element || !state) {
-            return;
-        }
-
-        await this._currentGalleryItem?.teardown?.(this._galleryContext);
-        this._galleryContext.disposables.dispose();
-        this._galleryContext.disposables = new Disposables();
-        this._galleryContext.renderComplete = new DeferredPromise();
-
-        this._currentGalleryItem = galleryDefs[element]?.[state];
-
-        if (this._currentGalleryItem) {
-            await this._currentGalleryItem.setup?.(this._galleryContext);
-        }
+        await this._router.goto(selection[0]?.dataset["route"] ?? "");
     }
 }
 
