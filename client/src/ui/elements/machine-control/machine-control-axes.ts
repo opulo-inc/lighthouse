@@ -10,7 +10,6 @@ import { customElement, property, query } from "lit/decorators.js";
 import { HasSubForm, subForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
 import { isNumber } from "../../../base/types";
 import type { AxisState } from "../../../core/rpc/machine";
-import type { GlEvent } from "../../internals/events";
 import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import { SlInput } from "../../internals/shoelace";
@@ -277,13 +276,5 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
         val = Math.max(Math.min(val, max), min);
         input.value = val.toFixed(places);
         this[subFormChangedCallback]();
-    }
-}
-
-export type GlMachineControlAxesHomeEvent = GlEvent<{ axes: Record<string, true> }>;
-
-declare global {
-    interface GlobalGlEventMap {
-        "gl-machine-control-axes:home": GlMachineControlAxesHomeEvent;
     }
 }
