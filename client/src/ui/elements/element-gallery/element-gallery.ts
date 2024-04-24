@@ -15,7 +15,8 @@ import { setGlimmer } from "../../../core/globals";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import "../../internals/shoelace";
 import themeStyles from "../app/theme.styles";
-import { galleryDefs, type GalleryContext, type GalleryEntry } from "./gallery-defs";
+import { galleryDefs } from "./gallery-defs";
+import { type GalleryContext, type GalleryEntry } from "./types";
 
 @customElement("gl-element-gallery")
 export class GlElementGallery extends GlimmerElement {
@@ -77,8 +78,21 @@ export class GlElementGallery extends GlimmerElement {
         const elementItems = [];
 
         for (const [elementName, stateDefs] of Object.entries(galleryDefs)) {
+            const stateDefArray = Object.entries(stateDefs);
+
+            if (stateDefArray.length == 1) {
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                const defaultStateName = stateDefArray[0]![0];
+                elementItems.push(
+                    html`<sl-tree-item data-element=${elementName} data-state=${defaultStateName}
+                        >${elementName}</sl-tree-item
+                    >`,
+                );
+                continue;
+            }
+
             const stateItems = [];
-            for (const [stateName] of Object.entries(stateDefs)) {
+            for (const [stateName] of stateDefArray) {
                 stateItems.push(
                     html`<sl-tree-item data-element=${elementName} data-state=${stateName}>${stateName}</sl-tree-item>`,
                 );
