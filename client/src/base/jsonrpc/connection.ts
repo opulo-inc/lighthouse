@@ -11,6 +11,8 @@ import { ConnectionBase } from "./common";
 import { CallError, ConnectionError } from "./errors";
 import type { IConnection, Request, RequestParams, Response } from "./types";
 
+type LogCallback = (...data: unknown[]) => void;
+
 export class Connection extends ConnectionBase implements IConnection {
     public maxReconnects: number = 3;
     public reconnectInterval: number = 200;
@@ -18,10 +20,10 @@ export class Connection extends ConnectionBase implements IConnection {
     protected _idCount: number = 0;
     protected _pendingCalls: Map<number, DeferredPromise<any>> = new Map();
     protected _socket?: WebSocket;
-    protected _log: (...data: any[]) => void;
     protected _reconnectAttempts = 0;
+    protected _log: LogCallback | undefined;
 
-    constructor(url: string, log = console.log) {
+    constructor(url: string, log?: LogCallback) {
         super();
         this.url = url;
         this._log = log;
@@ -86,7 +88,7 @@ export class Connection extends ConnectionBase implements IConnection {
 
     protected _sendRequest(id: number, method: string, params: RequestParams) {
         if (!this._socket) {
-            this._log(`not connected, dropping call to ${method}`);
+            this._log?.(`not connected, dropping call to ${method}`);
             return;
         }
 
@@ -99,24 +101,24 @@ export class Connection extends ConnectionBase implements IConnection {
 
         const encoded = JSON.stringify(request);
 
-        this._log("sending", encoded);
+        this._log?.("sending", encoded);
         this._socket.send(encoded);
         this._onRequestSend.fire(request);
     }
 
     protected _onSocketOpen() {
-        this._log(`connected to ${this.url}`);
+        this._log?.(`connected to ${this.url}`);
         this._reconnectAttempts = 0;
         this.state = "ready";
         this.ready.resolve();
     }
 
     protected _onSocketError(err: globalThis.Event) {
-        this._log(`socket error`, err);
+        this._log?.(`socket error`, err);
     }
 
     protected _onSocketClose(e: CloseEvent) {
-        console.log("socket closed", e);
+        this._log?.("socket closed", e);
 
         this.error = new ConnectionError(e.code, e.reason);
 
@@ -126,7 +128,9 @@ export class Connection extends ConnectionBase implements IConnection {
         }
 
         if (this._reconnectAttempts > this.maxReconnects) {
-            this._log(`could not reconnect after ${this._reconnectAttempts} tries, last error: ${this.error.message}`);
+            this._log?.(
+                `could not reconnect after ${this._reconnectAttempts} tries, last error: ${this.error.message}`,
+            );
             this.ready.reject(this.error);
             this.state = "closed";
             return;
@@ -140,7 +144,7 @@ export class Connection extends ConnectionBase implements IConnection {
     }
 
     protected _onSocketMessage(msg: MessageEvent<string>) {
-        this._log("received", msg.data.length > 80 ? msg.data.slice(0, 67) + "..." : msg.data);
+        this._log?.("received", msg.data.length > 80 ? msg.data.slice(0, 67) + "..." : msg.data);
 
         const response = JSON.parse(msg.data) as Response;
 
@@ -157,7 +161,7 @@ export class Connection extends ConnectionBase implements IConnection {
         this._pendingCalls.delete(id);
 
         if (!promise) {
-            this._log(`no request found for response ${id}`);
+            this._log?.(`no request found for response ${id}`);
             return;
         }
 
