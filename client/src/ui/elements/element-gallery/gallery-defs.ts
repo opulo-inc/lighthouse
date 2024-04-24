@@ -13,10 +13,10 @@ import iconGallery from "../icon/icon.gallery";
 import type { GalleryEntry } from "./types";
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
-    "<gl-connecting-to-host>": connectingToHostGallery,
-    "<gl-console-output>": consoleOutputGallery,
-    "<gl-debug-rpc>": debugRpcGallery,
-    "<gl-debug-show-object>": debugShowObjectGallery,
-    "<gl-gcode-console>": gcodeConsoleGallery,
-    "<gl-icon>": iconGallery,
+    "gl-connecting-to-host": connectingToHostGallery,
+    "gl-console-output": consoleOutputGallery,
+    "gl-debug-rpc": debugRpcGallery,
+    "gl-debug-show-object": debugShowObjectGallery,
+    "gl-gcode-console": gcodeConsoleGallery,
+    "gl-icon": iconGallery,
 };
