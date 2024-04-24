@@ -4,6 +4,20 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export function uppercaseFirstLetter(string: string): string {
-    return string.charAt(0).toUpperCase() + string.slice(1);
+export function uppercaseFirstLetter(str: string): string {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+export function stripEnd(str: string, search: string) {
+    while (str.endsWith(search)) {
+        str = str.slice(0, -search.length);
+    }
+    return str;
+}
+
+export function stripStart(str: string, search: string) {
+    while (str.startsWith(search)) {
+        str = str.slice(search.length);
+    }
+    return str;
 }
