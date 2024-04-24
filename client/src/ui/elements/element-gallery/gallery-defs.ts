@@ -4,41 +4,25 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { html, type TemplateResult } from "lit";
-import type { DeferredPromise } from "../../../base/async";
-import { Disposables } from "../../../base/disposable";
-import { ConnectionStub } from "../../../base/jsonrpc";
-import type { Glimmer } from "../../../core/glimmer";
+import { html } from "lit";
 import "../app/connecting-to-host";
 import "../console-output/console-output";
 import "../debug/debug-rpc";
 import "../debug/debug-show-object";
 import "../gcode-console/gcode-console";
 import "../icon/icon";
-
-export interface GalleryContext {
-    glimmer: Glimmer;
-    connection: ConnectionStub;
-    disposables: Disposables;
-    renderComplete: DeferredPromise<void>;
-}
-
-export interface GalleryEntry {
-    setup?(context: GalleryContext): void | Promise<void>;
-    teardown?(context: GalleryContext): void | Promise<void>;
-    render(): TemplateResult;
-    afterRender?(context: GalleryContext): void | Promise<void>;
-}
+import { default as IconDefs } from "../icon/icon.gallery";
+import type { GalleryEntry } from "./types";
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "<gl-connecting-to-host>": {
         connecting: {
             setup({ glimmer }) {
-                glimmer.setState({
+                glimmer.state = {
                     connection: {
                         state: "connecting",
                     },
-                });
+                };
             },
             render() {
                 return html`<gl-connecting-to-host></gl-connecting-to-host>`;
@@ -46,11 +30,11 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
         },
         error: {
             setup({ glimmer }) {
-                glimmer.setState({
+                glimmer.state = {
                     connection: {
                         state: "closed",
                     },
-                });
+                };
             },
             render() {
                 return html`<gl-connecting-to-host></gl-connecting-to-host>`;
@@ -129,32 +113,7 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
             },
         },
     },
-    "<gl-icon>": {
-        examples: {
-            render() {
-                return html`
-                    <p>Emphasis</p>
-                    <div style="font-size: 4rem;">
-                        <gl-icon emphasis="low">home</gl-icon>
-                        <gl-icon>home</gl-icon>
-                        <gl-icon emphasis="high">home</gl-icon>
-                    </div>
-                    <p>Optical size</p>
-                    <div style="font-size: 4rem;">
-                        <gl-icon optical-size="s">home</gl-icon>
-                        <gl-icon optical-size="m">home</gl-icon>
-                        <gl-icon optical-size="l">home</gl-icon>
-                        <gl-icon optical-size="xl">home</gl-icon>
-                    </div>
-                    <p>Fill</p>
-                    <div style="font-size: 4rem;">
-                        <gl-icon>home</gl-icon>
-                        <gl-icon fill>home</gl-icon>
-                    </div>
-                `;
-            },
-        },
-    },
+    "<gl-icon>": IconDefs,
 };
 
 const fillerText =
