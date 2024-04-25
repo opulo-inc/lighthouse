@@ -17,6 +17,10 @@ export class GlStack extends LitElement {
             gap: var(--sl-spacing-medium);
         }
 
+        :host([horizontal]) {
+            flex-direction: row;
+        }
+
         :host([spacing="none"]) {
             gap: 0;
         }
@@ -51,27 +55,34 @@ export class GlStack extends LitElement {
             gap: var(--sl-spacing-4x-large);
         }
 
-        :host([align="start"]),
-        :host([align="left"]) {
+        :host([align-items="start"]),
+        :host([align-items="left"]) {
             align-items: flex-start;
         }
-        :host([align="center"]) {
+        :host([align-items="center"]) {
             align-items: center;
         }
-        :host([align="right"]),
-        :host([align="end"]) {
+        :host([align-items="right"]),
+        :host([align-items="end"]) {
             align-items: flex-end;
         }
-        :host([align="stretch"]) {
+        :host([align-items="stretch"]) {
             align-items: stretch;
         }
+
+        ::slotted(.grow) {
+            flex-grow: 1;
+        }
     `;
+
+    @property({ type: Boolean })
+    horizontal: boolean = false;
 
     @property({ type: String })
     spacing: "none" | "3xs" | "2xs" | "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "" = "";
 
-    @property({ type: String })
-    align: "left" | "start" | "center" | "right" | "end" | "stretch" | "baseline" | "" = "";
+    @property({ attribute: "align-items", type: String })
+    alignItems: "left" | "start" | "center" | "right" | "end" | "stretch" | "baseline" | "" = "";
 
     override render() {
         return html`<slot></slot>`;
