@@ -11,6 +11,7 @@ import type { GlimmerMachineState } from "../../../core/state";
 import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../icon/icon";
+import "../layout";
 import styles from "./machine-control-connection.styles";
 
 @customElement("gl-machine-control-connection")
@@ -56,7 +57,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
         return html`<sl-card>
             <div slot="header">Connection</div>
-            <div class="body">
+            <gl-stack>
                 <form id="connect" class="input-group" @submit=${this._handleConnect}>
                     <sl-input name="port" label="Serial port" value=${port} ?readonly=${m.connected}></sl-input>
                     <sl-button
@@ -69,7 +70,7 @@ export class GlMachineControlConnection extends GlimmerElement {
                     >
                 </form>
                 ${error} ${info}
-            </div>
+            </gl-stack>
         </sl-card>`;
     }
 

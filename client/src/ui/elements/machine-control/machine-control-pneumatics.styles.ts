@@ -11,19 +11,6 @@ export default css`
         width: 100%;
     }
 
-    .body {
-        display: flex;
-        flex-direction: row;
-        gap: 1rem;
-    }
-
-    .group {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-        width: 100%;
-    }
-
     h2 {
         all: unset;
         font: inherit;

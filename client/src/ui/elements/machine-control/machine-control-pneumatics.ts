@@ -12,6 +12,7 @@ import type { ControllerState } from "../../../core/rpc/machine";
 import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../icon/icon";
+import "../layout";
 import styles from "./machine-control-pneumatics.styles";
 
 @customElement("gl-machine-control-pneumatics")
@@ -37,7 +38,7 @@ export class GlMachineControlPneumatics extends GlimmerElement {
                 pressureFormatted = `${pressure} Pa`;
             }
 
-            return html` <div class="group">
+            return html`<gl-stack spacing="xs">
                 <h2>${uppercaseFirstLetter(which)}</h2>
                 <sl-switch name="${which}.pump" ?checked=${pumps[which]}>Pump</sl-switch>
                 <sl-switch name="${which}.valve" ?checked=${valves[which]}>Valve</sl-switch>
@@ -52,12 +53,12 @@ export class GlMachineControlPneumatics extends GlimmerElement {
                         </sl-button>
                     </sl-input>
                 </div>
-            </div>`;
+            </gl-stack>`;
         };
         return html`
             <sl-card @sl-change=${this._handleToggle}>
                 <div slot="header">Pneumatics</div>
-                <div class="body">${renderGroup("left")} ${renderGroup("right")}</div>
+                <gl-columns>${renderGroup("left")} ${renderGroup("right")}</gl-columns>
             </sl-card>
         `;
     }

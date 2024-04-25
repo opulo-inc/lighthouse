@@ -10,6 +10,7 @@ import type { GlimmerMachineState } from "../../../core/state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../../internals/shoelace";
+import "../layout";
 import "./machine-control-axes";
 import "./machine-control-connection";
 import "./machine-control-pneumatics";
@@ -27,8 +28,10 @@ export class GlMachineControl extends GlimmerElement {
             return html`<gl-machine-control-connection></gl-machine-control-connection>`;
         }
 
-        return html`<gl-machine-control-connection></gl-machine-control-connection>
+        return html`<gl-stack
+            ><gl-machine-control-connection></gl-machine-control-connection>
             <gl-machine-control-axes></gl-machine-control-axes>
-            <gl-machine-control-pneumatics></gl-machine-control-pneumatics>`;
+            <gl-machine-control-pneumatics></gl-machine-control-pneumatics
+        ></gl-stack>`;
     }
 }

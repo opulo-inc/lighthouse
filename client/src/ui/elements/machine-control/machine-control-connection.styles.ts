@@ -11,12 +11,6 @@ export default css`
         width: 100%;
     }
 
-    .body {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
     .input-group {
         display: flex;
         flex-direction: row;

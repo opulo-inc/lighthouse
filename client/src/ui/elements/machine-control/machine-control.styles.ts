@@ -8,12 +8,10 @@ import { css } from "lit";
 
 export default css`
     :host {
-        display: flex;
-        flex-direction: column;
-        gap: var(--sl-spacing-small);
         padding: var(--sl-spacing-small);
     }
-    * {
+
+    gl-stack > * {
         width: min(500px, 100%);
     }
 `;

@@ -65,11 +65,6 @@ export default css`
     .xyz-inputs {
         grid-area: inputs;
 
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-
         & sl-input {
             max-width: 20ch;
 

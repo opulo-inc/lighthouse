@@ -14,6 +14,7 @@ import type { AxisState } from "../../../core/rpc/machine";
 import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import { SlInput } from "../../internals/shoelace";
+import "../layout";
 import styles from "./machine-control-axes.styles";
 
 @customElement("gl-machine-control-axes")
@@ -119,7 +120,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                                 ><sl-button name="jog-z-down"><gl-icon>south</gl-icon></sl-button></sl-tooltip
                             >
                         </div>
-                        <div class="xyz-inputs">
+                        <gl-stack class="xyz-inputs" spacing="2xs">
                             ${this._renderAxisInput({
                                 label: "X",
                                 name: "x",
@@ -165,7 +166,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
                                 step: 0.01,
                                 unit: "deg",
                             })}
-                        </div>
+                        </gl-stack>
                     </div>
                 </sl-card>
             </form>
