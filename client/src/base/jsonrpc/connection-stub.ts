@@ -6,10 +6,11 @@
 
 import { DeferredPromise } from "../async";
 import type { IDisposable } from "../disposable";
-import { type EventCallback } from "../events";
 import { ConnectionBase } from "./common";
 import { CallError, ConnectionError } from "./errors";
 import type { IConnection, Request, RequestParams, Response } from "./types";
+
+export type StubCallback<T = unknown> = (payload: T, request: Request<T>) => Response | void | Promise<Response | void>;
 
 /**
  * A stub connection useful for testing.
@@ -56,10 +57,13 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
         return promise;
     }
 
-    stub(method: string, callback: (request: Request) => Response): IDisposable {
-        return this.onRequestSend((req: Request) => {
+    stub<T>(method: string, callback: StubCallback<T>): IDisposable {
+        return this.onRequestSend(async (req: Request) => {
             if (req.method == method) {
-                const resp = callback(req);
+                const resp = await callback(req.params as T, req as Request<T>);
+                if (resp === undefined) {
+                    return;
+                }
                 resp.id = req.id ?? -1;
                 resp.method = req.method;
                 this.reply(resp);
@@ -88,13 +92,5 @@ export class ConnectionStub extends ConnectionBase implements IConnection {
 
     notify(request: Request) {
         this._onNotification.fire(request);
-    }
-
-    subscribe(name: string, callback: EventCallback<Request>): IDisposable {
-        return this.onNotification((notification) => {
-            if (notification.method == name) {
-                callback(notification);
-            }
-        });
     }
 }

@@ -5,8 +5,6 @@
  */
 
 import { DeferredPromise } from "../async";
-import type { IDisposable } from "../disposable";
-import { type EventCallback } from "../events";
 import { ConnectionBase } from "./common";
 import { CallError, ConnectionError } from "./errors";
 import type { IConnection, Request, RequestParams, Response } from "./types";
@@ -76,14 +74,6 @@ export class Connection extends ConnectionBase implements IConnection {
         return promise;
     }
 
-    subscribe(name: string, callback: EventCallback<Request>): IDisposable {
-        return this.onNotification((notification) => {
-            if (notification.method == name) {
-                callback(notification);
-            }
-        });
-    }
-
     /* Internal methods */
 
     protected _sendRequest(id: number, method: string, params: RequestParams) {
@@ -150,7 +140,7 @@ export class Connection extends ConnectionBase implements IConnection {
 
         this._onResponseRecv.fire(response);
 
-        const id = response["id"];
+        const id = response.id;
 
         if (id === null || id === undefined) {
             this._onNotification.fire(response as Request);

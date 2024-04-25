@@ -5,7 +5,7 @@
  */
 
 import type { IDisposable } from "../disposable";
-import { Event, type EventCallback } from "../events";
+import { Event } from "../events";
 import type { ConnectionError } from "./errors";
 
 export type ConnectionState = "none" | "connecting" | "ready" | "closed";
@@ -29,28 +29,31 @@ export interface IConnectionMethods {
     connect(): PromiseLike<void>;
     close(): void;
     call<T>(method: string, params?: RequestParams): PromiseLike<T>;
-    subscribe(name: string, callback: EventCallback<Request>): IDisposable;
+    subscribe<T>(name: string, callback: NotificationCallback<T>): IDisposable;
 }
 
 export type IConnection = IConnectionProperties & IConnectionEvents & IConnectionMethods;
 
 export type RequestParams = Array<unknown> | Record<string, unknown>;
 
-export type Request = {
+export type Request<T = RequestParams> = {
     jsonrpc?: string;
     id?: number;
     method?: string;
-    params?: RequestParams;
+    params?: T;
 };
 
-export type Response = {
+export type Response<T = unknown> = {
     jsonrpc?: string;
     id?: number;
     method?: string;
-    result?: unknown;
+    result?: T;
     error?: {
         code: number;
         message?: string;
         data?: unknown;
     };
 };
+
+export type Notification<T = unknown> = Response<T>;
+export type NotificationCallback<T = unknown> = (payload: T, notification: Notification<T>) => void | Promise<void>;

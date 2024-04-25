@@ -4,10 +4,19 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 import { DeferredPromise } from "../async";
+import type { IDisposable } from "../disposable";
 import { Emitter, Event } from "../events";
 import { observable } from "../observable";
 import type { ConnectionError } from "./errors";
-import type { ConnectionState, IConnectionEvents, IConnectionProperties, Request, Response } from "./types";
+import type {
+    ConnectionState,
+    IConnectionEvents,
+    IConnectionProperties,
+    Notification,
+    NotificationCallback,
+    Request,
+    Response,
+} from "./types";
 
 export class ConnectionBase implements IConnectionProperties, IConnectionEvents {
     protected _onRequestSend = new Emitter<Request>();
@@ -26,5 +35,13 @@ export class ConnectionBase implements IConnectionProperties, IConnectionEvents 
     ready: DeferredPromise<void> = new DeferredPromise<void>();
     get connected(): boolean {
         return this.state == "ready";
+    }
+
+    subscribe<T>(name: string, callback: NotificationCallback<T>): IDisposable {
+        return this.onNotification(async (notification) => {
+            if (notification.method == name) {
+                await callback(notification.params as T, notification as Notification<T>);
+            }
+        });
     }
 }
