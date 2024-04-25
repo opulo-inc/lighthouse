@@ -10,6 +10,7 @@ import debugRpcGallery from "../debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../debug/debug-show-object.gallery";
 import gcodeConsoleGallery from "../gcode-console/gcode-console.gallery";
 import iconGallery from "../icon/icon.gallery";
+import machineControlConnectionGallery from "../machine-control/machine-control-connection.gallery";
 import type { GalleryEntry } from "./types";
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
@@ -19,4 +20,5 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "gl-debug-show-object": debugShowObjectGallery,
     "gl-gcode-console": gcodeConsoleGallery,
     "gl-icon": iconGallery,
+    "gl-machine-control-connection": machineControlConnectionGallery,
 };
