@@ -7,6 +7,7 @@
 import { serialize } from "@shoelace-style/shoelace";
 import { html, nothing } from "lit";
 import { customElement, property, query } from "lit/decorators.js";
+import { live } from "lit/directives/live.js";
 import { HasSubForm, subForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
 import { isNumber } from "../../../base/types";
 import type { AxisState } from "../../../core/rpc/machine";
@@ -186,7 +187,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
             label=${opts.label}
             name=${opts.name}
             type="number"
-            value=${val}
+            .value=${live(val)}
             min=${opts.min.toFixed(2)}
             max=${opts.max.toFixed(2)}
             step=${opts.step}
