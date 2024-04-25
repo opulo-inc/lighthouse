@@ -18,7 +18,7 @@ import { SlInput, formControlsStyles } from "../shoelace";
 import styles from "./machine-control-axes.styles";
 
 @customElement("gl-machine-control-axes")
-export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
+export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 
     @glimmerState("machine.controller.axes")

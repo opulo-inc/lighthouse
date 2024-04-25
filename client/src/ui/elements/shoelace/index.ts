@@ -6,3 +6,4 @@
 
 export * from "./elements";
 export { default as formControlsStyles } from "./form-controls.styles";
+export { default as tabGroupStyles } from "./tab-group.styles";

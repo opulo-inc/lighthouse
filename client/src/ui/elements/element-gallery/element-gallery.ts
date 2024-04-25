@@ -15,7 +15,7 @@ import { LocationHashSource, RouteController } from "../../../base/lit/route";
 import { Glimmer } from "../../../core/glimmer";
 import { setGlimmer } from "../../../core/globals";
 import { GlimmerElement } from "../../internals/glimmer-element";
-import appStyles from "../app/app.styles";
+import { appStyles } from "../app";
 import "../shoelace";
 import { galleryDefs } from "./gallery-defs";
 import { type GalleryContext, type GalleryEntry } from "./types";

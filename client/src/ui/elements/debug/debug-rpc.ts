@@ -17,7 +17,7 @@ import "../shoelace";
 import styles from "./debug-rpc.styles";
 
 @customElement("gl-debug-rpc")
-export class GlRPCDebug extends WithDisposable(GlimmerElement) {
+export class GlDebugRPC extends WithDisposable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     private _entries = new BoundedDeque<LogEntry>(50);
