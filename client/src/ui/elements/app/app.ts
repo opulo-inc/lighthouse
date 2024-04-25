@@ -16,14 +16,14 @@ import "../gcode-console/gcode-console";
 import "../machine-control/machine-control";
 import "../shoelace";
 import "../system-info/system-info";
+import appStyles from "./app.styles";
 import "./connecting-to-host";
-import themeStyles from "./theme.styles";
 
 @customElement("gl-app")
 export class GlApp extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
-        themeStyles,
+        appStyles,
         tabGroupStyles,
         css`
             :host {
