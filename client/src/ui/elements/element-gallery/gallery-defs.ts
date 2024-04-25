@@ -12,6 +12,7 @@ import gcodeConsoleGallery from "../gcode-console/gcode-console.gallery";
 import iconGallery from "../icon/icon.gallery";
 import machineControlAxesGallery from "../machine-control/machine-control-axes.gallery";
 import machineControlConnectionGallery from "../machine-control/machine-control-connection.gallery";
+import machineControlPneumaticsGallery from "../machine-control/machine-control-pneumatics.gallery";
 import type { GalleryEntry } from "./types";
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
@@ -23,4 +24,5 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "gl-icon": iconGallery,
     "gl-machine-control-axes": machineControlAxesGallery,
     "gl-machine-control-connection": machineControlConnectionGallery,
+    "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
 };
