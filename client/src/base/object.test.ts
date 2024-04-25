@@ -5,25 +5,11 @@
  */
 
 import { assert } from "chai";
-import { getByPath } from "./object";
-
-const sym = Symbol("meep");
+import { getByPath, setByPath } from "./object";
 
 suite("base.object", function () {
     test("getByPath", function () {
-        type ExampleNestedObject = {
-            a?: {
-                aa: number;
-                ab: string;
-                ac: { aca: boolean; acb?: string };
-            };
-            b: string;
-            c: [number, number];
-            d?: boolean;
-            [sym]?: unknown;
-            4: string;
-        };
-        const example: ExampleNestedObject = {
+        const example = {
             a: {
                 aa: 3,
                 ab: "string",
@@ -41,8 +27,30 @@ suite("base.object", function () {
         assert.equal(getByPath(example, "d"), undefined);
         assert.equal(getByPath(example, "d", true), true);
         assert.equal(getByPath(example, "a.ac.acb"), "meep");
-        delete example.a!.ac.acb;
+        (example.a.ac.acb as any) = undefined;
         assert.equal(getByPath(example, "a.ac.acb"), undefined);
         assert.equal(getByPath(example, "a.ac.acb", "hello"), "hello");
+    });
+    test("setByPath", function () {
+        const example = {
+            a: {
+                aa: 3,
+                ab: "string",
+                ac: {
+                    aca: true,
+                    acb: "meep",
+                },
+            },
+            b: "string",
+            c: [1, 2],
+            4: "hello",
+        };
+
+        setByPath(example, "b", "hello");
+        assert.equal(example.b, "hello");
+        setByPath(example, "a.aa", 12);
+        assert.equal(example.a.aa, 12);
+        setByPath(example, "a.ac.acb", "moop");
+        assert.equal(example.a.ac.acb, "moop");
     });
 });

@@ -12,12 +12,12 @@ import { isObject } from "./types";
  * Note: it's possible to get some level of typesafety here (see types for
  * Lodash's Object.get), but the amount of nonsense needed just isn't worth it.
  */
-export function getByPath<TResult = unknown>(data: object, path: string): TResult | undefined;
-export function getByPath<TResult = unknown>(data: object, path: string, defaultValue: TResult): TResult;
-export function getByPath<TResult = unknown>(data: object, path: string, defaultValue?: TResult): TResult | undefined {
+export function getByPath<TResult = unknown>(obj: object, path: string): TResult | undefined;
+export function getByPath<TResult = unknown>(obj: object, path: string, defaultValue: TResult): TResult;
+export function getByPath<TResult = unknown>(obj: object, path: string, defaultValue?: TResult): TResult | undefined {
     const keys = path.split(".");
 
-    let result: Record<string, unknown> | TResult | undefined = data as Record<string, unknown>;
+    let result: Record<string, unknown> | TResult | undefined = obj as Record<string, unknown>;
 
     for (const key of keys) {
         if (!isObject(result)) {
@@ -31,4 +31,24 @@ export function getByPath<TResult = unknown>(data: object, path: string, default
         result = defaultValue;
     }
     return result as TResult | undefined;
+}
+
+export function setByPath(obj: object, path: string, value: unknown) {
+    const keys = path.split(".");
+
+    let record: Record<string, unknown> = obj as Record<string, unknown>;
+
+    for (const key of keys.slice(0, -1)) {
+        if (!isObject(record)) {
+            break;
+        }
+        record = record[key] as Record<string, unknown>;
+    }
+
+    if (!isObject(record)) {
+        return;
+    }
+
+    const finalKey = keys.at(-1) as string;
+    record[finalKey] = value;
 }
