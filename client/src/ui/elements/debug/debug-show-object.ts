@@ -9,7 +9,7 @@ import { customElement, property } from "lit/decorators.js";
 import { asArray } from "../../../base/array";
 import { isArray, isObject, isPrimitive, isSet } from "../../../base/types";
 import { GlimmerElement } from "../../internals/glimmer-element";
-import "../../internals/shoelace";
+import "../shoelace";
 import styles from "./debug-show-object.styles";
 
 /**

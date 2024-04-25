@@ -12,8 +12,8 @@ import { WithDisposable } from "../../../base/lit/disposable";
 import type { GlimmerHostConnectionState } from "../../../core/state";
 import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
-import "../../internals/shoelace";
 import "../icon/icon";
+import "../shoelace";
 import styles from "./debug-rpc.styles";
 
 @customElement("gl-debug-rpc")

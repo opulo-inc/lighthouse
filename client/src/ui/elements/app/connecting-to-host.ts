@@ -9,8 +9,8 @@ import { customElement } from "lit/decorators.js";
 import type { GlimmerHostConnectionState } from "../../../core/state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
-import "../../internals/shoelace";
 import "../layout";
+import "../shoelace";
 
 @customElement("gl-connecting-to-host")
 export class GlConnectingToHost extends GlimmerElement {
@@ -51,7 +51,7 @@ export class GlConnectingToHost extends GlimmerElement {
                       <div>connecting...</div>`;
 
         return html`<gl-center grow>
-            <gl-stack align="center">${content}</gl-stack>
+            <gl-stack align-items="center">${content}</gl-stack>
         </gl-center>`;
     }
 }

@@ -9,8 +9,8 @@ import { customElement } from "lit/decorators.js";
 import type { SystemInfo } from "../../../core/rpc/host";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
-import "../../internals/shoelace";
 import "../debug/debug-show-object";
+import "../shoelace";
 import styles from "./system-info.styles";
 
 @customElement("gl-system-info")

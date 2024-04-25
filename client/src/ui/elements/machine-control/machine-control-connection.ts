@@ -12,11 +12,12 @@ import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../icon/icon";
 import "../layout";
+import { formControlsStyles } from "../shoelace";
 import styles from "./machine-control-connection.styles";
 
 @customElement("gl-machine-control-connection")
 export class GlMachineControlConnection extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, styles];
+    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 
     @glimmerState("machine")
     protected _machine?: GlimmerMachineState;
@@ -58,7 +59,7 @@ export class GlMachineControlConnection extends GlimmerElement {
         return html`<sl-card>
             <div slot="header">Connection</div>
             <gl-stack>
-                <form id="connect" class="input-group" @submit=${this._handleConnect}>
+                <form id="connect" class="input-with-button" @submit=${this._handleConnect}>
                     <sl-input name="port" label="Serial port" value=${port} ?readonly=${m.connected}></sl-input>
                     <sl-button
                         name="connect"

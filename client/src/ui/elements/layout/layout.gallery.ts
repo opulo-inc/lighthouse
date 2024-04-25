@@ -6,6 +6,7 @@
 
 import { html } from "lit";
 import type { GalleryEntries } from "../element-gallery/types";
+import "../icon/icon";
 import "./center";
 import "./columns";
 import "./stack";
@@ -23,6 +24,13 @@ export default {
                         <div style="border: 2px solid green; padding: 4rem;"></div>
                     </gl-stack>
                     <div style="border: 2px solid orange; padding: 4rem;"></div>
+                    <div style="border: 2px solid orange; padding: 1rem;">
+                        <gl-stack horizontal>
+                            <div style="border: 2px solid cyan; padding: 4rem;"></div>
+                            <div style="border: 2px solid cyan; padding: 4rem;"></div>
+                            <div style="border: 2px solid cyan; padding: 4rem;"></div>
+                        </gl-stack>
+                    </div>
                 </gl-stack>
             `;
         },

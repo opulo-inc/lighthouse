@@ -13,11 +13,12 @@ import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../icon/icon";
 import "../layout";
+import { formControlsStyles } from "../shoelace";
 import styles from "./machine-control-pneumatics.styles";
 
 @customElement("gl-machine-control-pneumatics")
 export class GlMachineControlPneumatics extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, styles];
+    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 
     @glimmerState("machine.controller")
     private _controllerState?: ControllerState;

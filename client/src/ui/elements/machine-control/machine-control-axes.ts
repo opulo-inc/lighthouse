@@ -13,13 +13,13 @@ import { isNumber } from "../../../base/types";
 import type { AxisState } from "../../../core/rpc/machine";
 import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
-import { SlInput } from "../../internals/shoelace";
 import "../layout";
+import { SlInput, formControlsStyles } from "../shoelace";
 import styles from "./machine-control-axes.styles";
 
 @customElement("gl-machine-control-axes")
 export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
-    static override styles = [...GlimmerElement.styles, styles];
+    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 
     @glimmerState("machine.controller.axes")
     protected axes?: Record<string, AxisState>;
@@ -185,6 +185,7 @@ export class GlMachineControlsAxes extends HasSubForm(GlimmerElement) {
         const val = (isNumber(opts.val) ? opts.val : parseFloat(opts.val)).toFixed(2);
 
         return html`<sl-input
+            class="horizontal align-text-right"
             label=${opts.label}
             name=${opts.name}
             type="number"

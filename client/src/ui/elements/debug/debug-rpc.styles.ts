@@ -5,8 +5,8 @@
  */
 
 import { css } from "lit";
-import "../../internals/shoelace";
 import "../icon/icon";
+import "../shoelace";
 
 export default css`
     :host {
