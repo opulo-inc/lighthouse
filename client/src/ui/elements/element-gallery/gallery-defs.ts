@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import connectingToHostGallery from "../app/connecting-to-host.gallery";
+import connectingToHostGallery from "../connecting-to-host/connecting-to-host.gallery";
 import consoleOutputGallery from "../console-output/console-output.gallery";
 import debugRpcGallery from "../debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../debug/debug-show-object.gallery";

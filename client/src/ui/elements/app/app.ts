@@ -11,13 +11,13 @@ import type { GlimmerHostConnectionState } from "../../../core/state";
 import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import tabGroupStyles from "../../styles/sl-tab-group.styles";
+import "../connecting-to-host";
 import "../debug/debug-rpc";
 import "../gcode-console/gcode-console";
 import "../machine-control/machine-control";
 import "../shoelace";
 import "../system-info/system-info";
 import appStyles from "./app.styles";
-import "./connecting-to-host";
 
 @customElement("gl-app")
 export class GlApp extends GlimmerElement {
