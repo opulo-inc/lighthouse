@@ -50,10 +50,28 @@ export class GlStack extends LitElement {
         :host([spacing="4xl"]) {
             gap: var(--sl-spacing-4x-large);
         }
+
+        :host([align="start"]),
+        :host([align="left"]) {
+            align-items: flex-start;
+        }
+        :host([align="center"]) {
+            align-items: center;
+        }
+        :host([align="right"]),
+        :host([align="end"]) {
+            align-items: flex-end;
+        }
+        :host([align="stretch"]) {
+            align-items: stretch;
+        }
     `;
 
     @property({ type: String })
     spacing: "none" | "3xs" | "2xs" | "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "" = "";
+
+    @property({ type: String })
+    align: "left" | "start" | "center" | "right" | "end" | "stretch" | "baseline" | "" = "";
 
     override render() {
         return html`<slot></slot>`;

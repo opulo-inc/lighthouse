@@ -10,6 +10,7 @@ import type { GlimmerHostConnectionState } from "../../../core/state";
 import { GlimmerElement } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
 import "../../internals/shoelace";
+import "../layout";
 
 @customElement("gl-connecting-to-host")
 export class GlConnectingToHost extends GlimmerElement {
@@ -17,19 +18,17 @@ export class GlConnectingToHost extends GlimmerElement {
         ...GlimmerElement.styles,
         css`
             :host {
-                display: grid;
                 width: 100%;
                 height: 100%;
-                align-items: center;
-                justify-items: center;
-                align-content: center;
-                grid-auto-flow: row;
-                gap: 1rem;
             }
 
             sl-spinner {
                 font-size: 5rem;
                 --track-width: 0.5rem;
+            }
+
+            sl-alert {
+                text-align: left;
             }
         `,
     ];
@@ -40,16 +39,19 @@ export class GlConnectingToHost extends GlimmerElement {
     override render() {
         const status = this._connectionState?.state ?? "connecting";
 
-        if (status == "closed") {
-            return html`<sl-alert variant="danger" open>
-                <gl-icon slot="icon">error</gl-icon>
-                <strong>Connection failed</strong><br />
-                Refresh the page to retry<br />
-                <code>${this._connectionState?.error}</code>
-            </sl-alert>`;
-        }
+        const content =
+            status == "closed"
+                ? html`<sl-alert variant="danger" open>
+                      <gl-icon slot="icon">error</gl-icon>
+                      <strong>Connection failed</strong><br />
+                      Refresh the page to retry<br />
+                      <code>${this._connectionState?.error}</code>
+                  </sl-alert>`
+                : html`<sl-spinner></sl-spinner>
+                      <div>connecting...</div>`;
 
-        return html`<sl-spinner></sl-spinner>
-            <div>connecting...</div>`;
+        return html`<gl-center grow>
+            <gl-stack align="center">${content}</gl-stack>
+        </gl-center>`;
     }
 }
