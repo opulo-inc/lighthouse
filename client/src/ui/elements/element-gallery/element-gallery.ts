@@ -9,7 +9,7 @@ import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Disposables } from "../../../base/disposable";
 import { enableLiveReload } from "../../../base/esbuild";
-import { ConnectionStub } from "../../../base/jsonrpc";
+import { ConnectionStub, type Request, type Response } from "../../../base/jsonrpc";
 import { LocationHashSource, RouteController } from "../../../base/lit/route";
 import { Glimmer } from "../../../core/glimmer";
 import { setGlimmer } from "../../../core/globals";
@@ -69,11 +69,20 @@ export class GlElementGallery extends GlimmerElement {
         await this._glimmer.initialize();
         setGlimmer(this._glimmer);
         const initialGlimmerState = { ...this._glimmer.state };
+        const connectionStub = this._glimmer.rpc.connection as ConnectionStub;
 
+        const getContext = () => this._galleryContext;
         this._galleryContext = {
             glimmer: this._glimmer,
-            connection: this._glimmer.rpc.connection as ConnectionStub,
+            connection: connectionStub,
             disposables: new Disposables(),
+            stub: (method: string, callback: (request: Request) => Response) => {
+                const ctx = getContext();
+                ctx.disposables.add(ctx.connection.stub(method, callback));
+            },
+            notify: (...args) => {
+                window.requestAnimationFrame(() => connectionStub.notify(...args));
+            },
         };
 
         this._router.source = new LocationHashSource();
@@ -82,8 +91,6 @@ export class GlElementGallery extends GlimmerElement {
                 return html`No item selected`;
             },
         };
-
-        const getContext = () => this._galleryContext;
 
         for (const [elementName, stateDefs] of Object.entries(galleryDefs)) {
             for (const [stateName, def] of Object.entries(stateDefs)) {
