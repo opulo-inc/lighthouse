@@ -5,7 +5,7 @@
  */
 
 import { customElement, html } from "base/lit";
-import { GlimmerElement } from "../../internals";
+import { GlimmerElement } from "ui/internals";
 import styles from "./console-output.styles";
 
 @customElement("gl-console-output")

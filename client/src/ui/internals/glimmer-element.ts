@@ -5,8 +5,7 @@
  */
 
 import { LitElement } from "base/lit";
-import type { Glimmer } from "../../core";
-import { getGlimmer } from "../../core";
+import { getGlimmer, type Glimmer } from "core";
 import {
     emitGlEvent,
     type GlEventInit,

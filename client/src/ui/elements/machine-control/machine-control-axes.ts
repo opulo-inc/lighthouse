@@ -17,9 +17,9 @@ import {
     subFormChangedCallback,
     subform,
 } from "base/lit";
-import { isNumber } from "../../../base/types";
-import type { AxisState } from "../../../core";
-import { GlimmerElement, glimmer, glimmerState } from "../../internals";
+import { isNumber } from "base/types";
+import type { AxisState } from "core";
+import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
 import "../layout";
 import { SlInput, formControlsStyles } from "../shoelace";
 import styles from "./machine-control-axes.styles";

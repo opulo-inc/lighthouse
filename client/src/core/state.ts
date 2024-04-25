@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { ConnectionState } from "../base/jsonrpc";
+import type { ConnectionState } from "base/jsonrpc";
 import type { MachineState, SystemInfo } from "./rpc";
 
 export type GlimmerHostConnectionState = {

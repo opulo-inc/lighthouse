@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { Barrier, DeferredPromise } from "base/async";
 import { assert } from "chai";
 import { Server } from "mock-socket";
-import { Barrier, DeferredPromise } from "../async";
 import { Connection } from "./connection";
 
 suite("base.jsonrpc", function () {

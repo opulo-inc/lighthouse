@@ -5,14 +5,13 @@
  */
 
 import type { SlSelectionChangeEvent } from "@shoelace-style/shoelace";
+import { Disposables } from "base/disposable";
+import { enableLiveReload } from "base/esbuild";
+import { ConnectionStub, type StubCallback } from "base/jsonrpc";
 import { LocationHashSource, RouteController, css, customElement, html, state } from "base/lit";
-import { Disposables } from "../../../base/disposable";
-import { enableLiveReload } from "../../../base/esbuild";
-import type { StubCallback } from "../../../base/jsonrpc";
-import { ConnectionStub } from "../../../base/jsonrpc";
-import { Glimmer } from "../../../core";
-import { setGlimmer } from "../../../core/globals";
-import { GlimmerElement } from "../../internals";
+import { Glimmer } from "core";
+import { setGlimmer } from "core/globals";
+import { GlimmerElement } from "ui/internals";
 import { appStyles } from "../app";
 import "../shoelace";
 import { galleryDefs } from "./gallery-defs";

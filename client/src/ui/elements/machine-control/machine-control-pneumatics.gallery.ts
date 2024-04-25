@@ -5,8 +5,8 @@
  */
 
 import { html } from "base/lit";
-import { setByPath } from "../../../base/object";
-import { makeExampleState } from "../../../core";
+import { setByPath } from "base/object";
+import { makeExampleState } from "core";
 import type { GalleryEntries } from "../element-gallery";
 import "./machine-control-pneumatics";
 

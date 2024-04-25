@@ -6,9 +6,9 @@
 
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import { customElement, html, nothing } from "base/lit";
-import { uppercaseFirstLetter } from "../../../base/string";
-import type { ControllerState } from "../../../core";
-import { GlimmerElement, glimmer, glimmerState } from "../../internals";
+import { uppercaseFirstLetter } from "base/string";
+import type { ControllerState } from "core";
+import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
 import "../icon";
 import "../layout";
 import { formControlsStyles } from "../shoelace";

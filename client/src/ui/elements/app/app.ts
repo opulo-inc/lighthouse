@@ -5,8 +5,8 @@
  */
 
 import { cache, css, customElement, html } from "base/lit";
-import type { GlimmerHostConnectionState } from "../../../core";
-import { GlimmerElement, glimmer, glimmerState } from "../../internals";
+import type { GlimmerHostConnectionState } from "core";
+import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
 import "../connecting-to-host";
 import "../debug";
 import "../gcode-console";

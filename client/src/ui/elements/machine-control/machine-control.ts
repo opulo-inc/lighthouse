@@ -5,8 +5,8 @@
  */
 
 import { customElement, html } from "base/lit";
-import type { GlimmerMachineState } from "../../../core";
-import { GlimmerElement, glimmerState } from "../../internals";
+import type { GlimmerMachineState } from "core";
+import { GlimmerElement, glimmerState } from "ui/internals";
 import "../layout";
 import "../shoelace";
 import "./machine-control-axes";

@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type IDisposable } from "../disposable";
+import { type IDisposable } from "base/disposable";
 
 /**
  * Helpers for DOM-based EventTargets, like Elements.

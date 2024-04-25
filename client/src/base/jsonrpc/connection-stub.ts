@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { DeferredPromise } from "../async";
-import type { IDisposable } from "../disposable";
+import { DeferredPromise } from "base/async";
+import type { IDisposable } from "base/disposable";
 import { ConnectionBase } from "./common";
 import { CallError, ConnectionError } from "./errors";
 import type { IConnection, Request, RequestParams, Response } from "./types";

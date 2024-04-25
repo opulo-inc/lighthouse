@@ -6,8 +6,8 @@
 
 import { serialize } from "@shoelace-style/shoelace";
 import { customElement, html, nothing, query, state } from "base/lit";
-import type { GlimmerMachineState } from "../../../core";
-import { GlimmerElement, glimmer, glimmerState } from "../../internals";
+import type { GlimmerMachineState } from "core";
+import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
 import "../icon";
 import "../layout";
 import { formControlsStyles } from "../shoelace";

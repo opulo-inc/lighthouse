@@ -3,10 +3,10 @@
  * Published under the Mozilla Public License
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
-import { DeferredPromise } from "../async";
-import type { IDisposable } from "../disposable";
-import { Emitter, Event } from "../events";
-import { observable } from "../observable";
+import { DeferredPromise } from "base/async";
+import type { IDisposable } from "base/disposable";
+import { Emitter, Event } from "base/events";
+import { observable } from "base/observable";
 import type { ConnectionError } from "./errors";
 import type {
     ConnectionState,

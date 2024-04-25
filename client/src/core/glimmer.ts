@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Emitter } from "../base/events";
-import { CallError, type IConnection } from "../base/jsonrpc";
+import { Emitter } from "base/events";
+import { CallError, type IConnection } from "base/jsonrpc";
 import { GlimmerRPC, defaultMakeConnection, type MachineState } from "./rpc";
 import { GlimmerState } from "./state";
 

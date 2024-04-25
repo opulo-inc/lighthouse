@@ -5,7 +5,7 @@
  */
 
 import { expect, fixture, html } from "@open-wc/testing";
-import { Emitter } from "../events";
+import { Emitter } from "base/events";
 import { LitElement, customElement } from "./aliases";
 import { externalState } from "./external-state";
 

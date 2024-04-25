@@ -5,8 +5,8 @@
  */
 
 import { css, customElement, html } from "base/lit";
-import type { GlimmerHostConnectionState } from "../../../core";
-import { GlimmerElement, glimmerState } from "../../internals";
+import type { GlimmerHostConnectionState } from "core";
+import { GlimmerElement, glimmerState } from "ui/internals";
 import "../layout";
 import "../shoelace";
 
