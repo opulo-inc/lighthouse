@@ -10,12 +10,12 @@ import { cache } from "lit/directives/cache.js";
 import type { GlimmerHostConnectionState } from "../../../core/state";
 import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
 import { glimmerState } from "../../internals/glimmer-state";
-import tabGroupStyles from "../../styles/sl-tab-group.styles";
 import "../connecting-to-host";
 import "../debug/debug-rpc";
 import "../gcode-console/gcode-console";
 import "../machine-control/machine-control";
 import "../shoelace";
+import tabGroupStyles from "../shoelace/tab-group.styles";
 import "../system-info/system-info";
 import appStyles from "./app.styles";
 
