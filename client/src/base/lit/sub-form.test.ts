@@ -6,8 +6,7 @@
 
 import { fixture, html } from "@open-wc/testing";
 import { assert } from "chai";
-import { LitElement } from "lit";
-import { customElement, query } from "lit/decorators.js";
+import { LitElement, customElement, query } from "./aliases";
 import { HasSubForm, subForm, subform } from "./sub-form";
 
 @customElement("test-sub-form")

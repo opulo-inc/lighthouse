@@ -4,11 +4,17 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { query } from "lit/decorators.js";
+import {
+    Directive,
+    PartType,
+    directive,
+    type DirectiveParameters,
+    type ElementPart,
+    type PartInfo,
+} from "lit/directive.js";
+import { noChange, query } from "./aliases";
 import { IsFormAssociated, getFormValue, updateFormValue } from "./form-associated";
 import type { MixinBase, MixinReturn } from "./mixin";
-import { noChange, type ElementPart } from "lit";
-import { Directive, PartType, directive, type DirectiveParameters, type PartInfo } from "lit/directive.js";
 
 /**
  * SubForm mixin

@@ -5,8 +5,7 @@
  */
 
 import { assert, fixture, html } from "@open-wc/testing";
-import { LitElement } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { LitElement, customElement, property } from "./aliases";
 import { IsWatchable, watch } from "./watch";
 
 @customElement("test-is-watchable")

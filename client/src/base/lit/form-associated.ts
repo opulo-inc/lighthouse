@@ -4,8 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { PropertyDeclaration, PropertyValueMap } from "lit";
-import { property } from "lit/decorators.js";
+import { property, type PropertyDeclaration, type PropertyValueMap } from "./aliases";
 import { HasElementInternals, internals } from "./element-internals";
 import type { MixinBase, MixinReturn } from "./mixin";
 

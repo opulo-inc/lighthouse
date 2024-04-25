@@ -5,8 +5,7 @@
  */
 
 import { assert, expect, fixture, html, nextFrame } from "@open-wc/testing";
-import { LitElement } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { LitElement, customElement, property } from "./aliases";
 import { LocationHashSource, RouteController } from "./route";
 
 @customElement("test-route")

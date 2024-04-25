@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { ReactiveController, ReactiveControllerHost, TemplateResult } from "lit";
 import type { IDisposable } from "../disposable";
 import { stripStart } from "../string";
+import type { ReactiveController, ReactiveControllerHost, TemplateResult } from "./aliases";
 
 export type RouteParams = Record<string, string>;
 export type Route = {

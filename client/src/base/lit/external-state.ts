@@ -4,11 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { ReactiveElement, type ReactiveController, type ReactiveControllerHost } from "lit";
-import { state as litState } from "lit/decorators.js";
 import type { IDisposable } from "../../base/disposable";
 import { getByPath } from "../../base/object";
 import type { Event } from "../events";
+import { ReactiveElement, state as litState, type ReactiveController, type ReactiveControllerHost } from "./aliases";
 
 export type StateChangeEventData<T> = {
     state: T;

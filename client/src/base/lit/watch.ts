@@ -12,7 +12,7 @@
  * - https://github.com/shoelace-style/shoelace/blob/64996b2d3512a13d2ec68146fb92164d03e07e6a/src/internal/watch.ts
  */
 
-import type { PropertyValues, ReactiveElement } from "lit";
+import type { PropertyValues, ReactiveElement } from "./aliases";
 import type { MixinBase, MixinReturn } from "./mixin";
 
 type UpdateHandler = (prev?: any, next?: any) => void;

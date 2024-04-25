@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { LitElement } from "lit";
+import type { LitElement } from "./aliases";
 
 /** Typing for LitElement mixins */
 

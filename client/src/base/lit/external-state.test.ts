@@ -5,9 +5,8 @@
  */
 
 import { expect, fixture, html } from "@open-wc/testing";
-import { LitElement } from "lit";
-import { customElement } from "lit/decorators.js";
 import { Emitter } from "../events";
+import { LitElement, customElement } from "./aliases";
 import { externalState } from "./external-state";
 
 interface ExampleState {

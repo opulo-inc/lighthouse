@@ -6,9 +6,8 @@
 
 import { fixture, html } from "@open-wc/testing";
 import { assert } from "chai";
-import { LitElement } from "lit";
-import { customElement, property } from "lit/decorators.js";
 import sinon from "sinon";
+import { LitElement, customElement, property } from "./aliases";
 import { IsFormAssociated, getFormValue } from "./form-associated";
 
 @customElement("test-form-associated")
