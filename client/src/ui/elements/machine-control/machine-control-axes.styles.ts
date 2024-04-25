@@ -11,24 +11,6 @@ export default css`
         width: 100%;
     }
 
-    sl-button {
-        width: var(--sl-input-height-medium);
-        height: var(--sl-input-height-medium);
-
-        &::part(base) {
-            width: 100%;
-            height: 100%;
-            display: grid;
-            align-items: center;
-            align-content: center;
-            line-height: 0;
-        }
-        &::part(label) {
-            display: block;
-            line-height: 0;
-        }
-    }
-
     .body {
         width: 100%;
         display: grid;
@@ -67,21 +49,6 @@ export default css`
 
         & sl-input {
             max-width: 20ch;
-
-            &::part(form-control) {
-                display: grid;
-                grid-template-columns: min-content 1fr;
-                gap: var(--sl-spacing-3x-small) 1rem;
-                align-items: center;
-            }
-            &::part(input) {
-                text-align: right;
-                width: 100%;
-            }
-
-            span {
-                user-select: none;
-            }
         }
     }
 `;

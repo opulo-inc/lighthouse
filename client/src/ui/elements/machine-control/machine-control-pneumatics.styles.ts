@@ -16,46 +16,4 @@ export default css`
         font: inherit;
         font-weight: bold;
     }
-
-    sl-switch {
-        &::part(base) {
-            display: flex;
-            flex-direction: row-reverse;
-            justify-content: space-between;
-        }
-
-        &::part(label) {
-            font-size: var(--sl-input-label-font-size-medium);
-            line-height: inherit;
-            margin-inline: 0;
-        }
-    }
-
-    .input-group {
-        & sl-input {
-            &::part(input) {
-                width: 100%;
-            }
-
-            & sl-button {
-                margin-inline-end: 0;
-
-                &::part(base) {
-                    display: grid;
-                    align-items: center;
-                    align-content: center;
-                    line-height: 0;
-                }
-                &::part(label) {
-                    display: block;
-                    line-height: 0;
-                    padding-inline: var(--sl-spacing-small);
-                }
-
-                & gl-icon {
-                    font-size: 1.5em;
-                }
-            }
-        }
-    }
 `;

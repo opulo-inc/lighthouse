@@ -11,37 +11,6 @@ export default css`
         width: 100%;
     }
 
-    .input-group {
-        display: flex;
-        flex-direction: row;
-        align-items: flex-end;
-        gap: 0.5rem;
-
-        & sl-input {
-            flex: 1;
-        }
-
-        & sl-button[slot="suffix"] {
-            margin-inline-end: 0;
-
-            &::part(base) {
-                display: grid;
-                align-items: center;
-                align-content: center;
-                line-height: 0;
-            }
-            &::part(label) {
-                display: block;
-                line-height: 0;
-                padding-inline: var(--sl-spacing-small);
-            }
-
-            & gl-icon {
-                font-size: 1.5em;
-            }
-        }
-    }
-
     sl-button[disabled]::part(base) {
         opacity: 1;
     }
