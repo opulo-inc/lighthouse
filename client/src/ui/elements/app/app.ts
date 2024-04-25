@@ -7,16 +7,15 @@
 import { css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { cache } from "lit/directives/cache.js";
-import type { GlimmerHostConnectionState } from "../../../core/state";
-import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
-import { glimmerState } from "../../internals/glimmer-state";
+import type { GlimmerHostConnectionState } from "../../../core";
+import { GlimmerElement, glimmer, glimmerState } from "../../internals";
 import "../connecting-to-host";
-import "../debug/debug-rpc";
-import "../gcode-console/gcode-console";
-import "../machine-control/machine-control";
+import "../debug";
+import "../gcode-console";
+import "../machine-control";
 import "../shoelace";
-import tabGroupStyles from "../shoelace/tab-group.styles";
-import "../system-info/system-info";
+import { tabGroupStyles } from "../shoelace";
+import "../system-info";
 import appStyles from "./app.styles";
 
 @customElement("gl-app")

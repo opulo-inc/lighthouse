@@ -6,7 +6,7 @@
 
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
-import { GlimmerElement } from "../../internals/glimmer-element";
+import { GlimmerElement } from "../../internals";
 import styles from "./console-output.styles";
 
 @customElement("gl-console-output")

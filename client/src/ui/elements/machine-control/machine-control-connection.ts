@@ -7,10 +7,9 @@
 import { serialize } from "@shoelace-style/shoelace";
 import { html, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
-import type { GlimmerMachineState } from "../../../core/state";
-import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
-import { glimmerState } from "../../internals/glimmer-state";
-import "../icon/icon";
+import type { GlimmerMachineState } from "../../../core";
+import { GlimmerElement, glimmer, glimmerState } from "../../internals";
+import "../icon";
 import "../layout";
 import { formControlsStyles } from "../shoelace";
 import styles from "./machine-control-connection.styles";

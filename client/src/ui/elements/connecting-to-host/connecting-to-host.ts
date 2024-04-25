@@ -6,9 +6,8 @@
 
 import { css, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import type { GlimmerHostConnectionState } from "../../../core/state";
-import { GlimmerElement } from "../../internals/glimmer-element";
-import { glimmerState } from "../../internals/glimmer-state";
+import type { GlimmerHostConnectionState } from "../../../core";
+import { GlimmerElement, glimmerState } from "../../internals";
 import "../layout";
 import "../shoelace";
 

@@ -5,8 +5,7 @@
  */
 
 import { externalState } from "../../base/lit/external-state";
-import { getGlimmer } from "../../core/globals";
-import { GlimmerState } from "../../core/state";
+import { GlimmerState, getGlimmer } from "../../core";
 
 /**
  * Creates a reactive state property that's attached to Glimmer's global state.

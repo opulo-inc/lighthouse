@@ -6,9 +6,9 @@
 
 import { type TemplateResult } from "lit";
 import { Disposables } from "../../../base/disposable";
+import type { StubCallback } from "../../../base/jsonrpc";
 import { ConnectionStub, type Request } from "../../../base/jsonrpc";
-import type { StubCallback } from "../../../base/jsonrpc/connection-stub";
-import type { Glimmer } from "../../../core/glimmer";
+import type { Glimmer } from "../../../core";
 
 export interface GalleryContext {
     glimmer: Glimmer;

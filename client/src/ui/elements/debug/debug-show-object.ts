@@ -8,7 +8,7 @@ import { html, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { asArray } from "../../../base/array";
 import { isArray, isObject, isPrimitive, isSet } from "../../../base/types";
-import { GlimmerElement } from "../../internals/glimmer-element";
+import { GlimmerElement } from "../../internals";
 import "../shoelace";
 import styles from "./debug-show-object.styles";
 

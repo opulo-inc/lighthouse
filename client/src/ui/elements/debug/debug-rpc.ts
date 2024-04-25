@@ -9,10 +9,9 @@ import { customElement, state } from "lit/decorators.js";
 import { BoundedDeque } from "../../../base/array";
 import type { Request, Response } from "../../../base/jsonrpc";
 import { WithDisposable } from "../../../base/lit/disposable";
-import type { GlimmerHostConnectionState } from "../../../core/state";
-import { GlimmerElement, glimmer } from "../../internals/glimmer-element";
-import { glimmerState } from "../../internals/glimmer-state";
-import "../icon/icon";
+import type { GlimmerHostConnectionState } from "../../../core";
+import { GlimmerElement, glimmer, glimmerState } from "../../internals";
+import "../icon";
 import "../shoelace";
 import styles from "./debug-rpc.styles";
 

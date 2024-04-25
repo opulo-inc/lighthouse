@@ -6,8 +6,7 @@
 
 import { Emitter } from "../base/events";
 import { CallError, type IConnection } from "../base/jsonrpc";
-import type { MachineState } from "./rpc/machine";
-import { GlimmerRPC, defaultMakeConnection } from "./rpc/rpc";
+import { GlimmerRPC, defaultMakeConnection, type MachineState } from "./rpc";
 import { GlimmerState } from "./state";
 
 export type GlimmerOptions = {

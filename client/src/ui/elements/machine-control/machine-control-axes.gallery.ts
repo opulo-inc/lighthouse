@@ -6,8 +6,8 @@
 
 import { html } from "lit";
 import { setByPath } from "../../../base/object";
-import { makeExampleState } from "../../../core/state";
-import type { GalleryEntries } from "../element-gallery/types";
+import { makeExampleState } from "../../../core";
+import type { GalleryEntries } from "../element-gallery";
 import "./machine-control-axes";
 
 export default {

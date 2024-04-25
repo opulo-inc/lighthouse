@@ -5,7 +5,7 @@
  */
 
 import { html } from "lit";
-import type { GalleryEntries } from "../element-gallery/types";
+import type { GalleryEntries } from "../element-gallery";
 import "./machine-control-connection";
 
 export default {

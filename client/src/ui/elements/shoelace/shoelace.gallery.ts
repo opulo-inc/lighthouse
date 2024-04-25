@@ -5,8 +5,8 @@
  */
 
 import { html } from "lit";
-import type { GalleryEntries } from "../element-gallery/types";
-import "../icon/icon";
+import type { GalleryEntries } from "../element-gallery";
+import "../icon";
 import "../layout";
 import "./elements";
 import formControlsStyles from "./form-controls.styles";

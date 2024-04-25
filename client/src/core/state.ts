@@ -5,8 +5,7 @@
  */
 
 import type { ConnectionState } from "../base/jsonrpc";
-import type { SystemInfo } from "./rpc/host";
-import type { MachineState } from "./rpc/machine";
+import type { MachineState, SystemInfo } from "./rpc";
 
 export type GlimmerHostConnectionState = {
     state: ConnectionState;

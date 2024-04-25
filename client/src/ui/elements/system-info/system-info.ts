@@ -6,10 +6,9 @@
 
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
-import type { SystemInfo } from "../../../core/rpc/host";
-import { GlimmerElement } from "../../internals/glimmer-element";
-import { glimmerState } from "../../internals/glimmer-state";
-import "../debug/debug-show-object";
+import type { SystemInfo } from "../../../core";
+import { GlimmerElement, glimmerState } from "../../internals";
+import "../debug";
 import "../shoelace";
 import styles from "./system-info.styles";
 

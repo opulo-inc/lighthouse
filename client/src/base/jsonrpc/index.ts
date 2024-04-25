@@ -5,6 +5,6 @@
  */
 
 export { Connection } from "./connection";
-export { ConnectionStub } from "./connection-stub";
+export { ConnectionStub, type StubCallback } from "./connection-stub";
 export { CallError, ConnectionError } from "./errors";
 export { type ConnectionState, type IConnection, type Request, type RequestParams, type Response } from "./types";

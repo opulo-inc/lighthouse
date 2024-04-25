@@ -18,6 +18,7 @@ declare global {
 type CustomEventWithUnknownDetail = CustomEvent<unknown>;
 type CustomEventWithWithVoidDetail = CustomEvent<void>;
 
+export type GlEvent<T> = CustomEvent<T>;
 type GlEventDetailType<T extends keyof GlobalGlEventMap> = GlobalGlEventMap[T]["detail"];
 type GlEventHasDetail<T extends keyof GlobalGlEventMap> =
     // All events that have details

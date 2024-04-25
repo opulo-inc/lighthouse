@@ -4,12 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-/**
- * Custom events emitted by Glimmer elements
- */
-
-export type GlEvent<T> = CustomEvent<T>;
-
-declare global {
-    interface GlobalGlEventMap {}
-}
+export { GlConsoleOutput } from "./console-output";
