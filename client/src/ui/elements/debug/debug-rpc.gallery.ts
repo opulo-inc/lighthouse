@@ -15,12 +15,12 @@ export default {
         },
         async afterRender({ disposables, connection }) {
             disposables.add(
-                connection.stub("example", (r) => {
+                connection.stub("example", (params) => {
                     return {
-                        result: r.params,
+                        result: params,
                     };
                 }),
-                connection.stub("causes-error", (r) => {
+                connection.stub("causes-error", () => {
                     return {
                         error: {
                             code: -32600,

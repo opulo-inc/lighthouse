@@ -16,10 +16,10 @@ export default {
             stub("machine.move", () => {
                 return {};
             });
-            stub("machine.home", (req) => {
+            stub("machine.home", (axes: Record<string, true>) => {
                 const newState = glimmer.state.copy().machine;
 
-                for (const [axis] of Object.keys(req.params as object)) {
+                for (const [axis] of Object.keys(axes)) {
                     setByPath(newState, `controller.axes.${axis}.position`, "0");
                 }
 

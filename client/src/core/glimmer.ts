@@ -63,12 +63,9 @@ export class Glimmer {
         };
 
         // Subscribe to state changes.
-        this.rpc.connection.subscribe("event.machine.state", (n) => {
+        this.rpc.connection.subscribe<[MachineState]>("event.machine.state", ([state]) => {
             this.state = {
-                // TODO: Create a generically typed version of subscribe so we can avoid
-                // type subversion.
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                machine: (n.params as Array<MachineState>)[0]!,
+                machine: state,
             };
         });
     }

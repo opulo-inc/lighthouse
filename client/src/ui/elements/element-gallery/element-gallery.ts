@@ -9,7 +9,8 @@ import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Disposables } from "../../../base/disposable";
 import { enableLiveReload } from "../../../base/esbuild";
-import { ConnectionStub, type Request, type Response } from "../../../base/jsonrpc";
+import { ConnectionStub } from "../../../base/jsonrpc";
+import type { StubCallback } from "../../../base/jsonrpc/connection-stub";
 import { LocationHashSource, RouteController } from "../../../base/lit/route";
 import { Glimmer } from "../../../core/glimmer";
 import { setGlimmer } from "../../../core/globals";
@@ -76,7 +77,7 @@ export class GlElementGallery extends GlimmerElement {
             glimmer: this._glimmer,
             connection: connectionStub,
             disposables: new Disposables(),
-            stub: (method: string, callback: (request: Request) => Response) => {
+            stub: <T>(method: string, callback: StubCallback<T>) => {
                 const ctx = getContext();
                 ctx.disposables.add(ctx.connection.stub(method, callback));
             },

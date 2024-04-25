@@ -40,8 +40,8 @@ export class GlRPCDebug extends WithDisposable(GlimmerElement) {
                 this._entries.pushEnd({ request: r });
                 this.requestUpdate();
             }),
-            this[glimmer].rpc.connection.subscribe("event.heartbeat", (n) => {
-                this._lastHeartbeat = (n.params as Record<string, number>)["ts"] as number;
+            this[glimmer].rpc.connection.subscribe<{ ts: number }>("event.heartbeat", ({ ts }) => {
+                this._lastHeartbeat = ts;
             }),
         );
     }
