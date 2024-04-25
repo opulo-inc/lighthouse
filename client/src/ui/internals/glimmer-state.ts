@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { externalState } from "../../base/lit/external-state";
+import { externalState } from "base/lit";
 import { GlimmerState, getGlimmer } from "../../core";
 
 /**

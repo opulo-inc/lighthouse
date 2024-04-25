@@ -4,8 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { html, type TemplateResult } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, html, property, type TemplateResult } from "base/lit";
 import { asArray } from "../../../base/array";
 import { isArray, isObject, isPrimitive, isSet } from "../../../base/types";
 import { GlimmerElement } from "../../internals";

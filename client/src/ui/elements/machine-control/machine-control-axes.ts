@@ -5,10 +5,18 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace";
-import { html, nothing } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
-import { live } from "lit/directives/live.js";
-import { HasSubForm, subForm, subFormChangedCallback, subform } from "../../../base/lit/sub-form";
+import {
+    HasSubForm,
+    customElement,
+    html,
+    live,
+    nothing,
+    property,
+    query,
+    subForm,
+    subFormChangedCallback,
+    subform,
+} from "base/lit";
 import { isNumber } from "../../../base/types";
 import type { AxisState } from "../../../core";
 import { GlimmerElement, glimmer, glimmerState } from "../../internals";

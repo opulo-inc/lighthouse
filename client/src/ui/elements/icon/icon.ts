@@ -4,9 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
-import { IsWatchable, watch } from "../../../base/lit/watch";
+import { IsWatchable, LitElement, customElement, html, property, watch } from "base/lit";
 import styles from "./icon.styles";
 
 /**

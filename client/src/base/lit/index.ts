@@ -24,8 +24,8 @@ export {
 } from "./form-associated";
 export { type MixinBase, type MixinReturn } from "./mixin";
 export {
+    LocationHashSource,
     RouteController,
-    type LocationHashSource,
     type Route,
     type RouteMap,
     type RouteParams,

@@ -4,8 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { LitElement, css, customElement, html, property } from "base/lit";
 
 @customElement("gl-stack")
 export class GlStack extends LitElement {

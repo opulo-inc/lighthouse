@@ -5,8 +5,7 @@
  */
 
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
-import { html, nothing } from "lit";
-import { customElement } from "lit/decorators.js";
+import { customElement, html, nothing } from "base/lit";
 import { uppercaseFirstLetter } from "../../../base/string";
 import type { ControllerState } from "../../../core";
 import { GlimmerElement, glimmer, glimmerState } from "../../internals";

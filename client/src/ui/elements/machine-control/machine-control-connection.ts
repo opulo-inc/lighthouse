@@ -5,8 +5,7 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace";
-import { html, nothing } from "lit";
-import { customElement, query, state } from "lit/decorators.js";
+import { customElement, html, nothing, query, state } from "base/lit";
 import type { GlimmerMachineState } from "../../../core";
 import { GlimmerElement, glimmer, glimmerState } from "../../internals";
 import "../icon";

@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type TemplateResult } from "lit";
+import { type TemplateResult } from "base/lit";
 import { Disposables } from "../../../base/disposable";
 import type { StubCallback } from "../../../base/jsonrpc";
 import { ConnectionStub, type Request } from "../../../base/jsonrpc";

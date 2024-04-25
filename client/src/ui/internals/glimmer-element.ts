@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement } from "lit";
+import { LitElement } from "base/lit";
 import type { Glimmer } from "../../core";
 import { getGlimmer } from "../../core";
 import {

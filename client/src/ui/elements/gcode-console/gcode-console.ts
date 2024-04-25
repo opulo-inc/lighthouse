@@ -5,8 +5,7 @@
  */
 
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
-import { html } from "lit";
-import { customElement, query } from "lit/decorators.js";
+import { customElement, html, query } from "base/lit";
 import { GlimmerElement, glimmer } from "../../internals";
 import type { GlConsoleOutput } from "../console-output";
 import "../shoelace";

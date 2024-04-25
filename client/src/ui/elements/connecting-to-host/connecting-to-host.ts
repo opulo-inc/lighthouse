@@ -4,8 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css, html } from "lit";
-import { customElement } from "lit/decorators.js";
+import { css, customElement, html } from "base/lit";
 import type { GlimmerHostConnectionState } from "../../../core";
 import { GlimmerElement, glimmerState } from "../../internals";
 import "../layout";

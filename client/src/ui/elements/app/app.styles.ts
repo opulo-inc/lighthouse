@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css } from "lit";
+import { css } from "base/lit";
 
 /**
  * Theming and design tokens.
