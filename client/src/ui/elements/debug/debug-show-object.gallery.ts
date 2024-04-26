@@ -15,8 +15,9 @@ export default {
                 .object=${{
                     key: "value",
                     color: "blue",
-                    options: { size: "large", volume: 123.45234, count: 3, "can-we-nest-more": { well: "yes!" } },
+                    options: { size: "large", volume: 123.45234, count: 3, can_we_nest_more: { well: "yes!" } },
                     3: "keys can be numbers",
+                    array: [1, 2, 3, "a", "b"],
                 }}></gl-debug-show-object>`;
         },
     },

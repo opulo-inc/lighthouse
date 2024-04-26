@@ -8,44 +8,22 @@ import { css } from "base/lit";
 
 export default css`
     :host {
-        display: flex;
-        flex-direction: column;
         font-size: var(--sl-font-size-small);
     }
 
-    ul,
-    li {
-        all: unset;
-        box-sizing: inherit;
-        font: inherit;
-    }
-
-    ul {
-        background-color: var(--sl-color-neutral-50);
+    gl-list.object gl-list-item {
         display: grid;
-        grid-template-columns: min-content auto;
-        grid-template-rows: min-content;
+        gap: var(--sl-spacing-small);
+        grid-template-columns: minmax(15ch, max-content) 1fr;
+        align-items: baseline;
     }
 
-    li {
-        display: contents;
-    }
-
-    li:nth-child(even) span {
-        background-color: var(--sl-color-neutral-100);
-    }
-
-    li span {
+    gl-list-item span {
         display: block;
-        padding: var(--sl-spacing-x-small);
-    }
-
-    span.key {
-        font-weight: bold;
-    }
-
-    span.value:has(ul) {
-        padding-inline: 0;
-        padding-block: 0;
+        &.key {
+            font-weight: bold;
+            text-overflow: ellipsis;
+            overflow: hidden;
+        }
     }
 `;

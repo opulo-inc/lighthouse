@@ -8,6 +8,7 @@ import { asArray } from "base/array";
 import { customElement, html, property, type TemplateResult } from "base/lit";
 import { isArray, isObject, isPrimitive, isSet } from "base/types";
 import { GlimmerElement } from "ui/internals";
+import "../layout";
 import "../shoelace";
 import styles from "./debug-show-object.styles";
 
@@ -28,31 +29,30 @@ export class GlDebugShowObject extends GlimmerElement {
     override render() {
         const renderObj = (o: unknown) => {
             if (o === null) {
-                return html`null`;
+                return html`<span class="null">null</span>`;
             }
             if (o === undefined) {
-                return html`undefined`;
+                return html`<span class="null">undefined</span>`;
             }
             if (isPrimitive(o)) {
-                return html`${o}`;
+                return html`<span class="primitive">${o}</span>`;
             }
             if (isArray(o) || isSet(o)) {
                 const entries: TemplateResult[] = asArray(o).map((v) => {
-                    return html`<li>${renderObj(v)}</li>`;
+                    return html`<gl-list-item>${renderObj(v)}</gl-list-item>`;
                 });
-                return html`<ul class="array">
-                    ${entries}
-                </ul>`;
+                return html`<gl-list striped hoverable spacing="xs" class="array">${entries}</gl-list>`;
             }
             if (isObject(o)) {
                 const entries: TemplateResult[] = Object.entries(o).map(([k, v]) => {
-                    return html`<li><span class="key">${k}</span><span class="value">${renderObj(v)}</span></li>`;
+                    return html`<gl-list-item>
+                        <span class="key">${k}</span>
+                        <span class="value">${renderObj(v)}</span>
+                    </gl-list-item>`;
                 });
-                return html`<ul class="object">
-                    ${entries}
-                </ul>`;
+                return html`<gl-list spacing="xs" striped hoverable class="object"> ${entries} </gl-list>`;
             }
-            return html`${o}`;
+            return html`<span class="other">${o}</span>`;
         };
 
         return renderObj(this.object);
