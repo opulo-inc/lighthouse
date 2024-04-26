@@ -10,6 +10,7 @@ import { WithDisposable, customElement, html, nothing, state } from "base/lit";
 import type { GlimmerHostConnectionState } from "core";
 import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
 import "../icon";
+import "../layout";
 import "../shoelace";
 import styles from "./debug-rpc.styles";
 
@@ -67,35 +68,35 @@ export class GlDebugRPC extends WithDisposable(GlimmerElement) {
         }
 
         return html`<div class="rpc-status ${s.state}">${conn_message}, last heartbeat at ${this._lastHeartbeat}</div>
-            <ul class="rpc-log is-monospace">
+            <gl-list class="rpc-log is-monospace">
                 ${this._entries.map((entry, index) => {
                     const id = `rpc-debug-entry-${index}`;
-                    const copyBtn = html`<span
-                        ><sl-copy-button from=${id}>
+                    const copyBtn = html`<span>
+                        <sl-copy-button from=${id}>
                             <gl-icon slot="copy-icon">content_copy</gl-icon>
-                        </sl-copy-button></span
-                    >`;
+                        </sl-copy-button>
+                    </span>`;
                     if (entry.request) {
                         const r = entry.request;
-                        return html`<li>
+                        return html`<gl-list-item>
                             <span><sl-badge>🡲 ${r.id}</sl-badge></span>
                             <span>${r.method}</span>
                             <span id=${id} class="truncate">${JSON.stringify(r)}</span>
                             ${copyBtn}
-                        </li>`;
+                        </gl-list-item>`;
                     } else if (entry.response) {
                         const r = entry.response;
-                        return html`<li>
-                            <span><sl-badge>🡰 ${r.id}</sl-badge></span>
+                        return html`<gl-list-item>
+                            <span><sl-badge variant="success">🡰 ${r.id}</sl-badge></span>
                             <span>${r.method}</span>
                             <span id=${id} class="truncate">${JSON.stringify(r)}</span>
                             ${copyBtn}
-                        </li>`;
+                        </gl-list-item>`;
                     } else {
                         return;
                     }
                 })}
-            </ul>`;
+            </gl-list>`;
     }
 }
 

@@ -13,6 +13,7 @@ export default css`
         height: 100%;
         display: flex;
         flex-direction: column;
+        font-size: 80%;
     }
 
     .rpc-status {
@@ -27,38 +28,29 @@ export default css`
         color: var(--sl-color-danger-600);
     }
 
-    ul,
-    li {
-        all: unset;
-        box-sizing: inherit;
-        font: inherit;
-    }
-
-    ul {
-        background-color: var(--sl-color-neutral-50);
+    gl-list {
         display: grid;
         max-height: 100%;
         overflow-y: auto;
-        grid-template-columns: min-content min-content 1fr min-content;
+        grid-template-columns: min-content max-content 1fr min-content;
         grid-template-rows: min-content;
     }
 
-    li {
+    gl-list-item {
         display: contents;
-    }
+        & span {
+            display: block;
+            padding: var(--sl-spacing-2x-small) var(--sl-spacing-x-small);
 
-    li:nth-child(even) span {
-        background-color: var(--sl-color-neutral-100);
-    }
+            &.truncate {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
 
-    li span {
-        display: block;
-        padding: var(--sl-spacing-x-small);
-    }
-
-    li span.truncate {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        &:nth-child(odd) span {
+            background-color: var(--sl-color-neutral-50);
+        }
     }
 `;
