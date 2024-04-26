@@ -6,4 +6,5 @@
 
 export { GlCenter } from "./center";
 export { GlColumns } from "./columns";
+export { GlList } from "./list";
 export { GlStack } from "./stack";
