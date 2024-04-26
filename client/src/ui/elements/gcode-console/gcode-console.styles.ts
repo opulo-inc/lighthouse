@@ -16,11 +16,11 @@ export default css`
     form {
         height: 100%;
         display: grid;
-        grid-template-columns: 4fr 1fr;
         grid-template-rows: auto min-content;
+        --sl-input-border-radius-medium: 0;
     }
 
-    gl-console-output {
-        grid-area: span 1 / span 2;
+    sl-button {
+        width: 15ch;
     }
 `;
