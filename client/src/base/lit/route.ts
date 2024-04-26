@@ -166,7 +166,7 @@ export class LocationHashSource implements RouteSource {
     }
 
     private decodeHash(hash: string): [string, RouteParams] {
-        hash = stripStart(hash, "#");
+        hash = decodeURIComponent(stripStart(hash, "#"));
 
         if (!hash) {
             return ["", EmptyParams];
@@ -176,8 +176,9 @@ export class LocationHashSource implements RouteSource {
             return [hash, EmptyParams];
         }
 
-        const [name, encodedParams] = hash.split("?", 2);
+        let [name, encodedParams] = hash.split("?", 2) as [string, string];
         const params = Object.fromEntries(new URLSearchParams(encodedParams).entries());
-        return [name ?? "", params];
+
+        return [name, params];
     }
 }
