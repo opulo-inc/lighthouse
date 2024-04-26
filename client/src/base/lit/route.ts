@@ -176,7 +176,7 @@ export class LocationHashSource implements RouteSource {
             return [hash, EmptyParams];
         }
 
-        let [name, encodedParams] = hash.split("?", 2) as [string, string];
+        const [name, encodedParams] = hash.split("?", 2) as [string, string];
         const params = Object.fromEntries(new URLSearchParams(encodedParams).entries());
 
         return [name, params];
