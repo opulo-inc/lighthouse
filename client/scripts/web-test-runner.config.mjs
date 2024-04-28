@@ -59,4 +59,16 @@ export default {
             ui: "tdd",
         },
     },
+    testRunnerHtml: (testFramework) =>
+        `<html>
+            <body>
+                <script>
+                    /* Silence Lit's dev mode warning. We *want* Lit to be in dev mode during tests */
+                    const c = 'Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information.';
+                    window.litIssuedWarnings = new Set();
+                    litIssuedWarnings.add(c);
+                </script>
+                <script type="module" src="${testFramework}"></script>
+            </body>
+        </html>`,
 };
