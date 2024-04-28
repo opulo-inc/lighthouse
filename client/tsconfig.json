@@ -14,7 +14,7 @@
         "experimentalDecorators": true,
         "useDefineForClassFields": false, // required to use experimental decorators
         /* Modules */
-        "module": "es2022" /* Specify what module code is generated. */,
+        "module": "esnext" /* Specify what module code is generated. */,
         "allowImportingTsExtensions": true,
         "verbatimModuleSyntax": true,
         "allowArbitraryExtensions": true,
@@ -48,7 +48,12 @@
         "noPropertyAccessFromIndexSignature": true /* Enforces using indexed accessors for keys declared using an indexed type. */,
         "allowUnusedLabels": false,
         "allowUnreachableCode": false,
-        "baseUrl": "./src",
+        // This allows using `import ... from "@glimmer/..."` instead of deeply nested relative paths.
+        "paths": {
+            "@glimmer/*": [
+                "./src/*"
+            ],
+        }
     },
     "include": [
         "./src/**/*",

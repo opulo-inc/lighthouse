@@ -8,13 +8,17 @@ import { fileURLToPath } from "url";
 import { defaultReporter, summaryReporter } from "@web/test-runner";
 import { esbuildPlugin } from "@web/dev-server-esbuild";
 import { importMapsPlugin } from "@web/dev-server-import-maps";
+import { typescriptPaths } from "rollup-plugin-typescript-paths";
+import { fromRollup } from "@web/dev-server-rollup";
 
 // https://modern-web.dev/docs/test-runner/cli-and-configuration/
+
+const tsconfig = fileURLToPath(new URL("../tsconfig.json", import.meta.url));
 
 export default {
     files: "src/**/*.test.ts",
     nodeResolve: {
-        exportConditions: ["production", "default"],
+        exportConditions: ["development", "default", "module", "import"],
     },
     debugger: true,
     plugins: [
@@ -27,9 +31,19 @@ export default {
                 },
             },
         }),
+        /* This allows web-dev-server to work with tsconfig's paths, which allows us to use
+           import aliases (@glimmer/base) */
+        fromRollup(typescriptPaths)({
+            tsConfigPath: tsconfig,
+            absolute: false,
+            preserveExtensions: true,
+            transform(path) {
+                return path.startsWith("/") ? path : "/" + path;
+            },
+        }),
         esbuildPlugin({
             ts: true,
-            tsconfig: fileURLToPath(new URL("../tsconfig.json", import.meta.url)),
+            tsconfig: tsconfig,
             define: {
                 DEBUG: "true",
             },
