@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { customElement, html, nothing, query, state } from "@glimmer/base/lit";
+import type { GlimmerMachineState } from "@glimmer/core";
+import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
-import { customElement, html, nothing, query, state } from "base/lit";
-import type { GlimmerMachineState } from "core";
-import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
 import "../icon";
 import "../layout";
 import { formControlsStyles } from "../shoelace";

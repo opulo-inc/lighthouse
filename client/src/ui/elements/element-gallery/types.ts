@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Disposables } from "base/disposable";
-import { ConnectionStub, type Request, type StubCallback } from "base/jsonrpc";
-import { type TemplateResult } from "base/lit";
-import type { Glimmer } from "core";
+import { Disposables } from "@glimmer/base/disposable";
+import { ConnectionStub, type Request, type StubCallback } from "@glimmer/base/jsonrpc";
+import { type TemplateResult } from "@glimmer/base/lit";
+import type { Glimmer } from "@glimmer/core";
 
 export interface GalleryContext {
     glimmer: Glimmer;

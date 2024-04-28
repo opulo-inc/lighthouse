@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { DeferredPromise } from "base/async";
+import { DeferredPromise } from "@glimmer/base/async";
 import { ConnectionBase } from "./common";
 import { CallError, ConnectionError } from "./errors";
 import type { IConnection, Request, RequestParams, Response } from "./types";

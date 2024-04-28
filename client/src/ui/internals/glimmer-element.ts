@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement } from "base/lit";
-import { getGlimmer, type Glimmer } from "core";
+import { LitElement } from "@glimmer/base/lit";
+import { getGlimmer, type Glimmer } from "@glimmer/core";
 import {
     emitGlEvent,
     type GlEventInit,

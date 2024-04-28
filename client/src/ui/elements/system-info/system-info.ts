@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html } from "base/lit";
-import type { SystemInfo } from "core";
-import { GlimmerElement, glimmerState } from "ui/internals";
+import { customElement, html } from "@glimmer/base/lit";
+import type { SystemInfo } from "@glimmer/core";
+import { GlimmerElement, glimmerState } from "@glimmer/ui/internals";
 import "../debug";
 import "../shoelace";
 import styles from "./system-info.styles";

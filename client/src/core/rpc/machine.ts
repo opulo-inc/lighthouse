@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type IConnection } from "base/jsonrpc";
+import { type IConnection } from "@glimmer/base/jsonrpc";
 
 export class MachineRPC {
     constructor(public connection: IConnection) {}

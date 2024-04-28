@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { IDisposable } from "base/disposable";
-import { Event } from "base/events";
+import type { IDisposable } from "@glimmer/base/disposable";
+import { Event } from "@glimmer/base/events";
 import type { ConnectionError } from "./errors";
 
 export type ConnectionState = "none" | "connecting" | "ready" | "closed";

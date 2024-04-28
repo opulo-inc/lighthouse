@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, customElement, html, property } from "base/lit";
+import { LitElement, css, customElement, html, property } from "@glimmer/base/lit";
 
 @customElement("gl-stack")
 export class GlStack extends LitElement {

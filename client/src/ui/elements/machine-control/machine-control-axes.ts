@@ -4,7 +4,6 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { serialize } from "@shoelace-style/shoelace";
 import {
     HasSubForm,
     customElement,
@@ -16,10 +15,11 @@ import {
     subForm,
     subFormChangedCallback,
     subform,
-} from "base/lit";
-import { isNumber } from "base/types";
-import type { AxisState } from "core";
-import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
+} from "@glimmer/base/lit";
+import { isNumber } from "@glimmer/base/types";
+import type { AxisState } from "@glimmer/core";
+import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
+import { serialize } from "@shoelace-style/shoelace";
 import "../layout";
 import { SlInput, formControlsStyles } from "../shoelace";
 import styles from "./machine-control-axes.styles";

@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html } from "base/lit";
-import { GlimmerElement } from "ui/internals";
+import { customElement, html } from "@glimmer/base/lit";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./console-output.styles";
 
 @customElement("gl-console-output")

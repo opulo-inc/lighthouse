@@ -4,14 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { Disposables } from "@glimmer/base/disposable";
+import { enableLiveReload } from "@glimmer/base/esbuild";
+import { ConnectionStub, type StubCallback } from "@glimmer/base/jsonrpc";
+import { LocationHashSource, RouteController, css, customElement, html, state } from "@glimmer/base/lit";
+import { Glimmer } from "@glimmer/core";
+import { setGlimmer } from "@glimmer/core/globals";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import type { SlSelectionChangeEvent } from "@shoelace-style/shoelace";
-import { Disposables } from "base/disposable";
-import { enableLiveReload } from "base/esbuild";
-import { ConnectionStub, type StubCallback } from "base/jsonrpc";
-import { LocationHashSource, RouteController, css, customElement, html, state } from "base/lit";
-import { Glimmer } from "core";
-import { setGlimmer } from "core/globals";
-import { GlimmerElement } from "ui/internals";
 import { appStyles } from "../app";
 import "../shoelace";
 import { galleryDefs } from "./gallery-defs";

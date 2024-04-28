@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Barrier, DeferredPromise } from "base/async";
+import { Barrier, DeferredPromise } from "@glimmer/base/async";
 import { assert } from "chai";
 import { Server } from "mock-socket";
 import { Connection } from "./connection";

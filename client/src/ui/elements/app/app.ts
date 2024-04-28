@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { cache, css, customElement, html } from "base/lit";
-import type { GlimmerHostConnectionState } from "core";
-import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
+import { cache, css, customElement, html } from "@glimmer/base/lit";
+import type { GlimmerHostConnectionState } from "@glimmer/core";
+import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
 import "../connecting-to-host";
 import "../debug";
 import "../gcode-console";

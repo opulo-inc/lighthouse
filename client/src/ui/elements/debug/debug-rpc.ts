@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { BoundedDeque } from "base/array";
-import type { Request, Response } from "base/jsonrpc";
-import { WithDisposable, customElement, html, nothing, state } from "base/lit";
-import type { GlimmerHostConnectionState } from "core";
-import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
+import { BoundedDeque } from "@glimmer/base/array";
+import type { Request, Response } from "@glimmer/base/jsonrpc";
+import { WithDisposable, customElement, html, nothing, state } from "@glimmer/base/lit";
+import type { GlimmerHostConnectionState } from "@glimmer/core";
+import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
 import "../icon";
 import "../layout";
 import "../shoelace";

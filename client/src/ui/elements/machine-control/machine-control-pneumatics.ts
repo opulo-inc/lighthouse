@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { customElement, html, nothing } from "@glimmer/base/lit";
+import { uppercaseFirstLetter } from "@glimmer/base/string";
+import type { ControllerState } from "@glimmer/core";
+import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
-import { customElement, html, nothing } from "base/lit";
-import { uppercaseFirstLetter } from "base/string";
-import type { ControllerState } from "core";
-import { GlimmerElement, glimmer, glimmerState } from "ui/internals";
 import "../icon";
 import "../layout";
 import { formControlsStyles } from "../shoelace";

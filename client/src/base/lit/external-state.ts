@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { IDisposable } from "base/disposable";
-import type { Event } from "base/events";
-import { getByPath } from "base/object";
+import type { IDisposable } from "@glimmer/base/disposable";
+import type { Event } from "@glimmer/base/events";
+import { getByPath } from "@glimmer/base/object";
 import { ReactiveElement, state as litState, type ReactiveController, type ReactiveControllerHost } from "./aliases";
 
 export type StateChangeEventData<T> = {

@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Connection, type IConnection } from "base/jsonrpc";
-import { relativeWebSocketURL } from "base/websocket";
+import { Connection, type IConnection } from "@glimmer/base/jsonrpc";
+import { relativeWebSocketURL } from "@glimmer/base/websocket";
 import { HostRPC } from "./host";
 import { MachineRPC } from "./machine";
 

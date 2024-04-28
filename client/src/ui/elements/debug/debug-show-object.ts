@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { asArray } from "base/array";
-import { customElement, html, property, type TemplateResult } from "base/lit";
-import { isArray, isObject, isPrimitive, isSet } from "base/types";
-import { GlimmerElement } from "ui/internals";
+import { asArray } from "@glimmer/base/array";
+import { customElement, html, property, type TemplateResult } from "@glimmer/base/lit";
+import { isArray, isObject, isPrimitive, isSet } from "@glimmer/base/types";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import "../layout";
 import "../shoelace";
 import styles from "./debug-show-object.styles";

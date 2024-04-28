@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { customElement, html, query } from "@glimmer/base/lit";
+import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
-import { customElement, html, query } from "base/lit";
-import { GlimmerElement, glimmer } from "ui/internals";
 import type { GlConsoleOutput } from "../console-output";
 import "../shoelace";
 import { formControlsStyles } from "../shoelace";

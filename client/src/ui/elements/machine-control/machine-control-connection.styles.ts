@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css } from "base/lit";
+import { css } from "@glimmer/base/lit";
 
 export default css`
     sl-card {
