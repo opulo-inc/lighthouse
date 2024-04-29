@@ -24,7 +24,7 @@ const exampleStateChange = exampleStateChangeEmitter.event;
 
 @customElement("test-external-state")
 class TestExternalState extends LitElement {
-    @externalState("value", { get: getExampleState, subscribe: exampleStateChange })
+    @externalState({ get: getExampleState, subscribe: exampleStateChange }, "value")
     state?: ExampleState;
 
     protected override render(): unknown {

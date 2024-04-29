@@ -7,7 +7,7 @@
 import type { IDisposable } from "@glimmer/base/disposable";
 import type { Event } from "@glimmer/base/events";
 import { getByPath } from "@glimmer/base/object";
-import { ReactiveElement, state as litState, type ReactiveController, type ReactiveControllerHost } from "./aliases";
+import { ReactiveElement, state as litState, type ReactiveController } from "./aliases";
 
 export type StateChangeEventData<T> = {
     state: T;
@@ -32,17 +32,15 @@ export type ExternalStateAdapter<T> = {
  *
  * The passed in path can be used to access nested properties on the state
  * object.
- *
- * The destination property must be optional.
  */
-export function externalState<StateT>(path: string, state: ExternalStateAdapter<StateT>) {
+export function externalState<StateT>(state: ExternalStateAdapter<StateT>, path?: string) {
     // Note: it would be nice to have propertyName constrained to only include optional properties,
     // but [keyof T] doesn't work on protected or private members.
     return <T extends ReactiveElement>(proto: T, propertyName: PropertyKey): any => {
         (proto.constructor as typeof ReactiveElement).addInitializer((element: ReactiveElement): void => {
-            new ExternalStateConsumer<StateT>(element, propertyName, path, state);
+            new ExternalStateConsumer<StateT>(element, propertyName, state, path);
         });
-        return litState()(proto, propertyName);
+        return litState({ hasChanged: () => true })(proto, propertyName);
     };
 }
 
@@ -54,16 +52,17 @@ export class ExternalStateConsumer<StateT> implements ReactiveController {
     private _subscription?: IDisposable;
 
     constructor(
-        public readonly host: ReactiveControllerHost,
+        public readonly host: ReactiveElement,
         private _hostPropertyName: PropertyKey,
-        private _statePath: string,
         private _state: ExternalStateAdapter<StateT>,
+        private _statePath?: string,
     ) {
         host.addController(this);
     }
 
     private _update(state: StateT | undefined) {
-        const val = getByPath(state as Record<PropertyKey, unknown>, this._statePath);
+        const val =
+            this._statePath === undefined ? state : getByPath(state as Record<PropertyKey, unknown>, this._statePath);
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         (this.host as any)[this._hostPropertyName] = val;
     }
@@ -73,11 +72,11 @@ export class ExternalStateConsumer<StateT> implements ReactiveController {
             return;
         }
 
-        const rootKey = this._statePath.split(".")[0] as keyof StateT;
+        const rootKey = this._statePath?.split(".")[0] as keyof StateT | undefined;
 
         // Listen for changes
         this._subscription = this._state.subscribe(({ state, changed }) => {
-            if (changed.has(rootKey)) {
+            if (rootKey === undefined || changed.has(rootKey)) {
                 this._update(state);
             }
         });
