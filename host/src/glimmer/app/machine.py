@@ -129,4 +129,7 @@ class MachineSubsystem(AbstractSubsystem):
 
         _ = self._controller.state_changed.connect(self._on_controller_state_changed)
 
+        _ = self.update_state()
+        _ = self._controller.read_firmware_info()
+
         log.success("connected")
