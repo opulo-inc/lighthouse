@@ -163,22 +163,24 @@ export class MachineStore extends Store<MachineState> {
 
 export const machineStore = new MachineStore();
 
-export const exampleState = {
-    connected: true,
-    controller: {
-        axes: {
-            x: { position: "100", reported_position: "0", homed: false, kind: "linear" },
-            y: { position: "200", reported_position: "0", homed: false, kind: "linear" },
-            z: { position: "50", reported_position: "0", homed: false, kind: "linear" },
-            a: { position: "180", reported_position: "0", homed: false, kind: "rotational" },
-            b: { position: "-180", reported_position: "0", homed: false, kind: "rotational" },
+export function makeExampleState(): MachineState {
+    return {
+        connected: true,
+        controller: {
+            axes: {
+                x: { position: "100", reported_position: "0", homed: false, kind: "linear" },
+                y: { position: "200", reported_position: "0", homed: false, kind: "linear" },
+                z: { position: "50", reported_position: "0", homed: false, kind: "linear" },
+                a: { position: "180", reported_position: "0", homed: false, kind: "rotational" },
+                b: { position: "-180", reported_position: "0", homed: false, kind: "rotational" },
+            },
+            firmware_info: "Example firmware",
+            debug_info: "",
+            movement_enabled: true,
+            pumps: { left: true, right: false },
+            valves: { left: false, right: true },
+            lights: { top: false, bottom: false },
+            pressures: { left: 123, right: 356 },
         },
-        firmware_info: "Example firmware",
-        debug_info: "",
-        movement_enabled: true,
-        pumps: { left: true, right: false },
-        valves: { left: false, right: true },
-        lights: { top: false, bottom: false },
-        pressures: { left: 123, right: 356 },
-    },
-} satisfies MachineState;
+    };
+}
