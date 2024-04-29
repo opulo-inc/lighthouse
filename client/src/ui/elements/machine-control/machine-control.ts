@@ -23,13 +23,13 @@ export class GlMachineControl extends GlimmerElement {
 
     override render() {
         if (!this._machine?.connected) {
-            return html`<gl-machine-control-connection></gl-machine-control-connection>`;
+            return html`<gl-stack><gl-machine-control-connection></gl-machine-control-connection></gl-stack>`;
         }
 
-        return html`<gl-stack
-            ><gl-machine-control-connection></gl-machine-control-connection>
+        return html`<gl-stack>
+            <gl-machine-control-connection></gl-machine-control-connection>
             <gl-machine-control-axes></gl-machine-control-axes>
-            <gl-machine-control-pneumatics></gl-machine-control-pneumatics
-        ></gl-stack>`;
+            <gl-machine-control-pneumatics></gl-machine-control-pneumatics>
+        </gl-stack>`;
     }
 }
