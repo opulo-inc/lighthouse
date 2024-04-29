@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css, customElement, html } from "@glimmer/base/lit";
-import type { GlimmerHostConnectionState } from "@glimmer/core";
-import { GlimmerElement, glimmerState } from "@glimmer/ui/internals";
+import type { ConnectionState } from "@glimmer/base/jsonrpc";
+import { css, customElement, html, property } from "@glimmer/base/lit";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import "../layout";
 import "../shoelace";
 
@@ -31,19 +31,20 @@ export class GlConnectingToHost extends GlimmerElement {
         `,
     ];
 
-    @glimmerState("connection")
-    protected _connectionState?: GlimmerHostConnectionState;
+    @property({ attribute: false })
+    public state: ConnectionState | undefined = "none";
+
+    @property({ attribute: false })
+    public error: string | undefined;
 
     override render() {
-        const status = this._connectionState?.state ?? "connecting";
-
         const content =
-            status == "closed"
+            this.state == "closed"
                 ? html`<sl-alert variant="danger" open>
                       <gl-icon slot="icon">error</gl-icon>
                       <strong>Connection failed</strong><br />
                       Refresh the page to retry<br />
-                      <code>${this._connectionState?.error}</code>
+                      <code>${this.error}</code>
                   </sl-alert>`
                 : html`<sl-spinner></sl-spinner>
                       <div>connecting...</div>`;

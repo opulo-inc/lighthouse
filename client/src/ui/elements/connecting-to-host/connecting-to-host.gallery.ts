@@ -10,27 +10,15 @@ import "./connecting-to-host";
 
 export default {
     connecting: {
-        setup({ glimmer }) {
-            glimmer.state = {
-                connection: {
-                    state: "connecting",
-                },
-            };
-        },
         render() {
-            return html`<gl-connecting-to-host></gl-connecting-to-host>`;
+            return html`<gl-connecting-to-host .state=${"connecting"}></gl-connecting-to-host>`;
         },
     },
     error: {
-        setup({ glimmer }) {
-            glimmer.state = {
-                connection: {
-                    state: "closed",
-                },
-            };
-        },
         render() {
-            return html`<gl-connecting-to-host></gl-connecting-to-host>`;
+            return html`<gl-connecting-to-host
+                .state=${"closed"}
+                .error=${"Example connection error"}></gl-connecting-to-host>`;
         },
     },
 } satisfies GalleryEntries;

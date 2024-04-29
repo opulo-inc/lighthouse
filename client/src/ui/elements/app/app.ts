@@ -40,9 +40,10 @@ export class GlApp extends GlimmerElement {
     }
 
     override render() {
-        const connected = this._connectionState?.state == "ready";
+        const { state, error } = this._connectionState ?? {};
+
         return html`${cache(
-            connected
+            state == "ready"
                 ? html` <sl-tab-group class="expand-and-scroll">
                       <sl-tab slot="nav" panel="machine-control">Machine control</sl-tab>
                       <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
@@ -61,7 +62,7 @@ export class GlApp extends GlimmerElement {
                           <gl-debug-rpc></gl-debug-rpc>
                       </sl-tab-panel>
                   </sl-tab-group>`
-                : html`<gl-connecting-to-host></gl-connecting-to-host>`,
+                : html`<gl-connecting-to-host .state=${state} .error=${error}></gl-connecting-to-host>`,
         )}`;
     }
 }
