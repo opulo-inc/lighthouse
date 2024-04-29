@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Emitter } from "./events";
+import { Emitter, type Event } from "./events";
 
 /**
  * A basic wrapper over a value that fires an event when the value is changed.
@@ -30,5 +30,37 @@ export class ValueNotifier<T> {
         if (update) {
             this._onChange.fire(this._value);
         }
+    }
+}
+
+export type RecordChangeEventData<T> = { value: T; changedKeys: Set<keyof T> };
+export type RecordChangeEvent<T> = Event<RecordChangeEventData<T>>;
+
+/**
+ * A basic wrapper over a Record that fires an event when any of the keys change.
+ *
+ * It's similar to `ValueNotifier`, however, it uses Object.assign instead of wholesale re-assigning the value.
+ * The event type is `RecordChangeEvent<T>`, which provides the value as well as a set of changed keys.
+ *
+ */
+export class RecordNotifier<T extends Record<string, unknown>> {
+    private _value!: T;
+    private _onChange = new Emitter<RecordChangeEventData<T>>();
+
+    onChange = this._onChange.event;
+
+    get(): T {
+        return this._value;
+    }
+
+    set(value: Partial<T>): void {
+        if (this._value === undefined) {
+            this._value = value as T;
+        }
+
+        Object.assign(this._value, value);
+        const changedKeys = new Set(Object.keys(value));
+
+        this._onChange.fire({ value: this._value, changedKeys });
     }
 }
