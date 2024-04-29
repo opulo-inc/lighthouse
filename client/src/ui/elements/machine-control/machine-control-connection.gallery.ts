@@ -11,10 +11,21 @@ import "./machine-control-connection";
 
 export default {
     "not connected": {
-        setup() {
+        setup({ stub, notify }) {
             machineStore.state = {
                 connected: false,
             };
+
+            stub<Record<string, string>>("machine.connect", ({ port }) => {
+                const newState = { ...machineStore.state };
+                newState.port == port ?? "/dev/example";
+                newState.connected = true;
+                notify({
+                    method: "event.machine.state",
+                    params: [newState],
+                });
+                return {};
+            });
         },
         render() {
             return html`<gl-machine-control-connection></gl-machine-control-connection>`;
