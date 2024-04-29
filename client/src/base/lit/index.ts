@@ -32,4 +32,5 @@ export {
     type RouteSource,
 } from "./route";
 export { HasSubForm, subForm, subFormChangedCallback, subform, type SubFormChangedCallbackOptions } from "./sub-form";
+export { useStore } from "./use-store";
 export { IsWatchable, watch } from "./watch";

@@ -1,0 +1,41 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+/**
+ * Stores are a rudimentary implementation of the *Store* pattern found in many state
+ * management libraries.
+ *
+ * This implementation stops far short of typical full-blown, granular, signal-backed
+ * libraries. It just encapsulates a *state* along with a change event.
+ *
+ * References:
+ * - https://mobx.js.org/defining-data-stores.html#stores
+ * - https://pinia.vuejs.org/core-concepts/
+ */
+
+import { RecordNotifier, type RecordChangeEvent } from "@glimmer/base/value-notifier";
+
+export interface IStore<T> {
+    state: T;
+    onStateChange: RecordChangeEvent<T>;
+}
+
+/**
+ * Generic base class for a Store with the given state type.
+ *
+ * Takes care of creating a state property along with an onStateChange emitter
+ * and event.
+ */
+export class Store<T> implements IStore<T> {
+    protected _state = new RecordNotifier<T>();
+    public onStateChange = this._state.onChange;
+    public get state(): T {
+        return this._state.get();
+    }
+    public set state(value: Partial<T>) {
+        this._state.set(value);
+    }
+}
