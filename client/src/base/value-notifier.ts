@@ -43,9 +43,13 @@ export type RecordChangeEvent<T> = Event<RecordChangeEventData<T>>;
  * The event type is `RecordChangeEvent<T>`, which provides the value as well as a set of changed keys.
  *
  */
-export class RecordNotifier<T extends Record<string, unknown>> {
+export class RecordNotifier<T> {
     private _value!: T;
     private _onChange = new Emitter<RecordChangeEventData<T>>();
+
+    constructor(initialValue?: T) {
+        this._value = initialValue as T;
+    }
 
     onChange = this._onChange.event;
 
@@ -58,8 +62,8 @@ export class RecordNotifier<T extends Record<string, unknown>> {
             this._value = value as T;
         }
 
-        Object.assign(this._value, value);
-        const changedKeys = new Set(Object.keys(value));
+        Object.assign(this._value as object, value);
+        const changedKeys = new Set(Object.keys(value)) as Set<keyof T>;
 
         this._onChange.fire({ value: this._value, changedKeys });
     }
