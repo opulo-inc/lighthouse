@@ -6,4 +6,3 @@
 
 export { emitGlEvent, type GlEvent, type GlEventInit, type GlEvents } from "./event-typing";
 export { GlimmerElement, emit, glimmer } from "./glimmer-element";
-export { glimmerState } from "./glimmer-state";
