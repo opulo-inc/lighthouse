@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html } from "@glimmer/base/lit";
-import type { GlimmerMachineState } from "@glimmer/core";
-import { GlimmerElement, glimmerState } from "@glimmer/ui/internals";
+import { customElement, html, useStore } from "@glimmer/base/lit";
+import { machineStore, type MachineState } from "@glimmer/core";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import "../layout";
 import "../shoelace";
 import "./machine-control-axes";
@@ -18,8 +18,8 @@ import styles from "./machine-control.styles";
 export class GlMachineControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @glimmerState("machine")
-    private _machine?: GlimmerMachineState;
+    @useStore(machineStore)
+    private _machine?: MachineState;
 
     override render() {
         if (!this._machine?.connected) {

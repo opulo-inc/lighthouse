@@ -6,7 +6,7 @@
 
 import { html } from "@glimmer/base/lit";
 import { setByPath } from "@glimmer/base/object";
-import { makeExampleState } from "@glimmer/core";
+import { machineStore, makeExampleState } from "@glimmer/core/machine";
 import type { GalleryEntries } from "../element-gallery";
 import "./machine-control-pneumatics";
 
@@ -26,7 +26,7 @@ export default {
                 return {};
             });
             stub<Record<string, string>>("machine.pressure", ({ which }) => {
-                const newState = glimmer.state.copy().machine;
+                const newState = { ...machineStore.state };
                 setByPath(newState, `controller.pressures.${which}`, Math.round(Math.random() * 5000));
                 notify({
                     method: "event.machine.state",
@@ -34,7 +34,8 @@ export default {
                 });
                 return {};
             });
-            glimmer.state = makeExampleState();
+
+            machineStore.state = makeExampleState();
         },
         render() {
             return html`<gl-machine-control-pneumatics></gl-machine-control-pneumatics>`;

@@ -5,7 +5,8 @@
  */
 
 import { customElement, html, query } from "@glimmer/base/lit";
-import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
+import { machineStore } from "@glimmer/core";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import type { GlConsoleOutput } from "../console-output";
 import "../shoelace";
@@ -37,7 +38,7 @@ export class GlGcodeConsole extends GlimmerElement {
 
         let result: string;
         try {
-            result = await this[glimmer].rpc.machine.gcode(gcode);
+            result = await machineStore.gcode(gcode);
         } catch (err) {
             if (err instanceof Error) {
                 result = `${err.name}: ${err.message}`;

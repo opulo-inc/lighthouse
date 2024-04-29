@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { cache, css, customElement, html } from "@glimmer/base/lit";
-import type { GlimmerHostConnectionState } from "@glimmer/core";
-import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
+import { cache, css, customElement, html, useStore } from "@glimmer/base/lit";
+import { connectionStore, type ConnectionState } from "@glimmer/core";
+import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
 import "../connecting-to-host";
 import "../debug";
 import "../gcode-console";
@@ -31,8 +31,8 @@ export class GlApp extends GlimmerElement {
         `,
     ];
 
-    @glimmerState("connection")
-    protected _connectionState?: GlimmerHostConnectionState;
+    @useStore(connectionStore)
+    private _connection?: ConnectionState;
 
     override connectedCallback(): void {
         super.connectedCallback();
@@ -40,7 +40,7 @@ export class GlApp extends GlimmerElement {
     }
 
     override render() {
-        const { state, error } = this._connectionState ?? {};
+        const { state, error } = this._connection ?? {};
 
         return html`${cache(
             state == "ready"

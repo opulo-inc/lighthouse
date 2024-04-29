@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, nothing } from "@glimmer/base/lit";
+import { customElement, html, nothing, useStore } from "@glimmer/base/lit";
 import { uppercaseFirstLetter } from "@glimmer/base/string";
-import type { ControllerState } from "@glimmer/core";
-import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
+import { machineStore, type MachineState } from "@glimmer/core";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import "../icon";
 import "../layout";
@@ -18,16 +18,15 @@ import styles from "./machine-control-pneumatics.styles";
 export class GlMachineControlPneumatics extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 
-    @glimmerState("machine.controller")
-    private _controllerState?: ControllerState;
+    @useStore(machineStore)
+    private _machine?: MachineState;
 
     protected override render() {
-        const c = this._controllerState;
-        if (!c) {
+        const { controller } = this._machine ?? {};
+        if (!controller) {
             return nothing;
         }
-
-        const { pumps, valves, pressures } = c;
+        const { pumps, valves, pressures } = controller;
 
         const renderGroup = (which: string) => {
             const pressure = pressures[which];
@@ -70,25 +69,24 @@ export class GlMachineControlPneumatics extends GlimmerElement {
 
         const [which, kind] = toggle.name.split(".") as [string, string];
         const state = toggle.checked;
-        const machine = this[glimmer].rpc.machine;
         let fn;
 
         switch (kind) {
             case "pump":
-                fn = state ? machine.enablePump : machine.disablePump;
+                fn = state ? machineStore.enablePump : machineStore.disablePump;
                 break;
             case "valve":
-                fn = state ? machine.enableValve : machine.disableValve;
+                fn = state ? machineStore.enableValve : machineStore.disableValve;
                 break;
             default:
                 console.warn("unexpected pneumatic control", kind, which);
                 return;
         }
 
-        await fn.call(this[glimmer].rpc.machine, which);
+        await fn.call(machineStore, which);
     }
 
     protected async _handleRefresh(which: string) {
-        await this[glimmer].rpc.machine.pressure(which);
+        await machineStore.pressure(which);
     }
 }

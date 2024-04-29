@@ -9,6 +9,7 @@ import { enableLiveReload } from "@glimmer/base/esbuild";
 import { ConnectionStub, type StubCallback } from "@glimmer/base/jsonrpc";
 import { LocationHashSource, RouteController, css, customElement, html, state } from "@glimmer/base/lit";
 import { Glimmer } from "@glimmer/core";
+import { getConnection } from "@glimmer/core/connection";
 import { setGlimmer } from "@glimmer/core/globals";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import type { SlSelectionChangeEvent } from "@shoelace-style/shoelace";
@@ -66,8 +67,8 @@ export class GlElementGallery extends GlimmerElement {
 
         await this._glimmer.initialize();
         setGlimmer(this._glimmer);
-        const initialGlimmerState = { ...this._glimmer.state };
-        const connectionStub = this._glimmer.rpc.connection as ConnectionStub;
+
+        const connectionStub = getConnection() as ConnectionStub;
 
         const getContext = () => this._galleryContext;
         this._galleryContext = {
@@ -97,7 +98,6 @@ export class GlElementGallery extends GlimmerElement {
                         const ctx = getContext();
                         ctx.disposables.dispose();
                         ctx.disposables = new Disposables();
-                        ctx.glimmer.state = { ...initialGlimmerState };
                         await def.setup?.(getContext());
                     },
                     render() {

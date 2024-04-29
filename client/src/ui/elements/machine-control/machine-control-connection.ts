@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, nothing, query, state } from "@glimmer/base/lit";
-import type { GlimmerMachineState } from "@glimmer/core";
-import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
+import { customElement, html, nothing, query, state, useStore } from "@glimmer/base/lit";
+import { machineStore, type MachineState } from "@glimmer/core";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
 import "../icon";
 import "../layout";
@@ -17,8 +17,8 @@ import styles from "./machine-control-connection.styles";
 export class GlMachineControlConnection extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 
-    @glimmerState("machine")
-    protected _machine?: GlimmerMachineState;
+    @useStore(machineStore)
+    private _machine?: MachineState;
 
     @state()
     private _connecting: boolean = false;
@@ -30,17 +30,16 @@ export class GlMachineControlConnection extends GlimmerElement {
     private _connectForm!: HTMLFormElement;
 
     override render() {
-        const m = this._machine;
+        const { connected, port, controller, error } = this._machine ?? {};
 
-        if (!m) {
+        if (connected === undefined) {
             return nothing;
         }
 
-        const port = (m.connected ? m.port : "") ?? "";
-        const firmwareInfo = (m.connected ? m.controller?.firmware_info : "") ?? "";
+        const firmwareInfo = controller?.firmware_info ?? "";
 
-        const error = "error" in m ? html`<sl-alert variant="danger" open>${m.error}</sl-alert>` : nothing;
-        const info = m.connected
+        const errorTmpl = error ? html`<sl-alert variant="danger" open>${error}</sl-alert>` : nothing;
+        const infoTmpl = connected
             ? html`<div class="input-group" @submit=${this._handleConnect}>
                   <sl-input label="Firmware" readonly value="${firmwareInfo}">
                       <sl-button
@@ -58,17 +57,17 @@ export class GlMachineControlConnection extends GlimmerElement {
             <div slot="header">Connection</div>
             <gl-stack>
                 <form id="connect" class="input-with-button" @submit=${this._handleConnect}>
-                    <sl-input name="port" label="Serial port" value=${port} ?readonly=${m.connected}></sl-input>
+                    <sl-input name="port" label="Serial port" value=${port ?? ""} ?readonly=${connected}></sl-input>
                     <sl-button
                         name="connect"
-                        variant="${m.connected ? "success" : "primary"}"
+                        variant="${connected ? "success" : "primary"}"
                         type="submit"
-                        ?disabled=${m.connected}
+                        ?disabled=${connected}
                         ?loading=${this._connecting}
-                        >${m.connected ? "Connected" : "Connect"}</sl-button
+                        >${connected ? "Connected" : "Connect"}</sl-button
                     >
                 </form>
-                ${error} ${info}
+                ${errorTmpl} ${infoTmpl}
             </gl-stack>
         </sl-card>`;
     }
@@ -85,7 +84,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
         this._connecting = true;
         try {
-            await this[glimmer].connectToPort(port as string);
+            await machineStore.connect(port as string);
         } finally {
             this._connecting = false;
         }
@@ -94,7 +93,7 @@ export class GlMachineControlConnection extends GlimmerElement {
     protected async _handleFirmwareInfoRefresh(e: Event) {
         this._loadingFirmwareInfo = true;
         try {
-            await this[glimmer].rpc.machine.firmwareInfo();
+            await machineStore.firmwareInfo();
         } finally {
             this._loadingFirmwareInfo = false;
         }

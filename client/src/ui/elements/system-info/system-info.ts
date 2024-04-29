@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html } from "@glimmer/base/lit";
-import type { SystemInfo } from "@glimmer/core";
-import { GlimmerElement, glimmerState } from "@glimmer/ui/internals";
+import { customElement, html, useStore } from "@glimmer/base/lit";
+import { hostStore, type HostState } from "@glimmer/core";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import "../debug";
 import "../shoelace";
 import styles from "./system-info.styles";
@@ -15,12 +15,14 @@ import styles from "./system-info.styles";
 export class GlSystemInfo extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @glimmerState("systemInfo")
-    private _systemInfo?: SystemInfo;
+    @useStore(hostStore)
+    private _host?: HostState;
 
     override render() {
-        if (this._systemInfo) {
-            return html`<gl-debug-show-object .object=${this._systemInfo}></gl-debug-show-object>`;
+        const { system_info } = this._host ?? {};
+
+        if (system_info) {
+            return html`<gl-debug-show-object .object=${system_info}></gl-debug-show-object>`;
         } else {
             return html`System info not available`;
         }

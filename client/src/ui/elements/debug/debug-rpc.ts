@@ -6,9 +6,9 @@
 
 import { BoundedDeque } from "@glimmer/base/array";
 import type { Request, Response } from "@glimmer/base/jsonrpc";
-import { WithDisposable, customElement, html, nothing, state } from "@glimmer/base/lit";
-import type { GlimmerHostConnectionState } from "@glimmer/core";
-import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
+import { WithDisposable, customElement, html, nothing, state, useStore } from "@glimmer/base/lit";
+import { connectionStore, type ConnectionState } from "@glimmer/core";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import "../icon";
 import "../layout";
 import "../shoelace";
@@ -20,8 +20,8 @@ export class GlDebugRPC extends WithDisposable(GlimmerElement) {
 
     private _entries = new BoundedDeque<LogEntry>(50);
 
-    @glimmerState("connection")
-    private _connection?: GlimmerHostConnectionState;
+    @useStore(connectionStore)
+    private _connection?: ConnectionState;
 
     @state()
     private _lastHeartbeat: number = 0;
@@ -29,45 +29,47 @@ export class GlDebugRPC extends WithDisposable(GlimmerElement) {
     override connectedCallback(): void {
         super.connectedCallback();
 
+        const conn = connectionStore.connection;
+
         this.addDisposables(
-            this[glimmer].rpc.connection.onResponseRecv((r) => {
+            conn.onResponseRecv((r) => {
                 this._entries.pushEnd({ response: r });
                 this.requestUpdate();
             }),
-            this[glimmer].rpc.connection.onRequestSend((r) => {
+            conn.onRequestSend((r) => {
                 this._entries.pushEnd({ request: r });
                 this.requestUpdate();
             }),
-            this[glimmer].rpc.connection.subscribe<{ ts: number }>("event.heartbeat", ({ ts }) => {
+            conn.subscribe<{ ts: number }>("event.heartbeat", ({ ts }) => {
                 this._lastHeartbeat = ts;
             }),
         );
     }
 
     override render() {
-        const s = this._connection;
+        const { state, url, error } = this._connection ?? {};
 
-        if (!s) {
+        if (!state) {
             return nothing;
         }
 
         let conn_message;
-        switch (s.state) {
+        switch (state) {
             case "none":
                 conn_message = `Not connected`;
                 break;
             case "connecting":
-                conn_message = `Connecting to ${s.url}...`;
+                conn_message = `Connecting to ${url}...`;
                 break;
             case "ready":
-                conn_message = `Connected to ${s.url}`;
+                conn_message = `Connected to ${url}`;
                 break;
             case "closed":
-                conn_message = `Error connecting to ${s.url}: ${s.error}`;
+                conn_message = `Error connecting to ${url}: ${error}`;
                 break;
         }
 
-        return html`<div class="rpc-status ${s.state}">${conn_message}, last heartbeat at ${this._lastHeartbeat}</div>
+        return html`<div class="rpc-status ${state}">${conn_message}, last heartbeat at ${this._lastHeartbeat}</div>
             <gl-list class="rpc-log is-monospace">
                 ${this._entries.map((entry, index) => {
                     const id = `rpc-debug-entry-${index}`;

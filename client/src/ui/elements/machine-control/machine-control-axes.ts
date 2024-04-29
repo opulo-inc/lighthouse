@@ -15,10 +15,12 @@ import {
     subForm,
     subFormChangedCallback,
     subform,
+    useStore,
+    type SubFormChangedCallbackOptions,
 } from "@glimmer/base/lit";
 import { isNumber } from "@glimmer/base/types";
-import type { AxisState } from "@glimmer/core";
-import { GlimmerElement, glimmer, glimmerState } from "@glimmer/ui/internals";
+import { machineStore, type MachineState } from "@glimmer/core";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
 import "../layout";
 import { SlInput, formControlsStyles } from "../shoelace";
@@ -27,9 +29,6 @@ import styles from "./machine-control-axes.styles";
 @customElement("gl-machine-control-axes")
 export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
-
-    @glimmerState("machine.controller.axes")
-    protected axes?: Record<string, AxisState>;
 
     @property({ attribute: "xy-jog-step", type: Number })
     public xyJogStep: number = 10;
@@ -55,8 +54,11 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     @query("sl-input[name=b]", true)
     protected _b!: SlInput;
 
+    @useStore(machineStore)
+    private state?: MachineState;
+
     protected override render() {
-        const axes = this.axes;
+        const axes = this.state?.controller?.axes;
 
         if (!axes) {
             return nothing;
@@ -256,7 +258,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     }
 
     protected async _home(axes: { x?: true; y?: true; z?: true }) {
-        await this[glimmer].rpc.machine.home(axes);
+        await machineStore.home(axes);
     }
 
     protected async _move() {
@@ -265,18 +267,23 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         }
         const axes = serialize(this[subForm]);
 
-        await this[glimmer].rpc.machine.move(axes);
+        await machineStore.move(axes);
+    }
+
+    override [subFormChangedCallback](options?: SubFormChangedCallbackOptions) {
+        super[subFormChangedCallback](options);
+        void this._move();
     }
 
     protected async _jog(input: SlInput, amount: number, absolute: boolean = false) {
         const val = absolute ? amount : input.valueAsNumber + amount;
-        this._setInputValue(input, val);
+        this._setInputValue(input, val, 2);
         await this._move();
     }
 
     protected async _jogXY(x: number, y: number) {
-        this._setInputValue(this._x, this._x.valueAsNumber + x);
-        this._setInputValue(this._y, this._y.valueAsNumber + y);
+        this._setInputValue(this._x, this._x.valueAsNumber + x, 2);
+        this._setInputValue(this._y, this._y.valueAsNumber + y, 2);
         await this._move();
     }
 
@@ -285,6 +292,5 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         const max = parseFloat(input.max.toString());
         val = Math.max(Math.min(val, max), min);
         input.value = val.toFixed(places);
-        this[subFormChangedCallback]();
     }
 }
