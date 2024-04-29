@@ -6,6 +6,7 @@
 
 import { type IConnection } from "@glimmer/base/jsonrpc";
 import { connectionStore, defaultMakeConnection, setConnection } from "./connection";
+import { hostStore } from "./host";
 import { machineStore } from "./machine";
 import { rootStore } from "./root";
 
@@ -33,6 +34,7 @@ export class Glimmer {
         await connection.connect();
 
         // Initialize sub-stores
+        await hostStore.initialize();
         await machineStore.initialize();
         rootStore.initialize();
     }
