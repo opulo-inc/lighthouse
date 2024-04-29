@@ -4,8 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { Event } from "./events";
 import { uppercaseFirstLetter } from "./string";
-import { ValueNotifier } from "./value-notifier";
+import { RecordNotifier, ValueNotifier } from "./value-notifier";
+export { type RecordChangeEvent, type RecordChangeEventData } from "./value-notifier";
 
 /**
  * A property decorator that transparently wraps the property with ValueNotifier
@@ -25,12 +27,39 @@ import { ValueNotifier } from "./value-notifier";
  * ```
  */
 export function observable<ValueType>() {
+    const descriptors = makeDescriptors<ValueType, ValueNotifier<ValueType>>(() => {
+        return new ValueNotifier();
+    });
+
+    return makeDecorator("observable", descriptors);
+}
+
+/**
+ * Like `@observable`, but designed for Records, uses `RecordNotifier` under the covers.
+ */
+export function observableRecord<ValueType extends Record<string, unknown>>() {
+    const descriptors = makeDescriptors<ValueType, RecordNotifier<ValueType>>(() => {
+        return new RecordNotifier();
+    });
+    return makeDecorator("observableRecord", descriptors);
+}
+
+interface Notifier<T> {
+    get(): T;
+    set(value: T): void;
+    onChange: Event<unknown>;
+}
+
+function makeDecorator(
+    decoratorName: string,
+    descriptors: { propertyDescriptor: PropertyDescriptor; eventDescriptor: PropertyDescriptor },
+) {
     return (proto: object, name: string) => {
         const oldDescriptor = Object.getOwnPropertyDescriptor(proto, name);
-        const { propertyDescriptor, eventDescriptor } = makeDescriptors<ValueType>();
+        const { propertyDescriptor, eventDescriptor } = descriptors;
 
         if (oldDescriptor) {
-            throw Error("can not use @observable on a property with an accessor");
+            throw Error(`can not use @${decoratorName} on a property with an accessor`);
         } else {
             Object.defineProperty(proto, name, propertyDescriptor);
         }
@@ -40,16 +69,16 @@ export function observable<ValueType>() {
     };
 }
 
-function makeDescriptors<ValueType>() {
+function makeDescriptors<ValueType, NotifierType extends Notifier<ValueType>>(makeNotifier: () => NotifierType) {
     /* Note: the descriptor is added to the *prototype*, so writing this as
     a normal instance getter/setter would work as if it were a static property.
     A WeakMap is used to map an instance to a value. */
-    const valueMap = new WeakMap<any, ValueNotifier<ValueType>>();
+    const valueMap = new WeakMap<any, NotifierType>();
 
     const getNotifier = (instance: any) => {
         let notifier = valueMap.get(instance);
         if (!notifier) {
-            notifier = new ValueNotifier<ValueType>();
+            notifier = makeNotifier();
             valueMap.set(instance, notifier);
         }
         return notifier;
