@@ -4,17 +4,74 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type IConnection } from "@glimmer/base/jsonrpc";
+import { CallError } from "@glimmer/base/jsonrpc";
+import { Store } from "../base/store";
+import { getConnection } from "./connection";
 
-export class MachineRPC {
-    constructor(public connection: IConnection) {}
+export interface MachineState {
+    connected: boolean;
+    port?: string;
+    error?: string;
+    controller?: ControllerState;
+}
+
+export interface ControllerState {
+    axes: Record<string, AxisState>;
+    firmware_info: string;
+    debug_info: string;
+    movement_enabled: boolean;
+    pumps: Record<string, boolean>;
+    valves: Record<string, boolean>;
+    lights: Record<string, false | [number, number, number]>;
+    pressures: Record<string, number>;
+}
+
+export interface AxisState {
+    position: string;
+    reported_position: string;
+    kind: "linear" | "rotational";
+    homed: boolean;
+}
+
+export type PositionReport = Record<string, number>;
+
+export class MachineStore extends Store<MachineState> {
+    constructor() {
+        super();
+        this.state = {
+            connected: false,
+        };
+    }
+
+    private get connection() {
+        return getConnection();
+    }
+
+    public async initialize() {
+        // Subscribe to state changes
+        this.connection.subscribe<[MachineState]>("event.machine.state", ([state]) => {
+            this.state = state;
+        });
+        // Request initial state
+        await this.status();
+    }
 
     public async status(): Promise<MachineState> {
+        // Note: calling machine.status() triggers an "event.machine.state" notification from the server,
+        // so there's no need for us to update the state here.
         return await this.connection.call("machine.status");
     }
 
-    public async connect(port: string): Promise<void> {
-        return await this.connection.call("machine.connect", [port]);
+    async connect(port: string) {
+        try {
+            await this.connection.call("machine.connect", [port]);
+        } catch (err) {
+            if (err instanceof CallError) {
+                this.state = { connected: false, error: err.message };
+            } else {
+                throw err;
+            }
+        }
     }
 
     public async firmwareInfo(): Promise<string> {
@@ -104,28 +161,24 @@ export class MachineRPC {
     }
 }
 
-export interface MachineState {
-    readonly connected: boolean;
-    readonly port?: string;
-    readonly controller?: ControllerState;
-}
+export const machineStore = new MachineStore();
 
-export interface ControllerState {
-    readonly axes: Record<string, AxisState>;
-    readonly firmware_info: string;
-    readonly debug_info: string;
-    readonly movement_enabled: boolean;
-    readonly pumps: Record<string, boolean>;
-    readonly valves: Record<string, boolean>;
-    readonly lights: Record<string, false | [number, number, number]>;
-    readonly pressures: Record<string, number>;
-}
-
-export interface AxisState {
-    readonly position: string;
-    readonly reported_position: string;
-    readonly kind: "linear" | "rotational";
-    readonly homed: boolean;
-}
-
-export type PositionReport = Record<string, number>;
+export const exampleState = {
+    connected: true,
+    controller: {
+        axes: {
+            x: { position: "100", reported_position: "0", homed: false, kind: "linear" },
+            y: { position: "200", reported_position: "0", homed: false, kind: "linear" },
+            z: { position: "50", reported_position: "0", homed: false, kind: "linear" },
+            a: { position: "180", reported_position: "0", homed: false, kind: "rotational" },
+            b: { position: "-180", reported_position: "0", homed: false, kind: "rotational" },
+        },
+        firmware_info: "Example firmware",
+        debug_info: "",
+        movement_enabled: true,
+        pumps: { left: true, right: false },
+        valves: { left: false, right: true },
+        lights: { top: false, bottom: false },
+        pressures: { left: 123, right: 356 },
+    },
+} satisfies MachineState;

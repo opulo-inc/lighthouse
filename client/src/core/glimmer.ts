@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Emitter } from "@glimmer/base/events";
-import { CallError, type IConnection } from "@glimmer/base/jsonrpc";
-import { GlimmerRPC, defaultMakeConnection, type MachineState } from "./rpc";
-import { GlimmerState } from "./state";
+import { type IConnection } from "@glimmer/base/jsonrpc";
+import { connectionStore, defaultMakeConnection, setConnection } from "./connection";
+import { machineStore } from "./machine";
+import { rootStore } from "./root";
 
 export type GlimmerOptions = {
     makeConnection: () => IConnection;
@@ -21,68 +21,19 @@ export type GlimmerOptions = {
  *
  */
 export class Glimmer {
-    public rpc!: GlimmerRPC;
-
-    private _state: GlimmerState = new GlimmerState();
-    public get state(): GlimmerState {
-        return this._state;
-    }
-    public set state(state: Partial<GlimmerState>) {
-        Object.assign(this.state, state);
-        const changed = new Set(Object.keys(state) as (keyof GlimmerState)[]);
-        this._onStateChange.fire({ state: this.state, changed });
-    }
-    protected _onStateChange = new Emitter<{ state: GlimmerState; changed: Set<keyof GlimmerState> }>();
-    public onStateChange = this._onStateChange.event;
-
     constructor(protected readonly options?: GlimmerOptions) {}
 
     public async initialize() {
         const makeConnection = this.options?.makeConnection ?? defaultMakeConnection;
         const connection: IConnection = makeConnection();
 
-        this.rpc = new GlimmerRPC(connection);
+        setConnection(connection);
+        connectionStore.initialize();
 
-        connection.onStateChange((state) => {
-            this.state = {
-                connection: {
-                    url: connection.url,
-                    state: state,
-                    error: connection.error?.message,
-                },
-            };
-        });
+        await connection.connect();
 
-        await this.rpc.connection.connect();
-
-        // Get initial state.
-        this.state = {
-            systemInfo: await this.rpc.host.systemInfo(),
-            machine: await this.rpc.machine.status(),
-        };
-
-        // Subscribe to state changes.
-        this.rpc.connection.subscribe<[MachineState]>("event.machine.state", ([state]) => {
-            this.state = {
-                machine: state,
-            };
-        });
-    }
-
-    async connectToPort(port: string) {
-        try {
-            await this.rpc.machine.connect(port);
-            this.state = {
-                machine: await this.rpc.machine.status(),
-            };
-        } catch (err) {
-            if (err instanceof CallError) {
-                this.state = {
-                    machine: { connected: false, error: err.message },
-                };
-            } else {
-                throw err;
-            }
-        }
+        // Initialize sub-stores
+        await machineStore.initialize();
+        rootStore.initialize();
     }
 }

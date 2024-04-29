@@ -4,7 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+export { connectionStore } from "./connection";
 export { Glimmer } from "./glimmer";
 export { getGlimmer } from "./globals";
-export * from "./rpc";
-export * from "./state";
+export { hostStore } from "./host";
+export { machineStore } from "./machine";
+export { rootStore } from "./root";
