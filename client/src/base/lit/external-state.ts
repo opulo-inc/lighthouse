@@ -11,8 +11,9 @@ import { ReactiveElement, state as litState, type ReactiveController } from "./a
 
 export type StateChangeEventData<T> = {
     state: T;
-    changed: Set<keyof T>;
+    changedKeys: Set<keyof T>;
 };
+export type StateChangeEvent<T> = Event<StateChangeEventData<T>>;
 
 export type ExternalStateAdapter<T> = {
     /** Fetch the initial state. Can be omitted, in which case the state property
@@ -21,7 +22,7 @@ export type ExternalStateAdapter<T> = {
     /**
      * An event that's emitted when the state changes.
      */
-    subscribe: Event<StateChangeEventData<T>>;
+    subscribe: StateChangeEvent<T>;
 };
 
 /**
@@ -75,7 +76,7 @@ export class ExternalStateConsumer<StateT> implements ReactiveController {
         const rootKey = this._statePath?.split(".")[0] as keyof StateT | undefined;
 
         // Listen for changes
-        this._subscription = this._state.subscribe(({ state, changed }) => {
+        this._subscription = this._state.subscribe(({ state, changedKeys: changed }) => {
             if (rootKey === undefined || changed.has(rootKey)) {
                 this._update(state);
             }

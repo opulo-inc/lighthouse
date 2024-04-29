@@ -7,7 +7,7 @@
 import { Emitter } from "@glimmer/base/events";
 import { expect, fixture, html } from "@open-wc/testing";
 import { LitElement, customElement } from "./aliases";
-import { externalState } from "./external-state";
+import { externalState, type StateChangeEventData } from "./external-state";
 
 interface ExampleState {
     value: string;
@@ -19,7 +19,7 @@ function getExampleState() {
     return exampleState;
 }
 
-const exampleStateChangeEmitter = new Emitter<{ state: ExampleState; changed: Set<keyof ExampleState> }>();
+const exampleStateChangeEmitter = new Emitter<StateChangeEventData<ExampleState>>();
 const exampleStateChange = exampleStateChangeEmitter.event;
 
 @customElement("test-external-state")
@@ -40,7 +40,7 @@ suite("base.lit.external-state", function () {
         await expect(el).shadowDom.equals("undefined", "initial value should be undefined");
 
         exampleState = { value: "hello!" };
-        exampleStateChangeEmitter.fire({ state: exampleState, changed: new Set(["value"]) });
+        exampleStateChangeEmitter.fire({ state: exampleState, changedKeys: new Set(["value"]) });
         await el.updateComplete;
         await expect(el).shadowDom.equals("hello!", "should have caused the value to update");
     });
