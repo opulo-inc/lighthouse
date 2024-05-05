@@ -14,6 +14,7 @@ import layoutGallery from "../layout/layout.gallery";
 import machineControlAxesGallery from "../machine-control/machine-control-axes.gallery";
 import machineControlConnectionGallery from "../machine-control/machine-control-connection.gallery";
 import machineControlPneumaticsGallery from "../machine-control/machine-control-pneumatics.gallery";
+import menuGallery from "../menu/menu.gallery";
 import shoelaceGallery from "../shoelace/shoelace.gallery";
 import type { GalleryEntry } from "./types";
 
@@ -27,6 +28,7 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "gl-machine-control-axes": machineControlAxesGallery,
     "gl-machine-control-connection": machineControlConnectionGallery,
     "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
+    "gl-menu": menuGallery,
     layout: layoutGallery,
     shoelace: shoelaceGallery,
 };
