@@ -12,7 +12,7 @@ import "./machine-control-pneumatics";
 
 export default {
     example: {
-        setup({ glimmer, stub, notify }) {
+        setup({ stub, notify }) {
             stub("machine.enable_pump", () => {
                 return {};
             });
