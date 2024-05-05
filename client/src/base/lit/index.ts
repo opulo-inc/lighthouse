@@ -23,6 +23,7 @@ export {
     type FormValue,
 } from "./form-associated";
 export { type MixinBase, type MixinReturn } from "./mixin";
+export { LitElementQuery } from "./query";
 export {
     LocationHashSource,
     RouteController,
