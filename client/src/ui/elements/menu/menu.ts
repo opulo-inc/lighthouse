@@ -6,6 +6,7 @@
 
 import {
     LitElement,
+    LitElementQuery,
     css,
     customElement,
     html,
@@ -53,10 +54,7 @@ export class SelectionController implements ReactiveController {
     }
 
     get items(): SelectableElement[] {
-        const slot = this._host.renderRoot?.querySelector("slot");
-        const elements = slot?.assignedElements() ?? [];
-        const filtered = elements.filter((node) => node.matches("[role=menuitem]"));
-        return filtered as SelectableElement[];
+        return LitElementQuery.queryAssignedElements(this._host, { selector: "[role=menuitem]" });
     }
 
     get selected(): string {
