@@ -5,80 +5,51 @@
  */
 
 import { LitElement, css, customElement, html, property } from "@glimmer/base/lit";
+import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 
 @customElement("gl-stack")
 export class GlStack extends LitElement {
-    static override styles = css`
-        :host {
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            gap: var(--sl-spacing-medium);
-        }
+    static override styles = [
+        spacingStyles,
+        css`
+            :host {
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                --spacing: var(--sl-spacing-medium);
+                gap: var(--spacing);
+            }
 
-        :host([horizontal]) {
-            flex-direction: row;
-        }
+            :host([horizontal]) {
+                flex-direction: row;
+            }
 
-        :host([spacing="none"]) {
-            gap: 0;
-        }
-        :host([spacing="3xs"]) {
-            gap: var(--sl-spacing-3x-small);
-        }
-        :host([spacing="2xs"]) {
-            gap: var(--sl-spacing-2x-small);
-        }
-        :host([spacing="xs"]) {
-            gap: var(--sl-spacing-x-small);
-        }
-        :host([spacing="s"]) {
-            gap: var(--sl-spacing-small);
-        }
-        :host([spacing="m"]) {
-            gap: var(--sl-spacing-medium);
-        }
-        :host([spacing="l"]) {
-            gap: var(--sl-spacing-large);
-        }
-        :host([spacing="xl"]) {
-            gap: var(--sl-spacing-x-large);
-        }
-        :host([spacing="2xl"]) {
-            gap: var(--sl-spacing-2x-large);
-        }
-        :host([spacing="3xl"]) {
-            gap: var(--sl-spacing-3x-large);
-        }
-        :host([spacing="4xl"]) {
-            gap: var(--sl-spacing-4x-large);
-        }
+            :host([align-items="start"]),
+            :host([align-items="left"]) {
+                align-items: flex-start;
+            }
+            :host([align-items="center"]) {
+                align-items: center;
+            }
+            :host([align-items="right"]),
+            :host([align-items="end"]) {
+                align-items: flex-end;
+            }
+            :host([align-items="stretch"]) {
+                align-items: stretch;
+            }
 
-        :host([align-items="start"]),
-        :host([align-items="left"]) {
-            align-items: flex-start;
-        }
-        :host([align-items="center"]) {
-            align-items: center;
-        }
-        :host([align-items="right"]),
-        :host([align-items="end"]) {
-            align-items: flex-end;
-        }
-        :host([align-items="stretch"]) {
-            align-items: stretch;
-        }
-
-        ::slotted(.grow) {
-            flex-grow: 1;
-        }
-    `;
+            ::slotted(.grow) {
+                flex-grow: 1;
+            }
+        `,
+    ];
 
     @property({ type: Boolean })
     horizontal: boolean = false;
 
     @property({ type: String })
-    spacing: "none" | "3xs" | "2xs" | "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "" = "";
+    spacing: Spacing = "";
 
     @property({ attribute: "align-items", type: String })
     alignItems: "left" | "start" | "center" | "right" | "end" | "stretch" | "baseline" | "" = "";

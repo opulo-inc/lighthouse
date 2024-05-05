@@ -8,11 +8,12 @@ import { css, customElement, html, property, type PropertyValueMap } from "@glim
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { IsAnchorLike } from "@glimmer/ui/internals/anchor";
 import { SelectionController, type SelectableElement } from "@glimmer/ui/internals/selectable";
+import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 import menuStyles from "./menu.styles";
 
 @customElement("gl-menu")
 export class GlMenu extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, menuStyles];
+    static override styles = [...GlimmerElement.styles, spacingStyles, menuStyles];
 
     @property({ type: Boolean })
     striped: boolean = false;
@@ -21,7 +22,7 @@ export class GlMenu extends GlimmerElement {
     hoverable: boolean = false;
 
     @property({ type: String })
-    spacing: "none" | "3xs" | "2xs" | "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "" = "";
+    spacing: Spacing = "";
 
     @property({ type: Boolean })
     multiple: boolean = false;

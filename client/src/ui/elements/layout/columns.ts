@@ -5,64 +5,32 @@
  */
 
 import { LitElement, css, customElement, html, property, styleMap } from "@glimmer/base/lit";
+import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 
 @customElement("gl-columns")
 export class GlColumns extends LitElement {
-    static override styles = css`
-        :host {
-            display: contents;
-            box-sizing: border-box;
-            --gap: var(--sl-spacing-medium);
-            --min: 15ch;
-        }
+    static override styles = [
+        spacingStyles,
+        css`
+            :host {
+                display: contents;
+                box-sizing: border-box;
+                --spacing: var(--sl-spacing-medium);
+                --min: 15ch;
+            }
 
-        slot {
-            display: grid;
-
-            display: grid;
-            /* See https://smolcss.dev/#smol-css-grid */
-            /* min() with 100% prevents overflow in extra narrow spaces */
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr));
-            gap: var(--gap);
-        }
-
-        :host([spacing="none"]) {
-            --gap: 0;
-        }
-        :host([spacing="3xs"]) {
-            --gap: var(--sl-spacing-3x-small);
-        }
-        :host([spacing="2xs"]) {
-            --gap: var(--sl-spacing-2x-small);
-        }
-        :host([spacing="xs"]) {
-            --gap: var(--sl-spacing-x-small);
-        }
-        :host([spacing="s"]) {
-            --gap: var(--sl-spacing-small);
-        }
-        :host([spacing="m"]) {
-            --gap: var(--sl-spacing-medium);
-        }
-        :host([spacing="l"]) {
-            --gap: var(--sl-spacing-large);
-        }
-        :host([spacing="xl"]) {
-            --gap: var(--sl-spacing-x-large);
-        }
-        :host([spacing="2xl"]) {
-            --gap: var(--sl-spacing-2x-large);
-        }
-        :host([spacing="3xl"]) {
-            --gap: var(--sl-spacing-3x-large);
-        }
-        :host([spacing="4xl"]) {
-            --gap: var(--sl-spacing-4x-large);
-        }
-    `;
+            slot {
+                display: grid;
+                /* See https://smolcss.dev/#smol-css-grid */
+                /* min() with 100% prevents overflow in extra narrow spaces */
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr));
+                gap: var(--spacing);
+            }
+        `,
+    ];
 
     @property({ type: String })
-    spacing: "none" | "3xs" | "2xs" | "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "" = "";
+    spacing: Spacing = "";
 
     @property({ attribute: "min-column-width", type: String })
     minColumnWidth: string = "15ch";
