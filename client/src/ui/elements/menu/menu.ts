@@ -4,7 +4,16 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css, customElement, html, property, queryAssignedElements, type PropertyValueMap } from "@glimmer/base/lit";
+import {
+    LitElement,
+    css,
+    customElement,
+    html,
+    property,
+    type PropertyValueMap,
+    type ReactiveController,
+    type ReactiveControllerHost,
+} from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import menuStyles from "./menu.styles";
 
@@ -12,6 +21,104 @@ type SelectableElement = {
     selected: boolean;
     value: string;
 } & HTMLElement;
+
+export class SelectionController implements ReactiveController {
+    private _selectionApplied = false;
+
+    constructor(private readonly _host: ReactiveControllerHost & LitElement) {
+        _host.addController(this);
+    }
+
+    hostConnected() {
+        if (!this._host.hasAttribute("role")) {
+            this._host.setAttribute("role", "menu");
+        }
+        this._host.addEventListener("click", this._handleHostClick);
+        this._selectionApplied = false;
+    }
+
+    hostDisconnected() {
+        this._host.removeEventListener("click", this._handleHostClick);
+    }
+
+    hostUpdated(): void {
+        if (!this._selectionApplied) {
+            this._selectionApplied = true;
+            this.applySelectedAttribute();
+        }
+    }
+
+    get multiple() {
+        return this._host.hasAttribute("multiple");
+    }
+
+    get items(): SelectableElement[] {
+        const slot = this._host.renderRoot?.querySelector("slot");
+        const elements = slot?.assignedElements() ?? [];
+        const filtered = elements.filter((node) => node.matches("[role=menuitem]"));
+        return filtered as SelectableElement[];
+    }
+
+    get selected(): string {
+        return this.selectedItem?.value ?? "";
+    }
+    set selected(value: string) {
+        this.selectedItem = this.items.find((e) => e.value == value);
+    }
+    get selectedItem(): SelectableElement | undefined {
+        return this.items.find((e) => {
+            return e.selected;
+        });
+    }
+    set selectedItem(item: SelectableElement | undefined) {
+        for (const e of this.items) {
+            e.selected = e == item;
+        }
+    }
+    get selectedItems(): SelectableElement[] {
+        return this.items.filter((e) => {
+            return e.selected;
+        });
+    }
+    set selectedItems(items: SelectableElement[]) {
+        for (const e of this.items) {
+            e.selected = items.includes(e);
+        }
+    }
+
+    private applySelectedAttribute() {
+        const attrValue = this._host.getAttribute("selected");
+        if (attrValue) {
+            this.selected = attrValue;
+        }
+    }
+
+    private _handleHostClick = (e: MouseEvent) => {
+        const target = e.composedPath().find((e) => {
+            return ((e as HTMLElement).getAttribute?.("role") ?? "") === "menuitem";
+        });
+
+        if (!target) {
+            return;
+        }
+
+        const item = target as SelectableElement;
+
+        if (!this.multiple) {
+            this.selectedItem = item;
+        } else {
+            item.selected = !item.selected;
+        }
+
+        this._host.dispatchEvent(
+            new Event("change", {
+                cancelable: true,
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    };
+}
 
 @customElement("gl-menu")
 export class GlMenu extends GlimmerElement {
@@ -29,44 +136,38 @@ export class GlMenu extends GlimmerElement {
     @property({ type: Boolean })
     multiple: boolean = false;
 
-    @queryAssignedElements({ selector: "[role=menuitem]" })
-    items!: SelectableElement[];
+    private _selection = new SelectionController(this);
+
+    public get items() {
+        return this._selection.items;
+    }
 
     @property({ attribute: false })
     get selectedItem(): SelectableElement | undefined {
-        return this.items.find((e) => {
-            return e.selected;
-        });
+        return this._selection.selectedItem;
     }
     set selectedItem(item: SelectableElement | undefined) {
-        for (const e of this.items) {
-            e.selected = e == item;
-        }
+        this._selection.selectedItem = item;
     }
 
     @property({ attribute: false })
     get selectedItems(): SelectableElement[] {
-        return this.items.filter((e) => {
-            return e.selected;
-        });
+        return this._selection.selectedItems;
     }
     set selectedItems(items: SelectableElement[]) {
-        for (const e of this.items) {
-            e.selected = items.includes(e);
-        }
+        this._selection.selectedItems = items;
     }
 
     @property({ attribute: true, reflect: false })
     get selected(): string {
-        return this.selectedItem?.value ?? "";
+        return this._selection.selected;
     }
     set selected(value: string) {
-        this.selectedItem = this.items.find((e) => e.value == value);
+        this._selection.selected = value;
     }
 
     override connectedCallback(): void {
         super.connectedCallback();
-        this.setAttribute("role", "menu");
     }
 
     protected override firstUpdated(_changedProperties: PropertyValueMap<any>): void {
@@ -78,35 +179,53 @@ export class GlMenu extends GlimmerElement {
         }
     }
 
-    private _handleClick(e: MouseEvent) {
-        const target = e.composedPath().find((e) => {
-            return ((e as HTMLElement).getAttribute?.("role") ?? "") === "menuitem";
-        });
-
-        if (!target) {
-            return;
-        }
-
-        const item = target as SelectableElement;
-
-        if (!this.multiple) {
-            this.selectedItem = item;
-        } else {
-            item.selected = !item.selected;
-        }
-
-        this.dispatchEvent(
-            new Event("change", {
-                cancelable: true,
-                bubbles: true,
-                composed: true,
-            }),
-        );
-    }
-
     override render() {
-        return html`<slot @click=${this._handleClick}></slot>`;
+        return html`<slot></slot>`;
     }
+}
+
+export type AnchorLike = {
+    href: string | undefined;
+    target?: string | undefined;
+    disabled?: boolean;
+};
+
+export class AnchorProxyController implements ReactiveController {
+    private _anchor: HTMLAnchorElement | null = null;
+
+    constructor(private readonly _host: LitElement & AnchorLike) {
+        _host.addController(this);
+    }
+
+    get anchor() {
+        if (!this._host.href) {
+            return null;
+        }
+        if (!this._anchor) {
+            this._anchor = document.createElement("a");
+        }
+        // Always update attributes just in case ours have changed.
+        this._anchor.href = this._host.href;
+        this._anchor.target = this._host.target ?? "";
+        return this._anchor;
+    }
+
+    hostConnected(): void {
+        this._host.addEventListener("click", this._handleHostClick);
+    }
+
+    public get disabled() {
+        const host = this._host;
+        return host.disabled || host.hasAttribute("disabled") || host.ariaDisabled;
+    }
+
+    private _handleHostClick = (e: MouseEvent) => {
+        if (this.disabled) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+        }
+        this.anchor?.click();
+    };
 }
 
 @customElement("gl-menu-item")
@@ -130,6 +249,11 @@ export class GlMenuItem extends GlimmerElement {
         `,
     ];
 
+    constructor() {
+        super();
+        new AnchorProxyController(this);
+    }
+
     @property({ type: Boolean, reflect: true })
     disabled: boolean = false;
 
@@ -145,42 +269,10 @@ export class GlMenuItem extends GlimmerElement {
     @property({ type: String })
     public value: string = "";
 
-    private _anchor: HTMLAnchorElement | null = null;
-    private get anchor() {
-        if (!this.href) {
-            return null;
-        }
-        if (!this._anchor) {
-            this._anchor = document.createElement("a");
-        }
-        // Always update attributes just in case ours have changed.
-        this._anchor.href = this.href;
-        this._anchor.target = this.target ?? "";
-        return this._anchor;
-    }
-
     override connectedCallback(): void {
         super.connectedCallback();
         this.setAttribute("role", "menuitem");
-        this.addEventListener("click", this._handleClick);
     }
-
-    override disconnectedCallback(): void {
-        super.disconnectedCallback();
-        this.removeEventListener("click", this._handleClick);
-    }
-
-    private _handleClick = (e: Event) => {
-        if (this.disabled) {
-            e.stopImmediatePropagation();
-            e.preventDefault();
-            return;
-        }
-        const anchor = this.anchor;
-        if (anchor) {
-            anchor.click();
-        }
-    };
 
     override render() {
         return html`<slot></slot>`;
