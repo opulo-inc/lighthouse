@@ -27,6 +27,11 @@ export class AnchorProxyController implements ReactiveController {
     hostDisconnected(): void {
         this._host.removeEventListener("click", this._handleHostClick);
     }
+    hostUpdated(): void {
+        if (this._host.href && !this._host.role) {
+            this._host.role = "link";
+        }
+    }
 
     public get disabled() {
         const host = this._host;
@@ -44,8 +49,10 @@ export class AnchorProxyController implements ReactiveController {
         this._anchor.href = this._host.href;
         this._anchor.rel = this._host.rel ?? "";
         this._anchor.target = this._host.target ?? "";
-        this._anchor.download = this._host.download ?? "";
         this._anchor.referrerPolicy = this._host.referrerPolicy ?? "";
+        if (this._host.download !== undefined) {
+            this._anchor.download = this._host.download;
+        }
         return this._anchor;
     }
 
@@ -53,23 +60,40 @@ export class AnchorProxyController implements ReactiveController {
         if (this.disabled) {
             e.stopImmediatePropagation();
             e.preventDefault();
+            return;
         }
         this.anchor?.click();
     };
 }
 
+export type ReferrerPolicy =
+    | "no-referrer"
+    | "no-referrer-when-downgrade"
+    | "origin"
+    | "origin-when-cross-origin"
+    | "same-origin"
+    | "strict-origin"
+    | "strict-origin-when-cross-origin"
+    | "unsafe-url"
+    | "";
+
 export type IAnchorLike = {
-    href: string | undefined;
+    anchor: HTMLAnchorElement | null;
+    href?: string | undefined;
     rel?: string | undefined;
     target?: string | undefined;
     download?: string | undefined;
-    referrerPolicy?: string | undefined;
+    referrerPolicy?: ReferrerPolicy | undefined;
     disabled?: boolean;
 };
 
 export const IsAnchorLike = <T extends MixinBase>(superClass: T) => {
     class IsAnchorLike extends superClass implements IAnchorLike {
-        protected anchorProxy = new AnchorProxyController(this);
+        private anchorProxy: AnchorProxyController = new AnchorProxyController(this);
+
+        public get anchor(): HTMLAnchorElement | null {
+            return this.anchorProxy.anchor;
+        }
 
         @property({ type: Boolean, reflect: true })
         disabled: boolean = false;
@@ -83,11 +107,11 @@ export const IsAnchorLike = <T extends MixinBase>(superClass: T) => {
         @property({ type: String, reflect: true })
         target: string = "";
 
-        @property({ type: String, reflect: true })
-        download: string = "";
-
         @property({ attribute: "referrerpolicy", type: String, reflect: true })
-        referrerPolicy: string = "";
+        referrerPolicy: ReferrerPolicy = "";
+
+        @property({ type: String, reflect: true })
+        download: string | undefined = undefined;
     }
 
     return IsAnchorLike as MixinReturn<T, IAnchorLike>;

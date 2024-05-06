@@ -4,9 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css, customElement, html, property, type PropertyValueMap } from "@glimmer/base/lit";
+import { IsAnchorLike, css, customElement, html, property, type PropertyValueMap } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import { IsAnchorLike } from "@glimmer/ui/internals/anchor";
 import { SelectionController, type SelectableElement } from "@glimmer/ui/internals/selectable";
 import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 import menuStyles from "./menu.styles";
