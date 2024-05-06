@@ -296,6 +296,9 @@ export const IsSelectable = <T extends MixinBase>(superClass: T) => {
         @property({ type: String })
         value: string = "";
 
+        @property({ type: Boolean, reflect: true })
+        disabled: boolean = false;
+
         override connectedCallback(): void {
             super.connectedCallback();
             if (!this.hasAttribute("role")) {
