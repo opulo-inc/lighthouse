@@ -16,7 +16,7 @@ class TestAnchorLike extends IsAnchorLike(LitElement) {
     }
 }
 
-suite("ui.internals.anchor", function () {
+suite("base.lit.anchor", function () {
     setup(function () {
         window.location.hash = "";
     });
