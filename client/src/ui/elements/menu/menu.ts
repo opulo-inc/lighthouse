@@ -5,13 +5,13 @@
  */
 
 import { IsAnchorLike, css, customElement, html, property, type PropertyValueMap } from "@glimmer/base/lit";
-import { SelectionController, type SelectableElement } from "@glimmer/base/lit/selectable";
+import { HasSingleOrMultiSelection } from "@glimmer/base/lit/selectable";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 import menuStyles from "./menu.styles";
 
 @customElement("gl-menu")
-export class GlMenu extends GlimmerElement {
+export class GlMenu extends HasSingleOrMultiSelection(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, spacingStyles, menuStyles];
 
     @property({ type: Boolean })
@@ -23,50 +23,13 @@ export class GlMenu extends GlimmerElement {
     @property({ type: String })
     spacing: Spacing = "";
 
-    @property({ type: Boolean })
-    multiple: boolean = false;
-
-    private _selection = new SelectionController(this);
-
-    public get items() {
-        return this._selection.items;
-    }
-
-    @property({ attribute: false })
-    get selectedItem(): SelectableElement | undefined {
-        return this._selection.selectedItem;
-    }
-    set selectedItem(item: SelectableElement | undefined) {
-        this._selection.selectedItem = item;
-    }
-
-    @property({ attribute: false })
-    get selectedItems(): SelectableElement[] {
-        return this._selection.selectedItems;
-    }
-    set selectedItems(items: SelectableElement[]) {
-        this._selection.selectedItems = items;
-    }
-
-    @property({ attribute: true, reflect: false })
-    get selected(): string {
-        return this._selection.selected;
-    }
-    set selected(value: string) {
-        this._selection.selected = value;
-    }
-
-    override connectedCallback(): void {
-        super.connectedCallback();
-    }
-
     protected override firstUpdated(_changedProperties: PropertyValueMap<any>): void {
         // Apply the selected attribute after the first render since the items
         // won't be part of the DOM until after the render.
-        const selectedAttr = this.getAttribute("selected") ?? "";
-        if (selectedAttr) {
-            this.selected = selectedAttr;
-        }
+        // const selectedAttr = this.getAttribute("selected") ?? "";
+        // if (selectedAttr) {
+        //     this.selected = selectedAttr;
+        // }
     }
 
     override render() {
@@ -94,6 +57,9 @@ export class GlMenuItem extends IsAnchorLike(GlimmerElement) {
             }
         `,
     ];
+
+    @property({ type: Boolean, reflect: true })
+    public selected: boolean = false;
 
     @property({ type: String })
     public value: string = "";

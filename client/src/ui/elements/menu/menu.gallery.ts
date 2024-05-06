@@ -21,7 +21,7 @@ export default {
                     <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
                     <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">Link item</gl-menu-item>
                 </gl-menu>
-                <h3>w/ value="4"</h3>
+                <h3>w/ selected="4"</h3>
                 <gl-menu selected="4" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
                     <gl-menu-item value="1">Item 1</gl-menu-item>
                     <gl-menu-item value="2">Item 2</gl-menu-item>

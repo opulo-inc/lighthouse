@@ -4,17 +4,44 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, LitElementQuery, type ReactiveController, type ReactiveControllerHost } from "@glimmer/base/lit";
+import {
+    LitElement,
+    LitElementQuery,
+    property,
+    type MixinBase,
+    type MixinReturn,
+    type ReactiveController,
+    type ReactiveControllerHost,
+} from "@glimmer/base/lit";
 
-export type SelectableElement = {
+export type ISelectable = {
     selected: boolean;
     value: string;
 } & HTMLElement;
 
+export type IHasSingleSelection = {
+    get items(): ISelectable[];
+    selected: string;
+    selectedItem: ISelectable | null;
+};
+
+export type IHasMultiSelection = {
+    get items(): ISelectable[];
+    selected: string;
+    selectedItems: ISelectable[];
+};
+
+export type IHasSingleOrMultiSelection = {
+    multiple: boolean;
+} & IHasSingleSelection &
+    IHasMultiSelection;
+
+export type IHasSelection = IHasSingleSelection | IHasMultiSelection | IHasSingleOrMultiSelection;
+
 export class SelectionController implements ReactiveController {
     private _selectionApplied = false;
 
-    constructor(private readonly _host: ReactiveControllerHost & LitElement) {
+    constructor(private readonly _host: ReactiveControllerHost & LitElement & IHasSelection) {
         _host.addController(this);
     }
 
@@ -41,7 +68,7 @@ export class SelectionController implements ReactiveController {
         return this._host.hasAttribute("multiple");
     }
 
-    get items(): SelectableElement[] {
+    get items(): ISelectable[] {
         return LitElementQuery.queryAssignedElements(this._host, { selector: "[role=menuitem]" });
     }
 
@@ -51,22 +78,24 @@ export class SelectionController implements ReactiveController {
     set selected(value: string) {
         this.selectedItem = this.items.find((e) => e.value == value);
     }
-    get selectedItem(): SelectableElement | undefined {
-        return this.items.find((e) => {
-            return e.selected;
-        });
+    get selectedItem(): ISelectable | null {
+        return (
+            this.items.find((e) => {
+                return e.selected;
+            }) ?? null
+        );
     }
-    set selectedItem(item: SelectableElement | undefined) {
+    set selectedItem(item: ISelectable | undefined | null) {
         for (const e of this.items) {
             e.selected = e == item;
         }
     }
-    get selectedItems(): SelectableElement[] {
+    get selectedItems(): ISelectable[] {
         return this.items.filter((e) => {
             return e.selected;
         });
     }
-    set selectedItems(items: SelectableElement[]) {
+    set selectedItems(items: ISelectable[]) {
         for (const e of this.items) {
             e.selected = items.includes(e);
         }
@@ -88,7 +117,9 @@ export class SelectionController implements ReactiveController {
             return;
         }
 
-        const item = target as SelectableElement;
+        e.stopPropagation();
+
+        const item = target as ISelectable;
 
         if (!this.multiple) {
             this.selectedItem = item;
@@ -105,3 +136,117 @@ export class SelectionController implements ReactiveController {
         );
     };
 }
+
+export const HasSingleSelection = <T extends MixinBase>(superClass: T) => {
+    class HasSingleSelection extends superClass implements IHasSingleSelection {
+        private selectionController: SelectionController = new SelectionController(this);
+
+        get items() {
+            return this.selectionController.items;
+        }
+
+        @property({ attribute: false })
+        get selectedItem(): ISelectable | null {
+            return this.selectionController.selectedItem;
+        }
+        set selectedItem(item: ISelectable | undefined | null) {
+            this.selectionController.selectedItem = item;
+        }
+
+        @property({ attribute: true, reflect: false })
+        get selected(): string {
+            return this.selectionController.selected;
+        }
+        set selected(value: string) {
+            this.selectionController.selected = value;
+        }
+    }
+
+    return HasSingleSelection as MixinReturn<T, IHasSingleSelection>;
+};
+
+export const HasMultiSelection = <T extends MixinBase>(superClass: T) => {
+    class HasMultiSelection extends superClass implements IHasMultiSelection {
+        private selectionController: SelectionController = new SelectionController(this);
+
+        get items() {
+            return this.selectionController.items;
+        }
+
+        @property({ attribute: false })
+        get selectedItems(): ISelectable[] {
+            return this.selectionController.selectedItems;
+        }
+        set selectedItems(items: ISelectable[]) {
+            this.selectionController.selectedItems = items;
+        }
+
+        @property({ attribute: true, reflect: false })
+        get selected(): string {
+            return this.selectionController.selected;
+        }
+        set selected(value: string) {
+            this.selectionController.selected = value;
+        }
+    }
+
+    return HasMultiSelection as MixinReturn<T, IHasMultiSelection>;
+};
+
+export const HasSingleOrMultiSelection = <T extends MixinBase>(superClass: T) => {
+    class HasSingleOrMultiSelection extends superClass implements IHasSingleOrMultiSelection {
+        private selectionController: SelectionController = new SelectionController(this);
+
+        get items() {
+            return this.selectionController.items;
+        }
+
+        @property({ type: Boolean })
+        multiple: boolean = false;
+
+        @property({ attribute: false })
+        get selectedItem(): ISelectable | null {
+            return this.selectionController.selectedItem;
+        }
+        set selectedItem(item: ISelectable | undefined | null) {
+            this.selectionController.selectedItem = item;
+        }
+
+        @property({ attribute: false })
+        get selectedItems(): ISelectable[] {
+            return this.selectionController.selectedItems;
+        }
+        set selectedItems(items: ISelectable[]) {
+            this.selectionController.selectedItems = items;
+        }
+
+        @property({ attribute: true, reflect: false })
+        get selected(): string {
+            return this.selectionController.selected;
+        }
+        set selected(value: string) {
+            this.selectionController.selected = value;
+        }
+    }
+
+    return HasSingleOrMultiSelection as MixinReturn<T, IHasSingleOrMultiSelection>;
+};
+
+export const IsSelectable = <T extends MixinBase>(superClass: T) => {
+    class IsSelectable extends superClass implements ISelectable {
+        @property({ type: Boolean, reflect: true })
+        selected: boolean = false;
+
+        @property({ type: String })
+        value: string = "";
+
+        override connectedCallback(): void {
+            super.connectedCallback();
+            if (!this.hasAttribute("role")) {
+                this.setAttribute("role", "menuitem");
+            }
+        }
+    }
+
+    return IsSelectable as MixinReturn<T, ISelectable>;
+};
