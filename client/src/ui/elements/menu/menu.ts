@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsAnchorLike, css, customElement, html, property, type PropertyValueMap } from "@glimmer/base/lit";
+import { IsAnchorLike, css, customElement, html, property } from "@glimmer/base/lit";
 import { HasSingleOrMultiSelection } from "@glimmer/base/lit/selectable";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
@@ -22,15 +22,6 @@ export class GlMenu extends HasSingleOrMultiSelection(GlimmerElement) {
 
     @property({ type: String })
     spacing: Spacing = "";
-
-    protected override firstUpdated(_changedProperties: PropertyValueMap<any>): void {
-        // Apply the selected attribute after the first render since the items
-        // won't be part of the DOM until after the render.
-        // const selectedAttr = this.getAttribute("selected") ?? "";
-        // if (selectedAttr) {
-        //     this.selected = selectedAttr;
-        // }
-    }
 
     override render() {
         return html`<slot></slot>`;
