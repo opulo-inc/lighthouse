@@ -4,6 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+/**
+ * Selectable provides common behaviors for menus, options, and select-like
+ * elements.
+ */
+
 import {
     LitElement,
     LitElementQuery,
@@ -38,6 +43,10 @@ export type IHasSingleOrMultiSelection = {
 
 export type IHasSelection = IHasSingleSelection | IHasMultiSelection | IHasSingleOrMultiSelection;
 
+/**
+ * Reactive controller that provides common functionality used across different
+ * types of selection elements.
+ */
 export class SelectionController implements ReactiveController {
     private _selectionApplied = false;
 
@@ -58,26 +67,44 @@ export class SelectionController implements ReactiveController {
     }
 
     hostUpdated(): void {
+        /* Apply the select attribute if it hasn't already been applied. This
+        is required because the child items might not be available during the
+        innitial hostConnected() call */
         if (!this._selectionApplied) {
             this._selectionApplied = true;
             this.applySelectedAttribute();
         }
     }
 
+    /** Returns true if the host element allows multiple selection */
     get multiple() {
         return this._host.hasAttribute("multiple");
     }
 
+    /** Returns an array of all selectable children */
     get items(): ISelectable[] {
         return LitElementQuery.queryAssignedElements(this._host, { selector: "[role=menuitem]" });
     }
 
+    /**
+     * Returns the value of the currently selected item, or an empty string.
+     * If multiple selection is enabled, returns the value of the first selected item.
+     */
     get selected(): string {
         return this.selectedItem?.value ?? "";
     }
+    /**
+     * Sets the currently selected item by value.
+     * If multiple selection is enabled, clears the selection and selects the single given item.
+     */
     set selected(value: string) {
         this.selectedItem = this.items.find((e) => e.value == value);
     }
+
+    /**
+     * Returns the currently selected item or null.
+     * If multiple selection is enabled, returns the first selected item.
+     * */
     get selectedItem(): ISelectable | null {
         return (
             this.items.find((e) => {
@@ -85,16 +112,28 @@ export class SelectionController implements ReactiveController {
             }) ?? null
         );
     }
+    /**
+     * Sets the currently selected item, or clears the selection if null.
+     * If multiple selection is enabled, clears the selection and selects the single given item.
+     */
     set selectedItem(item: ISelectable | undefined | null) {
         for (const e of this.items) {
             e.selected = e == item;
         }
     }
+
+    /**
+     * Gets a list of currently selected items. If no items are selected, returns an
+     * empty list.
+     */
     get selectedItems(): ISelectable[] {
         return this.items.filter((e) => {
             return e.selected;
         });
     }
+    /**
+     * Sets the currently selected items.
+     */
     set selectedItems(items: ISelectable[]) {
         for (const e of this.items) {
             e.selected = items.includes(e);
@@ -127,6 +166,10 @@ export class SelectionController implements ReactiveController {
             item.selected = !item.selected;
         }
 
+        this._dispatchChange();
+    };
+
+    private _dispatchChange() {
         this._host.dispatchEvent(
             new Event("change", {
                 cancelable: true,
@@ -134,9 +177,12 @@ export class SelectionController implements ReactiveController {
                 composed: true,
             }),
         );
-    };
+    }
 }
 
+/**
+ * Mixin for an element that supports single selection.
+ */
 export const HasSingleSelection = <T extends MixinBase>(superClass: T) => {
     class HasSingleSelection extends superClass implements IHasSingleSelection {
         private selectionController: SelectionController = new SelectionController(this);
@@ -165,6 +211,9 @@ export const HasSingleSelection = <T extends MixinBase>(superClass: T) => {
     return HasSingleSelection as MixinReturn<T, IHasSingleSelection>;
 };
 
+/**
+ * Mixin for an element that supports multiple selection.
+ */
 export const HasMultiSelection = <T extends MixinBase>(superClass: T) => {
     class HasMultiSelection extends superClass implements IHasMultiSelection {
         private selectionController: SelectionController = new SelectionController(this);
@@ -193,6 +242,10 @@ export const HasMultiSelection = <T extends MixinBase>(superClass: T) => {
     return HasMultiSelection as MixinReturn<T, IHasMultiSelection>;
 };
 
+/**
+ * Mixin for an element that supports both single and multiple selection, depending
+ * on the value of the `multiple` attribute.
+ */
 export const HasSingleOrMultiSelection = <T extends MixinBase>(superClass: T) => {
     class HasSingleOrMultiSelection extends superClass implements IHasSingleOrMultiSelection {
         private selectionController: SelectionController = new SelectionController(this);
@@ -232,6 +285,9 @@ export const HasSingleOrMultiSelection = <T extends MixinBase>(superClass: T) =>
     return HasSingleOrMultiSelection as MixinReturn<T, IHasSingleOrMultiSelection>;
 };
 
+/**
+ * Mixin for an element that is selectable within a section element.
+ */
 export const IsSelectable = <T extends MixinBase>(superClass: T) => {
     class IsSelectable extends superClass implements ISelectable {
         @property({ type: Boolean, reflect: true })
