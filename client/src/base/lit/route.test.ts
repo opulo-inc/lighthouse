@@ -25,12 +25,12 @@ class TestRoute extends LitElement {
     }
 }
 
-suite("base.lit.route.RouteController", function () {
+suite("lit.RouteController", function () {
     test("empty", async function () {
         const el = await fixture<TestRoute>(html`<test-route></test-route>`);
         await expect(el).shadowDom.equals("");
     });
-    test("fallback", async function () {
+    test(".fallback", async function () {
         const setup = (e: TestRoute) => {
             e.router.fallback = {
                 render() {
@@ -70,7 +70,7 @@ suite("base.lit.route.RouteController", function () {
         await el.router.goto("/route-b");
         await expect(el).shadowDom.equals("route-b");
     });
-    test("params", async function () {
+    test("RouteParams", async function () {
         const setup = (e: TestRoute) => {
             e.router.add("/route-a", {
                 render({ a, b }) {
@@ -89,7 +89,7 @@ suite("base.lit.route.RouteController", function () {
         await el.router.goto("/route-a", { a: "hello", b: "you!" });
         await expect(el).shadowDom.equals("route-a: hello you!");
     });
-    test("source", async function () {
+    test(".source", async function () {
         const source = new LocationHashSource();
         const setup = (e: TestRoute) => {
             e.router.source = source;

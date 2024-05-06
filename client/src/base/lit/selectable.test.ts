@@ -30,7 +30,7 @@ class TestSelectable extends IsSelectable(LitElement) {
     }
 }
 
-suite("selectable", function () {
+suite("lit.selectable", function () {
     suite("HasSingleSelection", function () {
         test("nothing selected", async function () {
             const el = await fixture<TestSingleSelection>(
@@ -48,7 +48,7 @@ suite("selectable", function () {
             // But there should be three items
             assert.lengthOf(el.items, 3);
         });
-        test("initial selected set", async function () {
+        test("initial [selected] set", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection selected="2">
                     <test-selectable value="1"></test-selectable>
@@ -63,7 +63,7 @@ suite("selectable", function () {
             assert.instanceOf(el.selectedItem, TestSelectable);
             assert.isTrue(el.items[1]?.selected);
         });
-        test("initial selected set on item", async function () {
+        test("initial [selected] set on child item", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection>
                     <test-selectable value="1"></test-selectable>
@@ -77,7 +77,7 @@ suite("selectable", function () {
             assert.strictEqual(el.selectedItem, el.items[1]);
             assert.isTrue(el.items[1]?.selected);
         });
-        test("select by click", async function () {
+        test("click()", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection>
                     <test-selectable value="1"></test-selectable>
@@ -105,7 +105,7 @@ suite("selectable", function () {
             assert.isTrue(el.items[2]?.selected);
             assert.isFalse(el.items[1]?.selected);
         });
-        test("select by selected", async function () {
+        test(".selected", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection>
                     <test-selectable value="1"></test-selectable>
@@ -128,7 +128,7 @@ suite("selectable", function () {
             assert.isTrue(el.items[2]?.selected);
             assert.isFalse(el.items[1]?.selected);
         });
-        test("select by selectedItem", async function () {
+        test(".selectedItem", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection>
                     <test-selectable value="1"></test-selectable>
@@ -169,7 +169,7 @@ suite("selectable", function () {
             // But there should be three items
             assert.lengthOf(el.items, 3);
         });
-        test("initial selected set", async function () {
+        test("initial [selected] set", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection selected="2">
                     <test-selectable value="1"></test-selectable>
@@ -183,7 +183,7 @@ suite("selectable", function () {
             assert.sameMembers(el.selectedItems, [el.items[1]]);
             assert.isTrue(el.items[1]?.selected);
         });
-        test("initial selected set on items", async function () {
+        test("initial [selected] set on children", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection>
                     <test-selectable value="1"></test-selectable>
@@ -200,7 +200,7 @@ suite("selectable", function () {
             assert.isTrue(el.items[1]?.selected);
             assert.isTrue(el.items[2]?.selected);
         });
-        test("select by click", async function () {
+        test("click()", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection>
                     <test-selectable value="1"></test-selectable>
@@ -225,7 +225,7 @@ suite("selectable", function () {
             assert.sameMembers(el.selectedItems, [el.items[2]]);
             assert.isFalse(el.items[1]?.selected);
         });
-        test("select by selected", async function () {
+        test(".selected", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection>
                     <test-selectable value="1"></test-selectable>
@@ -247,7 +247,7 @@ suite("selectable", function () {
             assert.isTrue(el.items[2]?.selected);
             assert.isFalse(el.items[1]?.selected);
         });
-        test("select by selectedItems", async function () {
+        test(".selectedItems", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection>
                     <test-selectable value="1"></test-selectable>

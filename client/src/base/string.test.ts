@@ -7,13 +7,13 @@
 import { assert } from "chai";
 import { stripEnd, stripStart } from "./string";
 
-suite("base.string", function () {
-    test("stripEnd", function () {
+suite("string", function () {
+    test("stripEnd()", function () {
         assert.equal(stripEnd("hello?", "?"), "hello");
         assert.equal(stripEnd("hello????", "?"), "hello");
         assert.equal(stripEnd("hello!?!?", "!?"), "hello");
     });
-    test("stripStart", function () {
+    test("stripStart()", function () {
         assert.equal(stripStart("?hello", "?"), "hello");
         assert.equal(stripStart("????hello", "?"), "hello");
         assert.equal(stripStart("!?!?hello", "!?"), "hello");

@@ -15,8 +15,19 @@ class TestObservable {
     onExampleValueChange!: Event<string>;
 }
 
-suite("@observable", function () {
-    test("basics", async function () {
+type ExampleRecord = {
+    prop1: string;
+    prop2: number;
+};
+
+class TestObservableRecord {
+    @observableRecord()
+    exampleRecord: ExampleRecord = { prop1: "abc", prop2: 42 };
+    onExampleRecordChange!: RecordChangeEvent<ExampleRecord>;
+}
+
+suite("observable", function () {
+    test("@observable", async function () {
         const inst = new TestObservable();
         assert.equal(inst.exampleValue, "");
 
@@ -32,21 +43,8 @@ suite("@observable", function () {
 
         assert.equal(await called, "world!");
     });
-});
 
-type ExampleRecord = {
-    prop1: string;
-    prop2: number;
-};
-
-class TestObservableRecord {
-    @observableRecord()
-    exampleRecord: ExampleRecord = { prop1: "abc", prop2: 42 };
-    onExampleRecordChange!: RecordChangeEvent<ExampleRecord>;
-}
-
-suite("@observableRecord", function () {
-    test("basics", async function () {
+    test("@observableRecord", async function () {
         const inst = new TestObservableRecord();
         assert.deepEqual(inst.exampleRecord, { prop1: "abc", prop2: 42 });
 

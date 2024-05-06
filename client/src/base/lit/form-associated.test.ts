@@ -33,7 +33,7 @@ async function setupWrapped() {
     return { form, el };
 }
 
-suite("base.lit.form-associated", function () {
+suite("lit.IsFormAssociated", function () {
     test(".formAssociated", async function () {
         const { el } = await setupBare();
         const cls = el.constructor as typeof TestFormAssociated;
@@ -54,14 +54,14 @@ suite("base.lit.form-associated", function () {
             assert.instanceOf(el.labels, NodeList);
             assert.lengthOf(el.labels, 0);
         });
-        test("parent label", async function () {
+        test(".label from parent", async function () {
             const { el } = await setupBare();
             const label = await fixture(html`<label>${el}</label>`);
 
             assert.lengthOf(el.labels, 1);
             assert.strictEqual(el.labels[0], label);
         });
-        test("id label", async function () {
+        test(".label from for=id", async function () {
             const { el } = await setupBare();
             el.id = "test-element";
 
@@ -71,7 +71,7 @@ suite("base.lit.form-associated", function () {
             assert.lengthOf(el.labels, 1);
             assert.strictEqual(el.labels[0], label);
         });
-        test("multiple labels", async function () {
+        test(".labels", async function () {
             const { el } = await setupBare();
             el.id = "test-element";
 
@@ -107,7 +107,7 @@ suite("base.lit.form-associated", function () {
             el.name = "test-field";
             assert.equal(el.getAttribute("name"), "test-field", "should set name synchronously");
         });
-        test("requestUpdate", async function () {
+        test("update", async function () {
             const { el } = await setupBare();
             const spy = sinon.spy(el, "requestUpdate");
             el.name = "test-field";
@@ -133,7 +133,7 @@ suite("base.lit.form-associated", function () {
             el.disabled = true;
             assert.isTrue(el.hasAttribute("disabled"), "should set disabled synchronously");
         });
-        test("requestUpdate", async function () {
+        test("update", async function () {
             const { el } = await setupBare();
             const spy = sinon.spy(el, "requestUpdate");
             el.disabled = true;
@@ -141,7 +141,7 @@ suite("base.lit.form-associated", function () {
         });
     });
 
-    suite("[getFormValue]", function () {
+    suite("[getFormValue]()", function () {
         test("no name", async function () {
             const { el, form } = await setupWrapped();
             el.value = "meep";

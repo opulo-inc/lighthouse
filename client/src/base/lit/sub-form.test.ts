@@ -31,7 +31,7 @@ async function setupElements() {
     return { form, el };
 }
 
-suite("base.lit.sub-form", function () {
+suite("lit.HasSubForm", function () {
     test("initial values", async function () {
         const { form } = await setupElements();
 
@@ -49,7 +49,7 @@ suite("base.lit.sub-form", function () {
         assert.strictEqual(data.get("field1"), "meep");
         assert.strictEqual(data.get("field2"), "123");
     });
-    test("submitting", async function () {
+    test("submit event", async function () {
         const { form, el } = await setupElements();
 
         el.field2.value = "123";

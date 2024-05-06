@@ -7,15 +7,15 @@
 import { assert } from "chai";
 import { BoundedDeque, asArray, sortedUsingNumeric } from "./array";
 
-suite("base.array", function () {
-    test("asArray", function () {
+suite("array", function () {
+    test("asArray()", function () {
         assert.deepEqual(asArray(1), [1]);
         assert.deepEqual(asArray([1, 2, 3]), [1, 2, 3]);
         assert.deepEqual(asArray(new Set([1, 2, 3])), [1, 2, 3]);
         assert.deepEqual(asArray(new Set([1, 2, 3]).values()), [1, 2, 3]);
     });
 
-    test("sortedUsingNumeric", function () {
+    test("sortedUsingNumeric()", function () {
         assert.deepEqual(sortedUsingNumeric(["1", "10", "2", "3", "a1", "a10", "a3"]), [
             "1",
             "2",

@@ -16,7 +16,7 @@ class TestAnchorLike extends IsAnchorLike(LitElement) {
     }
 }
 
-suite("base.lit.anchor", function () {
+suite("lit.IsAnchorLike", function () {
     setup(function () {
         window.location.hash = "";
     });
@@ -81,7 +81,7 @@ suite("base.lit.anchor", function () {
 
         assert.equal(window.location.hash, "#href");
     });
-    test("click() disabled", async function () {
+    test("click() when [disabled]", async function () {
         const el = await fixture<TestAnchorLike>(html`<test-anchor href="#href" disabled></test-anchor>`);
         await click(el);
 

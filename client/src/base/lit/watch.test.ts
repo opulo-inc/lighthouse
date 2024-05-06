@@ -20,8 +20,8 @@ class TestIsWatchable extends IsWatchable(LitElement) {
     }
 }
 
-suite("base.lit.watch", function () {
-    test("IsWatchable", async function () {
+suite("lit.IsWatchable", function () {
+    test("basics", async function () {
         const el = await fixture<TestIsWatchable>(html`<test-is-watchable></test-is-watchable>`);
 
         assert.equal(el.value, "");

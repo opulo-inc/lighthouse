@@ -9,7 +9,7 @@ import { assert } from "chai";
 import { Server } from "mock-socket";
 import { Connection } from "./connection";
 
-suite("base.jsonrpc", function () {
+suite("jsonrpc.Connection", function () {
     test("basics", async function () {
         const url = "ws://localhost:8080";
         const server = new Server(url);

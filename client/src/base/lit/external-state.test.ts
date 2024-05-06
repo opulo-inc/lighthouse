@@ -32,8 +32,8 @@ class TestExternalState extends LitElement {
     }
 }
 
-suite("base.lit.external-state", function () {
-    test("@externalState", async function () {
+suite("lit.@externalState", function () {
+    test("basics", async function () {
         const el = await fixture<TestExternalState>(html`<test-external-state></test-external-state>`);
 
         await el.updateComplete;

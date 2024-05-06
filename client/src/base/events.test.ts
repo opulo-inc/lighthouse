@@ -7,8 +7,8 @@
 import { assert } from "chai";
 import { DeferredEmitter, Emitter, Event } from "./events";
 
-suite("base.events", function () {
-    test("basics", function () {
+suite("events", function () {
+    test("Emitter", function () {
         const emitter = new Emitter<void>();
         const event = emitter.event;
         let count = 0;
@@ -27,7 +27,7 @@ suite("base.events", function () {
         assert.equal(count, 1);
     });
 
-    test("promise", async function () {
+    test("Event.promise()", async function () {
         const emitter = new Emitter<string>();
         const p = Event.promise(emitter.event);
 
@@ -38,7 +38,7 @@ suite("base.events", function () {
         assert.isFalse(emitter.hasListeners);
     });
 
-    test("deferred", function (done) {
+    test("DeferredEmitter", function (done) {
         const emitter = new DeferredEmitter<void>();
         let count = 0;
 

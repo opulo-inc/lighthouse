@@ -7,8 +7,8 @@
 import { assert } from "chai";
 import { getByPath, setByPath } from "./object";
 
-suite("base.object", function () {
-    test("getByPath", function () {
+suite("object", function () {
+    test("getByPath()", function () {
         const example = {
             a: {
                 aa: 3,
@@ -31,7 +31,7 @@ suite("base.object", function () {
         assert.equal(getByPath(example, "a.ac.acb"), undefined);
         assert.equal(getByPath(example, "a.ac.acb", "hello"), "hello");
     });
-    test("setByPath", function () {
+    test("setByPath()", function () {
         const example = {
             a: {
                 aa: 3,
