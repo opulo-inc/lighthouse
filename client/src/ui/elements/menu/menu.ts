@@ -5,8 +5,8 @@
  */
 
 import { IsAnchorLike, css, customElement, html, property, type PropertyValueMap } from "@glimmer/base/lit";
+import { SelectionController, type SelectableElement } from "@glimmer/base/lit/selectable";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import { SelectionController, type SelectableElement } from "@glimmer/ui/internals/selectable";
 import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 import menuStyles from "./menu.styles";
 
