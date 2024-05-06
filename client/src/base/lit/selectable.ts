@@ -43,14 +43,25 @@ export type IHasSingleOrMultiSelection = {
 
 export type IHasSelection = IHasSingleSelection | IHasMultiSelection | IHasSingleOrMultiSelection;
 
+export type SelectionControllerOptions = {
+    multiple: boolean;
+};
+
 /**
  * Reactive controller that provides common functionality used across different
  * types of selection elements.
  */
 export class SelectionController implements ReactiveController {
     private _selectionApplied = false;
+    private _options: SelectionControllerOptions = {
+        multiple: false,
+    };
 
-    constructor(private readonly _host: ReactiveControllerHost & LitElement & IHasSelection) {
+    constructor(
+        private readonly _host: ReactiveControllerHost & LitElement & IHasSelection,
+        options?: SelectionControllerOptions,
+    ) {
+        Object.assign(this._options, options ?? {});
         _host.addController(this);
     }
 
@@ -78,7 +89,7 @@ export class SelectionController implements ReactiveController {
 
     /** Returns true if the host element allows multiple selection */
     get multiple() {
-        return this._host.hasAttribute("multiple");
+        return this._options.multiple || this._host.hasAttribute("multiple");
     }
 
     /** Returns an array of all selectable children */
@@ -216,7 +227,7 @@ export const HasSingleSelection = <T extends MixinBase>(superClass: T) => {
  */
 export const HasMultiSelection = <T extends MixinBase>(superClass: T) => {
     class HasMultiSelection extends superClass implements IHasMultiSelection {
-        private selectionController: SelectionController = new SelectionController(this);
+        private selectionController: SelectionController = new SelectionController(this, { multiple: true });
 
         get items() {
             return this.selectionController.items;
