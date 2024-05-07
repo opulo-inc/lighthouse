@@ -5,66 +5,36 @@
  */
 
 /**
- * AnchorLike provides behavior for custom elements to act like <a> tags.
- *
- * When a LitElement is mixed in with IsAnchorLike, it gains common anchor
- * attributes and properties like href, rel, target, etc., and gain the common
- * behavior for click() and the `click` event. Basically, the element will
- * act like a normal <a> tag.
+ * AnchorLike and AnchorProxyController provide behaviors for custom elements
+ * to act like <a> tags.
  */
 
-import { LitElement, property, type MixinBase, type MixinReturn, type ReactiveController } from "@glimmer/base/lit";
+import {
+    LitElement,
+    createRef,
+    html,
+    ifDefined,
+    nothing,
+    property,
+    ref,
+    type MixinBase,
+    type MixinReturn,
+    type ReactiveController,
+    type Ref,
+    type TemplateResult,
+} from "@glimmer/base/lit";
 
-export class AnchorProxyController implements ReactiveController {
-    private _anchor: HTMLAnchorElement | null = null;
-
-    constructor(private readonly _host: LitElement & IAnchorLike) {
-        _host.addController(this);
-    }
-    hostConnected(): void {
-        this._host.addEventListener("click", this._handleHostClick);
-    }
-    hostDisconnected(): void {
-        this._host.removeEventListener("click", this._handleHostClick);
-    }
-    hostUpdated(): void {
-        if (this._host.href && !this._host.role) {
-            this._host.role = "link";
-        }
-    }
-
-    public get disabled() {
-        const host = this._host;
-        return host.disabled || host.hasAttribute("disabled") || host.ariaDisabled;
-    }
-
-    public get anchor() {
-        if (!this._host.href) {
-            return null;
-        }
-        if (!this._anchor) {
-            this._anchor = document.createElement("a");
-        }
-        // Always update attributes just in case ours have changed.
-        this._anchor.href = this._host.href;
-        this._anchor.rel = this._host.rel ?? "";
-        this._anchor.target = this._host.target ?? "";
-        this._anchor.referrerPolicy = this._host.referrerPolicy ?? "";
-        if (this._host.download !== undefined) {
-            this._anchor.download = this._host.download;
-        }
-        return this._anchor;
-    }
-
-    private _handleHostClick = (e: MouseEvent) => {
-        if (this.disabled) {
-            e.stopImmediatePropagation();
-            e.preventDefault();
-            return;
-        }
-        this.anchor?.click();
-    };
-}
+export type IAnchorLike = {
+    renderAnchor(options?: RenderAnchorOptions): TemplateResult;
+    anchor: HTMLAnchorElement | null;
+    disabled: boolean;
+    label?: string;
+    href?: string;
+    rel?: string;
+    target?: string;
+    download?: string;
+    referrerPolicy?: ReferrerPolicy;
+};
 
 export type ReferrerPolicy =
     | "no-referrer"
@@ -77,42 +47,137 @@ export type ReferrerPolicy =
     | "unsafe-url"
     | "";
 
-export type IAnchorLike = {
-    anchor: HTMLAnchorElement | null;
-    href?: string | undefined;
-    rel?: string | undefined;
-    target?: string | undefined;
-    download?: string | undefined;
-    referrerPolicy?: ReferrerPolicy | undefined;
-    disabled?: boolean;
+export type RenderAnchorOptions = {
+    id?: string;
+    fallbackHref?: string;
+    className?: string;
+    hidden?: boolean;
+    anchorContent?: TemplateResult | TemplateResult[] | typeof nothing;
+    labelledby?: string;
+    tabindex?: -1 | 0;
+    click?(event: MouseEvent): void;
 };
 
+/**
+ * Provides common attributes for link-like elements
+ *
+ * When a LitElement is mixed in with IsAnchorLike, it gains common anchor
+ * attributes and properties like href, rel, target, etc. Additionally, it'll
+ * have a `renderAnchor()` method for rendering an `<a>` into the shadow DOM.
+ */
 export const IsAnchorLike = <T extends MixinBase>(superClass: T) => {
     class IsAnchorLike extends superClass implements IAnchorLike {
-        private anchorProxy: AnchorProxyController = new AnchorProxyController(this);
+        private _anchorRef: Ref<HTMLAnchorElement> = createRef();
 
-        public get anchor(): HTMLAnchorElement | null {
-            return this.anchorProxy.anchor;
+        get anchor(): HTMLAnchorElement | null {
+            return this._anchorRef.value ?? null;
+        }
+
+        renderAnchor({
+            id,
+            fallbackHref,
+            className,
+            labelledby,
+            hidden,
+            tabindex,
+            anchorContent,
+            click,
+        }: RenderAnchorOptions = {}) {
+            anchorContent ??= html`<slot></slot>`;
+
+            return html`<a
+                ${ref(this._anchorRef)}
+                id=${ifDefined(id)}
+                class=${ifDefined(className)}
+                href=${ifDefined(this.href ?? fallbackHref)}
+                download=${ifDefined(this.download)}
+                target=${ifDefined(this.target)}
+                aria-label=${ifDefined(this.label)}
+                aria-labelledby=${ifDefined(labelledby)}
+                aria-hidden=${ifDefined(hidden ? "true" : undefined)}
+                tabindex=${ifDefined(tabindex)}
+                referrerpolicy=${ifDefined(this.referrerPolicy)}
+                rel=${ifDefined(this.rel)}
+                @click=${(e: MouseEvent) => this._handleAnchorClick(e, click)}
+                >${anchorContent}</a
+            >`;
         }
 
         @property({ type: Boolean, reflect: true })
         disabled: boolean = false;
 
         @property({ type: String, reflect: true })
-        href: string = "";
+        label?: string;
 
         @property({ type: String, reflect: true })
-        rel: string = "";
+        href?: string;
 
         @property({ type: String, reflect: true })
-        target: string = "";
+        rel?: string;
+
+        @property({ type: String, reflect: true })
+        target?: string;
 
         @property({ attribute: "referrerpolicy", type: String, reflect: true })
-        referrerPolicy: ReferrerPolicy = "";
+        referrerPolicy?: ReferrerPolicy;
 
         @property({ type: String, reflect: true })
-        download: string | undefined = undefined;
+        download?: string;
+
+        private _handleAnchorClick(e: MouseEvent, callback?: (e: MouseEvent) => void) {
+            if (this.disabled) {
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                return;
+            }
+            if (callback) {
+                callback(e);
+            }
+        }
     }
 
     return IsAnchorLike as MixinReturn<T, IAnchorLike>;
 };
+
+type AnchorProxyControllerOptions = {
+    preventDefault: false;
+    stopPropagation: false;
+};
+
+/**
+ * Proxies clicks on an anchor-like host element to its anchor, enforcing
+ * anchor-like behavior for the entire element.
+ *
+ * You *must* render the link into the shadow DOM using `renderAnchor()`. The
+ * anchor can be hidden by passing in `hidden` as an option to `renderAnchor()`.
+ */
+export class AnchorProxyController implements ReactiveController {
+    private _options: AnchorProxyControllerOptions = {
+        preventDefault: false,
+        stopPropagation: false,
+    };
+
+    constructor(
+        private readonly _host: LitElement & IAnchorLike,
+        options?: AnchorProxyControllerOptions,
+    ) {
+        Object.assign(this._options, options);
+        _host.addController(this);
+    }
+
+    hostConnected(): void {
+        this._host.addEventListener("click", this._handleHostClick);
+    }
+    hostDisconnected(): void {
+        this._host.removeEventListener("click", this._handleHostClick);
+    }
+    hostUpdated(): void {
+        if (!this._host.role) {
+            this._host.role = "link";
+        }
+    }
+
+    private _handleHostClick = (e: MouseEvent) => {
+        this._host.anchor?.click();
+    };
+}
