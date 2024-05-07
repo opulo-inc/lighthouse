@@ -58,7 +58,7 @@ export default css`
     }
 
     /* Children */
-    :host(:not([expanded])) slot[name="descendant"] {
+    :host(:not([open])) slot[name="descendant"] {
         display: none;
     }
 `;

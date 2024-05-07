@@ -23,7 +23,7 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
     static override styles = [...GlimmerElement.styles, sidenavItemStyles];
 
     @property({ type: Boolean, reflect: true })
-    expanded: boolean = false;
+    open: boolean = false;
 
     private get depth(): number {
         let depth = 0;
@@ -53,7 +53,7 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
 
     override render() {
         const expander = this._hasChildren
-            ? html`<gl-icon class="expander">${this.expanded ? "expand_less" : "expand_more"}</gl-icon>`
+            ? html`<gl-icon class="expander">${this.open ? "expand_less" : "expand_more"}</gl-icon>`
             : nothing;
 
         const anchor = this.renderAnchor({
@@ -83,7 +83,7 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
         if (this._hasChildren) {
             event.preventDefault();
             event.stopPropagation();
-            this.expanded = !this.expanded;
+            this.open = !this.open;
         }
     }
 
@@ -91,7 +91,7 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
         let el = this.parentElement;
         while (el) {
             if (el instanceof GlSidenavItem) {
-                el.expanded = true;
+                el.open = true;
             }
             if (el instanceof GlSidenav || el instanceof Document) {
                 break;
