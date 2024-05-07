@@ -11,7 +11,6 @@
 
 import {
     LitElement,
-    LitElementQuery,
     property,
     type MixinBase,
     type MixinReturn,
@@ -45,6 +44,8 @@ export type IHasSelection = IHasSingleSelection | IHasMultiSelection | IHasSingl
 
 export type SelectionControllerOptions = {
     multiple: boolean;
+    role: string;
+    itemRole: string;
 };
 
 /**
@@ -55,11 +56,13 @@ export class SelectionController implements ReactiveController {
     private _selectionApplied = false;
     private _options: SelectionControllerOptions = {
         multiple: false,
+        role: "menu",
+        itemRole: "menuitem",
     };
 
     constructor(
         private readonly _host: ReactiveControllerHost & LitElement & IHasSelection,
-        options?: SelectionControllerOptions,
+        options?: Partial<SelectionControllerOptions>,
     ) {
         Object.assign(this._options, options ?? {});
         _host.addController(this);
@@ -67,7 +70,7 @@ export class SelectionController implements ReactiveController {
 
     hostConnected() {
         if (!this._host.hasAttribute("role")) {
-            this._host.setAttribute("role", "menu");
+            this._host.setAttribute("role", this._options.role);
         }
         this._host.addEventListener("click", this._handleHostClick);
         this._selectionApplied = false;
@@ -94,7 +97,7 @@ export class SelectionController implements ReactiveController {
 
     /** Returns an array of all selectable children */
     get items(): ISelectable[] {
-        return LitElementQuery.queryAssignedElements(this._host, { selector: "[role=menuitem]" });
+        return Array.from(this._host.querySelectorAll(`[role=${this._options.itemRole}]`));
     }
 
     /**
