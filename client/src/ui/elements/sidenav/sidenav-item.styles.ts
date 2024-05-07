@@ -28,8 +28,8 @@ export default css`
         padding-inline: var(--padding-inline);
         padding-block: var(--padding-block);
 
-        --indent: calc(0.5em * var(--depth, 0));
-        padding-inline-start: calc(var(--padding-inline) + var(--indent, 0em));
+        --_indent: calc(var(--indent-size, 0) * var(--depth, 0));
+        padding-inline-start: calc(var(--padding-inline) + var(--_indent));
 
         & slot {
             display: block;

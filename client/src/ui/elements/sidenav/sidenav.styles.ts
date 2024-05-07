@@ -21,5 +21,6 @@ export default css`
         --bg-selected: var(--sl-color-neutral-100);
         --fg-disabled: var(--sl-color-neutral-600);
         --bg-disabled: inherit;
+        --indent-size: 0.75em;
     }
 `;
