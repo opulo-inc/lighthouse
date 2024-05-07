@@ -12,8 +12,14 @@ export default css`
         display: flex;
         flex-direction: column;
         gap: var(--spacing);
-        background: var(--bg);
+
+        --fg: var(--sl-color-neutral-900);
         --bg: transparent;
-        --bg-hover: var(--sl-color-neutral-100);
+        --fg-hover: inherit;
+        --bg-hover: var(--sl-color-neutral-200);
+        --fg-selected: inherit;
+        --bg-selected: var(--sl-color-neutral-100);
+        --fg-disabled: var(--sl-color-neutral-600);
+        --bg-disabled: inherit;
     }
 `;

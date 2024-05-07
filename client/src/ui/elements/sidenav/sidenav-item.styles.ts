@@ -12,31 +12,41 @@ export default css`
         flex-direction: column;
         gap: var(--spacing);
         background: var(--bg);
+        color: var(--fg, red);
+        user-select: none;
+    }
+
+    /* Link item */
+    a {
+        color: inherit;
+        text-decoration: none;
+        display: block;
+        padding-inline: var(--padding-inline);
+        padding-block: var(--padding-block);
+        padding-inline-start: calc(var(--padding-inline) + var(--indent, 0em));
+    }
+    :host([selected]) a {
+        color: var(--fg-selected, inherit);
+        background: var(--bg-selected, inherit);
+    }
+    :host(:not([disabled])) a:hover {
+        color: var(--fg-hover, inherit);
+        background: var(--bg-hover, inherit);
+        cursor: pointer;
+    }
+
+    :host([disabled]) a {
+        color: var(--fg-disabled, inherit);
+        background: var(--bg-disabled, inherit);
+        cursor: revert;
+    }
+
+    /* Children */
+    ::slotted(gl-sidenav-item) {
+        --indent: 0.5em;
     }
 
     :host(:not([expanded])) slot[name="descendant"] {
         display: none;
-    }
-
-    :host([selected]) a {
-        color: cyan;
-    }
-
-    a {
-        display: block;
-        padding-inline: var(--padding-inline);
-        padding-block: var(--padding-block);
-        cursor: pointer;
-
-        &:hover {
-            background: var(--bg-hover);
-        }
-    }
-    a:hover {
-        background: var(--bg-hover);
-    }
-
-    ::slotted(gl-sidenav-item) {
-        padding-inline-start: 0.5em;
     }
 `;
