@@ -4,7 +4,15 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsAnchorLike, IsSelectable, customElement, html, property, type PropertyValueMap } from "@glimmer/base/lit";
+import {
+    IsAnchorLike,
+    IsSelectable,
+    customElement,
+    html,
+    nothing,
+    property,
+    type PropertyValueMap,
+} from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlSidenav } from "./sidenav";
 import sidenavItemStyles from "./sidenav-item.styles";
@@ -33,10 +41,20 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
     }
 
     override render() {
-        return html`${this.renderAnchor({
-                fallbackHref: "#",
-                click: (event) => this._handleClick(event),
-            })} <slot name="descendant"></slot>`;
+        const expander = this._hasChildren
+            ? html`<gl-icon class="expander">${this.expanded ? "expand_less" : "expand_more"}</gl-icon>`
+            : nothing;
+
+        const anchor = this.renderAnchor({
+            anchorContent: html`<slot></slot>${expander}`,
+            fallbackHref: "#",
+            click: (event) => this._handleClick(event),
+        });
+
+        return html`
+            ${anchor}
+            <slot name="descendant"></slot>
+        `;
     }
 
     private get _hasChildren() {

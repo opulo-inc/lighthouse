@@ -20,11 +20,24 @@ export default css`
     a {
         color: inherit;
         text-decoration: none;
-        display: block;
+        display: flex;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 0.5em;
         padding-inline: var(--padding-inline);
         padding-block: var(--padding-block);
         padding-inline-start: calc(var(--padding-inline) + var(--indent, 0em));
+
+        & slot {
+            display: block;
+            flex-grow: 1;
+        }
+
+        & gl-icon {
+            align-self: center;
+        }
     }
+
     :host([selected]) a {
         color: var(--fg-selected, inherit);
         background: var(--bg-selected, inherit);
