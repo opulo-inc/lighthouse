@@ -123,20 +123,22 @@ export class GlElementGallery extends GlimmerElement {
                 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                 const defaultStateName = stateDefArray[0]![0];
                 const route = `/${elementName}/${defaultStateName}`;
-                elementItems.push(html`<sl-tree-item data-route=${route}>${elementName}</sl-tree-item>`);
+                elementItems.push(
+                    html`<gl-sidenav-item href="#${route}" value=${route}>${elementName}</gl-sidenav-item>`,
+                );
                 continue;
             }
 
             const stateItems = [];
             for (const [stateName] of stateDefArray) {
                 const route = `/${elementName}/${stateName}`;
-                stateItems.push(html`<sl-tree-item data-route=${route}>${stateName}</sl-tree-item>`);
+                stateItems.push(html`<gl-sidenav-item href="#${route}" value=${route}>${stateName}</gl-sidenav-item>`);
             }
-            elementItems.push(html`<sl-tree-item expanded>${elementName} ${stateItems}</sl-tree-item>`);
+            elementItems.push(html`<gl-sidenav-item>${elementName} ${stateItems}</gl-sidenav-item>`);
         }
         return html`
             <nav>
-                <sl-tree selection="leaf" @sl-selection-change=${this._handleSelect}>${elementItems}</sl-tree>
+                <gl-sidenav @select=${this._handleSelect} selected=${this._router.current}>${elementItems}</gl-sidenav>
             </nav>
             <main>${this._router.outlet()}</main>
         `;

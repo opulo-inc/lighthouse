@@ -16,6 +16,7 @@ import machineControlConnectionGallery from "../machine-control/machine-control-
 import machineControlPneumaticsGallery from "../machine-control/machine-control-pneumatics.gallery";
 import menuGallery from "../menu/menu.gallery";
 import shoelaceGallery from "../shoelace/shoelace.gallery";
+import sidenavGallery from "../sidenav/sidenav.gallery";
 import type { GalleryEntry } from "./types";
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
@@ -29,6 +30,7 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "gl-machine-control-connection": machineControlConnectionGallery,
     "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
     "gl-menu": menuGallery,
+    "gl-sidenav": sidenavGallery,
     layout: layoutGallery,
     shoelace: shoelaceGallery,
 };
