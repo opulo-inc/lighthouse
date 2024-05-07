@@ -11,6 +11,7 @@ import {
     html,
     nothing,
     property,
+    styleMap,
     type PropertyValueMap,
 } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
@@ -23,6 +24,16 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
 
     @property({ type: Boolean, reflect: true })
     expanded: boolean = false;
+
+    private get depth(): number {
+        let depth = 0;
+        let element = this.parentElement;
+        while (element instanceof GlSidenavItem) {
+            depth++;
+            element = element.parentElement;
+        }
+        return depth;
+    }
 
     override connectedCallback(): void {
         super.connectedCallback();
@@ -51,8 +62,10 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
             click: (event) => this._handleClick(event),
         });
 
+        const styles = { "--depth": this.depth };
+
         return html`
-            ${anchor}
+            <div style=${styleMap(styles)}>${anchor}</div>
             <slot name="descendant"></slot>
         `;
     }

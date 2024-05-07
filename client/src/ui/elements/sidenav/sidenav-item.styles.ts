@@ -11,9 +11,10 @@ export default css`
         display: flex;
         flex-direction: column;
         gap: var(--spacing);
-        background: var(--bg);
-        color: var(--fg, red);
         user-select: none;
+
+        background: var(--bg, inherit);
+        color: var(--fg, inherit);
     }
 
     /* Link item */
@@ -26,6 +27,8 @@ export default css`
         gap: 0.5em;
         padding-inline: var(--padding-inline);
         padding-block: var(--padding-block);
+
+        --indent: calc(0.5em * var(--depth, 0));
         padding-inline-start: calc(var(--padding-inline) + var(--indent, 0em));
 
         & slot {
@@ -55,10 +58,6 @@ export default css`
     }
 
     /* Children */
-    ::slotted(gl-sidenav-item) {
-        --indent: 0.5em;
-    }
-
     :host(:not([expanded])) slot[name="descendant"] {
         display: none;
     }

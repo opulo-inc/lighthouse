@@ -20,6 +20,11 @@ export default {
                         Submenu
                         <gl-sidenav-item>Item 4.1</gl-sidenav-item>
                         <gl-sidenav-item>Item 4.2</gl-sidenav-item>
+                        <gl-sidenav-item expanded>
+                            Subsubmenu
+                            <gl-sidenav-item>Item 4.2.1</gl-sidenav-item>
+                            <gl-sidenav-item>Item 4.2.1</gl-sidenav-item>
+                        </gl-sidenav-item>
                     </gl-sidenav-item>
                     <gl-sidenav-item disabled>Item 5 (disabled)</gl-sidenav-item>
                     <gl-sidenav-item>Link item</gl-sidenav-item>
