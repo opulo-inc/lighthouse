@@ -16,14 +16,13 @@ export default {
                     <gl-sidenav-item>Item 1</gl-sidenav-item>
                     <gl-sidenav-item>Item 2</gl-sidenav-item>
                     <gl-sidenav-item>Item 3</gl-sidenav-item>
-                    <gl-sidenav-item expanded>
+                    <gl-sidenav-item open>
                         Submenu
                         <gl-sidenav-item>Item 4.1</gl-sidenav-item>
                         <gl-sidenav-item>Item 4.2</gl-sidenav-item>
-                        <gl-sidenav-item expanded>
-                            Subsubmenu
-                            <gl-sidenav-item>Item 4.2.1</gl-sidenav-item>
-                            <gl-sidenav-item>Item 4.2.1</gl-sidenav-item>
+                        <gl-sidenav-item open>
+                            Subsubmenu z<gl-sidenav-item icon="skateboarding">Item 4.2.1</gl-sidenav-item>
+                            z<gl-sidenav-item icon="roller_skating">Item 4.2.1</gl-sidenav-item>
                         </gl-sidenav-item>
                     </gl-sidenav-item>
                     <gl-sidenav-item disabled>Item 5 (disabled)</gl-sidenav-item>

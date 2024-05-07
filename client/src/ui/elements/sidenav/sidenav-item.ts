@@ -25,6 +25,9 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
     @property({ type: Boolean, reflect: true })
     open: boolean = false;
 
+    @property({ type: String })
+    icon: string | undefined;
+
     private get depth(): number {
         let depth = 0;
         let element = this.parentElement;
@@ -52,12 +55,13 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
     }
 
     override render() {
+        const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;
         const expander = this._hasChildren
             ? html`<gl-icon class="expander">${this.open ? "expand_less" : "expand_more"}</gl-icon>`
             : nothing;
 
         const anchor = this.renderAnchor({
-            anchorContent: html`<slot></slot>${expander}`,
+            anchorContent: html`${icon}<slot></slot>${expander}`,
             fallbackHref: "#",
             click: (event) => this._handleClick(event),
         });
