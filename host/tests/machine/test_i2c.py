@@ -2,29 +2,9 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import override
-
-from glimmer.base.threading.promise import Promise
-from glimmer.machine.gcodeio import AbstractGCodeIO
 from glimmer.machine.i2c import I2C
 
-
-class SessionStub(AbstractGCodeIO):
-    requests: list[str]
-    responses: list[str]
-
-    def __init__(self):
-        super().__init__()
-        self.requests = []
-        self.responses = []
-
-    @override
-    def send(self, cmd: str) -> Promise[str]:
-        self.requests.append(cmd)
-        print(self.requests)
-        p = Promise[str]()
-        p.resolve(self.responses.pop(0))
-        return p
+from .utils import SessionStub
 
 
 def test_i2c():

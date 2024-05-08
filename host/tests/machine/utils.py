@@ -5,7 +5,26 @@
 
 from typing import override
 
+from glimmer.base.threading.promise import Promise
+from glimmer.machine.gcodeio import AbstractGCodeIO
 from glimmer.machine.i2c import AbstractI2C
+
+
+class SessionStub(AbstractGCodeIO):
+    requests: list[str]
+    responses: list[str]
+
+    def __init__(self):
+        super().__init__()
+        self.requests = []
+        self.responses = []
+
+    @override
+    def send(self, cmd: str) -> Promise[str]:
+        self.requests.append(cmd)
+        p = Promise[str]()
+        p.resolve(self.responses.pop(0))
+        return p
 
 
 class I2CStub(AbstractI2C):
