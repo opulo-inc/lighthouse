@@ -1,0 +1,107 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { TinyColor } from "@ctrl/tinycolor";
+import { customElement, html, nothing, useStore } from "@glimmer/base/lit";
+import { machineStore, type MachineState } from "@glimmer/core";
+import type { LightState } from "@glimmer/core/machine";
+import { GlimmerElement } from "@glimmer/ui/internals";
+import { SlRange } from "@shoelace-style/shoelace";
+import "../icon";
+import "../layout";
+import { SlColorPicker, formControlsStyles } from "../shoelace";
+import styles from "./machine-control-lights.styles";
+
+@customElement("gl-machine-control-lights")
+export class GlMachineControlLights extends GlimmerElement {
+    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
+
+    @useStore(machineStore)
+    private _machine?: MachineState;
+
+    override render() {
+        const { controller } = this._machine ?? {};
+        if (!controller) {
+            return nothing;
+        }
+
+        return html`<sl-card>
+            <div slot="header">Lights</div>
+            <gl-stack>
+                ${this.renderColorControl("top", "Top", controller.lights["top"])}
+                ${this.renderColorControl("bottom", "Bottom", controller.lights["bottom"])}
+            </gl-stack>
+        </sl-card>`;
+    }
+
+    private renderColorControl(name: string, label: string, state?: LightState) {
+        if (!state) {
+            return nothing;
+        }
+
+        const { brightness, color } = state;
+
+        return html`
+            <gl-stack spacing="2xs" class="light-control">
+                <label for="${name}.color">${label}</label>
+                <div class="inputs">
+                    <sl-range
+                        id="${name}.brightness"
+                        name="${name}.brightness"
+                        min="0"
+                        max="1"
+                        step="0.1"
+                        tooltip="none"
+                        value=${brightness}
+                        @sl-change=${async () => this._handleLightControlChange(name)}></sl-range>
+                    <sl-color-picker
+                        name="${name}.color"
+                        value=${rgbTupleToHex(color)}
+                        label="Select a color"
+                        swatches="#FFFFFF; #FF0000; #00FF00; #0000FF;"
+                        @sl-change=${async () => this._handleLightControlChange(name)}></sl-color-picker>
+                </div>
+            </gl-stack>
+        `;
+    }
+
+    private _getLightBrightnessInput(which: string) {
+        return this.renderRoot.querySelector<SlRange>(`[name="${which}.brightness"]`);
+    }
+    private _getLightColorInput(which: string) {
+        return this.renderRoot.querySelector<SlColorPicker>(`[name="${which}.color"]`);
+    }
+
+    private _getLightControlValues(which: string) {
+        const brightnessInput = this._getLightBrightnessInput(which);
+        const colorInput = this._getLightColorInput(which);
+
+        const brightness = brightnessInput?.value ?? 1;
+        const hexColor = colorInput?.getFormattedValue("hex") ?? "#FFF";
+        const color = hexToRgbTuple(hexColor);
+
+        return {
+            brightness,
+            color,
+        };
+    }
+
+    private async _handleLightControlChange(which: string) {
+        const { brightness, color } = this._getLightControlValues(which);
+        await machineStore.setLight(which, brightness, color);
+    }
+}
+
+function rgbTupleToHex(rgb: [number, number, number]): string {
+    const parsedColor = new TinyColor({ r: rgb[0], g: rgb[1], b: rgb[2] });
+    const hexColor = parsedColor.toHexString();
+    return hexColor;
+}
+
+function hexToRgbTuple(hex: string): [number, number, number] {
+    const parsedColor = new TinyColor(hex);
+    return [parsedColor.r, parsedColor.g, parsedColor.b];
+}

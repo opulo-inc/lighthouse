@@ -11,6 +11,7 @@ import "../layout";
 import "../shoelace";
 import "./machine-control-axes";
 import "./machine-control-connection";
+import "./machine-control-lights";
 import "./machine-control-pneumatics";
 import styles from "./machine-control.styles";
 
@@ -30,6 +31,7 @@ export class GlMachineControl extends GlimmerElement {
             <gl-machine-control-connection></gl-machine-control-connection>
             <gl-machine-control-axes></gl-machine-control-axes>
             <gl-machine-control-pneumatics></gl-machine-control-pneumatics>
+            <gl-machine-control-lights></gl-machine-control-lights>
         </gl-stack>`;
     }
 }
