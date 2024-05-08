@@ -8,6 +8,7 @@ import connectingToHostGallery from "../connecting-to-host/connecting-to-host.ga
 import consoleOutputGallery from "../console-output/console-output.gallery";
 import debugRpcGallery from "../debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../debug/debug-show-object.gallery";
+import feederControlGallery from "../feeder-control/feeder-control.gallery";
 import gcodeConsoleGallery from "../gcode-console/gcode-console.gallery";
 import iconGallery from "../icon/icon.gallery";
 import layoutGallery from "../layout/layout.gallery";
@@ -25,12 +26,13 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "gl-console-output": consoleOutputGallery,
     "gl-debug-rpc": debugRpcGallery,
     "gl-debug-show-object": debugShowObjectGallery,
+    "gl-feeder-control": feederControlGallery,
     "gl-gcode-console": gcodeConsoleGallery,
     "gl-icon": iconGallery,
     "gl-machine-control-axes": machineControlAxesGallery,
     "gl-machine-control-connection": machineControlConnectionGallery,
-    "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
     "gl-machine-control-lights": machineControlLightsGallery,
+    "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
     "gl-menu": menuGallery,
     "gl-sidenav": sidenavGallery,
     layout: layoutGallery,

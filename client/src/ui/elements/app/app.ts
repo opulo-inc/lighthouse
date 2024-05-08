@@ -9,6 +9,7 @@ import { connectionStore, type ConnectionState } from "@glimmer/core";
 import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
 import "../connecting-to-host";
 import "../debug";
+import "../feeder-control";
 import "../gcode-console";
 import "../machine-control";
 import "../shoelace";
@@ -45,12 +46,16 @@ export class GlApp extends GlimmerElement {
         return html`${cache(
             state == "ready"
                 ? html` <sl-tab-group class="expand-and-scroll">
-                      <sl-tab slot="nav" panel="machine-control">Machine control</sl-tab>
+                      <sl-tab slot="nav" panel="machine">Machine</sl-tab>
+                      <sl-tab slot="nav" panel="feeder">Feeders</sl-tab>
                       <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
                       <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
                       <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
-                      <sl-tab-panel name="machine-control">
+                      <sl-tab-panel name="machine">
                           <gl-machine-control></gl-machine-control>
+                      </sl-tab-panel>
+                      <sl-tab-panel name="feeders">
+                          <gl-feeder-control></gl-feeder-control>
                       </sl-tab-panel>
                       <sl-tab-panel name="gcode" class="expand">
                           <gl-gcode-console></gl-gcode-console>
