@@ -188,4 +188,11 @@ export default css`
             margin-inline: 0;
         }
     }
+
+    /* Color picker */
+    sl-color-picker {
+        &::part(trigger) {
+            box-sizing: border-box;
+        }
+    }
 `;
