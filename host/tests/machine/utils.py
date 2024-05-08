@@ -48,7 +48,7 @@ class I2CStub(AbstractI2C):
 
 class RS485Stub(AbstractRS485):
     requests: list[bytes]
-    responses: list[bytes | Exception]
+    responses: list[str | bytes | Exception]
 
     def __init__(self):
         super().__init__()
@@ -58,8 +58,13 @@ class RS485Stub(AbstractRS485):
     @override
     def transaction(self, *, packet: bytes) -> bytes:
         self.requests.append(packet)
+        print(packet, self.responses)
         resp = self.responses.pop(0)
-        if isinstance(resp, Exception):
-            raise resp
 
-        return resp
+        match resp:
+            case Exception():
+                raise resp
+            case str():
+                return bytes.fromhex(resp)
+            case bytes() | bytearray() | memoryview():
+                return resp
