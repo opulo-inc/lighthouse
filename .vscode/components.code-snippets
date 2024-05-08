@@ -1,0 +1,58 @@
+{
+	"Glimmer element": {
+		"scope": "typescript",
+		"prefix": [
+			"component"
+		],
+		"body": [
+			"import { customElement, html } from \"@glimmer/base/lit\";",
+			"import { GlimmerElement } from \"@glimmer/ui/internals\";",
+			"import styles from \"./$TM_FILENAME_BASE.styles\";",
+			"",
+			"@customElement(\"gl-$TM_FILENAME_BASE\")",
+			"export class Gl${2:ClassName} extends GlimmerElement {",
+			"    static override styles = [...GlimmerElement.styles, styles];",
+			"",
+			"    override render() {",
+			"        return html`<slot></slot>`;",
+			"    }",
+			"}"
+		]
+	},
+	"Glimmer element styles": {
+		"scope": "typescript",
+		"prefix": [
+			"component-styles",
+			"styles",
+		],
+		"body": [
+			"import { css } from \"@glimmer/base/lit\";",
+			"",
+			"export default css`",
+			"    :host {",
+			"        //",
+			"    }",
+			"`;",
+		]
+	},
+	"Glimmer element gallery definition": {
+		"scope": "typescript",
+		"prefix": [
+			"component-gallery",
+			"gallery",
+		],
+		"body": [
+			"import { html } from \"@glimmer/base/lit\";",
+			"import type { GalleryEntries } from \"../element-gallery\";",
+			"import \"./${TM_FILENAME_BASE/(.*)\\..+$/$1/}\";",
+			"",
+			"export default {",
+			"    default: {",
+			"        render() {",
+			"            return html`<gl-${TM_FILENAME_BASE/(.*)\\..+$/$1/}></gl-${TM_FILENAME_BASE/(.*)\\..+$/$1/}>`;",
+			"        },",
+			"    },",
+			"} satisfies GalleryEntries;",
+		]
+	}
+}
