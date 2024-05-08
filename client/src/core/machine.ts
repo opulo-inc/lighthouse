@@ -11,7 +11,7 @@ import { getConnection } from "./connection";
 export interface MachineState {
     connected: boolean;
     port?: string;
-    error?: string;
+    error?: string | undefined;
     controller?: ControllerState;
 }
 
@@ -66,6 +66,7 @@ export class MachineStore extends Store<MachineState> {
 
     async connect(port: string) {
         try {
+            this.state = { connected: false, error: undefined };
             await this.connection.call("machine.connect", [port]);
         } catch (err) {
             if (err instanceof CallError) {
