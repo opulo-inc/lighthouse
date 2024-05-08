@@ -72,8 +72,8 @@ def test_get_firmware_info(controller):
 
 def test_reset(simulator, controller) -> None:
     sim_state = simulator.state
-    sim_state.top_leds = (1, 2, 3)
-    sim_state.bottom_leds = (4, 5, 6)
+    sim_state.top_leds = (1, 2, 3, 4)
+    sim_state.bottom_leds = (4, 5, 6, 7)
     sim_state.left_pump = True
     sim_state.right_pump = True
     sim_state.left_valve = True
@@ -82,8 +82,8 @@ def test_reset(simulator, controller) -> None:
 
     controller.reset()
 
-    assert sim_state.top_leds == (0, 0, 0)
-    assert sim_state.bottom_leds == (0, 0, 0)
+    assert sim_state.top_leds == (255, 255, 255, 0)
+    assert sim_state.bottom_leds == (255, 255, 255, 0)
     assert not sim_state.left_pump
     assert not sim_state.right_pump
     assert not sim_state.left_valve
@@ -126,43 +126,43 @@ def test_report_position(simulator, controller):
 
 
 def test_peripherals(simulator, controller):
-    controller.enable_light("top", color=(255, 127, 0))
-    controller.enable_light("bottom", color=(0, 127, 255))
+    controller.set_light("top", (255, 127, 0, 255))
+    controller.set_light("bottom", (0, 127, 255, 255))
     controller.enable_pump("left")
     controller.enable_valve("left")
     controller.enable_pump("right")
     controller.enable_valve("right")
 
-    assert controller.state.lights["top"] == (255, 127, 0)
-    assert controller.state.lights["bottom"] == (0, 127, 255)
+    assert controller.state.lights["top"] == (255, 127, 0, 255)
+    assert controller.state.lights["bottom"] == (0, 127, 255, 255)
     assert controller.state.pumps["left"] is True
     assert controller.state.pumps["right"] is True
     assert controller.state.valves["left"] is True
     assert controller.state.valves["right"] is True
 
-    assert simulator.state.top_leds == (255, 127, 0)
-    assert simulator.state.bottom_leds == (0, 127, 255)
+    assert simulator.state.top_leds == (255, 127, 0, 255)
+    assert simulator.state.bottom_leds == (0, 127, 255, 255)
     assert simulator.state.left_pump is True
     assert simulator.state.right_pump is True
     assert simulator.state.left_valve is True
     assert simulator.state.right_valve is True
 
-    controller.disable_light("top")
-    controller.disable_light("bottom")
+    controller.set_light("top", (0, 0, 0, 0))
+    controller.set_light("bottom", (0, 0, 0, 0))
     controller.disable_pump("left")
     controller.disable_valve("left")
     controller.disable_pump("right")
     controller.disable_valve("right")
 
-    assert controller.state.lights["top"] is False
-    assert controller.state.lights["bottom"] is False
+    assert controller.state.lights["top"] == (0, 0, 0, 0)
+    assert controller.state.lights["bottom"] == (0, 0, 0, 0)
     assert controller.state.pumps["left"] is False
     assert controller.state.pumps["right"] is False
     assert controller.state.valves["left"] is False
     assert controller.state.valves["right"] is False
 
-    assert simulator.state.top_leds == (0, 0, 0)
-    assert simulator.state.bottom_leds == (0, 0, 0)
+    assert simulator.state.top_leds == (0, 0, 0, 0)
+    assert simulator.state.bottom_leds == (0, 0, 0, 0)
     assert simulator.state.left_pump is False
     assert simulator.state.right_pump is False
     assert simulator.state.left_valve is False

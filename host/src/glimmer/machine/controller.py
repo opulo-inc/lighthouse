@@ -30,7 +30,7 @@ from glimmer.machine.xgzp6857d import XGZP6857D
 from . import gcode
 from .gcodeio import AbstractGCodeIO
 
-type RGBColorValue = tuple[int, int, int]
+type LightRGBA = tuple[int, int, int, int]
 
 
 class AxisState(pydantic.BaseModel):
@@ -47,7 +47,7 @@ class ControllerState(pydantic.BaseModel):
     movement_enabled: bool = True
     pumps: dict[str, bool] = pydantic.Field(default_factory=dict)
     valves: dict[str, bool] = pydantic.Field(default_factory=dict)
-    lights: dict[str, Literal[False] | RGBColorValue] = pydantic.Field(default_factory=dict)
+    lights: dict[str, LightRGBA] = pydantic.Field(default_factory=dict)
     pressures: dict[str, float] = pydantic.Field(default_factory=dict)
 
 
@@ -108,11 +108,7 @@ class AbstractController(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def enable_light(self, which: str, *, color: RGBColorValue = (255, 255, 255)) -> None:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def disable_light(self, which: str) -> None:
+    def set_light(self, which: str, color: LightRGBA = (255, 255, 255, 255)) -> None:
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -151,8 +147,8 @@ class LumenController(AbstractController):
         self.state.axes["z"] = AxisState(kind="linear")
         self.state.axes["a"] = AxisState(kind="linear", homed=True)
         self.state.axes["b"] = AxisState(kind="linear", homed=True)
-        self.state.lights["top"] = False
-        self.state.lights["bottom"] = False
+        self.state.lights["top"] = (255, 255, 255, 0)
+        self.state.lights["bottom"] = (255, 255, 255, 0)
         self.state.pumps["left"] = False
         self.state.pumps["right"] = False
         self.state.valves["left"] = False
@@ -180,7 +176,7 @@ class LumenController(AbstractController):
 
             # Disable all lights, pumps, and valves
             for k in self.state.lights:
-                self.disable_light(k)
+                self.set_light(k, (255, 255, 255, 0))
             for k in self.state.pumps:
                 self.disable_pump(k)
             for k in self.state.valves:
@@ -265,17 +261,13 @@ class LumenController(AbstractController):
         self.notify_state_change()
 
     @override
-    def enable_light(self, which: str, *, color: RGBColorValue = (255, 255, 255), brightness=255) -> None:
-        r, g, b = color
+    def set_light(self, which: str, color: LightRGBA = (255, 255, 255, 255)) -> None:
+        r, g, b, a = color
         i = 0 if which == "bottom" else 1
-        _ = self.gcode(gcode.encode(m=150, i=i, p=brightness, r=r, u=g, b=b))
-        self.state.lights[which] = color
-        self.notify_state_change()
 
-    @override
-    def disable_light(self, which: str) -> None:
-        self.enable_light(which, color=(0, 0, 0), brightness=0)
-        self.state.lights[which] = False
+        _ = self.gcode(gcode.encode(m=150, i=i, p=a, r=r, u=g, b=b))
+
+        self.state.lights[which] = color
         self.notify_state_change()
 
     @override

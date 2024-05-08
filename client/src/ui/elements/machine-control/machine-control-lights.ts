@@ -7,7 +7,7 @@
 import { TinyColor } from "@ctrl/tinycolor";
 import { customElement, html, nothing, useStore } from "@glimmer/base/lit";
 import { machineStore, type MachineState } from "@glimmer/core";
-import type { LightState } from "@glimmer/core/machine";
+import type { LightRGBA } from "@glimmer/core/machine";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { SlRange } from "@shoelace-style/shoelace";
 import "../icon";
@@ -37,12 +37,11 @@ export class GlMachineControlLights extends GlimmerElement {
         </sl-card>`;
     }
 
-    private renderColorControl(name: string, label: string, state?: LightState) {
-        if (!state) {
+    private renderColorControl(name: string, label: string, rgba?: LightRGBA) {
+        if (!rgba) {
             return nothing;
         }
-
-        const { brightness, color } = state;
+        const [r, g, b, a] = rgba;
 
         return html`
             <gl-stack spacing="2xs" class="light-control">
@@ -52,14 +51,14 @@ export class GlMachineControlLights extends GlimmerElement {
                         id="${name}.brightness"
                         name="${name}.brightness"
                         min="0"
-                        max="1"
-                        step="0.1"
+                        max="255"
+                        step="1"
                         tooltip="none"
-                        value=${brightness}
+                        value=${a}
                         @sl-change=${async () => this._handleLightControlChange(name)}></sl-range>
                     <sl-color-picker
                         name="${name}.color"
-                        value=${rgbTupleToHex(color)}
+                        value=${rgbTupleToHex([r, g, b])}
                         label="Select a color"
                         swatches="#FFFFFF; #FF0000; #00FF00; #0000FF;"
                         @sl-change=${async () => this._handleLightControlChange(name)}></sl-color-picker>
@@ -79,7 +78,7 @@ export class GlMachineControlLights extends GlimmerElement {
         const brightnessInput = this._getLightBrightnessInput(which);
         const colorInput = this._getLightColorInput(which);
 
-        const brightness = brightnessInput?.value ?? 1;
+        const brightness = brightnessInput?.value ?? 255;
         const hexColor = colorInput?.getFormattedValue("hex") ?? "#FFF";
         const color = hexToRgbTuple(hexColor);
 
@@ -91,7 +90,7 @@ export class GlMachineControlLights extends GlimmerElement {
 
     private async _handleLightControlChange(which: string) {
         const { brightness, color } = this._getLightControlValues(which);
-        await machineStore.setLight(which, brightness, color);
+        await machineStore.setLight(which, [...color, brightness]);
     }
 }
 

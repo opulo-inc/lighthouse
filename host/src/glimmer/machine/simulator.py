@@ -18,7 +18,7 @@ from glimmer.base import logging
 
 from . import gcode
 
-type RGBColorValue = tuple[int, int, int]
+type LightRGBA = tuple[int, int, int, int]
 
 
 @dataclass
@@ -31,8 +31,8 @@ class LumenSimulatorState:
     position_mode: Literal["absolute"] | Literal["relative"] = "absolute"
     position_auto_report_interval: float = 0
     steppers_enabled: bool = True
-    top_leds: RGBColorValue = (0, 0, 0)
-    bottom_leds: RGBColorValue = (0, 0, 0)
+    top_leds: LightRGBA = (0, 0, 0, 0)
+    bottom_leds: LightRGBA = (0, 0, 0, 0)
     left_pump: bool = False
     right_pump: bool = False
     left_valve: bool = False
@@ -299,14 +299,15 @@ class LumenSimulator:
         r = cmd.int("R", 0)
         g = cmd.int("U", 0)
         b = cmd.int("B", 0)
+        p = cmd.int("P", 0)
         i = cmd.int("I", 0)
 
         if i == 0:
-            self.state.bottom_leds = (r, g, b)
+            self.state.bottom_leds = (r, g, b, p)
         else:
-            self.state.top_leds = (r, g, b)
+            self.state.top_leds = (r, g, b, p)
 
-        logging.success(f"Set LEDs to #{r:02x}{g:02x}{b:02x}")
+        logging.success(f"Set LEDs to #{r:02x}{g:02x}{b:02x} / {p:02x}")
         self._reply(ok=True)
 
     def cmd_i2c_send(self, cmd: gcode.Command):

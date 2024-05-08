@@ -100,12 +100,8 @@ class MachineService(BaseRPCService):
         return await promise_for(self.controller.disable_movement)
 
     @method()
-    async def enable_light(self, which: str, *, color: tuple[int, int, int] = (255, 255, 255)):
-        return await promise_for(self.controller.enable_light, which, color=color)
-
-    @method()
-    async def disable_light(self, which: str):
-        return await promise_for(self.controller.disable_light, which)
+    async def set_light(self, which: str, color: tuple[int, int, int, int]):
+        return await promise_for(self.controller.set_light, which=which, color=color)
 
     @method()
     async def enable_pump(self, which: str):

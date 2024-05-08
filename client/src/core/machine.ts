@@ -22,7 +22,7 @@ export interface ControllerState {
     movement_enabled: boolean;
     pumps: Record<string, boolean>;
     valves: Record<string, boolean>;
-    lights: Record<string, LightState>;
+    lights: Record<string, LightRGBA>;
     pressures: Record<string, number>;
 }
 
@@ -33,10 +33,7 @@ export interface AxisState {
     homed: boolean;
 }
 
-export interface LightState {
-    brightness: number;
-    color: [number, number, number];
-}
+export type LightRGBA = [number, number, number, number];
 
 export type PositionReport = Record<string, number>;
 
@@ -124,12 +121,10 @@ export class MachineStore extends Store<MachineState> {
 
     public async setLight(
         which: string,
-        brightness: number,
-        color: [number, number, number] = [255, 255, 255],
+        color: [number, number, number, number] = [255, 255, 255, 255],
     ): Promise<void> {
         return await this.connection.call("machine.set_light", {
             which,
-            brightness,
             color,
         });
     }
@@ -183,7 +178,7 @@ export function makeExampleState(): MachineState {
             movement_enabled: true,
             pumps: { left: true, right: false },
             valves: { left: false, right: true },
-            lights: { top: { brightness: 1.0, color: [255, 0, 0] }, bottom: { brightness: 1.0, color: [0, 0, 255] } },
+            lights: { top: [255, 0, 0, 255], bottom: [0, 0, 255, 255] },
             pressures: { left: 123, right: 356 },
         },
     };

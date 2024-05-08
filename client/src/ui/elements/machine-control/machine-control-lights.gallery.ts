@@ -13,14 +13,11 @@ import "./machine-control-lights";
 export default {
     example: {
         setup({ stub, notify }) {
-            stub<{ which: string; brightness: number; color: [number, number, number] }>(
+            stub<{ which: string; color: [number, number, number, number] }>(
                 "machine.set_light",
-                ({ which, brightness, color }) => {
+                ({ which, color }) => {
                     const newState = { ...machineStore.state };
-                    setByPath(newState, `controller.lights.${which}`, {
-                        brightness,
-                        color,
-                    });
+                    setByPath(newState, `controller.lights.${which}`, color);
                     notify({
                         method: "event.machine.state",
                         params: [newState],
