@@ -8,9 +8,10 @@ from typing import override
 from glimmer.base.threading.promise import Promise
 from glimmer.machine.gcodeio import AbstractGCodeIO
 from glimmer.machine.i2c import AbstractI2C
+from glimmer.machine.rs485 import AbstractRS485
 
 
-class SessionStub(AbstractGCodeIO):
+class GCodeIOStub(AbstractGCodeIO):
     requests: list[str]
     responses: list[str]
 
@@ -43,3 +44,22 @@ class I2CStub(AbstractI2C):
     @override
     def receive(self, *, addr: int, count: int) -> bytes:
         return self.responses.pop(0)
+
+
+class RS485Stub(AbstractRS485):
+    requests: list[bytes]
+    responses: list[bytes | Exception]
+
+    def __init__(self):
+        super().__init__()
+        self.requests = []
+        self.responses = []
+
+    @override
+    def transaction(self, *, packet: bytes) -> bytes:
+        self.requests.append(packet)
+        resp = self.responses.pop(0)
+        if isinstance(resp, Exception):
+            raise resp
+
+        return resp

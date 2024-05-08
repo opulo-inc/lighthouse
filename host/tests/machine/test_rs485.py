@@ -12,11 +12,11 @@ from glimmer.machine.rs485 import (
     RS485WriteError,
 )
 
-from .utils import SessionStub
+from .utils import GCodeIOStub
 
 
 def test_rs485():
-    session = SessionStub()
+    session = GCodeIOStub()
     rs485 = RS485(session)
 
     session.responses.append("rs485-reply: 01020304")
@@ -28,7 +28,7 @@ def test_rs485():
 
 
 def test_rs485_empty_reply():
-    session = SessionStub()
+    session = GCodeIOStub()
     rs485 = RS485(session)
 
     session.responses.append("")
@@ -38,7 +38,7 @@ def test_rs485_empty_reply():
 
 
 def test_rs485_invalid_reply():
-    session = SessionStub()
+    session = GCodeIOStub()
     rs485 = RS485(session)
 
     session.responses.append("rs485-reply: lolwhat")
@@ -48,7 +48,7 @@ def test_rs485_invalid_reply():
 
 
 def test_rs485_timeout():
-    session = SessionStub()
+    session = GCodeIOStub()
     rs485 = RS485(session)
 
     session.responses.append("rs485-reply: TIMEOUT")
@@ -58,7 +58,7 @@ def test_rs485_timeout():
 
 
 def test_rs485_unexpected_packet():
-    session = SessionStub()
+    session = GCodeIOStub()
     rs485 = RS485(session)
 
     session.responses.append("rs485-unexpected-packet: 01020304")
@@ -68,7 +68,7 @@ def test_rs485_unexpected_packet():
 
 
 def test_rs485_write_error():
-    session = SessionStub()
+    session = GCodeIOStub()
     rs485 = RS485(session)
 
     session.responses.append("RS485: Write failed interrupted")

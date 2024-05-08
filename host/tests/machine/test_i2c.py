@@ -4,11 +4,11 @@
 
 from glimmer.machine.i2c import I2C
 
-from .utils import SessionStub
+from .utils import GCodeIOStub
 
 
 def test_i2c():
-    session = SessionStub()
+    session = GCodeIOStub()
     i2c = I2C(session)
 
     # Five empty responses: one for the address, three for the data bytes, one for the send

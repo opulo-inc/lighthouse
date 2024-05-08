@@ -19,7 +19,7 @@ from .gcodeio import AbstractGCodeIO
 
 class AbstractRS485(abc.ABC):
     @abc.abstractmethod
-    def transaction(self, *, packet: bytes) -> bytes | None:
+    def transaction(self, *, packet: bytes) -> bytes:
         raise NotImplementedError
 
 
