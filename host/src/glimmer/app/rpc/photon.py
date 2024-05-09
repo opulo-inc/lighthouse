@@ -6,7 +6,9 @@ from collections.abc import Mapping
 
 from glimmer.app.machine import MachineSubsystem
 from glimmer.base.jsonrpc import abort, method, service
+from glimmer.base.jsonrpc.messages import Request
 from glimmer.base.threading.deferred import promise_for
+from glimmer.machine.photon.photon import Photon, PhotonState
 
 from .base import AbstractRPCServerContext, BaseRPCService
 
@@ -17,16 +19,37 @@ class PhotonService(BaseRPCService):
 
     def __init__(self, server: AbstractRPCServerContext, machine: MachineSubsystem):
         super().__init__(server)
+        self._state_subscription = None
         self.machine = machine
+        _ = machine.state_changed.connect(self._handle_machine_state_change)
+
+    def _handle_machine_state_change(self, sender, state):
+        if self.machine.connected and not self._state_subscription:
+            self._state_subscription = self.photon.state_changed.connect(self._handle_photon_state_changed)
+            _ = self._update_state()
+
+    def _handle_photon_state_changed(self, sender, state):
+        _ = self._update_state()
+
+    def _update_state(self):
+        state = self.photon.state
+        self.server.notify(Request(method="event.photon.state", params=[state]))
+        return state
 
     def _ensure_connected(self):
         if not self.machine.connected:
             abort("machine not connected", code=1)
 
     @property
-    def photon(self):
+    def photon(self) -> Photon:
         self._ensure_connected()
         return self.machine.photon
+
+    @method()
+    async def status(self) -> PhotonState | None:
+        if not self.machine.connected:
+            return None
+        return self._update_state()
 
     @method()
     async def get_uuid(self, addr: int) -> str | None:
