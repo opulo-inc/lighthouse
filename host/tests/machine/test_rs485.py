@@ -71,7 +71,17 @@ def test_rs485_write_error():
     session = GCodeIOStub()
     rs485 = RS485(session)
 
-    session.responses.append("RS485: Write failed interrupted")
+    session.responses.append("Error:RS485: Write failed interrupted")
 
-    with pytest.raises(RS485WriteError):
+    with pytest.raises(RS485WriteError, match="interrupted"):
+        _ = rs485.transaction(packet=bytes([0x0, 0xFF, 0x0, 0xFF]))
+
+
+def test_rs485_invalid_request():
+    session = GCodeIOStub()
+    rs485 = RS485(session)
+
+    session.responses.append("Error:String must contain an even number of bytes.")
+
+    with pytest.raises(RS485WriteError, match="even number"):
         _ = rs485.transaction(packet=bytes([0x0, 0xFF, 0x0, 0xFF]))

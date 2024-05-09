@@ -90,13 +90,9 @@ def _decode_response(line: str) -> bytes:
             msg = f"Unexpected packet {rest}"
             raise RS485UnexpectedPacketError(msg)
 
-        # See: https://github.com/Jnesselr/Marlin/blob/f1afaa134962afb135423af1e875036f6616b7cb/Marlin/src/gcode/feature/rs485/M485.cpp#L42
-        case "RS485":
-            if rest.startswith("Write failed"):
-                raise RS485WriteError(rest[len("Write failed")].strip())
-
-            msg = f"Unexpected reply: {line}"
-            raise RS485Error(msg)
+        case "Error":
+            # See: https://github.com/Jnesselr/Marlin/blob/f1afaa134962afb135423af1e875036f6616b7cb/Marlin/src/gcode/feature/rs485/M485.cpp#L42
+            raise RS485WriteError(rest)
 
         case _:
             msg = f"Unknown reply {line}"
