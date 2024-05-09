@@ -9,8 +9,9 @@ sugar.
 """
 
 import inspect
-from collections.abc import Callable
 from typing import Any
+
+from .method import MethodFnType
 
 
 def service(name: str | None = None):
@@ -27,7 +28,7 @@ def service(name: str | None = None):
 
 
 def method(name: str | None = None):
-    def _method[T: Callable[..., Any]](fn: T) -> T:
+    def _method[T: MethodFnType](fn: T) -> T:
         nonlocal name
         if name is None:
             name = fn.__name__

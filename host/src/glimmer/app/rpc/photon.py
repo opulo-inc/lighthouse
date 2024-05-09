@@ -33,19 +33,20 @@ class PhotonService(BaseRPCService):
         return await promise_for(self.photon.get_uuid, addr)
 
     @method()
-    async def scan(self, start: int = 1, end: int = 50) -> Mapping[int, str]:
-        return await promise_for(self.photon.scan, start, end)
+    async def scan(self, start: int = 1, end: int = 50) -> Mapping[str, str]:
+        result = await promise_for(self.photon.scan, start, end)
+        return {str(k): v for k, v in result.items()}
 
     @method()
     async def get_protocol_version(self, addr: int) -> int | None:
         return await promise_for(self.photon.get_protocol_version, addr)
 
     @method()
-    async def initialize(self, addr: int, uuid: str) -> int | None:
+    async def initialize(self, addr: int, uuid: str) -> None:
         return await promise_for(self.photon.initialize, addr, uuid)
 
     @method()
-    async def identify(self, uuid: str) -> int | None:
+    async def identify(self, uuid: str) -> None:
         return await promise_for(self.photon.identify, uuid)
 
     @method()
@@ -53,11 +54,11 @@ class PhotonService(BaseRPCService):
         return await promise_for(self.photon.get_address, uuid)
 
     @method()
-    async def program_floor_address(self, uuid: str, addr: int):
+    async def program_floor_address(self, uuid: str, addr: int) -> None:
         return await promise_for(self.photon.program_floor_address, uuid, addr)
 
     @method()
-    async def feeder(self, addr: int, distance: int) -> int:
+    async def feed(self, addr: int, distance: int) -> int:
         return await promise_for(self.photon.feed, addr, distance)
 
     @method()
