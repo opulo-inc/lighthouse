@@ -2,9 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import pytest
+
 from glimmer.machine.photon import Photon
-from glimmer.machine.photon.packets import Command, GetFeederUUIDCommand
-from glimmer.machine.rs485 import RS485TimeoutError
+from glimmer.machine.photon.packets import Command, GetFeederUUIDCommand, Response, ResponseStatus
+from glimmer.machine.photon.photon import PhotonFeederError, PhotonNoReplyError, PhotonProtocolError
+from glimmer.machine.rs485 import RS485Error, RS485ReadError, RS485TimeoutError
 
 from .utils import RS485Stub
 
@@ -36,3 +39,39 @@ def test_photon_get_uuid_no_reply():
     reply = photon.get_uuid(0x01)
 
     assert reply is None
+
+
+def test_photon_errors():
+    rs485 = RS485Stub()
+    photon = Photon(rs485)
+
+    rs485.responses.append(RS485TimeoutError())
+    with pytest.raises(PhotonNoReplyError):
+        _ = photon.send(Command(), Response)
+
+    rs485.responses.append(RS485ReadError())
+    with pytest.raises(PhotonProtocolError):
+        _ = photon.send(Command(), Response)
+
+    rs485.responses.append(RS485Error())
+    with pytest.raises(PhotonProtocolError):
+        _ = photon.send(Command(), Response)
+
+    rs485.responses.append("00")
+    with pytest.raises(PhotonProtocolError, match="packet data"):
+        _ = photon.send(Command(), Response)
+
+    rs485.responses.append(Response(packet_id=99).pack().hex())
+    with pytest.raises(PhotonProtocolError, match="packet id"):
+        _ = photon.send(Command(), Response)
+
+    rs485.responses.append(
+        Response(
+            packet_id=photon._packet_id,  # type: ignore
+            status=ResponseStatus.UNKNOWN,
+        )
+        .pack()
+        .hex()
+    )
+    with pytest.raises(PhotonFeederError):
+        _ = photon.send(Command(), Response)

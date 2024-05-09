@@ -8,6 +8,7 @@ References:
 - https://github.com/photonfirmware/photon/blob/08e6dde0df4faec6911b31d620de31bf39a99e0d/photon/src/PhotonFeederProtocol.cpp
 """
 
+import struct
 from collections.abc import Mapping
 
 from glimmer.base import logging
@@ -54,11 +55,11 @@ class Photon:
         except rs485.RS485ReadError as err:
             raise PhotonProtocolError(*err.args) from err
         except rs485.RS485Error as err:
-            raise PhotonError(*err.args) from err
+            raise PhotonProtocolError(*err.args) from err
 
         try:
             response = response_type.unpack(response_data)
-        except ValueError as err:
+        except (ValueError, struct.error) as err:
             msg = f"Invalid packet data {response_data.hex()} for {response_type.__name__}"
             raise PhotonProtocolError(msg) from err
 
@@ -67,7 +68,7 @@ class Photon:
             raise PhotonProtocolError(msg)
 
         if response.status != packets.ResponseStatus.OK:
-            msg = f"Feeder at {command.to_addr} replied with {response.status.name}"
+            msg = f"Feeder at {command.to_addr} replied with {packets.ResponseStatus(response.status).name}"
             raise PhotonFeederError(msg)
 
         return response
