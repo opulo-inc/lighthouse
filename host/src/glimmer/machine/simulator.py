@@ -181,6 +181,26 @@ class LumenSimulator:
                     self.state.right_pressure = value
                     logging.success(f"Set right pressure to {value}")
                 self._reply(ok=True)
+            case "REMOVE_FEEDER":
+                which = cmd.int("which")
+                self.photon.feeders[which].present = False
+                logging.success(f"Removed feeder {which}")
+                self._reply(ok=True)
+            case "REMOVE_ALL_FEEDERS":
+                for feeder in self.photon.feeders:
+                    feeder.present = False
+                logging.success("Removed all feeders")
+                self._reply(ok=True)
+            case "ADD_FEEDER":
+                which = cmd.int("which")
+                self.photon.feeders[which].present = True
+                logging.success(f"Added feeder {which}")
+                self._reply(ok=True)
+            case "ADD_ALL_FEEDERS":
+                for feeder in self.photon.feeders:
+                    feeder.present = True
+                logging.success("Added all feeders")
+                self._reply(ok=True)
             case _:
                 logging.warning("Unknown command.")
                 self._reply(f'Unknown command: "{line}"', ok=True)
