@@ -2,6 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""Implementation of the Photon feeder protocol via RS485.
+
+References:
+- https://github.com/photonfirmware/photon/blob/08e6dde0df4faec6911b31d620de31bf39a99e0d/photon/src/PhotonFeederProtocol.cpp
+"""
+
 from collections.abc import Mapping
 
 from glimmer.base import logging
@@ -59,6 +65,10 @@ class Photon:
         if response.packet_id != command.packet_id:
             msg = f"Expected packet id 0x{command.packet_id:02x}, got 0x{response.packet_id:02x}"
             raise PhotonProtocolError(msg)
+
+        if response.status != packets.ResponseStatus.OK:
+            msg = f"Feeder at {command.to_addr} replied with {response.status.name}"
+            raise PhotonFeederError(msg)
 
         return response
 
@@ -190,12 +200,15 @@ class Photon:
         return resp.expected_time
 
     def feed_status(self, addr: int) -> bool:
-        resp = self.send(
-            packets.MoveStatusCommand(
-                from_addr=0,
-                to_addr=addr,
-            ),
-            packets.Response,
-        )
+        try:
+            _ = self.send(
+                packets.MoveStatusCommand(
+                    from_addr=0,
+                    to_addr=addr,
+                ),
+                packets.Response,
+            )
+        except PhotonFeederError:
+            return False
 
-        return resp.status != packets.ResponseStatus.FEEDING_IN_PROGRESS
+        return True
