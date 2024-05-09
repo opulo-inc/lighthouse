@@ -5,62 +5,17 @@
 # Note: These tests use the Simulator to test the whole communication stack
 # from Controller -> GCodeSession -> SerialIO.
 
-import os
-import pty
 from decimal import Decimal
 
 import pytest
 
-import glimmer.machine.simulator
-from glimmer.base.threading import BaseThread
-from glimmer.machine import serialio
 from glimmer.machine.controller import LumenController
-from glimmer.machine.gcodeio import GCodeIO
-
-
-@pytest.fixture(scope="module")
-def virtual_serial_port():
-    server_fd, client_fd = pty.openpty()
-    client_tty = os.ttyname(client_fd)
-
-    yield server_fd, client_tty
-
-    os.close(server_fd)
-
-
-@pytest.fixture(scope="module")
-def simulator(virtual_serial_port):
-    server_fd, _ = virtual_serial_port
-
-    sim = glimmer.machine.simulator.LumenSimulator(fd=server_fd)
-    thread = BaseThread(sim.run)
-
-    thread.start()
-
-    try:
-        yield sim
-    finally:
-        sim.stop = True
-        thread.stop()
-
-
-@pytest.fixture(scope="module")
-def session(virtual_serial_port, simulator):
-    _, client_port_name = virtual_serial_port
-    client_port = serialio.open(client_port_name)
-    session = GCodeIO(client_port)
-
-    session.start()
-    try:
-        yield session
-    finally:
-        session.stop()
 
 
 @pytest.fixture()
-def controller(simulator, session):
+def controller(simulator, simulator_gcodeio):
     simulator.reset()
-    return LumenController(session)
+    return LumenController(simulator_gcodeio)
 
 
 def test_get_firmware_info(controller):
