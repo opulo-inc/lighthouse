@@ -15,6 +15,7 @@ from decimal import Decimal
 from typing import Literal
 
 from glimmer.base import logging
+from glimmer.machine.photon import packets
 
 from . import gcode
 
@@ -53,11 +54,13 @@ class LumenSimulator:
         self.fd = fd
         self.state = LumenSimulatorState()
         self.stop = False
+        self.photon = PhotonSimulator()
         self._gcode_log = logging.bind(prefix="gcode")
         self._last_report_time = 0
 
     def reset(self):
         self.state = LumenSimulatorState()
+        self.photon.reset()
 
     def _writeln(self, line: str):
         __tracebackhide__ = True
@@ -334,6 +337,7 @@ class LumenSimulator:
             # i2c MUX
             case 0x70:
                 self.state.i2c_mux = data[0]
+                logging.success(f"Set I2C mux to 0x{data[0]:02x}")
 
             # pressure sensor
             case 0x6D:
@@ -393,7 +397,164 @@ class LumenSimulator:
         self._reply(f"echo:i2c-reply: from:{addr} bytes:{len(reply)} data:{reply.hex(" ")}", ok=True)
 
     def cmd_rs485(self, cmd: gcode.Command):
-        self._reply(ok=True)
+        if not cmd.message:
+            return self._reply("Error:No packet", ok=True)
+
+        reply = self.photon.dispatch(bytes.fromhex(cmd.message))
+
+        if reply:
+            return self._reply(f"rs485-reply: {reply.hex()}", ok=True)
+
+        return self._reply("rs485-reply: TIMEOUT", ok=True)
+
+
+@dataclass
+class PhotonFeederState:
+    present: bool = True
+    initialized: bool = False
+    protocol_version: int = 1
+    feeding: bool = False
+    distance_fed: int = 0
+
+    def uuid(self, addr: int) -> bytes:
+        # All UUIDs for simulated feeders are 0xDEADBEEFCAFEBABEAABBCCXX where XX is the address.
+        return bytes([0xDE, 0xAD, 0xBE, 0xEF, 0xCA, 0xFE, 0xBA, 0xBE, 0xAA, 0xBB, 0xCC, addr])
+
+
+class PhotonSimulator:
+    feeders: list[PhotonFeederState]
+
+    def __init__(self):
+        super().__init__()
+        self._log = logging.bind(prefix="photon")
+        self.feeders = []
+        self.reset()
+
+    def reset(self):
+        # Note: there are 51 total feeders in this array, but the zeroth feeder isn't
+        # accessible via rs485 since address 0 is reserved by the host. It's easier to
+        # just make an array of 51 items than constantly adjust the address. :)
+        self.feeders = [PhotonFeederState() for _ in range(51)]
+
+    def dispatch(self, packet: bytes) -> bytes | None:
+        command = packets.Command.decode(packet)
+
+        resp = None
+
+        match command:
+            case packets.GetFeederUUIDCommand():
+                feeder = self.feeders[command.to_addr]
+                if not feeder.present:
+                    self._log.info(f"no feeder at {command.to_addr}")
+                    return None
+
+                resp = packets.GetFeederUUIDResponse(
+                    uuid=feeder.uuid(command.to_addr),
+                )
+
+            case packets.GetProtocolVersionCommand():
+                feeder = self.feeders[command.to_addr]
+                if not feeder.present:
+                    self._log.info(f"no feeder at {command.to_addr}")
+                    return None
+
+                resp = packets.GetProtocolVersionResponse(
+                    version=feeder.protocol_version,
+                )
+
+            case packets.InitializeFeederCommand():
+                feeder = self.feeders[command.to_addr]
+                if not feeder.present:
+                    self._log.info(f"no feeder at {command.to_addr}")
+                    return None
+                if command.uuid != feeder.uuid(command.to_addr):
+                    self._log.warning(f"uuid mismatch for feeder at {command.to_addr}")
+                    return None
+
+                feeder.initialized = True
+
+                resp = packets.InitializeFeederResponse(
+                    uuid=command.uuid,
+                )
+
+                self._log.success(f"initialized feeder at {command.to_addr}")
+
+            case packets.IdentifyFeederCommand() | packets.GetFeederAddressCommand():
+                addr = command.uuid[-1]
+                feeder = self.feeders[addr]
+                if not feeder.present:
+                    self._log.info(f"no feeder with uuid {command.uuid.hex()}")
+                    return None
+
+                resp = packets.Response(
+                    from_addr=addr,
+                )
+
+            case packets.MoveFowardCommand() | packets.MoveBackwardCommand():
+                feeder = self.feeders[command.to_addr]
+                if not feeder.present:
+                    self._log.info(f"no feeder at {command.to_addr}")
+                    return None
+
+                if not feeder.initialized:
+                    self._log.warning(f"feeder {command.to_addr} is not initialized, can't feed")
+                    resp = packets.MoveResponse(status=packets.ResponseStatus.UNINITIALIZED_FEEDER)
+
+                elif feeder.feeding:
+                    # Note: the feeder firmware doesn't currently behave this way.
+                    self._log.warning(f"feeder {command.to_addr} is still feeding")
+                    resp = packets.MoveResponse(status=packets.ResponseStatus.FEEDING_IN_PROGRESS)
+
+                else:
+                    feeder.feeding = True
+                    if isinstance(command, packets.MoveFowardCommand):
+                        feeder.distance_fed += command.distance
+                    else:
+                        feeder.distance_fed -= command.distance
+
+                    resp = packets.MoveResponse(
+                        expected_time=64,
+                    )
+
+                    self._log.success(
+                        f"moved feeder {command.to_addr} {command.distance} units to {feeder.distance_fed}"
+                    )
+
+            case packets.MoveStatusCommand():
+                feeder = self.feeders[command.to_addr]
+                if not feeder.present:
+                    self._log.info(f"no feeder at {command.to_addr}")
+                    return None
+
+                feeder.feeding = False
+                resp = packets.Response(status=packets.ResponseStatus.OK)
+
+            case packets.ProgramFeederFloorAddressCommand():
+                # Note: this doesn't *actually* change the address of the feeder,
+                # since we fake UUIDs by feeder address.
+                addr = command.uuid[-1]
+                feeder = self.feeders[addr]
+                if not feeder.present:
+                    self._log.info(f"no feeder with uuid {command.uuid.hex()}")
+                    return None
+
+                resp = packets.Response(
+                    from_addr=addr,
+                )
+
+                self._log.success(f"programmed feeder floor {addr}")
+
+            case _:
+                pass
+
+        if resp is not None:
+            resp.from_addr = resp.from_addr if resp.from_addr else command.to_addr
+            resp.to_addr = command.from_addr
+            resp.packet_id = command.packet_id
+            resp.status = resp.status if resp.status else packets.ResponseStatus.OK
+            return resp.pack()
+
+        return None
 
 
 def _main():

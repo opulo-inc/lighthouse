@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 # Note: These tests use the Simulator to test the whole communication stack
-# from Controller -> GCodeSession -> SerialIO.
+# from Controller -> GCodeIO -> SerialIO.
 
 from decimal import Decimal
 
