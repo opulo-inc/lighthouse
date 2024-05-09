@@ -47,7 +47,7 @@ export class GlApp extends GlimmerElement {
             state == "ready"
                 ? html` <sl-tab-group class="expand-and-scroll">
                       <sl-tab slot="nav" panel="machine">Machine</sl-tab>
-                      <sl-tab slot="nav" panel="feeder">Feeders</sl-tab>
+                      <sl-tab slot="nav" panel="feeders">Feeders</sl-tab>
                       <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
                       <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
                       <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
