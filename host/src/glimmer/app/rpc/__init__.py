@@ -4,10 +4,12 @@
 
 from .host import HostService
 from .machine import MachineService
+from .photon import PhotonService
 from .subsystem import RPCServerSubsystem
 
 __all__ = [
-    "RPCServerSubsystem",
     "HostService",
     "MachineService",
+    "PhotonService",
+    "RPCServerSubsystem",
 ]

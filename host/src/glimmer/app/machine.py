@@ -14,6 +14,8 @@ from glimmer.base.threading.promise import Promise
 from glimmer.machine import serialio
 from glimmer.machine.controller import AbstractController, ControllerState, LumenController
 from glimmer.machine.gcodeio import GCodeIO
+from glimmer.machine.photon.photon import Photon
+from glimmer.machine.rs485 import RS485, AbstractRS485
 
 from .subsystem import AbstractSubsystem
 
@@ -33,6 +35,9 @@ class MachineSubsystem(AbstractSubsystem):
     _session: GCodeIO | None = None
     _controller: AbstractController | None = None
     _controller_proxy: DeferredObjectProxy | None = None
+    _rs485: AbstractRS485 | None = None
+    _photon: Photon | None = None
+    _photon_proxy: DeferredObjectProxy | None = None
 
     state: MachineState
     state_changed: Signal
@@ -54,6 +59,11 @@ class MachineSubsystem(AbstractSubsystem):
     def controller(self) -> AbstractController:
         assert self._controller_proxy is not None
         return cast(AbstractController, self._controller_proxy)
+
+    @property
+    def photon(self) -> Photon:
+        assert self._photon_proxy is not None
+        return cast(Photon, self._photon_proxy)
 
     def update_state(self):
         self.state.connected = self.connected
@@ -125,7 +135,11 @@ class MachineSubsystem(AbstractSubsystem):
         self._session = GCodeIO(self._serial)
         self._session.start()
         self._controller = LumenController(self._session)
+        self._rs485 = RS485(self._session)
+        self._photon = Photon(self._rs485)
+
         self._controller_proxy = DeferredObjectProxy(target=self._controller, dispatcher=self._dispatcher)
+        self._photon_proxy = DeferredObjectProxy(target=self._photon, dispatcher=self._dispatcher)
 
         _ = self._controller.state_changed.connect(self._on_controller_state_changed)
 
