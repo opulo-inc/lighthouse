@@ -6,4 +6,13 @@
 
 import { css } from "@glimmer/base/lit";
 
-export default css``;
+export default css`
+    :host {
+        padding: var(--sl-spacing-small);
+    }
+
+    .feeders {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+    }
+`;
