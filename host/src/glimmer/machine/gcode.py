@@ -121,7 +121,7 @@ def parse(line: str):
 
     cmd, raw_params = cmd_and_params
 
-    is_msg_command = cmd in ("M117", "M118")
+    is_msg_command = cmd in ("M117", "M118", "M485")
     is_standard_command = len(cmd) > 1 and cmd.startswith(("G", "M")) and cmd[1].isdigit()
     is_extended_command = len(cmd) > 2 and not cmd[1].isdigit()
 
