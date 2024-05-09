@@ -69,14 +69,16 @@ class MachineSubsystem(AbstractSubsystem):
         self.state.connected = self.connected
         self.state.port = self.port
 
-        if self.state.connected:
-            self.state.controller = self.controller.state
+        if self.connected and self._controller:
+            self.state.controller = self._controller.state
+        else:
+            self.state.controller = None
 
         _ = self.state_changed.send(self, state=self.state)
 
         return self.state
 
-    def _on_controller_state_changed(self, sender, state):
+    def _handle_controller_state_changed(self, sender, state):
         _ = self.update_state()
 
     @override
@@ -141,9 +143,10 @@ class MachineSubsystem(AbstractSubsystem):
         self._controller_proxy = DeferredObjectProxy(target=self._controller, dispatcher=self._dispatcher)
         self._photon_proxy = DeferredObjectProxy(target=self._photon, dispatcher=self._dispatcher)
 
-        _ = self._controller.state_changed.connect(self._on_controller_state_changed)
+        _ = self._controller.state_changed.connect(self._handle_controller_state_changed)
 
-        _ = self.update_state()
         _ = self._controller.read_firmware_info()
 
         log.success("connected")
+
+        _ = self.update_state()
