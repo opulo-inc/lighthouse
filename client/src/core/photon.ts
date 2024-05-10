@@ -13,6 +13,7 @@ export interface PhotonState {
 }
 
 export interface FeederState {
+    address: number;
     present: boolean;
     uuid?: string;
     initialized: boolean;

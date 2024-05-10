@@ -37,6 +37,7 @@ class PhotonFeederError(PhotonError):
 
 
 class FeederState(pydantic.BaseModel):
+    address: int = 0
     present: bool = False
     uuid: str | None = None
     initialized: bool = False
@@ -47,7 +48,7 @@ class FeederState(pydantic.BaseModel):
 
 class PhotonState(pydantic.BaseModel):
     feeders: dict[str, FeederState] = pydantic.Field(
-        default_factory=lambda: {str(k): FeederState() for k in range(1, 51)}
+        default_factory=lambda: {str(k): FeederState(address=k) for k in range(1, 51)}
     )
 
 
