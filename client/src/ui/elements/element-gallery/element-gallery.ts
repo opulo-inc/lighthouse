@@ -12,7 +12,6 @@ import { Glimmer } from "@glimmer/core";
 import { getConnection } from "@glimmer/core/connection";
 import { setGlimmer } from "@glimmer/core/globals";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import type { SlSelectionChangeEvent } from "@shoelace-style/shoelace";
 import { appStyles } from "../app";
 import "../shoelace";
 import { galleryDefs } from "./gallery-defs";
@@ -65,9 +64,18 @@ export class GlElementGallery extends GlimmerElement {
     override async connectedCallback() {
         enableLiveReload();
 
+        await this._initGlimmer();
+        this._buildRoutes();
+
+        super.connectedCallback();
+    }
+
+    private async _initGlimmer() {
         await this._glimmer.initialize();
         setGlimmer(this._glimmer);
+    }
 
+    private _buildRoutes() {
         const connectionStub = getConnection() as ConnectionStub;
 
         const getContext = () => this._galleryContext;
@@ -109,8 +117,6 @@ export class GlElementGallery extends GlimmerElement {
                 });
             }
         }
-
-        super.connectedCallback();
     }
 
     override render() {
@@ -136,16 +142,13 @@ export class GlElementGallery extends GlimmerElement {
             }
             elementItems.push(html`<gl-sidenav-item>${elementName} ${stateItems}</gl-sidenav-item>`);
         }
+
         return html`
             <nav>
-                <gl-sidenav @select=${this._handleSelect} selected=${this._router.current}>${elementItems}</gl-sidenav>
+                <gl-sidenav selected=${this._router.current}>${elementItems}</gl-sidenav>
             </nav>
             <main>${this._router.outlet()}</main>
         `;
-    }
-
-    async _handleSelect({ detail: { selection } }: SlSelectionChangeEvent) {
-        await this._router.goto(selection[0]?.dataset["route"] ?? "");
     }
 }
 
@@ -176,6 +179,11 @@ function makeStubConnection() {
             result: {
                 connected: false,
             },
+        };
+    });
+    connection.stub("photon.status", () => {
+        return {
+            result: null,
         };
     });
     return connection;
