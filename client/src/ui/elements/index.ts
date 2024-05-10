@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+export * from "./shoelace";
+
 export { GlApp } from "./app";
 export { GlElementGallery } from "./element-gallery";
-export * from "./shoelace";
