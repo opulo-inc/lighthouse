@@ -85,3 +85,23 @@ export class PhotonStore extends Store<PhotonState> {
 }
 
 export const photonStore = new PhotonStore();
+
+export function makeExampleState(): PhotonState {
+    const feeders: Record<string, FeederState> = {};
+
+    for (let i = 1; i < 51; i++) {
+        feeders[`${i}`] = {
+            address: i,
+            uuid: `AABBCCDDEEAABBCCDD${i}`,
+            present: i % 2 == 0,
+            initialized: i % 4 == 0,
+            feeding: false,
+            distance_fed: 0,
+        };
+    }
+
+    return {
+        connected: true,
+        feeders: feeders,
+    };
+}
