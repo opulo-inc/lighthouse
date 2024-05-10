@@ -1,0 +1,13 @@
+{
+    "recommendations": [
+        "charliermarsh.ruff",
+        "stylelint.vscode-stylelint",
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-python.debugpy",
+        "dbaeumer.vscode-eslint",
+        "runem.lit-plugin",
+        "csstools.postcss",
+        "esbenp.prettier-vscode"
+    ]
+}
