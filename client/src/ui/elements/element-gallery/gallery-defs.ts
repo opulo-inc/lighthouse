@@ -9,6 +9,7 @@ import consoleOutputGallery from "../console-output/console-output.gallery";
 import debugRpcGallery from "../debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../debug/debug-show-object.gallery";
 import feederControlFeederGallery from "../feeder-control/feeder-control-feeder.gallery";
+import feederControlFeedersGallery from "../feeder-control/feeder-control-feeders.gallery";
 import gcodeConsoleGallery from "../gcode-console/gcode-console.gallery";
 import iconGallery from "../icon/icon.gallery";
 import layoutGallery from "../layout/layout.gallery";
@@ -27,6 +28,7 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "gl-debug-rpc": debugRpcGallery,
     "gl-debug-show-object": debugShowObjectGallery,
     "gl-feeder-control-feeder": feederControlFeederGallery,
+    "gl-feeder-control-feeders": feederControlFeedersGallery,
     "gl-gcode-console": gcodeConsoleGallery,
     "gl-icon": iconGallery,
     "gl-machine-control-axes": machineControlAxesGallery,

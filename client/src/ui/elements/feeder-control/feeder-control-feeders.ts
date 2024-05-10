@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { classMap, customElement, html, nothing, property, state, useStore } from "@glimmer/base/lit";
+import { classMap, customElement, html, property, state, useStore } from "@glimmer/base/lit";
 import { photonStore, type PhotonState } from "@glimmer/core/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../layout";
@@ -28,7 +28,10 @@ export class GlFeederControlFeeders extends GlimmerElement {
         const { feeders } = this.state ?? {};
 
         if (!feeders) {
-            return nothing;
+            return html`<sl-card>
+                <div slot="header">Feeders</div>
+                Machine not connected or Photon not available.
+            </sl-card>`;
         }
 
         const feederItems = [];
