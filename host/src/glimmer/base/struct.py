@@ -2,14 +2,13 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import abc
 import dataclasses
 from struct import Struct
 
 __all__ = ["Packet", "Struct"]
 
 
-class Packet(abc.ABC):
+class Packet:
     """
     Base class for serialization to/from bytes using Python's struct module.
 
