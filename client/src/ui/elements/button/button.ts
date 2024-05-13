@@ -1,0 +1,105 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+/**
+ * Form control for text-based input.
+ *
+ * Based on work from vscode-elements and shoelace
+ *
+ * See:
+ * - https://github.com/vscode-elements/elements/blob/822f1c29cb746e3169d75dd83476527ad6eb2fbc/src/vscode-button/vscode-button.ts
+ */
+
+import {
+    IsFormAssociated,
+    customElement,
+    getFormValue,
+    html,
+    ifDefined,
+    live,
+    nothing,
+    property,
+    query,
+} from "@glimmer/base/lit";
+import { GlimmerElement } from "@glimmer/ui/internals";
+import styles from "./button.styles";
+
+@customElement("gl-button")
+export class GlButton extends IsFormAssociated(GlimmerElement) {
+    static override styles = [...GlimmerElement.styles, styles];
+
+    /* Properties and methods compatible with <button> elements */
+
+    @property({ type: Boolean, reflect: true })
+    override autofocus = false;
+
+    @property({ reflect: true })
+    override role = "button";
+
+    @property({ reflect: true })
+    type: "submit" | "reset" | "button" = "button";
+
+    @property()
+    value = "";
+
+    // disabled inherited from IsFormAssociated
+    // name inherited from IsFormAssociated
+
+    override click() {
+        this._button.click();
+    }
+
+    override focus() {
+        this._button.focus();
+    }
+
+    override blur() {
+        this._button.blur();
+    }
+
+    /* Additional properties not found on <button> */
+
+    @property()
+    variant: "normal" | "accent" | "secondary" | "negative" = "normal";
+
+    @property({ type: Boolean })
+    quiet: boolean = false;
+
+    @property()
+    icon: string | undefined = undefined;
+
+    /* Form-related internals */
+
+    override [getFormValue]() {
+        return this.value;
+    }
+
+    /* Private state and properties */
+
+    @query("button", true)
+    private _button!: HTMLButtonElement;
+
+    /* Render & inner events */
+
+    override render() {
+        const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;
+
+        return html`<button
+            name=${ifDefined(this.name)}
+            type=${this.type}
+            ?autofocus=${this.autofocus}
+            ?disabled=${this.disabled}
+            .value="${live(this.value)}"
+            @click=${this._handleClick}>
+            ${icon}
+            <slot></slot>
+        </button>`;
+    }
+
+    private _handleClick(e: MouseEvent) {
+        console.log("click");
+    }
+}

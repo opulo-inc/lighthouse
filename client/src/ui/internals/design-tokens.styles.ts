@@ -110,5 +110,39 @@ export default css`
 
         --gl-input-padding: var(--gl-spacing-3xs) var(--gl-spacing-xs);
         --gl-input-internal-spacing: var(--gl-spacing-xs);
+
+        /*
+        <gl-button> & friends
+        */
+        --gl-button-padding: var(--gl-input-padding);
+        --gl-button-internal-spacing: var(--gl-input-internal-spacing);
+
+        --gl-button-fg: var(--gl-fg);
+        --gl-button-bg: var(--color-violet-300);
+        --gl-button-hover-fg: var(--color-violet-200);
+        --gl-button-quiet-fg: var(--color-violet-700);
+        --gl-button-quiet-hover-fg: var(--color-violet-600);
+
+        --gl-button-disabled-fg: var(--gl-disabled-fg);
+        --gl-button-disabled-bg: var(--gl-disabled-bg);
+        --gl-button-disabled-quiet-fg: var(--color-gray-400);
+
+        --gl-button-accent-fg: var(--gl-fg);
+        --gl-button-accent-bg: var(--color-sky-300);
+        --gl-button-accent-hover-fg: var(--color-sky-200);
+        --gl-button-accent-quiet-fg: var(--color-sky-700);
+        --gl-button-accent-quiet-hover-fg: var(--color-sky-600);
+
+        --gl-button-secondary-fg: var(--gl-fg);
+        --gl-button-secondary-bg: var(--color-gray-300);
+        --gl-button-secondary-hover-fg: var(--color-gray-200);
+        --gl-button-secondary-quiet-fg: var(--color-gray-700);
+        --gl-button-secondary-quiet-hover-fg: var(--color-gray-600);
+
+        --gl-button-negative-fg: var(--gl-fg);
+        --gl-button-negative-bg: var(--color-rose-300);
+        --gl-button-negative-hover-fg: var(--color-rose-200);
+        --gl-button-negative-quiet-fg: var(--color-rose-700);
+        --gl-button-negative-quiet-hover-fg: var(--color-rose-600);
     }
 `;

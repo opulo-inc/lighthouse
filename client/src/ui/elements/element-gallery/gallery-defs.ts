@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import buttonGallery from "../button/button.gallery";
 import connectingToHostGallery from "../connecting-to-host/connecting-to-host.gallery";
 import consoleOutputGallery from "../console-output/console-output.gallery";
 import debugRpcGallery from "../debug/debug-rpc.gallery";
@@ -24,6 +25,7 @@ import textInputGallery from "../text-input/text-input.gallery";
 import type { GalleryEntry } from "./types";
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
+    "gl-button": buttonGallery,
     "gl-connecting-to-host": connectingToHostGallery,
     "gl-console-output": consoleOutputGallery,
     "gl-debug-rpc": debugRpcGallery,
