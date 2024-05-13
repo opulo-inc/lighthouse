@@ -7,7 +7,7 @@
 import { css } from "@glimmer/base/lit";
 
 /**
- * Minimal base styles for compoonents
+ * Minimal base styles for components
  */
 export default css`
     :host *,

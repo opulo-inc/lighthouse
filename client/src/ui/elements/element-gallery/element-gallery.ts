@@ -12,6 +12,7 @@ import { Glimmer } from "@glimmer/core";
 import { getConnection } from "@glimmer/core/connection";
 import { setGlimmer } from "@glimmer/core/globals";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import designTokensStyles from "@glimmer/ui/internals/design-tokens.styles";
 import { appStyles } from "../app";
 import "../shoelace";
 import { galleryDefs } from "./gallery-defs";
@@ -21,6 +22,7 @@ import { type GalleryContext, type GalleryEntry } from "./types";
 export class GlElementGallery extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
+        designTokensStyles,
         appStyles,
         css`
             :host {

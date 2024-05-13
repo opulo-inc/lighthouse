@@ -10,19 +10,25 @@ export default css`
     :host {
         box-sizing: border-box;
         display: block;
-        color: var(--fg);
-        --fg: currentColor;
-        --bg: #222;
-        --padding: 2px 8px;
-        --gap: 6px;
+        color: inherit;
+
         --cursor: text;
-        --focus-color: cyan;
-        --focus-outline: 1px solid var(--focus-color);
         --outline-offset: -1px;
-        --disabled-fg: #999;
-        --disabled-bg: #222;
-        --error-color: red;
-        --error-outline: 1px solid var(--error-color);
+
+        --padding: var(--gl-input-padding);
+        --gap: var(--gl-input-internal-spacing);
+
+        --fg: var(--gl-input-fg);
+        --bg: var(--gl-input-bg);
+        --placeholder-fg: var(--gl-input-placeholder-fg);
+        --disabled-fg: var(--gl-input-disabled-fg);
+        --disabled-bg: var(--gl-input-disabled-bg);
+        --error-msg-fg: var(--gl-input-error-msg-fg);
+        --error-msg-bg: var(--gl-input-error-msg-bg);
+        --focus-color: var(--gl-focus-color);
+
+        --focus-outline: 1px solid var(--focus-color);
+        --error-outline: 1px solid var(--error-msg-bg);
     }
 
     [part][aria-hidden="true"] {
@@ -60,13 +66,15 @@ export default css`
     }
 
     [part="error"] {
-        background: var(--error-color);
+        color: var(--error-msg-fg);
+        background: var(--error-msg-bg);
         padding: var(--padding);
     }
 
     input {
         all: unset;
         appearance: none;
+        color: var(--fg);
         /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
         field-sizing: content;
         width: 100%;
@@ -104,7 +112,7 @@ export default css`
 
     :host([quiet]) {
         --bg: transparent;
-        --border-bottom: 1px solid white;
+        --border-bottom: 1px solid var(--gl-input-fg);
         --focus-outline: none;
     }
 
