@@ -76,10 +76,10 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     maxLength: number | undefined = undefined;
 
     @property({ type: Number })
-    min: number = -1;
+    min: number | undefined = undefined;
 
     @property({ type: Number, attribute: "minlength" })
-    minLength: number = -1;
+    minLength: number | undefined = undefined;
 
     // name inherited from IsFormAssociated
 
@@ -151,6 +151,10 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     }
 
     override [getFormValidity]() {
+        if (!this._input) {
+            console.trace("[getFormValidity] called when input is null");
+            return {};
+        }
         return {
             validity: this._input?.validity,
             message: this._input?.validationMessage,
@@ -258,5 +262,6 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
 
     private _handleBlur(e: Event) {
         this._hasUserInteracted = true;
+        this[updateFormValidity]();
     }
 }

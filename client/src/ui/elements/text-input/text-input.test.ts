@@ -1,0 +1,131 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+import { assert, fixture, html } from "@open-wc/testing";
+import { sendKeys, sendMouse } from "@web/test-runner-commands";
+import sinon from "sinon";
+import { GlTextInput } from "./text-input";
+
+function eventSpy(el: HTMLElement, event: string, preventDefault: boolean = false) {
+    const spy = sinon.spy();
+    el.addEventListener(event, (e) => {
+        if (preventDefault) {
+            e.preventDefault();
+        }
+        spy(e);
+    });
+    return spy;
+}
+
+async function typeValue(el: GlTextInput, value: string) {
+    el.focus();
+    assert.equal(document.activeElement, el);
+    await sendKeys({ type: value });
+    await sendMouse({ type: "click", position: [1000, 1000] });
+}
+
+suite("text-input", function () {
+    test("basics", async function () {
+        const el = await fixture<GlTextInput>(html`<gl-text-input></gl-text-input>`);
+        assert.instanceOf(el, GlTextInput);
+
+        const input = el.renderRoot.querySelector("input");
+        assert.instanceOf(input, HTMLInputElement);
+
+        assert.equal(input?.type, "text", "should default to text");
+    });
+
+    test("initial value", async function () {
+        const el = await fixture<GlTextInput>(html`<gl-text-input value="initial"></gl-text-input>`);
+
+        assert.equal(el.value, "initial");
+    });
+
+    test("user input", async function () {
+        const el = await fixture<GlTextInput>(html`<gl-text-input></gl-text-input>`);
+
+        const inputEvent = eventSpy(el, "input");
+        const changeEvent = eventSpy(el, "change");
+
+        await typeValue(el, "example");
+
+        assert.equal(el.value, "example");
+        assert.isTrue(inputEvent.called);
+        assert.isTrue(changeEvent.called, "change should be called when the element loses focus");
+    });
+
+    test("form data", async function () {
+        const form = await fixture<HTMLFormElement>(html`<form><gl-text-input name="field1"></gl-text-input></form>`);
+        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+
+        assert.strictEqual(el?.form, form);
+
+        assert.equal(new FormData(form).get("field1"), "");
+
+        el.value = "example value";
+        assert.equal(new FormData(form).get("field1"), "example value");
+    });
+
+    test("form submit on enter", async function () {
+        const form = await fixture<HTMLFormElement>(html`<form><gl-text-input name="field1"></gl-text-input></form>`);
+        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+
+        const submitEvent = eventSpy(form, "submit", true);
+
+        el.value = "example";
+        el.focus();
+        await sendKeys({ press: "Enter" });
+
+        assert.isTrue(submitEvent.called);
+    });
+
+    test("form reset", async function () {
+        const form = await fixture<HTMLFormElement>(
+            html`<form><gl-text-input name="field1" value="example" default-value="default"></gl-text-input></form>`,
+        );
+        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+
+        form.reset();
+        await el.updateComplete;
+
+        assert.equal(el.value, "default");
+    });
+
+    test("form restore", async function () {
+        const form = await fixture<HTMLFormElement>(
+            html`<form><gl-text-input name="field1" value="example"></gl-text-input></form>`,
+        );
+        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+
+        el.formStateRestoreCallback("restored", "restore");
+        await el.updateComplete;
+
+        assert.equal(el.value, "restored");
+    });
+
+    test("required and validation", async function () {
+        const form = await fixture<HTMLFormElement>(
+            html`<form><gl-text-input name="field1" required></gl-text-input></form>`,
+        );
+        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+        const invalidEvent = eventSpy(el, "invalid");
+
+        assert.isTrue(el.willValidate);
+        assert.isFalse(el.reportValidity());
+        assert.isFalse(el.checkValidity());
+        assert.isNotEmpty(el.validationMessage);
+        assert.isTrue(invalidEvent.called);
+
+        const validity = el.validity;
+        assert.isTrue(validity.valueMissing);
+
+        // Enter a value, revalidate
+        await typeValue(el, "example");
+
+        assert.isTrue(el.reportValidity());
+        assert.isTrue(el.checkValidity());
+        assert.isEmpty(el.validationMessage);
+    });
+});

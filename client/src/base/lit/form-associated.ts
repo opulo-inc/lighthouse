@@ -154,7 +154,6 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
                make sure that the data is updated before other event listeners
                are called. */
             this[updateFormValue]();
-            this[updateFormValidity]();
         }
 
         protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
