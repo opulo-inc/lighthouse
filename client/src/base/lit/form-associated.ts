@@ -25,6 +25,8 @@ export type FormRestoreReason = "restore" | "autocomplete";
 export const getFormValue = Symbol("getFormValue");
 export const getFormState = Symbol("getFormState");
 export const updateFormValue = Symbol("updateFormValue");
+export const getFormValidity = Symbol("getFormValidity");
+export const updateFormValidity = Symbol("updateFormValidity");
 
 /**
  * Mixin for elements that participate in forms.
@@ -32,6 +34,8 @@ export const updateFormValue = Symbol("updateFormValue");
 export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
     class IsFormAssociated extends HasElementInternals(superClass) {
         static readonly formAssociated = true;
+
+        /* Properties below conform to the common interface for form elements */
 
         get form() {
             return this[internals].form;
@@ -63,6 +67,25 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
             /* requestUpdate() is called in attributedChangedCallback() */
         }
 
+        get validity() {
+            return this[internals].validity;
+        }
+        get validationMessage() {
+            return this[internals].validationMessage;
+        }
+        get willValidate() {
+            return this[internals].willValidate;
+        }
+
+        checkValidity() {
+            return this[internals].checkValidity();
+        }
+        reportValidity() {
+            return this[internals].reportValidity();
+        }
+
+        /* Properties below are element-private APIs. */
+
         /**
          * Returns the current form value
          *
@@ -86,10 +109,28 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
         }
 
         /**
-         * Updates this element's form values.
+         * Updates this element's form value and state.
          */
         [updateFormValue](): void {
             this[internals].setFormValue(this[getFormValue](), this[getFormState]());
+        }
+
+        /**
+         * Determine the current validity state.
+         *
+         * By default, returns an empty object, signalling that the input
+         * is valid.
+         */
+        [getFormValidity](): { validity?: ValidityStateFlags; message?: string; anchor?: HTMLElement } {
+            return {};
+        }
+
+        /**
+         * Updates this element's validity state.
+         */
+        [updateFormValidity](): void {
+            const { validity, message, anchor } = this[getFormValidity]() ?? {};
+            this[internals].setValidity(validity ?? {}, message ?? undefined, anchor ?? undefined);
         }
 
         override attributeChangedCallback(name: string, old: string | null, value: string | null) {
@@ -113,6 +154,7 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
                make sure that the data is updated before other event listeners
                are called. */
             this[updateFormValue]();
+            this[updateFormValidity]();
         }
 
         protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
@@ -120,7 +162,10 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
             /* Update the form value here to gather any initial values that might have been populated with the first
                call to render() */
             this[updateFormValue]();
+            this[updateFormValidity]();
         }
+
+        /* Below are standard form-associated lifecycle callbacks */
 
         /**
          * Called when the associated form element changes to form.
