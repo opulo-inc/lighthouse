@@ -7,6 +7,7 @@
 import { cache, css, customElement, html, useStore } from "@glimmer/base/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/core";
 import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
+import designTokensStyles from "@glimmer/ui/internals/design-tokens.styles";
 import "../connecting-to-host";
 import "../debug";
 import "../feeder-control";
@@ -21,6 +22,7 @@ import appStyles from "./app.styles";
 export class GlApp extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
+        designTokensStyles,
         appStyles,
         tabGroupStyles,
         css`
