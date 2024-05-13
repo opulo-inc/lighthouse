@@ -32,7 +32,7 @@ export default css`
         line-height: inherit;
         font: inherit;
         font-size: inherit;
-        /* min-width: 2.25lh; */
+        min-width: 2.25lh;
         min-height: 1lh;
         display: flex;
         align-items: center;
@@ -46,6 +46,10 @@ export default css`
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
         cursor: var(--cursor);
+    }
+
+    button.icon-only {
+        min-width: unset;
     }
 
     /*

@@ -15,6 +15,7 @@
 
 import {
     IsFormAssociated,
+    classMap,
     customElement,
     getFormValue,
     html,
@@ -24,6 +25,7 @@ import {
     property,
     query,
 } from "@glimmer/base/lit";
+import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./button.styles";
 
@@ -79,6 +81,8 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
 
     /* Private state and properties */
 
+    private _slots = new SlotPresenceController(this, defaultSlot);
+
     @query("button", true)
     private _button!: HTMLButtonElement;
 
@@ -86,8 +90,10 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
 
     override render() {
         const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;
+        const iconOnly = icon && !this._slots.has();
 
         return html`<button
+            class=${classMap({ "icon-only": iconOnly })}
             name=${ifDefined(this.name)}
             type=${this.type}
             ?autofocus=${this.autofocus}
