@@ -1,18 +1,8 @@
 /*
-https://accessiblepalette.com/?lightness=98.2,93.95,85.1,76.5,67.65,57.8,47.6,40.4,32.4,23.55&gb(245,%20115,%20128)=1,0&f76707=0,12&f1d152=0,7&78ec90=0,0&gb(129,%20255,%20190)=0,5&gb(129,%20238,%20255)=0,0&97d2ff=0,0&ae82ff=0,0&9939b3=1,0&gb(254,%20129,%20173)=0,0&292537=0,0
-
-let colors = ["red", "orange", "yellow", "green", "mint", "cyan", "blue", "purple", "violet", "pink", "gray"];
-let shades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
-let out = "";
-
-document.querySelectorAll(".palette_colors").forEach((column, n) => {
-    column.querySelectorAll(".hex").forEach((row, i) => {
-        out += `--color-${colors[n]}-${shades[i]}: ${row.innerText};\n`;
-    });
-});
-
-console.log(out);
-*/
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
 
 import { css } from "@glimmer/base/lit";
 
@@ -24,115 +14,220 @@ export default css`
         --color-black: #000;
         --color-not-black: #222;
 
-        --color-red-50: #fff8f8;
-        --color-red-100: #ffe9e9;
-        --color-red-200: #ffc7c9;
-        --color-red-300: #fea5a9;
-        --color-red-400: #f8818b;
-        --color-red-500: #d96772;
-        --color-red-600: #b0555d;
-        --color-red-700: #93494f;
-        --color-red-800: #753b40;
-        --color-red-900: #542d2f;
-        --color-orange-50: #fff9f5;
-        --color-orange-100: #fdeadd;
-        --color-orange-200: #facca8;
-        --color-orange-300: #f6ad72;
-        --color-orange-400: #f18c30;
-        --color-orange-500: #de6a00;
-        --color-orange-600: #b35800;
-        --color-orange-700: #964b00;
-        --color-orange-800: #773d00;
-        --color-orange-900: #582d00;
-        --color-yellow-50: #fdfaec;
-        --color-yellow-100: #f9eebf;
-        --color-yellow-200: #eed45a;
-        --color-yellow-300: #d3bd4a;
-        --color-yellow-400: #b7a540;
-        --color-yellow-500: #9a8c36;
-        --color-yellow-600: #7c722c;
-        --color-yellow-700: #686025;
-        --color-yellow-800: #534d1e;
-        --color-yellow-900: #3d3916;
-        --color-green-50: #f1fdf3;
-        --color-green-100: #cef8d6;
-        --color-green-200: #79ec91;
-        --color-green-300: #6bd280;
-        --color-green-400: #5db770;
-        --color-green-500: #4f9b5e;
-        --color-green-600: #407e4d;
-        --color-green-700: #366a41;
-        --color-green-800: #2b5534;
-        --color-green-900: #203f26;
-        --color-mint-50: #e9fff4;
-        --color-mint-100: #abffd6;
-        --color-mint-200: #73ebb1;
-        --color-mint-300: #65d19e;
-        --color-mint-400: #58b68b;
-        --color-mint-500: #499a75;
-        --color-mint-600: #3b7d60;
-        --color-mint-700: #316a51;
-        --color-mint-800: #275541;
-        --color-mint-900: #1d3e30;
-        --color-cyan-50: #eefdff;
-        --color-cyan-100: #c2f7ff;
-        --color-cyan-200: #7ce4f4;
-        --color-cyan-300: #6ecad9;
-        --color-cyan-400: #60b1bd;
-        --color-cyan-500: #5195a0;
-        --color-cyan-600: #427982;
-        --color-cyan-700: #37666e;
-        --color-cyan-800: #2c5258;
-        --color-cyan-900: #213c41;
-        --color-blue-50: #f5fbff;
-        --color-blue-100: #ddf0ff;
-        --color-blue-200: #abdaff;
-        --color-blue-300: #8cc3ed;
-        --color-blue-400: #7aaacf;
-        --color-blue-500: #678fae;
-        --color-blue-600: #54758e;
-        --color-blue-700: #476278;
-        --color-blue-800: #394f60;
-        --color-blue-900: #2a3a46;
-        --color-purple-50: #fbf9ff;
-        --color-purple-100: #f2eaff;
-        --color-purple-200: #deccff;
-        --color-purple-300: #cbafff;
-        --color-purple-400: #b791ff;
-        --color-purple-500: #9d75e6;
-        --color-purple-600: #8060bc;
-        --color-purple-700: #6c519e;
-        --color-purple-800: #56417f;
-        --color-purple-900: #40305d;
-        --color-violet-50: #fcf9fd;
-        --color-violet-100: #f5eaf7;
-        --color-violet-200: #e7ccec;
-        --color-violet-300: #d8afe0;
-        --color-violet-400: #c991d5;
-        --color-violet-500: #b770c7;
-        --color-violet-600: #a34cba;
-        --color-violet-700: #9037a8;
-        --color-violet-800: #722e85;
-        --color-violet-900: #53255f;
-        --color-pink-50: #fff8fb;
-        --color-pink-100: #ffe8f0;
-        --color-pink-200: #ffc5d9;
-        --color-pink-300: #fea2c2;
-        --color-pink-400: #f77ea8;
-        --color-pink-500: #d16a8e;
-        --color-pink-600: #aa5674;
-        --color-pink-700: #8f4962;
-        --color-pink-800: #733a4e;
-        --color-pink-900: #552b3a;
-        --color-gray-50: #fafafa;
-        --color-gray-100: #eeedef;
-        --color-gray-200: #d5d4d8;
-        --color-gray-300: #bdbcc2;
-        --color-gray-400: #a5a4ab;
-        --color-gray-500: #8c8a93;
-        --color-gray-600: #726f7b;
-        --color-gray-700: #615e6b;
-        --color-gray-800: #4e4a59;
-        --color-gray-900: #3a3647;
+        --color-gray-50: hsl(240 5.1% 15%);
+        --color-gray-100: hsl(240 5.7% 18.2%);
+        --color-gray-200: hsl(240 4.6% 22%);
+        --color-gray-300: hsl(240 5% 27.6%);
+        --color-gray-400: hsl(240 5% 35.5%);
+        --color-gray-500: hsl(240 3.7% 44%);
+        --color-gray-600: hsl(240 5.3% 58%);
+        --color-gray-700: hsl(240 5.6% 73%);
+        --color-gray-800: hsl(240 7.3% 84%);
+        --color-gray-900: hsl(240 9.1% 91.8%);
+        --color-gray-950: hsl(0 0% 95%);
+
+        --color-red-50: hsl(0 56% 23.9%);
+        --color-red-100: hsl(0.6 60% 33.9%);
+        --color-red-200: hsl(0.9 67.2% 37.1%);
+        --color-red-300: hsl(1.1 71.3% 43.7%);
+        --color-red-400: hsl(1 76% 52.5%);
+        --color-red-500: hsl(0.7 89.6% 57.2%);
+        --color-red-600: hsl(0 98.6% 67.9%);
+        --color-red-700: hsl(0 100% 72.3%);
+        --color-red-800: hsl(0 100% 85.6%);
+        --color-red-900: hsl(0 100% 90.3%);
+        --color-red-950: hsl(0 100% 95.9%);
+
+        --color-orange-50: hsl(15 64.2% 23.3%);
+        --color-orange-100: hsl(15.1 70.9% 31.1%);
+        --color-orange-200: hsl(15.3 75.7% 35.5%);
+        --color-orange-300: hsl(17.1 83.5% 42.7%);
+        --color-orange-400: hsl(20.1 88% 50.8%);
+        --color-orange-500: hsl(24.3 100% 50.5%);
+        --color-orange-600: hsl(27.2 100% 57.7%);
+        --color-orange-700: hsl(31.3 100% 68.7%);
+        --color-orange-800: hsl(33.8 100% 79.3%);
+        --color-orange-900: hsl(38.9 100% 87.7%);
+        --color-orange-950: hsl(46.2 100% 95%);
+
+        --color-amber-50: hsl(21.9 66.3% 21.1%);
+        --color-amber-100: hsl(21.5 73.6% 29.7%);
+        --color-amber-200: hsl(22.3 77.6% 33.3%);
+        --color-amber-300: hsl(25.4 84.2% 39.6%);
+        --color-amber-400: hsl(31.4 87.4% 46.7%);
+        --color-amber-500: hsl(37 96.6% 48.3%);
+        --color-amber-600: hsl(43.3 100% 53.4%);
+        --color-amber-700: hsl(46.5 100% 61.1%);
+        --color-amber-800: hsl(49.3 100% 73%);
+        --color-amber-900: hsl(51.8 100% 85%);
+        --color-amber-950: hsl(60 100% 94.6%);
+
+        --color-yellow-50: hsl(32.5 60% 18.2%);
+        --color-yellow-100: hsl(28.1 68.6% 29%);
+        --color-yellow-200: hsl(31.3 75.8% 30.8%);
+        --color-yellow-300: hsl(34.7 84.4% 35.3%);
+        --color-yellow-400: hsl(40.1 87.3% 43.3%);
+        --color-yellow-500: hsl(44.7 88% 46%);
+        --color-yellow-600: hsl(47.7 100% 50.9%);
+        --color-yellow-700: hsl(51.3 100% 59.9%);
+        --color-yellow-800: hsl(54.6 100% 73%);
+        --color-yellow-900: hsl(58.9 100% 84.2%);
+        --color-yellow-950: hsl(60 100% 94%);
+
+        --color-lime-50: hsl(86.5 54.4% 18%);
+        --color-lime-100: hsl(87.6 56.8% 23.3%);
+        --color-lime-200: hsl(85.8 63.2% 24.5%);
+        --color-lime-300: hsl(86.1 72% 29.4%);
+        --color-lime-400: hsl(85.5 76.8% 37.3%);
+        --color-lime-500: hsl(84.3 74.2% 42.1%);
+        --color-lime-600: hsl(82.8 81.5% 52.6%);
+        --color-lime-700: hsl(82 89.9% 64%);
+        --color-lime-800: hsl(80.9 97.9% 76.6%);
+        --color-lime-900: hsl(77.9 100% 85.8%);
+        --color-lime-950: hsl(69.5 100% 93.8%);
+
+        --color-green-50: hsl(144.3 53.6% 16%);
+        --color-green-100: hsl(143.2 55.4% 23.5%);
+        --color-green-200: hsl(141.5 58.2% 26.3%);
+        --color-green-300: hsl(140.8 64.2% 31.8%);
+        --color-green-400: hsl(140.3 68% 39.2%);
+        --color-green-500: hsl(141.1 64.9% 43%);
+        --color-green-600: hsl(141.6 72.4% 55.2%);
+        --color-green-700: hsl(141.7 82.7% 70.1%);
+        --color-green-800: hsl(141 90.9% 82.1%);
+        --color-green-900: hsl(142 100% 89.1%);
+        --color-green-950: hsl(144 100% 95.5%);
+
+        --color-emerald-50: hsl(164.3 75% 13.5%);
+        --color-emerald-100: hsl(163.5 72.6% 20.1%);
+        --color-emerald-200: hsl(162.1 73.7% 22.4%);
+        --color-emerald-300: hsl(161.3 77.3% 27.6%);
+        --color-emerald-400: hsl(159.6 77.1% 34.3%);
+        --color-emerald-500: hsl(159.1 73.5% 37.9%);
+        --color-emerald-600: hsl(157.8 66.8% 48.9%);
+        --color-emerald-700: hsl(156.2 76.1% 63.8%);
+        --color-emerald-800: hsl(152.4 84.4% 77.4%);
+        --color-emerald-900: hsl(149.3 100% 87%);
+        --color-emerald-950: hsl(158.6 100% 94.8%);
+
+        --color-teal-50: hsl(176.5 51.5% 15.4%);
+        --color-teal-100: hsl(175.9 54.7% 22.3%);
+        --color-teal-200: hsl(175.9 60.7% 23.9%);
+        --color-teal-300: hsl(174.5 67.3% 28.8%);
+        --color-teal-400: hsl(174.4 71.9% 34.9%);
+        --color-teal-500: hsl(173.1 71% 38.3%);
+        --color-teal-600: hsl(172.3 68.2% 48.1%);
+        --color-teal-700: hsl(170.5 81.3% 61.5%);
+        --color-teal-800: hsl(168.4 92.1% 75.2%);
+        --color-teal-900: hsl(168.3 100% 86%);
+        --color-teal-950: hsl(180 100% 95.5%);
+
+        --color-cyan-50: hsl(197.1 53.8% 20.3%);
+        --color-cyan-100: hsl(196.8 57.3% 27.2%);
+        --color-cyan-200: hsl(195.3 62.7% 29.4%);
+        --color-cyan-300: hsl(193.5 71.3% 34.1%);
+        --color-cyan-400: hsl(192.5 76.8% 40.6%);
+        --color-cyan-500: hsl(189.4 78.6% 42.6%);
+        --color-cyan-600: hsl(188.2 89.1% 51.7%);
+        --color-cyan-700: hsl(187 98.6% 66.2%);
+        --color-cyan-800: hsl(184.9 100% 78.3%);
+        --color-cyan-900: hsl(180 100% 86.6%);
+        --color-cyan-950: hsl(180 100% 94.8%);
+
+        --color-sky-50: hsl(203 63.8% 20.9%);
+        --color-sky-100: hsl(203.4 70.4% 28%);
+        --color-sky-200: hsl(202.7 75.8% 30.8%);
+        --color-sky-300: hsl(203.1 80.4% 36.1%);
+        --color-sky-400: hsl(202.1 80.5% 44.3%);
+        --color-sky-500: hsl(199.7 85.9% 47.7%);
+        --color-sky-600: hsl(198.7 97.9% 57.2%);
+        --color-sky-700: hsl(198.7 100% 70.5%);
+        --color-sky-800: hsl(198.8 100% 82.5%);
+        --color-sky-900: hsl(198.5 100% 89.9%);
+        --color-sky-950: hsl(186 100% 95.5%);
+
+        --color-blue-50: hsl(227.1 49.5% 22.7%);
+        --color-blue-100: hsl(225.8 58.9% 36.8%);
+        --color-blue-200: hsl(227.7 64.4% 42.9%);
+        --color-blue-300: hsl(226.1 72.7% 51.2%);
+        --color-blue-400: hsl(222.6 86.5% 56.3%);
+        --color-blue-500: hsl(217.8 95.8% 57.4%);
+        --color-blue-600: hsl(213.3 100% 65%);
+        --color-blue-700: hsl(210.9 100% 74.8%);
+        --color-blue-800: hsl(211.5 100% 83.4%);
+        --color-blue-900: hsl(211 100% 88.9%);
+        --color-blue-950: hsl(201.8 100% 95.3%);
+
+        --color-indigo-50: hsl(243.5 40.8% 27%);
+        --color-indigo-100: hsl(242.9 45.7% 37.6%);
+        --color-indigo-200: hsl(244.7 52.7% 43.1%);
+        --color-indigo-300: hsl(245.3 60.5% 52.4%);
+        --color-indigo-400: hsl(244.1 79.2% 60.4%);
+        --color-indigo-500: hsl(239.6 88.7% 63.8%);
+        --color-indigo-600: hsl(234.5 96.7% 70.9%);
+        --color-indigo-700: hsl(229.4 100% 78.3%);
+        --color-indigo-800: hsl(227.1 100% 85%);
+        --color-indigo-900: hsl(223.8 100% 89.9%);
+        --color-indigo-950: hsl(220 100% 95.1%);
+
+        --color-violet-50: hsl(265.1 57.3% 25.4%);
+        --color-violet-100: hsl(263.5 63.8% 39.4%);
+        --color-violet-200: hsl(263.4 66.2% 44.1%);
+        --color-violet-300: hsl(263.7 72.8% 52.4%);
+        --color-violet-400: hsl(262.5 87.3% 59.8%);
+        --color-violet-500: hsl(258.3 95.1% 63.2%);
+        --color-violet-600: hsl(255.1 100% 67.2%);
+        --color-violet-700: hsl(253 100% 81.5%);
+        --color-violet-800: hsl(251.7 100% 87.9%);
+        --color-violet-900: hsl(254.1 100% 91.7%);
+        --color-violet-950: hsl(257.1 100% 96.1%);
+
+        --color-purple-50: hsl(276 54.3% 20.5%);
+        --color-purple-100: hsl(273.6 61.8% 35.4%);
+        --color-purple-200: hsl(272.9 64% 41.4%);
+        --color-purple-300: hsl(271.9 68.1% 49.2%);
+        --color-purple-400: hsl(271.5 85.1% 57.8%);
+        --color-purple-500: hsl(270.7 96.4% 62.1%);
+        --color-purple-600: hsl(270.5 100% 71.9%);
+        --color-purple-700: hsl(270.9 100% 81.3%);
+        --color-purple-800: hsl(272.4 100% 87.7%);
+        --color-purple-900: hsl(276.7 100% 91.5%);
+        --color-purple-950: hsl(300 100% 96.5%);
+
+        --color-fuchsia-50: hsl(297.1 51.2% 18.6%);
+        --color-fuchsia-100: hsl(296.7 59.5% 31.5%);
+        --color-fuchsia-200: hsl(295.4 65.4% 35.1%);
+        --color-fuchsia-300: hsl(294.6 67.4% 42.2%);
+        --color-fuchsia-400: hsl(293.3 68.7% 51.2%);
+        --color-fuchsia-500: hsl(292.1 88.4% 57.7%);
+        --color-fuchsia-600: hsl(292 98.5% 59.5%);
+        --color-fuchsia-700: hsl(292.4 100% 79.5%);
+        --color-fuchsia-800: hsl(292.9 100% 86.8%);
+        --color-fuchsia-900: hsl(300 100% 91.5%);
+        --color-fuchsia-950: hsl(300 100% 96.3%);
+
+        --color-pink-50: hsl(336.2 59.6% 20%);
+        --color-pink-100: hsl(336.8 63.9% 34%);
+        --color-pink-200: hsl(336.8 68.7% 37.6%);
+        --color-pink-300: hsl(336.1 71.8% 44.5%);
+        --color-pink-400: hsl(333.9 74.9% 53.1%);
+        --color-pink-500: hsl(330.7 86.3% 57.7%);
+        --color-pink-600: hsl(328.6 91.5% 67.2%);
+        --color-pink-700: hsl(327.4 97.6% 78.7%);
+        --color-pink-800: hsl(325.1 100% 86.6%);
+        --color-pink-900: hsl(322.1 100% 91.3%);
+        --color-pink-950: hsl(315 100% 95.9%);
+
+        --color-rose-50: hsl(342.3 62.9% 21.5%);
+        --color-rose-100: hsl(342.8 68.9% 34.2%);
+        --color-rose-200: hsl(344.8 72.6% 37.3%);
+        --color-rose-300: hsl(346.9 75.8% 43.7%);
+        --color-rose-400: hsl(348.2 80.1% 52.7%);
+        --color-rose-500: hsl(350.4 94.8% 57.5%);
+        --color-rose-600: hsl(351.2 100% 58.1%);
+        --color-rose-700: hsl(352.3 100% 78.1%);
+        --color-rose-800: hsl(352 100% 86.2%);
+        --color-rose-900: hsl(354.5 100% 90.7%);
+        --color-rose-950: hsl(353.3 100% 95.7%);
     }
 `;

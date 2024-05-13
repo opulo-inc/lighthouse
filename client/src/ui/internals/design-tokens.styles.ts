@@ -91,9 +91,9 @@ export default css`
         */
         --gl-bg: var(--color-black);
         --gl-fg: var(--color-white);
-        --gl-accent-color: var(--color-cyan-300);
-        --gl-focus-color: var(--color-cyan-300);
-        --gl-error-color: var(--color-pink-500);
+        --gl-accent-color: var(--color-cyan-600);
+        --gl-focus-color: var(--color-cyan-600);
+        --gl-error-color: var(--color-rose-500);
         --gl-disabled-fg: var(--color-gray-400);
         --gl-disabled-bg: var(--color-not-black);
 
