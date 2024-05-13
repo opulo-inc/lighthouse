@@ -80,6 +80,7 @@ export default css`
         width: 100%;
         line-height: inherit;
         font: inherit;
+        font-size: inherit;
         overflow-x: hidden;
         text-overflow: ellipsis;
     }
