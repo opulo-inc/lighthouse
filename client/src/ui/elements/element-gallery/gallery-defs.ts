@@ -11,6 +11,7 @@ import debugRpcGallery from "../debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../debug/debug-show-object.gallery";
 import feederControlFeederGallery from "../feeder-control/feeder-control-feeder.gallery";
 import feederControlFeedersGallery from "../feeder-control/feeder-control-feeders.gallery";
+import formGallery from "../form/form.gallery";
 import gcodeConsoleGallery from "../gcode-console/gcode-console.gallery";
 import iconGallery from "../icon/icon.gallery";
 import layoutGallery from "../layout/layout.gallery";
@@ -41,6 +42,7 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "gl-menu": menuGallery,
     "gl-sidenav": sidenavGallery,
     "gl-text-input": textInputGallery,
+    forms: formGallery,
     layout: layoutGallery,
     shoelace: shoelaceGallery,
 };
