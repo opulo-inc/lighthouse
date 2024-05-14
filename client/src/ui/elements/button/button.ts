@@ -70,6 +70,12 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     @property({ type: Boolean })
     quiet: boolean = false;
 
+    @property({ type: Boolean })
+    toggle: boolean = false;
+
+    @property({ type: Boolean, reflect: true })
+    checked: boolean = false;
+
     @property()
     icon: string | undefined = undefined;
 
@@ -106,6 +112,9 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     }
 
     private _handleClick(e: MouseEvent) {
-        console.log("click");
+        if (this.toggle) {
+            this.checked = !this.checked;
+            this.value = this.checked ? "true" : "false";
+        }
     }
 }

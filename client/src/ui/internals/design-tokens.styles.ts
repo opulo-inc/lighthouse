@@ -79,12 +79,13 @@ export default css`
         /*
         Border radius
         */
-        --winter-border-radius-s: 0.1875rem;
-        --winter-border-radius-m: 0.25rem;
-        --winter-border-radius-l: 0.5rem;
-        --winter-border-radius-xl: 1rem;
-        --winter-border-radius-circle: 50%;
-        --winter-border-radius-pill: 9999px;
+        --gl-border-radius-xs: 0.1rem;
+        --gl-border-radius-s: 0.1875rem;
+        --gl-border-radius-m: 0.25rem;
+        --gl-border-radius-l: 0.5rem;
+        --gl-border-radius-xl: 1rem;
+        --gl-border-radius-circle: 50%;
+        --gl-border-radius-pill: 9999px;
 
         /*
         Global colors
@@ -109,13 +110,13 @@ export default css`
         --gl-input-error-msg-bg: var(--gl-error-color);
 
         --gl-input-height: 2rem;
-        --gl-input-padding: var(--gl-spacing-3xs) var(--gl-spacing-xs);
+        --gl-input-padding: var(--gl-spacing-3xs) var(--gl-spacing-2xs);
         --gl-input-internal-spacing: var(--gl-spacing-xs);
 
         /*
         <gl-button> & friends
         */
-        --gl-button-padding: var(--gl-input-padding);
+        --gl-button-padding: var(--gl-spacing-3xs) var(--gl-spacing-xs);
         --gl-button-internal-spacing: var(--gl-input-internal-spacing);
         --gl-button-icon-size: 120%;
 
@@ -146,5 +147,14 @@ export default css`
         --gl-button-negative-hover-fg: var(--color-rose-200);
         --gl-button-negative-quiet-fg: var(--color-rose-700);
         --gl-button-negative-quiet-hover-fg: var(--color-rose-600);
+
+        --gl-button-toggle-padding: var(--gl-spacing-3xs);
+        --gl-button-toggle-icon-size: 120%;
+        --gl-button-toggle-fg: var(--color-gray-700);
+        --gl-button-toggle-bg: transparent;
+        --gl-button-toggle-hover-fg: var(--color-gray-900);
+        --gl-button-toggle-hover-bg: var(--color-violet-200);
+        --gl-button-toggle-active-fg: var(--color-white);
+        --gl-button-toggle-active-bg: var(--color-sky-200);
     }
 `;

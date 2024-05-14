@@ -20,6 +20,7 @@ export default css`
         --icon-size: var(--gl-button-icon-size);
         --padding: var(--gl-button-padding);
         --gap: var(--gl-button-internal-spacing);
+        --border-radius: var(--gl-border-radius-xs);
 
         --focus-color: var(--gl-focus-color);
         --focus-outline: 1px solid var(--focus-color);
@@ -45,6 +46,7 @@ export default css`
         padding: var(--padding);
         gap: var(--gap);
         border: var(--border, 1px solid transparent);
+        border-radius: var(--border-radius, none);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
         cursor: var(--cursor);
@@ -124,5 +126,21 @@ export default css`
     :host([quiet]:disabled) {
         --base-fg: var(--gl-button-disabled-quiet-fg);
         --base-bg: transparent;
+    }
+
+    :host([toggle]) {
+        width: auto;
+        --height: auto;
+        --padding: var(--gl-button-toggle-padding);
+        --gl-button-icon-size: var(--gl-button-toggle-icon-size);
+        --base-fg: var(--gl-button-toggle-fg);
+        --base-bg: var(--gl-button-toggle-bg);
+        --hover-fg: var(--gl-button-toggle-hover-fg);
+        --hover-bg: var(--gl-button-toggle-hover-bg);
+    }
+
+    :host([toggle][checked]) {
+        --base-fg: var(--gl-button-toggle-active-fg);
+        --base-bg: var(--gl-button-toggle-active-bg);
     }
 `;

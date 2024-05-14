@@ -63,9 +63,15 @@ export default css`
     }
 
     [part="prefix"],
-    [part="suffix"] {
+    [part="suffix"],
+    [part="toggles"] {
         display: flex;
         align-items: center;
+    }
+
+    [part="toggles"] {
+        gap: 0.15em;
+        --outline: none;
     }
 
     [part="error"] {

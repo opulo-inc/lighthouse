@@ -175,7 +175,7 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
 
     /* Private state and properties */
 
-    private _slots = new SlotPresenceController(this, "prefix", "suffix", "label-suffix");
+    private _slots = new SlotPresenceController(this, "prefix", "suffix", "label-suffix", "toggles");
 
     @query("input", true)
     private _input!: HTMLInputElement;
@@ -189,6 +189,7 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
         const hasPrefix = this._slots.has("prefix");
         const hasSuffix = this._slots.has("suffix");
         const hasLabelSuffix = this._slots.has("label-suffix");
+        const hasToggles = this._slots.has("toggles");
         const hasError = this._hasUserInteracted && !this.checkValidity();
 
         this.ariaLabel = this.label ?? null;
@@ -233,12 +234,19 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
                     <gl-icon part="validation-marker">check</gl-icon>
                     <slot name="suffix"></slot>
                 </div>
+                <div part="toggles" aria-hidden=${hasToggles ? "false" : "true"} @click=${this._handleToggleClick}>
+                    <slot name="toggles"></slot>
+                </div>
             </div>
             ${error}`;
     }
 
     private _handleControlClick(e: MouseEvent) {
         this.focus();
+    }
+
+    private _handleToggleClick(e: MouseEvent) {
+        // this.focus();
     }
 
     private _handleInput(e: Event) {

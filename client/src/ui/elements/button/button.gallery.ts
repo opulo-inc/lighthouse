@@ -46,9 +46,12 @@ export default {
                     <gl-button quiet variant="secondary" icon="home"></gl-button>
                     <gl-button quiet variant="negative" icon="home"></gl-button>
                 </gl-stack>
-                <gl-stack horizontal spacing="xs">
-                    <gl-text-input value="example text"></gl-text-input>
-                    <gl-button>Normal</gl-button>
+                <h3>Toggles</h3>
+                <gl-stack horizontal>
+                    <gl-text-input value="example text">
+                        <gl-button toggle slot="toggles" icon="match_case"></gl-button>
+                        <gl-button toggle slot="toggles" icon="regular_expression"></gl-button>
+                    </gl-text-input>
                 </gl-stack>
             </gl-stack>`;
         },
