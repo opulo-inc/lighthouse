@@ -40,6 +40,23 @@ export default {
             const radiusDiv = html`<div
                 style="width: 64px; height: 48px; background: var(--color-purple-600); border: 1px solid transparent; border-radius: var(--radius);"></div>`;
 
+            const makeColorRow = (name: string) => {
+                const shades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+
+                const swatches = shades.map(
+                    (shade) =>
+                        html`<div style="text-align: center">
+                            <div style="width: 48px; height: 48px; background: var(--color-${name}-${shade});"></div>
+                            ${shade}
+                        </div>`,
+                );
+
+                return html`<tr>
+                    <td><code>--color-${name}-*</code></td>
+                    <td colspan="2"><gl-stack spacing="none" horizontal>${swatches}</gl-stack></td>
+                </tr>`;
+            };
+
             return html`
                 <h3>Typography</h3>
                 <table>
@@ -104,6 +121,36 @@ export default {
                         ${makeRow("--gl-radius-xl", "--radius", radiusDiv)}
                         ${makeRow("--gl-radius-circle", "--radius", radiusDiv)}
                         ${makeRow("--gl-radius-pill", "--radius", radiusDiv)}
+                    </tbody>
+                </table>
+                <h3>Semantic colors</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Token</th>
+                            <th>Colors</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${makeColorRow("primary")} ${makeColorRow("accent")} ${makeColorRow("secondary")}
+                        ${makeColorRow("negative")}
+                    </tbody>
+                </table>
+                <h3>All colors</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Token</th>
+                            <th>Colors</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${makeColorRow("gray")} ${makeColorRow("red")} ${makeColorRow("orange")}
+                        ${makeColorRow("amber")} ${makeColorRow("yellow")} ${makeColorRow("lime")}
+                        ${makeColorRow("green")} ${makeColorRow("teal")} ${makeColorRow("cyan")} ${makeColorRow("sky")}
+                        ${makeColorRow("blue")} ${makeColorRow("indigo")} ${makeColorRow("violet")}
+                        ${makeColorRow("purple")} ${makeColorRow("fuchsia")} ${makeColorRow("pink")}
+                        ${makeColorRow("rose")}
                     </tbody>
                 </table>
             `;

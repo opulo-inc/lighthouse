@@ -4,16 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css } from "@glimmer/base/lit";
+import { css, unsafeCSS } from "@glimmer/base/lit";
 import colorsStyles from "./colors.styles";
 
 /**
  * Global design tokens.
  */
 
-export default css`
-    ${colorsStyles}
-
+const typography = css`
     :host,
     :root {
         /*
@@ -52,7 +50,12 @@ export default css`
         --gl-letter-spacing-m: normal;
         --gl-letter-spacing-l: 0.075em;
         --gl-letter-spacing-xl: 0.15em;
+    }
+`;
 
+const spacing = css`
+    :host,
+    :root {
         /*
         Spacing
         */
@@ -67,7 +70,12 @@ export default css`
         --gl-spacing-8: 2.25rem;
         --gl-spacing-9: 3rem;
         --gl-spacing-10: 4.5rem;
+    }
+`;
 
+const animation = css`
+    :host,
+    :root {
         /*
         Duration
         */
@@ -76,7 +84,12 @@ export default css`
         --gl-duration-m: 250ms;
         --gl-duration-l: 500ms;
         --gl-duration-xl: 1000ms;
+    }
+`;
 
+const radius = css`
+    :host,
+    :root {
         /*
         Border radius
         */
@@ -87,7 +100,52 @@ export default css`
         --gl-radius-xl: 1rem;
         --gl-radius-circle: 50%;
         --gl-radius-pill: 9999px;
+    }
+`;
 
+const semanticColorMap = {
+    primary: "violet",
+    accent: "sky",
+    secondary: "gray",
+    negative: "rose",
+};
+
+const semanticColorRules = Object.entries(semanticColorMap)
+    .map(([k, v]) => {
+        return `
+        --gl-color-${k}: var(--color-${v}-500);
+        --color-${k}-50: var(--color-${v}-50);
+        --color-${k}-100: var(--color-${v}-100);
+        --color-${k}-200: var(--color-${v}-200);
+        --color-${k}-300: var(--color-${v}-300);
+        --color-${k}-400: var(--color-${v}-400);
+        --color-${k}-500: var(--color-${v}-500);
+        --color-${k}-600: var(--color-${v}-600);
+        --color-${k}-700: var(--color-${v}-700);
+        --color-${k}-800: var(--color-${v}-800);
+        --color-${k}-900: var(--color-${v}-900);
+        --color-${k}-950: var(--color-${v}-950);
+    `;
+    })
+    .join("\n");
+
+const semanticColors = css`
+    :host,
+    :root {
+        ${unsafeCSS(semanticColorRules)};
+    }
+`;
+
+export default css`
+    ${colorsStyles}
+    ${typography}
+    ${spacing}
+    ${animation}
+    ${radius}
+    ${semanticColors}
+
+    :host,
+    :root {
         /*
         Global colors
         */
