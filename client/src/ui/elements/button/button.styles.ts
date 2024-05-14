@@ -145,6 +145,7 @@ export default css`
         --hover-fg: var(--quiet-hover-fg);
         --hover-bg: transparent;
         --border: 1px solid var(--fg);
+        --hover-border: 1px solid var(--fg);
     }
     :host([quiet]:disabled) {
         --base-fg: var(--gl-button-disabled-quiet-fg);
