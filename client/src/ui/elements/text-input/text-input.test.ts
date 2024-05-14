@@ -3,24 +3,13 @@
  * Published under the Mozilla Public License
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
+import { eventSpy } from "@glimmer/base/testing/events";
 import { click } from "@glimmer/base/testing/mouse";
 import { assert, fixture, html } from "@open-wc/testing";
 import { sendKeys, sendMouse } from "@web/test-runner-commands";
-import sinon from "sinon";
 import "../button";
 import { GlButton } from "../button/button";
 import { GlTextInput } from "./text-input";
-
-function eventSpy(el: HTMLElement, event: string, preventDefault: boolean = false) {
-    const spy = sinon.spy();
-    el.addEventListener(event, (e) => {
-        if (preventDefault) {
-            e.preventDefault();
-        }
-        spy(e);
-    });
-    return spy;
-}
 
 async function typeValue(el: GlTextInput, value: string) {
     el.focus();
