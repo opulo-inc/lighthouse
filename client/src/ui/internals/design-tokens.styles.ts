@@ -108,6 +108,7 @@ export default css`
         --gl-input-error-msg-fg: white;
         --gl-input-error-msg-bg: var(--gl-error-color);
 
+        --gl-input-height: 2rem;
         --gl-input-padding: var(--gl-spacing-3xs) var(--gl-spacing-xs);
         --gl-input-internal-spacing: var(--gl-spacing-xs);
 
@@ -116,6 +117,7 @@ export default css`
         */
         --gl-button-padding: var(--gl-input-padding);
         --gl-button-internal-spacing: var(--gl-input-internal-spacing);
+        --gl-button-icon-size: 120%;
 
         --gl-button-fg: var(--gl-fg);
         --gl-button-bg: var(--color-violet-300);

@@ -9,13 +9,15 @@ import { css } from "@glimmer/base/lit";
 export default css`
     :host {
         box-sizing: border-box;
-        display: inline-block;
+        display: inline-flex;
         color: inherit;
         width: fit-content;
+        height: var(--height);
 
         --cursor: pointer;
         --outline-offset: 0px;
-
+        --height: var(--gl-input-height);
+        --icon-size: var(--gl-button-icon-size);
         --padding: var(--gl-button-padding);
         --gap: var(--gl-button-internal-spacing);
 
@@ -30,11 +32,10 @@ export default css`
         all: unset;
         appearance: none;
         box-sizing: border-box;
-        line-height: inherit;
+        line-height: 1;
         font: inherit;
         font-size: inherit;
         min-width: 2.25lh;
-        min-height: 1lh;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -51,6 +52,11 @@ export default css`
 
     button.icon-only {
         min-width: unset;
+        width: var(--height);
+    }
+
+    gl-icon {
+        font-size: var(--icon-size);
     }
 
     /*

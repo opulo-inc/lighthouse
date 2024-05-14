@@ -17,6 +17,7 @@ export default css`
 
         --padding: var(--gl-input-padding);
         --gap: var(--gl-input-internal-spacing);
+        --height: var(--gl-input-height);
 
         --fg: var(--gl-input-fg);
         --bg: var(--gl-input-bg);
@@ -49,6 +50,7 @@ export default css`
     }
 
     [part="control"] {
+        height: var(--height);
         background: var(--bg);
         display: flex;
         padding: var(--padding);
