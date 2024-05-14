@@ -62,6 +62,55 @@ export default {
                     <gl-button loading quiet variant="secondary">Secondary</gl-button>
                     <gl-button loading quiet variant="negative">Negative</gl-button>
                 </gl-stack>
+                <h3>Grouping</h3>
+                <gl-stack horizontal>
+                    <gl-stack>
+                        <gl-button-group spacing="none">
+                            <gl-button icon="skip_previous"></gl-button>
+                            <gl-button icon="fast_rewind"></gl-button>
+                            <gl-button icon="play_arrow"></gl-button>
+                            <gl-button icon="fast_forward"></gl-button>
+                            <gl-button icon="skip_next"></gl-button>
+                        </gl-button-group>
+                        <gl-button-group>
+                            <gl-button icon="skip_previous"></gl-button>
+                            <gl-button icon="fast_rewind"></gl-button>
+                            <gl-button icon="play_arrow"></gl-button>
+                            <gl-button icon="fast_forward"></gl-button>
+                            <gl-button icon="skip_next"></gl-button>
+                        </gl-button-group>
+                        <gl-button-group spacing="s">
+                            <gl-button icon="skip_previous"></gl-button>
+                            <gl-button icon="fast_rewind"></gl-button>
+                            <gl-button icon="play_arrow"></gl-button>
+                            <gl-button icon="fast_forward"></gl-button>
+                            <gl-button icon="skip_next"></gl-button>
+                        </gl-button-group>
+                    </gl-stack>
+                    <gl-stack>
+                        <gl-button-group spacing="none">
+                            <gl-button quiet icon="skip_previous"></gl-button>
+                            <gl-button quiet icon="fast_rewind"></gl-button>
+                            <gl-button quiet icon="play_arrow"></gl-button>
+                            <gl-button quiet icon="fast_forward"></gl-button>
+                            <gl-button quiet icon="skip_next"></gl-button>
+                        </gl-button-group>
+                        <gl-button-group>
+                            <gl-button quiet icon="skip_previous"></gl-button>
+                            <gl-button quiet icon="fast_rewind"></gl-button>
+                            <gl-button quiet icon="play_arrow"></gl-button>
+                            <gl-button quiet icon="fast_forward"></gl-button>
+                            <gl-button quiet icon="skip_next"></gl-button>
+                        </gl-button-group>
+                        <gl-button-group spacing="s">
+                            <gl-button quiet icon="skip_previous"></gl-button>
+                            <gl-button quiet icon="fast_rewind"></gl-button>
+                            <gl-button quiet icon="play_arrow"></gl-button>
+                            <gl-button quiet icon="fast_forward"></gl-button>
+                            <gl-button quiet icon="skip_next"></gl-button>
+                        </gl-button-group>
+                    </gl-stack>
+                </gl-stack>
                 <h3>Toggles</h3>
                 <gl-stack horizontal>
                     <gl-text-input value="example text">

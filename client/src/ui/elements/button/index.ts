@@ -5,3 +5,4 @@
  */
 
 export { GlButton } from "./button";
+export { GlButtonGroup } from "./button-group";
