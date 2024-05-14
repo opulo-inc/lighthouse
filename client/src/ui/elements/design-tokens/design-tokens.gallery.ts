@@ -45,7 +45,8 @@ export default {
 
                 const swatches = shades.map(
                     (shade) =>
-                        html`<div style="text-align: center">
+                        html`<div
+                            style="text-align: center; font-size: var(--gl-font-size-xs); font-family: var(--gl-font-mono);">
                             <div style="width: 48px; height: 48px; background: var(--color-${name}-${shade});"></div>
                             ${shade}
                         </div>`,
