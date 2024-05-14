@@ -32,9 +32,9 @@ import {
     updateFormValue,
 } from "@glimmer/base/lit";
 import { getFormValidity, updateFormValidity, type FormRestoreReason } from "@glimmer/base/lit/form-associated";
-import { SlotPresenceController } from "@glimmer/base/lit/has-slot";
+import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import type { GlButton } from "../button";
+import { GlButton } from "../button";
 import "../icon";
 import styles from "./text-input.styles";
 
@@ -191,7 +191,7 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
 
     /* Private state and properties */
 
-    private _slots = new SlotPresenceController(this, "prefix", "suffix", "label-suffix", "toggle");
+    private _slots = new SlotPresenceController(this, defaultSlot, "prefix", "suffix", "label-suffix");
 
     @query("input", true)
     private _input!: HTMLInputElement;
@@ -199,16 +199,16 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     @state()
     private _hasUserInteracted = false;
 
-    @queryAssignedElements({ slot: "toggle" })
+    @queryAssignedElements({ selector: "gl-button[toggle]" })
     private _toggles!: GlButton[];
 
     /* Render & inner events */
 
     override render() {
+        const hasSlotted = this._slots.has();
         const hasPrefix = this._slots.has("prefix");
         const hasSuffix = this._slots.has("suffix");
         const hasLabelSuffix = this._slots.has("label-suffix");
-        const hasToggles = this._slots.has("toggle");
         const hasError = this._hasUserInteracted && !this.checkValidity();
 
         this.ariaLabel = this.label ?? null;
@@ -253,8 +253,8 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
                     <gl-icon part="validation-marker">check</gl-icon>
                     <slot name="suffix"></slot>
                 </div>
-                <div part="toggle" aria-hidden=${hasToggles ? "false" : "true"} @click=${this._handleToggleClick}>
-                    <slot name="toggle"></slot>
+                <div part="addons" aria-hidden=${hasSlotted ? "false" : "true"} @click=${this._handleToggleClick}>
+                    <slot></slot>
                 </div>
             </div>
             ${error}`;

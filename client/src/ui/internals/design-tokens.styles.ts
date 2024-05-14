@@ -148,6 +148,9 @@ export default css`
         --gl-button-negative-quiet-fg: var(--color-rose-700);
         --gl-button-negative-quiet-hover-fg: var(--color-rose-600);
 
+        --gl-button-action-padding: var(--gl-spacing-3xs);
+        --gl-button-action-icon-size: 120%;
+
         --gl-button-toggle-padding: var(--gl-spacing-3xs);
         --gl-button-toggle-icon-size: 120%;
         --gl-button-toggle-fg: var(--color-gray-700);

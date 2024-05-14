@@ -22,6 +22,8 @@ export default css`
         --padding: var(--gl-button-padding);
         --gap: var(--gl-button-internal-spacing);
         --border-radius: var(--gl-border-radius-xs);
+        --border: 1px solid transparent;
+        --hover-border: 1px solid transparent;
 
         --focus-color: var(--gl-focus-color);
         --focus-outline: 1px solid var(--focus-color);
@@ -46,7 +48,7 @@ export default css`
         background: var(--bg);
         padding: var(--padding);
         gap: var(--gap);
-        border: var(--border, 1px solid transparent);
+        border: var(--border);
         border-radius: var(--border-radius, none);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
@@ -69,6 +71,7 @@ export default css`
     :host(:not(:disabled):hover) {
         --fg: var(--hover-fg);
         --bg: var(--hover-bg);
+        --border: var(--hover-border, --border);
     }
 
     :host(:focus-within) {
@@ -80,7 +83,7 @@ export default css`
     :host(:disabled) {
         --base-fg: var(--gl-button-disabled-fg);
         --base-bg: var(--gl-button-disabled-bg);
-        --cursor: initial;
+        --cursor: default;
     }
 
     :host([loading]) {
@@ -149,7 +152,7 @@ export default css`
     }
 
     /*
-     * Toggle buttons (inside <gl-text-input>)
+     * Toggle buttons (for example, inside <gl-text-input>)
      */
 
     :host([toggle]) {
@@ -162,9 +165,31 @@ export default css`
         --hover-fg: var(--gl-button-toggle-hover-fg);
         --hover-bg: var(--gl-button-toggle-hover-bg);
     }
-
+    :host([toggle]:disabled) {
+        --base-fg: var(--gl-button-disabled-quiet-fg);
+        --base-bg: transparent;
+    }
     :host([toggle][checked]) {
         --base-fg: var(--gl-button-toggle-active-fg);
         --base-bg: var(--gl-button-toggle-active-bg);
+    }
+
+    /*
+     * Action buttons (for example, inside <gl-text-input>)
+     */
+    :host([action]) {
+        width: auto;
+        --height: auto;
+        --padding: var(--gl-button-action-padding);
+        --gl-button-icon-size: var(--gl-button-action-icon-size);
+        --base-fg: var(--quiet-fg);
+        --base-bg: transparent;
+        --hover-fg: var(--quiet-fg);
+        --hover-bg: transparent;
+        --hover-border: 1px solid var(--quiet-fg);
+    }
+    :host([action]:disabled) {
+        --base-fg: var(--gl-button-disabled-quiet-fg);
+        --base-bg: transparent;
     }
 `;

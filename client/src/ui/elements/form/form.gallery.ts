@@ -56,12 +56,16 @@ export default {
                     <gl-button name="connect" type="submit">Connect</gl-button>
                 </gl-button-group>
                 <gl-text-input name="port" label="Input with actions" value="/dev/tty1">
-                    <gl-button icon="cancel"></gl-button>
-                    <gl-button icon="refresh"></gl-button>
+                    <gl-button action variant="normal" icon="settings"></gl-button>
+                    <gl-button action variant="accent" icon="refresh"></gl-button>
+                    <gl-button action variant="secondary" icon="edit"></gl-button>
+                    <gl-button action variant="negative" icon="cancel"></gl-button>
+                    <gl-button action disabled icon="cancel"></gl-button>
                 </gl-text-input>
                 <gl-text-input name="port" label="Input with toggles" value="/dev/tty1">
                     <gl-button name="case" toggle checked icon="match_case"></gl-button>
                     <gl-button name="regex" toggle icon="regular_expression"></gl-button>
+                    <gl-button name="search" disabled toggle icon="search"></gl-button>
                 </gl-text-input>
                 <sl-switch>Example switch</sl-switch>
                 <sl-switch checked>Example switch</sl-switch>
