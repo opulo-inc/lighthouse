@@ -34,7 +34,7 @@ import {
 import { getFormValidity, updateFormValidity, type FormRestoreReason } from "@glimmer/base/lit/form-associated";
 import { SlotPresenceController } from "@glimmer/base/lit/has-slot";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import type { GlButton } from "../button/button";
+import type { GlButton } from "../button";
 import "../icon";
 import styles from "./text-input.styles";
 
