@@ -82,6 +82,25 @@ export default css`
         --cursor: initial;
     }
 
+    :host([loading]) {
+        position: relative;
+        --cursor: wait;
+    }
+
+    :host([loading]) slot {
+        visibility: hidden;
+    }
+
+    sl-spinner {
+        --indicator-color: currentColor;
+        position: absolute;
+        font-size: 1em;
+        height: 1em;
+        width: 1em;
+        top: calc(50% - 0.5em);
+        left: calc(50% - 0.5em);
+    }
+
     /**
      * Variants
      */
@@ -127,6 +146,10 @@ export default css`
         --base-fg: var(--gl-button-disabled-quiet-fg);
         --base-bg: transparent;
     }
+
+    /*
+     * Toggle buttons (inside <gl-text-input>)
+     */
 
     :host([toggle]) {
         width: auto;

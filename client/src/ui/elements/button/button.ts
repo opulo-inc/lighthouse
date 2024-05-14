@@ -27,6 +27,7 @@ import {
 } from "@glimmer/base/lit";
 import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import "../shoelace";
 import styles from "./button.styles";
 
 @customElement("gl-button")
@@ -79,6 +80,9 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     @property()
     icon: string | undefined = undefined;
 
+    @property({ type: Boolean, reflect: true })
+    loading: boolean = false;
+
     /* Form-related internals */
 
     override [getFormValue]() {
@@ -109,6 +113,8 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
         const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;
         const iconOnly = icon && !this._slots.has();
 
+        const spinner = this.loading ? html`<sl-spinner></sl-spinner>` : nothing;
+
         return html`<button
             class=${classMap({ "icon-only": iconOnly })}
             name=${ifDefined(this.name)}
@@ -119,10 +125,17 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
             @click=${this._handleClick}>
             ${icon}
             <slot></slot>
+            ${spinner}
         </button>`;
     }
 
     private _handleClick(e: MouseEvent) {
+        if (this.loading) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
+
         if (this.toggle) {
             this.checked = !this.checked;
             this.value = this.checked ? "true" : "false";

@@ -47,6 +47,21 @@ export default {
                     <gl-button quiet variant="secondary" icon="home"></gl-button>
                     <gl-button quiet variant="negative" icon="home"></gl-button>
                 </gl-stack>
+                <h3>Loading</h3>
+                <gl-stack horizontal>
+                    <gl-button loading>Normal</gl-button>
+                    <gl-button loading disabled>Disabled</gl-button>
+                    <gl-button loading variant="accent">Accent</gl-button>
+                    <gl-button loading variant="secondary">Secondary</gl-button>
+                    <gl-button loading variant="negative">Negative</gl-button>
+                </gl-stack>
+                <gl-stack horizontal>
+                    <gl-button loading quiet>Normal</gl-button>
+                    <gl-button loading quiet disabled>Disabled</gl-button>
+                    <gl-button loading quiet variant="accent">Accent</gl-button>
+                    <gl-button loading quiet variant="secondary">Secondary</gl-button>
+                    <gl-button loading quiet variant="negative">Negative</gl-button>
+                </gl-stack>
                 <h3>Toggles</h3>
                 <gl-stack horizontal>
                     <gl-text-input value="example text">
