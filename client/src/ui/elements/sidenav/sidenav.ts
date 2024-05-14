@@ -18,7 +18,7 @@ export class GlSidenav extends HasSingleSelection(GlimmerElement) {
     spacing: Spacing = "1";
 
     @property({ type: String, reflect: true })
-    padding: Padding = "s 2xs";
+    padding: Padding = "3 2";
 
     override render() {
         return html`<slot name="descendant"></slot>`;

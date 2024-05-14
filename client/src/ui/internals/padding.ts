@@ -4,122 +4,48 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css } from "@glimmer/base/lit";
+import { css, unsafeCSS } from "@glimmer/base/lit";
 
-type PaddingOne = "none" | "3xs" | "2xs" | "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "";
+type PaddingOne = "" | "none" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "s" | "m" | "l";
 export type Padding = PaddingOne | `${PaddingOne} ${PaddingOne}`;
 
+const nameToProperty: Record<Exclude<PaddingOne, "">, string> = {
+    none: "--gl-spacing-0",
+    "0": "--gl-spacing-0",
+    "1": "--gl-spacing-1",
+    "2": "--gl-spacing-2",
+    "3": "--gl-spacing-3",
+    "4": "--gl-spacing-4",
+    "5": "--gl-spacing-5",
+    "6": "--gl-spacing-6",
+    "7": "--gl-spacing-7",
+    "8": "--gl-spacing-8",
+    "9": "--gl-spacing-9",
+    "10": "--gl-spacing-10",
+    s: "--gl-spacing-3",
+    m: "--gl-spacing-5",
+    l: "--gl-spacing-7",
+};
+
+const rules = Object.entries(nameToProperty)
+    .map(([k, v]) => {
+        const inline = `
+        :host([padding^="${k} "]) {
+            --padding-inline: var(${v});
+        }`;
+        const block = `
+        :host([padding$=" ${k}"]) {
+            --padding-block: var(${v});
+        }`;
+        const combined = `
+        :host([padding="${k}"]) {
+            --padding-inline: var(${v});
+            --padding-block: var(${v});
+        }`;
+        return `${inline} ${block} ${combined}`;
+    })
+    .join("\n");
+
 export const paddingStyles = css`
-    :host([padding^="none "]) {
-        --padding-inline: 0;
-    }
-    :host([padding^="3xs "]) {
-        --padding-inline: var(--sl-spacing-3x-small);
-    }
-    :host([padding^="2xs "]) {
-        --padding-inline: var(--sl-spacing-2x-small);
-    }
-    :host([padding^="xs "]) {
-        --padding-inline: var(--sl-spacing-x-small);
-    }
-    :host([padding^="s "]) {
-        --padding-inline: var(--sl-spacing-small);
-    }
-    :host([padding^="m "]) {
-        --padding-inline: var(--sl-spacing-medium);
-    }
-    :host([padding^="l "]) {
-        --padding-inline: var(--sl-spacing-large);
-    }
-    :host([padding^="xl "]) {
-        --padding-inline: var(--sl-spacing-x-large);
-    }
-    :host([padding^="2xl "]) {
-        --padding-inline: var(--sl-spacing-2x-large);
-    }
-    :host([padding^="3xl "]) {
-        --padding-inline: var(--sl-spacing-3x-large);
-    }
-    :host([padding^="4xl "]) {
-        --padding-inline: var(--sl-spacing-4x-large);
-    }
-
-    :host([padding$=" none"]) {
-        --padding-block: 0;
-    }
-    :host([padding$=" 3xs"]) {
-        --padding-block: var(--sl-spacing-3x-small);
-    }
-    :host([padding$=" 2xs"]) {
-        --padding-block: var(--sl-spacing-2x-small);
-    }
-    :host([padding$=" xs"]) {
-        --padding-block: var(--sl-spacing-x-small);
-    }
-    :host([padding$=" s"]) {
-        --padding-block: var(--sl-spacing-small);
-    }
-    :host([padding$=" m"]) {
-        --padding-block: var(--sl-spacing-medium);
-    }
-    :host([padding$=" l"]) {
-        --padding-block: var(--sl-spacing-large);
-    }
-    :host([padding$=" xl"]) {
-        --padding-block: var(--sl-spacing-x-large);
-    }
-    :host([padding$=" 2xl"]) {
-        --padding-block: var(--sl-spacing-2x-large);
-    }
-    :host([padding$=" 3xl"]) {
-        --padding-block: var(--sl-spacing-3x-large);
-    }
-    :host([padding$=" 4xl"]) {
-        --padding-block: var(--sl-spacing-4x-large);
-    }
-
-    :host([padding="none"]) {
-        --padding-inline: 0;
-        --padding-block: 0;
-    }
-    :host([padding="3xs"]) {
-        --padding-inline: var(--sl-spacing-3x-small);
-        --padding-block: var(--sl-spacing-3x-small);
-    }
-    :host([padding="2xs"]) {
-        --padding-inline: var(--sl-spacing-2x-small);
-        --padding-block: var(--sl-spacing-2x-small);
-    }
-    :host([padding="xs"]) {
-        --padding-inline: var(--sl-spacing-x-small);
-        --padding-block: var(--sl-spacing-x-small);
-    }
-    :host([padding="s"]) {
-        --padding-inline: var(--sl-spacing-small);
-        --padding-block: var(--sl-spacing-small);
-    }
-    :host([padding="m"]) {
-        --padding-inline: var(--sl-spacing-medium);
-        --padding-block: var(--sl-spacing-medium);
-    }
-    :host([padding="l"]) {
-        --padding-inline: var(--sl-spacing-large);
-        --padding-block: var(--sl-spacing-large);
-    }
-    :host([padding="xl"]) {
-        --padding-inline: var(--sl-spacing-x-large);
-        --padding-block: var(--sl-spacing-x-large);
-    }
-    :host([padding="2xl"]) {
-        --padding-inline: var(--sl-spacing-2x-large);
-        --padding-block: var(--sl-spacing-2x-large);
-    }
-    :host([padding="3xl"]) {
-        --padding-inline: var(--sl-spacing-3x-large);
-        --padding-block: var(--sl-spacing-3x-large);
-    }
-    :host([padding="4xl"]) {
-        --padding-inline: var(--sl-spacing-3x-large);
-        --padding-block: var(--sl-spacing-3x-large);
-    }
+    ${unsafeCSS(rules)}
 `;
