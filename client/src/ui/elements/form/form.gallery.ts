@@ -34,7 +34,7 @@ export default {
                     <gl-button icon="refresh"></gl-button>
                 </gl-stack>
                 <gl-stack horizontal>
-                    <gl-button-group>
+                    <gl-button-group spacing="none">
                         <gl-button icon="skip_previous"></gl-button>
                         <gl-button icon="fast_rewind"></gl-button>
                         <gl-button icon="play_arrow"></gl-button>
@@ -47,23 +47,19 @@ export default {
                         <gl-button>C</gl-button>
                     </gl-button-group>
                 </gl-stack>
-                <div class="input-with-button">
-                    <gl-text-input class="grow" name="port" label="Input with button" value="/dev/tty1"></gl-text-input>
+                <gl-button-group>
+                    <gl-text-input name="port" label="Input with button" value="/dev/tty1"> </gl-text-input>
                     <gl-button name="connect" type="submit">Connect</gl-button>
-                </div>
-                <div class="input-with-button gapless">
-                    <gl-text-input
-                        class="grow"
-                        name="port"
-                        label="Input with gapless button"
-                        value="/dev/tty1"></gl-text-input>
+                </gl-button-group>
+                <gl-button-group spacing="none">
+                    <gl-text-input name="port" label="Input with gapless button" value="/dev/tty1"></gl-text-input>
                     <gl-button name="connect" type="submit">Connect</gl-button>
-                </div>
-                <gl-text-input class="grow" name="port" label="Input with actions" value="/dev/tty1">
+                </gl-button-group>
+                <gl-text-input name="port" label="Input with actions" value="/dev/tty1">
                     <gl-button icon="cancel"></gl-button>
                     <gl-button icon="refresh"></gl-button>
                 </gl-text-input>
-                <gl-text-input class="grow" name="port" label="Input with toggles" value="/dev/tty1">
+                <gl-text-input name="port" label="Input with toggles" value="/dev/tty1">
                     <gl-button name="case" toggle checked icon="match_case"></gl-button>
                     <gl-button name="regex" toggle icon="regular_expression"></gl-button>
                 </gl-text-input>

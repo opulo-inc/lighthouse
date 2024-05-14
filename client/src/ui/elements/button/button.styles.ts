@@ -15,6 +15,7 @@ export default css`
         height: var(--height);
 
         --cursor: pointer;
+        --outline: none;
         --outline-offset: 0px;
         --height: var(--gl-input-height);
         --icon-size: var(--gl-button-icon-size);

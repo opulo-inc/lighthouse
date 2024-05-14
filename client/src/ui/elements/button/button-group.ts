@@ -17,12 +17,17 @@ export class GlButtonGroup extends GlimmerElement {
             :host {
                 box-sizing: border-box;
                 display: inline-flex;
-                width: fit-content;
+                align-items: flex-end;
+                width: auto;
                 gap: var(--spacing);
             }
 
             :host([spacing="none"]) {
                 gap: 1px;
+            }
+
+            ::slotted(gl-text-input) {
+                flex: 1;
             }
         `,
     ];
