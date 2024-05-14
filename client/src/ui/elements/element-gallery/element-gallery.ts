@@ -52,6 +52,10 @@ export class GlElementGallery extends GlimmerElement {
                 height: 100%;
                 overflow-y: auto;
             }
+
+            *:not(:defined) {
+                outline: 3px solid magenta;
+            }
         `,
     ];
 

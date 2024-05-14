@@ -27,12 +27,14 @@ import {
     nothing,
     property,
     query,
+    queryAssignedElements,
     state,
     updateFormValue,
 } from "@glimmer/base/lit";
 import { getFormValidity, updateFormValidity, type FormRestoreReason } from "@glimmer/base/lit/form-associated";
 import { SlotPresenceController } from "@glimmer/base/lit/has-slot";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import type { GlButton } from "../button/button";
 import "../icon";
 import styles from "./text-input.styles";
 
@@ -139,6 +141,20 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     @property({ type: String })
     requiredIndicator: string = "*";
 
+    get toggles(): Map<string, boolean> {
+        const result = new Map();
+        for (const toggle of this._toggles) {
+            result.set(toggle.name, toggle.checked);
+        }
+        return result;
+    }
+
+    set toggles(value: Map<string, boolean>) {
+        for (const toggle of this._toggles) {
+            toggle.checked = value.get(toggle.name) ?? toggle.checked;
+        }
+    }
+
     /* Variants */
 
     @property({ type: Boolean })
@@ -175,7 +191,7 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
 
     /* Private state and properties */
 
-    private _slots = new SlotPresenceController(this, "prefix", "suffix", "label-suffix", "toggles");
+    private _slots = new SlotPresenceController(this, "prefix", "suffix", "label-suffix", "toggle");
 
     @query("input", true)
     private _input!: HTMLInputElement;
@@ -183,13 +199,16 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     @state()
     private _hasUserInteracted = false;
 
+    @queryAssignedElements({ slot: "toggle" })
+    private _toggles!: GlButton[];
+
     /* Render & inner events */
 
     override render() {
         const hasPrefix = this._slots.has("prefix");
         const hasSuffix = this._slots.has("suffix");
         const hasLabelSuffix = this._slots.has("label-suffix");
-        const hasToggles = this._slots.has("toggles");
+        const hasToggles = this._slots.has("toggle");
         const hasError = this._hasUserInteracted && !this.checkValidity();
 
         this.ariaLabel = this.label ?? null;
@@ -234,8 +253,8 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
                     <gl-icon part="validation-marker">check</gl-icon>
                     <slot name="suffix"></slot>
                 </div>
-                <div part="toggles" aria-hidden=${hasToggles ? "false" : "true"} @click=${this._handleToggleClick}>
-                    <slot name="toggles"></slot>
+                <div part="toggle" aria-hidden=${hasToggles ? "false" : "true"} @click=${this._handleToggleClick}>
+                    <slot name="toggle"></slot>
                 </div>
             </div>
             ${error}`;
@@ -246,7 +265,8 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     }
 
     private _handleToggleClick(e: MouseEvent) {
-        // this.focus();
+        /* Send a change event when toggles are changed, as the observer probably wants to know about that. */
+        this.dispatchEvent(new Event("change"));
     }
 
     private _handleInput(e: Event) {

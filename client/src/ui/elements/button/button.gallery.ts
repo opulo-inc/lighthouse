@@ -6,6 +6,7 @@
 
 import { html } from "@glimmer/base/lit";
 import type { GalleryEntries } from "../element-gallery";
+import "../text-input";
 import "./button";
 
 export default {
@@ -49,8 +50,8 @@ export default {
                 <h3>Toggles</h3>
                 <gl-stack horizontal>
                     <gl-text-input value="example text">
-                        <gl-button toggle slot="toggles" icon="match_case"></gl-button>
-                        <gl-button toggle slot="toggles" icon="regular_expression"></gl-button>
+                        <gl-button name="case" toggle icon="match_case"></gl-button>
+                        <gl-button name="regex" toggle icon="regular_expression"></gl-button>
                     </gl-text-input>
                 </gl-stack>
             </gl-stack>`;

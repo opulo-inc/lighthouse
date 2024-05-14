@@ -3,9 +3,12 @@
  * Published under the Mozilla Public License
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
+import { click } from "@glimmer/base/testing/mouse";
 import { assert, fixture, html } from "@open-wc/testing";
 import { sendKeys, sendMouse } from "@web/test-runner-commands";
 import sinon from "sinon";
+import "../button";
+import { GlButton } from "../button/button";
 import { GlTextInput } from "./text-input";
 
 function eventSpy(el: HTMLElement, event: string, preventDefault: boolean = false) {
@@ -127,5 +130,37 @@ suite("text-input", function () {
         assert.isTrue(el.reportValidity());
         assert.isTrue(el.checkValidity());
         assert.isEmpty(el.validationMessage);
+    });
+
+    test("toggles", async function () {
+        const el = await fixture<GlTextInput>(
+            html`<gl-text-input value="example">
+                <gl-button name="case" toggle icon="match_case"></gl-button>
+                <gl-button name="regex" toggle icon="regular_expression"></gl-button
+            ></gl-text-input>`,
+        );
+
+        const changeEvent = eventSpy(el, "change");
+        const caseBtn = el.querySelector<GlButton>(`gl-button[name="case"]`)!;
+
+        let toggles = el.toggles;
+        assert.isFalse(toggles.get("case"));
+        assert.isFalse(toggles.get("regex"));
+
+        // Click with emulated user input
+        await click(caseBtn);
+
+        toggles = el.toggles;
+        assert.isTrue(toggles.get("case"));
+        assert.isFalse(toggles.get("regex"));
+        assert.isTrue(changeEvent.calledOnce);
+
+        // Change with DOM API
+        caseBtn.checked = false;
+
+        toggles = el.toggles;
+        assert.isFalse(toggles.get("case"));
+        assert.isFalse(toggles.get("regex"));
+        assert.isTrue(changeEvent.calledOnce, "change should not fire when using DOM APIs");
     });
 });

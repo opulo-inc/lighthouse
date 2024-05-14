@@ -92,6 +92,17 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     @query("button", true)
     private _button!: HTMLButtonElement;
 
+    /* Element lifecycle */
+
+    override connectedCallback(): void {
+        super.connectedCallback();
+
+        /* Automatically assign to toggle slot if this is a toggle button */
+        if (this.hasAttribute("toggle") && !this.hasAttribute("slot")) {
+            this.slot = "toggle";
+        }
+    }
+
     /* Render & inner events */
 
     override render() {

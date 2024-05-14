@@ -64,12 +64,12 @@ export default css`
 
     [part="prefix"],
     [part="suffix"],
-    [part="toggles"] {
+    [part="toggle"] {
         display: flex;
         align-items: center;
     }
 
-    [part="toggles"] {
+    [part="toggle"] {
         gap: 0.15em;
         --outline: none;
     }
