@@ -8,7 +8,7 @@ import { css } from "@glimmer/base/lit";
 
 export default css`
     :host {
-        font-size: var(--sl-font-size-small);
+        font-size: var(--gl-font-size-s);
     }
 
     gl-list.object gl-list-item {
