@@ -163,7 +163,7 @@ export default css`
         --base-fg: var(--gl-button-toggle-fg);
         --base-bg: var(--gl-button-toggle-bg);
         --hover-fg: var(--gl-button-toggle-hover-fg);
-        --hover-bg: var(--gl-button-toggle-hover-bg);
+        --hover-bg: var(--base-bg);
     }
     :host([toggle]:disabled) {
         --base-fg: var(--gl-button-disabled-quiet-fg);

@@ -156,8 +156,7 @@ export default css`
         --gl-button-toggle-fg: var(--color-gray-700);
         --gl-button-toggle-bg: transparent;
         --gl-button-toggle-hover-fg: var(--color-gray-900);
-        --gl-button-toggle-hover-bg: var(--color-violet-200);
         --gl-button-toggle-active-fg: var(--color-white);
-        --gl-button-toggle-active-bg: var(--color-sky-200);
+        --gl-button-toggle-active-bg: var(--color-sky-300);
     }
 `;
