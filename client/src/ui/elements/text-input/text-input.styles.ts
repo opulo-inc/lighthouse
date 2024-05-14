@@ -53,7 +53,8 @@ export default css`
         display: flex;
         padding: var(--padding);
         gap: var(--gap);
-        border-bottom: var(--border-bottom, none);
+        border: 1px solid transparent;
+        border-bottom: var(--border-bottom, 1px solid transparent);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
         cursor: var(--cursor);
@@ -74,6 +75,7 @@ export default css`
     input {
         all: unset;
         appearance: none;
+        box-sizing: border-box;
         color: var(--fg);
         /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
         field-sizing: content;

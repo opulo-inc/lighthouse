@@ -10,10 +10,10 @@ import { css } from "@glimmer/base/lit";
  * Minimal base styles for components
  */
 export default css`
-    :host *,
-    :host *::before,
-    :host *::after {
-        box-sizing: inherit;
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
     }
 
     :host {

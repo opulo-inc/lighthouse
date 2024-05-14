@@ -14,7 +14,7 @@ export default css`
         width: fit-content;
 
         --cursor: pointer;
-        --outline-offset: 2px;
+        --outline-offset: 0px;
 
         --padding: var(--gl-button-padding);
         --gap: var(--gl-button-internal-spacing);
@@ -29,6 +29,7 @@ export default css`
     button {
         all: unset;
         appearance: none;
+        box-sizing: border-box;
         line-height: inherit;
         font: inherit;
         font-size: inherit;
