@@ -111,12 +111,20 @@ export default {
                         </gl-button-group>
                     </gl-stack>
                 </gl-stack>
-                <h3>Toggles</h3>
-                <gl-stack horizontal>
-                    <gl-text-input value="example text">
-                        <gl-button name="case" toggle icon="match_case"></gl-button>
+                <h3>Actions & toggles</h3>
+                <gl-stack>
+                    <gl-button-group>
+                        <gl-button action variant="normal" icon="settings"></gl-button>
+                        <gl-button action variant="accent" icon="refresh"></gl-button>
+                        <gl-button action variant="secondary" icon="edit"></gl-button>
+                        <gl-button action variant="negative" icon="cancel"></gl-button>
+                        <gl-button action disabled icon="cancel"></gl-button>
+                    </gl-button-group>
+                    <gl-button-group>
+                        <gl-button name="case" toggle checked icon="match_case"></gl-button>
                         <gl-button name="regex" toggle icon="regular_expression"></gl-button>
-                    </gl-text-input>
+                        <gl-button name="search" disabled toggle icon="search"></gl-button>
+                    </gl-button-group>
                 </gl-stack>
             </gl-stack>`;
         },

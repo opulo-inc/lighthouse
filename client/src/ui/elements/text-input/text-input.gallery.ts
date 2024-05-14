@@ -5,6 +5,7 @@
  */
 
 import { html } from "@glimmer/base/lit";
+import "../button";
 import type { GalleryEntries } from "../element-gallery";
 import "../layout";
 import "./text-input";
@@ -19,10 +20,22 @@ export default {
                     <gl-text-input label="Readonly" readonly value="readonly input"></gl-text-input>
                     <gl-text-input label="Required" required value=""></gl-text-input>
                     <gl-text-input label="Invalid" pattern="abc" value="bad"></gl-text-input>
-                    <gl-text-input label="Add-ons" value="with add ons">
+                    <gl-text-input label="Icons" value="with static icons">
                         <gl-icon slot="prefix">home</gl-icon>
                         <gl-icon slot="suffix">home</gl-icon>
                         <span slot="label-suffix">20</span>
+                    </gl-text-input>
+                    <gl-text-input name="port" label="Actions" value="with actions">
+                        <gl-button action variant="normal" icon="settings"></gl-button>
+                        <gl-button action variant="accent" icon="refresh"></gl-button>
+                        <gl-button action variant="secondary" icon="edit"></gl-button>
+                        <gl-button action variant="negative" icon="cancel"></gl-button>
+                        <gl-button action disabled icon="cancel"></gl-button>
+                    </gl-text-input>
+                    <gl-text-input name="port" label="Toggles" value="with toggles">
+                        <gl-button name="case" toggle checked icon="match_case"></gl-button>
+                        <gl-button name="regex" toggle icon="regular_expression"></gl-button>
+                        <gl-button name="search" disabled toggle icon="search"></gl-button>
                     </gl-text-input>
                 </gl-stack>
                 <gl-stack>
@@ -31,10 +44,22 @@ export default {
                     <gl-text-input quiet label="Quiet readonly" readonly value="readonly input"></gl-text-input>
                     <gl-text-input quiet label="Quiet required" required value=""></gl-text-input>
                     <gl-text-input quiet label="Quiet invalid" pattern="abc" value="bad"></gl-text-input>
-                    <gl-text-input quiet label="Quiet add-ons" value="with add ons">
+                    <gl-text-input quiet label="Quiet icons" value="with static icons">
                         <gl-icon slot="prefix">home</gl-icon>
                         <gl-icon slot="suffix">home</gl-icon>
                         <span slot="label-suffix">20</span>
+                    </gl-text-input>
+                    <gl-text-input quiet name="port" label="Actions" value="with actions">
+                        <gl-button action variant="normal" icon="settings"></gl-button>
+                        <gl-button action variant="accent" icon="refresh"></gl-button>
+                        <gl-button action variant="secondary" icon="edit"></gl-button>
+                        <gl-button action variant="negative" icon="cancel"></gl-button>
+                        <gl-button action disabled icon="cancel"></gl-button>
+                    </gl-text-input>
+                    <gl-text-input quiet name="port" label="Toggles" value="with toggles">
+                        <gl-button name="case" toggle checked icon="match_case"></gl-button>
+                        <gl-button name="regex" toggle icon="regular_expression"></gl-button>
+                        <gl-button name="search" disabled toggle icon="search"></gl-button>
                     </gl-text-input>
                 </gl-stack>
             </gl-columns>`;
