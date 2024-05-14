@@ -21,7 +21,7 @@ export default css`
         --icon-size: var(--gl-button-icon-size);
         --padding: var(--gl-button-padding);
         --gap: var(--gl-button-internal-spacing);
-        --border-radius: var(--gl-border-radius-xs);
+        --border-radius: var(--gl-radius-xs);
         --border: 1px solid transparent;
         --hover-border: 1px solid transparent;
 

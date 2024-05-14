@@ -10,6 +10,7 @@ import { type TemplateResult } from "@glimmer/base/lit";
 import type { Glimmer } from "@glimmer/core";
 
 export interface GalleryContext {
+    host: HTMLElement;
     glimmer: Glimmer;
     connection: ConnectionStub;
     disposables: Disposables;

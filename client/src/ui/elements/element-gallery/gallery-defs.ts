@@ -9,6 +9,7 @@ import connectingToHostGallery from "../connecting-to-host/connecting-to-host.ga
 import consoleOutputGallery from "../console-output/console-output.gallery";
 import debugRpcGallery from "../debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../debug/debug-show-object.gallery";
+import designTokensGallery from "../design-tokens/design-tokens.gallery";
 import feederControlFeederGallery from "../feeder-control/feeder-control-feeder.gallery";
 import feederControlFeedersGallery from "../feeder-control/feeder-control-feeders.gallery";
 import formGallery from "../form/form.gallery";
@@ -26,6 +27,7 @@ import textInputGallery from "../text-input/text-input.gallery";
 import type { GalleryEntry } from "./types";
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
+    "design-tokens": designTokensGallery,
     "gl-button": buttonGallery,
     "gl-connecting-to-host": connectingToHostGallery,
     "gl-console-output": consoleOutputGallery,

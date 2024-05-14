@@ -13,6 +13,7 @@ import { getConnection } from "@glimmer/core/connection";
 import { setGlimmer } from "@glimmer/core/globals";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import designTokensStyles from "@glimmer/ui/internals/design-tokens.styles";
+import tableStyles from "@glimmer/ui/internals/table.styles";
 import { appStyles } from "../app";
 import "../shoelace";
 import { galleryDefs } from "./gallery-defs";
@@ -23,6 +24,7 @@ export class GlElementGallery extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
         designTokensStyles,
+        tableStyles,
         appStyles,
         css`
             :host {
@@ -86,6 +88,7 @@ export class GlElementGallery extends GlimmerElement {
 
         const getContext = () => this._galleryContext;
         this._galleryContext = {
+            host: this,
             glimmer: this._glimmer,
             connection: connectionStub,
             disposables: new Disposables(),
