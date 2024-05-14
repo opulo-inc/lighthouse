@@ -129,10 +129,10 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
         </button>`;
     }
 
-    private _handleClick(e: MouseEvent) {
+    private _invoke(e: MouseEvent | KeyboardEvent | undefined) {
         if (this.loading) {
-            e.preventDefault();
-            e.stopPropagation();
+            e?.preventDefault();
+            e?.stopPropagation();
             return;
         }
 
@@ -140,5 +140,19 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
             this.checked = !this.checked;
             this.value = this.checked ? "true" : "false";
         }
+
+        if (this.type == "submit") {
+            /* Note, due to https://github.com/WICG/webcomponents/issues/814,
+               it's not easily possible to pass along the button name and value
+               with requestSubmit() */
+            this.form?.requestSubmit();
+        }
+        if (this.type == "reset") {
+            this.form?.reset();
+        }
+    }
+
+    private _handleClick(e: MouseEvent) {
+        this._invoke(e);
     }
 }
