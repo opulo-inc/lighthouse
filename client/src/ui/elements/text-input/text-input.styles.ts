@@ -121,6 +121,16 @@ export default css`
      * Variants
      */
 
+    :host([horizontal]) {
+        display: flex;
+        align-items: baseline;
+        gap: var(--gl-input-internal-spacing);
+    }
+
+    :host([horizontal]) [part="control"] {
+        flex: 1;
+    }
+
     :host([quiet]) {
         --bg: transparent;
         --border-bottom: 1px solid var(--gl-input-fg);

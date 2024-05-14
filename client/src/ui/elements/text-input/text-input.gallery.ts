@@ -16,6 +16,7 @@ export default {
             return html`<gl-columns>
                 <gl-stack>
                     <gl-text-input label="Basic" value="basic input"></gl-text-input>
+                    <gl-text-input label="Horizontal" horizontal value="example"></gl-text-input>
                     <gl-text-input label="Disabled" disabled value="disabled input"></gl-text-input>
                     <gl-text-input label="Readonly" readonly value="readonly input"></gl-text-input>
                     <gl-text-input label="Required" required value=""></gl-text-input>
@@ -40,6 +41,7 @@ export default {
                 </gl-stack>
                 <gl-stack>
                     <gl-text-input quiet label="Quiet basic" value="basic input"></gl-text-input>
+                    <gl-text-input quiet horizontal label="Horizontal" value="example"></gl-text-input>
                     <gl-text-input quiet label="Quiet disabled" disabled value="disabled input"></gl-text-input>
                     <gl-text-input quiet label="Quiet readonly" readonly value="readonly input"></gl-text-input>
                     <gl-text-input quiet label="Quiet required" required value=""></gl-text-input>

@@ -19,7 +19,7 @@ export default {
                 <gl-text-input label="Required input" value="Hello" required>
                     <span slot="label-suffix">suffix</span>
                 </gl-text-input>
-                <gl-text-input class="horizontal" label="Horizontal input" value="Hello"></gl-text-input>
+                <gl-text-input horizontal label="Horizontal input" value="Hello"></gl-text-input>
                 <gl-text-input label="Example input" value="With icons!">
                     <gl-icon slot="suffix" fill>electric_bolt</gl-icon>
                 </gl-text-input>

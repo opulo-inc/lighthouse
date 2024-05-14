@@ -141,6 +141,9 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     @property({ type: String })
     requiredIndicator: string = "*";
 
+    @property({ type: Boolean, reflect: true })
+    horizontal: boolean = false;
+
     get toggles(): Map<string, boolean> {
         const result = new Map();
         for (const toggle of this._toggles) {
