@@ -35,14 +35,14 @@ export class GlList extends LitElement {
         `,
     ];
 
-    @property({ type: Boolean })
+    @property({ type: Boolean, reflect: true })
     striped: boolean = false;
 
-    @property({ type: Boolean })
+    @property({ type: Boolean, reflect: true })
     hoverable: boolean = false;
 
-    @property({ type: String })
-    spacing: Spacing = "";
+    @property({ type: String, reflect: true })
+    spacing: Spacing = "2";
 
     override render() {
         return html`<slot></slot>`;

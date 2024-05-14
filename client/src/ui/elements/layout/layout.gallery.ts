@@ -19,7 +19,7 @@ export default {
                 <gl-stack style="border: 2px solid pink">
                     <div style="border: 2px solid orange; padding: 4rem;"></div>
                     <div style="border: 2px solid orange; padding: 4rem;"></div>
-                    <gl-stack spacing="2xs">
+                    <gl-stack spacing="2">
                         <div style="border: 2px solid green; padding: 4rem;"></div>
                         <div style="border: 2px solid green; padding: 4rem;"></div>
                         <div style="border: 2px solid green; padding: 4rem;"></div>
@@ -68,7 +68,7 @@ export default {
                         <gl-list-item style="border: 1px solid cyan;">Item five</gl-list-item>
                         <gl-list-item style="border: 1px solid cyan;">Item six</gl-list-item>
                     </gl-list>
-                    <gl-list spacing="2xs" striped hoverable>
+                    <gl-list spacing="2" striped hoverable>
                         <gl-list-item>Item one</gl-list-item>
                         <gl-list-item>Item two</gl-list-item>
                         <gl-list-item>Item three</gl-list-item>
@@ -76,7 +76,7 @@ export default {
                         <gl-list-item>Item five</gl-list-item>
                         <gl-list-item>Item six</gl-list-item>
                     </gl-list>
-                    <gl-list spacing="xs" striped hoverable>
+                    <gl-list spacing="3" striped hoverable>
                         <gl-list-item>Item one</gl-list-item>
                         <gl-list-item>Item two</gl-list-item>
                         <gl-list-item>Item three</gl-list-item>

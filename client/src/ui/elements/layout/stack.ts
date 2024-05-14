@@ -16,7 +16,6 @@ export class GlStack extends LitElement {
                 box-sizing: border-box;
                 display: flex;
                 flex-direction: column;
-                --spacing: var(--sl-spacing-medium);
                 gap: var(--spacing);
             }
 
@@ -45,11 +44,11 @@ export class GlStack extends LitElement {
         `,
     ];
 
-    @property({ type: Boolean })
+    @property({ type: Boolean, reflect: true })
     horizontal: boolean = false;
 
-    @property({ type: String })
-    spacing: Spacing = "";
+    @property({ type: String, reflect: true })
+    spacing: Spacing = "5";
 
     @property({ attribute: "align-items", type: String })
     alignItems: "left" | "start" | "center" | "right" | "end" | "stretch" | "baseline" | "" = "";

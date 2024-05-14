@@ -12,7 +12,7 @@ import "./button";
 export default {
     default: {
         render() {
-            return html`<gl-stack spacing="2xs">
+            return html`<gl-stack spacing="m">
                 <h3>Standard</h3>
                 <gl-stack horizontal>
                     <gl-button>Normal</gl-button>

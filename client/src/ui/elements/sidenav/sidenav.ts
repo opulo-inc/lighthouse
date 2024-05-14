@@ -15,7 +15,7 @@ export class GlSidenav extends HasSingleSelection(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, spacingStyles, paddingStyles, sidenavStyles];
 
     @property({ type: String, reflect: true })
-    spacing: Spacing = "3xs";
+    spacing: Spacing = "1";
 
     @property({ type: String, reflect: true })
     padding: Padding = "s 2xs";

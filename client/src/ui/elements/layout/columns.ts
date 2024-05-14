@@ -15,7 +15,6 @@ export class GlColumns extends LitElement {
             :host {
                 display: contents;
                 box-sizing: border-box;
-                --spacing: var(--sl-spacing-medium);
                 --min: 15ch;
             }
 
@@ -29,8 +28,8 @@ export class GlColumns extends LitElement {
         `,
     ];
 
-    @property({ type: String })
-    spacing: Spacing = "";
+    @property({ type: String, reflect: true })
+    spacing: Spacing = "m";
 
     @property({ attribute: "min-column-width", type: String })
     minColumnWidth: string = "15ch";

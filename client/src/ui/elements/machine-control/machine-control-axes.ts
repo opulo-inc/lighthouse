@@ -129,7 +129,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
                                 ><sl-button name="jog-z-down"><gl-icon>south</gl-icon></sl-button></sl-tooltip
                             >
                         </div>
-                        <gl-stack class="xyz-inputs" spacing="2xs">
+                        <gl-stack class="xyz-inputs" spacing="2">
                             ${this._renderAxisInput({
                                 label: "X",
                                 name: "x",

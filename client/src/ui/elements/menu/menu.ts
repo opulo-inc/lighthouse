@@ -20,8 +20,8 @@ export class GlMenu extends HasSingleOrMultiSelection(GlimmerElement) {
     @property({ type: Boolean })
     hoverable: boolean = false;
 
-    @property({ type: String })
-    spacing: Spacing = "";
+    @property({ type: String, reflect: true })
+    spacing: Spacing = "1";
 
     override render() {
         return html`<slot></slot>`;

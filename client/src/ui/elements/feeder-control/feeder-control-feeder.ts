@@ -51,7 +51,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
         return html`<sl-card>
             <div slot="header">Feeder details</div>
             <gl-columns>
-                <gl-stack spacing="xs">
+                <gl-stack spacing="2">
                     <sl-input label="Address" value="${feeder.address ?? ""}" readonly></sl-input>
                     <sl-input label="UUID" value="${feeder.uuid ?? ""}" readonly>
                         <sl-button slot="suffix" variant="text" @click=${this._handleRefreshUuid}>
@@ -64,7 +64,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
                         </sl-button>
                     </sl-input>
                 </gl-stack>
-                <gl-stack spacing="xs">
+                <gl-stack spacing="2">
                     <sl-input label="Status" value="${feederStatus}" readonly>
                         ${canInitialize
                             ? html`<sl-button

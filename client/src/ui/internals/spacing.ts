@@ -6,40 +6,47 @@
 
 import { css } from "@glimmer/base/lit";
 
-export type Spacing = "none" | "3xs" | "2xs" | "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "";
+export type Spacing = "" | "none" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "s" | "m" | "l";
 
 export const spacingStyles = css`
-    :host([spacing="none"]) {
-        --spacing: 0;
+    :host() {
+        --spacing: unset;
     }
-    :host([spacing="3xs"]) {
-        --spacing: var(--sl-spacing-3x-small);
+    :host([spacing="none"]),
+    :host([spacing="0"]) {
+        --spacing: var(--gl-spacing-0);
     }
-    :host([spacing="2xs"]) {
-        --spacing: var(--sl-spacing-2x-small);
+    :host([spacing="1"]) {
+        --spacing: var(--gl-spacing-1);
     }
-    :host([spacing="xs"]) {
-        --spacing: var(--sl-spacing-x-small);
+    :host([spacing="2"]) {
+        --spacing: var(--gl-spacing-2);
     }
+    :host([spacing="3"]),
     :host([spacing="s"]) {
-        --spacing: var(--sl-spacing-small);
+        --spacing: var(--gl-spacing-3);
     }
+    :host([spacing="4"]) {
+        --spacing: var(--gl-spacing-4);
+    }
+    :host([spacing="5"]),
     :host([spacing="m"]) {
-        --spacing: var(--sl-spacing-medium);
+        --spacing: var(--gl-spacing-5);
     }
+    :host([spacing="6"]) {
+        --spacing: var(--gl-spacing-6);
+    }
+    :host([spacing="7"]),
     :host([spacing="l"]) {
-        --spacing: var(--sl-spacing-large);
+        --spacing: var(--gl-spacing-7);
     }
-    :host([spacing="xl"]) {
-        --spacing: var(--sl-spacing-x-large);
+    :host([spacing="8"]) {
+        --spacing: var(--gl-spacing-8);
     }
-    :host([spacing="2xl"]) {
-        --spacing: var(--sl-spacing-2x-large);
+    :host([spacing="9"]) {
+        --spacing: var(--gl-spacing-9);
     }
-    :host([spacing="3xl"]) {
-        --spacing: var(--sl-spacing-3x-large);
-    }
-    :host([spacing="4xl"]) {
-        --spacing: var(--sl-spacing-4x-large);
+    :host([spacing="10"]) {
+        --spacing: var(--gl-spacing-10);
     }
 `;

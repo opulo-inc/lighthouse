@@ -13,7 +13,7 @@ export default css`
 
     gl-list.object gl-list-item {
         display: grid;
-        gap: var(--sl-spacing-small);
+        gap: var(--gl-spacing-5);
         grid-template-columns: minmax(15ch, max-content) 1fr;
         align-items: baseline;
     }

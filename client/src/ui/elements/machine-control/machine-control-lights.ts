@@ -44,7 +44,7 @@ export class GlMachineControlLights extends GlimmerElement {
         const [r, g, b, a] = rgba;
 
         return html`
-            <gl-stack spacing="2xs" class="light-control">
+            <gl-stack spacing="2" class="light-control">
                 <label for="${name}.color">${label}</label>
                 <div class="inputs">
                     <sl-range

@@ -19,7 +19,7 @@ export default css`
     .rpc-status {
         color: var(--sl-color-neutral-900);
         white-space: nowrap;
-        padding: var(--sl-spacing-x-small);
+        padding: var(--gl-spacing-2);
     }
     .rpc-status.ready {
         color: var(--sl-color-success-600);
@@ -40,7 +40,7 @@ export default css`
         display: contents;
         & span {
             display: block;
-            padding: var(--sl-spacing-2x-small) var(--sl-spacing-x-small);
+            padding: var(--gl-spacing-1) var(--gl-spacing-2);
 
             &.truncate {
                 overflow: hidden;

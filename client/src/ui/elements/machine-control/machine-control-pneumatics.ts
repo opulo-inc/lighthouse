@@ -36,7 +36,7 @@ export class GlMachineControlPneumatics extends GlimmerElement {
                 pressureFormatted = `${pressure} Pa`;
             }
 
-            return html`<gl-stack spacing="xs">
+            return html`<gl-stack spacing="2">
                 <h2>${uppercaseFirstLetter(which)}</h2>
                 <sl-switch name="${which}.pump" ?checked=${pumps[which]}>Pump</sl-switch>
                 <sl-switch name="${which}.valve" ?checked=${valves[which]}>Valve</sl-switch>

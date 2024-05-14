@@ -41,7 +41,7 @@ export class GlDebugShowObject extends GlimmerElement {
                 const entries: TemplateResult[] = asArray(o).map((v) => {
                     return html`<gl-list-item>${renderObj(v)}</gl-list-item>`;
                 });
-                return html`<gl-list striped hoverable spacing="xs" class="array">${entries}</gl-list>`;
+                return html`<gl-list striped hoverable spacing="2" class="array">${entries}</gl-list>`;
             }
             if (isObject(o)) {
                 const entries: TemplateResult[] = Object.entries(o).map(([k, v]) => {
@@ -50,7 +50,7 @@ export class GlDebugShowObject extends GlimmerElement {
                         <span class="value">${renderObj(v)}</span>
                     </gl-list-item>`;
                 });
-                return html`<gl-list spacing="xs" striped hoverable class="object"> ${entries} </gl-list>`;
+                return html`<gl-list spacing="2" striped hoverable class="object"> ${entries} </gl-list>`;
             }
             return html`<span class="other">${o}</span>`;
         };
