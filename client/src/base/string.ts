@@ -21,3 +21,7 @@ export function stripStart(str: string, search: string) {
     }
     return str;
 }
+
+export function camelCaseToDash(str: string) {
+    return str.replace(/(?=[A-Z])/g, "-$&").toLowerCase();
+}
