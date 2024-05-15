@@ -263,9 +263,9 @@ class LumenController(AbstractController):
     @override
     def set_light(self, which: str, color: LightRGBA = (255, 255, 255, 255)) -> None:
         r, g, b, a = color
-        i = 0 if which == "bottom" else 1
+        s = 0 if which == "bottom" else 1
 
-        _ = self.gcode(gcode.encode(m=150, i=i, p=a, r=r, u=g, b=b))
+        _ = self.gcode(gcode.encode(m=150, p=a, r=r, u=g, b=b, s=s))
 
         self.state.lights[which] = color
         self.notify_state_change()
