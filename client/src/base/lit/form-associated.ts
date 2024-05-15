@@ -231,6 +231,9 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
          * Subclasses generally shouldn't need to override this.
          */
         [updateFormValidity](): void {
+            if (!this.hasUpdated) {
+                return;
+            }
             const { validity, message, anchor } = this[getFormValidity]() ?? {};
             this[internals].setValidity(validity ?? {}, message ?? undefined, anchor ?? undefined);
         }
