@@ -323,9 +323,9 @@ class LumenSimulator:
         g = cmd.int("U", 0)
         b = cmd.int("B", 0)
         p = cmd.int("P", 0)
-        i = cmd.int("I", 0)
+        s = cmd.int("S", 0)
 
-        if i == 0:
+        if s == 0:
             self.state.bottom_leds = (r, g, b, p)
         else:
             self.state.top_leds = (r, g, b, p)
