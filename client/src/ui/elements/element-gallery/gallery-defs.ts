@@ -28,6 +28,9 @@ import type { GalleryEntry } from "./types";
 
 export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "design-tokens": designTokensGallery,
+    layout: layoutGallery,
+    forms: formGallery,
+    shoelace: shoelaceGallery,
     "gl-button": buttonGallery,
     "gl-connecting-to-host": connectingToHostGallery,
     "gl-console-output": consoleOutputGallery,
@@ -44,7 +47,4 @@ export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
     "gl-menu": menuGallery,
     "gl-sidenav": sidenavGallery,
     "gl-text-input": textInputGallery,
-    forms: formGallery,
-    layout: layoutGallery,
-    shoelace: shoelaceGallery,
 };
