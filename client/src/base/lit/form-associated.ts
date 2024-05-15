@@ -287,7 +287,7 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
             this[updateFormValidity]();
         }
 
-        override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
+        protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
             super.firstUpdated(_changedProperties);
             /* Update the form value here to gather any initial values that might have been populated with the first
                call to render() */
