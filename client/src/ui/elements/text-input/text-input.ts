@@ -31,7 +31,12 @@ import {
     state,
     updateFormValue,
 } from "@glimmer/base/lit";
-import { getFormValidity, updateFormValidity, type FormRestoreReason } from "@glimmer/base/lit/form-associated";
+import {
+    getFormValidity,
+    onReportValidity,
+    updateFormValidity,
+    type FormRestoreReason,
+} from "@glimmer/base/lit/form-associated";
 import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlButton } from "../button";
@@ -171,7 +176,6 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
 
     override [getFormValidity]() {
         if (!this._input) {
-            console.trace("[getFormValidity] called when input is null");
             return {};
         }
         return {
@@ -181,9 +185,18 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
         };
     }
 
-    override formResetCallback(): void {
+    override [onReportValidity](e: Event | null) {
+        // Turn off user-agent popup
+        e?.preventDefault();
+        this._hasUserInteracted = true;
+    }
+
+    override async formResetCallback() {
         this._hasUserInteracted = false;
         this.value = this.defaultValue;
+        this.requestUpdate();
+        await this.updateComplete;
+        this[updateFormValidity]();
     }
 
     override formStateRestoreCallback(state: string | null, reason: FormRestoreReason): void {
