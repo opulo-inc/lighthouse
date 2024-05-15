@@ -38,6 +38,7 @@ export class GlElementGallery extends GlimmerElement {
 
             nav {
                 background: rgba(25, 25, 25, 1);
+                overflow-y: scroll;
             }
 
             sl-tree-item::part(label) {
