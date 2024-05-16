@@ -194,7 +194,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     }
 
     private _invoke(e: MouseEvent | KeyboardEvent | undefined) {
-        if (this.loading) {
+        if (this.loading || this.inert || this.disabled) {
             e?.preventDefault();
             e?.stopPropagation();
             return;
