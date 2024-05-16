@@ -77,6 +77,10 @@ class PhotonService(BaseRPCService):
         return await promise_for(self.photon.get_address, uuid)
 
     @method()
+    async def find_uninitialized(self) -> str | None:
+        return await promise_for(self.photon.find_uninitialized)
+
+    @method()
     async def program_floor_address(self, uuid: str, addr: int) -> None:
         return await promise_for(self.photon.program_floor_address, uuid, addr)
 
