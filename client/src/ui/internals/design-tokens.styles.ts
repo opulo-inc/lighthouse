@@ -137,6 +137,41 @@ const semanticColors = css`
     }
 `;
 
+const globalColors = css`
+    :host,
+    :root {
+        /*
+    Global colors
+    */
+        --gl-bg: var(--color-black);
+        --gl-fg: var(--color-white);
+        --gl-focus-color: var(--color-cyan-600);
+        --gl-error-color: var(--color-rose-500);
+        --gl-disabled-fg: var(--color-gray-700);
+        --gl-disabled-bg: var(--color-not-black);
+    }
+`;
+
+const inputs = css`
+    :host,
+    :root {
+        /*
+    <gl-text-input> & friends
+    */
+        --gl-input-height: 2.25rem;
+        --gl-input-padding: var(--gl-spacing-2) var(--gl-spacing-2);
+        --gl-input-internal-spacing: var(--gl-spacing-3);
+
+        --gl-input-fg: var(--gl-fg);
+        --gl-input-bg: var(--color-not-black);
+        --gl-input-placeholder-fg: orange;
+        --gl-input-disabled-fg: var(--gl-disabled-fg);
+        --gl-input-disabled-bg: var(--gl-disabled-bg);
+        --gl-input-error-msg-fg: white;
+        --gl-input-error-msg-bg: var(--gl-error-color);
+    }
+`;
+
 const buttonVariants = ["primary", "secondary", "accent", "danger", "success"];
 
 const buttonRules = buttonVariants
@@ -197,35 +232,8 @@ export default css`
     ${animation}
     ${radius}
     ${semanticColors}
+    ${globalColors}
+    ${inputs}
     ${buttons}
     ${shoelaceOverrides}
-
-    :host,
-    :root {
-        /*
-        Global colors
-        */
-        --gl-bg: var(--color-black);
-        --gl-fg: var(--color-white);
-        --gl-accent-color: var(--color-cyan-600);
-        --gl-focus-color: var(--color-cyan-600);
-        --gl-error-color: var(--color-rose-500);
-        --gl-disabled-fg: var(--color-gray-700);
-        --gl-disabled-bg: var(--color-not-black);
-
-        /*
-        <gl-text-input> & friends
-        */
-        --gl-input-fg: var(--gl-fg);
-        --gl-input-bg: var(--color-not-black);
-        --gl-input-placeholder-fg: orange;
-        --gl-input-disabled-fg: var(--gl-disabled-fg);
-        --gl-input-disabled-bg: var(--gl-disabled-bg);
-        --gl-input-error-msg-fg: white;
-        --gl-input-error-msg-bg: var(--gl-error-color);
-
-        --gl-input-height: 2.25rem;
-        --gl-input-padding: var(--gl-spacing-2) var(--gl-spacing-2);
-        --gl-input-internal-spacing: var(--gl-spacing-3);
-    }
 `;
