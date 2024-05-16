@@ -109,7 +109,7 @@ class Photon:
         try:
             resp = self.send(
                 packets.GetFeederUUIDCommand(
-                    from_addr=0,
+                    from_addr=packets.HOST_ADDR,
                     to_addr=addr,
                 ),
                 packets.GetFeederUUIDResponse,
@@ -145,7 +145,7 @@ class Photon:
         try:
             resp = self.send(
                 packets.GetProtocolVersionCommand(
-                    from_addr=0,
+                    from_addr=packets.HOST_ADDR,
                     to_addr=addr,
                 ),
                 packets.GetProtocolVersionResponse,
@@ -163,7 +163,7 @@ class Photon:
     def initialize(self, addr: int, uuid: str):
         resp = self.send(
             packets.InitializeFeederCommand(
-                from_addr=0,
+                from_addr=packets.HOST_ADDR,
                 to_addr=addr,
                 uuid=bytes.fromhex(uuid),
             ),
@@ -181,8 +181,8 @@ class Photon:
     def identify(self, uuid: str):
         _ = self.send(
             packets.IdentifyFeederCommand(
-                from_addr=0,
-                to_addr=0xFF,
+                from_addr=packets.HOST_ADDR,
+                to_addr=packets.BROADCAST_ADDR,
                 uuid=bytes.fromhex(uuid),
             ),
             packets.Response,
@@ -192,8 +192,8 @@ class Photon:
         try:
             resp = self.send(
                 packets.GetFeederAddressCommand(
-                    from_addr=0,
-                    to_addr=0xFF,
+                    from_addr=packets.HOST_ADDR,
+                    to_addr=packets.BROADCAST_ADDR,
                     uuid=bytes.fromhex(uuid),
                 ),
                 packets.Response,
@@ -217,8 +217,8 @@ class Photon:
         try:
             resp = self.send(
                 packets.FindUninitializedFeedersCommand(
-                    from_addr=0,
-                    to_addr=0xFF,
+                    from_addr=packets.HOST_ADDR,
+                    to_addr=packets.BROADCAST_ADDR,
                 ),
                 packets.Response,
             )
@@ -230,8 +230,8 @@ class Photon:
     def program_floor_address(self, uuid: str, addr: int):
         _ = self.send(
             packets.ProgramFeederFloorAddressCommand(
-                from_addr=0,
-                to_addr=0xFF,
+                from_addr=packets.HOST_ADDR,
+                to_addr=packets.BROADCAST_ADDR,
                 uuid=bytes.fromhex(uuid),
                 addr=addr,
             ),
@@ -246,7 +246,7 @@ class Photon:
 
         resp = self.send(
             pkt(
-                from_addr=0,
+                from_addr=packets.HOST_ADDR,
                 to_addr=addr,
                 distance=abs(distance),
             ),
@@ -264,7 +264,7 @@ class Photon:
         try:
             _ = self.send(
                 packets.MoveStatusCommand(
-                    from_addr=0,
+                    from_addr=packets.HOST_ADDR,
                     to_addr=addr,
                 ),
                 packets.Response,

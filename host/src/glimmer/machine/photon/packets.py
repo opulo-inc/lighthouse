@@ -2,6 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""Low-level Photon protocol packets.
+
+References:
+- https://github.com/photonfirmware/photon/blob/08e6dde0df4faec6911b31d620de31bf39a99e0d/photon/src/PhotonFeederProtocol.h
+"""
+
 import dataclasses
 import enum
 from typing import override
@@ -9,6 +15,9 @@ from typing import override
 from glimmer.base.struct import Packet, Struct
 
 from .crc8 import crc8
+
+HOST_ADDR = 0
+BROADCAST_ADDR = 0xFF
 
 
 @dataclasses.dataclass
