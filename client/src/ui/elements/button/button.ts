@@ -27,6 +27,7 @@ import {
 } from "@glimmer/base/lit";
 import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import type { SemanticColorName } from "@glimmer/ui/internals/design-tokens";
 import "../shoelace";
 import styles from "./button.styles";
 
@@ -77,7 +78,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
      * The variant is used to change the button's appearance and annotate its purpose.
      */
     @property({ type: String, reflect: true })
-    variant: "primary" | "secondary" | "accent" | "danger" | "success" | "ghost" = "primary";
+    variant: SemanticColorName = "primary";
 
     /**
      * Mark this button as quiet
