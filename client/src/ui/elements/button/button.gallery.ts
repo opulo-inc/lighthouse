@@ -89,12 +89,14 @@ export default {
                             <gl-button loading variant="accent">Accent</gl-button>
                             <gl-button loading variant="secondary">Secondary</gl-button>
                             <gl-button loading variant="negative">Negative</gl-button>
+                            <gl-button loading icon="home"></gl-button>
                         </gl-stack>
                         <gl-stack horizontal>
                             <gl-button disabled loading>Normal</gl-button>
                             <gl-button disabled loading variant="accent">Accent</gl-button>
                             <gl-button disabled loading variant="secondary">Secondary</gl-button>
                             <gl-button disabled loading variant="negative">Negative</gl-button>
+                            <gl-button disabled loading icon="home"></gl-button>
                         </gl-stack>
                     </gl-stack>
                     <gl-stack spacing="m">
@@ -104,12 +106,14 @@ export default {
                             <gl-button quiet loading variant="accent">Accent</gl-button>
                             <gl-button quiet loading variant="secondary">Secondary</gl-button>
                             <gl-button quiet loading variant="negative">Negative</gl-button>
+                            <gl-button quiet loading icon="home"></gl-button>
                         </gl-stack>
                         <gl-stack horizontal>
                             <gl-button quiet disabled loading>Normal</gl-button>
                             <gl-button quiet disabled loading variant="accent">Accent</gl-button>
                             <gl-button quiet disabled loading variant="secondary">Secondary</gl-button>
                             <gl-button quiet disabled loading variant="negative">Negative</gl-button>
+                            <gl-button quiet disabled loading icon="home"></gl-button>
                         </gl-stack>
                     </gl-stack>
                 </gl-columns>

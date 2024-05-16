@@ -183,7 +183,8 @@ export default css`
         --cursor: wait;
     }
 
-    :host([loading]) slot {
+    :host([loading]) slot,
+    :host([loading]) gl-icon {
         visibility: hidden;
     }
 
