@@ -5,11 +5,11 @@
  */
 
 import { html } from "@glimmer/base/lit";
-import "../button";
-import type { GalleryEntries } from "../element-gallery";
-import "../layout";
-import "../shoelace";
-import "../text-input";
+import "../elements/button";
+import type { GalleryEntries } from "../elements/element-gallery";
+import "../elements/layout";
+import "../elements/shoelace";
+import "../elements/text-input";
 
 export default {
     default: {

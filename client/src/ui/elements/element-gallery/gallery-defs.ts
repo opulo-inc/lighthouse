@@ -5,6 +5,7 @@
  */
 
 import designTokensGallery from "../../internals/design-tokens.gallery";
+import formGallery from "../../internals/form.gallery";
 import buttonGallery from "../button/button.gallery";
 import connectingToHostGallery from "../connecting-to-host/connecting-to-host.gallery";
 import consoleOutputGallery from "../console-output/console-output.gallery";
@@ -12,7 +13,6 @@ import debugRpcGallery from "../debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../debug/debug-show-object.gallery";
 import feederControlFeederGallery from "../feeder-control/feeder-control-feeder.gallery";
 import feederControlFeedersGallery from "../feeder-control/feeder-control-feeders.gallery";
-import formGallery from "../form/form.gallery";
 import gcodeConsoleGallery from "../gcode-console/gcode-console.gallery";
 import iconGallery from "../icon/icon.gallery";
 import layoutGallery from "../layout/layout.gallery";
