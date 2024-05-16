@@ -47,8 +47,9 @@ export default css`
     .xyz-inputs {
         grid-area: inputs;
 
-        & sl-input {
+        & gl-text-input {
             max-width: 20ch;
+            text-align: right;
         }
     }
 `;

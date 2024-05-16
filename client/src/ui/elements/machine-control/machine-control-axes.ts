@@ -22,13 +22,14 @@ import { isNumber } from "@glimmer/base/types";
 import { machineStore, type MachineState } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
+import { GlButton } from "../button";
 import "../layout";
-import { SlInput, formControlsStyles } from "../shoelace";
+import { GlTextInput } from "../text-input";
 import styles from "./machine-control-axes.styles";
 
 @customElement("gl-machine-control-axes")
 export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
-    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
+    static override styles = [...GlimmerElement.styles, styles];
 
     @property({ attribute: "xy-jog-step", type: Number })
     public xyJogStep: number = 10;
@@ -39,20 +40,20 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     @property({ attribute: "ab-jog-step", type: Number })
     public abJogStep: number = 10;
 
-    @query("sl-input[name=x]", true)
-    protected _x!: SlInput;
+    @query("gl-text-input[name=x]", true)
+    protected _x!: GlTextInput;
 
-    @query("sl-input[name=y]", true)
-    protected _y!: SlInput;
+    @query("gl-text-input[name=y]", true)
+    protected _y!: GlTextInput;
 
-    @query("sl-input[name=z]", true)
-    protected _z!: SlInput;
+    @query("gl-text-input[name=z]", true)
+    protected _z!: GlTextInput;
 
-    @query("sl-input[name=a]", true)
-    protected _a!: SlInput;
+    @query("gl-text-input[name=a]", true)
+    protected _a!: GlTextInput;
 
-    @query("sl-input[name=b]", true)
-    protected _b!: SlInput;
+    @query("gl-text-input[name=b]", true)
+    protected _b!: GlTextInput;
 
     @useStore(machineStore)
     private state?: MachineState;
@@ -70,64 +71,28 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
                     <div slot="header">Axes</div>
                     <div class="body">
                         <div class="xy-jog" @click=${this._handleButtonClick}>
-                            <sl-tooltip content="Move back and left"
-                                ><sl-button name="jog-nw"><gl-icon>north_west</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Move back"
-                                ><sl-button name="jog-n"><gl-icon>north</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Move back and right"
-                                ><sl-button name="jog-ne"><gl-icon>north_east</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Move left"
-                                ><sl-button name="jog-w"><gl-icon>west</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Home X&amp;Y"
-                                ><sl-button name="jog-xy-home"><gl-icon>home</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Move right"
-                                ><sl-button name="jog-e"><gl-icon>east</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Move forward and left"
-                                ><sl-button name="jog-sw"><gl-icon>south_west</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Move forward"
-                                ><sl-button name="jog-s"><gl-icon>south</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Move forward and right"
-                                ><sl-button name="jog-se"><gl-icon>south_east</gl-icon></sl-button></sl-tooltip
-                            >
+                            <gl-button name="jog-nw" icon="north_west"></gl-button>
+                            <gl-button name="jog-n" icon="north"></gl-button>
+                            <gl-button name="jog-ne" icon="north_east"></gl-button>
+                            <gl-button name="jog-w" icon="west"></gl-button>
+                            <gl-button name="jog-xy-home" icon="home"></gl-button>
+                            <gl-button name="jog-e" icon="east"></gl-button>
+                            <gl-button name="jog-sw" icon="south_west"></gl-button>
+                            <gl-button name="jog-s" icon="south"></gl-button>
+                            <gl-button name="jog-se" icon="south_east"></gl-button>
                         </div>
                         <div class="ab-jog" @click=${this._handleButtonClick}>
-                            <sl-tooltip content="Rotate A nozzle left"
-                                ><sl-button name="jog-a-ccw"><gl-icon>rotate_left</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Center A nozzle"
-                                ><sl-button name="jog-a-home"><gl-icon>circle</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Rotate A nozzle right"
-                                ><sl-button name="jog-a-cw"><gl-icon>rotate_right</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Rotate B nozzle left"
-                                ><sl-button name="jog-b-ccw"><gl-icon>rotate_left</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Center B nozzle"
-                                ><sl-button name="jog-b-home"><gl-icon>circle</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Rotate B nozzle right"
-                                ><sl-button name="jog-b-cw"><gl-icon>rotate_right</gl-icon></sl-button></sl-tooltip
-                            >
+                            <gl-button name="jog-a-ccw" icon="rotate_left"></gl-button>
+                            <gl-button name="jog-a-home" icon="circle"></gl-button>
+                            <gl-button name="jog-a-cw" icon="rotate_right"></gl-button>
+                            <gl-button name="jog-b-ccw" icon="rotate_left"></gl-button>
+                            <gl-button name="jog-b-home" icon="circle"></gl-button>
+                            <gl-button name="jog-b-cw" icon="rotate_right"></gl-button>
                         </div>
                         <div class="z-jog" @click=${this._handleButtonClick}>
-                            <sl-tooltip content="Move Z up"
-                                ><sl-button name="jog-z-up"><gl-icon>north</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Home Z"
-                                ><sl-button name="jog-z-home"><gl-icon>home</gl-icon></sl-button></sl-tooltip
-                            >
-                            <sl-tooltip content="Move Z down"
-                                ><sl-button name="jog-z-down"><gl-icon>south</gl-icon></sl-button></sl-tooltip
-                            >
+                            <gl-button name="jog-z-up" icon="north"></gl-button>
+                            <gl-button name="jog-z-home" icon="home"></gl-button>
+                            <gl-button name="jog-z-down" icon="south"></gl-button>
                         </div>
                         <gl-stack class="xyz-inputs" spacing="2">
                             ${this._renderAxisInput({
@@ -193,22 +158,21 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     }) {
         const val = (isNumber(opts.val) ? opts.val : parseFloat(opts.val)).toFixed(2);
 
-        return html`<sl-input
-            class="horizontal align-text-right"
+        return html`<gl-text-input
+            horizontal
             label=${opts.label}
             name=${opts.name}
             type="number"
             .value=${live(val)}
-            min=${opts.min.toFixed(2)}
-            max=${opts.max.toFixed(2)}
+            min=${opts.min}
+            max=${opts.max}
             step=${opts.step}
-            no-spin-buttons
-            ><span slot="suffix">${opts.unit}</span></sl-input
+            ><span slot="suffix">${opts.unit}</span></gl-text-input
         >`;
     }
 
     protected async _handleButtonClick(e: PointerEvent) {
-        const button = (e.target as HTMLElement).closest("sl-button");
+        const button = (e.target as HTMLElement).closest<GlButton>("gl-button");
         if (!button) {
             return;
         }
@@ -265,9 +229,15 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         if (!this[subForm]) {
             return;
         }
-        const axes = serialize(this[subForm]);
+        const formData = serialize(this[subForm]);
 
-        await machineStore.move(axes);
+        await machineStore.move({
+            x: formData["x"] as number,
+            y: formData["y"] as number,
+            z: formData["z"] as number,
+            a: formData["a"] as number,
+            b: formData["b"] as number,
+        });
     }
 
     override [subFormChangedCallback](options?: SubFormChangedCallbackOptions) {
@@ -275,7 +245,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         void this._move();
     }
 
-    protected async _jog(input: SlInput, amount: number, absolute: boolean = false) {
+    protected async _jog(input: GlTextInput, amount: number, absolute: boolean = false) {
         const val = absolute ? amount : input.valueAsNumber + amount;
         this._setInputValue(input, val, 2);
         await this._move();
@@ -287,9 +257,9 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         await this._move();
     }
 
-    protected _setInputValue(input: SlInput, val: number, places: number = 2) {
-        const min = parseFloat(input.min.toString());
-        const max = parseFloat(input.max.toString());
+    protected _setInputValue(input: GlTextInput, val: number, places: number = 2) {
+        const min = parseFloat(input.min?.toString() ?? "0");
+        const max = parseFloat(input.max?.toString() ?? "0");
         val = Math.max(Math.min(val, max), min);
         input.value = val.toFixed(places);
     }

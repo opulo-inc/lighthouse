@@ -8,14 +8,14 @@ import { customElement, html, query } from "@glimmer/base/lit";
 import { machineStore } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
+import "../button";
 import type { GlConsoleOutput } from "../console-output";
-import "../shoelace";
-import { formControlsStyles } from "../shoelace";
+import "../text-input";
 import styles from "./gcode-console.styles";
 
 @customElement("gl-gcode-console")
 export class GlGcodeConsole extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
+    static override styles = [...GlimmerElement.styles, styles];
 
     @query("form")
     private _form!: HTMLFormElement;
@@ -59,10 +59,10 @@ export class GlGcodeConsole extends GlimmerElement {
         return html`
             <form @submit=${this._onSubmit}>
                 <gl-console-output></gl-console-output>
-                <div class="input-with-button gapless">
-                    <sl-input name="gcode" placeholder="Enter G-code"></sl-input>
-                    <sl-button type="submit" variant="primary">Send</sl-button>
-                </div>
+                <gl-button-group spacing="none">
+                    <gl-text-input name="gcode" placeholder="Enter G-code"></gl-text-input>
+                    <gl-button type="submit">Send</gl-button>
+                </gl-button-group>
             </form>
         `;
     }

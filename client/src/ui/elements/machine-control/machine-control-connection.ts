@@ -8,14 +8,15 @@ import { customElement, html, nothing, query, state, useStore } from "@glimmer/b
 import { machineStore, type MachineState } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
+import "../button";
 import "../icon";
 import "../layout";
-import { formControlsStyles } from "../shoelace";
+import "../text-input";
 import styles from "./machine-control-connection.styles";
 
 @customElement("gl-machine-control-connection")
 export class GlMachineControlConnection extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
+    static override styles = [...GlimmerElement.styles, styles];
 
     @useStore(machineStore)
     private _machine?: MachineState;
@@ -41,34 +42,38 @@ export class GlMachineControlConnection extends GlimmerElement {
         const errorTmpl = error ? html`<sl-alert variant="danger" open>${error}</sl-alert>` : nothing;
         const infoTmpl = connected
             ? html`<div class="input-group" @submit=${this._handleConnect}>
-                  <sl-input label="Firmware" readonly value="${firmwareInfo}">
-                      <sl-button
-                          slot="suffix"
-                          variant="text"
+                  <gl-text-input label="Firmware" readonly value="${firmwareInfo}">
+                      <gl-button
+                          action
+                          icon="refresh"
                           @click=${this._handleFirmwareInfoRefresh}
-                          ?loading=${this._loadingFirmwareInfo}>
-                          <gl-icon>refresh</gl-icon>
-                      </sl-button>
-                  </sl-input>
+                          ?loading=${this._loadingFirmwareInfo}></gl-button>
+                  </gl-text-input>
               </div>`
             : nothing;
 
         return html`<sl-card>
             <div slot="header">Connection</div>
-            <gl-stack>
-                <form id="connect" class="input-with-button" @submit=${this._handleConnect}>
-                    <sl-input name="port" label="Serial port" value=${port ?? ""} ?readonly=${connected}></sl-input>
-                    <sl-button
-                        name="connect"
-                        variant="${connected ? "success" : "primary"}"
-                        type="submit"
-                        ?disabled=${connected}
-                        ?loading=${this._connecting}
-                        >${connected ? "Connected" : "Connect"}</sl-button
-                    >
-                </form>
-                ${errorTmpl} ${infoTmpl}
-            </gl-stack>
+            <form id="connect" @submit=${this._handleConnect}>
+                <gl-stack>
+                    <gl-button-group>
+                        <gl-text-input
+                            name="port"
+                            label="Serial port"
+                            value=${port ?? ""}
+                            ?readonly=${connected}></gl-text-input>
+                        <gl-button
+                            name="connect"
+                            variant="${connected ? "accent" : "normal"}"
+                            type="submit"
+                            ?disabled=${connected}
+                            ?loading=${this._connecting}>
+                            ${connected ? "Connected" : "Connect"}
+                        </gl-button>
+                    </gl-button-group>
+                    ${errorTmpl} ${infoTmpl}
+                </gl-stack>
+            </form>
         </sl-card>`;
     }
 

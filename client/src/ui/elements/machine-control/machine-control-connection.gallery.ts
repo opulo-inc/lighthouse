@@ -46,6 +46,7 @@ export default {
                     lights: {},
                     pressures: {},
                 },
+                error: undefined,
             };
         },
         render() {

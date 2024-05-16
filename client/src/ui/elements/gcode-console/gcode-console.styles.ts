@@ -20,7 +20,7 @@ export default css`
         --sl-input-border-radius-medium: 0;
     }
 
-    sl-button {
+    gl-button {
         width: 15ch;
     }
 `;

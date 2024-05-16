@@ -4,9 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { classMap, customElement, html, property, state, useStore } from "@glimmer/base/lit";
+import { customElement, html, property, state, useStore } from "@glimmer/base/lit";
 import { photonStore, type PhotonState } from "@glimmer/core/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import "../button";
+import { GlButton } from "../button";
 import "../layout";
 import "../shoelace";
 import styles from "./feeder-control-feeders.styles";
@@ -39,14 +41,15 @@ export class GlFeederControlFeeders extends GlimmerElement {
         for (let i = 1; i < 51; i++) {
             const present = feeders[`${i}`]?.present ?? false;
             const initialized = present && (feeders[`${i}`]?.initialized ?? false);
-            feederItems.push(html`<sl-button name="${i}" class=${classMap({ present, initialized })}>${i}</sl-button>`);
+            const variant = present ? (initialized ? "accent" : "normal") : "secondary";
+            feederItems.push(html`<gl-button name="${i}" quiet full-width variant=${variant}>${i}</gl-button>`);
         }
 
         return html`<sl-card>
             <div slot="header">Feeders</div>
             <gl-stack>
                 <div class="feeders" @click=${this._handleFeederSelect}>${feederItems}</div>
-                <sl-button variant="primary" ?loading=${!!this._oustanding} @click=${this._handleScan}>Scan</sl-button>
+                <gl-button full-width ?loading=${!!this._oustanding} @click=${this._handleScan}>Scan</gl-button>
             </gl-stack>
         </sl-card>`;
     }
@@ -58,7 +61,7 @@ export class GlFeederControlFeeders extends GlimmerElement {
     }
 
     private _handleFeederSelect(e: MouseEvent) {
-        const btn = (e.target as HTMLElement)?.closest("sl-button");
+        const btn = (e.target as HTMLElement)?.closest<GlButton>("gl-button");
         const addr = btn?.name;
 
         if (!addr) {

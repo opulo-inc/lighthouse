@@ -9,9 +9,11 @@ import { uppercaseFirstLetter } from "@glimmer/base/string";
 import { machineStore, type MachineState } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
+import "../button";
 import "../icon";
 import "../layout";
 import { formControlsStyles } from "../shoelace";
+import "../text-input";
 import styles from "./machine-control-pneumatics.styles";
 
 @customElement("gl-machine-control-pneumatics")
@@ -40,17 +42,13 @@ export class GlMachineControlPneumatics extends GlimmerElement {
                 <h2>${uppercaseFirstLetter(which)}</h2>
                 <sl-switch name="${which}.pump" ?checked=${pumps[which]}>Pump</sl-switch>
                 <sl-switch name="${which}.valve" ?checked=${valves[which]}>Valve</sl-switch>
-                <div class="input-group">
-                    <sl-input name="${which}.pressure" readonly value=${pressureFormatted} label="Pressure">
-                        <sl-button
-                            name="${which}.pressure.update"
-                            slot="suffix"
-                            variant="text"
-                            @click=${() => this._handleRefresh(which)}>
-                            <gl-icon>refresh</gl-icon>
-                        </sl-button>
-                    </sl-input>
-                </div>
+                <gl-text-input name="${which}.pressure" readonly value=${pressureFormatted} label="Pressure">
+                    <gl-button
+                        action
+                        icon="refresh"
+                        name="${which}.pressure.update"
+                        @click=${() => this._handleRefresh(which)}></gl-button>
+                </gl-text-input>
             </gl-stack>`;
         };
         return html`

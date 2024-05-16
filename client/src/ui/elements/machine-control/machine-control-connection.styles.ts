@@ -11,7 +11,7 @@ export default css`
         width: 100%;
     }
 
-    sl-button[disabled]::part(base) {
-        opacity: 1;
+    form {
+        width: 100%;
     }
 `;
