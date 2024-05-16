@@ -39,10 +39,10 @@ export default css`
         line-height: 1;
         font: inherit;
         font-size: inherit;
-        min-width: 2.25lh;
         display: flex;
         align-items: center;
         justify-content: center;
+        width: 100%;
 
         color: var(--fg);
         background: var(--bg);
@@ -56,7 +56,6 @@ export default css`
     }
 
     button.icon-only {
-        min-width: unset;
         width: var(--height);
     }
 
@@ -108,6 +107,10 @@ export default css`
     /**
      * Variants
      */
+
+    :host([full-width]) {
+        width: 100%;
+    }
 
     :host,
     :host([variant="normal"]) {

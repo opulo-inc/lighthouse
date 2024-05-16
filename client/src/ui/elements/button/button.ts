@@ -65,16 +65,19 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
 
     /* Additional properties not found on <button> */
 
-    @property()
+    @property({ type: String, reflect: true })
     variant: "normal" | "accent" | "secondary" | "negative" = "normal";
 
-    @property({ type: Boolean })
+    @property({ type: Boolean, reflect: true })
     action: boolean = false;
 
-    @property({ type: Boolean })
+    @property({ type: Boolean, reflect: true })
     quiet: boolean = false;
 
-    @property({ type: Boolean })
+    @property({ type: Boolean, attribute: "full-width", reflect: true })
+    fullWidth: boolean = false;
+
+    @property({ type: Boolean, reflect: true })
     toggle: boolean = false;
 
     @property({ type: Boolean, reflect: true })

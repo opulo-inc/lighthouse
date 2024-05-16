@@ -21,6 +21,10 @@ export default {
                     <gl-button variant="secondary">Secondary</gl-button>
                     <gl-button variant="negative">Negative</gl-button>
                 </gl-stack>
+                <h3>Full width</h3>
+                <gl-stack>
+                    <gl-button full-width>Normal</gl-button>
+                </gl-stack>
                 <h3>Quiet</h3>
                 <gl-stack horizontal>
                     <gl-button quiet>Normal</gl-button>
