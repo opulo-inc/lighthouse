@@ -20,8 +20,7 @@ export default css`
         display: block;
     }
 
-    [hidden],
-    [aria-hidden="true"] {
+    [hidden] {
         display: none !important;
     }
 `;
