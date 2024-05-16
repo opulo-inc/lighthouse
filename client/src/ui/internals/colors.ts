@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export const colorNames = [
+export const primitiveColorNames = [
     "gray",
     "red",
     "orange",
@@ -24,7 +24,7 @@ export const colorNames = [
     "pink",
     "rose",
 ] as const;
-export type ColorName = (typeof colorNames)[number];
+export type PrimitiveColorName = (typeof primitiveColorNames)[number];
 
-export const colorShades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
-export type ColorShade = (typeof colorShades)[number];
+export const primitiveColorShades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+export type PrimitiveColorShade = (typeof primitiveColorShades)[number];

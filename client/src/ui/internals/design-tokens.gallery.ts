@@ -7,7 +7,7 @@
 import { html, type TemplateResult } from "@glimmer/base/lit";
 import type { GalleryEntries } from "../elements/element-gallery";
 import "../elements/layout";
-import { colorNames, colorShades } from "./colors";
+import { primitiveColorNames, primitiveColorShades } from "./colors";
 import { semanticColorNames } from "./design-tokens";
 
 export default {
@@ -43,7 +43,7 @@ export default {
                 style="width: 64px; height: 48px; background: var(--color-purple-600); border: 1px solid transparent; border-radius: var(--radius);"></div>`;
 
             const makeColorRow = (name: string) => {
-                const swatches = colorShades.map(
+                const swatches = primitiveColorShades.map(
                     (shade) =>
                         html`<div
                             style="text-align: center; font-size: var(--gl-font-size-xs); font-family: var(--gl-font-mono);">
@@ -145,7 +145,7 @@ export default {
                         </tr>
                     </thead>
                     <tbody>
-                        ${colorNames.map((name) => makeColorRow(name))}
+                        ${primitiveColorNames.map((name) => makeColorRow(name))}
                     </tbody>
                 </table>
             `;
