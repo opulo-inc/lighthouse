@@ -112,7 +112,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
 
     override render() {
         if (this.dropdown) {
-            this.icon = "arrow_drop_down";
+            this.icon = "keyboard_arrow_down";
         }
 
         const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;

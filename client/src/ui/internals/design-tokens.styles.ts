@@ -158,6 +158,17 @@ const buttonRules = buttonVariants
 const buttons = css`
     :host,
     :root {
+        /*
+        <gl-button> & friends
+        */
+        --gl-button-padding: var(--gl-spacing-2) var(--gl-spacing-4);
+        --gl-button-internal-spacing: var(--gl-input-internal-spacing);
+        --gl-button-icon-size: 120%;
+        --gl-button-focus-color: var(--gl-focus-color);
+        --gl-button-focus-offset: 0px;
+        --gl-button-toggle-padding: var(--gl-spacing-2);
+        --gl-button-toggle-icon-size: 120%;
+
         ${unsafeCSS(buttonRules)};
 
         --gl-button-ghost-fg: currentColor;
@@ -216,20 +227,5 @@ export default css`
         --gl-input-height: 2.25rem;
         --gl-input-padding: var(--gl-spacing-2) var(--gl-spacing-2);
         --gl-input-internal-spacing: var(--gl-spacing-3);
-
-        /*
-        <gl-button> & friends
-        */
-        --gl-button-padding: var(--gl-spacing-2) var(--gl-spacing-4);
-        --gl-button-internal-spacing: var(--gl-input-internal-spacing);
-        --gl-button-icon-size: 120%;
-
-        --gl-button-action-padding: var(--gl-spacing-2);
-        --gl-button-action-icon-size: 120%;
-
-        --gl-button-toggle-padding: var(--gl-spacing-2);
-        --gl-button-toggle-icon-size: 120%;
-        --gl-button-toggle-fg: var(--color-gray-700);
-        --gl-button-toggle-disabled-fg: var(--color-gray-200);
     }
 `;

@@ -32,17 +32,17 @@ export default css`
         height: var(--height);
 
         --cursor: pointer;
-        --outline: none;
-        --outline-offset: 0px;
         --height: var(--gl-input-height);
         --icon-size: var(--gl-button-icon-size);
         --padding: var(--gl-button-padding);
         --gap: var(--gl-button-internal-spacing);
         --border-radius: var(--gl-radius-xs);
         --border: 1px solid transparent;
-        --hover-border: 1px solid transparent;
+        --outline: none;
+        --outline-offset: var(--gl-button-focus-offset);
 
-        --focus-color: var(--gl-focus-color);
+        --hover-border: 1px solid transparent;
+        --focus-color: var(--gl-button-focus-color);
         --focus-outline: 1px solid var(--focus-color);
 
         --fg: var(--base-fg);
@@ -78,6 +78,16 @@ export default css`
 
     gl-icon {
         font-size: var(--icon-size);
+    }
+
+    sl-spinner {
+        --indicator-color: currentColor;
+        position: absolute;
+        font-size: 1em;
+        height: 1em;
+        width: 1em;
+        top: calc(50% - 0.5em);
+        left: calc(50% - 0.5em);
     }
 
     /**
@@ -125,48 +135,45 @@ export default css`
     }
 
     /*
-     * Toggle buttons (for example, inside <gl-text-input>)
+     * Toggle and action buttons
+     *
+     * [toggle] and [action] buttons are mostly used inside of <gl-text-input> to allow denser, fancier
+     * controls, like VSCode's search box. Toggles can be turned on and off (via [checked]) while
+     * actions should typically invoke some behavior (like refreshing the field).
+     *
+     * Toggles and actions mostly look alike, however, actions are slightly different and look closer
+     * to standard quiet buttons to make sure they look distinct when mixed with toggles.
+     *
      */
 
-    :host([toggle]) {
-        width: auto;
-        --height: auto;
-        --padding: var(--gl-button-toggle-padding);
-
-        --base-fg: var(--gl-button-toggle-fg);
-        --base-bg: transparent;
-        --hover-fg: var(--quiet-hover-fg);
-        --hover-bg: transparent;
-        --disabled-fg: var(--gl-button-toggle-disabled-fg);
-        --disabled-bg: transparent;
-
-        --gl-button-icon-size: var(--gl-button-toggle-icon-size);
-    }
-    :host([toggle][checked]) {
-        --base-fg: var(--variant-fg);
-        --base-bg: var(--variant-bg);
-    }
-
-    /*
-     * Action buttons (for example, inside <gl-text-input>)
-     */
-
+    :host([toggle]),
     :host([action]) {
         width: auto;
         --height: auto;
-        --padding: var(--gl-button-action-padding);
-        --gl-button-icon-size: var(--gl-button-action-icon-size);
-        --base-fg: var(--quiet-fg);
+        --padding: var(--gl-button-toggle-padding);
+        --icon-size: var(--gl-button-toggle-icon-size);
         --base-bg: transparent;
-        --hover-fg: var(--quiet-fg);
         --hover-bg: transparent;
-        --disabled-fg: var(--quiet-disabled-fg);
         --disabled-bg: transparent;
-        --hover-border: 1px solid var(--quiet-fg);
     }
+    :host([toggle][checked]),
     :host([action][checked]) {
         --base-fg: var(--variant-fg);
         --base-bg: var(--variant-bg);
+        --hover-bg: var(--variant-bg);
+    }
+
+    :host([toggle]) {
+        --base-fg: var(--gl-button-secondary-fg);
+        --hover-fg: var(--quiet-hover-fg);
+        --disabled-fg: var(--gl-button-secondary-disabled-fg);
+    }
+
+    :host([action]) {
+        --base-fg: var(--quiet-fg);
+        --hover-fg: var(--quiet-fg);
+        --disabled-fg: var(--quiet-disabled-fg);
+        --hover-border: 1px solid var(--quiet-fg);
     }
 
     /**
@@ -176,6 +183,7 @@ export default css`
     :host([dropdown]) button {
         padding-inline: 0;
         width: 2em;
+        --icon-size: 150%;
     }
 
     /*
@@ -187,12 +195,15 @@ export default css`
         --fg: var(--hover-fg);
         --bg: var(--hover-bg);
         --border: var(--hover-border, --border);
+        z-index: 1;
     }
 
-    :host(:focus-within) :host(.focus) {
+    :host(:focus-within),
+    :host(.focus) {
         --fg: var(--hover-fg);
         --bg: var(--hover-bg);
         --outline: var(--focus-outline);
+        z-index: 2;
     }
 
     :host(:disabled) {
@@ -209,15 +220,5 @@ export default css`
     :host([loading]) slot,
     :host([loading]) gl-icon {
         visibility: hidden;
-    }
-
-    sl-spinner {
-        --indicator-color: currentColor;
-        position: absolute;
-        font-size: 1em;
-        height: 1em;
-        width: 1em;
-        top: calc(50% - 0.5em);
-        left: calc(50% - 0.5em);
     }
 `;

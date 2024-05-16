@@ -45,6 +45,13 @@ export default {
                                     >${uppercaseFirstLetter(variant)}</gl-button
                                 >`,
                         )}
+                        <div class="label">Focus</div>
+                        ${variants.map(
+                            (variant) =>
+                                html`<gl-button variant=${variant} class="focus"
+                                    >${uppercaseFirstLetter(variant)}</gl-button
+                                >`,
+                        )}
                         <div class="label">Disabled</div>
                         ${variants.map(
                             (variant) =>
@@ -78,6 +85,13 @@ export default {
                         ${variants.map(
                             (variant) =>
                                 html`<gl-button quiet variant=${variant} class="hover"
+                                    >${uppercaseFirstLetter(variant)}</gl-button
+                                >`,
+                        )}
+                        <div class="label">Focus</div>
+                        ${variants.map(
+                            (variant) =>
+                                html`<gl-button quiet variant=${variant} class="focus"
                                     >${uppercaseFirstLetter(variant)}</gl-button
                                 >`,
                         )}
@@ -191,12 +205,31 @@ export default {
                                             variant=${variant}
                                             icon=${icons[index] ?? "help"}></gl-button>`,
                                 )}
+                                <div class="label">Focus</div>
+                                ${variants.map(
+                                    (variant, index) =>
+                                        html`<gl-button
+                                            action
+                                            class="focus"
+                                            variant=${variant}
+                                            icon=${icons[index] ?? "help"}></gl-button>`,
+                                )}
                                 <div class="label">Checked</div>
                                 ${variants.map(
                                     (variant, index) =>
                                         html`<gl-button
                                             action
                                             checked
+                                            variant=${variant}
+                                            icon=${icons[index] ?? "help"}></gl-button>`,
+                                )}
+                                <div class="label">Hover</div>
+                                ${variants.map(
+                                    (variant, index) =>
+                                        html`<gl-button
+                                            action
+                                            checked
+                                            class="hover"
                                             variant=${variant}
                                             icon=${icons[index] ?? "help"}></gl-button>`,
                                 )}
@@ -250,6 +283,15 @@ export default {
                                             variant=${variant}
                                             icon=${icons[index] ?? "help"}></gl-button>`,
                                 )}
+                                <div class="label">Focus</div>
+                                ${variants.map(
+                                    (variant, index) =>
+                                        html`<gl-button
+                                            toggle
+                                            class="focus"
+                                            variant=${variant}
+                                            icon=${icons[index] ?? "help"}></gl-button>`,
+                                )}
                                 <div class="label">Checked</div>
                                 ${variants.map(
                                     (variant, index) =>
@@ -257,6 +299,16 @@ export default {
                                             toggle
                                             checked
                                             variant=${variant}
+                                            icon=${icons[index] ?? "help"}></gl-button>`,
+                                )}
+                                <div class="label">Hover</div>
+                                ${variants.map(
+                                    (variant, index) =>
+                                        html`<gl-button
+                                            toggle
+                                            checked
+                                            variant=${variant}
+                                            class="hover"
                                             icon=${icons[index] ?? "help"}></gl-button>`,
                                 )}
                                 <div class="label">Disabled</div>
@@ -328,7 +380,7 @@ export default {
                             <h3>Dropdown</h3>
                             <gl-stack horizontal>
                                 <gl-button dropdown></gl-button>
-                                <gl-button-group>
+                                <gl-button-group split>
                                     <gl-button>Dropdown</gl-button>
                                     <gl-button dropdown></gl-button>
                                 </gl-button-group>
