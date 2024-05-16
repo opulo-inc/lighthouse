@@ -63,47 +63,6 @@ export default css`
         font-size: var(--icon-size);
     }
 
-    /*
-     * States
-     */
-
-    :host(:not(:disabled):hover) {
-        --fg: var(--hover-fg);
-        --bg: var(--hover-bg);
-        --border: var(--hover-border, --border);
-    }
-
-    :host(:focus-within) {
-        --fg: var(--hover-fg);
-        --bg: var(--hover-bg);
-        --outline: var(--focus-outline);
-    }
-
-    :host(:disabled) {
-        --base-fg: var(--gl-button-disabled-fg);
-        --base-bg: var(--gl-button-disabled-bg);
-        --cursor: default;
-    }
-
-    :host([loading]) {
-        position: relative;
-        --cursor: wait;
-    }
-
-    :host([loading]) slot {
-        visibility: hidden;
-    }
-
-    sl-spinner {
-        --indicator-color: currentColor;
-        position: absolute;
-        font-size: 1em;
-        height: 1em;
-        width: 1em;
-        top: calc(50% - 0.5em);
-        left: calc(50% - 0.5em);
-    }
-
     /**
      * Variants
      */
@@ -195,5 +154,46 @@ export default css`
     :host([action]:disabled) {
         --base-fg: var(--gl-button-disabled-quiet-fg);
         --base-bg: transparent;
+    }
+
+    /*
+     * States
+     */
+
+    :host(:not(:disabled):hover) {
+        --fg: var(--hover-fg);
+        --bg: var(--hover-bg);
+        --border: var(--hover-border, --border);
+    }
+
+    :host(:focus-within) {
+        --fg: var(--hover-fg);
+        --bg: var(--hover-bg);
+        --outline: var(--focus-outline);
+    }
+
+    :host(:disabled) {
+        --base-fg: var(--gl-button-disabled-fg);
+        --base-bg: var(--gl-button-disabled-bg);
+        --cursor: default;
+    }
+
+    :host([loading]) {
+        position: relative;
+        --cursor: wait;
+    }
+
+    :host([loading]) slot {
+        visibility: hidden;
+    }
+
+    sl-spinner {
+        --indicator-color: currentColor;
+        position: absolute;
+        font-size: 1em;
+        height: 1em;
+        width: 1em;
+        top: calc(50% - 0.5em);
+        left: calc(50% - 0.5em);
     }
 `;
