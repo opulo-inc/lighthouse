@@ -105,9 +105,10 @@ const radius = css`
 
 const semanticColorMap = {
     primary: "violet",
-    accent: "sky",
     secondary: "gray",
-    negative: "rose",
+    accent: "sky",
+    danger: "rose",
+    success: "emerald",
 };
 
 const semanticColorRules = Object.entries(semanticColorMap)
@@ -136,6 +137,41 @@ const semanticColors = css`
     }
 `;
 
+const buttonVariants = ["primary", "secondary", "accent", "danger", "success"];
+
+const buttonRules = buttonVariants
+    .map((variant) => {
+        return `
+        --gl-button-${variant}-fg: var(--color-white);
+        --gl-button-${variant}-bg: var(--color-${variant}-300);
+        --gl-button-${variant}-hover-fg: var(--color-white);
+        --gl-button-${variant}-hover-bg: var(--color-${variant}-100);
+        --gl-button-${variant}-disabled-fg: var(--gl-disabled-fg);
+        --gl-button-${variant}-disabled-bg: var(--color-${variant}-50);
+        --gl-button-${variant}-quiet-fg: var(--color-${variant}-700);
+        --gl-button-${variant}-quiet-hover-fg: var(--color-${variant}-800);
+        --gl-button-${variant}-quiet-disabled-fg: var(--color-${variant}-100);
+    `;
+    })
+    .join("\n");
+
+const buttons = css`
+    :host,
+    :root {
+        ${unsafeCSS(buttonRules)};
+
+        --gl-button-ghost-fg: currentColor;
+        --gl-button-ghost-bg: transparent;
+        --gl-button-ghost-hover-fg: currentColor;
+        --gl-button-ghost-hover-bg: transparent;
+        --gl-button-ghost-disabled-fg: var(--gl-disabled-fg);
+        --gl-button-ghost-disabled-bg: transparent;
+        --gl-button-ghost-quiet-fg: currentColor;
+        --gl-button-ghost-quiet-hover-fg: currentColor;
+        --gl-button-ghost-quiet-disabled-fg: var(--gl-disabled-fg);
+    }
+`;
+
 const shoelaceOverrides = css`
     :host,
     :root {
@@ -150,6 +186,7 @@ export default css`
     ${animation}
     ${radius}
     ${semanticColors}
+    ${buttons}
     ${shoelaceOverrides}
 
     :host,
@@ -187,43 +224,12 @@ export default css`
         --gl-button-internal-spacing: var(--gl-input-internal-spacing);
         --gl-button-icon-size: 120%;
 
-        --gl-button-fg: var(--gl-fg);
-        --gl-button-bg: var(--color-violet-300);
-        --gl-button-hover-fg: var(--color-violet-200);
-        --gl-button-quiet-fg: var(--color-violet-700);
-        --gl-button-quiet-hover-fg: var(--color-violet-600);
-
-        --gl-button-disabled-fg: var(--gl-disabled-fg);
-        --gl-button-disabled-bg: var(--gl-disabled-bg);
-        --gl-button-disabled-quiet-fg: var(--color-gray-400);
-
-        --gl-button-accent-fg: var(--gl-fg);
-        --gl-button-accent-bg: var(--color-sky-300);
-        --gl-button-accent-hover-fg: var(--color-sky-200);
-        --gl-button-accent-quiet-fg: var(--color-sky-700);
-        --gl-button-accent-quiet-hover-fg: var(--color-sky-600);
-
-        --gl-button-secondary-fg: var(--gl-fg);
-        --gl-button-secondary-bg: var(--color-gray-300);
-        --gl-button-secondary-hover-fg: var(--color-gray-200);
-        --gl-button-secondary-quiet-fg: var(--color-gray-700);
-        --gl-button-secondary-quiet-hover-fg: var(--color-gray-600);
-
-        --gl-button-negative-fg: var(--gl-fg);
-        --gl-button-negative-bg: var(--color-rose-300);
-        --gl-button-negative-hover-fg: var(--color-rose-200);
-        --gl-button-negative-quiet-fg: var(--color-rose-700);
-        --gl-button-negative-quiet-hover-fg: var(--color-rose-600);
-
         --gl-button-action-padding: var(--gl-spacing-2);
         --gl-button-action-icon-size: 120%;
 
         --gl-button-toggle-padding: var(--gl-spacing-2);
         --gl-button-toggle-icon-size: 120%;
         --gl-button-toggle-fg: var(--color-gray-700);
-        --gl-button-toggle-bg: transparent;
-        --gl-button-toggle-hover-fg: var(--color-gray-900);
-        --gl-button-toggle-active-fg: var(--color-white);
-        --gl-button-toggle-active-bg: var(--color-sky-300);
+        --gl-button-toggle-disabled-fg: var(--color-gray-200);
     }
 `;

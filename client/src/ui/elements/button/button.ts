@@ -66,7 +66,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     /* Additional properties not found on <button> */
 
     @property({ type: String, reflect: true })
-    variant: "normal" | "accent" | "secondary" | "negative" = "normal";
+    variant: "primary" | "secondary" | "accent" | "danger" | "success" | "ghost" = "primary";
 
     @property({ type: Boolean, reflect: true })
     action: boolean = false;
@@ -85,6 +85,9 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
 
     @property()
     icon: string | undefined = undefined;
+
+    @property({ attribute: "trailing-icon" })
+    trialingIcon: string | undefined = undefined;
 
     @property({ type: Boolean, reflect: true })
     loading: boolean = false;
@@ -106,7 +109,8 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
 
     override render() {
         const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;
-        const iconOnly = icon && !this._slots.has();
+        const trailingIcon = this.trialingIcon ? html`<gl-icon>${this.trialingIcon}</gl-icon>` : nothing;
+        const iconOnly = (icon || trailingIcon) && !this._slots.has();
 
         const spinner = this.loading ? html`<sl-spinner></sl-spinner>` : nothing;
 
@@ -120,7 +124,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
             @click=${this._handleClick}>
             ${icon}
             <slot></slot>
-            ${spinner}
+            ${trailingIcon} ${spinner}
         </button>`;
     }
 
