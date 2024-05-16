@@ -7,6 +7,8 @@
 import { html, type TemplateResult } from "@glimmer/base/lit";
 import type { GalleryEntries } from "../elements/element-gallery";
 import "../elements/layout";
+import { colorNames, colorShades } from "./colors";
+import { semanticColorNames } from "./design-tokens";
 
 export default {
     default: {
@@ -41,9 +43,7 @@ export default {
                 style="width: 64px; height: 48px; background: var(--color-purple-600); border: 1px solid transparent; border-radius: var(--radius);"></div>`;
 
             const makeColorRow = (name: string) => {
-                const shades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
-
-                const swatches = shades.map(
+                const swatches = colorShades.map(
                     (shade) =>
                         html`<div
                             style="text-align: center; font-size: var(--gl-font-size-xs); font-family: var(--gl-font-mono);">
@@ -133,8 +133,7 @@ export default {
                         </tr>
                     </thead>
                     <tbody>
-                        ${makeColorRow("primary")} ${makeColorRow("accent")} ${makeColorRow("secondary")}
-                        ${makeColorRow("negative")}
+                        ${semanticColorNames.map((name) => makeColorRow(name))}
                     </tbody>
                 </table>
                 <h3>All colors</h3>
@@ -146,12 +145,7 @@ export default {
                         </tr>
                     </thead>
                     <tbody>
-                        ${makeColorRow("gray")} ${makeColorRow("red")} ${makeColorRow("orange")}
-                        ${makeColorRow("amber")} ${makeColorRow("yellow")} ${makeColorRow("lime")}
-                        ${makeColorRow("green")} ${makeColorRow("teal")} ${makeColorRow("cyan")} ${makeColorRow("sky")}
-                        ${makeColorRow("blue")} ${makeColorRow("indigo")} ${makeColorRow("violet")}
-                        ${makeColorRow("purple")} ${makeColorRow("fuchsia")} ${makeColorRow("pink")}
-                        ${makeColorRow("rose")}
+                        ${colorNames.map((name) => makeColorRow(name))}
                     </tbody>
                 </table>
             `;
