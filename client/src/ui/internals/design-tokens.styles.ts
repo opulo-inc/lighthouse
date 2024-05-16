@@ -136,6 +136,13 @@ const semanticColors = css`
     }
 `;
 
+const shoelaceOverrides = css`
+    :host,
+    :root {
+        --sl-panel-background-color: black;
+    }
+`;
+
 export default css`
     ${colorsStyles}
     ${typography}
@@ -143,6 +150,7 @@ export default css`
     ${animation}
     ${radius}
     ${semanticColors}
+    ${shoelaceOverrides}
 
     :host,
     :root {
@@ -170,7 +178,7 @@ export default css`
 
         --gl-input-height: 2.25rem;
         --gl-input-padding: var(--gl-spacing-2) var(--gl-spacing-2);
-        --gl-input-internal-spacing: var(--gl-spacing-xs);
+        --gl-input-internal-spacing: var(--gl-spacing-3);
 
         /*
         <gl-button> & friends
