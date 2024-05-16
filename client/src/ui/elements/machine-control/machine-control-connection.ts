@@ -64,9 +64,9 @@ export class GlMachineControlConnection extends GlimmerElement {
                             ?readonly=${connected}></gl-text-input>
                         <gl-button
                             name="connect"
-                            variant="${connected ? "accent" : "normal"}"
+                            variant="${connected ? "accent" : "primary"}"
                             type="submit"
-                            ?disabled=${connected}
+                            ?inert=${connected}
                             ?loading=${this._connecting}>
                             ${connected ? "Connected" : "Connect"}
                         </gl-button>

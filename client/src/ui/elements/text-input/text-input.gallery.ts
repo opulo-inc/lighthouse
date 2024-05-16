@@ -27,10 +27,10 @@ export default {
                         <span slot="label-suffix">20</span>
                     </gl-text-input>
                     <gl-text-input name="port" label="Actions" value="with actions">
-                        <gl-button action variant="normal" icon="settings"></gl-button>
+                        <gl-button action variant="primary" icon="settings"></gl-button>
                         <gl-button action variant="accent" icon="refresh"></gl-button>
                         <gl-button action variant="secondary" icon="edit"></gl-button>
-                        <gl-button action variant="negative" icon="cancel"></gl-button>
+                        <gl-button action variant="danger" icon="cancel"></gl-button>
                         <gl-button action disabled icon="cancel"></gl-button>
                     </gl-text-input>
                     <gl-text-input name="port" label="Toggles" value="with toggles">
@@ -52,10 +52,10 @@ export default {
                         <span slot="label-suffix">20</span>
                     </gl-text-input>
                     <gl-text-input quiet name="port" label="Actions" value="with actions">
-                        <gl-button action variant="normal" icon="settings"></gl-button>
+                        <gl-button action variant="primary" icon="settings"></gl-button>
                         <gl-button action variant="accent" icon="refresh"></gl-button>
                         <gl-button action variant="secondary" icon="edit"></gl-button>
-                        <gl-button action variant="negative" icon="cancel"></gl-button>
+                        <gl-button action variant="danger" icon="cancel"></gl-button>
                         <gl-button action disabled icon="cancel"></gl-button>
                     </gl-text-input>
                     <gl-text-input quiet name="port" label="Toggles" value="with toggles">

@@ -41,7 +41,7 @@ export class GlFeederControlFeeders extends GlimmerElement {
         for (let i = 1; i < 51; i++) {
             const present = feeders[`${i}`]?.present ?? false;
             const initialized = present && (feeders[`${i}`]?.initialized ?? false);
-            const variant = present ? (initialized ? "accent" : "normal") : "secondary";
+            const variant = present ? (initialized ? "success" : "primary") : "secondary";
             feederItems.push(html`<gl-button name="${i}" quiet full-width variant=${variant}>${i}</gl-button>`);
         }
 
