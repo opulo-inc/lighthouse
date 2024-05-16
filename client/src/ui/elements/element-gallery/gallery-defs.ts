@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import designTokensGallery from "../../internals/design-tokens.gallery";
 import buttonGallery from "../button/button.gallery";
 import connectingToHostGallery from "../connecting-to-host/connecting-to-host.gallery";
 import consoleOutputGallery from "../console-output/console-output.gallery";
 import debugRpcGallery from "../debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../debug/debug-show-object.gallery";
-import designTokensGallery from "../design-tokens/design-tokens.gallery";
 import feederControlFeederGallery from "../feeder-control/feeder-control-feeder.gallery";
 import feederControlFeedersGallery from "../feeder-control/feeder-control-feeders.gallery";
 import formGallery from "../form/form.gallery";

@@ -5,8 +5,8 @@
  */
 
 import { html, type TemplateResult } from "@glimmer/base/lit";
-import type { GalleryEntries } from "../element-gallery";
-import "../layout";
+import type { GalleryEntries } from "../elements/element-gallery";
+import "../elements/layout";
 
 export default {
     default: {
