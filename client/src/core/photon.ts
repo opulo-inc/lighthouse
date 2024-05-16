@@ -71,6 +71,10 @@ export class PhotonStore extends Store<PhotonState> {
         return await this.connection.call("photon.get_address", [uuid]);
     }
 
+    public async findUninitialized(): Promise<string | null> {
+        return await this.connection.call("photon.find_uninitialized", []);
+    }
+
     public async programFloorAddress(uuid: string, addr: number): Promise<void> {
         return await this.connection.call("photon.program_floor_address", [uuid, addr]);
     }
