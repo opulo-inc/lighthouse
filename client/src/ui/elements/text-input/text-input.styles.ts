@@ -95,6 +95,16 @@ export default css`
         text-overflow: ellipsis;
     }
 
+    /* Hide the built-in number spinner */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        display: none;
+    }
+    input[type="number"] {
+        -moz-appearance: textfield;
+    }
+
     /*
      * States
      */
