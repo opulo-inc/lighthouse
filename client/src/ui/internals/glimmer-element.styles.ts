@@ -20,12 +20,8 @@ export default css`
         display: block;
     }
 
-    [hidden] {
+    [hidden],
+    [aria-hidden="true"] {
         display: none !important;
-    }
-
-    .is-monospace {
-        font-family: var(--sl-font-mono);
-        letter-spacing: var(--sl-letter-spacing-dense);
     }
 `;

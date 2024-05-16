@@ -16,6 +16,11 @@ export default css`
         font-size: 80%;
     }
 
+    .rpc-log {
+        font-family: var(--sl-font-mono);
+        letter-spacing: var(--sl-letter-spacing-dense);
+    }
+
     .rpc-status {
         color: var(--sl-color-neutral-900);
         white-space: nowrap;

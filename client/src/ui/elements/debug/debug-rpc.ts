@@ -70,7 +70,7 @@ export class GlDebugRPC extends WithDisposable(GlimmerElement) {
         }
 
         return html`<div class="rpc-status ${state}">${conn_message}, last heartbeat at ${this._lastHeartbeat}</div>
-            <gl-list class="rpc-log is-monospace">
+            <gl-list class="rpc-log">
                 ${this._entries.map((entry, index) => {
                     const id = `rpc-debug-entry-${index}`;
                     const copyBtn = html`<span>
