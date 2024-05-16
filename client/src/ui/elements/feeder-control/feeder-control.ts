@@ -13,6 +13,7 @@ import { formControlsStyles } from "../shoelace";
 import "./feeder-control-feeder";
 import "./feeder-control-feeders";
 import type { GlFeederControlFeeders } from "./feeder-control-feeders";
+import "./feeder-control-floor-programmer";
 import styles from "./feeder-control.styles";
 
 @customElement("gl-feeder-control")
@@ -39,8 +40,9 @@ export class GlFeederControl extends GlimmerElement {
 
         return html`<gl-stack>
             <gl-feeder-control-feeders @change=${this._handleFeederSelect}></gl-feeder-control-feeders>
-            <gl-feeder-control-feeder .feeder=${selectedFeeder}></gl-feeder-control-feeder
-        ></gl-stack>`;
+            <gl-feeder-control-feeder .feeder=${selectedFeeder}></gl-feeder-control-feeder>
+            <gl-feeder-control-floor-programmer></gl-feeder-control-floor-programmer>
+        </gl-stack>`;
     }
 
     private _handleFeederSelect() {
