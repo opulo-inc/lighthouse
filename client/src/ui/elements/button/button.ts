@@ -92,6 +92,9 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     @property({ type: Boolean, reflect: true })
     loading: boolean = false;
 
+    @property({ type: Boolean, reflect: true })
+    dropdown: boolean = false;
+
     /* Form-related internals */
 
     override [getFormValue]() {
@@ -108,6 +111,10 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     /* Render & inner events */
 
     override render() {
+        if (this.dropdown) {
+            this.icon = "arrow_drop_down";
+        }
+
         const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;
         const trailingIcon = this.trialingIcon ? html`<gl-icon>${this.trialingIcon}</gl-icon>` : nothing;
         const iconOnly = (icon || trailingIcon) && !this._slots.has();

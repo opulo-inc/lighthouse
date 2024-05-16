@@ -290,7 +290,6 @@ export default {
                             </div>
                         </gl-stack>
                     </gl-columns>
-
                     <gl-columns>
                         <gl-stack spacing="m">
                             <h3>Grouping</h3>
@@ -322,6 +321,16 @@ export default {
                                     <gl-button quiet icon="play_arrow"></gl-button>
                                     <gl-button quiet icon="fast_forward"></gl-button>
                                     <gl-button quiet icon="skip_next"></gl-button>
+                                </gl-button-group>
+                            </gl-stack>
+                        </gl-stack>
+                        <gl-stack>
+                            <h3>Dropdown</h3>
+                            <gl-stack horizontal>
+                                <gl-button dropdown></gl-button>
+                                <gl-button-group>
+                                    <gl-button>Dropdown</gl-button>
+                                    <gl-button dropdown></gl-button>
                                 </gl-button-group>
                             </gl-stack>
                         </gl-stack>

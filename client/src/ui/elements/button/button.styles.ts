@@ -169,6 +169,15 @@ export default css`
         --base-bg: var(--variant-bg);
     }
 
+    /**
+     * Dropdown buttons
+     */
+
+    :host([dropdown]) button {
+        padding-inline: 0;
+        width: 2em;
+    }
+
     /*
      * States
      */
