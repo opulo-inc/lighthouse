@@ -95,6 +95,8 @@ async def test_send_queue(setup_ws: SetupWs):
         resp = await ws.receive_str()
         assert resp == f"{n}"
 
+    _ = await ws.close()
+
 
 @pytest.mark.asyncio()
 async def test_exception_in_msg_handler(setup_ws: SetupWs):
@@ -141,3 +143,5 @@ async def test_concurrent_msgs(setup_ws: SetupWs):
     assert resp == "first"
 
     assert app.handler.received_msgs == ["first", "second"]
+
+    _ = await ws.close()
