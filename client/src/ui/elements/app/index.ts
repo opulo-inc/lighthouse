@@ -5,4 +5,3 @@
  */
 
 export { GlApp } from "./app";
-export { default as appStyles } from "./app.styles.ts";

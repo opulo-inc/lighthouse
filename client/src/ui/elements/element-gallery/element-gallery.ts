@@ -14,7 +14,6 @@ import { setGlimmer } from "@glimmer/core/globals";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import designTokensStyles from "@glimmer/ui/internals/design-tokens.styles";
 import tableStyles from "@glimmer/ui/internals/table.styles";
-import { appStyles } from "../app";
 import "../shoelace";
 import { galleryDefs } from "./gallery-defs";
 import { type GalleryContext, type GalleryEntry } from "./types";
@@ -25,7 +24,6 @@ export class GlElementGallery extends GlimmerElement {
         ...GlimmerElement.styles,
         designTokensStyles,
         tableStyles,
-        appStyles,
         css`
             :host {
                 display: block;

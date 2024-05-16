@@ -50,6 +50,12 @@ const typography = css`
         --gl-letter-spacing-m: normal;
         --gl-letter-spacing-l: 0.075em;
         --gl-letter-spacing-xl: 0.15em;
+
+        font-family: var(--gl-font-sans);
+        font-size: var(--gl-font-size-m);
+        font-weight: var(--gl-font-weight-normal);
+        line-height: var(--gl-line-height-m);
+        letter-spacing: var(--gl-letter-spacing-m);
     }
 `;
 
@@ -233,16 +239,17 @@ const shoelaceOverrides = css`
         --sl-font-size-large: var(--gl-font-size-l);
         --sl-letter-spacing-normal: var(--gl-letter-spacing-m);
 
-        --sl-color-primary-50: var(--color-primary-50);
-        --sl-color-primary-100: var(--color-primary-100);
-        --sl-color-primary-200: var(--color-primary-200);
-        --sl-color-primary-300: var(--color-primary-300);
-        --sl-color-primary-400: var(--color-primary-400);
-        --sl-color-primary-500: var(--color-primary-500);
-        --sl-color-primary-600: var(--color-primary-600);
-        --sl-color-primary-700: var(--color-primary-700);
-        --sl-color-primary-800: var(--color-primary-800);
-        --sl-color-primary-900: var(--color-primary-900);
+        // Note: intentionally shifted
+        --sl-color-primary-50: var(--color-primary-100);
+        --sl-color-primary-100: var(--color-primary-200);
+        --sl-color-primary-200: var(--color-primary-300);
+        --sl-color-primary-300: var(--color-primary-400);
+        --sl-color-primary-400: var(--color-primary-500);
+        --sl-color-primary-500: var(--color-primary-600);
+        --sl-color-primary-600: var(--color-primary-700);
+        --sl-color-primary-700: var(--color-primary-800);
+        --sl-color-primary-800: var(--color-primary-900);
+        --sl-color-primary-900: var(--color-primary-950);
         --sl-color-primary-950: var(--color-primary-950);
 
         --sl-panel-background-color: black;
