@@ -94,3 +94,22 @@ def test_move_error(photon, feeders):
     feeders[1].feeding = True
     with pytest.raises(PhotonFeederError, match="FEEDING"):
         _ = photon.feed(1, 100)
+
+
+def test_program_floor(photon, simulator, feeders):
+    # Default state simulates a fully bootstraped machine, so there should be *no* uninitialized feeders hanging out.
+    target_uuid = photon.find_uninitialized()
+    assert target_uuid is None
+
+    # Same as sending START_FEEDER_FLOOR_PROGRAMMING to the simulator
+    simulator.photon.start_floor_programming()
+
+    assert not feeders[42].present
+
+    target_uuid = photon.find_uninitialized()
+    assert target_uuid.startswith("0ddba11")
+
+    photon.program_floor_address(target_uuid, 42)
+
+    assert feeders[42].present
+    assert feeders[42].uuid.hex() == target_uuid

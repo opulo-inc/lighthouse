@@ -45,6 +45,14 @@ class FeederState(pydantic.BaseModel):
     feeding: bool = False
     distance_fed: int = 0
 
+    def reset(self):
+        self.present = False
+        self.uuid = None
+        self.initialized = False
+        self.protocol_version = None
+        self.feeding = False
+        self.distance_fed = 0
+
 
 class PhotonState(pydantic.BaseModel):
     feeders: dict[str, FeederState] = pydantic.Field(
@@ -206,28 +214,29 @@ class Photon:
 
         self._log.info(f"feeder {uuid} is at 0x{addr:02x}")
 
-        # TODO: We might need to reset the feeder state here
         feeder = self._feeder(addr)
+        feeder.reset()
+        feeder.present = True
         feeder.uuid = uuid
         self.notify_state_change()
 
         return resp.from_addr
 
-    def find_uninitialized(self) -> int | None:
+    def find_uninitialized(self) -> str | None:
         try:
             resp = self.send(
                 packets.FindUninitializedFeedersCommand(
                     from_addr=packets.HOST_ADDR,
                     to_addr=packets.BROADCAST_ADDR,
                 ),
-                packets.Response,
+                packets.GetFeederUUIDResponse,
             )
         except PhotonNoReplyError:
             return None
 
-        return resp.from_addr
+        return resp.uuid.hex()
 
-    def program_floor_address(self, uuid: str, addr: int):
+    def program_floor_address(self, uuid: str, addr: int) -> None:
         _ = self.send(
             packets.ProgramFeederFloorAddressCommand(
                 from_addr=packets.HOST_ADDR,
@@ -237,6 +246,13 @@ class Photon:
             ),
             packets.Response,
         )
+
+        feeder = self._feeder(addr)
+        feeder.reset()
+        feeder.present = True
+        feeder.uuid = uuid
+        self.notify_state_change()
+
         self._log.success("programmed feeder floor 0x{addr:02x} from feeder {uuid}")
 
     def feed(self, addr: int, distance: int) -> int:

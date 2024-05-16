@@ -201,6 +201,14 @@ class LumenSimulator:
                     feeder.present = True
                 logging.success("Added all feeders")
                 self._reply(ok=True)
+            case "START_FEEDER_FLOOR_PROGRAMMING":
+                self.photon.start_floor_programming()
+                self._reply(ok=True)
+                logging.success("Started floor programming")
+            case "STOP_FEEDER_FLOOR_PROGRAMMING":
+                self.photon.stop_floor_programming()
+                self._reply(ok=True)
+                logging.success("Stopped floor programming")
             case _:
                 logging.warning("Unknown command.")
                 self._reply(f'Unknown command: "{line}"', ok=True)
@@ -417,6 +425,7 @@ class LumenSimulator:
         self._reply(f"echo:i2c-reply: from:{addr} bytes:{len(reply)} data:{reply.hex(" ")}", ok=True)
 
     def cmd_rs485(self, cmd: gcode.Command):
+        # See: https://github.com/MarlinFirmware/Marlin/pull/25680#issuecomment-2102867388 for possible responses
         if not cmd.message:
             return self._reply("Error:No packet", ok=True)
 
@@ -428,25 +437,42 @@ class LumenSimulator:
         return self._reply("rs485-reply: TIMEOUT", ok=True)
 
 
+# All UUIDs for simulated feeders are "FEEDFACE00000000000000XX" where XX is the floor address.
+SIMULATED_FEEDER_UUID_PREFIX = [0xFE, 0xED, 0xFA, 0xCE, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+# Except the one used for simulating feeder floor programming, which has the special
+# UUID "0DDBA1100000000000000CA7"
+UNPROGRAMMED_FLOOR_FEEDER_UUID = bytes([0x0D, 0xDB, 0xA1, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0xA7])
+
+
 @dataclass
 class PhotonFeederState:
+    addr: int
     present: bool = True
     initialized: bool = False
     protocol_version: int = 1
     feeding: bool = False
     distance_fed: int = 0
+    _uuid = None
 
-    def uuid(self, addr: int) -> bytes:
-        # All UUIDs for simulated feeders are 0xDEADBEEFCAFEBABEAABBCCXX where XX is the address.
-        return bytes([0xDE, 0xAD, 0xBE, 0xEF, 0xCA, 0xFE, 0xBA, 0xBE, 0xAA, 0xBB, 0xCC, addr])
+    @property
+    def uuid(self) -> bytes:
+        if self._uuid is not None:
+            return self._uuid
+        return bytes([*SIMULATED_FEEDER_UUID_PREFIX, self.addr])
+
+    @uuid.setter
+    def uuid(self, val: bytes):
+        self._uuid = val
 
 
 class PhotonSimulator:
     feeders: list[PhotonFeederState]
+    allow_floor_programming: bool
 
     def __init__(self):
         super().__init__()
         self._log = logging.bind(prefix="photon")
+        self.allow_floor_programming = False
         self.feeders = []
         self.reset()
 
@@ -454,7 +480,29 @@ class PhotonSimulator:
         # Note: there are 51 total feeders in this array, but the zeroth feeder isn't
         # accessible via rs485 since address 0 is reserved by the host. It's easier to
         # just make an array of 51 items than constantly adjust the address. :)
-        self.feeders = [PhotonFeederState() for _ in range(51)]
+        self.feeders[:] = [PhotonFeederState(n) for n in range(51)]
+
+    def start_floor_programming(self):
+        # Simulate the process of programming feeder floor addresses. In this
+        # process, the user is instructed to *remove* all feeders from the
+        # machine and then connect a *single* feeder to the floor they wish
+        # to program.
+        #
+        # For the simulator, it just removes all the feeders and sets an
+        # internal flag that lets dispatch() reply to the broadcast for
+        # uninitialized feeders.
+        #
+        # This can be called using the START_FEEDER_FLOOR_PROGRAMMING extended
+        # command.
+        self.reset()
+
+        for feeder in self.feeders:
+            feeder.present = False
+
+        self.allow_floor_programming = True
+
+    def stop_floor_programming(self):
+        self.allow_floor_programming = False
 
     def dispatch(self, packet: bytes) -> bytes | None:
         command = packets.Command.decode(packet)
@@ -469,7 +517,7 @@ class PhotonSimulator:
                     return None
 
                 resp = packets.GetFeederUUIDResponse(
-                    uuid=feeder.uuid(command.to_addr),
+                    uuid=feeder.uuid,
                 )
 
             case packets.GetProtocolVersionCommand():
@@ -487,7 +535,7 @@ class PhotonSimulator:
                 if not feeder.present:
                     self._log.info(f"no feeder at {command.to_addr}")
                     return None
-                if command.uuid != feeder.uuid(command.to_addr):
+                if command.uuid != feeder.uuid:
                     self._log.warning(f"uuid mismatch for feeder at {command.to_addr}")
                     return None
 
@@ -549,20 +597,40 @@ class PhotonSimulator:
                 feeder.feeding = False
                 resp = packets.Response(status=packets.ResponseStatus.OK)
 
-            case packets.ProgramFeederFloorAddressCommand():
-                # Note: this doesn't *actually* change the address of the feeder,
-                # since we fake UUIDs by feeder address.
-                addr = command.uuid[-1]
-                feeder = self.feeders[addr]
-                if not feeder.present:
-                    self._log.info(f"no feeder with uuid {command.uuid.hex()}")
+            case packets.FindUninitializedFeedersCommand():
+                if not self.allow_floor_programming:
+                    self._log.error(
+                        "tried to find programming feeder, but START_FEEDER_FLOOR_PROGRAMMING has not been sent!"
+                    )
                     return None
 
-                resp = packets.Response(
-                    from_addr=addr,
+                resp = packets.GetFeederUUIDResponse(
+                    status=packets.ResponseStatus.OK,
+                    uuid=UNPROGRAMMED_FLOOR_FEEDER_UUID,
                 )
 
-                self._log.success(f"programmed feeder floor {addr}")
+            case packets.ProgramFeederFloorAddressCommand():
+                if command.uuid != UNPROGRAMMED_FLOOR_FEEDER_UUID:
+                    self._log.error(
+                        f"attempted to program the floor with feeder {command.uuid.hex()}, which isn't special feeder uuid!"
+                    )
+                    resp = packets.Response(status=packets.ResponseStatus.WRONG_FEEDER_ID)
+
+                elif not self.allow_floor_programming:
+                    self._log.error("attempted to program floor, but START_FEEDER_FLOOR_PROGRAMMING has not been sent!")
+                    resp = packets.Response(status=packets.ResponseStatus.FAIL)
+
+                else:
+                    feeder = self.feeders[command.addr]
+
+                    feeder.uuid = command.uuid
+                    feeder.present = True
+
+                    self._log.success(f"programmed feeder floor address as {command.addr}")
+
+                    resp = packets.Response(
+                        from_addr=command.addr,
+                    )
 
             case _:
                 pass
