@@ -51,6 +51,14 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     // disabled inherited from IsFormAssociated
     // name inherited from IsFormAssociated
 
+    /**
+     * Marks the element as inert, preventing user interaction.
+     *
+     * MDN: https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/inert
+     */
+    @property({ type: Boolean, reflect: true })
+    override inert: boolean = false;
+
     override click() {
         this._button.click();
     }
@@ -65,35 +73,85 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
 
     /* Additional properties not found on <button> */
 
+    /**
+     * The variant is used to change the button's appearance and annotate its purpose.
+     */
     @property({ type: String, reflect: true })
     variant: "primary" | "secondary" | "accent" | "danger" | "success" | "ghost" = "primary";
 
-    @property({ type: Boolean, reflect: true })
-    action: boolean = false;
-
+    /**
+     * Mark this button as quiet
+     *
+     * Quiet buttons are similar to "outline" buttons in several design systems, they have a more subdued appearance and
+     * are used when you don't necessarily need to call attention to a button.
+     */
     @property({ type: Boolean, reflect: true })
     quiet: boolean = false;
 
-    @property({ type: Boolean, attribute: "full-width", reflect: true })
-    fullWidth: boolean = false;
+    /**
+     * Mark this button as an action button
+     *
+     * Action buttons are similar to toggle buttons in that they're intended to be used as part of
+     * other controls (such as with a `<gl-text-input>`), but act as more typical buttons than toggles.
+     *
+     */
+    @property({ type: Boolean, reflect: true })
+    action: boolean = false;
 
+    /**
+     * Mark this button as a toggle button.
+     *
+     * Toggle buttons are meant to be used as part of other controls (such as with `<gl-text-input>`) to modify the
+     * overall behavior. Think of the case-sensitive and regex toggles in VSCode's search box.
+     *
+     * The state of the toggle is exposed through the `checked` attribute.
+     */
     @property({ type: Boolean, reflect: true })
     toggle: boolean = false;
 
+    /**
+     * Whether or not the button is toggled on or off.
+     */
     @property({ type: Boolean, reflect: true })
     checked: boolean = false;
 
+    /**
+     * An icon to display inside the button.
+     *
+     * This icon is show *before* any text inside the button.
+     */
     @property()
     icon: string | undefined = undefined;
 
+    /**
+     * An icon to display inside the button, *after* any text inside the button.
+     */
     @property({ attribute: "trailing-icon" })
     trialingIcon: string | undefined = undefined;
 
+    /**
+     * Mark this button as loading.
+     *
+     * Loading buttons show a spinning indicator to the user and also prevent
+     * interaction.
+     */
     @property({ type: Boolean, reflect: true })
     loading: boolean = false;
 
+    /**
+     * Mark this button as a dropdown indicator
+     *
+     * This attribute automatically sets the appropriate icon and styles. This
+     * is generally used inside of a `<gl-button-group split>`.
+     */
     @property({ type: Boolean, reflect: true })
     dropdown: boolean = false;
+
+    /**
+     * Makes the button fill up the full width of its parent element.
+     */
+    @property({ type: Boolean, attribute: "full-width", reflect: true })
+    fullWidth: boolean = false;
 
     /* Form-related internals */
 
