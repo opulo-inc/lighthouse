@@ -17,7 +17,6 @@ export default css`
         height: 100%;
         display: grid;
         grid-template-rows: auto min-content;
-        --sl-input-border-radius-medium: 0;
     }
 
     gl-button {

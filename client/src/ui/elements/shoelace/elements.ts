@@ -6,12 +6,9 @@
 
 export { default as SlAlert } from "@shoelace-style/shoelace/dist/components/alert/alert.js";
 export { default as SlBadge } from "@shoelace-style/shoelace/dist/components/badge/badge.js";
-export { default as SlButtonGroup } from "@shoelace-style/shoelace/dist/components/button-group/button-group.js";
-export { default as SlButton } from "@shoelace-style/shoelace/dist/components/button/button.js";
 export { default as SlCard } from "@shoelace-style/shoelace/dist/components/card/card.js";
 export { default as SlColorPicker } from "@shoelace-style/shoelace/dist/components/color-picker/color-picker.js";
 export { default as SlCopyButton } from "@shoelace-style/shoelace/dist/components/copy-button/copy-button.js";
-export { default as SlInput } from "@shoelace-style/shoelace/dist/components/input/input.js";
 export { default as SlRadioButton } from "@shoelace-style/shoelace/dist/components/radio-button/radio-button.js";
 export { default as SlRadioGroup } from "@shoelace-style/shoelace/dist/components/radio-group/radio-group.js";
 export { default as SlSpinner } from "@shoelace-style/shoelace/dist/components/spinner/spinner.js";
