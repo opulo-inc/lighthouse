@@ -28,7 +28,6 @@ import {
 import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import type { SemanticColorName } from "@glimmer/ui/internals/design-tokens";
-import "../shoelace";
 import styles from "./button.styles";
 
 @customElement("gl-button")
@@ -178,7 +177,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
         const trailingIcon = this.trialingIcon ? html`<gl-icon>${this.trialingIcon}</gl-icon>` : nothing;
         const iconOnly = (icon || trailingIcon) && !this._slots.has();
 
-        const spinner = this.loading ? html`<sl-spinner></sl-spinner>` : nothing;
+        const spinner = this.loading ? html`<gl-icon spin></gl-icon>` : nothing;
 
         return html`<button
             class=${classMap({ "icon-only": iconOnly })}

@@ -7,8 +7,8 @@
 import type { ConnectionState } from "@glimmer/base/jsonrpc";
 import { css, customElement, html, property } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import "../icon";
 import "../layout";
-import "../shoelace";
 
 @customElement("gl-connecting-to-host")
 export class GlConnectingToHost extends GlimmerElement {
@@ -20,9 +20,8 @@ export class GlConnectingToHost extends GlimmerElement {
                 height: 100%;
             }
 
-            sl-spinner {
+            gl-icon[spin] {
                 font-size: 5rem;
-                --track-width: 0.5rem;
             }
 
             sl-alert {
@@ -46,7 +45,7 @@ export class GlConnectingToHost extends GlimmerElement {
                       Refresh the page to retry<br />
                       <code>${this.error}</code>
                   </sl-alert>`
-                : html`<sl-spinner></sl-spinner>
+                : html`<gl-icon spin optical-size="xl"></gl-icon>
                       <div>connecting...</div>`;
 
         return html`<gl-center grow>

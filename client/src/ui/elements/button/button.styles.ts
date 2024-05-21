@@ -80,7 +80,7 @@ export default css`
         font-size: var(--icon-size);
     }
 
-    sl-spinner {
+    gl-icon[spin] {
         --indicator-color: currentColor;
         position: absolute;
         font-size: 1em;
@@ -218,7 +218,7 @@ export default css`
     }
 
     :host([loading]) slot,
-    :host([loading]) gl-icon {
+    :host([loading]) gl-icon:not([spin]) {
         visibility: hidden;
     }
 `;
