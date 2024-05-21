@@ -72,4 +72,21 @@ export default css`
     :host([optical-size="xl"]) {
         --font-opsz: 48;
     }
+
+    /* <gl-icon spin> styles */
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    :host([spin]) {
+        animation: spin 1s linear infinite;
+    }
+
+    :host([spin]) slot:empty::before {
+        /* Fallback to progress_activity (spinner) icon if no icon name is given */
+        content: "progress_activity";
+    }
 `;

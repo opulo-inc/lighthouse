@@ -89,6 +89,8 @@ export class GlIcon extends IsWatchable(LitElement) {
         }
     }
 
+    @property({ type: Boolean, reflect: true }) spin: boolean = false;
+
     override render() {
         return html`<slot></slot>`;
     }
