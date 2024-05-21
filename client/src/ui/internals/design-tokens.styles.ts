@@ -109,40 +109,6 @@ const radius = css`
     }
 `;
 
-const semanticColorMap = {
-    primary: "violet",
-    secondary: "gray",
-    accent: "sky",
-    danger: "rose",
-    success: "emerald",
-};
-
-const semanticColorRules = Object.entries(semanticColorMap)
-    .map(([k, v]) => {
-        return `
-        --gl-color-${k}: var(--color-${v}-500);
-        --color-${k}-50: var(--color-${v}-50);
-        --color-${k}-100: var(--color-${v}-100);
-        --color-${k}-200: var(--color-${v}-200);
-        --color-${k}-300: var(--color-${v}-300);
-        --color-${k}-400: var(--color-${v}-400);
-        --color-${k}-500: var(--color-${v}-500);
-        --color-${k}-600: var(--color-${v}-600);
-        --color-${k}-700: var(--color-${v}-700);
-        --color-${k}-800: var(--color-${v}-800);
-        --color-${k}-900: var(--color-${v}-900);
-        --color-${k}-950: var(--color-${v}-950);
-    `;
-    })
-    .join("\n");
-
-const semanticColors = css`
-    :host,
-    :root {
-        ${unsafeCSS(semanticColorRules)};
-    }
-`;
-
 const globalColors = css`
     :host,
     :root {
@@ -283,7 +249,6 @@ export default css`
     ${spacing}
     ${animation}
     ${radius}
-    ${semanticColors}
     ${globalColors}
     ${inputs}
     ${buttons}

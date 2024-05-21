@@ -26,8 +26,8 @@ import {
     query,
 } from "@glimmer/base/lit";
 import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
+import type { SemanticColorName } from "@glimmer/ui/internals";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import type { SemanticColorName } from "@glimmer/ui/internals/design-tokens";
 import styles from "./button.styles";
 
 @customElement("gl-button")

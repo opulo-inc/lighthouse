@@ -5,12 +5,19 @@
  */
 
 import { css, unsafeCSS } from "@glimmer/base/lit";
-import { primitiveColorNames, primitiveColorShades, primitiveColors } from "./colors";
+import { primitiveColorNames, primitiveColorShades, primitiveColors, semanticColors } from "./colors";
 
-const colorDefRules = [];
+const primitiveColorRules = [];
 for (const name of primitiveColorNames) {
     for (const shade of primitiveColorShades) {
-        colorDefRules.push(`--color-${name}-${shade}: ${primitiveColors[name][shade]};`);
+        primitiveColorRules.push(`--color-${name}-${shade}: ${primitiveColors[name][shade]};`);
+    }
+}
+
+const semanticColorRules = [];
+for (const [dst, src] of Object.entries(semanticColors)) {
+    for (const shade of primitiveColorShades) {
+        semanticColorRules.push(`--color-${dst}-${shade}: var(--color-${src}-${shade});`);
     }
 }
 
@@ -22,7 +29,10 @@ export default css`
         --color-black: #000;
         --color-not-black: #222;
 
-        /* Colors */
-        ${unsafeCSS(colorDefRules.join("\n"))};
+        /* Primitive colors */
+        ${unsafeCSS(primitiveColorRules.join("\n"))};
+
+        /* Semantic colors */
+        ${unsafeCSS(semanticColorRules.join("\n"))};
     }
 `;

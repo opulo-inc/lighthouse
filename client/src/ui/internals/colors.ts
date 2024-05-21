@@ -4,6 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+/**
+ * Colors used throughout Glimmer's UI.
+ *
+ * Primitive colors are the full palette of colors and shades. These are based on Tailwind CSS's color palette.
+ *
+ * Semantic colors are selected hues from the primitive colors meant for specific use cases.
+ */
+
 export const primitiveColorNames = [
     "slate",
     "zinc",
@@ -27,6 +35,7 @@ export const primitiveColorNames = [
     "fuchsia",
     "pink",
     "rose",
+    "transparent",
 ] as const;
 export type PrimitiveColorName = (typeof primitiveColorNames)[number];
 
@@ -34,7 +43,6 @@ export const primitiveColorShades = [50, 100, 200, 300, 400, 500, 600, 700, 800,
 export type PrimitiveColorShade = (typeof primitiveColorShades)[number];
 
 export type PrimitiveColors = Record<PrimitiveColorName, Record<PrimitiveColorShade, string>>;
-
 export const primitiveColors: PrimitiveColors = {
     slate: {
         50: "#020617",
@@ -322,4 +330,30 @@ export const primitiveColors: PrimitiveColors = {
         900: "#ffe4e6",
         950: "#fff1f2",
     },
+    transparent: {
+        50: "transparent",
+        100: "transparent",
+        200: "transparent",
+        300: "transparent",
+        400: "transparent",
+        500: "transparent",
+        600: "transparent",
+        700: "transparent",
+        800: "transparent",
+        900: "transparent",
+        950: "transparent",
+    },
+} as const;
+
+export const semanticColorNames = ["primary", "secondary", "accent", "danger", "success", "ghost"] as const;
+export type SemanticColorName = (typeof semanticColorNames)[number];
+
+export type SemanticColors = Record<SemanticColorName, PrimitiveColorName | "transparent">;
+export const semanticColors: SemanticColors = {
+    primary: "violet",
+    secondary: "gray",
+    accent: "sky",
+    danger: "rose",
+    success: "emerald",
+    ghost: "transparent",
 } as const;
