@@ -22,16 +22,26 @@ export class GlButtonGroup extends GlimmerElement {
                 gap: var(--spacing);
             }
 
-            :host([spacing="none"]) {
-                gap: 1px;
-            }
-
             ::slotted(gl-text-input) {
                 flex: 1;
             }
 
             :host([split]) {
                 gap: 1px;
+            }
+
+            :host([split]) ::slotted(gl-button),
+            :host([spacing="none"]) ::slotted(gl-button) {
+                --border-radius-left: 0;
+                --border-radius-right: 0;
+            }
+            :host([split]) ::slotted(gl-button:first-child),
+            :host([spacing="none"]) ::slotted(gl-button:first-child) {
+                --border-radius-left: var(--gl-button-radius);
+            }
+            :host([split]) ::slotted(gl-button:last-child),
+            :host([spacing="none"]) ::slotted(gl-button:last-child) {
+                --border-radius-right: var(--gl-button-radius);
             }
         `,
     ];

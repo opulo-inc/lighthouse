@@ -170,6 +170,7 @@ const buttons = css`
         */
         --gl-button-padding: var(--gl-spacing-2) var(--gl-spacing-4);
         --gl-button-internal-spacing: var(--gl-input-internal-spacing);
+        --gl-button-radius: var(--gl-radius-s);
         --gl-button-icon-size: 120%;
         --gl-button-focus-color: var(--gl-focus-color);
         --gl-button-focus-offset: 0px;

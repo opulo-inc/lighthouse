@@ -36,8 +36,11 @@ export default css`
         --icon-size: var(--gl-button-icon-size);
         --padding: var(--gl-button-padding);
         --gap: var(--gl-button-internal-spacing);
-        --border-radius: var(--gl-radius-xs);
+
+        --border-radius-left: var(--gl-button-radius, 0);
+        --border-radius-right: var(--gl-button-radius, 0);
         --border: 1px solid transparent;
+
         --outline: none;
         --outline-offset: var(--gl-button-focus-offset);
 
@@ -66,7 +69,8 @@ export default css`
         padding: var(--padding);
         gap: var(--gap);
         border: var(--border);
-        border-radius: var(--border-radius, none);
+        border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
+            var(--border-radius-left);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
         cursor: var(--cursor);
