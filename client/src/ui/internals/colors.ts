@@ -351,7 +351,7 @@ export type SemanticColorName = (typeof semanticColorNames)[number];
 export type SemanticColors = Record<SemanticColorName, PrimitiveColorName | "transparent">;
 export const semanticColors: SemanticColors = {
     primary: "violet",
-    secondary: "gray",
+    secondary: "slate",
     accent: "sky",
     danger: "rose",
     success: "emerald",
