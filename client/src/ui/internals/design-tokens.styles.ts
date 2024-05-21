@@ -157,7 +157,7 @@ const buttonRules = buttonVariants
         --gl-button-${variant}-disabled-bg: var(--color-${variant}-50);
         --gl-button-${variant}-quiet-fg: var(--color-${variant}-700);
         --gl-button-${variant}-quiet-hover-fg: var(--color-${variant}-800);
-        --gl-button-${variant}-quiet-disabled-fg: var(--color-${variant}-100);
+        --gl-button-${variant}-quiet-disabled-fg: var(--color-${variant}-300);
     `;
     })
     .join("\n");
