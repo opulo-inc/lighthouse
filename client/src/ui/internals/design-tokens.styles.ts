@@ -206,16 +206,16 @@ const shoelaceOverrides = css`
         --sl-letter-spacing-normal: var(--gl-letter-spacing-m);
 
         // Note: intentionally shifted
-        --sl-color-primary-50: var(--color-primary-100);
-        --sl-color-primary-100: var(--color-primary-200);
-        --sl-color-primary-200: var(--color-primary-300);
-        --sl-color-primary-300: var(--color-primary-400);
-        --sl-color-primary-400: var(--color-primary-500);
-        --sl-color-primary-500: var(--color-primary-600);
-        --sl-color-primary-600: var(--color-primary-700);
-        --sl-color-primary-700: var(--color-primary-800);
-        --sl-color-primary-800: var(--color-primary-900);
-        --sl-color-primary-900: var(--color-primary-950);
+        --sl-color-primary-50: var(--color-primary-50);
+        --sl-color-primary-100: var(--color-primary-100);
+        --sl-color-primary-200: var(--color-primary-200);
+        --sl-color-primary-300: var(--color-primary-300);
+        --sl-color-primary-400: var(--color-primary-400);
+        --sl-color-primary-500: var(--color-primary-500);
+        --sl-color-primary-600: var(--color-primary-600);
+        --sl-color-primary-700: var(--color-primary-700);
+        --sl-color-primary-800: var(--color-primary-800);
+        --sl-color-primary-900: var(--color-primary-900);
         --sl-color-primary-950: var(--color-primary-950);
 
         --sl-panel-background-color: black;
