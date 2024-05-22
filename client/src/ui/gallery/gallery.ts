@@ -18,8 +18,8 @@ import "../elements";
 import { galleryDefs } from "./gallery-defs";
 import { type GalleryContext, type GalleryEntry } from "./types";
 
-@customElement("gl-element-gallery")
-export class GlElementGallery extends GlimmerElement {
+@customElement("gl-gallery")
+export class GlGallery extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
         designTokensStyles,

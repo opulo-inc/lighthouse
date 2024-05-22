@@ -4,5 +4,5 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlElementGallery } from "./element-gallery";
+export { GlGallery } from "./gallery";
 export * from "./types";
