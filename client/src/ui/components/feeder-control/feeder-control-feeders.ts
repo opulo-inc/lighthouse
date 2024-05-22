@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, property, state, useStore } from "@glimmer/base/lit";
+import { dotProperty, element, html, state, useStore } from "@glimmer/base/lit";
 import { photonStore, type PhotonState } from "@glimmer/core/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
@@ -13,14 +13,14 @@ import "../../elements/layout";
 import "../../elements/shoelace";
 import styles from "./feeder-control-feeders.styles";
 
-@customElement("gl-feeder-control-feeders")
+@element
 export class GlFeederControlFeeders extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore(photonStore)
     private state?: PhotonState;
 
-    @property({ attribute: false })
+    @dotProperty()
     selectedFeederAddress?: string;
 
     @state()

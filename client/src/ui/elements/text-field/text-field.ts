@@ -18,14 +18,15 @@
 
 import {
     IsFormAssociated,
+    attribute,
+    booleanAttribute,
     classMap,
-    customElement,
+    element,
     getFormValue,
     html,
     ifDefined,
     live,
     nothing,
-    property,
     query,
     queryAssignedElements,
     state,
@@ -38,6 +39,7 @@ import {
     type FormRestoreReason,
 } from "@glimmer/base/lit/form-associated";
 import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
+import { numberAttribute } from "@glimmer/base/lit/shortcuts";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlButton } from "../button";
 import "../icon";
@@ -56,62 +58,62 @@ type InputTypes =
     | "time"
     | "week";
 
-@customElement("gl-text-field")
+@element
 export class GlTextField extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     /* Properties and methods compatible with <input> elements */
 
-    @property()
+    @attribute()
     autocomplete: "on" | "off" | undefined = undefined;
 
-    @property({ type: Boolean, reflect: true })
+    @attribute()
     override autofocus: boolean = false;
 
-    @property({ type: String, attribute: "default-value" })
+    @attribute()
     defaultValue: string = "";
 
     // disabled inherited from IsFormAssociated
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     invalid: boolean = false;
 
-    @property({ type: Number })
+    @numberAttribute()
     max: number | undefined = undefined;
 
-    @property({ type: Number, attribute: "maxlength" })
+    @numberAttribute({ attribute: "maxlength" })
     maxLength: number | undefined = undefined;
 
-    @property({ type: Number })
+    @numberAttribute()
     min: number | undefined = undefined;
 
-    @property({ type: Number, attribute: "minlength" })
+    @numberAttribute({ attribute: "minlength" })
     minLength: number | undefined = undefined;
 
     // name inherited from IsFormAssociated
 
-    @property({ type: String })
+    @attribute()
     pattern: string | undefined = undefined;
 
-    @property({ type: String })
+    @attribute()
     placeholder: string | undefined = undefined;
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     readonly: boolean = false;
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     required: boolean = false;
 
-    @property({ type: Number })
+    @numberAttribute()
     step: number | undefined = undefined;
 
-    @property({ type: String, reflect: true })
+    @attribute()
     type: InputTypes = "text";
 
     @state()
     private _value = "";
 
-    @property({ type: String })
+    @attribute({ reflect: false })
     set value(value: string) {
         this._value = value;
         this[updateFormValue]();
@@ -140,13 +142,13 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
      * Unlike <input>, <gl-text-field> contains and manages the <label> element
      * internally, so you just need to specify the text for the label here.
      */
-    @property({ type: String })
+    @attribute()
     label?: string | undefined;
 
-    @property({ type: String })
+    @attribute()
     requiredIndicator: string = "*";
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     horizontal: boolean = false;
 
     get toggles(): Map<string, boolean> {
@@ -165,7 +167,7 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
 
     /* Variants */
 
-    @property({ type: Boolean })
+    @booleanAttribute()
     quiet: boolean = false;
 
     /* Form-related internals */

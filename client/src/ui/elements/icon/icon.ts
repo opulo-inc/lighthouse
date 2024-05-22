@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsWatchable, LitElement, customElement, html, property, watch } from "@glimmer/base/lit";
+import { IsWatchable, LitElement, attribute, booleanAttribute, element, html, watch } from "@glimmer/base/lit";
 import styles from "./icon.styles";
 
 /**
@@ -24,7 +24,7 @@ import styles from "./icon.styles";
  *   <gl-icon optical-size="xl">favorite</gl-icon>
  *
  */
-@customElement("gl-icon")
+@element
 export class GlIcon extends IsWatchable(LitElement) {
     static override styles = [styles];
 
@@ -32,12 +32,14 @@ export class GlIcon extends IsWatchable(LitElement) {
      * Controls the underlying Grade of the icon font. High emphasis makes the
      * icon thicker, low emphasis makes it thinner.
      */
-    @property({ reflect: true }) emphasis: "" | "normal" | "low" | "high" = "";
+    @attribute()
+    emphasis: "" | "normal" | "low" | "high" = "";
 
     /**
      * Determines whether the icon is filled or not.
      */
-    @property({ reflect: true, type: Boolean }) fill: boolean = false;
+    @booleanAttribute()
+    fill: boolean = false;
 
     /**
      * Controls the underlying Optical Size of the icon font.
@@ -48,7 +50,7 @@ export class GlIcon extends IsWatchable(LitElement) {
      * changes as the icon size scales. Optical Size offers a way to automatically
      * adjust the stroke weight when you increase or decrease the symbol size.
      */
-    @property({ reflect: true, attribute: "optical-size" })
+    @attribute()
     opticalSize: // 20dp and small are the same.
     | "20dp"
         | "small"
@@ -74,7 +76,8 @@ export class GlIcon extends IsWatchable(LitElement) {
      * An alternate description to use for assistive devices. If omitted, the icon will be considered presentational and
      * ignored by assistive devices.
      */
-    @property() label = "";
+    @attribute()
+    label = "";
 
     @watch("label")
     handleLabelChange() {
@@ -89,7 +92,8 @@ export class GlIcon extends IsWatchable(LitElement) {
         }
     }
 
-    @property({ type: Boolean, reflect: true }) spin: boolean = false;
+    @booleanAttribute()
+    spin: boolean = false;
 
     override render() {
         return html`<slot></slot>`;

@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html } from "@glimmer/base/lit";
+import { element, html } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import sidenavDividerStyles from "./sidenav-divider.styles";
 
-@customElement("gl-sidenav-divider")
+@element
 export class GlSidenavDivider extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, sidenavDividerStyles];
 

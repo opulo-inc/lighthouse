@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, nothing, property, query } from "@glimmer/base/lit";
+import { dotProperty, element, html, nothing, query } from "@glimmer/base/lit";
 import { photonStore, type FeederState } from "@glimmer/core/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
@@ -15,11 +15,11 @@ import { GlTextField } from "../../elements/text-field";
 import styles from "./feeder-control-feeder.styles";
 import "./feeder-control-feeders";
 
-@customElement("gl-feeder-control-feeder")
+@element
 export class GlFeederControlFeeder extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @property({ attribute: false })
+    @dotProperty()
     public feeder?: FeederState | undefined;
 
     @query("[name=distance]")

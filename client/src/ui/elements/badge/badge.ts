@@ -4,25 +4,25 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, property } from "@glimmer/base/lit";
+import { attribute, booleanAttribute, element, html } from "@glimmer/base/lit";
 import type { SemanticColorName } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./badge.styles";
 
-@customElement("gl-badge")
+@element
 export class GlBadge extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @property({ type: String, reflect: true })
+    @attribute()
     variant: SemanticColorName = "primary";
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     quiet: boolean = false;
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     pill: boolean = false;
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     pulse: boolean = false;
 
     override render() {

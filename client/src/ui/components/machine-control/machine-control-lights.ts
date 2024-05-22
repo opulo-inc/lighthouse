@@ -5,7 +5,7 @@
  */
 
 import { TinyColor } from "@ctrl/tinycolor";
-import { customElement, html, nothing, useStore } from "@glimmer/base/lit";
+import { element, html, nothing, useStore } from "@glimmer/base/lit";
 import { machineStore, type MachineState } from "@glimmer/core";
 import type { LightRGBA } from "@glimmer/core/machine";
 import { GlimmerElement } from "@glimmer/ui/internals";
@@ -15,7 +15,7 @@ import "../../elements/layout";
 import { SlColorPicker, formControlsStyles } from "../../elements/shoelace";
 import styles from "./machine-control-lights.styles";
 
-@customElement("gl-machine-control-lights")
+@element
 export class GlMachineControlLights extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 

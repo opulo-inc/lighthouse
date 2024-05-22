@@ -15,14 +15,15 @@
 
 import {
     IsFormAssociated,
+    attribute,
+    booleanAttribute,
     classMap,
-    customElement,
+    element,
     getFormValue,
     html,
     ifDefined,
     live,
     nothing,
-    property,
     query,
 } from "@glimmer/base/lit";
 import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
@@ -30,22 +31,22 @@ import type { SemanticColorName } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./button.styles";
 
-@customElement("gl-button")
+@element
 export class GlButton extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     /* Properties and methods compatible with <button> elements */
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     override autofocus = false;
 
-    @property({ reflect: true })
+    @attribute()
     override role = "button";
 
-    @property({ reflect: true })
+    @attribute()
     type: "submit" | "reset" | "button" = "button";
 
-    @property()
+    @attribute()
     value = "";
 
     // disabled inherited from IsFormAssociated
@@ -56,7 +57,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
      *
      * MDN: https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/inert
      */
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     override inert: boolean = false;
 
     override click() {
@@ -76,7 +77,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     /**
      * The variant is used to change the button's appearance and annotate its purpose.
      */
-    @property({ type: String, reflect: true })
+    @attribute()
     variant: SemanticColorName = "primary";
 
     /**
@@ -85,7 +86,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
      * Quiet buttons are similar to "outline" buttons in several design systems, they have a more subdued appearance and
      * are used when you don't necessarily need to call attention to a button.
      */
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     quiet: boolean = false;
 
     /**
@@ -95,7 +96,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
      * other controls (such as with a `<gl-text-field>`), but act as more typical buttons than toggles.
      *
      */
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     action: boolean = false;
 
     /**
@@ -106,13 +107,13 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
      *
      * The state of the toggle is exposed through the `checked` attribute.
      */
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     toggle: boolean = false;
 
     /**
      * Whether or not the button is toggled on or off.
      */
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     checked: boolean = false;
 
     /**
@@ -120,14 +121,14 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
      *
      * This icon is show *before* any text inside the button.
      */
-    @property()
+    @attribute()
     icon: string | undefined = undefined;
 
     /**
      * An icon to display inside the button, *after* any text inside the button.
      */
-    @property({ attribute: "trailing-icon" })
-    trialingIcon: string | undefined = undefined;
+    @attribute()
+    trailingIcon: string | undefined = undefined;
 
     /**
      * Mark this button as loading.
@@ -135,7 +136,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
      * Loading buttons show a spinning indicator to the user and also prevent
      * interaction.
      */
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     loading: boolean = false;
 
     /**
@@ -144,13 +145,13 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
      * This attribute automatically sets the appropriate icon and styles. This
      * is generally used inside of a `<gl-button-group split>`.
      */
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     dropdown: boolean = false;
 
     /**
      * Makes the button fill up the full width of its parent element.
      */
-    @property({ type: Boolean, attribute: "full-width", reflect: true })
+    @booleanAttribute()
     fullWidth: boolean = false;
 
     /* Form-related internals */
@@ -174,7 +175,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
         }
 
         const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;
-        const trailingIcon = this.trialingIcon ? html`<gl-icon>${this.trialingIcon}</gl-icon>` : nothing;
+        const trailingIcon = this.trailingIcon ? html`<gl-icon>${this.trailingIcon}</gl-icon>` : nothing;
         const iconOnly = (icon || trailingIcon) && !this._slots.has();
 
         const spinner = this.loading ? html`<gl-icon spin></gl-icon>` : nothing;

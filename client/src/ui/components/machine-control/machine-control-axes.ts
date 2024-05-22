@@ -6,11 +6,11 @@
 
 import {
     HasSubForm,
-    customElement,
+    element,
     html,
     live,
     nothing,
-    property,
+    numberAttribute,
     query,
     subForm,
     subFormChangedCallback,
@@ -27,17 +27,17 @@ import "../../elements/layout";
 import { GlTextField } from "../../elements/text-field";
 import styles from "./machine-control-axes.styles";
 
-@customElement("gl-machine-control-axes")
+@element
 export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @property({ attribute: "xy-jog-step", type: Number })
+    @numberAttribute()
     public xyJogStep: number = 10;
 
-    @property({ attribute: "z-jog-step", type: Number })
+    @numberAttribute()
     public zJogStep: number = 1;
 
-    @property({ attribute: "ab-jog-step", type: Number })
+    @numberAttribute()
     public abJogStep: number = 10;
 
     @query("gl-text-field[name=x]", true)

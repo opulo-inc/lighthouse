@@ -4,19 +4,19 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { HasSingleSelection, customElement, html, property } from "@glimmer/base/lit";
+import { HasSingleSelection, attribute, element, html } from "@glimmer/base/lit";
 import { paddingStyles, spacingStyles, type Padding, type Spacing } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import sidenavStyles from "./sidenav.styles";
 
-@customElement("gl-sidenav")
+@element
 export class GlSidenav extends HasSingleSelection(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, spacingStyles, paddingStyles, sidenavStyles];
 
-    @property({ type: String, reflect: true })
+    @attribute()
     spacing: Spacing = "1";
 
-    @property({ type: String, reflect: true })
+    @attribute()
     padding: Padding = "3 2";
 
     override render() {

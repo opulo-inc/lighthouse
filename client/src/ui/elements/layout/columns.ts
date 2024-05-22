@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, customElement, html, property, styleMap } from "@glimmer/base/lit";
+import { LitElement, attribute, css, element, html, styleMap } from "@glimmer/base/lit";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
-@customElement("gl-columns")
+@element
 export class GlColumns extends LitElement {
     static override styles = [
         spacingStyles,
@@ -28,10 +28,10 @@ export class GlColumns extends LitElement {
         `,
     ];
 
-    @property({ type: String, reflect: true })
+    @attribute()
     spacing: Spacing = "m";
 
-    @property({ attribute: "min-column-width", type: String })
+    @attribute()
     minColumnWidth: string = "15ch";
 
     override render() {

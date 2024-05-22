@@ -4,15 +4,15 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, nothing, property } from "@glimmer/base/lit";
+import { attribute, element, html, nothing } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import sidenavHeaderStyles from "./sidenav-header.styles";
 
-@customElement("gl-sidenav-header")
+@element
 export class GlSidenavHeader extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, sidenavHeaderStyles];
 
-    @property({ type: String })
+    @attribute()
     icon: string | undefined;
 
     override connectedCallback(): void {

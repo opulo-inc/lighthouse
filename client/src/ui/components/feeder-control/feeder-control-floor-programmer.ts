@@ -5,7 +5,7 @@
  */
 
 import { CallError } from "@glimmer/base/jsonrpc";
-import { customElement, html, nothing, query, state } from "@glimmer/base/lit";
+import { element, html, nothing, query, state } from "@glimmer/base/lit";
 import { photonStore } from "@glimmer/core/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
@@ -14,7 +14,7 @@ import "../../elements/shoelace";
 import "../../elements/text-field";
 import styles from "./feeder-control-floor-programmer.styles";
 
-@customElement("gl-feeder-control-floor-programmer")
+@element
 export class GlFeederControlFloorProgrammer extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 

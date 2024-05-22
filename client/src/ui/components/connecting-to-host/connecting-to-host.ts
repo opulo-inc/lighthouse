@@ -5,12 +5,12 @@
  */
 
 import type { ConnectionState } from "@glimmer/base/jsonrpc";
-import { css, customElement, html, property } from "@glimmer/base/lit";
+import { css, dotProperty, element, html } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/icon";
 import "../../elements/layout";
 
-@customElement("gl-connecting-to-host")
+@element
 export class GlConnectingToHost extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
@@ -30,10 +30,10 @@ export class GlConnectingToHost extends GlimmerElement {
         `,
     ];
 
-    @property({ attribute: false })
+    @dotProperty()
     public state: ConnectionState | undefined = "none";
 
-    @property({ attribute: false })
+    @dotProperty()
     public error: string | undefined;
 
     override render() {

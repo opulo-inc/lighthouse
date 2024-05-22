@@ -29,7 +29,9 @@ export default {
             const makeJustifyContent = (value: GlStack["justifyContent"]) =>
                 html`<div>
                     <h4>${value}</h4>
-                    <gl-stack justify-content="${value ?? ""}" horizontal class="border"> ${boxes} </gl-stack>
+                    <gl-stack justify-content="${value ?? ""}" horizontal class="border" style="width: 16rem">
+                        ${boxes}
+                    </gl-stack>
                 </div>`;
 
             const makeAlignContent = (value: GlStack["alignContent"]) =>

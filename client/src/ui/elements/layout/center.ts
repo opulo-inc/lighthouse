@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, customElement, html, property } from "@glimmer/base/lit";
+import { LitElement, booleanAttribute, css, element, html } from "@glimmer/base/lit";
 
-@customElement("gl-center")
+@element
 export class GlCenter extends LitElement {
     static override styles = css`
         :host {
@@ -21,7 +21,7 @@ export class GlCenter extends LitElement {
         }
     `;
 
-    @property({ type: Boolean })
+    @booleanAttribute()
     grow: boolean = false;
 
     override render() {

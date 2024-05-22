@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, query, state, useStore } from "@glimmer/base/lit";
+import { element, html, query, state, useStore } from "@glimmer/base/lit";
 import { photonStore, type PhotonState } from "@glimmer/core/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/layout";
@@ -16,7 +16,7 @@ import type { GlFeederControlFeeders } from "./feeder-control-feeders";
 import "./feeder-control-floor-programmer";
 import styles from "./feeder-control.styles";
 
-@customElement("gl-feeder-control")
+@element
 export class GlFeederControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 

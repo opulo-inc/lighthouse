@@ -4,23 +4,23 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsAnchorLike, css, customElement, html, property } from "@glimmer/base/lit";
+import { IsAnchorLike, attribute, booleanAttribute, css, element, html } from "@glimmer/base/lit";
 import { HasSingleOrMultiSelection } from "@glimmer/base/lit/selectable";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import menuStyles from "./menu.styles";
 
-@customElement("gl-menu")
+@element
 export class GlMenu extends HasSingleOrMultiSelection(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, spacingStyles, menuStyles];
 
-    @property({ type: Boolean })
+    @booleanAttribute()
     striped: boolean = false;
 
-    @property({ type: Boolean })
+    @booleanAttribute()
     hoverable: boolean = false;
 
-    @property({ type: String, reflect: true })
+    @attribute()
     spacing: Spacing = "1";
 
     override render() {
@@ -28,7 +28,7 @@ export class GlMenu extends HasSingleOrMultiSelection(GlimmerElement) {
     }
 }
 
-@customElement("gl-menu-item")
+@element
 export class GlMenuItem extends IsAnchorLike(GlimmerElement) {
     static override styles = [
         css`
@@ -49,10 +49,10 @@ export class GlMenuItem extends IsAnchorLike(GlimmerElement) {
         `,
     ];
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     public selected: boolean = false;
 
-    @property({ type: String })
+    @attribute()
     public value: string = "";
 
     override connectedCallback(): void {

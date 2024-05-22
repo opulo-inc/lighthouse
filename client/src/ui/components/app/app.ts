@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { cache, css, customElement, html, useStore } from "@glimmer/base/lit";
+import { cache, css, element, html, useStore } from "@glimmer/base/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/core";
 import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
 import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
@@ -18,7 +18,7 @@ import "../machine-control";
 import "../system-info";
 import appStyles from "./app.styles";
 
-@customElement("gl-app")
+@element
 export class GlApp extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,

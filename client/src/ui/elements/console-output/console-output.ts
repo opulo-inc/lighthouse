@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html } from "@glimmer/base/lit";
+import { element, html } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./console-output.styles";
 
-@customElement("gl-console-output")
+@element
 export class GlConsoleOutput extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 

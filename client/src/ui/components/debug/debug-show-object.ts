@@ -5,7 +5,7 @@
  */
 
 import { asArray } from "@glimmer/base/array";
-import { customElement, html, property, type TemplateResult } from "@glimmer/base/lit";
+import { dotProperty, element, html, type TemplateResult } from "@glimmer/base/lit";
 import { isArray, isObject, isPrimitive, isSet } from "@glimmer/base/types";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/layout";
@@ -19,11 +19,11 @@ import styles from "./debug-show-object.styles";
  *
  *  <gl-debug-show-object .object=${thing}></gl-debug-show-object>
  */
-@customElement("gl-debug-show-object")
+@element
 export class GlDebugShowObject extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @property({ attribute: false })
+    @dotProperty()
     public object: unknown;
 
     override render() {

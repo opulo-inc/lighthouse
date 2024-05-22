@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, query } from "@glimmer/base/lit";
+import { element, html, query } from "@glimmer/base/lit";
 import { machineStore } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
@@ -13,7 +13,7 @@ import type { GlConsoleOutput } from "../../elements/console-output";
 import "../../elements/text-field";
 import styles from "./gcode-console.styles";
 
-@customElement("gl-gcode-console")
+@element
 export class GlGcodeConsole extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 

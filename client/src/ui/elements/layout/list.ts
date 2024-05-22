@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, customElement, html, property } from "@glimmer/base/lit";
+import { LitElement, attribute, booleanAttribute, css, element, html } from "@glimmer/base/lit";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
-@customElement("gl-list")
+@element
 export class GlList extends LitElement {
     static override styles = [
         spacingStyles,
@@ -35,13 +35,13 @@ export class GlList extends LitElement {
         `,
     ];
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     striped: boolean = false;
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     hoverable: boolean = false;
 
-    @property({ type: String, reflect: true })
+    @attribute()
     spacing: Spacing = "2";
 
     override render() {
@@ -49,7 +49,7 @@ export class GlList extends LitElement {
     }
 }
 
-@customElement("gl-list-item")
+@element
 export class GlListItem extends LitElement {
     static override styles = css`
         :host {

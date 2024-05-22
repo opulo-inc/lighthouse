@@ -6,7 +6,7 @@
 
 import { BoundedDeque } from "@glimmer/base/array";
 import type { Request, Response } from "@glimmer/base/jsonrpc";
-import { WithDisposable, customElement, html, nothing, state, useStore } from "@glimmer/base/lit";
+import { WithDisposable, element, html, nothing, state, useStore } from "@glimmer/base/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/badge";
@@ -15,8 +15,8 @@ import "../../elements/layout";
 import "../../elements/shoelace";
 import styles from "./debug-rpc.styles";
 
-@customElement("gl-debug-rpc")
-export class GlDebugRPC extends WithDisposable(GlimmerElement) {
+@element
+export class GlDebugRpc extends WithDisposable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     private _entries = new BoundedDeque<LogEntry>(50);

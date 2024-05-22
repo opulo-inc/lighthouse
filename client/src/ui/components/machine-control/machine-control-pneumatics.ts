@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { customElement, html, nothing, useStore } from "@glimmer/base/lit";
+import { element, html, nothing, useStore } from "@glimmer/base/lit";
 import { uppercaseFirstLetter } from "@glimmer/base/string";
 import { machineStore, type MachineState } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
@@ -16,7 +16,7 @@ import { formControlsStyles } from "../../elements/shoelace";
 import "../../elements/text-field";
 import styles from "./machine-control-pneumatics.styles";
 
-@customElement("gl-machine-control-pneumatics")
+@element
 export class GlMachineControlPneumatics extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 

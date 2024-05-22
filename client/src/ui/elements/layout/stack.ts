@@ -4,11 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, css, customElement, html, property } from "@glimmer/base/lit";
+import { LitElement, attribute, booleanAttribute, css, element, html } from "@glimmer/base/lit";
+import { numberAttribute } from "@glimmer/base/lit/shortcuts";
 import { applyStyleMap } from "@glimmer/base/lit/style-map";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
-@customElement("gl-stack")
+@element
 export class GlStack extends LitElement {
     static override styles = [
         spacingStyles,
@@ -38,16 +39,16 @@ export class GlStack extends LitElement {
         `,
     ];
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     horizontal?: boolean = false;
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     reverse?: boolean = false;
 
-    @property({ type: String, reflect: true })
+    @attribute()
     wrap?: "nowrap" | "wrap" | "wrap-reverse" | "";
 
-    @property({ attribute: "justify-content", type: String, reflect: true })
+    @attribute()
     justifyContent?:
         | "flex-start"
         | "flex-end"
@@ -61,7 +62,7 @@ export class GlStack extends LitElement {
         | "right"
         | "";
 
-    @property({ attribute: "align-content", type: String, reflect: true })
+    @attribute()
     alignContent?:
         | "flex-start"
         | "flex-end"
@@ -75,7 +76,7 @@ export class GlStack extends LitElement {
         | "baseline"
         | "";
 
-    @property({ attribute: "align-items", type: String, reflect: true })
+    @attribute()
     alignItems?:
         | "stretch"
         | "flex-start"
@@ -88,16 +89,16 @@ export class GlStack extends LitElement {
         | "self-end"
         | "";
 
-    @property({ attribute: "align-self", type: String, reflect: true })
+    @attribute()
     alignSelf?: "auto" | "flex-start" | "flex-end" | "center" | "baseline" | "stretch" | "";
 
-    @property({ attribute: "grow", type: Number, reflect: true })
+    @numberAttribute()
     grow?: number;
 
-    @property({ attribute: "shrink", type: Number, reflect: true })
+    @numberAttribute()
     shrink?: number;
 
-    @property({ type: String, reflect: true })
+    @attribute()
     spacing: Spacing = "5";
 
     override render() {

@@ -7,7 +7,7 @@
 import { Disposables } from "@glimmer/base/disposable";
 import { enableLiveReload } from "@glimmer/base/esbuild";
 import { ConnectionStub, type StubCallback } from "@glimmer/base/jsonrpc";
-import { LocationHashSource, RouteController, css, customElement, html, state } from "@glimmer/base/lit";
+import { LocationHashSource, RouteController, css, element, html, state } from "@glimmer/base/lit";
 import { Glimmer } from "@glimmer/core";
 import { getConnection } from "@glimmer/core/connection";
 import { setGlimmer } from "@glimmer/core/globals";
@@ -18,7 +18,7 @@ import "../elements";
 import { galleryDefs } from "./gallery-defs";
 import { type GalleryContext, type GalleryEntry } from "./types";
 
-@customElement("gl-gallery")
+@element
 export class GlGallery extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,

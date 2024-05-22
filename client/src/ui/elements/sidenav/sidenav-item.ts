@@ -7,10 +7,11 @@
 import {
     IsAnchorLike,
     IsSelectable,
-    customElement,
+    attribute,
+    booleanAttribute,
+    element,
     html,
     nothing,
-    property,
     styleMap,
     type PropertyValueMap,
 } from "@glimmer/base/lit";
@@ -18,14 +19,14 @@ import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlSidenav } from "./sidenav";
 import sidenavItemStyles from "./sidenav-item.styles";
 
-@customElement("gl-sidenav-item")
+@element
 export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
     static override styles = [...GlimmerElement.styles, sidenavItemStyles];
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     open: boolean = false;
 
-    @property({ type: String })
+    @attribute()
     icon: string | undefined;
 
     private get depth(): number {

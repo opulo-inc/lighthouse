@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css, customElement, html, property } from "@glimmer/base/lit";
+import { attribute, booleanAttribute, css, element, html } from "@glimmer/base/lit";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/ui/internals";
 
-@customElement("gl-button-group")
+@element
 export class GlButtonGroup extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
@@ -46,10 +46,10 @@ export class GlButtonGroup extends GlimmerElement {
         `,
     ];
 
-    @property({ type: String, reflect: true })
+    @attribute()
     spacing: Spacing = "m";
 
-    @property({ type: Boolean, reflect: true })
+    @booleanAttribute()
     split: boolean = false;
 
     override render() {
