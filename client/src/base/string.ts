@@ -8,6 +8,10 @@ export function uppercaseFirstLetter(str: string): string {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
+export function lowercaseFirstLetter(str: string): string {
+    return str.charAt(0).toLowerCase() + str.slice(1);
+}
+
 export function stripEnd(str: string, search: string) {
     while (str.endsWith(search)) {
         str = str.slice(0, -search.length);
@@ -22,6 +26,10 @@ export function stripStart(str: string, search: string) {
     return str;
 }
 
-export function camelCaseToDash(str: string) {
-    return str.replace(/(?=[A-Z])/g, "-$&").toLowerCase();
+export function dasherize(str: string | symbol): string {
+    return String(typeof str === "symbol" ? str.description : str)
+        .replace(/([A-Z]($|[a-z]))/g, "-$1")
+        .replace(/--/g, "-")
+        .replace(/^-|-$/, "")
+        .toLowerCase();
 }

@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { camelCaseToDash } from "@glimmer/base/string";
+import { dasherize } from "@glimmer/base/string";
 import type { StyleInfo } from "./aliases";
 
 /**
@@ -16,7 +16,7 @@ import type { StyleInfo } from "./aliases";
 export function applyStyleMap(target: HTMLElement, styleInfo: Readonly<StyleInfo>) {
     const { style } = target;
     for (const [prop, val] of Object.entries(styleInfo)) {
-        const cssName = camelCaseToDash(prop);
+        const cssName = prop.startsWith("-") ? prop : dasherize(prop);
 
         if (prop == null || prop == undefined) {
             style.removeProperty(cssName);
