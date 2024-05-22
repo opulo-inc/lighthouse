@@ -5,8 +5,9 @@
  */
 
 import { css } from "@glimmer/base/lit";
-import type { SpacingValue } from "./design-tokens";
 
+export const spacingValues = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] as const;
+export type SpacingValue = (typeof spacingValues)[number];
 export type Spacing = "" | "none" | "s" | "m" | "l" | SpacingValue;
 
 export const spacingStyles = css`

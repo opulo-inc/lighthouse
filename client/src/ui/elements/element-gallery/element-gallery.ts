@@ -11,8 +11,8 @@ import { LocationHashSource, RouteController, css, customElement, html, state } 
 import { Glimmer } from "@glimmer/core";
 import { getConnection } from "@glimmer/core/connection";
 import { setGlimmer } from "@glimmer/core/globals";
+import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import designTokensStyles from "@glimmer/ui/internals/design-tokens.styles";
 import tableStyles from "@glimmer/ui/internals/table.styles";
 import "../shoelace";
 import { galleryDefs } from "./gallery-defs";

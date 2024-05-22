@@ -5,9 +5,8 @@
  */
 
 import { HasSingleSelection, customElement, html, property } from "@glimmer/base/lit";
+import { paddingStyles, spacingStyles, type Padding, type Spacing } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import { paddingStyles, type Padding } from "@glimmer/ui/internals/padding";
-import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 import sidenavStyles from "./sidenav.styles";
 
 @customElement("gl-sidenav")

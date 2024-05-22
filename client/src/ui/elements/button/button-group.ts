@@ -5,8 +5,8 @@
  */
 
 import { css, customElement, html, property } from "@glimmer/base/lit";
+import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 
 @customElement("gl-button-group")
 export class GlButtonGroup extends GlimmerElement {

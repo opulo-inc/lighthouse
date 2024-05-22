@@ -4,14 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export {
-    primitiveColorNames,
-    primitiveColorShades,
-    primitiveColors,
-    semanticColorNames,
-    type PrimitiveColorName,
-    type PrimitiveColorShade,
-    type PrimitiveColors,
-    type SemanticColorName,
-} from "./colors";
 export { GlimmerElement, glimmer } from "./glimmer-element";

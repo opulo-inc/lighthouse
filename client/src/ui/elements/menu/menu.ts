@@ -6,8 +6,8 @@
 
 import { IsAnchorLike, css, customElement, html, property } from "@glimmer/base/lit";
 import { HasSingleOrMultiSelection } from "@glimmer/base/lit/selectable";
+import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
 import menuStyles from "./menu.styles";
 
 @customElement("gl-menu")

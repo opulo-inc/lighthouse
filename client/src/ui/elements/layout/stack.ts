@@ -6,7 +6,7 @@
 
 import { LitElement, css, customElement, html, property } from "@glimmer/base/lit";
 import { applyStyleMap } from "@glimmer/base/lit/style-map";
-import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
+import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
 @customElement("gl-stack")
 export class GlStack extends LitElement {

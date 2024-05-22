@@ -6,8 +6,8 @@
 
 import { cache, css, customElement, html, useStore } from "@glimmer/base/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/core";
+import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
 import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
-import designTokensStyles from "@glimmer/ui/internals/design-tokens.styles";
 import "../connecting-to-host";
 import "../debug";
 import "../feeder-control";

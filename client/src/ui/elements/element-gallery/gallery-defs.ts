@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import designTokensGallery from "../../internals/design-tokens.gallery";
+import designTokensGallery from "../../design-tokens/design-tokens.gallery";
 import formGallery from "../../internals/form.gallery";
 import buttonGallery from "../button/button.gallery";
 import connectingToHostGallery from "../connecting-to-host/connecting-to-host.gallery";

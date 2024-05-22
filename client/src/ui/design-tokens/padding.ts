@@ -5,9 +5,10 @@
  */
 
 import { css, unsafeCSS } from "@glimmer/base/lit";
-import type { SpacingValue } from "./design-tokens";
+import type { SpacingValue } from "./spacing";
 
-type PaddingOne = "" | "none" | "s" | "m" | "l" | SpacingValue;
+export type PaddingValue = SpacingValue;
+type PaddingOne = "" | "none" | "s" | "m" | "l" | PaddingValue;
 export type Padding = PaddingOne | `${PaddingOne} ${PaddingOne}`;
 
 const nameToProperty: Record<Exclude<PaddingOne, "">, string> = {

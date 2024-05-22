@@ -5,7 +5,7 @@
  */
 
 import { LitElement, css, customElement, html, property, styleMap } from "@glimmer/base/lit";
-import { spacingStyles, type Spacing } from "@glimmer/ui/internals/spacing";
+import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
 @customElement("gl-columns")
 export class GlColumns extends LitElement {
