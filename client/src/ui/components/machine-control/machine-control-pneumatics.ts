@@ -13,7 +13,7 @@ import "../../elements/button";
 import "../../elements/icon";
 import "../../elements/layout";
 import { formControlsStyles } from "../../elements/shoelace";
-import "../../elements/text-input";
+import "../../elements/text-field";
 import styles from "./machine-control-pneumatics.styles";
 
 @customElement("gl-machine-control-pneumatics")
@@ -42,13 +42,13 @@ export class GlMachineControlPneumatics extends GlimmerElement {
                 <h2>${uppercaseFirstLetter(which)}</h2>
                 <sl-switch name="${which}.pump" ?checked=${pumps[which]}>Pump</sl-switch>
                 <sl-switch name="${which}.valve" ?checked=${valves[which]}>Valve</sl-switch>
-                <gl-text-input name="${which}.pressure" readonly value=${pressureFormatted} label="Pressure">
+                <gl-text-field name="${which}.pressure" readonly value=${pressureFormatted} label="Pressure">
                     <gl-button
                         action
                         icon="refresh"
                         name="${which}.pressure.update"
                         @click=${() => this._handleRefresh(which)}></gl-button>
-                </gl-text-input>
+                </gl-text-field>
             </gl-stack>`;
         };
         return html`

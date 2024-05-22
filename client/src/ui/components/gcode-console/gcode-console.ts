@@ -10,7 +10,7 @@ import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import "../../elements/button";
 import type { GlConsoleOutput } from "../../elements/console-output";
-import "../../elements/text-input";
+import "../../elements/text-field";
 import styles from "./gcode-console.styles";
 
 @customElement("gl-gcode-console")
@@ -60,7 +60,7 @@ export class GlGcodeConsole extends GlimmerElement {
             <form @submit=${this._onSubmit}>
                 <gl-console-output></gl-console-output>
                 <gl-button-group spacing="none">
-                    <gl-text-input name="gcode" placeholder="Enter G-code"></gl-text-input>
+                    <gl-text-field name="gcode" placeholder="Enter G-code"></gl-text-field>
                     <gl-button type="submit">Send</gl-button>
                 </gl-button-group>
             </form>

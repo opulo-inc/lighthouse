@@ -128,7 +128,7 @@ const inputs = css`
     :host,
     :root {
         /*
-        <gl-text-input> & friends
+        <gl-text-field> & friends
         */
         --gl-input-height: 2.25rem;
         --gl-input-padding: var(--gl-spacing-2) var(--gl-spacing-2);

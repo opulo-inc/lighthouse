@@ -11,4 +11,4 @@ export { GlCenter, GlColumns, GlList, GlStack } from "./layout";
 export { GlMenu, GlMenuItem } from "./menu";
 export * from "./shoelace";
 export { GlSidenav, GlSidenavItem } from "./sidenav";
-export { GlTextInput } from "./text-input";
+export { GlTextField } from "./text-field";

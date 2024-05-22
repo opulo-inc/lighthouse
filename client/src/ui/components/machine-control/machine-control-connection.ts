@@ -11,7 +11,7 @@ import { serialize } from "@shoelace-style/shoelace";
 import "../../elements/button";
 import "../../elements/icon";
 import "../../elements/layout";
-import "../../elements/text-input";
+import "../../elements/text-field";
 import styles from "./machine-control-connection.styles";
 
 @customElement("gl-machine-control-connection")
@@ -42,13 +42,13 @@ export class GlMachineControlConnection extends GlimmerElement {
         const errorTmpl = error ? html`<sl-alert variant="danger" open>${error}</sl-alert>` : nothing;
         const infoTmpl = connected
             ? html`<div class="input-group" @submit=${this._handleConnect}>
-                  <gl-text-input label="Firmware" readonly value="${firmwareInfo}">
+                  <gl-text-field label="Firmware" readonly value="${firmwareInfo}">
                       <gl-button
                           action
                           icon="refresh"
                           @click=${this._handleFirmwareInfoRefresh}
                           ?loading=${this._loadingFirmwareInfo}></gl-button>
-                  </gl-text-input>
+                  </gl-text-field>
               </div>`
             : nothing;
 
@@ -57,11 +57,11 @@ export class GlMachineControlConnection extends GlimmerElement {
             <form id="connect" @submit=${this._handleConnect}>
                 <gl-stack>
                     <gl-button-group>
-                        <gl-text-input
+                        <gl-text-field
                             name="port"
                             label="Serial port"
                             value=${port ?? ""}
-                            ?readonly=${connected}></gl-text-input>
+                            ?readonly=${connected}></gl-text-field>
                         <gl-button
                             name="connect"
                             variant="${connected ? "accent" : "primary"}"

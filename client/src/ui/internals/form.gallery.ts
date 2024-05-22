@@ -9,7 +9,7 @@ import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "../elements/button";
 import "../elements/layout";
 import "../elements/shoelace";
-import "../elements/text-input";
+import "../elements/text-field";
 
 export default {
     default: {
@@ -27,37 +27,37 @@ export default {
 
             return html`<form @submit=${_handleSubmit}>
                 <gl-stack style="max-width: 500px;">
-                    <gl-text-input label="Example input" value="Hello"></gl-text-input>
-                    <gl-text-input name="required" label="Required input" required>
+                    <gl-text-field label="Example input" value="Hello"></gl-text-field>
+                    <gl-text-field name="required" label="Required input" required>
                         <span slot="label-suffix">suffix</span>
-                    </gl-text-input>
-                    <gl-text-input horizontal label="Horizontal input" value="Hello"></gl-text-input>
-                    <gl-text-input label="Example input" value="With icons!">
+                    </gl-text-field>
+                    <gl-text-field horizontal label="Horizontal input" value="Hello"></gl-text-field>
+                    <gl-text-field label="Example input" value="With icons!">
                         <gl-icon slot="suffix" fill>electric_bolt</gl-icon>
-                    </gl-text-input>
-                    <gl-text-input label="Example input" value="With icons!">
+                    </gl-text-field>
+                    <gl-text-field label="Example input" value="With icons!">
                         <gl-icon slot="prefix" fill>electric_bolt</gl-icon>
-                    </gl-text-input>
+                    </gl-text-field>
                     <gl-button-group>
-                        <gl-text-input name="port" label="Input with button" value="/dev/tty1"> </gl-text-input>
+                        <gl-text-field name="port" label="Input with button" value="/dev/tty1"> </gl-text-field>
                         <gl-button name="connect" type="submit">Connect</gl-button>
                     </gl-button-group>
                     <gl-button-group spacing="none">
-                        <gl-text-input name="port" label="Input with gapless button" value="/dev/tty1"></gl-text-input>
+                        <gl-text-field name="port" label="Input with gapless button" value="/dev/tty1"></gl-text-field>
                         <gl-button name="connect" type="submit">Connect</gl-button>
                     </gl-button-group>
-                    <gl-text-input name="port" label="Input with actions" value="/dev/tty1">
+                    <gl-text-field name="port" label="Input with actions" value="/dev/tty1">
                         <gl-button action variant="primary" icon="settings"></gl-button>
                         <gl-button action variant="accent" icon="refresh"></gl-button>
                         <gl-button action variant="secondary" icon="edit"></gl-button>
                         <gl-button action variant="danger" icon="cancel"></gl-button>
                         <gl-button action disabled icon="cancel"></gl-button>
-                    </gl-text-input>
-                    <gl-text-input name="port" label="Input with toggles" value="/dev/tty1">
+                    </gl-text-field>
+                    <gl-text-field name="port" label="Input with toggles" value="/dev/tty1">
                         <gl-button name="case" toggle checked icon="match_case"></gl-button>
                         <gl-button name="regex" toggle icon="regular_expression"></gl-button>
                         <gl-button name="search" disabled toggle icon="search"></gl-button>
-                    </gl-text-input>
+                    </gl-text-field>
                     <sl-switch>Example switch</sl-switch>
                     <sl-switch checked>Example switch</sl-switch>
                     <gl-stack horizontal>

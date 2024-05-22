@@ -42,7 +42,7 @@ export default css`
     .xyz-inputs {
         grid-area: inputs;
 
-        & gl-text-input {
+        & gl-text-field {
             max-width: 20ch;
             text-align: right;
         }

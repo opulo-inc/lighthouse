@@ -9,19 +9,19 @@ import { assert, fixture, html } from "@open-wc/testing";
 import { sendKeys, sendMouse } from "@web/test-runner-commands";
 import "../button";
 import { GlButton } from "../button/button";
-import { GlTextInput } from "./text-input";
+import { GlTextField } from "./text-field";
 
-async function typeValue(el: GlTextInput, value: string) {
+async function typeValue(el: GlTextField, value: string) {
     el.focus();
     assert.equal(document.activeElement, el);
     await sendKeys({ type: value });
     await sendMouse({ type: "click", position: [1000, 1000] });
 }
 
-suite("text-input", function () {
+suite("text-field", function () {
     test("basics", async function () {
-        const el = await fixture<GlTextInput>(html`<gl-text-input></gl-text-input>`);
-        assert.instanceOf(el, GlTextInput);
+        const el = await fixture<GlTextField>(html`<gl-text-field></gl-text-field>`);
+        assert.instanceOf(el, GlTextField);
 
         const input = el.renderRoot.querySelector("input");
         assert.instanceOf(input, HTMLInputElement);
@@ -30,13 +30,13 @@ suite("text-input", function () {
     });
 
     test("initial value", async function () {
-        const el = await fixture<GlTextInput>(html`<gl-text-input value="initial"></gl-text-input>`);
+        const el = await fixture<GlTextField>(html`<gl-text-field value="initial"></gl-text-field>`);
 
         assert.equal(el.value, "initial");
     });
 
     test("user input", async function () {
-        const el = await fixture<GlTextInput>(html`<gl-text-input></gl-text-input>`);
+        const el = await fixture<GlTextField>(html`<gl-text-field></gl-text-field>`);
 
         const inputEvent = eventSpy(el, "input");
         const changeEvent = eventSpy(el, "change");
@@ -49,8 +49,8 @@ suite("text-input", function () {
     });
 
     test("form data", async function () {
-        const form = await fixture<HTMLFormElement>(html`<form><gl-text-input name="field1"></gl-text-input></form>`);
-        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+        const form = await fixture<HTMLFormElement>(html`<form><gl-text-field name="field1"></gl-text-field></form>`);
+        const el = form.querySelector<GlTextField>("gl-text-field")!;
 
         assert.strictEqual(el?.form, form);
 
@@ -61,8 +61,8 @@ suite("text-input", function () {
     });
 
     test("form submit on enter", async function () {
-        const form = await fixture<HTMLFormElement>(html`<form><gl-text-input name="field1"></gl-text-input></form>`);
-        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+        const form = await fixture<HTMLFormElement>(html`<form><gl-text-field name="field1"></gl-text-field></form>`);
+        const el = form.querySelector<GlTextField>("gl-text-field")!;
 
         const submitEvent = eventSpy(form, "submit", true);
 
@@ -75,9 +75,9 @@ suite("text-input", function () {
 
     test("form reset", async function () {
         const form = await fixture<HTMLFormElement>(
-            html`<form><gl-text-input name="field1" value="example" default-value="default"></gl-text-input></form>`,
+            html`<form><gl-text-field name="field1" value="example" default-value="default"></gl-text-field></form>`,
         );
-        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+        const el = form.querySelector<GlTextField>("gl-text-field")!;
 
         form.reset();
         await el.updateComplete;
@@ -87,9 +87,9 @@ suite("text-input", function () {
 
     test("form restore", async function () {
         const form = await fixture<HTMLFormElement>(
-            html`<form><gl-text-input name="field1" value="example"></gl-text-input></form>`,
+            html`<form><gl-text-field name="field1" value="example"></gl-text-field></form>`,
         );
-        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+        const el = form.querySelector<GlTextField>("gl-text-field")!;
 
         el.formStateRestoreCallback("restored", "restore");
         await el.updateComplete;
@@ -99,9 +99,9 @@ suite("text-input", function () {
 
     test("required and validation", async function () {
         const form = await fixture<HTMLFormElement>(
-            html`<form><gl-text-input name="field1" required></gl-text-input></form>`,
+            html`<form><gl-text-field name="field1" required></gl-text-field></form>`,
         );
-        const el = form.querySelector<GlTextInput>("gl-text-input")!;
+        const el = form.querySelector<GlTextField>("gl-text-field")!;
         const invalidEvent = eventSpy(el, "invalid");
 
         assert.isTrue(el.willValidate);
@@ -122,11 +122,11 @@ suite("text-input", function () {
     });
 
     test("toggles", async function () {
-        const el = await fixture<GlTextInput>(
-            html`<gl-text-input value="example">
+        const el = await fixture<GlTextField>(
+            html`<gl-text-field value="example">
                 <gl-button name="case" toggle icon="match_case"></gl-button>
                 <gl-button name="regex" toggle icon="regular_expression"></gl-button
-            ></gl-text-input>`,
+            ></gl-text-field>`,
         );
 
         const changeEvent = eventSpy(el, "change");

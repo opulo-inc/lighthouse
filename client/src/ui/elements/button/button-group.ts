@@ -22,7 +22,7 @@ export class GlButtonGroup extends GlimmerElement {
                 width: auto;
             }
 
-            ::slotted(gl-text-input) {
+            ::slotted(gl-text-field) {
                 flex: 1;
             }
 

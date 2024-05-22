@@ -11,7 +11,7 @@ import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
 import "../../elements/layout";
 import "../../elements/shoelace";
-import "../../elements/text-input";
+import "../../elements/text-field";
 import styles from "./feeder-control-floor-programmer.styles";
 
 @customElement("gl-feeder-control-floor-programmer")
@@ -50,17 +50,17 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
             <form @submit=${this._handleSubmit}>
                 <gl-stack spacing="7">
                     <gl-button-group>
-                        <gl-text-input
+                        <gl-text-field
                             label="Remove all feeders from your machine, then place a single feeder onto the floor you want to
                         program. Once in place, click the find button."
                             name="uuid"
                             readonly
                             value=${this._foundUuid ?? ""}>
-                        </gl-text-input>
+                        </gl-text-field>
                         <gl-button ?loading=${this._finding} @click=${this._handleFind}>Find</gl-button>
                     </gl-button-group>
                     <gl-button-group>
-                        <gl-text-input
+                        <gl-text-field
                             label="Once found, enter the floor number and click program."
                             name="address"
                             type="number"
@@ -69,7 +69,7 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
                             max="50"
                             step="1"
                             requiredIndicator=""
-                            autocomplete="off"></gl-text-input>
+                            autocomplete="off"></gl-text-field>
                         <gl-button type="submit" ?loading=${this._programming} ?disabled=${!this._foundUuid}>
                             Program
                         </gl-button>

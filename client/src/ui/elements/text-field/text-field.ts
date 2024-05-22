@@ -41,7 +41,7 @@ import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot"
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlButton } from "../button";
 import "../icon";
-import styles from "./text-input.styles";
+import styles from "./text-field.styles";
 
 type InputTypes =
     | "text"
@@ -56,8 +56,8 @@ type InputTypes =
     | "time"
     | "week";
 
-@customElement("gl-text-input")
-export class GlTextInput extends IsFormAssociated(GlimmerElement) {
+@customElement("gl-text-field")
+export class GlTextField extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     /* Properties and methods compatible with <input> elements */
@@ -137,7 +137,7 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     /**
      * Sets the label text for the input.
      *
-     * Unlike <input>, <gl-text-input> contains and manages the <label> element
+     * Unlike <input>, <gl-text-field> contains and manages the <label> element
      * internally, so you just need to specify the text for the label here.
      */
     @property({ type: String })

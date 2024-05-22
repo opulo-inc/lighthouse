@@ -24,7 +24,7 @@ import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
 import { GlButton } from "../../elements/button";
 import "../../elements/layout";
-import { GlTextInput } from "../../elements/text-input";
+import { GlTextField } from "../../elements/text-field";
 import styles from "./machine-control-axes.styles";
 
 @customElement("gl-machine-control-axes")
@@ -40,20 +40,20 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     @property({ attribute: "ab-jog-step", type: Number })
     public abJogStep: number = 10;
 
-    @query("gl-text-input[name=x]", true)
-    protected _x!: GlTextInput;
+    @query("gl-text-field[name=x]", true)
+    protected _x!: GlTextField;
 
-    @query("gl-text-input[name=y]", true)
-    protected _y!: GlTextInput;
+    @query("gl-text-field[name=y]", true)
+    protected _y!: GlTextField;
 
-    @query("gl-text-input[name=z]", true)
-    protected _z!: GlTextInput;
+    @query("gl-text-field[name=z]", true)
+    protected _z!: GlTextField;
 
-    @query("gl-text-input[name=a]", true)
-    protected _a!: GlTextInput;
+    @query("gl-text-field[name=a]", true)
+    protected _a!: GlTextField;
 
-    @query("gl-text-input[name=b]", true)
-    protected _b!: GlTextInput;
+    @query("gl-text-field[name=b]", true)
+    protected _b!: GlTextField;
 
     @useStore(machineStore)
     private state?: MachineState;
@@ -158,7 +158,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     }) {
         const val = (isNumber(opts.val) ? opts.val : parseFloat(opts.val)).toFixed(2);
 
-        return html`<gl-text-input
+        return html`<gl-text-field
             horizontal
             label=${opts.label}
             name=${opts.name}
@@ -167,7 +167,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
             min=${opts.min}
             max=${opts.max}
             step=${opts.step}
-            ><span slot="suffix">${opts.unit}</span></gl-text-input
+            ><span slot="suffix">${opts.unit}</span></gl-text-field
         >`;
     }
 
@@ -245,7 +245,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         void this._move();
     }
 
-    protected async _jog(input: GlTextInput, amount: number, absolute: boolean = false) {
+    protected async _jog(input: GlTextField, amount: number, absolute: boolean = false) {
         const val = absolute ? amount : input.valueAsNumber + amount;
         this._setInputValue(input, val, 2);
         await this._move();
@@ -257,7 +257,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         await this._move();
     }
 
-    protected _setInputValue(input: GlTextInput, val: number, places: number = 2) {
+    protected _setInputValue(input: GlTextField, val: number, places: number = 2) {
         const min = parseFloat(input.min?.toString() ?? "0");
         const max = parseFloat(input.max?.toString() ?? "0");
         val = Math.max(Math.min(val, max), min);

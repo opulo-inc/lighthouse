@@ -24,7 +24,7 @@ import layoutGallery from "../elements/layout/layout.gallery";
 import menuGallery from "../elements/menu/menu.gallery";
 import shoelaceGallery from "../elements/shoelace/shoelace.gallery";
 import sidenavGallery from "../elements/sidenav/sidenav.gallery";
-import textInputGallery from "../elements/text-input/text-input.gallery";
+import textFieldGallery from "../elements/text-field/text-field.gallery";
 import formGallery from "../internals/form.gallery";
 import type { GalleryEntry } from "./types";
 
@@ -44,7 +44,7 @@ export const galleryDefs: Record<string, GalleryGroup> = {
         "gl-icon": iconGallery,
         "gl-menu": menuGallery,
         "gl-sidenav": sidenavGallery,
-        "gl-text-input": textInputGallery,
+        "gl-text-field": textFieldGallery,
     },
     Components: {
         "gl-connecting-to-host": connectingToHostGallery,

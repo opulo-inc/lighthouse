@@ -141,7 +141,7 @@ export default css`
     /*
      * Toggle and action buttons
      *
-     * [toggle] and [action] buttons are mostly used inside of <gl-text-input> to allow denser, fancier
+     * [toggle] and [action] buttons are mostly used inside of <gl-text-field> to allow denser, fancier
      * controls, like VSCode's search box. Toggles can be turned on and off (via [checked]) while
      * actions should typically invoke some behavior (like refreshing the field).
      *
