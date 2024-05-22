@@ -6,7 +6,7 @@
 
 import { html } from "@glimmer/base/lit";
 import { uppercaseFirstLetter } from "@glimmer/base/string";
-import type { GalleryEntries } from "../element-gallery";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "../text-input";
 import "./button";
 import type { GlButton } from "./button";

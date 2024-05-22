@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 import { html } from "@glimmer/base/lit";
-import type { GalleryEntries } from "../element-gallery";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./menu";
 import type { GlMenu } from "./menu";
 

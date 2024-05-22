@@ -1,0 +1,52 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import connectingToHostGallery from "../components/connecting-to-host/connecting-to-host.gallery";
+import debugRpcGallery from "../components/debug/debug-rpc.gallery";
+import debugShowObjectGallery from "../components/debug/debug-show-object.gallery";
+import feederControlFeederGallery from "../components/feeder-control/feeder-control-feeder.gallery";
+import feederControlFeedersGallery from "../components/feeder-control/feeder-control-feeders.gallery";
+import feederControlFloorProgrammerGallery from "../components/feeder-control/feeder-control-floor-programmer.gallery";
+import gcodeConsoleGallery from "../components/gcode-console/gcode-console.gallery";
+import machineControlAxesGallery from "../components/machine-control/machine-control-axes.gallery";
+import machineControlConnectionGallery from "../components/machine-control/machine-control-connection.gallery";
+import machineControlLightsGallery from "../components/machine-control/machine-control-lights.gallery";
+import machineControlPneumaticsGallery from "../components/machine-control/machine-control-pneumatics.gallery";
+import designTokensGallery from "../design-tokens/design-tokens.gallery";
+import buttonGallery from "../elements/button/button.gallery";
+import consoleOutputGallery from "../elements/console-output/console-output.gallery";
+import iconGallery from "../elements/icon/icon.gallery";
+import layoutGallery from "../elements/layout/layout.gallery";
+import menuGallery from "../elements/menu/menu.gallery";
+import shoelaceGallery from "../elements/shoelace/shoelace.gallery";
+import sidenavGallery from "../elements/sidenav/sidenav.gallery";
+import textInputGallery from "../elements/text-input/text-input.gallery";
+import formGallery from "../internals/form.gallery";
+import type { GalleryEntry } from "./types";
+
+export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
+    "design-tokens": designTokensGallery,
+    layout: layoutGallery,
+    forms: formGallery,
+    shoelace: shoelaceGallery,
+    "gl-button": buttonGallery,
+    "gl-connecting-to-host": connectingToHostGallery,
+    "gl-console-output": consoleOutputGallery,
+    "gl-debug-rpc": debugRpcGallery,
+    "gl-debug-show-object": debugShowObjectGallery,
+    "gl-feeder-control-feeder": feederControlFeederGallery,
+    "gl-feeder-control-feeders": feederControlFeedersGallery,
+    "gl-feeder-control-floor-programmer": feederControlFloorProgrammerGallery,
+    "gl-gcode-console": gcodeConsoleGallery,
+    "gl-icon": iconGallery,
+    "gl-machine-control-axes": machineControlAxesGallery,
+    "gl-machine-control-connection": machineControlConnectionGallery,
+    "gl-machine-control-lights": machineControlLightsGallery,
+    "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
+    "gl-menu": menuGallery,
+    "gl-sidenav": sidenavGallery,
+    "gl-text-input": textInputGallery,
+};

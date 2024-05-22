@@ -5,7 +5,7 @@
  */
 
 import { html } from "@glimmer/base/lit";
-import type { GalleryEntries } from "../element-gallery";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "../icon/icon";
 import "./center";
 import "./columns";

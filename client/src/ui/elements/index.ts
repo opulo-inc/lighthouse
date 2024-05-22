@@ -4,7 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+export { GlButton, GlButtonGroup } from "./button";
+export { GlConsoleOutput } from "./console-output";
+export { GlIcon } from "./icon";
+export { GlCenter, GlColumns, GlList, GlStack } from "./layout";
+export { GlMenu, GlMenuItem } from "./menu";
 export * from "./shoelace";
-
-export { GlApp } from "./app";
-export { GlElementGallery } from "./element-gallery";
+export { GlSidenav, GlSidenavItem } from "./sidenav";
+export { GlTextInput } from "./text-input";

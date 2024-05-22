@@ -5,8 +5,8 @@
  */
 
 import { html } from "@glimmer/base/lit";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "../button";
-import type { GalleryEntries } from "../element-gallery";
 import "../layout";
 import "./text-input";
 
