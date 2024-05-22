@@ -14,6 +14,3 @@ export { default as SlSwitch } from "@shoelace-style/shoelace/dist/components/sw
 export { default as SlTabGroup } from "@shoelace-style/shoelace/dist/components/tab-group/tab-group.js";
 export { default as SlTabPanel } from "@shoelace-style/shoelace/dist/components/tab-panel/tab-panel.js";
 export { default as SlTab } from "@shoelace-style/shoelace/dist/components/tab/tab.js";
-export { default as SlTooltip } from "@shoelace-style/shoelace/dist/components/tooltip/tooltip.js";
-export { default as SlTreeItem } from "@shoelace-style/shoelace/dist/components/tree-item/tree-item.js";
-export { default as SlTree } from "@shoelace-style/shoelace/dist/components/tree/tree.js";
