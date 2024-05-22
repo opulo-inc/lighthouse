@@ -5,4 +5,5 @@
  */
 
 export { GlSidenav } from "./sidenav";
+export { GlSidenavHeader } from "./sidenav-header";
 export { GlSidenavItem } from "./sidenav-item";

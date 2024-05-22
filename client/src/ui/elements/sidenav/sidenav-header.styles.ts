@@ -1,0 +1,43 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { css } from "@glimmer/base/lit";
+
+export default css`
+    :host {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing);
+        padding-top: var(--gl-spacing-3);
+        font-weight: var(--gl-font-weight-bold);
+        color: var(--fg, inherit);
+        user-select: none;
+        background: var(--bg, inherit);
+    }
+
+    div {
+        display: flex;
+        flex-direction: row;
+        gap: 0.5em;
+        align-items: baseline;
+        padding-block: var(--padding-block);
+        padding-inline: var(--padding-inline);
+        padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
+        color: inherit;
+        text-decoration: none;
+
+        --local-indent: calc(var(--indent-size, 0) * var(--depth, 0));
+
+        & slot {
+            display: block;
+            flex-grow: 1;
+        }
+
+        & gl-icon {
+            align-self: center;
+        }
+    }
+`;
