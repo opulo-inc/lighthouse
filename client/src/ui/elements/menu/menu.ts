@@ -34,14 +34,14 @@ export class GlMenuItem extends IsAnchorLike(GlimmerElement) {
         css`
             :host {
                 display: block;
-                padding-inline: var(--spacing);
                 padding-block: var(--spacing);
+                padding-inline: var(--spacing);
                 user-select: none;
             }
 
             :host(:not([disabled]):hover) {
-                cursor: pointer;
                 color: red;
+                cursor: pointer;
             }
             :host([selected]) {
                 color: cyan;

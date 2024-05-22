@@ -10,9 +10,9 @@ import "../shoelace";
 
 export default css`
     :host {
-        height: 100%;
         display: flex;
         flex-direction: column;
+        height: 100%;
         font-size: 80%;
     }
 
@@ -22,9 +22,9 @@ export default css`
     }
 
     .rpc-status {
+        padding: var(--gl-spacing-2);
         color: var(--sl-color-neutral-900);
         white-space: nowrap;
-        padding: var(--gl-spacing-2);
     }
     .rpc-status.ready {
         color: var(--sl-color-success-600);
@@ -35,10 +35,10 @@ export default css`
 
     gl-list {
         display: grid;
+        grid-template-rows: min-content;
+        grid-template-columns: min-content max-content 1fr min-content;
         max-height: 100%;
         overflow-y: auto;
-        grid-template-columns: min-content max-content 1fr min-content;
-        grid-template-rows: min-content;
     }
 
     gl-list-item {

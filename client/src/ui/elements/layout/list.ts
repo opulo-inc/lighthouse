@@ -54,8 +54,8 @@ export class GlListItem extends LitElement {
     static override styles = css`
         :host {
             display: block;
-            padding-inline: var(--spacing);
             padding-block: var(--spacing);
+            padding-inline: var(--spacing);
         }
     `;
 

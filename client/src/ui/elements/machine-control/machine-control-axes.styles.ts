@@ -12,33 +12,30 @@ export default css`
     }
 
     .body {
-        width: 100%;
         display: grid;
         grid-template:
             "xy z inputs" auto
             "ab z inputs" auto / min-content min-content 1fr;
         gap: 1rem;
         align-items: start;
+        width: 100%;
     }
 
     .xy-jog {
-        grid-area: xy;
-
         display: grid;
+        grid-area: xy;
         grid-template-columns: repeat(3, 1fr);
     }
 
     .ab-jog {
-        grid-area: ab;
-
         display: grid;
+        grid-area: ab;
         grid-template-columns: repeat(3, 1fr);
     }
 
     .z-jog {
-        grid-area: z;
-
         display: grid;
+        grid-area: z;
         grid-template-columns: 1fr;
     }
 

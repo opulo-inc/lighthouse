@@ -14,9 +14,9 @@ export default css`
     }
 
     form {
-        height: 100%;
         display: grid;
         grid-template-rows: auto min-content;
+        height: 100%;
     }
 
     gl-button {

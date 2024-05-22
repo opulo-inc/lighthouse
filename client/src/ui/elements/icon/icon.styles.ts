@@ -8,31 +8,31 @@ import { css } from "@glimmer/base/lit";
 
 export default css`
     :host {
-        display: inline-block;
         box-sizing: content-box;
-        font-family: "Material Symbols Outlined";
-        font-weight: normal;
-        font-style: normal;
-        font-size: inherit;
-        line-height: 1;
-        letter-spacing: normal;
-        text-transform: none;
-        white-space: nowrap;
-        word-wrap: normal;
-        direction: ltr;
-        font-feature-settings: "liga";
-        -webkit-font-smoothing: antialiased;
-        user-select: none;
-        color: inherit;
+        display: inline-block;
         width: 1em;
         height: 1em;
-        --font-opsz: 24;
-        --font-grad: 0;
-        --font-fill: 0;
+        font-family: "Material Symbols Outlined";
+        font-size: inherit;
         font-variation-settings:
             "opsz" var(--font-opsz),
             "GRAD" var(--font-grad),
             "FILL" var(--font-fill);
+        font-style: normal;
+        font-weight: normal;
+        font-feature-settings: "liga";
+        line-height: 1;
+        color: inherit;
+        text-transform: none;
+        letter-spacing: normal;
+        word-wrap: normal;
+        white-space: nowrap;
+        user-select: none;
+        direction: ltr;
+        -webkit-font-smoothing: antialiased;
+        --font-opsz: 24;
+        --font-grad: 0;
+        --font-fill: 0;
     }
 
     :host([emphasis="low"]) {

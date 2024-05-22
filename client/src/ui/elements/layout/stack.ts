@@ -17,13 +17,13 @@ export class GlStack extends LitElement {
                 box-sizing: border-box;
                 display: flex;
 
+                flex-flow: column var(--wrap, nowrap);
                 flex-grow: var(--grow);
                 flex-shrink: var(--shrink);
-                flex-flow: column var(--wrap, nowrap);
+                gap: var(--spacing);
                 place-content: var(--align-content, normal) var(--justify-content, normal);
                 align-items: var(--align-items);
                 align-self: var(--align-self);
-                gap: var(--spacing);
             }
 
             :host([reverse]) {

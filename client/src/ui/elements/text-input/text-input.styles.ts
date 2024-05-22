@@ -50,16 +50,16 @@ export default css`
     }
 
     [part="control"] {
-        height: var(--height);
-        background: var(--bg);
         display: flex;
-        padding: var(--padding);
         gap: var(--gap);
+        height: var(--height);
+        padding: var(--padding);
+        cursor: var(--cursor);
+        background: var(--bg);
         border: 1px solid transparent;
         border-bottom: var(--border-bottom, 1px solid transparent);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
-        cursor: var(--cursor);
     }
 
     [part="prefix"],
@@ -75,31 +75,31 @@ export default css`
     }
 
     [part="error"] {
+        padding: var(--padding);
         color: var(--error-msg-fg);
         background: var(--error-msg-bg);
-        padding: var(--padding);
     }
 
     input {
         all: unset;
-        appearance: none;
         box-sizing: border-box;
+        width: 100%;
+        overflow-x: hidden;
+        font: inherit;
+        font-size: inherit;
+        line-height: inherit;
         color: var(--fg);
+        text-overflow: ellipsis;
+        appearance: none;
         /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
         field-sizing: content;
-        width: 100%;
-        font: inherit;
-        line-height: inherit;
-        font-size: inherit;
-        overflow-x: hidden;
-        text-overflow: ellipsis;
     }
 
     /* Hide the built-in number spinner */
     input[type="number"]::-webkit-outer-spin-button,
     input[type="number"]::-webkit-inner-spin-button {
-        -webkit-appearance: none;
         display: none;
+        -webkit-appearance: none;
     }
     input[type="number"] {
         -moz-appearance: textfield;
@@ -133,8 +133,8 @@ export default css`
 
     :host([horizontal]) {
         display: flex;
-        align-items: baseline;
         gap: var(--gl-input-internal-spacing);
+        align-items: baseline;
     }
 
     :host([horizontal]) [part="control"] {

@@ -22,9 +22,9 @@ export default css`
         }
 
         &::part(label) {
+            margin-inline: 0;
             font-size: var(--sl-input-label-font-size-medium);
             line-height: inherit;
-            margin-inline: 0;
         }
     }
 

@@ -13,8 +13,8 @@ export class GlColumns extends LitElement {
         spacingStyles,
         css`
             :host {
-                display: contents;
                 box-sizing: border-box;
+                display: contents;
                 --min: 15ch;
             }
 

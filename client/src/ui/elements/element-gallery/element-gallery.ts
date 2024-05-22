@@ -26,16 +26,15 @@ export class GlElementGallery extends GlimmerElement {
         tableStyles,
         css`
             :host {
-                width: 100%;
-                height: 100%;
-
                 display: grid;
                 grid-template-columns: max-content 1fr;
+                width: 100%;
+                height: 100%;
             }
 
             nav {
-                background: rgba(25 25 25 / 100%);
                 overflow-y: scroll;
+                background: rgba(25 25 25 / 100%);
             }
 
             sl-tree-item::part(label) {

@@ -8,8 +8,8 @@ import { css } from "@glimmer/base/lit";
 
 export default css`
     :host {
-        height: 100%;
         display: flex;
         flex-direction: column;
+        height: 100%;
     }
 `;

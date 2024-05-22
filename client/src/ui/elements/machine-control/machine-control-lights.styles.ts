@@ -14,8 +14,8 @@ export default css`
     .light-control {
         & .inputs {
             display: flex;
-            align-items: center;
             gap: 1em;
+            align-items: center;
 
             & sl-range {
                 flex: 1;

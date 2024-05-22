@@ -17,9 +17,9 @@ export class GlButtonGroup extends GlimmerElement {
             :host {
                 box-sizing: border-box;
                 display: inline-flex;
+                gap: var(--spacing);
                 align-items: flex-end;
                 width: auto;
-                gap: var(--spacing);
             }
 
             ::slotted(gl-text-input) {

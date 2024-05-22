@@ -13,17 +13,17 @@ export default css`
 
     gl-list.object gl-list-item {
         display: grid;
-        gap: var(--gl-spacing-5);
         grid-template-columns: minmax(15ch, max-content) 1fr;
+        gap: var(--gl-spacing-5);
         align-items: baseline;
     }
 
     gl-list-item span {
         display: block;
         &.key {
+            overflow: hidden;
             font-weight: bold;
             text-overflow: ellipsis;
-            overflow: hidden;
         }
     }
 `;

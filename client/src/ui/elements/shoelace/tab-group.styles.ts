@@ -18,10 +18,10 @@ export default css`
     /* Allows a tab group to take up the full size of its container and scroll
     on overflow. */
     sl-tab-group.expand-and-scroll {
-        height: 100%;
         width: 100%;
-        max-height: 100%;
         max-width: 100%;
+        height: 100%;
+        max-height: 100%;
 
         &::part(base) {
             height: 100%;
@@ -29,10 +29,10 @@ export default css`
 
         /* This element contains the actual scrollbars */
         &::part(body) {
-            height: 100%;
             width: 100%;
-            max-height: 100%;
             max-width: 100%;
+            height: 100%;
+            max-height: 100%;
         }
 
         & sl-tab-panel {

@@ -11,25 +11,25 @@ export default css`
         display: flex;
         flex-direction: column;
         gap: var(--spacing);
+        color: var(--fg, inherit);
         user-select: none;
 
         background: var(--bg, inherit);
-        color: var(--fg, inherit);
     }
 
     /* Link item */
     a {
-        color: inherit;
-        text-decoration: none;
         display: flex;
         flex-direction: row;
-        align-items: baseline;
         gap: 0.5em;
-        padding-inline: var(--padding-inline);
+        align-items: baseline;
         padding-block: var(--padding-block);
+        padding-inline: var(--padding-inline);
+        padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
+        color: inherit;
+        text-decoration: none;
 
         --local-indent: calc(var(--indent-size, 0) * var(--depth, 0));
-        padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
 
         & slot {
             display: block;
@@ -47,13 +47,13 @@ export default css`
     }
     :host([disabled]) a {
         color: var(--fg-disabled, inherit);
-        background: var(--bg-disabled, inherit);
         cursor: revert;
+        background: var(--bg-disabled, inherit);
     }
     :host(:not([disabled])) a:hover {
         color: var(--fg-hover, inherit);
-        background: var(--bg-hover, inherit);
         cursor: pointer;
+        background: var(--bg-hover, inherit);
     }
 
     /* Children */

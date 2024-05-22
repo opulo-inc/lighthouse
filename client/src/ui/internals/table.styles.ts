@@ -8,12 +8,12 @@ import { css } from "@glimmer/base/lit";
 
 export default css`
     table {
-        margin-block: var(--gl-spacing-m);
         max-width: 100%;
+        margin-block: var(--gl-spacing-m);
         overflow: auto;
-        border-collapse: collapse;
-        border-spacing: 0;
         font-size: inherit;
+        border-spacing: 0;
+        border-collapse: collapse;
         border-color: var(--color-gray-300);
         border-style: solid;
         border-width: 0;
@@ -39,21 +39,21 @@ export default css`
 
         & th,
         td {
-            border-color: inherit;
-            border-style: inherit;
+            min-width: 8rem;
             padding: var(--gl-spacing-2) var(--gl-spacing-5);
             background: transparent;
-            min-width: 8rem;
+            border-color: inherit;
+            border-style: inherit;
 
             &:not([align]) {
                 text-align: left;
             }
 
             &.is-clipped {
-                white-space: nowrap;
                 max-width: 20vw;
                 overflow-x: hidden;
                 text-overflow: ellipsis;
+                white-space: nowrap;
             }
         }
 
@@ -75,16 +75,16 @@ export default css`
         }
 
         &.is-full-width {
-            margin: 0;
-            padding: 0;
             max-width: unset;
+            padding: 0;
+            margin: 0;
         }
 
         &.is-high-density {
-            white-space: wrap;
+            padding: 0.25em 0.5em;
             font-family: var(--gl-font-mono);
             font-size: var(--gl-font-size-xs);
-            padding: 0.25em 0.5em;
+            white-space: wrap;
 
             & th,
             td {

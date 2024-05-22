@@ -33,6 +33,7 @@
         "prettier": "^3.2.5",
         "rollup-plugin-typescript-paths": "^1.5.0",
         "stylelint": "^16.5.0",
+        "stylelint-config-recess-order": "^5.0.1",
         "stylelint-config-standard": "^36.0.0",
         "typescript": "^5.4.4",
         "typescript-eslint": "^7.5.0",

@@ -27,9 +27,9 @@ export default css`
     :host {
         box-sizing: border-box;
         display: inline-flex;
-        color: inherit;
         width: fit-content;
         height: var(--height);
+        color: inherit;
 
         --cursor: pointer;
         --height: var(--gl-input-height);
@@ -54,26 +54,26 @@ export default css`
 
     button {
         all: unset;
-        appearance: none;
         box-sizing: border-box;
-        font: inherit;
-        line-height: 1;
-        font-size: inherit;
         display: flex;
+        gap: var(--gap);
         align-items: center;
         justify-content: center;
         width: 100%;
+        padding: var(--padding);
+        font: inherit;
+        font-size: inherit;
+        line-height: 1;
 
         color: var(--fg);
+        appearance: none;
+        cursor: var(--cursor);
         background: var(--bg);
-        padding: var(--padding);
-        gap: var(--gap);
         border: var(--border);
         border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
             var(--border-radius-left);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
-        cursor: var(--cursor);
     }
 
     button.icon-only {
@@ -87,11 +87,11 @@ export default css`
     gl-icon[spin] {
         --indicator-color: currentcolor;
         position: absolute;
-        font-size: 1em;
-        height: 1em;
-        width: 1em;
         top: calc(50% - 0.5em);
         left: calc(50% - 0.5em);
+        width: 1em;
+        height: 1em;
+        font-size: 1em;
     }
 
     /**
@@ -185,8 +185,8 @@ export default css`
      */
 
     :host([dropdown]) button {
-        padding-inline: 0;
         width: 2em;
+        padding-inline: 0;
         --icon-size: 150%;
     }
 

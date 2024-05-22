@@ -16,14 +16,14 @@ export default css`
     }
 
     pre {
-        font-family: "IBM Plex Mono", monospace;
         display: block;
-        white-space: pre;
-        word-wrap: normal;
-        line-height: 1.5;
-        color: white;
         padding: 0.5rem;
         margin: 0;
+        font-family: "IBM Plex Mono", monospace;
+        line-height: 1.5;
+        color: white;
+        word-wrap: normal;
+        white-space: pre;
     }
 
     * {
