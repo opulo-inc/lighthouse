@@ -26,7 +26,6 @@ export class GlElementGallery extends GlimmerElement {
         tableStyles,
         css`
             :host {
-                display: block;
                 width: 100%;
                 height: 100%;
 
@@ -35,7 +34,7 @@ export class GlElementGallery extends GlimmerElement {
             }
 
             nav {
-                background: rgba(25, 25, 25, 1);
+                background: rgba(25 25 25 / 100%);
                 overflow-y: scroll;
             }
 

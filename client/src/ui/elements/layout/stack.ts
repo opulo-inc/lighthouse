@@ -15,14 +15,12 @@ export class GlStack extends LitElement {
         css`
             :host {
                 box-sizing: border-box;
-                flex-direction: column;
                 display: flex;
 
                 flex-grow: var(--grow);
                 flex-shrink: var(--shrink);
-                flex-wrap: var(--wrap);
-                justify-content: var(--justify-content);
-                align-content: var(--align-content);
+                flex-flow: column var(--wrap, nowrap);
+                place-content: var(--align-content, normal) var(--justify-content, normal);
                 align-items: var(--align-items);
                 align-self: var(--align-self);
                 gap: var(--spacing);

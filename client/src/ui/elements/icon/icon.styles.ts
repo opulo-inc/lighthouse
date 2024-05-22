@@ -20,8 +20,6 @@ export default css`
         white-space: nowrap;
         word-wrap: normal;
         direction: ltr;
-        -webkit-font-feature-settings: "liga";
-        -moz-font-feature-settings: "liga";
         font-feature-settings: "liga";
         -webkit-font-smoothing: antialiased;
         user-select: none;

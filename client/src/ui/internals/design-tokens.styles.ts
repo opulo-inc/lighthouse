@@ -179,14 +179,14 @@ const buttons = css`
 
         ${unsafeCSS(buttonRules)};
 
-        --gl-button-ghost-fg: currentColor;
+        --gl-button-ghost-fg: currentcolor;
         --gl-button-ghost-bg: transparent;
-        --gl-button-ghost-hover-fg: currentColor;
+        --gl-button-ghost-hover-fg: currentcolor;
         --gl-button-ghost-hover-bg: transparent;
         --gl-button-ghost-disabled-fg: var(--gl-disabled-fg);
         --gl-button-ghost-disabled-bg: transparent;
-        --gl-button-ghost-quiet-fg: currentColor;
-        --gl-button-ghost-quiet-hover-fg: currentColor;
+        --gl-button-ghost-quiet-fg: currentcolor;
+        --gl-button-ghost-quiet-hover-fg: currentcolor;
         --gl-button-ghost-quiet-disabled-fg: var(--gl-disabled-fg);
     }
 `;

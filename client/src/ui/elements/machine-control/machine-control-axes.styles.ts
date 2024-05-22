@@ -14,11 +14,9 @@ export default css`
     .body {
         width: 100%;
         display: grid;
-        grid-template-columns: repeat(2, min-content) 1fr;
-        grid-template-rows: repeat(2, auto);
-        grid-template-areas:
-            "xy z inputs"
-            "ab z inputs";
+        grid-template:
+            "xy z inputs" auto
+            "ab z inputs" auto / min-content min-content 1fr;
         gap: 1rem;
         align-items: start;
     }

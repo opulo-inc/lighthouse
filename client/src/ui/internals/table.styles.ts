@@ -29,6 +29,14 @@ export default css`
             }
         }
 
+        & th {
+            border-width: 0 0 2px;
+        }
+
+        & td {
+            border-width: 0 0 1px;
+        }
+
         & th,
         td {
             border-color: inherit;
@@ -47,14 +55,6 @@ export default css`
                 overflow-x: hidden;
                 text-overflow: ellipsis;
             }
-        }
-
-        & th {
-            border-width: 0 0 2px;
-        }
-
-        & td {
-            border-width: 0 0 1px;
         }
 
         & thead,

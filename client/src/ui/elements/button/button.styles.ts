@@ -56,8 +56,8 @@ export default css`
         all: unset;
         appearance: none;
         box-sizing: border-box;
-        line-height: 1;
         font: inherit;
+        line-height: 1;
         font-size: inherit;
         display: flex;
         align-items: center;
@@ -85,7 +85,7 @@ export default css`
     }
 
     gl-icon[spin] {
-        --indicator-color: currentColor;
+        --indicator-color: currentcolor;
         position: absolute;
         font-size: 1em;
         height: 1em;

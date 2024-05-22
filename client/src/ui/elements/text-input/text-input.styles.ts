@@ -88,8 +88,8 @@ export default css`
         /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
         field-sizing: content;
         width: 100%;
-        line-height: inherit;
         font: inherit;
+        line-height: inherit;
         font-size: inherit;
         overflow-x: hidden;
         text-overflow: ellipsis;

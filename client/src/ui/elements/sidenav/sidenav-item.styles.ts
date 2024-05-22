@@ -28,8 +28,8 @@ export default css`
         padding-inline: var(--padding-inline);
         padding-block: var(--padding-block);
 
-        --_indent: calc(var(--indent-size, 0) * var(--depth, 0));
-        padding-inline-start: calc(var(--padding-inline) + var(--_indent));
+        --local-indent: calc(var(--indent-size, 0) * var(--depth, 0));
+        padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
 
         & slot {
             display: block;
@@ -45,16 +45,15 @@ export default css`
         color: var(--fg-selected, inherit);
         background: var(--bg-selected, inherit);
     }
-    :host(:not([disabled])) a:hover {
-        color: var(--fg-hover, inherit);
-        background: var(--bg-hover, inherit);
-        cursor: pointer;
-    }
-
     :host([disabled]) a {
         color: var(--fg-disabled, inherit);
         background: var(--bg-disabled, inherit);
         cursor: revert;
+    }
+    :host(:not([disabled])) a:hover {
+        color: var(--fg-hover, inherit);
+        background: var(--bg-hover, inherit);
+        cursor: pointer;
     }
 
     /* Children */
