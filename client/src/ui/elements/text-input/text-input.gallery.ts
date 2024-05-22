@@ -38,6 +38,14 @@ export default {
                         <gl-button name="regex" toggle icon="regular_expression"></gl-button>
                         <gl-button name="search" disabled toggle icon="search"></gl-button>
                     </gl-text-input>
+                    <gl-text-input name="port" label="Badges" value="with badges">
+                        <gl-badge>badge</gl-badge>
+                    </gl-text-input>
+                    <gl-text-input name="port" label="Badges, toggles, and actions" value="with stuff">
+                        <gl-badge>badge</gl-badge>
+                        <gl-button name="case" toggle checked icon="match_case"></gl-button>
+                        <gl-button action variant="accent" icon="refresh"></gl-button>
+                    </gl-text-input>
                 </gl-stack>
                 <gl-stack>
                     <gl-text-input quiet label="Quiet basic" value="basic input"></gl-text-input>
@@ -62,6 +70,14 @@ export default {
                         <gl-button name="case" toggle checked icon="match_case"></gl-button>
                         <gl-button name="regex" toggle icon="regular_expression"></gl-button>
                         <gl-button name="search" disabled toggle icon="search"></gl-button>
+                    </gl-text-input>
+                    <gl-text-input quiet name="port" label="Badges" value="with badges">
+                        <gl-badge>badge</gl-badge>
+                    </gl-text-input>
+                    <gl-text-input quiet name="port" label="Badges, toggles, and actions" value="with stuff">
+                        <gl-badge>badge</gl-badge>
+                        <gl-button name="case" toggle checked icon="match_case"></gl-button>
+                        <gl-button action variant="accent" icon="refresh"></gl-button>
                     </gl-text-input>
                 </gl-stack>
             </gl-columns>`;
