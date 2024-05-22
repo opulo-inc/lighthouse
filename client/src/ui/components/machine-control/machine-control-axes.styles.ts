@@ -25,18 +25,21 @@ export default css`
         display: grid;
         grid-area: xy;
         grid-template-columns: repeat(3, 1fr);
+        gap: var(--gl-spacing-2);
     }
 
     .ab-jog {
         display: grid;
         grid-area: ab;
         grid-template-columns: repeat(3, 1fr);
+        gap: var(--gl-spacing-2);
     }
 
     .z-jog {
         display: grid;
         grid-area: z;
         grid-template-columns: 1fr;
+        gap: var(--gl-spacing-2);
     }
 
     .xyz-inputs {
