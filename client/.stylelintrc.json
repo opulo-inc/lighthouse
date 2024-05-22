@@ -1,0 +1,19 @@
+{
+    "extends": "stylelint-config-standard",
+    "overrides": [
+        {
+            "files": ["*.ts", "*.styles.ts"],
+            "customSyntax": "postcss-lit"
+        }
+    ],
+    "rules": {
+        "no-empty-source": null,
+        "declaration-empty-line-before": null,
+        "custom-property-empty-line-before": null,
+        "rule-empty-line-before": null,
+        "comment-empty-line-before": null,
+        "font-family-no-missing-generic-family-keyword": [true, { "ignoreFontFamilies": "Material Symbols Outlined" }],
+        "property-no-vendor-prefix": [true, { "ignoreProperties": ["appearance"] }],
+        "value-keyword-case": ["lower", { "ignoreProperties": ["/--.*font.*/"] }]
+    }
+}

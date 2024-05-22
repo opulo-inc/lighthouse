@@ -94,4 +94,8 @@
             "source.organizeImports": "explicit",
         },
     },
+    "stylelint.validate": [
+        "css",
+        "typescript"
+    ],
 }
