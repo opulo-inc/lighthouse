@@ -16,6 +16,7 @@ import machineControlConnectionGallery from "../components/machine-control/machi
 import machineControlLightsGallery from "../components/machine-control/machine-control-lights.gallery";
 import machineControlPneumaticsGallery from "../components/machine-control/machine-control-pneumatics.gallery";
 import designTokensGallery from "../design-tokens/design-tokens.gallery";
+import badgeGallery from "../elements/badge/badge.gallery";
 import buttonGallery from "../elements/button/button.gallery";
 import consoleOutputGallery from "../elements/console-output/console-output.gallery";
 import iconGallery from "../elements/icon/icon.gallery";
@@ -38,6 +39,7 @@ export const galleryDefs: Record<string, GalleryGroup> = {
         shoelace: shoelaceGallery,
     },
     Elements: {
+        "gl-badge": badgeGallery,
         "gl-button": buttonGallery,
         "gl-icon": iconGallery,
         "gl-menu": menuGallery,

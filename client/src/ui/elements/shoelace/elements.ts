@@ -5,7 +5,6 @@
  */
 
 export { default as SlAlert } from "@shoelace-style/shoelace/dist/components/alert/alert.js";
-export { default as SlBadge } from "@shoelace-style/shoelace/dist/components/badge/badge.js";
 export { default as SlCard } from "@shoelace-style/shoelace/dist/components/card/card.js";
 export { default as SlColorPicker } from "@shoelace-style/shoelace/dist/components/color-picker/color-picker.js";
 export { default as SlCopyButton } from "@shoelace-style/shoelace/dist/components/copy-button/copy-button.js";

@@ -9,6 +9,7 @@ import type { Request, Response } from "@glimmer/base/jsonrpc";
 import { WithDisposable, customElement, html, nothing, state, useStore } from "@glimmer/base/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import "../../elements/badge";
 import "../../elements/icon";
 import "../../elements/layout";
 import "../../elements/shoelace";
@@ -81,7 +82,7 @@ export class GlDebugRPC extends WithDisposable(GlimmerElement) {
                     if (entry.request) {
                         const r = entry.request;
                         return html`<gl-list-item>
-                            <span><sl-badge>🡲 ${r.id}</sl-badge></span>
+                            <span><gl-badge>🡲 ${r.id}</gl-badge></span>
                             <span>${r.method}</span>
                             <span id=${id} class="truncate">${JSON.stringify(r)}</span>
                             ${copyBtn}
@@ -89,7 +90,7 @@ export class GlDebugRPC extends WithDisposable(GlimmerElement) {
                     } else if (entry.response) {
                         const r = entry.response;
                         return html`<gl-list-item>
-                            <span><sl-badge variant="success">🡰 ${r.id}</sl-badge></span>
+                            <span><gl-badge variant="success">🡰 ${r.id}</gl-badge></span>
                             <span>${r.method}</span>
                             <span id=${id} class="truncate">${JSON.stringify(r)}</span>
                             ${copyBtn}
