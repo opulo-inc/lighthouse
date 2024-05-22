@@ -27,26 +27,35 @@ import textInputGallery from "../elements/text-input/text-input.gallery";
 import formGallery from "../internals/form.gallery";
 import type { GalleryEntry } from "./types";
 
-export const galleryDefs: Record<string, Record<string, GalleryEntry>> = {
-    "design-tokens": designTokensGallery,
-    layout: layoutGallery,
-    forms: formGallery,
-    shoelace: shoelaceGallery,
-    "gl-button": buttonGallery,
-    "gl-connecting-to-host": connectingToHostGallery,
-    "gl-console-output": consoleOutputGallery,
-    "gl-debug-rpc": debugRpcGallery,
-    "gl-debug-show-object": debugShowObjectGallery,
-    "gl-feeder-control-feeder": feederControlFeederGallery,
-    "gl-feeder-control-feeders": feederControlFeedersGallery,
-    "gl-feeder-control-floor-programmer": feederControlFloorProgrammerGallery,
-    "gl-gcode-console": gcodeConsoleGallery,
-    "gl-icon": iconGallery,
-    "gl-machine-control-axes": machineControlAxesGallery,
-    "gl-machine-control-connection": machineControlConnectionGallery,
-    "gl-machine-control-lights": machineControlLightsGallery,
-    "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
-    "gl-menu": menuGallery,
-    "gl-sidenav": sidenavGallery,
-    "gl-text-input": textInputGallery,
+type GalleryEntries = Record<string, GalleryEntry>;
+type GalleryGroup = Record<string, GalleryEntries>;
+
+export const galleryDefs: Record<string, GalleryGroup> = {
+    Meta: {
+        "design-tokens": designTokensGallery,
+        forms: formGallery,
+        layout: layoutGallery,
+        shoelace: shoelaceGallery,
+    },
+    Elements: {
+        "gl-button": buttonGallery,
+        "gl-icon": iconGallery,
+        "gl-menu": menuGallery,
+        "gl-sidenav": sidenavGallery,
+        "gl-text-input": textInputGallery,
+    },
+    Components: {
+        "gl-connecting-to-host": connectingToHostGallery,
+        "gl-console-output": consoleOutputGallery,
+        "gl-debug-rpc": debugRpcGallery,
+        "gl-debug-show-object": debugShowObjectGallery,
+        "gl-feeder-control-feeder": feederControlFeederGallery,
+        "gl-feeder-control-feeders": feederControlFeedersGallery,
+        "gl-feeder-control-floor-programmer": feederControlFloorProgrammerGallery,
+        "gl-gcode-console": gcodeConsoleGallery,
+        "gl-machine-control-axes": machineControlAxesGallery,
+        "gl-machine-control-connection": machineControlConnectionGallery,
+        "gl-machine-control-lights": machineControlLightsGallery,
+        "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
+    },
 };

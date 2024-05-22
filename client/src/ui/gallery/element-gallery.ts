@@ -105,22 +105,24 @@ export class GlElementGallery extends GlimmerElement {
             },
         };
 
-        for (const [elementName, stateDefs] of Object.entries(galleryDefs)) {
-            for (const [stateName, def] of Object.entries(stateDefs)) {
-                this._router.add(`/${elementName}/${stateName}`, {
-                    async enter() {
-                        const ctx = getContext();
-                        ctx.disposables.dispose();
-                        ctx.disposables = new Disposables();
-                        await def.setup?.(getContext());
-                    },
-                    render() {
-                        return def.render(getContext());
-                    },
-                    async rendered() {
-                        await def.afterRender?.(getContext());
-                    },
-                });
+        for (const [_, group] of Object.entries(galleryDefs)) {
+            for (const [elementName, stateDefs] of Object.entries(group)) {
+                for (const [stateName, def] of Object.entries(stateDefs)) {
+                    this._router.add(`/${elementName}/${stateName}`, {
+                        async enter() {
+                            const ctx = getContext();
+                            ctx.disposables.dispose();
+                            ctx.disposables = new Disposables();
+                            await def.setup?.(getContext());
+                        },
+                        render() {
+                            return def.render(getContext());
+                        },
+                        async rendered() {
+                            await def.afterRender?.(getContext());
+                        },
+                    });
+                }
             }
         }
     }
@@ -128,25 +130,30 @@ export class GlElementGallery extends GlimmerElement {
     override render() {
         const elementItems = [];
 
-        for (const [elementName, stateDefs] of Object.entries(galleryDefs)) {
-            const stateDefArray = Object.entries(stateDefs);
+        for (const [groupName, group] of Object.entries(galleryDefs)) {
+            elementItems.push(html`<gl-sidenav-header>${groupName}</gl-sidenav-header>`);
+            for (const [elementName, stateDefs] of Object.entries(group)) {
+                const stateDefArray = Object.entries(stateDefs);
 
-            if (stateDefArray.length == 1) {
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                const defaultStateName = stateDefArray[0]![0];
-                const route = `/${elementName}/${defaultStateName}`;
-                elementItems.push(
-                    html`<gl-sidenav-item href="#${route}" value=${route}>${elementName}</gl-sidenav-item>`,
-                );
-                continue;
-            }
+                if (stateDefArray.length == 1) {
+                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                    const defaultStateName = stateDefArray[0]![0];
+                    const route = `/${elementName}/${defaultStateName}`;
+                    elementItems.push(
+                        html`<gl-sidenav-item href="#${route}" value=${route}>${elementName}</gl-sidenav-item>`,
+                    );
+                    continue;
+                }
 
-            const stateItems = [];
-            for (const [stateName] of stateDefArray) {
-                const route = `/${elementName}/${stateName}`;
-                stateItems.push(html`<gl-sidenav-item href="#${route}" value=${route}>${stateName}</gl-sidenav-item>`);
+                const stateItems = [];
+                for (const [stateName] of stateDefArray) {
+                    const route = `/${elementName}/${stateName}`;
+                    stateItems.push(
+                        html`<gl-sidenav-item href="#${route}" value=${route}>${stateName}</gl-sidenav-item>`,
+                    );
+                }
+                elementItems.push(html`<gl-sidenav-item>${elementName} ${stateItems}</gl-sidenav-item>`);
             }
-            elementItems.push(html`<gl-sidenav-item>${elementName} ${stateItems}</gl-sidenav-item>`);
         }
 
         return html`
