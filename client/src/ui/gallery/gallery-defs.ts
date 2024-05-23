@@ -16,12 +16,14 @@ import machineControlConnectionGallery from "../components/machine-control/machi
 import machineControlLightsGallery from "../components/machine-control/machine-control-lights.gallery";
 import machineControlPneumaticsGallery from "../components/machine-control/machine-control-pneumatics.gallery";
 import designTokensGallery from "../design-tokens/design-tokens.gallery";
+import activityBarGallery from "../elements/activity-bar/activity-bar.gallery";
 import badgeGallery from "../elements/badge/badge.gallery";
 import buttonGallery from "../elements/button/button.gallery";
 import consoleOutputGallery from "../elements/console-output/console-output.gallery";
 import iconGallery from "../elements/icon/icon.gallery";
 import layoutGallery from "../elements/layout/layout.gallery";
 import menuGallery from "../elements/menu/menu.gallery";
+import miniscrollGallery from "../elements/miniscroll/miniscroll.gallery";
 import shoelaceGallery from "../elements/shoelace/shoelace.gallery";
 import sidenavGallery from "../elements/sidenav/sidenav.gallery";
 import textFieldGallery from "../elements/text-field/text-field.gallery";
@@ -39,10 +41,12 @@ export const galleryDefs: Record<string, GalleryGroup> = {
         shoelace: shoelaceGallery,
     },
     Elements: {
+        "gl-activity-bar": activityBarGallery,
         "gl-badge": badgeGallery,
         "gl-button": buttonGallery,
         "gl-icon": iconGallery,
         "gl-menu": menuGallery,
+        "gl-miniscroll": miniscrollGallery,
         "gl-sidenav": sidenavGallery,
         "gl-text-field": textFieldGallery,
     },

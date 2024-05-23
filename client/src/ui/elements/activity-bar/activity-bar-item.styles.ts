@@ -1,0 +1,36 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { css } from "@glimmer/base/lit";
+
+export default css`
+    :host {
+        display: grid;
+        place-content: center;
+        width: 1lh;
+        height: 1lh;
+        aspect-ratio: 1/1;
+        padding: var(--gl-spacing-7);
+        font-size: var(--gl-font-size-2xl);
+        color: var(--color-gray-600);
+        user-select: none;
+        border: 2px solid transparent;
+    }
+
+    :host(:not([disabled]):hover) {
+        color: var(--color-white);
+        cursor: pointer;
+    }
+
+    :host([selected]) {
+        color: var(--color-white);
+        border-left: 2px solid var(--color-white);
+    }
+
+    :host([disabled]) {
+        color: var(--color-gray-300);
+    }
+`;
