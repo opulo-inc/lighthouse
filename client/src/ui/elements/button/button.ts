@@ -181,6 +181,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
         const spinner = this.loading ? html`<gl-icon spin></gl-icon>` : nothing;
 
         return html`<button
+            part="base"
             class=${classMap({ "icon-only": iconOnly })}
             name=${ifDefined(this.name)}
             type=${this.type}
