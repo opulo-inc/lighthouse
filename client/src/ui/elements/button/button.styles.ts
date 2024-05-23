@@ -102,6 +102,10 @@ export default css`
         width: 100%;
     }
 
+    :host([full-width]) button.icon-only {
+        width: 100%;
+    }
+
     :host,
     :host([variant="primary"]) {
         ${variantRules("primary")};
