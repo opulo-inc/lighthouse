@@ -191,6 +191,17 @@ const buttons = css`
     }
 `;
 
+const statusBar = css`
+    :host,
+    :root {
+        /*
+        <gl-status-bar> & friends
+        */
+
+        --gl-status-bar-height: 2rem;
+    }
+`;
+
 const shoelaceOverrides = css`
     :host,
     :root {
@@ -253,5 +264,6 @@ export default css`
     ${globalColors}
     ${inputs}
     ${buttons}
+    ${statusBar}
     ${shoelaceOverrides}
 `;
