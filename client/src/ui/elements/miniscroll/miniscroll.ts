@@ -1,0 +1,114 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { booleanAttribute, element, eventOptions, html, query, state } from "@glimmer/base/lit";
+import { GlimmerElement } from "@glimmer/ui/internals";
+import { ResizeController } from "@lit-labs/observers/resize-controller.js";
+import "../button";
+import "../icon";
+import styles from "./miniscroll.styles";
+
+/**
+ * <gl-miniscroll> is a utility element that provides scroll controls instead
+ * of a scroll bar when its slotted content overflows.
+ *
+ * This is useful for situations where a scrollbar would be undesirable, such
+ * as for overflowing tabs or an overflowing activity bar.
+ */
+@element
+export class GlMiniscroll extends GlimmerElement {
+    static override styles = [...GlimmerElement.styles, styles];
+
+    constructor() {
+        super();
+        new ResizeController(this, { callback: this._handleResize });
+    }
+
+    @booleanAttribute()
+    horizontal: boolean = false;
+
+    @query(".scrollable-area", true)
+    _scrollableArea!: HTMLElement;
+
+    @state()
+    _overflow: boolean = false;
+
+    @state()
+    _scrolledMin: boolean = false;
+
+    @state()
+    _scrolledMax: boolean = false;
+
+    override render() {
+        return html`<gl-button
+                ?hidden=${!this._overflow}
+                ?disabled=${this._scrolledMin}
+                class="scroll-button"
+                variant="ghost"
+                icon=${this.horizontal ? "arrow_left" : "arrow_drop_up"}
+                @click=${this._handleClickScrollNegative}></gl-button>
+            <div class="scrollable-area" @mousewheel=${this._handleMouseWheel}>
+                <slot></slot>
+            </div>
+            <gl-button
+                ?hidden=${!this._overflow}
+                ?disabled=${this._scrolledMax}
+                class="scroll-button"
+                variant="ghost"
+                icon=${this.horizontal ? "arrow_right" : "arrow_drop_down"}
+                @click=${this._handleClickScrollPositive}></gl-button>`;
+    }
+
+    private get _scrollSize() {
+        return this.horizontal ? this._scrollableArea.scrollWidth : this._scrollableArea.scrollHeight;
+    }
+
+    private get _clientSize() {
+        return this.horizontal ? this._scrollableArea.clientWidth : this._scrollableArea.clientHeight;
+    }
+
+    private get _scrollAmount(): number {
+        return this.horizontal ? this._scrollableArea.scrollLeft : this._scrollableArea.scrollTop;
+    }
+
+    private get _scrollButtonStep(): number {
+        return this._clientSize / 2;
+    }
+
+    private _handleResize = () => {
+        if (this._scrollSize > this._clientSize + 1) {
+            this._overflow = true;
+            this._checkScrollMinMax();
+        } else {
+            this._overflow = false;
+        }
+    };
+
+    private _checkScrollMinMax() {
+        this._scrolledMin = this._scrollAmount == 0;
+        this._scrolledMax = Math.abs(this._scrollSize - this._clientSize - this._scrollAmount) <= 1;
+    }
+    private _scroll(delta: number) {
+        this._scrollableArea.scrollBy(this.horizontal ? { left: delta } : { top: delta });
+        this._checkScrollMinMax();
+    }
+    private _handleClickScrollNegative() {
+        this._scroll(-this._scrollButtonStep);
+    }
+    private _handleClickScrollPositive() {
+        this._scroll(this._scrollButtonStep);
+    }
+
+    @eventOptions({ passive: false })
+    private _handleMouseWheel(e: WheelEvent) {
+        if (!this._overflow) {
+            return;
+        }
+
+        e.preventDefault();
+        this._scroll(e.deltaY);
+    }
+}
