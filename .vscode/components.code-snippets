@@ -5,11 +5,11 @@
 			"component"
 		],
 		"body": [
-			"import { customElement, html } from \"@glimmer/base/lit\";",
+			"import { element, html } from \"@glimmer/base/lit\";",
 			"import { GlimmerElement } from \"@glimmer/ui/internals\";",
 			"import styles from \"./$TM_FILENAME_BASE.styles\";",
 			"",
-			"@customElement(\"gl-$TM_FILENAME_BASE\")",
+			"@element",
 			"export class Gl${2:ClassName} extends GlimmerElement {",
 			"    static override styles = [...GlimmerElement.styles, styles];",
 			"",
