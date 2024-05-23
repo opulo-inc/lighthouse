@@ -15,6 +15,7 @@ import machineControlAxesGallery from "../components/machine-control/machine-con
 import machineControlConnectionGallery from "../components/machine-control/machine-control-connection.gallery";
 import machineControlLightsGallery from "../components/machine-control/machine-control-lights.gallery";
 import machineControlPneumaticsGallery from "../components/machine-control/machine-control-pneumatics.gallery";
+import shellGallery from "../components/shell/shell.gallery";
 import designTokensGallery from "../design-tokens/design-tokens.gallery";
 import activityBarGallery from "../elements/activity-bar/activity-bar.gallery";
 import badgeGallery from "../elements/badge/badge.gallery";
@@ -65,5 +66,6 @@ export const galleryDefs: Record<string, GalleryGroup> = {
         "gl-machine-control-connection": machineControlConnectionGallery,
         "gl-machine-control-lights": machineControlLightsGallery,
         "gl-machine-control-pneumatics": machineControlPneumaticsGallery,
+        "gl-shell": shellGallery,
     },
 };
