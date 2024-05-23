@@ -10,6 +10,7 @@ export default css`
     :host {
         display: grid;
         grid-template:
+            "title title" min-content
             "activity main" 1fr
             "status status" min-content / min-content 1fr;
 
@@ -17,6 +18,10 @@ export default css`
         height: 100%;
         overflow: hidden;
         background: var(--color-black);
+    }
+
+    ::slotted(gl-title-bar) {
+        grid-area: title;
     }
 
     ::slotted(gl-activity-bar) {

@@ -23,4 +23,8 @@ export default css`
     .spacer {
         flex: 1;
     }
+
+    ::slotted(gl-button) {
+        --quiet-fg: var(--gl-button-ghost-fg);
+    }
 `;

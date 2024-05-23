@@ -58,6 +58,7 @@ export default css`
         background: var(--bg);
         border: 1px solid transparent;
         border-bottom: var(--border-bottom, 1px solid transparent);
+        border-radius: var(--border-radius, none);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
     }

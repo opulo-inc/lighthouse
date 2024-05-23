@@ -191,13 +191,14 @@ const buttons = css`
     }
 `;
 
-const statusBar = css`
+const shell = css`
     :host,
     :root {
         /*
-        <gl-status-bar> & friends
+        <gl-shell>, <gl-activity-bar>, <gl-title-bar>, <gl-status-bar> & friends
         */
 
+        --gl-title-bar-height: 2.5rem;
         --gl-status-bar-height: 2rem;
     }
 `;
@@ -264,6 +265,6 @@ export default css`
     ${globalColors}
     ${inputs}
     ${buttons}
-    ${statusBar}
+    ${shell}
     ${shoelaceOverrides}
 `;

@@ -16,10 +16,10 @@ export default {
             return html`<gl-status-bar>
                 <div>text item</div>
                 <div>text item</div>
-                <gl-button action variant="ghost"><gl-icon>info</gl-icon></gl-button>
+                <gl-button action><gl-icon>info</gl-icon></gl-button>
                 <gl-button slot="end" toggle variant="secondary"><gl-icon>emoji_objects</gl-icon></gl-button>
-                <gl-button slot="end" action variant="ghost"><gl-icon>help</gl-icon></gl-button>
-                <gl-button slot="end" action variant="ghost"><gl-icon>wifi</gl-icon></gl-button>
+                <gl-button slot="end" action><gl-icon>help</gl-icon></gl-button>
+                <gl-button slot="end" action><gl-icon>wifi</gl-icon></gl-button>
             </gl-status-bar>`;
         },
     },
