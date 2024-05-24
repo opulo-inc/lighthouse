@@ -4,61 +4,25 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsAnchorLike, attribute, booleanAttribute, css, element, html } from "@glimmer/base/lit";
+import { attribute, element, html } from "@glimmer/base/lit";
 import { HasSingleOrMultiSelection } from "@glimmer/base/lit/selectable";
+import { paddingStyles, type Padding } from "@glimmer/ui/design-tokens";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import "./menu-item";
 import menuStyles from "./menu.styles";
 
 @element
 export class GlMenu extends HasSingleOrMultiSelection(GlimmerElement) {
-    static override styles = [...GlimmerElement.styles, spacingStyles, menuStyles];
+    static override styles = [...GlimmerElement.styles, spacingStyles, paddingStyles, menuStyles];
 
-    @booleanAttribute()
-    striped: boolean = false;
-
-    @booleanAttribute()
-    hoverable: boolean = false;
+    override role: string | null = "menu";
 
     @attribute()
     spacing: Spacing = "1";
 
-    override render() {
-        return html`<slot></slot>`;
-    }
-}
-
-@element
-export class GlMenuItem extends IsAnchorLike(GlimmerElement) {
-    static override styles = [
-        css`
-            :host {
-                display: block;
-                padding-block: var(--spacing);
-                padding-inline: var(--spacing);
-                user-select: none;
-            }
-
-            :host(:not([disabled]):hover) {
-                color: red;
-                cursor: pointer;
-            }
-            :host([selected]) {
-                color: cyan;
-            }
-        `,
-    ];
-
-    @booleanAttribute()
-    public selected: boolean = false;
-
     @attribute()
-    public value: string = "";
-
-    override connectedCallback(): void {
-        super.connectedCallback();
-        this.setAttribute("role", "menuitem");
-    }
+    padding: Padding = "3 2";
 
     override render() {
         return html`<slot></slot>`;

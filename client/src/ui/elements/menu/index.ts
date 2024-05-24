@@ -4,4 +4,5 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlMenu, GlMenuItem } from "./menu";
+export { GlMenu } from "./menu";
+export { GlMenuItem } from "./menu-item";

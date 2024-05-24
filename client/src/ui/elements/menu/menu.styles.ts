@@ -11,20 +11,19 @@ export default css`
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
-        background: var(--bg);
-        --bg: transparent;
-        --bg-odd: var(--sl-color-neutral-50);
-        --bg-even: var(--sl-color-neutral-100);
-        --bg-hover: var(--sl-color-neutral-0);
-    }
+        gap: var(--spacing);
+        padding: var(--padding);
+        background: var(--gl-input-bg);
+        border: 1px solid transparent;
+        border-radius: var(--gl-radius-s);
 
-    :host([striped]) ::slotted(gl-list-item:nth-of-type(odd)) {
-        background: var(--bg-odd);
-    }
-    :host([striped]) ::slotted(gl-list-item:nth-of-type(even)) {
-        background: var(--bg-even);
-    }
-    :host([hoverable]) ::slotted(gl-list-item:hover) {
-        background: var(--bg-hover);
+        --fg: var(--color-white);
+        --bg: transparent;
+        --fg-hover: inherit;
+        --bg-hover: var(--color-neutral-300);
+        --fg-selected: inherit;
+        --bg-selected: var(--color-primary-200);
+        --fg-disabled: var(--color-neutral-600);
+        --bg-disabled: inherit;
     }
 `;
