@@ -30,6 +30,12 @@ export default css`
         width: fit-content;
         height: var(--height);
         color: inherit;
+        background: var(--bg);
+        border: var(--border);
+        border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
+            var(--border-radius-left);
+        outline: var(--outline, none);
+        outline-offset: var(--outline-offset);
 
         --cursor: pointer;
         --height: var(--gl-input-height);
@@ -68,12 +74,6 @@ export default css`
         color: var(--fg);
         appearance: none;
         cursor: var(--cursor);
-        background: var(--bg);
-        border: var(--border);
-        border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
-            var(--border-radius-left);
-        outline: var(--outline, none);
-        outline-offset: var(--outline-offset);
     }
 
     button.icon-only {
