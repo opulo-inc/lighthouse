@@ -21,6 +21,7 @@ import {
 export type ISelectable = {
     selected: boolean;
     value: string;
+    text: string;
 } & HTMLElement;
 
 export type IHasSingleSelection = {
@@ -309,6 +310,14 @@ export const IsSelectable = <T extends MixinBase>(superClass: T) => {
 
         @property({ type: String })
         value: string = "";
+
+        @property({ type: String })
+        get text(): string {
+            return this.getAttribute("text") || this.value;
+        }
+        set text(value: string) {
+            this.setAttribute("text", value);
+        }
 
         @property({ type: Boolean, reflect: true })
         disabled: boolean = false;
