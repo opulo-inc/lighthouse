@@ -4,6 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+export function randomID(): string {
+    /* This is more or less the same as crypto.randomUUID().slice(0, 8), but,
+       it works in non-secure contexts. */
+    return Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => `0${(b & 0xff).toString(16)}`.slice(-2)).join(
+        "",
+    );
+}
+
 export function uppercaseFirstLetter(str: string): string {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
