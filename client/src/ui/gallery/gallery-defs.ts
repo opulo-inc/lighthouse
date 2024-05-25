@@ -20,6 +20,7 @@ import designTokensGallery from "../design-tokens/design-tokens.gallery";
 import activityBarGallery from "../elements/activity-bar/activity-bar.gallery";
 import badgeGallery from "../elements/badge/badge.gallery";
 import buttonGallery from "../elements/button/button.gallery";
+import comboboxGallery from "../elements/combobox/combobox.gallery";
 import consoleOutputGallery from "../elements/console-output/console-output.gallery";
 import iconGallery from "../elements/icon/icon.gallery";
 import layoutGallery from "../elements/layout/layout.gallery";
@@ -47,6 +48,7 @@ export const galleryDefs: Record<string, GalleryGroup> = {
         "gl-activity-bar": activityBarGallery,
         "gl-badge": badgeGallery,
         "gl-button": buttonGallery,
+        "gl-combobox": comboboxGallery,
         "gl-icon": iconGallery,
         "gl-menu": menuGallery,
         "gl-miniscroll": miniscrollGallery,
