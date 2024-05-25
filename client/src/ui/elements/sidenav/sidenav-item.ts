@@ -39,11 +39,6 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
         return depth;
     }
 
-    override connectedCallback(): void {
-        super.connectedCallback();
-        this.setAttribute("role", "menuitem");
-    }
-
     protected override updated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
         super.updated(_changedProperties);
         if (!this.hasAttribute("slot")) {
