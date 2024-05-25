@@ -205,6 +205,7 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
         if (this.toggle) {
             this.checked = !this.checked;
             this.value = this.checked ? "true" : "false";
+            return;
         }
 
         if (this.type == "submit") {
@@ -212,9 +213,12 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
                it's not easily possible to pass along the button name and value
                with requestSubmit() */
             this.form?.requestSubmit();
+            return;
         }
+
         if (this.type == "reset") {
             this.form?.reset();
+            return;
         }
     }
 

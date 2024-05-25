@@ -54,7 +54,7 @@ suite("button", function () {
     });
 
     test("toggle", async function () {
-        const el = await fixture<GlButton>(html`<gl-button toggle checked></gl-button>`);
+        const el = await fixture<GlButton>(html`<gl-button toggle checked>toggle</gl-button>`);
         assert.instanceOf(el, GlButton);
 
         assert.isTrue(el.checked);
@@ -67,7 +67,7 @@ suite("button", function () {
 
     test("form submit", async function () {
         const form = await fixture<HTMLFormElement>(
-            html`<form><input name="field1" value="example" /><gl-button type="submit"></gl-button></form>`,
+            html`<form><input name="field1" value="example" /><gl-button type="submit">submit</gl-button></form>`,
         );
         const el = form.querySelector<GlButton>("gl-button")!;
         assert.strictEqual(el?.form, form);
