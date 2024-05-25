@@ -14,26 +14,36 @@ import {
     property,
     type MixinBase,
     type MixinReturn,
+    type PropertyValueMap,
     type ReactiveController,
     type ReactiveControllerHost,
 } from "@glimmer/base/lit";
+import { randomID } from "../string";
+import { KeyboardNavigationController, type IKeyboardFocusable } from "./keyboard-navigation";
 
 export type ISelectable = {
     selected: boolean;
     value: string;
     text: string;
-} & HTMLElement;
+} & IKeyboardFocusable &
+    HTMLElement;
 
 export type IHasSingleSelection = {
+    selectionController: SelectionController;
+    keyboardNavigationController: KeyboardNavigationController;
     get items(): ISelectable[];
     selected: string;
     selectedItem: ISelectable | null;
+    selectedCallback?(): void;
 };
 
 export type IHasMultiSelection = {
+    selectionController: SelectionController;
+    keyboardNavigationController: KeyboardNavigationController;
     get items(): ISelectable[];
     selected: string;
     selectedItems: ISelectable[];
+    selectedCallback?(): void;
 };
 
 export type IHasSingleOrMultiSelection = {
@@ -57,8 +67,8 @@ export class SelectionController implements ReactiveController {
     private _selectionApplied = false;
     private _options: SelectionControllerOptions = {
         multiple: false,
-        role: "menu",
-        itemRole: "menuitem",
+        role: "listbox",
+        itemRole: "option",
     };
 
     constructor(
@@ -67,6 +77,9 @@ export class SelectionController implements ReactiveController {
     ) {
         Object.assign(this._options, options ?? {});
         _host.addController(this);
+        _host.keyboardNavigationController = new KeyboardNavigationController(_host, {
+            elements: () => [...this.items],
+        });
     }
 
     hostConnected() {
@@ -84,7 +97,7 @@ export class SelectionController implements ReactiveController {
     hostUpdated(): void {
         /* Apply the select attribute if it hasn't already been applied. This
         is required because the child items might not be available during the
-        innitial hostConnected() call */
+        initial hostConnected() call */
         if (!this._selectionApplied) {
             this._selectionApplied = true;
             this.applySelectedAttribute();
@@ -164,7 +177,7 @@ export class SelectionController implements ReactiveController {
 
     private _handleHostClick = (e: MouseEvent) => {
         const target = e.composedPath().find((e) => {
-            return ((e as HTMLElement).getAttribute?.("role") ?? "") === "menuitem";
+            return ((e as HTMLElement).getAttribute?.("role") ?? "") === "option";
         });
 
         if (!target) {
@@ -181,17 +194,23 @@ export class SelectionController implements ReactiveController {
             item.selected = !item.selected;
         }
 
-        this._dispatchChange();
+        this._host.keyboardNavigationController.current = item;
+
+        this._onChange();
     };
 
-    private _dispatchChange() {
-        this._host.dispatchEvent(
-            new Event("change", {
-                cancelable: true,
-                bubbles: true,
-                composed: true,
-            }),
-        );
+    private _onChange() {
+        if (this._host.selectedCallback) {
+            this._host.selectedCallback();
+        } else {
+            this._host.dispatchEvent(
+                new Event("change", {
+                    cancelable: true,
+                    bubbles: true,
+                    composed: true,
+                }),
+            );
+        }
     }
 }
 
@@ -200,7 +219,8 @@ export class SelectionController implements ReactiveController {
  */
 export const HasSingleSelection = <T extends MixinBase>(superClass: T) => {
     class HasSingleSelection extends superClass implements IHasSingleSelection {
-        private selectionController: SelectionController = new SelectionController(this);
+        selectionController: SelectionController = new SelectionController(this);
+        declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
             return this.selectionController.items;
@@ -231,7 +251,8 @@ export const HasSingleSelection = <T extends MixinBase>(superClass: T) => {
  */
 export const HasMultiSelection = <T extends MixinBase>(superClass: T) => {
     class HasMultiSelection extends superClass implements IHasMultiSelection {
-        private selectionController: SelectionController = new SelectionController(this, { multiple: true });
+        selectionController: SelectionController = new SelectionController(this, { multiple: true });
+        declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
             return this.selectionController.items;
@@ -263,7 +284,8 @@ export const HasMultiSelection = <T extends MixinBase>(superClass: T) => {
  */
 export const HasSingleOrMultiSelection = <T extends MixinBase>(superClass: T) => {
     class HasSingleOrMultiSelection extends superClass implements IHasSingleOrMultiSelection {
-        private selectionController: SelectionController = new SelectionController(this);
+        selectionController: SelectionController = new SelectionController(this);
+        declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
             return this.selectionController.items;
@@ -305,8 +327,13 @@ export const HasSingleOrMultiSelection = <T extends MixinBase>(superClass: T) =>
  */
 export const IsSelectable = <T extends MixinBase>(superClass: T) => {
     class IsSelectable extends superClass implements ISelectable {
+        override role: string | null = "option";
+
         @property({ type: Boolean, reflect: true })
         selected: boolean = false;
+
+        @property({ type: Boolean, reflect: true })
+        kbdFocus: boolean = false;
 
         @property({ type: String })
         value: string = "";
@@ -324,10 +351,32 @@ export const IsSelectable = <T extends MixinBase>(superClass: T) => {
 
         override connectedCallback(): void {
             super.connectedCallback();
-            if (!this.hasAttribute("role")) {
-                this.setAttribute("role", "menuitem");
+            this.addEventListener("click", this._handleClick);
+        }
+
+        override disconnectedCallback(): void {
+            super.disconnectedCallback();
+            this.removeEventListener("click", this._handleClick);
+        }
+
+        protected override updated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
+            if (_changedProperties.has("selected")) {
+                this.setAttribute("aria-selected", this.selected ? "true" : "false");
             }
         }
+
+        protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
+            if (!this.id) {
+                this.id = `${this.tagName.toLowerCase()}-${randomID()}`;
+            }
+        }
+
+        private _handleClick = (e: MouseEvent) => {
+            if (this.disabled || this.inert || this.ariaDisabled) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        };
     }
 
     return IsSelectable as MixinReturn<T, ISelectable>;
