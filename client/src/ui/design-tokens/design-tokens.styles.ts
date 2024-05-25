@@ -121,6 +121,8 @@ const globalColors = css`
         --gl-error-color: var(--color-rose-500);
         --gl-disabled-fg: var(--color-gray-700);
         --gl-disabled-bg: var(--color-not-black);
+
+        --gl-focus-outline: 1px solid var(--gl-focus-color);
     }
 `;
 
@@ -136,7 +138,7 @@ const inputs = css`
 
         --gl-input-fg: var(--gl-fg);
         --gl-input-bg: var(--color-not-black);
-        --gl-input-placeholder-fg: orange;
+        --gl-input-placeholder-fg: var(--color-gray-600);
         --gl-input-disabled-fg: var(--gl-disabled-fg);
         --gl-input-disabled-bg: var(--gl-disabled-bg);
         --gl-input-error-msg-fg: white;
