@@ -13,7 +13,7 @@ export default {
         render() {
             return html`
                 <h3>Normal</h3>
-                <gl-menu @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                <gl-menu tabindex="0" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
                     <gl-menu-item value="1">Item 1</gl-menu-item>
                     <gl-menu-item value="2" selected>Item 2</gl-menu-item>
                     <gl-menu-item value="3">Item 3</gl-menu-item>
@@ -22,7 +22,7 @@ export default {
                     <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">Link item</gl-menu-item>
                 </gl-menu>
                 <h3>w/ selected="4"</h3>
-                <gl-menu selected="4" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                <gl-menu tabindex="0" selected="4" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
                     <gl-menu-item value="1">Item 1</gl-menu-item>
                     <gl-menu-item value="2">Item 2</gl-menu-item>
                     <gl-menu-item value="3">Item 3</gl-menu-item>
@@ -31,7 +31,10 @@ export default {
                     <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">Link item</gl-menu-item>
                 </gl-menu>
                 <h3>w/ multiple</h3>
-                <gl-menu multiple @change=${(e: Event) => console.log((e.target as GlMenu)?.selectedItems)}>
+                <gl-menu
+                    tabindex="0"
+                    multiple
+                    @change=${(e: Event) => console.log((e.target as GlMenu)?.selectedItems)}>
                     <gl-menu-item value="1">Item 1</gl-menu-item>
                     <gl-menu-item value="2" selected>Item 2</gl-menu-item>
                     <gl-menu-item value="3">Item 3</gl-menu-item>

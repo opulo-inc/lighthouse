@@ -16,14 +16,5 @@ export default css`
         background: var(--gl-input-bg);
         border: 1px solid transparent;
         border-radius: var(--gl-radius-s);
-
-        --fg: var(--color-white);
-        --bg: transparent;
-        --fg-hover: inherit;
-        --bg-hover: var(--color-neutral-300);
-        --fg-selected: inherit;
-        --bg-selected: var(--color-primary-200);
-        --fg-disabled: var(--color-neutral-600);
-        --bg-disabled: inherit;
     }
 `;

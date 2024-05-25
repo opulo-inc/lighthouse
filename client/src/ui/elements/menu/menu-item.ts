@@ -12,7 +12,7 @@ import menuItemStyles from "./menu-item.styles";
 export class GlMenuItem extends IsSelectable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, menuItemStyles];
 
-    override role: string | null = "menuitem";
+    override tabIndex: number = -1;
 
     override render() {
         return html`<slot></slot>`;

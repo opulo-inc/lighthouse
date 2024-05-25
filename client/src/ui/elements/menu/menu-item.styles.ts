@@ -19,6 +19,15 @@ export default css`
         background: var(--bg, inherit);
         border: 1px solid transparent;
         border-radius: var(--gl-radius-s);
+
+        --fg: var(--color-white);
+        --bg: transparent;
+        --fg-hover: inherit;
+        --bg-hover: var(--color-neutral-300);
+        --fg-selected: inherit;
+        --bg-selected: var(--color-primary-200);
+        --fg-disabled: var(--color-neutral-600);
+        --bg-disabled: inherit;
     }
 
     :host([selected]) {
@@ -34,5 +43,11 @@ export default css`
         color: var(--fg-hover, inherit);
         cursor: pointer;
         background: var(--bg-hover, inherit);
+    }
+    :host(:focus) {
+        outline: 1px solid var(--gl-focus-color);
+    }
+    :host([kbdFocus]) {
+        outline: 1px solid magenta;
     }
 `;
