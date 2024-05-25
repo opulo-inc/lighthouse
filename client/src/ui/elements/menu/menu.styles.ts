@@ -12,9 +12,10 @@ export default css`
         display: flex;
         flex-direction: column;
         gap: var(--spacing);
-        padding: var(--padding);
+        padding: var(--padding-inline) var(--padding-block);
         background: var(--gl-input-bg);
         border: 1px solid transparent;
         border-radius: var(--gl-radius-s);
+        width: fit-content;
     }
 `;

@@ -145,6 +145,10 @@ export default css`
         color: var(--gl-input-disabled-fg);
     }
 
+    ::slotted(gl-menu-item) {
+        padding-inline: calc(var(--padding-inline) * 0.5);
+    }
+
     /*
      * States
      */

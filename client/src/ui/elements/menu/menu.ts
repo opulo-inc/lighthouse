@@ -22,7 +22,7 @@ export class GlMenu extends HasSingleOrMultiSelection(GlimmerElement) {
     spacing: Spacing = "1";
 
     @attribute()
-    padding: Padding = "3 2";
+    padding: Padding = "2";
 
     override render() {
         return html`<slot></slot>`;

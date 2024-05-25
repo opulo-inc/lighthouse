@@ -12,7 +12,7 @@ export default css`
         flex-direction: column;
         gap: var(--spacing);
         padding-block: var(--padding-block);
-        padding-inline: calc(var(--padding-inline) * 0.5);
+        padding-inline: var(--padding-inline);
         color: var(--fg, inherit);
         user-select: none;
 
