@@ -41,6 +41,7 @@
     },
     "dependencies": {
         "@ctrl/tinycolor": "^4.1.0",
+        "@floating-ui/dom": "^1.6.5",
         "@lit-labs/observers": "^2.0.2",
         "@shoelace-style/shoelace": "^2.15.0",
         "lit": "^3.1.2",
