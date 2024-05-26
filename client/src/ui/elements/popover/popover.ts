@@ -127,7 +127,6 @@ export class GlPopover extends GlimmerElement {
 
     private _handleToggle = (e: Event) => {
         // Workaround for TS not quite having the right typedefs for this event
-        console.log("toggle", e);
         if ((e as ToggleEvent).newState == "open") {
             this._startFloating();
         } else {
