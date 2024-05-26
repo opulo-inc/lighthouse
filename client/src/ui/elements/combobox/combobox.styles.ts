@@ -132,7 +132,6 @@ export default css`
         flex-direction: column;
         gap: var(--gl-spacing-1);
         padding: var(--gl-spacing-2);
-        margin-top: var(--gl-spacing-2);
         background: var(--gl-input-bg);
         border: 1px solid transparent;
         border-radius: var(--gl-radius-s);
@@ -167,10 +166,6 @@ export default css`
         --fg: var(--disabled-fg);
         --bg: var(--disabled-bg);
         --cursor: initial;
-    }
-
-    :host(:not([aria-expanded="true"])) [part="menu-panel"] {
-        display: none;
     }
 
     .error {

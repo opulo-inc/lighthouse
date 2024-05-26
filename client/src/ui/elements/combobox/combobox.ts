@@ -28,6 +28,8 @@ import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot"
 import { HasSingleSelection } from "@glimmer/base/lit/selectable";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../menu";
+import "../popover";
+import type { GlPopover } from "../popover";
 import styles from "./combobox.styles";
 
 /**
@@ -108,7 +110,10 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     set open(value: boolean) {
         this.ariaExpanded = value ? "true" : "false";
         if (!value) {
+            this._popover.hidePopover();
             this.keyboardNavigationController.disable();
+        } else {
+            this._popover.showPopover();
         }
     }
 
@@ -171,6 +176,9 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     @query("input", true)
     private _input!: HTMLInputElement;
 
+    @query("gl-popover", true)
+    private _popover!: GlPopover;
+
     @state()
     private _text: string = "";
 
@@ -210,7 +218,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         const error = hasError ? html`<div part="error">${this.validationMessage}</div>` : nothing;
 
         return html`${label}
-            <div part="control-group" class=${classMap({ error: hasError })}>
+            <div id="control-group" part="control-group" class=${classMap({ error: hasError })}>
                 <div part="control" @click=${this._handleControlClick}>
                     <div class="input-and-value">
                         <input
@@ -234,12 +242,20 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
                 </div>
                 <gl-button part="menu-trigger" dropdown tabindex="-1"></gl-button>
             </div>
-            <div part="menu-panel" tabindex="-1">
-                <div class="no-items" ?hidden=${this._hasItemsAfterFiltering()}>
-                    ${this.freeform ? this._value : "No items found"}
+            <gl-popover
+                popover="manual"
+                anchor="control-group"
+                placement="bottom-start"
+                sync="width"
+                tabindex="-1"
+                distance="8">
+                <div part="menu-panel">
+                    <div class="no-items" ?hidden=${this._hasItemsAfterFiltering()}>
+                        ${this.freeform ? this._value : "No items found"}
+                    </div>
+                    <slot></slot>
                 </div>
-                <slot></slot>
-            </div>
+            </gl-popover>
             ${error}`;
     }
 
@@ -262,7 +278,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     private _handleControlClick(e: MouseEvent) {
         this.focus();
-        // this.open = true;
     }
 
     private _handleTextInput(e: Event) {
