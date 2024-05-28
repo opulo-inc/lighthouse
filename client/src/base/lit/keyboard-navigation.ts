@@ -75,7 +75,7 @@ export class KeyboardNavigationController implements ReactiveController {
     /** Enables keyboard-based navigation and shows the keyboard focus ring */
     enable() {
         this._enabled = true;
-        this.applyFocus();
+        this.applyFocus("nearest");
     }
 
     /** Disables keyboard-based navigation and hides the keyboard focus ring */
@@ -95,7 +95,7 @@ export class KeyboardNavigationController implements ReactiveController {
 
     set current(value: IKeyboardFocusableElement | null) {
         this._current = value;
-        this.applyFocus();
+        this.applyFocus("nearest");
     }
 
     private _cachedElements: IKeyboardFocusableElement[] | null = null;
@@ -118,12 +118,15 @@ export class KeyboardNavigationController implements ReactiveController {
     }
 
     /** Show the keyboard focus ring on the current element */
-    applyFocus() {
+    applyFocus(scrollTo: "start" | "end" | "nearest" = "nearest") {
         if (!this._enabled) {
             return;
         }
         for (const el of this.elements) {
             el.kbdFocus = el === this._current;
+            if (el.kbdFocus) {
+                el.scrollIntoView({ behavior: "auto", block: scrollTo, inline: scrollTo });
+            }
         }
     }
 
@@ -139,7 +142,7 @@ export class KeyboardNavigationController implements ReactiveController {
         const currentIndex = !this._current ? -1 : this.focusableElements.indexOf(this._current);
         const prevIndex = Math.max(0, currentIndex - 1);
         this._current = this.focusableElements[prevIndex] ?? null;
-        this.applyFocus();
+        this.applyFocus("nearest");
     }
 
     /** Move keyboard focus to the next non-hidden element */
@@ -147,7 +150,7 @@ export class KeyboardNavigationController implements ReactiveController {
         const currentIndex = !this._current ? -1 : this.focusableElements.indexOf(this._current);
         const nextIndex = Math.min(this.focusableElements.length - 1, currentIndex + 1);
         this._current = this.focusableElements[nextIndex] ?? null;
-        this.applyFocus();
+        this.applyFocus("nearest");
     }
 
     /** Activate (click) the currently focused element */
