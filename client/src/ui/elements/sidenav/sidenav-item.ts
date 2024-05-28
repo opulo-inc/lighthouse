@@ -75,11 +75,6 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
     }
 
     private _handleClick(event: MouseEvent) {
-        if (this.disabled) {
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-        }
         if (this._hasChildren) {
             event.preventDefault();
             event.stopPropagation();

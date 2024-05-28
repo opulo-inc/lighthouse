@@ -351,12 +351,12 @@ export const IsSelectable = <T extends MixinBase>(superClass: T) => {
 
         override connectedCallback(): void {
             super.connectedCallback();
-            this.addEventListener("click", this._handleClick);
+            this.addEventListener("click", this._selectableHandleClick);
         }
 
         override disconnectedCallback(): void {
             super.disconnectedCallback();
-            this.removeEventListener("click", this._handleClick);
+            this.removeEventListener("click", this._selectableHandleClick);
         }
 
         protected override updated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
@@ -371,8 +371,8 @@ export const IsSelectable = <T extends MixinBase>(superClass: T) => {
             }
         }
 
-        private _handleClick = (e: MouseEvent) => {
-            if (this.disabled || this.inert || this.ariaDisabled) {
+        private _selectableHandleClick = (e: MouseEvent) => {
+            if (this.disabled || this.inert || this.ariaDisabled === "true") {
                 e.preventDefault();
                 e.stopPropagation();
             }
