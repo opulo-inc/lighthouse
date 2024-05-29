@@ -23,6 +23,16 @@ export interface IKeyboardFocusable {
 
 export type IKeyboardFocusableElement = IKeyboardFocusable & HTMLElement;
 
+export class KeyboardFocusEvent extends Event {
+    constructor(type: "--keyboardfocusin" | "--keyboardfocusout") {
+        super(type, {
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+        });
+    }
+}
+
 export type KeyboardNavigationControllerOptions = {
     elements: () => IKeyboardFocusableElement[];
 
@@ -126,6 +136,7 @@ export class KeyboardNavigationController implements ReactiveController {
             el.kbdFocus = el === this._current;
             if (el.kbdFocus) {
                 el.scrollIntoView({ behavior: "auto", block: scrollTo, inline: scrollTo });
+                el.dispatchEvent(new KeyboardFocusEvent("--keyboardfocusin"));
             }
         }
     }
@@ -133,6 +144,9 @@ export class KeyboardNavigationController implements ReactiveController {
     /** Hide the keyboard focus ring */
     clearFocus() {
         for (const el of this.elements) {
+            if (el.kbdFocus) {
+                el.dispatchEvent(new KeyboardFocusEvent("--keyboardfocusout"));
+            }
             el.kbdFocus = false;
         }
     }
@@ -141,6 +155,7 @@ export class KeyboardNavigationController implements ReactiveController {
     focusPrevious() {
         const currentIndex = !this._current ? -1 : this.focusableElements.indexOf(this._current);
         const prevIndex = Math.max(0, currentIndex - 1);
+        this._current?.dispatchEvent(new KeyboardFocusEvent("--keyboardfocusout"));
         this._current = this.focusableElements[prevIndex] ?? null;
         this.applyFocus("nearest");
     }
@@ -149,6 +164,7 @@ export class KeyboardNavigationController implements ReactiveController {
     focusNext() {
         const currentIndex = !this._current ? -1 : this.focusableElements.indexOf(this._current);
         const nextIndex = Math.min(this.focusableElements.length - 1, currentIndex + 1);
+        this._current?.dispatchEvent(new KeyboardFocusEvent("--keyboardfocusout"));
         this._current = this.focusableElements[nextIndex] ?? null;
         this.applyFocus("nearest");
     }
@@ -163,6 +179,7 @@ export class KeyboardNavigationController implements ReactiveController {
     private _handleFocusIn = (e: FocusEvent) => {
         if (!this._options.memory) {
             this.current = this.focusableElements[0] ?? null;
+            this._current?.dispatchEvent(new KeyboardFocusEvent("--keyboardfocusin"));
         }
     };
 
