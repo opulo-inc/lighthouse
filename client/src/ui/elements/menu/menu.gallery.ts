@@ -5,6 +5,9 @@
  */
 import { html } from "@glimmer/base/lit";
 import type { GalleryEntries } from "@glimmer/ui/gallery";
+import "../layout";
+import "../miniscroll";
+import "../popover";
 import "./menu";
 import type { GlMenu } from "./menu";
 
@@ -12,36 +15,108 @@ export default {
     "gl-menu": {
         render() {
             return html`
-                <h3>Normal</h3>
-                <gl-menu tabindex="0" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
-                    <gl-menu-item value="1">Item 1</gl-menu-item>
-                    <gl-menu-item value="2" selected>Item 2</gl-menu-item>
-                    <gl-menu-item value="3">Item 3</gl-menu-item>
-                    <gl-menu-item value="4">Item 4</gl-menu-item>
-                    <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
-                    <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">Link item</gl-menu-item>
-                </gl-menu>
-                <h3>w/ selected="4"</h3>
-                <gl-menu tabindex="0" selected="4" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
-                    <gl-menu-item value="1">Item 1</gl-menu-item>
-                    <gl-menu-item value="2">Item 2</gl-menu-item>
-                    <gl-menu-item value="3">Item 3</gl-menu-item>
-                    <gl-menu-item value="4">Item 4</gl-menu-item>
-                    <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
-                    <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">Link item</gl-menu-item>
-                </gl-menu>
-                <h3>w/ multiple</h3>
-                <gl-menu
-                    tabindex="0"
-                    multiple
-                    @change=${(e: Event) => console.log((e.target as GlMenu)?.selectedItems)}>
-                    <gl-menu-item value="1">Item 1</gl-menu-item>
-                    <gl-menu-item value="2" selected>Item 2</gl-menu-item>
-                    <gl-menu-item value="3">Item 3</gl-menu-item>
-                    <gl-menu-item value="4" selected>Item 4</gl-menu-item>
-                    <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
-                    <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">Link item</gl-menu-item>
-                </gl-menu>
+                <gl-columns>
+                    <div>
+                        <h3>Normal</h3>
+                        <gl-menu tabindex="0" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                            <gl-menu-item value="1">Item 1</gl-menu-item>
+                            <gl-menu-item value="2" selected>Item 2</gl-menu-item>
+                            <gl-menu-item value="3">Item 3</gl-menu-item>
+                            <gl-menu-item value="4">Item 4</gl-menu-item>
+                            <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
+                            <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">
+                                Link item
+                            </gl-menu-item>
+                        </gl-menu>
+                    </div>
+                    <div>
+                        <h3>w/ selected="4"</h3>
+                        <gl-menu
+                            tabindex="0"
+                            selected="4"
+                            @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                            <gl-menu-item value="1">Item 1</gl-menu-item>
+                            <gl-menu-item value="2">Item 2</gl-menu-item>
+                            <gl-menu-item value="3">Item 3</gl-menu-item>
+                            <gl-menu-item value="4">Item 4</gl-menu-item>
+                            <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
+                            <gl-menu-item value="6" href="https://wikipedia.org" target="_blank"
+                                >Link item</gl-menu-item
+                            >
+                        </gl-menu>
+                    </div>
+                    <div>
+                        <h3>w/ multiple</h3>
+                        <gl-menu
+                            tabindex="0"
+                            multiple
+                            @change=${(e: Event) => console.log((e.target as GlMenu)?.selectedItems)}>
+                            <gl-menu-item value="1">Item 1</gl-menu-item>
+                            <gl-menu-item value="2" selected>Item 2</gl-menu-item>
+                            <gl-menu-item value="3">Item 3</gl-menu-item>
+                            <gl-menu-item value="4" selected>Item 4</gl-menu-item>
+                            <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
+                            <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">
+                                Link item
+                            </gl-menu-item>
+                        </gl-menu>
+                    </div>
+                    <div>
+                        <h3>Dropdown</h3>
+                        <gl-button id="dropdown-toggle" popovertarget="dropdown-menu">toggle</gl-button>
+                        <gl-popover id="dropdown-menu" anchor="dropdown-toggle" placement="bottom-start" distance="6">
+                            <gl-menu
+                                autofocus
+                                tabindex="0"
+                                @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                                <gl-menu-item value="1">Item 1</gl-menu-item>
+                                <gl-menu-item value="2" selected>Item 2</gl-menu-item>
+                                <gl-menu-item value="3">Item 3</gl-menu-item>
+                                <gl-menu-item value="4">Item 4</gl-menu-item>
+                                <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
+                                <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">
+                                    Link item
+                                </gl-menu-item>
+                                <gl-menu-item value="4">
+                                    Submenu
+                                    <gl-menu>
+                                        <gl-menu-item value="7">Item 7</gl-menu-item>
+                                        <gl-menu-item value="8">Item 8</gl-menu-item>
+                                        <gl-menu-item value="9">Item 9</gl-menu-item>
+                                    </gl-menu>
+                                </gl-menu-item>
+                                <gl-menu-item>
+                                    Submenu 2
+                                    <gl-menu>
+                                        <gl-menu-item value="10">Item 10</gl-menu-item>
+                                        <gl-menu-item value="11">Item 11</gl-menu-item>
+                                        <gl-menu-item value="12">Item 12</gl-menu-item>
+                                    </gl-menu>
+                                </gl-menu-item>
+                                <gl-menu-item value="13">Item 13</gl-menu-item>
+                                <gl-menu-item value="14">Item 14</gl-menu-item>
+                                <gl-menu-item value="15">Item 15</gl-menu-item>
+                            </gl-menu>
+                        </gl-popover>
+                    </div>
+                    <div>
+                        <h3>Nested</h3>
+                        <gl-menu tabindex="0" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                            <gl-menu-item value="1">Item 1</gl-menu-item>
+                            <gl-menu-item value="2" selected>Item 2</gl-menu-item>
+                            <gl-menu-item value="3">Item 3</gl-menu-item>
+                            <gl-menu-item value="4">
+                                Item 4
+                                <gl-menu>
+                                    <gl-menu-item>Subitem 1</gl-menu-item>
+                                    <gl-menu-item>Subitem 2</gl-menu-item>
+                                    <gl-menu-item>Subitem 3</gl-menu-item>
+                                </gl-menu>
+                            </gl-menu-item>
+                            <gl-menu-item value="5">Item 5</gl-menu-item>
+                        </gl-menu>
+                    </div>
+                </gl-columns>
             `;
         },
     },

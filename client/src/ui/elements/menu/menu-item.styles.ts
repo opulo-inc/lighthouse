@@ -15,6 +15,7 @@ export default css`
         padding-inline: var(--padding-inline);
         color: var(--fg, inherit);
         user-select: none;
+        min-width: 8ch;
 
         background: var(--bg, inherit);
         border: 1px solid transparent;
@@ -28,6 +29,14 @@ export default css`
         --bg-selected: var(--color-primary-200);
         --fg-disabled: var(--color-neutral-600);
         --bg-disabled: inherit;
+    }
+
+    .base {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gl-spacing-2);
     }
 
     :host([selected]) {
@@ -49,5 +58,9 @@ export default css`
     }
     :host([kbdFocus]) {
         outline: 1px solid magenta;
+    }
+
+    gl-popover {
+        overflow-x: hidden;
     }
 `;
