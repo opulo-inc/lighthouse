@@ -18,8 +18,11 @@ export default css`
         border: none;
         scrollbar-width: thin;
         transition:
-            opacity 150ms,
-            display 150ms allow-discrete;
+            opacity var(--duration),
+            display var(--duration) allow-discrete,
+            overlay var(--duration) allow-discrete;
+
+        --duration: var(--gl-duration-s);
     }
 
     :host(:not(:popover-open)) {
