@@ -8,14 +8,14 @@ import { css } from "@glimmer/base/lit";
 
 export default css`
     :host {
-        margin: 0;
-        border: none;
-        padding: 0;
-        overflow: auto;
         position: absolute;
-        width: max-content;
         top: 0;
         left: 0;
+        width: max-content;
+        padding: 0;
+        margin: 0;
+        overflow: auto;
+        border: none;
         scrollbar-width: thin;
         transition:
             opacity 150ms,
