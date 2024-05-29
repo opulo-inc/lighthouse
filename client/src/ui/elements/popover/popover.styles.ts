@@ -7,7 +7,7 @@
 import { css } from "@glimmer/base/lit";
 
 export default css`
-    :host([popover]) {
+    :host {
         margin: 0;
         border: none;
         padding: 0;
@@ -22,13 +22,13 @@ export default css`
             display 150ms allow-discrete;
     }
 
-    :host([popover]:not(:popover-open)) {
+    :host(:not(:popover-open)) {
         display: none;
         opacity: 0;
     }
 
     @starting-style {
-        :host([popover]:popover-open) {
+        :host(:popover-open) {
             opacity: 0;
         }
     }

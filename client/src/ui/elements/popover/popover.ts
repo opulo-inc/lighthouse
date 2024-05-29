@@ -9,6 +9,12 @@ import { attribute, booleanAttribute, element, html, numberAttribute } from "@gl
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./popover.styles";
 
+/**
+ * Element wrapper over floating-ui
+ *
+ * Refs:
+ * - https://floating-ui.com
+ */
 @element
 export class GlPopover extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
@@ -49,12 +55,18 @@ export class GlPopover extends GlimmerElement {
         return html`<slot></slot>`;
     }
 
-    private _startFloating() {
+    private _determineAnchor() {
         if (!this.anchor) {
-            return;
+            this._anchor = this.parentElement ?? ((this.getRootNode() as ShadowRoot).host as HTMLElement);
+            return this._anchor;
         }
         const root = this.getRootNode() as Document | ShadowRoot;
         this._anchor = root.getElementById(this.anchor);
+        return this._anchor;
+    }
+
+    private _startFloating() {
+        this._determineAnchor();
 
         if (!this._anchor) {
             return;
