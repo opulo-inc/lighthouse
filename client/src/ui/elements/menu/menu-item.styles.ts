@@ -11,11 +11,11 @@ export default css`
         display: flex;
         flex-direction: column;
         gap: var(--spacing);
+        min-width: 8ch;
         padding-block: var(--padding-block);
         padding-inline: var(--padding-inline);
         color: var(--fg, inherit);
         user-select: none;
-        min-width: 8ch;
 
         background: var(--bg, inherit);
         border: 1px solid transparent;
@@ -34,9 +34,9 @@ export default css`
     .base {
         display: flex;
         flex-direction: row;
+        gap: var(--gl-spacing-2);
         align-items: center;
         justify-content: space-between;
-        gap: var(--gl-spacing-2);
     }
 
     :host([selected]) {
