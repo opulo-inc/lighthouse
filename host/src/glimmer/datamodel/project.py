@@ -4,14 +4,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from blinker import Signal
 from pydantic import Field
 from ulid import ULID
 
 from ._base import CURRENT_FORMAT_VERSION, BaseModel, RegistryTrackedModel
-from ._registry import HasULID, Registry, ensure_ulid
+from ._registry import Registry, ensure_ulid
 from .board import Board, BoardDefn
 from .parts import FiducialDefn, PartDefn
 from .scripts import ScriptDefn
@@ -32,58 +32,48 @@ class ProjectFile(BaseModel):
     project: Project
 
 
+type ProjectItem = PartDefn | FiducialDefn | BoardDefn | ScriptDefn | Board
+
+
 class ProjectActions:
     def __init__(self, project: Project) -> None:
         super().__init__()
         self.project = project
 
-        self.part_defn_updated = Signal()
-        self.part_defn_removed = Signal()
-        self.fiducial_defn_updated = Signal()
-        self.fiducial_defn_removed = Signal()
-        self.board_defn_updated = Signal()
-        self.board_defn_removed = Signal()
-        self.script_defn_updated = Signal()
-        self.script_defn_removed = Signal()
-        self.board_updated = Signal()
-        self.board_removed = Signal()
+        self.item_updated = Signal()
+        self.item_removed = Signal()
 
-    def _update[T: HasULID](self, item: T, collection: dict[ULID, T], signal: Signal):
-        collection[item.ulid] = item
-        _ = signal.send(self, defn=item)
+    def _collection_for(self, item: ProjectItem):
+        match item:
+            case PartDefn():
+                collection = self.project.part_defns
+            case FiducialDefn():
+                collection = self.project.fiducial_defns
+            case BoardDefn():
+                collection = self.project.board_defns
+            case ScriptDefn():
+                collection = self.project.script_defns
+            case Board():
+                collection = self.project.boards
+        return collection
 
-    def _remove(self, item_ulid: str | ULID, collection: dict[ULID, Any], signal: Signal):
+    def update_item(self, item: ProjectItem):
+        collection = self._collection_for(item)
+        collection[item.ulid] = cast(Any, item)
+        _ = self.item_updated.send(self, defn=item)
+
+    def remove_item(self, item_ulid: str | ULID):
         ulid = ensure_ulid(item_ulid)
-        _ = collection.pop(ulid, None)
+
+        for collection in (
+            self.project.part_defns,
+            self.project.fiducial_defns,
+            self.project.board_defns,
+            self.project.script_defns,
+            self.project.boards,
+        ):
+            _ = collection.pop(ulid, None)
+
         Registry.current().remove(ulid)
-        _ = signal.send(self, ulid=ulid)
 
-    def update_part_defn(self, defn: PartDefn):
-        self._update(defn, self.project.part_defns, self.part_defn_updated)
-
-    def remove_part_defn(self, defn_ulid: str | ULID):
-        self._remove(defn_ulid, self.project.part_defns, self.part_defn_removed)
-
-    def update_fiducial_defn(self, defn: FiducialDefn):
-        self._update(defn, self.project.fiducial_defns, self.fiducial_defn_updated)
-
-    def remove_fiducial_defn(self, defn_ulid: str | ULID):
-        self._remove(defn_ulid, self.project.fiducial_defns, self.fiducial_defn_removed)
-
-    def update_board_defn(self, defn: BoardDefn):
-        self._update(defn, self.project.board_defns, self.board_defn_updated)
-
-    def remove_board_defn(self, defn_ulid: str | ULID):
-        self._remove(defn_ulid, self.project.board_defns, self.board_defn_removed)
-
-    def update_script_defn(self, defn: ScriptDefn):
-        self._update(defn, self.project.script_defns, self.script_defn_updated)
-
-    def remove_script_defn(self, defn_ulid: str | ULID):
-        self._remove(defn_ulid, self.project.script_defns, self.script_defn_removed)
-
-    def update_board(self, board: Board):
-        self._update(board, self.project.boards, self.board_updated)
-
-    def remove_board(self, board_ulid: str | ULID):
-        self._remove(board_ulid, self.project.boards, self.board_removed)
+        _ = self.item_removed.send(self, ulid=ulid)

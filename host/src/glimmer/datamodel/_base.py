@@ -13,9 +13,13 @@ CURRENT_FORMAT_VERSION = "0.0.0"
 
 class BaseModel(pydantic.BaseModel):
     model_config = pydantic.ConfigDict(
-        extra="forbid",
+        extra="ignore",
         ser_json_bytes="base64",
     )
+
+    @pydantic.computed_field
+    def kind(self) -> str:
+        return self.__class__.__name__
 
 
 class RegistryTrackedModel(RegistryTrackedMixin, BaseModel):

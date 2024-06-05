@@ -147,8 +147,8 @@ project_file = ProjectFile(
 )
 
 actions = ProjectActions(project=project_file.project)
-actions.update_script_defn(ScriptDefn(name="added.py", code="..."))
-actions.update_script_defn(ScriptDefn(ulid=default_part_script_def.ulid, name="default_part_modified.py", code="..."))
+actions.update_item(ScriptDefn(name="added.py", code="..."))
+actions.update_item(ScriptDefn(ulid=default_part_script_def.ulid, name="default_part_modified.py", code="..."))
 
 print(project_file)
 # print(project_file.model_dump_json(indent=2))
