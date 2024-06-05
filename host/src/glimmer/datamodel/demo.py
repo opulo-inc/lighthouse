@@ -12,7 +12,7 @@ from ._registry import Ref, Registry
 from .board import Board, BoardDefn, BoardFiducial, BoardFiducialDefn, BoardPart, BoardPartDefn
 from .dimensions import SidedLocation2D
 from .parts import FiducialDefn, PartDefn
-from .project import Project
+from .project import Project, ProjectActions, ProjectFile
 from .scripts import ScriptDefn
 
 # -----
@@ -109,40 +109,46 @@ board_def = BoardDefn(
     fiducial_defns=fiducial_location_defs,
 )
 
-project = Project(
-    script_defns=[default_part_script_def, default_fiducial_script_def],
-    part_defns=list(part_defs.values()),
-    fiducial_defns=list(fiducial_defs.values()),
-    board_defns=[
-        board_def,
-    ],
-    boards=[
-        Board(
-            defn=Ref(board_def),
-            location=SidedLocation2D(
-                x=Decimal(20),
-                y=Decimal(20),
-                rotation=Decimal(90),
-                side="back",
-            ),
-            parts=[BoardPart(defn=p) for p in part_placement_defs],
-            fiducials=[BoardFiducial(defn=Ref(f)) for f in fiducial_location_defs],
-        ),
-        Board(
-            defn=Ref(board_def),
-            location=SidedLocation2D(
-                x=Decimal(100),
-                y=Decimal(20),
-                rotation=Decimal(90),
-                side="back",
-            ),
-            parts=[BoardPart(defn=Ref(p)) for p in part_placement_defs],
-            fiducials=[BoardFiducial(defn=Ref(f)) for f in fiducial_location_defs],
-            enabled=False,
-        ),
-    ],
+project_file = ProjectFile(
+    project=Project(
+        script_defns={x.ulid: x for x in [default_part_script_def, default_fiducial_script_def]},
+        part_defns={x.ulid: x for x in part_defs.values()},
+        fiducial_defns={x.ulid: x for x in fiducial_defs.values()},
+        board_defns={x.ulid: x for x in [board_def]},
+        boards={
+            x.ulid: x
+            for x in [
+                Board(
+                    defn=Ref(board_def),
+                    location=SidedLocation2D(
+                        x=Decimal(20),
+                        y=Decimal(20),
+                        rotation=Decimal(90),
+                        side="back",
+                    ),
+                    parts=[BoardPart(defn=p) for p in part_placement_defs],
+                    fiducials=[BoardFiducial(defn=Ref(f)) for f in fiducial_location_defs],
+                ),
+                Board(
+                    defn=Ref(board_def),
+                    location=SidedLocation2D(
+                        x=Decimal(100),
+                        y=Decimal(20),
+                        rotation=Decimal(90),
+                        side="back",
+                    ),
+                    parts=[BoardPart(defn=Ref(p)) for p in part_placement_defs],
+                    fiducials=[BoardFiducial(defn=Ref(f)) for f in fiducial_location_defs],
+                    enabled=False,
+                ),
+            ]
+        },
+    ),
 )
 
-print(project)
+actions = ProjectActions(project=project_file.project)
+actions.update_script_defn(ScriptDefn(name="added.py", code="..."))
+actions.update_script_defn(ScriptDefn(ulid=default_part_script_def.ulid, name="default_part_modified.py", code="..."))
 
-# print(project.model_dump_json(indent=2))
+print(project_file)
+# print(project_file.model_dump_json(indent=2))

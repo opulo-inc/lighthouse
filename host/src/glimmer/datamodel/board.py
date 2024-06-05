@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import override
 
 from pydantic import Field
+from ulid import ULID
 
 from ._base import BaseModel, RegistryTrackedModel
 from ._registry import Ref
@@ -65,6 +66,7 @@ class BoardFiducial(BaseModel):
 
 
 class Board(BaseModel):
+    ulid: ULID = Field(default_factory=ULID)
     defn: Ref[BoardDefn]
     location: SidedLocation2D
     enabled: bool = True

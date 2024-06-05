@@ -7,7 +7,7 @@
 # from __future__ import annotations
 
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 from weakref import WeakValueDictionary
 
 import pydantic
@@ -15,6 +15,17 @@ from pydantic_core import core_schema
 from ulid import ULID
 
 _REGISTRY_CTX = ContextVar["Registry"]("_REGISTRY_CTX")
+
+
+def ensure_ulid(val: ULID | str) -> ULID:
+    if isinstance(val, str):
+        return ULID.from_str(val)
+    return val
+
+
+@runtime_checkable
+class HasULID(Protocol):
+    ulid: ULID
 
 
 class Registry:
@@ -28,11 +39,19 @@ class Registry:
         self._items = WeakValueDictionary[ULID, Any]()
 
     def resolve[T](self, ulid_or_str: ULID | str, default: T | None = None) -> T | None:
-        ulid: ULID = ULID.from_hex(ulid_or_str) if isinstance(ulid_or_str, str) else ulid_or_str
+        ulid: ULID = ensure_ulid(ulid_or_str)
         return self._items.get(ulid, default=default)
 
-    def register(self, item: "RegistryTrackedMixin"):
+    def register(self, item: HasULID):
         self._items[item.ulid] = item
+
+    def remove(self, val: ULID | str | HasULID):
+        if isinstance(val, ULID | str):
+            ulid = ensure_ulid(val)
+        else:
+            ulid = val.ulid
+
+        self._items.pop(ulid, None)
 
     @staticmethod
     def current():
