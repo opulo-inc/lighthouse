@@ -7,7 +7,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Literal
 
-from ._base import BaseModel
+from .base import BaseModel
 
 type Side = Literal["front", "back"]
 

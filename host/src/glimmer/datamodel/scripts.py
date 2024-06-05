@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from ._base import RegistryTrackedModel
+from .base import RegistryTrackedModel
 
 
 class ScriptDefn(RegistryTrackedModel):

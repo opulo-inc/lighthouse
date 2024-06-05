@@ -8,11 +8,11 @@ from decimal import Decimal
 
 from rich import print
 
-from ._registry import Ref, Registry
 from .board import Board, BoardDefn, BoardFiducial, BoardFiducialDefn, BoardPart, BoardPartDefn
 from .dimensions import SidedLocation2D
 from .parts import FiducialDefn, PartDefn
 from .project import Project, ProjectActions, ProjectFile
+from .registry import Ref, Registry
 from .scripts import ScriptDefn
 
 # -----

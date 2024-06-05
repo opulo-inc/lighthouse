@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from ._base import RegistryTrackedModel
-from ._registry import Ref
+from .base import RegistryTrackedModel
 from .dimensions import Dimension3D
+from .registry import Ref
 from .scripts import ScriptDefn
 
 

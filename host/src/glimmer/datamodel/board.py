@@ -8,10 +8,10 @@ from typing import override
 
 from pydantic import Field
 
-from ._base import BaseModel, RegistryTrackedModel
-from ._registry import Ref
+from .base import BaseModel, RegistryTrackedModel
 from .dimensions import SidedLocation2D
 from .parts import FiducialDefn, PartDefn
+from .registry import Ref
 
 
 class BoardPartDefn(RegistryTrackedModel):

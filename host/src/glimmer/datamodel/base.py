@@ -6,7 +6,7 @@
 
 import pydantic
 
-from ._registry import RegistryTrackedMixin
+from .registry import RegistryTrackedMixin
 
 CURRENT_FORMAT_VERSION = "0.0.0"
 

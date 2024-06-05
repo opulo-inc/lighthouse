@@ -10,10 +10,10 @@ from blinker import Signal
 from pydantic import Field
 from ulid import ULID
 
-from ._base import CURRENT_FORMAT_VERSION, BaseModel, RegistryTrackedModel
-from ._registry import Registry, ensure_ulid
+from .base import CURRENT_FORMAT_VERSION, BaseModel, RegistryTrackedModel
 from .board import Board, BoardDefn
 from .parts import FiducialDefn, PartDefn
+from .registry import Registry, ensure_ulid
 from .scripts import ScriptDefn
 
 
