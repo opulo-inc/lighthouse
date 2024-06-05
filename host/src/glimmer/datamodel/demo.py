@@ -1,0 +1,148 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from rich import print
+
+from ._registry import Ref, Registry
+from .board import Board, BoardDefn, BoardFiducial, BoardFiducialDefn, BoardPart, BoardPartDefn
+from .dimensions import SidedLocation2D
+from .parts import FiducialDefn, PartDefn
+from .project import Project
+from .scripts import ScriptDefn
+
+# -----
+
+reg = Registry()
+reg.activate()
+
+pos_file_contents = """
+C1        100u        CP_Elec_8x10.5                  29.9250    -8.4000    0.0000  bottom
+C2        10u         C_1206_HandSolder               46.5041   -18.4525  -90.0000  bottom
+C3        10u         C_1206_HandSolder               40.5041   -18.4525  -90.0000  bottom
+C8        100n        C_0805_HandSolder               21.9733   -30.3900  -90.0000  bottom
+C9        4u7         C_0805_HandSolder               24.4733   -30.3900   90.0000  bottom
+C10       100p        C_0805_HandSolder               29.4733   -30.3900   90.0000  bottom
+C11       100n        C_0805_HandSolder               46.4733   -30.3900   90.0000  bottom
+C14       1u          C_0805_HandSolder               49.0000   -30.3900  -90.0000  bottom
+D1        1N5817      D_SOD-123+SOD-123F              29.9250    -1.9000    0.0000  bottom
+D2        1N5817      D_SOD-123+SOD-123F              43.5041   -18.4525   90.0000  bottom
+R1        10M         R_0805_HandSolder               14.4733   -30.3900   90.0000  bottom
+R2        10M         R_0805_HandSolder               16.9733   -30.3900   90.0000  bottom
+R4        200k        R_0805_HandSolder               26.9733   -30.3900  -90.0000  bottom
+R5        20k         R_0805_HandSolder               31.9733   -30.3900   90.0000  bottom
+R6        10R         R_0805_HandSolder               51.5000   -30.3900  -90.0000  bottom
+R7        10M         R_0805_HandSolder               54.0000   -30.3900   90.0000  bottom
+R8        4k7         R_0805_HandSolder               25.8000   -25.2000   90.0000  bottom
+U1        TC1044SxOA  SOIC-8_3.9x4.9mm_P1.27mm        28.5041   -18.8125  180.0000  bottom
+U2        NJM2068     SOIC-8+DMP-8_5mmx5mm_P1.27mm    40.4733   -30.1400  180.0000  bottom
+FID1      Fiducial    Fiducial_1mm_Mask3mm            50.0000   -25.0000    0.0000  bottom"""
+
+default_part_script_def = ScriptDefn(name="default_part.py", code="...")
+default_fiducial_script_def = ScriptDefn(name="default_fiducial.py", code="...")
+
+fiducial_defs: dict[str, FiducialDefn] = {}
+part_defs: dict[str, PartDefn] = {}
+part_placement_defs = []
+fiducial_location_defs = []
+
+for line in pos_file_contents.splitlines():
+    if not line:
+        continue
+
+    ref, val, package, x, y, rot, side = line.split()
+
+    def_name = f"{val} @ {package}"
+
+    location = SidedLocation2D(
+        x=Decimal(x),
+        y=Decimal(y),
+        rotation=Decimal(rot),
+        side="front" if side in ("front", "top") else "back",
+    )
+
+    if ref.startswith("FID"):
+        if def_name not in fiducial_defs:
+            fiducial_defs[def_name] = FiducialDefn(
+                name=def_name,
+                top_vision_script=Ref(default_fiducial_script_def),
+            )
+
+        fiducial_def = fiducial_defs[def_name]
+
+        fiducial_location_defs.append(
+            BoardFiducialDefn(
+                reference=ref,
+                value=val,
+                package=package,
+                fiducial=Ref(fiducial_def),
+                location=location,
+            )
+        )
+
+    else:
+        if def_name not in part_defs:
+            part_defs[def_name] = PartDefn(
+                name=def_name,
+                bottom_vision_script=Ref(default_part_script_def),
+            )
+
+        part_def = part_defs[def_name]
+
+        part_placement_defs.append(
+            BoardPartDefn(
+                reference=ref,
+                value=val,
+                package=package,
+                part=Ref(part_def),
+                location=location,
+            )
+        )
+
+board_def = BoardDefn(
+    name="Coupling Constant",
+    part_defns=part_placement_defs,
+    fiducial_defns=fiducial_location_defs,
+)
+
+project = Project(
+    script_defns=[default_part_script_def, default_fiducial_script_def],
+    part_defns=list(part_defs.values()),
+    fiducial_defns=list(fiducial_defs.values()),
+    board_defns=[
+        board_def,
+    ],
+    boards=[
+        Board(
+            defn=Ref(board_def),
+            location=SidedLocation2D(
+                x=Decimal(20),
+                y=Decimal(20),
+                rotation=Decimal(90),
+                side="back",
+            ),
+            parts=[BoardPart(defn=p) for p in part_placement_defs],
+            fiducials=[BoardFiducial(defn=Ref(f)) for f in fiducial_location_defs],
+        ),
+        Board(
+            defn=Ref(board_def),
+            location=SidedLocation2D(
+                x=Decimal(100),
+                y=Decimal(20),
+                rotation=Decimal(90),
+                side="back",
+            ),
+            parts=[BoardPart(defn=Ref(p)) for p in part_placement_defs],
+            fiducials=[BoardFiducial(defn=Ref(f)) for f in fiducial_location_defs],
+            enabled=False,
+        ),
+    ],
+)
+
+print(project)
+
+# print(project.model_dump_json(indent=2))
