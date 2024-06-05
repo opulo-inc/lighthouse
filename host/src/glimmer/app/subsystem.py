@@ -5,6 +5,7 @@
 
 import abc
 from abc import abstractmethod
+from typing import override
 
 
 class AbstractSubsystem(abc.ABC):
@@ -41,3 +42,40 @@ class AbstractSubsystem(abc.ABC):
     @classmethod
     def name(cls):
         return cls.__name__
+
+
+class SimpleSubsystem(AbstractSubsystem):
+    _started: bool
+    _error: Exception | None
+
+    def __init__(self):
+        super().__init__()
+        self._started = False
+        self._error = None
+
+    @override
+    def setup(self):
+        pass
+
+    @override
+    def start(self) -> None:
+        self._started = True
+
+    @override
+    def stop(self) -> None:
+        self._started = False
+
+    @property
+    @override
+    def stopped(self) -> bool:
+        return not self._started
+
+    @property
+    @override
+    def started(self) -> bool:
+        return self._started
+
+    @property
+    @override
+    def error(self) -> Exception | None:
+        return self._error

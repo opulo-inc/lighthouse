@@ -10,7 +10,7 @@ from blinker import Signal
 from pydantic import Field
 from ulid import ULID
 
-from .base import CURRENT_FORMAT_VERSION, BaseModel, RegistryTrackedModel
+from .base import CURRENT_FORMAT_VERSION, RegistryTrackedModel
 from .board import Board, BoardDefn
 from .parts import FiducialDefn, PartDefn
 from .registry import Registry, ensure_ulid
@@ -18,6 +18,7 @@ from .scripts import ScriptDefn
 
 
 class Project(RegistryTrackedModel):
+    version: str = CURRENT_FORMAT_VERSION
     name: str = "new project"
 
     part_defns: dict[ULID, PartDefn] = Field(default_factory=dict)
@@ -25,11 +26,6 @@ class Project(RegistryTrackedModel):
     board_defns: dict[ULID, BoardDefn] = Field(default_factory=dict)
     script_defns: dict[ULID, ScriptDefn] = Field(default_factory=dict)
     boards: dict[ULID, Board] = Field(default_factory=dict)
-
-
-class ProjectFile(BaseModel):
-    version: str = CURRENT_FORMAT_VERSION
-    project: Project
 
 
 type ProjectItem = PartDefn | FiducialDefn | BoardDefn | ScriptDefn | Board
@@ -56,6 +52,20 @@ class ProjectActions:
             case Board():
                 collection = self.project.boards
         return collection
+
+    def find_item(self, item_ulid: str | ULID) -> ProjectItem | None:
+        ulid = ensure_ulid(item_ulid)
+        for collection in (
+            self.project.part_defns,
+            self.project.fiducial_defns,
+            self.project.board_defns,
+            self.project.script_defns,
+            self.project.boards,
+        ):
+            item = collection.get(ulid, None)
+            if item is not None:
+                return item
+        return None
 
     def update_item(self, item: ProjectItem):
         collection = self._collection_for(item)

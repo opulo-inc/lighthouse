@@ -8,6 +8,7 @@ from typing import override
 from aiohttp import web
 
 from glimmer.app.rpc.photon import PhotonService
+from glimmer.app.rpc.project import ProjectService
 from glimmer.app.subsystem import AbstractSubsystem
 from glimmer.base import logging
 from glimmer.base.aio.periodic import call_periodically
@@ -82,6 +83,7 @@ class RPCServerSubsystem(AbstractSubsystem):
         self.router.register_instance(HostService(context))
         self.router.register_instance(MachineService(context, machine=subsystems.machine))
         self.router.register_instance(PhotonService(context, machine=subsystems.machine))
+        self.router.register_instance(ProjectService(context, project_subsys=subsystems.project))
 
         logging.debug(f"available RPC methods: {", ".join(self.router.methods.keys())}")
 

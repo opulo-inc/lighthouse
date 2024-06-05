@@ -15,6 +15,7 @@ import "../debug";
 import "../feeder-control";
 import "../gcode-console";
 import "../machine-control";
+import "../project";
 import "../system-info";
 import appStyles from "./app.styles";
 
@@ -48,11 +49,15 @@ export class GlApp extends GlimmerElement {
         return html`${cache(
             state == "ready"
                 ? html` <sl-tab-group class="expand-and-scroll">
+                      <sl-tab slot="nav" panel="project">Project</sl-tab>
                       <sl-tab slot="nav" panel="machine">Machine</sl-tab>
                       <sl-tab slot="nav" panel="feeders">Feeders</sl-tab>
                       <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
                       <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
                       <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
+                      <sl-tab-panel name="project">
+                          <gl-project-demo></gl-project-demo>
+                      </sl-tab-panel>
                       <sl-tab-panel name="machine">
                           <gl-machine-control></gl-machine-control>
                       </sl-tab-panel>

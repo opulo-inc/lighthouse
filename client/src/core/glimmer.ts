@@ -9,6 +9,7 @@ import { connectionStore, defaultMakeConnection, setConnection } from "./connect
 import { hostStore } from "./host";
 import { machineStore } from "./machine";
 import { photonStore } from "./photon";
+import { projectStore } from "./project";
 import { rootStore } from "./root";
 
 export type GlimmerOptions = {
@@ -36,6 +37,7 @@ export class Glimmer {
 
         // Initialize sub-stores
         await hostStore.initialize();
+        await projectStore.initialize();
         await machineStore.initialize();
         await photonStore.initialize();
         rootStore.initialize();

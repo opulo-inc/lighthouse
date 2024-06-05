@@ -9,6 +9,7 @@ from glimmer.base import logging
 from glimmer.base.system_info import system_info
 
 from .machine import MachineSubsystem
+from .project import ProjectSubsystem
 from .rpc import RPCServerSubsystem
 
 
@@ -16,6 +17,7 @@ from .rpc import RPCServerSubsystem
 class Subsystems:
     rpc: RPCServerSubsystem
     machine: MachineSubsystem
+    project: ProjectSubsystem
 
     def __iter__(self):
         for f in dataclasses.fields(self):
@@ -41,6 +43,7 @@ class App:
         self.subsystems = Subsystems(
             rpc=RPCServerSubsystem(),
             machine=MachineSubsystem(),
+            project=ProjectSubsystem(),
         )
 
     def setup(self):
