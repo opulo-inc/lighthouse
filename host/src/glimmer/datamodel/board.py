@@ -19,6 +19,7 @@ class BoardPartDefn(RegistryTrackedModel):
 
     location: SidedLocation2D
 
+    # TODO: Maybe combine all these in fields?
     do_not_place: bool = False
     reference: str
     value: str
@@ -55,13 +56,11 @@ class BoardDefn(RegistryTrackedModel):
 class BoardPart(BaseModel):
     defn: Ref[BoardPartDefn]
     enabled: bool = True
-    placed: bool = False
 
 
 class BoardFiducial(BaseModel):
     defn: Ref[BoardFiducialDefn]
     enabled: bool = True
-    located: bool = False
 
 
 class Board(RegistryTrackedModel):
