@@ -54,6 +54,10 @@ export class GlButtonGroup extends GlimmerElement {
             :host([split]) ::slotted(gl-dropdown-menu) {
                 --border-radius-right: var(--gl-button-radius);
             }
+
+            :host([align="right"]) {
+                justify-content: flex-end;
+            }
         `,
     ];
 
@@ -62,6 +66,9 @@ export class GlButtonGroup extends GlimmerElement {
 
     @booleanAttribute()
     split: boolean = false;
+
+    @attribute()
+    align: "" | "left" | "right" | null = null;
 
     @queryAssignedElements({ selector: "gl-dropdown-menu" })
     _dropdownMenu!: Array<HTMLElement>;
@@ -73,7 +80,7 @@ export class GlButtonGroup extends GlimmerElement {
     protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
         super.firstUpdated(_changedProperties);
         // If this has a <gl-dropdown-menu> child, automatically set split = true.
-        if (this._dropdownMenu) {
+        if (this._dropdownMenu.length) {
             this.split = true;
         }
     }
