@@ -39,7 +39,7 @@ export default css`
 
         & th,
         td {
-            min-width: 8rem;
+            min-width: 2rem;
             padding: var(--gl-spacing-2) var(--gl-spacing-5);
             background: transparent;
             border-color: inherit;
@@ -89,7 +89,6 @@ export default css`
             & th,
             td {
                 width: fit-content;
-                min-width: 100px;
             }
         }
     }
