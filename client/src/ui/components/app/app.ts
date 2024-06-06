@@ -62,25 +62,19 @@ export class GlApp extends GlimmerElement {
 
         this._router.add("/project", {
             render() {
-                return html`<gl-project-demo></gl-project-demo>`;
-            },
-        });
-
-        this._router.add("/project", {
-            render() {
-                return html`<h3>Project</h3>`;
+                return html`<gl-project-overview></gl-project-overview>`;
             },
         });
 
         this._router.add("/boards", {
             render() {
-                return html`<h3>Boards</h3>`;
+                return html`<gl-project-boards></gl-project-boards>`;
             },
         });
 
         this._router.add("/parts", {
             render() {
-                return html`<h3>Parts</h3>`;
+                return html`<gl-project-parts></gl-project-parts>`;
             },
         });
 
