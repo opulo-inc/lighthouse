@@ -49,7 +49,12 @@ export class GlApp extends GlimmerElement {
     override connectedCallback(): void {
         this._buildRoutes();
         void this[glimmer].initialize();
+
         super.connectedCallback();
+
+        if (!this._router.current) {
+            void this._router.goto("/project");
+        }
     }
 
     private _buildRoutes() {
@@ -58,6 +63,30 @@ export class GlApp extends GlimmerElement {
         this._router.add("/project", {
             render() {
                 return html`<gl-project-demo></gl-project-demo>`;
+            },
+        });
+
+        this._router.add("/project", {
+            render() {
+                return html`<h3>Project</h3>`;
+            },
+        });
+
+        this._router.add("/boards", {
+            render() {
+                return html`<h3>Boards</h3>`;
+            },
+        });
+
+        this._router.add("/parts", {
+            render() {
+                return html`<h3>Parts</h3>`;
+            },
+        });
+
+        this._router.add("/scripts", {
+            render() {
+                return html`<h3>Scripts</h3>`;
             },
         });
 
@@ -102,8 +131,11 @@ export class GlApp extends GlimmerElement {
             slot="activity-bar"
             selected=${this._router.current}
             @change=${this._handleActivityChange}>
-            <gl-activity-bar-item value="/project" icon="dataset"></gl-activity-bar-item>
-            <gl-activity-bar-item value="/debug" icon="bug_report"></gl-activity-bar-item>
+            <gl-activity-bar-item value="/project" icon="widgets" title="Project"></gl-activity-bar-item>
+            <gl-activity-bar-item value="/boards" icon="stacks" title="Boards"></gl-activity-bar-item>
+            <gl-activity-bar-item value="/parts" icon="memory" title="Parts"></gl-activity-bar-item>
+            <gl-activity-bar-item value="/scripts" icon="visibility" title="Scripts"></gl-activity-bar-item>
+            <gl-activity-bar-item slot="end" value="/debug" icon="bug_report" title="Debug"></gl-activity-bar-item>
         </gl-activity-bar>`;
 
         const statusbar = html`<gl-status-bar slot="status-bar">
