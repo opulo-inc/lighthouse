@@ -6,4 +6,8 @@
 
 import { css } from "@glimmer/base/lit";
 
-export default css``;
+export default css`
+    .ref {
+        text-decoration: underline dotted;
+    }
+`;
