@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { cache, css, element, html, useStore } from "@glimmer/base/lit";
+import { LocationHashSource, RouteController, cache, css, element, html, query, useStore } from "@glimmer/base/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/core";
 import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
 import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
@@ -22,6 +22,7 @@ import "../project";
 import "../shell";
 import "../system-info";
 
+import type { GlActivityBar } from "../../elements/activity-bar";
 import appStyles from "./app.styles";
 
 @element
@@ -40,52 +41,69 @@ export class GlApp extends GlimmerElement {
         `,
     ];
 
+    protected _router = new RouteController(this);
+
     @useStore(connectionStore)
     private _connection?: ConnectionState;
 
     override connectedCallback(): void {
-        super.connectedCallback();
+        this._buildRoutes();
         void this[glimmer].initialize();
+        super.connectedCallback();
+    }
+
+    private _buildRoutes() {
+        this._router.source = new LocationHashSource();
+
+        this._router.add("/project", {
+            render() {
+                return html`<gl-project-demo></gl-project-demo>`;
+            },
+        });
+
+        this._router.add("/debug", {
+            render() {
+                return html`<sl-tab-group class="expand-and-scroll">
+                    <sl-tab slot="nav" panel="machine">Machine</sl-tab>
+                    <sl-tab slot="nav" panel="feeders">Feeders</sl-tab>
+                    <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
+                    <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
+                    <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
+                    <sl-tab-panel name="machine">
+                        <gl-machine-control></gl-machine-control>
+                    </sl-tab-panel>
+                    <sl-tab-panel name="feeders">
+                        <gl-feeder-control></gl-feeder-control>
+                    </sl-tab-panel>
+                    <sl-tab-panel name="gcode" class="expand">
+                        <gl-gcode-console></gl-gcode-console>
+                    </sl-tab-panel>
+                    <sl-tab-panel name="sysinfo">
+                        <gl-system-info></gl-system-info>
+                    </sl-tab-panel>
+                    <sl-tab-panel name="rpc">
+                        <gl-debug-rpc></gl-debug-rpc>
+                    </sl-tab-panel>
+                </sl-tab-group>`;
+            },
+        });
     }
 
     override render() {
         const { state, error } = this._connection ?? {};
 
-        const currentActivity = html`<sl-tab-group class="expand-and-scroll">
-            <sl-tab slot="nav" panel="project">Project</sl-tab>
-            <sl-tab slot="nav" panel="machine">Machine</sl-tab>
-            <sl-tab slot="nav" panel="feeders">Feeders</sl-tab>
-            <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
-            <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
-            <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
-            <sl-tab-panel name="project">
-                <gl-project-demo></gl-project-demo>
-            </sl-tab-panel>
-            <sl-tab-panel name="machine">
-                <gl-machine-control></gl-machine-control>
-            </sl-tab-panel>
-            <sl-tab-panel name="feeders">
-                <gl-feeder-control></gl-feeder-control>
-            </sl-tab-panel>
-            <sl-tab-panel name="gcode" class="expand">
-                <gl-gcode-console></gl-gcode-console>
-            </sl-tab-panel>
-            <sl-tab-panel name="sysinfo">
-                <gl-system-info></gl-system-info>
-            </sl-tab-panel>
-            <sl-tab-panel name="rpc">
-                <gl-debug-rpc></gl-debug-rpc>
-            </sl-tab-panel>
-        </sl-tab-group>`;
-
-        const main = html`<div slot="main">${currentActivity}</div>`;
+        const main = html`<div style="display: contents" slot="main">${cache(this._router.outlet())}</div>`;
 
         const titlebar = html`<gl-title-bar slot="title-bar">
             <div slot="title">Glimmer</div>
         </gl-title-bar>`;
 
-        const activitybar = html`<gl-activity-bar slot="activity-bar">
-            <gl-activity-bar-item icon="dataset" selected></gl-activity-bar-item>
+        const activitybar = html`<gl-activity-bar
+            slot="activity-bar"
+            selected=${this._router.current}
+            @change=${this._handleActivityChange}>
+            <gl-activity-bar-item value="/project" icon="dataset"></gl-activity-bar-item>
+            <gl-activity-bar-item value="/debug" icon="bug_report"></gl-activity-bar-item>
         </gl-activity-bar>`;
 
         const statusbar = html`<gl-status-bar slot="status-bar">
@@ -99,5 +117,12 @@ export class GlApp extends GlimmerElement {
                 ? shell
                 : html`<gl-connecting-to-host .state=${state} .error=${error}></gl-connecting-to-host>`,
         )}`;
+    }
+
+    @query("gl-activity-bar")
+    private _activityBar!: GlActivityBar;
+
+    private _handleActivityChange(e: Event) {
+        void this._router.goto(this._activityBar.selected);
     }
 }
