@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import override
 
 from pydantic import Field
+from ulid import ULID
 
 from .base import BaseModel, RegistryTrackedModel
 from .dimensions import SidedLocation2D
@@ -20,10 +21,10 @@ class BoardPartDefn(RegistryTrackedModel):
     location: SidedLocation2D
 
     # TODO: Maybe combine all these in fields?
-    do_not_place: bool = False
     reference: str
     value: str
     package: str
+    do_not_place: bool = False
     fields: dict[str, str] = Field(default_factory=dict)
 
     @override
@@ -49,8 +50,8 @@ class BoardFiducialDefn(RegistryTrackedModel):
 class BoardDefn(RegistryTrackedModel):
     name: str
     description: str = ""
-    part_defns: list[BoardPartDefn] = Field(default_factory=list)
-    fiducial_defns: list[BoardFiducialDefn] = Field(default_factory=list)
+    part_defns: dict[ULID, BoardPartDefn] = Field(default_factory=dict)
+    fiducial_defns: dict[ULID, BoardFiducialDefn] = Field(default_factory=dict)
 
 
 class BoardPart(BaseModel):
