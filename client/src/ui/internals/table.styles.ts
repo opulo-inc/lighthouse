@@ -75,7 +75,7 @@ export default css`
         }
 
         &.is-full-width {
-            max-width: unset;
+            width: 100%;
             padding: 0;
             margin: 0;
         }
