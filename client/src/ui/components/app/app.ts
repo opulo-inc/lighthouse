@@ -118,7 +118,7 @@ export class GlApp extends GlimmerElement {
         const main = html`<div style="display: contents" slot="main">${cache(this._router.outlet())}</div>`;
 
         const titlebar = html`<gl-title-bar slot="title-bar">
-            <div slot="title">Glimmer</div>
+            <div slot="title">Lighthouse</div>
         </gl-title-bar>`;
 
         const activitybar = html`<gl-activity-bar

@@ -10,11 +10,10 @@ export default css`
     :host {
         display: grid;
         place-content: center;
-        width: 1lh;
-        height: 1lh;
+        width: var(--gl-activity-bar-item-size);
+        height: var(--gl-activity-bar-item-size);
         aspect-ratio: 1/1;
-        padding: var(--gl-spacing-7);
-        font-size: var(--gl-font-size-2xl);
+        font-size: var(--gl-font-size-xl);
         color: var(--color-gray-600);
         user-select: none;
         border: 2px solid transparent;

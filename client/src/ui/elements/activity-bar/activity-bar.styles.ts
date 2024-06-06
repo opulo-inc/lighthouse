@@ -14,13 +14,14 @@ export default css`
         width: fit-content;
         height: 100%;
         user-select: none;
-        background: var(--color-gray-50);
+        background: var(--gl-shell-bg);
     }
 
     .base {
         display: flex;
         flex-direction: column;
         height: 100%;
+        overflow-x: hidden;
     }
 
     .separator {

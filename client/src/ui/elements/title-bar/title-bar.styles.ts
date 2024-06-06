@@ -14,11 +14,11 @@ export default css`
         align-items: center;
         width: 100%;
         height: var(--gl-title-bar-height);
-        padding-inline: var(--gl-spacing-3);
+        padding-inline-end: var(--gl-spacing-3);
         color: var(--color-white);
         white-space: nowrap;
         user-select: none;
-        background-color: var(--color-gray-50);
+        background: var(--gl-shell-bg);
         --gl-input-height: calc(var(--gl-status-bar-height) - var(--gl-spacing-2));
     }
 
@@ -28,16 +28,25 @@ export default css`
 
     ::slotted(gl-button[slot="center"]) {
         width: 30%;
-        --variant-bg: var(--color-gray-100);
+        --variant-bg: var(--gl-shell-main-bg);
         --focus-outline: none;
         overflow: hidden;
     }
 
-    slot[name="title"] {
-        font-family: var(--gl-font-sans);
-        font-style: italic;
-        color: var(--color-violet-700);
-        letter-spacing: var(--gl-letter-spacing-l);
+    [part="title"] {
+        display: flex;
+        align-items: center;
+        font-family: var(--gl-font-decorative);
+        color: var(--gl-title-bar-title-fg);
+        font-size: var(--gl-font-size-l);
+        font-weight: bold;
+        /* gap: 0.25em; */
+    }
+
+    [part="title"] gl-icon {
+        width: var(--gl-activity-bar-item-size);
+        display: grid;
+        place-items: center;
     }
 
     ::slotted(gl-button:not([slot="center"])) {

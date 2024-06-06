@@ -17,7 +17,7 @@ export default css`
         padding-inline: var(--gl-spacing-3);
         color: var(--color-white);
         user-select: none;
-        background-color: var(--color-purple-500);
+        background: var(--gl-status-bar-bg);
     }
 
     .spacer {

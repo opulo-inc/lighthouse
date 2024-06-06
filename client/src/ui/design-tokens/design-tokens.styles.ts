@@ -23,6 +23,8 @@ const typography = css`
             "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
         --gl-font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas,
             "DejaVu Sans Mono", monospace;
+        --gl-font-decorative: Figtree, "Roboto", BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif,
+            "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
 
         --gl-font-size-2xs: 0.625rem; /* 10px */
         --gl-font-size-xs: 0.75rem; /* 12px */
@@ -201,7 +203,12 @@ const shell = css`
         */
 
         --gl-title-bar-height: 2.5rem;
+        --gl-title-bar-title-fg: var(--color-violet-600);
         --gl-status-bar-height: 2rem;
+        --gl-shell-bg: var(--color-zinc-100);
+        --gl-shell-main-bg: black;
+        --gl-activity-bar-item-size: 3.25rem;
+        --gl-status-bar-bg: var(--color-zinc-100);
     }
 `;
 
