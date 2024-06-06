@@ -199,5 +199,8 @@ function makeStubConnection() {
             result: null,
         };
     });
+    connection.stub("project.status", () => {
+        return { result: {} };
+    });
     return connection;
 }
