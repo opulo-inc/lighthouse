@@ -18,6 +18,11 @@ export class GlShell extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     override render() {
-        return html`<slot name="title-bar"></slot> <slot name="activity-bar"></slot> <slot name="status-bar"></slot>`;
+        return html`<slot name="title-bar"></slot>
+            <slot name="activity-bar"></slot>
+            <slot name="status-bar"></slot>
+            <main>
+                <slot name="main"></slot>
+            </main>`;
     }
 }

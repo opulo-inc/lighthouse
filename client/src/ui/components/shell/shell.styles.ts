@@ -31,4 +31,11 @@ export default css`
     ::slotted(gl-status-bar) {
         grid-area: status;
     }
+
+    main {
+        grid-area: main;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+    }
 `;

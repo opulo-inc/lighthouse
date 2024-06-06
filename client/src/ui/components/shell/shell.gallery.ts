@@ -30,7 +30,7 @@ export default {
                     <gl-activity-bar-item icon="help"></gl-activity-bar-item>
                     <gl-activity-bar-item slot="end" icon="settings"></gl-activity-bar-item>
                 </gl-activity-bar>
-                <gl-status-bar slot="activity-bar">
+                <gl-status-bar slot="status-bar">
                     <div>text item</div>
                     <div>text item</div>
                     <gl-button action variant="ghost"><gl-icon>info</gl-icon></gl-button>
