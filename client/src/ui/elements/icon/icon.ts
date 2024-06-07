@@ -33,7 +33,7 @@ export class GlIcon extends IsWatchable(LitElement) {
      * icon thicker, low emphasis makes it thinner.
      */
     @attribute()
-    emphasis: "" | "normal" | "low" | "high" = "";
+    emphasis: "" | "normal" | "low" | "high" | null = null;
 
     /**
      * Determines whether the icon is filled or not.
@@ -70,7 +70,8 @@ export class GlIcon extends IsWatchable(LitElement) {
         | "48dp"
         | "extra large"
         | "extra-large"
-        | "xl" = "";
+        | "xl"
+        | null = null;
 
     /**
      * An alternate description to use for assistive devices. If omitted, the icon will be considered presentational and
