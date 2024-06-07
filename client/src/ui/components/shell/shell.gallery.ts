@@ -5,6 +5,7 @@
  */
 
 import { html } from "@glimmer/base/lit";
+import "../../elements/dynamic-tabs";
 import "../../elements/workbench";
 import type { GalleryEntries } from "../../gallery";
 import "./shell";
@@ -14,7 +15,7 @@ export default {
         render() {
             return html`<gl-shell>
                 <gl-title-bar slot="title-bar">
-                    <div slot="title">Glimmer</div>
+                    <div slot="title">Lighthouse</div>
                     <gl-button slot="start" action><gl-icon>arrow_back</gl-icon></gl-button>
                     <gl-button slot="start" action><gl-icon>arrow_forward</gl-icon></gl-button>
                     <gl-button slot="center" icon="search">search & actions</gl-button>
@@ -41,9 +42,15 @@ export default {
                 </gl-status-bar>
                 <div slot="main">
                     <gl-workbench-header>
-                        <gl-button-group slot="actions">
-                            <gl-button action icon="help"></gl-button>
-                        </gl-button-group>
+                        <gl-dynamic-tabs slot="tabs">
+                            <gl-dynamic-tab>Item 1</gl-dynamic-tab>
+                            <gl-dynamic-tab selected>Item 2</gl-dynamic-tab>
+                            <gl-dynamic-tab modified>Item 3</gl-dynamic-tab>
+                            <gl-dynamic-tab>Item 4 with long long title</gl-dynamic-tab>
+                            <gl-dynamic-tab>Item 5</gl-dynamic-tab>
+                        </gl-dynamic-tabs>
+                        <gl-button slot="actions" action quiet trailing-icon="add">New</gl-button>
+                        <gl-button slot="actions" action variant="secondary" icon="help"></gl-button>
                     </gl-workbench-header>
                 </div>
             </gl-shell>`;

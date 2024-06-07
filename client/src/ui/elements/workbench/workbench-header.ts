@@ -18,11 +18,13 @@ export class GlWorkbenchHeader extends GlimmerElement {
                 <div part="title">
                     <slot name="title">Workbench</slot>
                 </div>
-                <div part="tabs"></div>
-                <div class="spacer"></div>
-                <div part="actions">
-                    <slot name="actions"></slot>
+                <div part="tabs">
+                    <slot name="tabs"></slot>
                 </div>
+                <div class="spacer"></div>
+                <gl-button-group part="actions" spacing="2">
+                    <slot name="actions"></slot>
+                </gl-button-group>
             </div>
         `;
     }
