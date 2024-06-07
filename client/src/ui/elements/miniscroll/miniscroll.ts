@@ -109,6 +109,16 @@ export class GlMiniscroll extends GlimmerElement {
         }
 
         e.preventDefault();
-        this._scroll(e.deltaY);
+
+        let amount = e.deltaY;
+
+        if (this.horizontal) {
+            // For a horizontal miniscroll, allow scrolling through items using either vertical or
+            // horizontal scrolling. This makes the element a little easier to interact with, since
+            // mouse users don't have to hold shift and trackpad users can scroll horizontally.
+            amount = -e.deltaY + e.deltaX;
+        }
+
+        this._scroll(amount);
     }
 }

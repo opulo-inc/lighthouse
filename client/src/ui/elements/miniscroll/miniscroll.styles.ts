@@ -10,6 +10,7 @@ export default css`
     :host {
         display: flex;
         align-items: center;
+        gap: 1px;
     }
 
     .scrollable-area {
@@ -17,7 +18,10 @@ export default css`
     }
 
     .scroll-button {
-        padding: 1px;
+        --outline-offset: -1px;
+        --gl-button-radius: 0;
+        --base-fg: var(--color-secondary-900);
+        --disabled-fg: var(--color-secondary-500);
     }
 
     /* Vertical */
@@ -53,6 +57,12 @@ export default css`
     }
 
     :host([horizontal]) .scroll-button {
-        height: auto;
+        --padding: 0;
+        --height: auto;
+        width: 2ch;
+    }
+
+    :host([horizontal]) .scroll-button::part(base) {
+        width: 100%;
     }
 `;
