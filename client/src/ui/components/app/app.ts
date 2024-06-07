@@ -13,6 +13,7 @@ import "../../elements/shoelace";
 import { tabGroupStyles } from "../../elements/shoelace";
 import "../../elements/status-bar";
 import "../../elements/title-bar";
+import "../../elements/workbench";
 import "../connecting-to-host";
 import "../debug";
 import "../feeder-control";
@@ -74,7 +75,12 @@ export class GlApp extends GlimmerElement {
 
         this._router.add("/parts", {
             render() {
-                return html`<gl-project-parts></gl-project-parts>`;
+                return html`
+                    <gl-workbench-header>
+                        <div slot="title">Parts</div>
+                    </gl-workbench-header>
+                    <gl-project-parts></gl-project-parts>
+                `;
             },
         });
 

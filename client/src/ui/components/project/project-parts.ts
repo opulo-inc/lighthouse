@@ -62,10 +62,9 @@ export class GlProjectParts extends GlimmerElement {
             );
         });
 
-        return html`<sl-card @click=${this._handleTableClick}>
-            <div slot="header">Parts</div>
+        return html`<div @click=${this._handleTableClick}>
             ${this._renderTable(["Name", "Package", "Part #", "Vision", ""], parts_entries)}
-        </sl-card>`;
+        </div>`;
     }
 
     private _handleTableClick(e: MouseEvent) {

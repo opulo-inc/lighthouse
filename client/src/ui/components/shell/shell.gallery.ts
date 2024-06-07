@@ -5,6 +5,7 @@
  */
 
 import { html } from "@glimmer/base/lit";
+import "../../elements/workbench";
 import type { GalleryEntries } from "../../gallery";
 import "./shell";
 
@@ -38,6 +39,13 @@ export default {
                     <gl-button slot="end" action variant="ghost"><gl-icon>help</gl-icon></gl-button>
                     <gl-button slot="end" action variant="ghost"><gl-icon>wifi</gl-icon></gl-button>
                 </gl-status-bar>
+                <div slot="main">
+                    <gl-workbench-header>
+                        <gl-button-group slot="actions">
+                            <gl-button action icon="help"></gl-button>
+                        </gl-button-group>
+                    </gl-workbench-header>
+                </div>
             </gl-shell>`;
         },
     },
