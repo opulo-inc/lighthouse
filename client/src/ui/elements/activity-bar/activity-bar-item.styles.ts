@@ -17,6 +17,7 @@ export default css`
         color: var(--color-gray-600);
         user-select: none;
         border: 2px solid transparent;
+        flex-shrink: 0;
     }
 
     :host(:not([disabled]):hover) {
