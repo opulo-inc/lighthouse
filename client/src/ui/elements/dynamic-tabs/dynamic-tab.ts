@@ -1,0 +1,30 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { IsSelectable, booleanAttribute, element, html } from "@glimmer/base/lit";
+import { GlimmerElement } from "@glimmer/ui/internals";
+import styles from "./dynamic-tab.styles";
+
+@element
+export class GlDynamicTab extends IsSelectable(GlimmerElement) {
+    static override styles = [...GlimmerElement.styles, styles];
+
+    @booleanAttribute()
+    modified: boolean = false;
+
+    override render() {
+        return html`<gl-icon part="icon" emphasis="low" optical-size="s">description</gl-icon>
+            <div part="label"><slot></slot></div>
+            <div part="buttons">
+                <gl-button part="close-button" action variant="ghost">
+                    <div class="icon-stack">
+                        <gl-icon class="modified-icon" fill>circle</gl-icon>
+                        <gl-icon class="close-icon">close</gl-icon>
+                    </div>
+                </gl-button>
+            </div>`;
+    }
+}
