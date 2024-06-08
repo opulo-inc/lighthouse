@@ -8,6 +8,16 @@ import { IsSelectable, booleanAttribute, element, html } from "@glimmer/base/lit
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./dynamic-tab.styles";
 
+export class InternalTabCloseEvent extends Event {
+    constructor(public readonly value: string) {
+        super("--internal-tab-close", {
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+        });
+    }
+}
+
 @element
 export class GlDynamicTab extends IsSelectable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
@@ -19,12 +29,18 @@ export class GlDynamicTab extends IsSelectable(GlimmerElement) {
         return html`<gl-icon part="icon" emphasis="low" optical-size="s">description</gl-icon>
             <div part="label"><slot></slot></div>
             <div part="buttons">
-                <gl-button part="close-button" action variant="ghost">
+                <gl-button part="close-button" action variant="ghost" @click=${this._handleClose}>
                     <div class="icon-stack">
                         <gl-icon class="modified-icon" fill>circle</gl-icon>
                         <gl-icon class="close-icon">close</gl-icon>
                     </div>
                 </gl-button>
             </div>`;
+    }
+
+    private _handleClose(e: MouseEvent) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.dispatchEvent(new InternalTabCloseEvent(this.value));
     }
 }
