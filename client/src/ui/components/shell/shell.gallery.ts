@@ -49,8 +49,8 @@ export default {
                             <gl-dynamic-tab>Item 4 with long long title</gl-dynamic-tab>
                             <gl-dynamic-tab>Item 5</gl-dynamic-tab>
                         </gl-dynamic-tabs>
-                        <gl-button slot="actions" thin quiet trailing-icon="add">New</gl-button>
                         <gl-button slot="actions" action variant="secondary" icon="help"></gl-button>
+                        <gl-button slot="actions" thin quiet trailing-icon="add">New</gl-button>
                     </gl-workbench-header>
                 </div>
             </gl-shell>`;
