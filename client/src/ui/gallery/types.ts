@@ -8,9 +8,10 @@ import { Disposables } from "@glimmer/base/disposable";
 import { ConnectionStub, type Request, type StubCallback } from "@glimmer/base/jsonrpc";
 import { type TemplateResult } from "@glimmer/base/lit";
 import type { Glimmer } from "@glimmer/core";
+import type { GlGallery } from "./gallery";
 
 export interface GalleryContext {
-    host: HTMLElement;
+    host: GlGallery;
     glimmer: Glimmer;
     connection: ConnectionStub;
     disposables: Disposables;
