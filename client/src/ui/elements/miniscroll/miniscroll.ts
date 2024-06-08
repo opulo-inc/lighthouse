@@ -4,8 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { booleanAttribute, element, eventOptions, html, query, state } from "@glimmer/base/lit";
+import { booleanAttribute, element, eventOptions, html, query, state, type PropertyValueMap } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
+import { MutationController } from "@lit-labs/observers/mutation-controller.js";
 import { ResizeController } from "@lit-labs/observers/resize-controller.js";
 import "../button";
 import "../icon";
@@ -22,9 +23,15 @@ import styles from "./miniscroll.styles";
 export class GlMiniscroll extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
+    _resizeController: ResizeController;
+    _mutationController?: MutationController;
+
+    @booleanAttribute()
+    watchSubtree: boolean = false;
+
     constructor() {
         super();
-        new ResizeController(this, { callback: this._handleResize });
+        this._resizeController = new ResizeController(this, { callback: this._handleResize });
     }
 
     @booleanAttribute()
@@ -51,7 +58,7 @@ export class GlMiniscroll extends GlimmerElement {
                 icon=${this.horizontal ? "arrow_left" : "arrow_drop_up"}
                 @click=${this._handleClickScrollNegative}></gl-button>
             <div class="scrollable-area" @mousewheel=${this._handleMouseWheel}>
-                <slot></slot>
+                <slot @slotchange=${this._handleSlotChange}></slot>
             </div>
             <gl-button
                 ?hidden=${!this._overflow}
@@ -60,6 +67,22 @@ export class GlMiniscroll extends GlimmerElement {
                 variant="ghost"
                 icon=${this.horizontal ? "arrow_right" : "arrow_drop_down"}
                 @click=${this._handleClickScrollPositive}></gl-button>`;
+    }
+
+    protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
+        super.firstUpdated(_changedProperties);
+        this._resizeController.observe(this._scrollableArea);
+
+        if (this.watchSubtree && !this._mutationController) {
+            this._mutationController = new MutationController(this, {
+                target: this,
+                callback: this._handleMutation,
+                config: {
+                    subtree: true,
+                    childList: true,
+                },
+            });
+        }
     }
 
     private get _scrollSize() {
@@ -121,4 +144,16 @@ export class GlMiniscroll extends GlimmerElement {
 
         this._scroll(amount);
     }
+
+    private _handleSlotChange() {
+        window.requestAnimationFrame(() => {
+            this._handleResize();
+        });
+    }
+
+    private _handleMutation = () => {
+        window.requestAnimationFrame(() => {
+            this._handleResize();
+        });
+    };
 }
