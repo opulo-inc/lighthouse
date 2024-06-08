@@ -172,7 +172,8 @@ const buttons = css`
         /*
         <gl-button> & friends
         */
-        --gl-button-padding: var(--gl-spacing-2) var(--gl-spacing-4);
+        --gl-button-padding-block: var(--gl-spacing-2);
+        --gl-button-padding-inline: var(--gl-spacing-4);
         --gl-button-internal-spacing: var(--gl-input-internal-spacing);
         --gl-button-radius: var(--gl-radius-s);
         --gl-button-icon-size: 120%;

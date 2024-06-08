@@ -38,7 +38,7 @@ export default css`
         flex: 1;
     }
 
-    ::slotted(gl-button:not(:empty)) {
+    /* ::slotted(gl-button:not(:empty)) {
         --padding: var(--gl-spacing-2) var(--gl-spacing-3);
-    }
+    } */
 `;
