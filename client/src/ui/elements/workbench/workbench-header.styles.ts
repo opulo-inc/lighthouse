@@ -28,17 +28,11 @@ export default css`
         overflow: hidden;
     }
 
-    [part="title"] {
-        background: var(--color-violet-100);
-        padding: var(--gl-spacing-2) var(--gl-spacing-3);
-        border-radius: var(--gl-radius-m);
+    [part="actions"] ::slotted(gl-button) {
+        --height: auto;
     }
 
     .spacer {
         flex: 1;
     }
-
-    /* ::slotted(gl-button:not(:empty)) {
-        --padding: var(--gl-spacing-2) var(--gl-spacing-3);
-    } */
 `;

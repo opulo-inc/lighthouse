@@ -16,7 +16,9 @@ export class GlWorkbenchHeader extends GlimmerElement {
         return html`
             <div part="base">
                 <div part="title">
-                    <slot name="title">Workbench</slot>
+                    <gl-button variant="primary">
+                        <slot name="title">Workbench</slot>
+                    </gl-button>
                 </div>
                 <div part="tabs">
                     <slot name="tabs"></slot>
