@@ -391,6 +391,10 @@ export default {
                             <gl-stack>
                                 <gl-button full-width>Normal</gl-button>
                             </gl-stack>
+                            <h3>Thin</h3>
+                            <gl-stack>
+                                <gl-button thin>Normal</gl-button>
+                            </gl-stack>
                         </gl-stack>
                     </gl-columns>
                 </gl-stack>`;

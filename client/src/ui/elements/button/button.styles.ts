@@ -40,7 +40,9 @@ export default css`
         --cursor: pointer;
         --height: var(--gl-input-height);
         --icon-size: var(--gl-button-icon-size);
-        --padding: var(--gl-button-padding);
+        --padding-block: var(--gl-button-padding-block);
+        --padding-inline: var(--gl-button-padding-inline);
+        --padding: var(--padding-block) var(--padding-inline);
         --gap: var(--gl-button-internal-spacing);
 
         --border-radius-left: var(--gl-button-radius, 0);
@@ -97,6 +99,11 @@ export default css`
     /**
      * Variants
      */
+
+    :host([thin]) {
+        height: unset;
+        --padding: var(--padding-block) calc(var(--padding-inline) * 0.5);
+    }
 
     :host([full-width]) {
         width: 100%;

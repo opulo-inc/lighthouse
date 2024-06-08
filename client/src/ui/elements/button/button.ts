@@ -160,6 +160,13 @@ export class GlButton extends IsFormAssociated(GlimmerElement) {
     @booleanAttribute()
     fullWidth: boolean = false;
 
+    /**
+     * Removes the button's explicit height, allowing it to fit in to narrower
+     * spaces
+     */
+    @booleanAttribute()
+    thin: boolean = false;
+
     /* Form-related internals */
 
     override [getFormValue]() {
