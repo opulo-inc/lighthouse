@@ -44,7 +44,8 @@ export default css`
     gl-list-item {
         display: contents;
         & span {
-            display: block;
+            display: flex;
+            align-items: center;
             padding: var(--gl-spacing-1) var(--gl-spacing-2);
 
             &.truncate {
