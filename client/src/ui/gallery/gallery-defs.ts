@@ -22,6 +22,7 @@ import badgeGallery from "../elements/badge/badge.gallery";
 import buttonGallery from "../elements/button/button.gallery";
 import comboboxGallery from "../elements/combobox/combobox.gallery";
 import consoleOutputGallery from "../elements/console-output/console-output.gallery";
+import copyToClipboardGallery from "../elements/copy-to-clipboard/copy-to-clipboard.gallery";
 import dynamicTabsGallery from "../elements/dynamic-tabs/dynamic-tabs.gallery";
 import iconGallery from "../elements/icon/icon.gallery";
 import layoutGallery from "../elements/layout/layout.gallery";
@@ -50,6 +51,7 @@ export const galleryDefs: Record<string, GalleryGroup> = {
         "gl-badge": badgeGallery,
         "gl-button": buttonGallery,
         "gl-combobox": comboboxGallery,
+        "gl-copy-to-clipboard": copyToClipboardGallery,
         "gl-dynamic-tabs": dynamicTabsGallery,
         "gl-icon": iconGallery,
         "gl-menu": menuGallery,

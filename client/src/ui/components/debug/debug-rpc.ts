@@ -10,9 +10,9 @@ import { WithDisposable, element, html, nothing, state, useStore } from "@glimme
 import { connectionStore, type ConnectionState } from "@glimmer/core";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/badge";
+import "../../elements/copy-to-clipboard";
 import "../../elements/icon";
 import "../../elements/layout";
-import "../../elements/shoelace";
 import styles from "./debug-rpc.styles";
 
 @element
@@ -75,9 +75,7 @@ export class GlDebugRpc extends WithDisposable(GlimmerElement) {
                 ${this._entries.map((entry, index) => {
                     const id = `rpc-debug-entry-${index}`;
                     const copyBtn = html`<span>
-                        <sl-copy-button from=${id}>
-                            <gl-icon slot="copy-icon">content_copy</gl-icon>
-                        </sl-copy-button>
+                        <gl-copy-to-clipboard target=${id}></gl-copy-to-clipboard>
                     </span>`;
                     if (entry.request) {
                         const r = entry.request;
