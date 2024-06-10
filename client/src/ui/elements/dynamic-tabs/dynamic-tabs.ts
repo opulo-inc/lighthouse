@@ -17,6 +17,7 @@ export type DynamicTab = {
     text?: string;
     icon?: string;
     modified?: boolean;
+    selected?: boolean;
 };
 
 export class TabCloseEvent extends Event {
@@ -25,6 +26,16 @@ export class TabCloseEvent extends Event {
         public readonly remove: () => void,
     ) {
         super("--tab-close", {
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+        });
+    }
+}
+
+export class TabChangeEvent extends Event {
+    constructor(public readonly tab: DynamicTab | null) {
+        super("--tab-change", {
             bubbles: true,
             composed: true,
             cancelable: true,
@@ -42,7 +53,7 @@ export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
     override render() {
         const tabs = this.tabs.map(
             (t) =>
-                html`<gl-dynamic-tab value=${t.value} ?icon=${t.icon} ?modified=${t.modified}
+                html`<gl-dynamic-tab value=${t.value} ?icon=${t.icon} ?modified=${t.modified} ?selected=${t.selected}
                     >${t.text ?? t.value}</gl-dynamic-tab
                 >`,
         );
@@ -51,17 +62,33 @@ export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
         </gl-miniscroll>`;
     }
 
+    private _tabByValue(value: string): DynamicTab | null {
+        return this.tabs.find((t) => t.value == value) ?? null;
+    }
+
     private _handleTabClose(e: InternalTabCloseEvent) {
         e.stopPropagation();
 
-        const tab = this.tabs.find((t) => t.value == e.value);
+        const tab = this._tabByValue(e.value);
 
         if (!tab) {
             return;
         }
 
         const remove = () => {
+            const wasActive = this.selected == tab.value;
+            let nextActive = -1;
+
+            if (wasActive) {
+                nextActive = this.tabs.indexOf(tab) - 1;
+            }
+
             this.tabs = this.tabs.filter((t) => t !== tab);
+
+            if (wasActive) {
+                this.selected = this.tabs[nextActive]?.value ?? null;
+                this.selectedCallback();
+            }
         };
 
         // Dispatch a new event, which allows this element's parent/host to cancel
@@ -71,5 +98,10 @@ export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
         if (shouldClose) {
             remove();
         }
+    }
+
+    override selectedCallback(): void {
+        const tab = this.selected ? this._tabByValue(this.selected) : null;
+        this.dispatchEvent(new TabChangeEvent(tab));
     }
 }
