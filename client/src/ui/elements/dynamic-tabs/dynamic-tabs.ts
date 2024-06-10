@@ -4,26 +4,18 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { HasSingleSelection, element, html, property } from "@glimmer/lit";
+import { HasSingleSelection, element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./dynamic-tabs.styles";
 
 import "../miniscroll";
 import "./dynamic-tab";
-import type { InternalTabCloseEvent } from "./dynamic-tab";
-
-export type DynamicTab = {
-    value: string;
-    text?: string;
-    icon?: string;
-    modified?: boolean;
-    selected?: boolean;
-};
+import type { GlDynamicTab, InternalTabCloseEvent } from "./dynamic-tab";
 
 export class TabCloseEvent extends Event {
     constructor(
-        public readonly tab: DynamicTab,
-        public readonly remove: () => void,
+        public readonly tab: GlDynamicTab,
+        public readonly next: GlDynamicTab | null,
     ) {
         super("--tab-close", {
             bubbles: true,
@@ -34,7 +26,7 @@ export class TabCloseEvent extends Event {
 }
 
 export class TabChangeEvent extends Event {
-    constructor(public readonly tab: DynamicTab | null) {
+    constructor(public readonly tab: GlDynamicTab | null) {
         super("--tab-change", {
             bubbles: true,
             composed: true,
@@ -54,23 +46,16 @@ declare global {
 export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @property({ type: Array })
-    tabs: DynamicTab[] = [];
-
     override render() {
-        const tabs = this.tabs.map(
-            (t) =>
-                html`<gl-dynamic-tab value=${t.value} ?icon=${t.icon} ?modified=${t.modified} ?selected=${t.selected}
-                    >${t.text ?? t.value}</gl-dynamic-tab
-                >`,
-        );
         return html`<gl-miniscroll part="scroller" horizontal watch-subtree>
-            <div part="base" @--internal-tab-close=${this._handleTabClose}>${tabs}</div>
+            <div part="base" @--internal-tab-close=${this._handleTabClose}>
+                <slot></slot>
+            </div>
         </gl-miniscroll>`;
     }
 
-    private _tabByValue(value: string): DynamicTab | null {
-        return this.tabs.find((t) => t.value == value) ?? null;
+    private _tabByValue(value: string): GlDynamicTab | null {
+        return (this.items.find((t) => t.value == value) as GlDynamicTab) ?? null;
     }
 
     private _handleTabClose(e: InternalTabCloseEvent) {
@@ -82,33 +67,14 @@ export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
             return;
         }
 
-        const remove = () => {
-            const wasActive = this.selected == tab.value;
-            let nextActive = -1;
+        const next = tab.previousElementSibling as GlDynamicTab | null;
 
-            if (wasActive) {
-                nextActive = this.tabs.indexOf(tab) - 1;
-            }
-
-            this.tabs = this.tabs.filter((t) => t !== tab);
-
-            if (wasActive) {
-                this.selected = this.tabs[nextActive]?.value ?? null;
-                this.selectedCallback();
-            }
-        };
-
-        // Dispatch a new event, which allows this element's parent/host to cancel
-        // a tab being closed and use the remove() method to trigger removal later.
-        const shouldClose = this.dispatchEvent(new TabCloseEvent(tab, remove));
-
-        if (shouldClose) {
-            remove();
-        }
+        this.dispatchEvent(new TabCloseEvent(tab, next));
     }
 
     override selectedCallback(): void {
-        const tab = this.selected ? this._tabByValue(this.selected) : null;
+        const tab = this.selectedItem as GlDynamicTab;
+        tab?.scrollIntoView();
         this.dispatchEvent(new TabChangeEvent(tab));
     }
 }

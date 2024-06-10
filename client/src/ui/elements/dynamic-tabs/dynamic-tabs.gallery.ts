@@ -4,27 +4,43 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { randomID } from "@glimmer/base/string";
 import { html } from "@glimmer/lit";
 import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./dynamic-tabs";
-import type { GlDynamicTabs } from "./dynamic-tabs";
+import type { TabCloseEvent } from "./dynamic-tabs";
+
+const tabs = [
+    { text: "Tab 1", value: randomID() },
+    { text: "Tab 2", value: randomID(), modified: true },
+];
+let count = tabs.length;
 
 export default {
     default: {
         render({ host }) {
-            const _handleClick = () => {
-                const tablist = host.renderRoot.querySelector<GlDynamicTabs>("gl-dynamic-tabs");
-                if (!tablist) {
-                    return;
-                }
-                tablist.tabs = [...tablist.tabs, { value: `Tab ${tablist.tabs.length + 1}` }];
+            const _handleClose = (e: TabCloseEvent) => {
+                tabs.splice(
+                    tabs.findIndex((t) => t.value == e.tab.value),
+                    1,
+                );
+                host.requestUpdate();
             };
 
-            const tabs = [{ value: "Tab 1" }, { value: "Tab 2", modified: true }];
+            const _handleClick = () => {
+                const tab = { text: `Tab ${count + 1}`, value: randomID() };
+                tabs.push(tab);
+                count++;
+                host.requestUpdate();
+            };
+
+            const renderedTabs = tabs.map(
+                (t) => html`<gl-dynamic-tab value=${t.value} ?modified=${t.modified}>${t.text}</gl-dynamic-tab>`,
+            );
 
             return html`
                 <gl-stack>
-                    <gl-dynamic-tabs .tabs=${tabs}></gl-dynamic-tabs>
+                    <gl-dynamic-tabs @--tab-close=${_handleClose}>${renderedTabs}</gl-dynamic-tabs>
                     <gl-button @click=${_handleClick}>Add tab</gl-button>
                 </gl-stack>
             `;

@@ -16,6 +16,7 @@ export default css`
         padding: var(--gl-spacing-2) var(--gl-spacing-3);
         user-select: none;
         background: transparent;
+        border-radius: var(--gl-radius-s);
         transition: var(--gl-duration-s) background;
     }
 
