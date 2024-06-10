@@ -9,17 +9,16 @@
  * elements.
  */
 
+import { randomID } from "@glimmer/base/string";
 import {
     LitElement,
     property,
-    type MixinBase,
-    type MixinReturn,
     type PropertyValueMap,
     type ReactiveController,
     type ReactiveControllerHost,
-} from "@glimmer/base/lit";
-import { randomID } from "../string";
+} from "./aliases";
 import { KeyboardNavigationController, type IKeyboardFocusable } from "./keyboard-navigation";
+import { type MixinBase, type MixinReturn } from "./mixin";
 
 export type ISelectable = {
     selected: boolean;

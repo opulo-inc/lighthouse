@@ -17,12 +17,11 @@ import {
     nothing,
     property,
     ref,
-    type MixinBase,
-    type MixinReturn,
     type ReactiveController,
     type Ref,
     type TemplateResult,
-} from "@glimmer/base/lit";
+} from "./aliases";
+import { type MixinBase, type MixinReturn } from "./mixin";
 
 export type IAnchorLike = {
     renderAnchor(options?: RenderAnchorOptions): TemplateResult;

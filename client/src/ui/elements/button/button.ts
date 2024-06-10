@@ -15,9 +15,11 @@
 
 import {
     IsFormAssociated,
+    SlotPresenceController,
     attribute,
     booleanAttribute,
     classMap,
+    defaultSlot,
     element,
     getFormValue,
     html,
@@ -25,8 +27,7 @@ import {
     live,
     nothing,
     query,
-} from "@glimmer/base/lit";
-import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
+} from "@glimmer/lit";
 import type { SemanticColorName } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./button.styles";

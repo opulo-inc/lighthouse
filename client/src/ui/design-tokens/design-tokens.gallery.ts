@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { html, type TemplateResult } from "@glimmer/base/lit";
+import { html, type TemplateResult } from "@glimmer/lit";
 import "../elements";
 import type { GalleryEntries } from "../gallery";
 import { primitiveColorNames, primitiveColorShades, semanticColorNames } from "./colors";

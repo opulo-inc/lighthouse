@@ -4,9 +4,16 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, attribute, booleanAttribute, css, element, html } from "@glimmer/base/lit";
-import { numberAttribute } from "@glimmer/base/lit/shortcuts";
-import { applyStyleMap } from "@glimmer/base/lit/style-map";
+import {
+    LitElement,
+    applyStyleMap,
+    attribute,
+    booleanAttribute,
+    css,
+    element,
+    html,
+    numberAttribute,
+} from "@glimmer/lit";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
 @element

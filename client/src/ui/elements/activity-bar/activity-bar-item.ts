@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsSelectable, attribute, element, html } from "@glimmer/base/lit";
+import { IsSelectable, attribute, element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../icon";
 import styles from "./activity-bar-item.styles";

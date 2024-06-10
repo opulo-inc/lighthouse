@@ -4,8 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { attribute, element, html, type PropertyValueMap } from "@glimmer/base/lit";
-import { HasSingleOrMultiSelection } from "@glimmer/base/lit/selectable";
+import { HasSingleOrMultiSelection, attribute, element, html, type PropertyValueMap } from "@glimmer/lit";
 import { paddingStyles, type Padding } from "@glimmer/ui/design-tokens";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/ui/internals";

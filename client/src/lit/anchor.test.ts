@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, customElement, nothing } from "@glimmer/base/lit";
 import { click } from "@glimmer/base/testing/mouse";
 import { assert, fixture, html, oneEvent } from "@open-wc/testing";
+import { LitElement, customElement, nothing } from "./aliases";
 import { AnchorProxyController, IsAnchorLike } from "./anchor";
 
 @customElement("test-anchor")

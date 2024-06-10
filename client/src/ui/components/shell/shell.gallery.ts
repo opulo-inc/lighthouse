@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { html } from "@glimmer/base/lit";
+import { html } from "@glimmer/lit";
 import "../../elements/dynamic-tabs";
 import "../../elements/workbench";
 import type { GalleryEntries } from "../../gallery";

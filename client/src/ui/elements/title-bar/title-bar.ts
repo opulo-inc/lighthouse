@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { attribute, element, html } from "@glimmer/base/lit";
+import { attribute, element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./title-bar.styles";
 

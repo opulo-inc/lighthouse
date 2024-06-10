@@ -3,7 +3,7 @@
  * Published under the Mozilla Public License
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
-import { html } from "@glimmer/base/lit";
+import { html } from "@glimmer/lit";
 import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./sidenav";
 import "./sidenav-divider";

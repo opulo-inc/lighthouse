@@ -6,8 +6,8 @@
 
 import { BoundedDeque } from "@glimmer/base/array";
 import type { Request, Response } from "@glimmer/base/jsonrpc";
-import { WithDisposable, element, html, nothing, state, useStore } from "@glimmer/base/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/core";
+import { WithDisposable, element, html, nothing, state, useStore } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/badge";
 import "../../elements/copy-to-clipboard";

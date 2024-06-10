@@ -45,7 +45,9 @@ export {
     queryAssignedNodes,
     queryAsync,
     state,
+    type StateDeclaration,
 } from "lit/decorators.js";
+export { Directive, PartType, directive, type DirectiveParameters, type PartInfo } from "lit/directive.js";
 export { asyncAppend } from "lit/directives/async-append.js";
 export { asyncReplace } from "lit/directives/async-replace.js";
 export { cache } from "lit/directives/cache.js";

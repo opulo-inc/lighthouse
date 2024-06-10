@@ -4,8 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { attribute, booleanAttribute, element, html, nothing } from "@glimmer/base/lit";
-import { SlotPresenceController } from "@glimmer/base/lit/has-slot";
+import { SlotPresenceController, attribute, booleanAttribute, element, html, nothing } from "@glimmer/lit";
 import type { SemanticColorName } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../button";

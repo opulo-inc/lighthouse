@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsSelectable, booleanAttribute, element, html } from "@glimmer/base/lit";
+import { IsSelectable, booleanAttribute, element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./dynamic-tab.styles";
 

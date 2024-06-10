@@ -5,27 +5,26 @@
  */
 
 import {
+    HasSingleSelection,
+    IsFormAssociated,
+    SlotPresenceController,
     attribute,
     booleanAttribute,
     classMap,
+    defaultSlot,
     element,
+    getFormValidity,
     getFormValue,
     html,
     ifDefined,
     nothing,
+    onReportValidity,
     query,
     state,
-    updateFormValue,
-} from "@glimmer/base/lit";
-import {
-    IsFormAssociated,
-    getFormValidity,
-    onReportValidity,
     updateFormValidity,
+    updateFormValue,
     type FormRestoreReason,
-} from "@glimmer/base/lit/form-associated";
-import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
-import { HasSingleSelection } from "@glimmer/base/lit/selectable";
+} from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../menu";
 import "../popover";

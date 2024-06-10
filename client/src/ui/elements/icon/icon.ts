@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsWatchable, LitElement, attribute, booleanAttribute, element, html, watch } from "@glimmer/base/lit";
+import { IsWatchable, LitElement, attribute, booleanAttribute, element, html, watch } from "@glimmer/lit";
 import styles from "./icon.styles";
 
 /**

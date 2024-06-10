@@ -4,10 +4,15 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { LitElement, PropertyDeclaration } from "lit";
-import { customElement, property as litProperty, type StateDeclaration } from "lit/decorators.js";
-import { dasherize } from "../string";
-import type { Constructor } from "../types";
+import { dasherize } from "@glimmer/base/string";
+import type { Constructor } from "@glimmer/base/types";
+import {
+    LitElement,
+    customElement,
+    property as litProperty,
+    type PropertyDeclaration,
+    type StateDeclaration,
+} from "./aliases";
 
 /**
  * Register a class as a custom element

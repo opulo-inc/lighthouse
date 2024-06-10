@@ -4,6 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { isNumber } from "@glimmer/base/types";
+import { machineStore, type MachineState } from "@glimmer/core";
 import {
     HasSubForm,
     element,
@@ -17,9 +19,7 @@ import {
     subform,
     useStore,
     type SubFormChangedCallbackOptions,
-} from "@glimmer/base/lit";
-import { isNumber } from "@glimmer/base/types";
-import { machineStore, type MachineState } from "@glimmer/core";
+} from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
 import { GlButton } from "../../elements/button";

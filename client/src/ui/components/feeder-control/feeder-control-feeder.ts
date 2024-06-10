@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { dotProperty, element, html, nothing, query } from "@glimmer/base/lit";
 import { photonStore, type FeederState } from "@glimmer/core/photon";
+import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
 import "../../elements/layout";

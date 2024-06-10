@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { css, unsafeCSS } from "@glimmer/base/lit";
+import { css, unsafeCSS } from "@glimmer/lit";
 import type { SpacingValue } from "./spacing";
 
 export type PaddingValue = SpacingValue;

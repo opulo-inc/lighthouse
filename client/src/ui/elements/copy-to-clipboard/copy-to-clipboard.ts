@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, attribute, element, html, state } from "@glimmer/base/lit";
+import { LitElement, attribute, element, html, state } from "@glimmer/lit";
 import "../button";
 import styles from "./copy-to-clipboard.styles";
 

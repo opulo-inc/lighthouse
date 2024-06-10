@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { html } from "@glimmer/base/lit";
 import { setByPath } from "@glimmer/base/object";
 import { machineStore, makeExampleState } from "@glimmer/core/machine";
+import { html } from "@glimmer/lit";
 import type { GalleryEntries } from "../../gallery";
 import "./machine-control-pneumatics";
 

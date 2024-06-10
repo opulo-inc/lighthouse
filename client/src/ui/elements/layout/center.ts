@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, booleanAttribute, css, element, html } from "@glimmer/base/lit";
+import { LitElement, booleanAttribute, css, element, html } from "@glimmer/lit";
 
 @element
 export class GlCenter extends LitElement {

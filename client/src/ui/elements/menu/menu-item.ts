@@ -4,9 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsSelectable, element, html, query } from "@glimmer/base/lit";
-import { SlotPresenceController } from "@glimmer/base/lit/has-slot";
-import type { KeyboardFocusEvent } from "@glimmer/base/lit/keyboard-navigation";
+import { IsSelectable, SlotPresenceController, element, html, query, type KeyboardFocusEvent } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../popover";
 import type { GlPopover } from "../popover";

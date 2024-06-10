@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, attribute, booleanAttribute, css, element, html } from "@glimmer/base/lit";
+import { LitElement, attribute, booleanAttribute, css, element, html } from "@glimmer/lit";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
 @element

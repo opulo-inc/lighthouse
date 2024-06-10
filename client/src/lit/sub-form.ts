@@ -8,11 +8,12 @@ import {
     Directive,
     PartType,
     directive,
+    noChange,
+    query,
     type DirectiveParameters,
     type ElementPart,
     type PartInfo,
-} from "lit/directive.js";
-import { noChange, query } from "./aliases";
+} from "./aliases";
 import { IsFormAssociated, getFormValue, updateFormValue } from "./form-associated";
 import type { MixinBase, MixinReturn } from "./mixin";
 

@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { element, html, nothing, useStore } from "@glimmer/base/lit";
 import { uppercaseFirstLetter } from "@glimmer/base/string";
 import { machineStore, type MachineState } from "@glimmer/core";
+import { element, html, nothing, useStore } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import "../../elements/button";

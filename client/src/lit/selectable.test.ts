@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { LitElement, customElement } from "@glimmer/base/lit";
+import { click } from "@glimmer/base/testing/mouse";
 import { assert, fixture, html, oneEvent } from "@open-wc/testing";
-import { click } from "../testing/mouse";
+import { LitElement, customElement } from "./aliases";
 import { HasMultiSelection, HasSingleSelection, IsSelectable } from "./selectable";
 
 @customElement("test-single-selection")

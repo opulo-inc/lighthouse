@@ -5,7 +5,7 @@
  */
 
 import { autoUpdate, computePosition, flip, offset, size, type Placement } from "@floating-ui/dom";
-import { attribute, booleanAttribute, element, html, numberAttribute } from "@glimmer/base/lit";
+import { attribute, booleanAttribute, element, html, numberAttribute } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./popover.styles";
 

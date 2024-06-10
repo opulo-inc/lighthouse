@@ -12,7 +12,7 @@ import {
     html,
     queryAssignedElements,
     type PropertyValueMap,
-} from "@glimmer/base/lit";
+} from "@glimmer/lit";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/ui/internals";
 

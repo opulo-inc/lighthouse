@@ -5,7 +5,7 @@
  */
 
 import type { ConnectionState } from "@glimmer/base/jsonrpc";
-import { css, dotProperty, element, html } from "@glimmer/base/lit";
+import { css, dotProperty, element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/icon";
 import "../../elements/layout";

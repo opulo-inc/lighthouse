@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { HasSingleSelection, element, html, property } from "@glimmer/base/lit";
+import { HasSingleSelection, element, html, property } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./dynamic-tabs.styles";
 

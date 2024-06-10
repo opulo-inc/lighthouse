@@ -18,28 +18,27 @@
 
 import {
     IsFormAssociated,
+    SlotPresenceController,
     attribute,
     booleanAttribute,
     classMap,
+    defaultSlot,
     element,
+    getFormValidity,
     getFormValue,
     html,
     ifDefined,
     live,
     nothing,
+    numberAttribute,
+    onReportValidity,
     query,
     queryAssignedElements,
     state,
-    updateFormValue,
-} from "@glimmer/base/lit";
-import {
-    getFormValidity,
-    onReportValidity,
     updateFormValidity,
+    updateFormValue,
     type FormRestoreReason,
-} from "@glimmer/base/lit/form-associated";
-import { SlotPresenceController, defaultSlot } from "@glimmer/base/lit/has-slot";
-import { numberAttribute } from "@glimmer/base/lit/shortcuts";
+} from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlButton } from "../button";
 import "../icon";

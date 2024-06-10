@@ -17,12 +17,23 @@ export {
 export {
     IsFormAssociated,
     getFormState,
+    getFormValidity,
     getFormValue,
+    onReportValidity,
+    updateFormValidity,
     updateFormValue,
     type FormRestoreReason,
     type FormRestoreState,
     type FormValue,
 } from "./form-associated";
+export { SlotPresenceController, defaultSlot } from "./has-slot";
+export {
+    KeyboardFocusEvent,
+    KeyboardNavigationController,
+    type IKeyboardFocusable,
+    type IKeyboardFocusableElement,
+    type KeyboardNavigationControllerOptions,
+} from "./keyboard-navigation";
 export { type MixinBase, type MixinReturn } from "./mixin";
 export { LitElementQuery } from "./query";
 export {
@@ -35,6 +46,7 @@ export {
 } from "./route";
 export { HasMultiSelection, HasSingleOrMultiSelection, HasSingleSelection, IsSelectable } from "./selectable";
 export { attribute, booleanAttribute, dotProperty, element, numberAttribute } from "./shortcuts";
+export { applyStyleMap } from "./style-map";
 export { HasSubForm, subForm, subFormChangedCallback, subform, type SubFormChangedCallbackOptions } from "./sub-form";
 export { useStore } from "./use-store";
 export { IsWatchable, watch } from "./watch";

@@ -14,7 +14,7 @@ import {
     nothing,
     styleMap,
     type PropertyValueMap,
-} from "@glimmer/base/lit";
+} from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlSidenav } from "./sidenav";
 import sidenavItemStyles from "./sidenav-item.styles";

@@ -5,8 +5,8 @@
  */
 
 import { asArray } from "@glimmer/base/array";
-import { dotProperty, element, html, type TemplateResult } from "@glimmer/base/lit";
 import { isArray, isObject, isPrimitive, isSet } from "@glimmer/base/types";
+import { dotProperty, element, html, type TemplateResult } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/layout";
 import "../../elements/shoelace";

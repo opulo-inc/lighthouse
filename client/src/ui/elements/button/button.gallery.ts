@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { html } from "@glimmer/base/lit";
 import { uppercaseFirstLetter } from "@glimmer/base/string";
+import { html } from "@glimmer/lit";
 import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "../text-field";
 import "./button";

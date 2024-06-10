@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { booleanAttribute, element, eventOptions, html, query, state, type PropertyValueMap } from "@glimmer/base/lit";
+import { booleanAttribute, element, eventOptions, html, query, state, type PropertyValueMap } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { MutationController } from "@lit-labs/observers/mutation-controller.js";
 import { ResizeController } from "@lit-labs/observers/resize-controller.js";

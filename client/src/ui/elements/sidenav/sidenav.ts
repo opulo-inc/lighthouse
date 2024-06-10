@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { HasSingleSelection, attribute, element, html } from "@glimmer/base/lit";
+import { HasSingleSelection, attribute, element, html } from "@glimmer/lit";
 import { paddingStyles, spacingStyles, type Padding, type Spacing } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import sidenavStyles from "./sidenav.styles";
