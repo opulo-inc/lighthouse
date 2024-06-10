@@ -207,9 +207,23 @@ const shell = css`
         --gl-title-bar-title-fg: var(--color-violet-600);
         --gl-status-bar-height: 2rem;
         --gl-shell-bg: var(--color-zinc-100);
-        --gl-shell-main-bg: black;
+        --gl-shell-main-bg: #101010;
         --gl-activity-bar-item-size: 3.25rem;
         --gl-status-bar-bg: var(--color-zinc-100);
+    }
+`;
+
+const message = css`
+    :host,
+    :root {
+        /*
+        <gl-message>
+        */
+
+        --gl-message-bg: var(--color-zinc-200);
+        --gl-message-fg: var(--color-white);
+        --gl-message-padding: var(--gl-spacing-5);
+        --gl-message-radius: var(--gl-radius-m);
     }
 `;
 
@@ -276,5 +290,6 @@ export default css`
     ${inputs}
     ${buttons}
     ${shell}
+    ${message}
     ${shoelaceOverrides}
 `;

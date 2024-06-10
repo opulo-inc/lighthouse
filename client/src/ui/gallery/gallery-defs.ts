@@ -27,6 +27,7 @@ import dynamicTabsGallery from "../elements/dynamic-tabs/dynamic-tabs.gallery";
 import iconGallery from "../elements/icon/icon.gallery";
 import layoutGallery from "../elements/layout/layout.gallery";
 import menuGallery from "../elements/menu/menu.gallery";
+import messageGallery from "../elements/message/message.gallery";
 import miniscrollGallery from "../elements/miniscroll/miniscroll.gallery";
 import shoelaceGallery from "../elements/shoelace/shoelace.gallery";
 import sidenavGallery from "../elements/sidenav/sidenav.gallery";
@@ -55,6 +56,7 @@ export const galleryDefs: Record<string, GalleryGroup> = {
         "gl-dynamic-tabs": dynamicTabsGallery,
         "gl-icon": iconGallery,
         "gl-menu": menuGallery,
+        "gl-message": messageGallery,
         "gl-miniscroll": miniscrollGallery,
         "gl-sidenav": sidenavGallery,
         "gl-status-bar": statusBarGallery,
