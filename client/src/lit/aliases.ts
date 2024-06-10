@@ -35,6 +35,7 @@ export {
     type TemplateResult,
     type ValueSanitizer,
 } from "lit";
+export { AsyncDirective } from "lit/async-directive.js";
 export {
     customElement,
     eventOptions,
