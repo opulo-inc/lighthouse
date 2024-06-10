@@ -1,0 +1,49 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { type PartDefn } from "@glimmer/core/project";
+import { dotProperty, element, html } from "@glimmer/lit";
+import { GlimmerElement } from "@glimmer/ui/internals";
+import "../../elements/layout";
+import styles from "./parts-workbench-editor.styles";
+
+@element
+export class GlPartsWorkbenchEditor extends GlimmerElement {
+    static override styles = [...GlimmerElement.styles, styles];
+
+    @dotProperty()
+    partDefn: PartDefn | null = null;
+
+    override render() {
+        const part = this.partDefn;
+        if (!part) {
+            return html`nothing`;
+        }
+        return html`<sl-card style="">
+            <div slot="header">Part</div>
+            <form>
+                <gl-stack>
+                    <gl-text-field label="Name" value=${part.name}></gl-text-field>
+                    <gl-text-field label="Description" value=${part.description}></gl-text-field>
+                    <gl-text-field label="Part number" value=${part.part_no}></gl-text-field>
+                    <gl-text-field label="Package" value=${part.package}></gl-text-field>
+                    <gl-button-group>
+                        <gl-text-field label="Length" type="number" value=${part.dimensions.x}></gl-text-field>
+                        <span>x</span>
+                        <gl-text-field label="Width" type="number" value=${part.dimensions.y}></gl-text-field>
+                        <span>x</span>
+                        <gl-text-field label="Height" type="number" value=${part.dimensions.z}></gl-text-field>
+                    </gl-button-group>
+                    <gl-text-field label="Vision" value=${part.bottom_vision_script}></gl-text-field>
+                    <gl-button-group align="right">
+                        <gl-button variant="secondary">Cancel</gl-button>
+                        <gl-button>Save</gl-button>
+                    </gl-button-group>
+                </gl-stack>
+            </form>
+        </sl-card>`;
+    }
+}
