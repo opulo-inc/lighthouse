@@ -43,6 +43,13 @@ export class TabChangeEvent extends Event {
     }
 }
 
+declare global {
+    interface GlobalEventHandlersEventMap {
+        "--tab-close": TabCloseEvent;
+        "--tab-change": TabChangeEvent;
+    }
+}
+
 @element
 export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
