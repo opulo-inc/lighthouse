@@ -14,17 +14,18 @@ import {
     html,
     numberAttribute,
 } from "@glimmer/lit";
+import { paddingStyles, type Padding } from "@glimmer/ui/design-tokens";
 import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
 @element
 export class GlStack extends LitElement {
     static override styles = [
         spacingStyles,
+        paddingStyles,
         css`
             :host {
                 box-sizing: border-box;
                 display: flex;
-
                 flex-flow: column var(--wrap, nowrap);
                 flex-grow: var(--grow);
                 flex-shrink: var(--shrink);
@@ -32,6 +33,8 @@ export class GlStack extends LitElement {
                 place-content: var(--align-content, normal) var(--justify-content, normal);
                 align-items: var(--align-items);
                 align-self: var(--align-self);
+
+                padding: var(--padding-inline) var(--padding-block);
             }
 
             :host([reverse]) {
@@ -107,6 +110,9 @@ export class GlStack extends LitElement {
 
     @attribute()
     spacing: Spacing = "5";
+
+    @attribute()
+    padding: Padding | null = "";
 
     override render() {
         applyStyleMap(this, {
