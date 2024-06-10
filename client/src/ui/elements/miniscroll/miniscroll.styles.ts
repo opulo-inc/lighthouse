@@ -9,8 +9,8 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         display: flex;
-        align-items: center;
         gap: 1px;
+        align-items: center;
     }
 
     .scrollable-area {

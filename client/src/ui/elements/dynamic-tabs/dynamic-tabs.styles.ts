@@ -17,10 +17,10 @@ export default css`
     }
 
     [part="base"] {
-        height: 100%;
         display: flex;
         flex-direction: row;
-        align-items: center;
         gap: 1px;
+        align-items: center;
+        height: 100%;
     }
 `;

@@ -21,8 +21,7 @@ export default css`
         display: flex;
         flex-direction: column;
         min-height: 100%;
-        overflow-y: visible;
-        overflow-x: hidden;
+        overflow: hidden visible;
     }
 
     .separator {

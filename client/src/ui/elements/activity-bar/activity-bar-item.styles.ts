@@ -9,6 +9,7 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         display: grid;
+        flex-shrink: 0;
         place-content: center;
         width: var(--gl-activity-bar-item-size);
         height: var(--gl-activity-bar-item-size);
@@ -17,7 +18,6 @@ export default css`
         color: var(--color-gray-600);
         user-select: none;
         border: 2px solid transparent;
-        flex-shrink: 0;
     }
 
     :host(:not([disabled]):hover) {

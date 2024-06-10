@@ -8,13 +8,13 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        padding: var(--gl-spacing-2) var(--gl-spacing-3);
-        height: 100%;
-        user-select: none;
         display: flex;
         flex-direction: row;
-        align-items: center;
         gap: var(--gl-spacing-2);
+        align-items: center;
+        height: 100%;
+        padding: var(--gl-spacing-2) var(--gl-spacing-3);
+        user-select: none;
         background: transparent;
         transition: var(--gl-duration-s) background;
     }
@@ -43,8 +43,8 @@ export default css`
 
     .icon-stack {
         display: grid;
-        place-items: center;
         grid-template: 1fr / 1fr;
+        place-items: center;
     }
 
     .icon-stack > * {

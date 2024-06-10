@@ -8,20 +8,20 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        border-bottom: 1px solid var(--gl-shell-bg);
         width: 100%;
+        border-bottom: 1px solid var(--gl-shell-bg);
     }
 
     [part="base"] {
-        padding: var(--gl-spacing-3) var(--gl-spacing-3);
         display: flex;
         flex-direction: row;
-        align-items: center;
+        flex-shrink: 1;
         gap: var(--gl-spacing-3);
+        align-items: center;
         width: 100%;
         max-width: 100%;
+        padding: var(--gl-spacing-3) var(--gl-spacing-3);
         overflow: hidden;
-        flex-shrink: 1;
     }
 
     [part="tabs"] {

@@ -37,16 +37,16 @@ export default css`
         display: flex;
         align-items: center;
         font-family: var(--gl-font-decorative);
-        color: var(--gl-title-bar-title-fg);
         font-size: var(--gl-font-size-l);
         font-weight: bold;
+        color: var(--gl-title-bar-title-fg);
         /* gap: 0.25em; */
     }
 
     [part="title"] gl-icon {
-        width: var(--gl-activity-bar-item-size);
         display: grid;
         place-items: center;
+        width: var(--gl-activity-bar-item-size);
     }
 
     ::slotted(gl-button:not([slot="center"])) {
