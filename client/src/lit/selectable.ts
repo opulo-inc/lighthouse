@@ -31,7 +31,7 @@ export type IHasSingleSelection = {
     selectionController: SelectionController;
     keyboardNavigationController: KeyboardNavigationController;
     get items(): ISelectable[];
-    selected: string;
+    selected: string | null;
     selectedItem: ISelectable | null;
     selectedCallback?(): void;
 };
@@ -40,7 +40,7 @@ export type IHasMultiSelection = {
     selectionController: SelectionController;
     keyboardNavigationController: KeyboardNavigationController;
     get items(): ISelectable[];
-    selected: string;
+    selected: string | null;
     selectedItems: ISelectable[];
     selectedCallback?(): void;
 };
@@ -110,7 +110,9 @@ export class SelectionController implements ReactiveController {
 
     /** Returns an array of all selectable children */
     get items(): ISelectable[] {
-        return Array.from(this._host.querySelectorAll(`[role=${this._options.itemRole}]`));
+        const lightDomItems = this._host.querySelectorAll<ISelectable>(`[role=${this._options.itemRole}]`);
+        const shadowDomItems = this._host.renderRoot?.querySelectorAll<ISelectable>(`[role=${this._options.itemRole}]`);
+        return [...lightDomItems, ...(shadowDomItems ?? [])];
     }
 
     /**
