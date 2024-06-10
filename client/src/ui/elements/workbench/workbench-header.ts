@@ -8,6 +8,16 @@ import { element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./workbench-header.styles";
 
+export class TitleButtonClickEvent extends Event {
+    constructor(public readonly source: MouseEvent) {
+        super("--title-button-click", {
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+        });
+    }
+}
+
 @element
 export class GlWorkbenchHeader extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
@@ -16,7 +26,7 @@ export class GlWorkbenchHeader extends GlimmerElement {
         return html`
             <div part="base">
                 <div part="title">
-                    <gl-button variant="primary">
+                    <gl-button variant="primary" @click=${this._handleTitleClick}>
                         <slot name="title">Workbench</slot>
                     </gl-button>
                 </div>
@@ -29,5 +39,9 @@ export class GlWorkbenchHeader extends GlimmerElement {
                 </gl-button-group>
             </div>
         `;
+    }
+
+    private _handleTitleClick(e: MouseEvent) {
+        this.dispatchEvent(new TitleButtonClickEvent(e));
     }
 }
