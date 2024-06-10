@@ -31,6 +31,11 @@ export function isSet<T = unknown>(value: unknown): value is Set<T> {
 }
 
 // eslint-disable-next-line @typescript-eslint/ban-types
+export function isFunction(obj: unknown): obj is Function {
+    return typeof obj === "function";
+}
+
+// eslint-disable-next-line @typescript-eslint/ban-types
 export function isObject(value: unknown): value is Object {
     return (
         typeof value === "object" &&
