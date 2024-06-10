@@ -10,8 +10,6 @@ import { GlButton } from "@glimmer/ui/elements";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import tableStyles from "@glimmer/ui/internals/table.styles";
 import "../../elements/layout";
-import "../../elements/workbench";
-import "../debug";
 import styles from "./parts-workbench-list.styles";
 
 export class PartActionEvent extends Event {

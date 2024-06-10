@@ -151,6 +151,6 @@ export class GlApp extends GlimmerElement {
     private _activityBar!: GlActivityBar;
 
     private _handleActivityChange(e: Event) {
-        void this._router.goto(this._activityBar.selected);
+        void this._router.goto(this._activityBar.selected ?? "");
     }
 }
