@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { connectionStore, type ConnectionState } from "@glimmer/core";
+import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/core";
 import { LocationHashSource, RouteController, cache, css, element, html, query, useStore } from "@glimmer/lit";
 import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
-import { GlimmerElement, glimmer } from "@glimmer/ui/internals";
+import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/activity-bar";
 import "../../elements/shoelace";
 import { tabGroupStyles } from "../../elements/shoelace";
@@ -49,7 +49,7 @@ export class GlApp extends GlimmerElement {
 
     override connectedCallback(): void {
         this._buildRoutes();
-        void this[glimmer].initialize();
+        void getGlimmer().initialize();
 
         super.connectedCallback();
 

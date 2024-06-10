@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlimmerElement, glimmer } from "./glimmer-element";
+export { GlimmerElement } from "./glimmer-element";

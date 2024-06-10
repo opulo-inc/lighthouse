@@ -4,19 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { getGlimmer, type Glimmer } from "@glimmer/core";
 import { LitElement } from "@glimmer/lit";
 import styles from "./glimmer-element.styles";
-
-/** Unique symbols for the unctions on GlimmerElements, to avoid namespace issues. */
-export const glimmer = Symbol("glimmer");
 
 /**
  * Base element for all Glimmer UI elements.
  */
 export class GlimmerElement extends LitElement {
     static override styles = [styles];
-    protected get [glimmer](): Glimmer {
-        return getGlimmer();
-    }
 }
