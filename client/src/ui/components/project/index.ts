@@ -6,4 +6,3 @@
 
 export { GlProjectBoards } from "./project-boards";
 export { GlProjectOverview } from "./project-overview";
-export { GlProjectParts } from "./project-parts";

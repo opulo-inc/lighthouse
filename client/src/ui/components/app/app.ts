@@ -19,6 +19,7 @@ import "../debug";
 import "../feeder-control";
 import "../gcode-console";
 import "../machine-control";
+import "../parts-workbench";
 import "../project";
 import "../shell";
 import "../system-info";
@@ -75,12 +76,7 @@ export class GlApp extends GlimmerElement {
 
         this._router.add("/parts", {
             render() {
-                return html`
-                    <gl-workbench-header>
-                        <div slot="title">Parts</div>
-                    </gl-workbench-header>
-                    <gl-project-parts></gl-project-parts>
-                `;
+                return html`<gl-parts-workbench></gl-parts-workbench> `;
             },
         });
 

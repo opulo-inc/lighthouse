@@ -10,11 +10,12 @@ import { GlButton } from "@glimmer/ui/elements";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import tableStyles from "@glimmer/ui/internals/table.styles";
 import "../../elements/layout";
+import "../../elements/workbench";
 import "../debug";
-import styles from "./project-parts.styles";
+import styles from "./parts-workbench.styles";
 
 @element
-export class GlProjectParts extends GlimmerElement {
+export class GlPartsWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
     @useStore(projectStore)
@@ -122,9 +123,12 @@ export class GlProjectParts extends GlimmerElement {
             return nothing;
         }
 
-        return html` <gl-stack horizontal>
-            <gl-stack grow="1"> ${this._renderPartDefns()} </gl-stack>
-            ${this._renderPartForm()}
-        </gl-stack>`;
+        return html`<gl-workbench-header>
+                <div slot="title">Parts</div>
+            </gl-workbench-header>
+            <gl-stack horizontal>
+                <gl-stack grow="1"> ${this._renderPartDefns()} </gl-stack>
+                ${this._renderPartForm()}
+            </gl-stack>`;
     }
 }
