@@ -9,6 +9,7 @@ import { css, dotProperty, element, html } from "@glimmer/base/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/icon";
 import "../../elements/layout";
+import "../../elements/message";
 
 @element
 export class GlConnectingToHost extends GlimmerElement {
@@ -24,8 +25,8 @@ export class GlConnectingToHost extends GlimmerElement {
                 font-size: 5rem;
             }
 
-            sl-alert {
-                text-align: left;
+            code {
+                font-size: 95%;
             }
         `,
     ];
@@ -39,12 +40,11 @@ export class GlConnectingToHost extends GlimmerElement {
     override render() {
         const content =
             this.state == "closed"
-                ? html`<sl-alert variant="danger" open>
-                      <gl-icon slot="icon">error</gl-icon>
+                ? html`<gl-message variant="danger">
                       <strong>Connection failed</strong><br />
                       Refresh the page to retry<br />
                       <code>${this.error}</code>
-                  </sl-alert>`
+                  </gl-message>`
                 : html`<gl-icon spin optical-size="xl"></gl-icon>
                       <div>connecting...</div>`;
 
