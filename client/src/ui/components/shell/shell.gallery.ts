@@ -42,7 +42,9 @@ export default {
                 </gl-status-bar>
                 <div slot="main">
                     <gl-workbench-header>
-                        <gl-dynamic-tabs slot="tabs" .tabs=${[{ value: "Tab 1" }, { value: "Tab 2", modified: true }]}>
+                        <gl-dynamic-tabs slot="tabs">
+                            <gl-dynamic-tab>Tab 1</gl-dynamic-tab>
+                            <gl-dynamic-tab modified>Tab 2</gl-dynamic-tab>
                         </gl-dynamic-tabs>
                         <gl-button slot="actions" action variant="secondary" icon="help"></gl-button>
                         <gl-button slot="actions" quiet trailing-icon="add">New</gl-button>
