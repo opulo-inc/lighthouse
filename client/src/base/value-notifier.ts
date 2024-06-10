@@ -65,6 +65,10 @@ export class RecordNotifier<T> {
         Object.assign(this._value as object, value);
         const changedKeys = new Set(Object.keys(value)) as Set<keyof T>;
 
+        this.notify(changedKeys);
+    }
+
+    notify(changedKeys: Set<keyof T>) {
         this._onChange.fire({ value: this._value, changedKeys });
     }
 }
