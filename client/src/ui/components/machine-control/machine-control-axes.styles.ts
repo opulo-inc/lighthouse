@@ -7,6 +7,10 @@
 import { css } from "@glimmer/lit";
 
 export default css`
+    gl-panel {
+        min-width: 380px;
+    }
+
     .body {
         display: grid;
         grid-template:
