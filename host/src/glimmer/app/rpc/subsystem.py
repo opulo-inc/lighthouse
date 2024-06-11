@@ -17,7 +17,7 @@ from glimmer.base.jsonrpc import JSONRPCHandler, Request, Router
 from glimmer.base.web.runner import WebAppRunner
 from glimmer.base.web.websocket import ConnectionManager
 
-from .base import AbstractRPCServerContext
+from .base import AbstractRPCServerContext, BaseRPCService
 from .host import HostService
 from .machine import MachineService
 
@@ -45,11 +45,13 @@ class RPCServerSubsystem(AbstractSubsystem):
     _http_app: web.Application
     _http_runner: WebAppRunner
     _http_thread: RunnerThread | None = None
+    _services: list[BaseRPCService]
 
     def __init__(self):
         super().__init__()
         self.router = Router()
         self._manager = ConnectionManager()
+        self._services = []
 
     async def _handle_connection(self, request: web.Request):
         conn = self._manager.create(
@@ -72,18 +74,28 @@ class RPCServerSubsystem(AbstractSubsystem):
             name="RPC",
         )
 
+        async def _http_thread_fn():
+            for service in self._services:
+                await service.setup()
+            await self._http_runner()
+
         self._http_thread = RunnerThread(
-            self._http_runner,
+            _http_thread_fn,
             name="rpc-server",
         )
 
     def register_rpcs(self, subsystems):
         context = RPCServerContext(self)
 
-        self.router.register_instance(HostService(context))
-        self.router.register_instance(MachineService(context, machine=subsystems.machine))
-        self.router.register_instance(PhotonService(context, machine=subsystems.machine))
-        self.router.register_instance(ProjectService(context, project_subsys=subsystems.project))
+        self._services = [
+            HostService(context),
+            MachineService(context, machine=subsystems.machine),
+            PhotonService(context, machine=subsystems.machine),
+            ProjectService(context, project_subsys=subsystems.project),
+        ]
+
+        for service in self._services:
+            self.router.register_instance(service)
 
         logging.debug(f"available RPC methods: {", ".join(self.router.methods.keys())}")
 

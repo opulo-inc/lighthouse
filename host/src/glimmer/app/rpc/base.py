@@ -25,3 +25,6 @@ class BaseRPCService:
     def __init__(self, server: AbstractRPCServerContext):
         super().__init__()
         self.server = server
+
+    async def setup(self):
+        pass

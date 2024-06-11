@@ -15,9 +15,9 @@ from .rpc import RPCServerSubsystem
 
 @dataclasses.dataclass
 class Subsystems:
-    rpc: RPCServerSubsystem
     machine: MachineSubsystem
     project: ProjectSubsystem
+    rpc: RPCServerSubsystem
 
     def __iter__(self):
         for f in dataclasses.fields(self):
@@ -41,9 +41,9 @@ class App:
     def __init__(self):
         super().__init__()
         self.subsystems = Subsystems(
-            rpc=RPCServerSubsystem(),
             machine=MachineSubsystem(),
             project=ProjectSubsystem(),
+            rpc=RPCServerSubsystem(),
         )
 
     def setup(self):
