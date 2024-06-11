@@ -296,7 +296,7 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
     private _handleChange(e: Event) {
         this.value = this._input.value;
         this[updateFormValidity]();
-        this.dispatchEvent(new Event("change"));
+        this.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
     private _handleKeyDown(e: KeyboardEvent) {
