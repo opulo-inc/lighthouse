@@ -341,7 +341,7 @@ export const IsSelectable = <T extends MixinBase>(superClass: T) => {
 
         @property({ type: String })
         get text(): string {
-            return this.getAttribute("text") || this.value;
+            return this.getAttribute("text") || this.textContent || this.value;
         }
         set text(value: string) {
             this.setAttribute("text", value);
