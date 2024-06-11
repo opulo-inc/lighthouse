@@ -6,7 +6,7 @@
 
 import { asArray } from "@glimmer/base/array";
 import { isArray, isObject, isPrimitive, isSet } from "@glimmer/base/types";
-import { dotProperty, element, html, type TemplateResult } from "@glimmer/lit";
+import { dotProperty, element, html, type PropertyValueMap, type TemplateResult } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/layout";
 import "../../elements/shoelace";
@@ -56,5 +56,9 @@ export class GlDebugShowObject extends GlimmerElement {
         };
 
         return renderObj(this.object);
+    }
+
+    protected override shouldUpdate(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): boolean {
+        return true;
     }
 }
