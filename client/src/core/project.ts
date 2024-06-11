@@ -30,7 +30,11 @@ export interface SidedLocation2d {
     side: "front" | "back";
 }
 
-export interface PartDefn {
+interface _ProjectItemBase {
+    kind: string;
+}
+
+export interface PartDefn extends _ProjectItemBase {
     ulid: string;
     name: string;
     description: string;
@@ -41,11 +45,11 @@ export interface PartDefn {
     bottom_vision_script: string;
 }
 
-export interface FiducialDefn {
+export interface FiducialDefn extends _ProjectItemBase {
     ulid: string;
 }
 
-export interface ScriptDefn {
+export interface ScriptDefn extends _ProjectItemBase {
     ulid: string;
     name: string;
     code: string;
@@ -72,7 +76,7 @@ export interface BoardFiducialDefn {
     fields: Record<string, string>;
 }
 
-export interface BoardDefn {
+export interface BoardDefn extends _ProjectItemBase {
     ulid: string;
     name: string;
     description: string;
@@ -80,17 +84,17 @@ export interface BoardDefn {
     fiducial_defns: Record<string, BoardFiducialDefn>;
 }
 
-export interface BoardPart {
+export interface BoardPart extends _ProjectItemBase {
     defn: string;
     enabled: boolean;
 }
 
-export interface BoardFiducial {
+export interface BoardFiducial extends _ProjectItemBase {
     defn: string;
     enabled: boolean;
 }
 
-export interface Board {
+export interface Board extends _ProjectItemBase {
     ulid: string;
     defn: string;
     location: SidedLocation2d;
@@ -100,6 +104,24 @@ export interface Board {
 }
 
 export type ProjectItem = BoardDefn | PartDefn | FiducialDefn | ScriptDefn | Board;
+
+const predicates = {
+    isBoardDefn(item: ProjectItem): item is BoardDefn {
+        return item.kind === "BoardDefn";
+    },
+    isPartDefn(item: ProjectItem): item is PartDefn {
+        return item.kind === "PartDefn";
+    },
+    isFiducialDefn(item: ProjectItem): item is FiducialDefn {
+        return item.kind === "FiducialDefn";
+    },
+    isScriptDefn(item: ProjectItem): item is ScriptDefn {
+        return item.kind === "ScriptDefn";
+    },
+    isBoard(item: ProjectItem): item is Board {
+        return item.kind === "Board";
+    },
+};
 
 export class ProjectStore extends Store<ProjectState> {
     constructor() {
@@ -111,6 +133,16 @@ export class ProjectStore extends Store<ProjectState> {
     }
 
     public async initialize() {
+        // Subscribe to state changes
+        this.connection.subscribe<[ProjectItem]>("event.project.item_updated", ([item]) => {
+            const collection = this._collectionForItem(item);
+            if (!collection) {
+                return;
+            }
+            collection[item.ulid] = item;
+            this._state.notify(new Set());
+        });
+
         // Request initial state
         await this.status();
     }
@@ -142,6 +174,30 @@ export class ProjectStore extends Store<ProjectState> {
                 return val as T;
             }
         }
+        return null;
+    }
+
+    public async updateItem(item: ProjectItem) {
+        return await this.connection.call("project.update_item", { item });
+    }
+
+    private _collectionForItem(item: ProjectItem): Record<string, ProjectItem> | null {
+        if (predicates.isBoardDefn(item)) {
+            return this.state.board_defns;
+        }
+        if (predicates.isPartDefn(item)) {
+            return this.state.part_defns;
+        }
+        if (predicates.isFiducialDefn(item)) {
+            return this.state.fiducial_defns;
+        }
+        if (predicates.isScriptDefn(item)) {
+            return this.state.script_defns;
+        }
+        if (predicates.isBoard(item)) {
+            return this.state.boards;
+        }
+        console.error("Unhandled item", item);
         return null;
     }
 }

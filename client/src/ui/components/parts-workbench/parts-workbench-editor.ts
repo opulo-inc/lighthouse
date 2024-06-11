@@ -78,7 +78,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
                         </gl-combobox>
                         <gl-button-group align="right">
                             <gl-button variant="secondary" @click=${this._handleCancel}>Cancel</gl-button>
-                            <gl-button>Save</gl-button>
+                            <gl-button type="submit">Save</gl-button>
                         </gl-button-group>
                     </gl-stack>
                 </form>
@@ -104,17 +104,24 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
 
         const data = getFormData(this._form);
 
-        console.log(data);
-
         state.part = { ...(state.part ?? {}), ...data };
 
         this.requestUpdate();
         this.dispatchEvent(new EditorChangeEvent());
     }
 
-    private _handleSubmit(e: Event) {
+    private async _handleSubmit(e: Event) {
         e.preventDefault();
         this._handleFormChange();
+
+        if (!this.state) {
+            return;
+        }
+
+        await projectStore.updateItem(this.state.part);
+        this.state.modified = false;
+
+        this.dispatchEvent(new EditorCloseEvent());
     }
 
     private _handleChange(e: Event) {
