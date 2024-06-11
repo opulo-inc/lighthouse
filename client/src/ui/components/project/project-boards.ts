@@ -9,6 +9,7 @@ import { element, html, nothing, useStore } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import tableStyles from "@glimmer/ui/internals/table.styles";
 import "../../elements/layout";
+import "../../elements/panel";
 import "../debug";
 import styles from "./project-boards.styles";
 
@@ -67,10 +68,10 @@ export class GlProjectBoards extends GlimmerElement {
             return nothing;
         }
 
-        return html`<sl-card>
+        return html`<gl-panel>
             <div slot="header">Boards</div>
             ${Object.values(defns).map((defn) => this._renderBoardDefn(defn))}
-        </sl-card>`;
+        </gl-panel>`;
     }
 
     override render() {

@@ -12,6 +12,7 @@ import { GlimmerElement } from "@glimmer/ui/internals";
 import { SlRange } from "@shoelace-style/shoelace";
 import "../../elements/icon";
 import "../../elements/layout";
+import "../../elements/panel";
 import { SlColorPicker, formControlsStyles } from "../../elements/shoelace";
 import styles from "./machine-control-lights.styles";
 
@@ -28,13 +29,13 @@ export class GlMachineControlLights extends GlimmerElement {
             return nothing;
         }
 
-        return html`<sl-card>
+        return html`<gl-panel fit-content>
             <div slot="header">Lights</div>
             <gl-stack>
                 ${this.renderColorControl("top", "Top", controller.lights["top"])}
                 ${this.renderColorControl("bottom", "Bottom", controller.lights["bottom"])}
             </gl-stack>
-        </sl-card>`;
+        </gl-panel>`;
     }
 
     private renderColorControl(name: string, label: string, rgba?: LightRGBA) {

@@ -4,7 +4,6 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { default as SlCard } from "@shoelace-style/shoelace/dist/components/card/card.js";
 export { default as SlColorPicker } from "@shoelace-style/shoelace/dist/components/color-picker/color-picker.js";
 export { default as SlRadioButton } from "@shoelace-style/shoelace/dist/components/radio-button/radio-button.js";
 export { default as SlRadioGroup } from "@shoelace-style/shoelace/dist/components/radio-group/radio-group.js";

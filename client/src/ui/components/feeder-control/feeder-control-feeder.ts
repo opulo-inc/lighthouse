@@ -9,7 +9,7 @@ import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
 import "../../elements/layout";
-import "../../elements/shoelace";
+import "../../elements/panel";
 import "../../elements/text-field";
 import { GlTextField } from "../../elements/text-field";
 import styles from "./feeder-control-feeder.styles";
@@ -29,10 +29,10 @@ export class GlFeederControlFeeder extends GlimmerElement {
         const feeder = this.feeder;
 
         if (!feeder) {
-            return html`<sl-card>
+            return html`<gl-panel fit-content>
                 <div slot="header">Feeder details</div>
                 No feeder selected
-            </sl-card>`;
+            </gl-panel>`;
         }
 
         let feederStatus = "Not present";
@@ -50,7 +50,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
             }
         }
 
-        return html`<sl-card>
+        return html`<gl-panel fit-content>
             <div slot="header">Feeder details</div>
             <gl-columns>
                 <gl-stack spacing="2">
@@ -99,7 +99,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
                         readonly></gl-text-field>
                 </gl-stack>
             </gl-columns>
-        </sl-card>`;
+        </gl-panel>`;
     }
 
     private async _handleRefreshUuid() {

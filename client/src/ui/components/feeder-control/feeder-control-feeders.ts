@@ -10,7 +10,7 @@ import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
 import { GlButton } from "../../elements/button";
 import "../../elements/layout";
-import "../../elements/shoelace";
+import "../../elements/panel";
 import styles from "./feeder-control-feeders.styles";
 
 @element
@@ -30,10 +30,10 @@ export class GlFeederControlFeeders extends GlimmerElement {
         const { feeders } = this.state ?? {};
 
         if (!feeders) {
-            return html`<sl-card>
+            return html`<gl-panel fit-content>
                 <div slot="header">Feeders</div>
                 Machine not connected or Photon not available.
-            </sl-card>`;
+            </gl-panel>`;
         }
 
         const feederItems = [];
@@ -45,13 +45,13 @@ export class GlFeederControlFeeders extends GlimmerElement {
             feederItems.push(html`<gl-button name="${i}" quiet full-width variant=${variant}>${i}</gl-button>`);
         }
 
-        return html`<sl-card>
+        return html`<gl-panel fit-content>
             <div slot="header">Feeders</div>
             <gl-stack>
                 <div class="feeders" @click=${this._handleFeederSelect}>${feederItems}</div>
                 <gl-button full-width ?loading=${!!this._oustanding} @click=${this._handleScan}>Scan</gl-button>
             </gl-stack>
-        </sl-card>`;
+        </gl-panel>`;
     }
 
     private async _handleScan() {

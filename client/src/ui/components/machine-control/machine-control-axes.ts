@@ -24,6 +24,7 @@ import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
 import { GlButton } from "../../elements/button";
 import "../../elements/layout";
+import "../../elements/panel";
 import { GlTextField } from "../../elements/text-field";
 import styles from "./machine-control-axes.styles";
 
@@ -66,9 +67,9 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         }
 
         return html`
-            <form ${subform()}>
-                <sl-card>
-                    <div slot="header">Axes</div>
+            <gl-panel fit-content>
+                <div slot="header">Axes</div>
+                <form ${subform()}>
                     <div class="body">
                         <div class="xy-jog" @click=${this._handleButtonClick}>
                             <gl-button name="jog-nw" icon="north_west"></gl-button>
@@ -142,8 +143,8 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
                             })}
                         </gl-stack>
                     </div>
-                </sl-card>
-            </form>
+                </form>
+            </gl-panel>
         `;
     }
 

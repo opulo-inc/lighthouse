@@ -12,6 +12,7 @@ import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import "../../elements/button";
 import "../../elements/icon";
 import "../../elements/layout";
+import "../../elements/panel";
 import { formControlsStyles } from "../../elements/shoelace";
 import "../../elements/text-field";
 import styles from "./machine-control-pneumatics.styles";
@@ -38,7 +39,7 @@ export class GlMachineControlPneumatics extends GlimmerElement {
                 pressureFormatted = `${pressure} Pa`;
             }
 
-            return html`<gl-stack spacing="2">
+            return html`<gl-stack spacing="5">
                 <h2>${uppercaseFirstLetter(which)}</h2>
                 <sl-switch name="${which}.pump" ?checked=${pumps[which]}>Pump</sl-switch>
                 <sl-switch name="${which}.valve" ?checked=${valves[which]}>Valve</sl-switch>
@@ -52,10 +53,10 @@ export class GlMachineControlPneumatics extends GlimmerElement {
             </gl-stack>`;
         };
         return html`
-            <sl-card @sl-change=${this._handleToggle}>
+            <gl-panel fit-content @sl-change=${this._handleToggle}>
                 <div slot="header">Pneumatics</div>
                 <gl-columns>${renderGroup("left")} ${renderGroup("right")}</gl-columns>
-            </sl-card>
+            </gl-panel>
         `;
     }
 

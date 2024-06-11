@@ -7,7 +7,7 @@
 import { css } from "@glimmer/lit";
 
 export default css`
-    sl-card {
-        width: 100%;
+    gl-panel {
+        min-width: 640px;
     }
 `;

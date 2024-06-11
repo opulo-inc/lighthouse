@@ -7,7 +7,12 @@
 import { css } from "@glimmer/lit";
 
 export default css`
-    sl-card {
+    gl-panel {
+        width: min-content;
+        min-width: 640px;
+    }
+
+    gl-message {
         width: 100%;
     }
 `;

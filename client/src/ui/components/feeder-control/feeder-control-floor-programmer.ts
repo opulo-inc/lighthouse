@@ -10,7 +10,8 @@ import { element, html, nothing, query, state } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
 import "../../elements/layout";
-import "../../elements/shoelace";
+import "../../elements/message";
+import "../../elements/panel";
 import "../../elements/text-field";
 import styles from "./feeder-control-floor-programmer.styles";
 
@@ -38,14 +39,13 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
 
     override render() {
         const result = this._result
-            ? html`<sl-alert variant="${this._error ? "danger" : "success"}" open>
-                  <gl-icon slot="icon">${this._error ? "cancel" : "check"}</gl-icon>
+            ? html`<gl-message variant="${this._error ? "danger" : "success"}">
                   ${this._result}<br />
                   <code>${this._error}</code>
-              </sl-alert>`
+              </gl-message>`
             : nothing;
 
-        return html`<sl-card>
+        return html`<gl-panel fit-content>
             <div slot="header">Floor programmer</div>
             <form @submit=${this._handleSubmit}>
                 <gl-stack spacing="7">
@@ -77,7 +77,7 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
                     ${result}
                 </gl-stack>
             </form>
-        </sl-card>`;
+        </gl-panel>`;
     }
 
     private async _handleFind() {

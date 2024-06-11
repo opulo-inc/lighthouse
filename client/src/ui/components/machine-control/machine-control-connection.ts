@@ -11,6 +11,7 @@ import { serialize } from "@shoelace-style/shoelace";
 import "../../elements/button";
 import "../../elements/icon";
 import "../../elements/layout";
+import "../../elements/panel";
 import "../../elements/text-field";
 import styles from "./machine-control-connection.styles";
 
@@ -39,7 +40,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
         const firmwareInfo = controller?.firmware_info ?? "";
 
-        const errorTmpl = error ? html`<sl-alert variant="danger" open>${error}</sl-alert>` : nothing;
+        const errorTmpl = error ? html`<gl-message variant="danger">${error}</gl-message>` : nothing;
         const infoTmpl = connected
             ? html`<div class="input-group" @submit=${this._handleConnect}>
                   <gl-text-field label="Firmware" readonly value="${firmwareInfo}">
@@ -52,7 +53,7 @@ export class GlMachineControlConnection extends GlimmerElement {
               </div>`
             : nothing;
 
-        return html`<sl-card>
+        return html`<gl-panel fit-content>
             <div slot="header">Connection</div>
             <form id="connect" @submit=${this._handleConnect}>
                 <gl-stack>
@@ -74,7 +75,7 @@ export class GlMachineControlConnection extends GlimmerElement {
                     ${errorTmpl} ${infoTmpl}
                 </gl-stack>
             </form>
-        </sl-card>`;
+        </gl-panel>`;
     }
 
     protected async _handleConnect(e: Event) {
