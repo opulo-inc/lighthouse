@@ -6,4 +6,10 @@
 
 import { css } from "@glimmer/lit";
 
-export default css``;
+export default css`
+    :host {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+`;
