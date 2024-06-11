@@ -13,17 +13,16 @@ from .subsystem import SimpleSubsystem
 
 
 class ProjectSubsystem(SimpleSubsystem):
-    _registry: Registry
+    registry: Registry
     project: Project
     actions: ProjectActions
 
     @override
     def setup(self):
         reg, project = make_example_project()
-        self._registry = reg
+        self.registry = reg
         self.project = project
-        self._registry.activate()
-        self.actions = ProjectActions(self.project)
+        self.actions = ProjectActions(self.project, registry=self.registry)
 
     @override
     def start(self) -> None:

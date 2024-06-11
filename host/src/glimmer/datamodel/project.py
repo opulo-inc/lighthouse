@@ -32,9 +32,10 @@ type ProjectItem = PartDefn | FiducialDefn | BoardDefn | ScriptDefn | Board
 
 
 class ProjectActions:
-    def __init__(self, project: Project) -> None:
+    def __init__(self, project: Project, registry: Registry) -> None:
         super().__init__()
         self.project = project
+        self.registry = registry
 
         self.item_updated = Signal()
         self.item_removed = Signal()
