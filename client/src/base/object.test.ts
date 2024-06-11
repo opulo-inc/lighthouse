@@ -5,7 +5,7 @@
  */
 
 import { assert } from "chai";
-import { getByPath, setByPath } from "./object";
+import { getByPath, setByPath, unflatten } from "./object";
 
 suite("object", function () {
     test("getByPath()", function () {
@@ -52,5 +52,32 @@ suite("object", function () {
         assert.equal(example.a.aa, 12);
         setByPath(example, "a.ac.acb", "moop");
         assert.equal(example.a.ac.acb, "moop");
+    });
+    test("unflatten()", function () {
+        const example = {
+            "a.aa": 3,
+            "a.ab": "string",
+            "a.ac.aca": true,
+            "a.ac.acb": "meep",
+            b: "string",
+            c: [1, 2],
+            4: "hello",
+        };
+
+        const result = unflatten(example);
+
+        assert.deepEqual(result, {
+            a: {
+                aa: 3,
+                ab: "string",
+                ac: {
+                    aca: true,
+                    acb: "meep",
+                },
+            },
+            b: "string",
+            c: [1, 2],
+            4: "hello",
+        });
     });
 });

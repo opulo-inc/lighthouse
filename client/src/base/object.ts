@@ -33,7 +33,7 @@ export function getByPath<TResult = unknown>(obj: object, path: string, defaultV
     return result as TResult | undefined;
 }
 
-export function setByPath(obj: object, path: string, value: unknown) {
+export function setByPath(obj: object, path: string, value: unknown, create: boolean = false) {
     const keys = path.split(".");
 
     let record: Record<string, unknown> = obj as Record<string, unknown>;
@@ -41,6 +41,9 @@ export function setByPath(obj: object, path: string, value: unknown) {
     for (const key of keys.slice(0, -1)) {
         if (!isObject(record)) {
             break;
+        }
+        if (record[key] === undefined && create) {
+            record[key] = {};
         }
         record = record[key] as Record<string, unknown>;
     }
@@ -51,4 +54,12 @@ export function setByPath(obj: object, path: string, value: unknown) {
 
     const finalKey = keys.at(-1) as string;
     record[finalKey] = value;
+}
+
+export function unflatten(obj: object): Record<PropertyKey, unknown> {
+    const result = {};
+    for (const [k, v] of Object.entries(obj)) {
+        setByPath(result, k, v, true);
+    }
+    return result;
 }
