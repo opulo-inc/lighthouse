@@ -33,8 +33,9 @@ export class GlStack extends LitElement {
                 place-content: var(--align-content, normal) var(--justify-content, normal);
                 align-items: var(--align-items);
                 align-self: var(--align-self);
-
                 padding: var(--padding-inline) var(--padding-block);
+                --padding-inline: 0;
+                --padding-block: 0;
             }
 
             :host([reverse]) {
