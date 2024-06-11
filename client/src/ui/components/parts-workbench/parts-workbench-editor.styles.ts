@@ -6,4 +6,8 @@
 
 import { css } from "@glimmer/lit";
 
-export default css``;
+export default css`
+    form {
+        min-width: 380px;
+    }
+`;
