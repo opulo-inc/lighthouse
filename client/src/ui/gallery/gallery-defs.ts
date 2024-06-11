@@ -29,6 +29,7 @@ import layoutGallery from "../elements/layout/layout.gallery";
 import menuGallery from "../elements/menu/menu.gallery";
 import messageGallery from "../elements/message/message.gallery";
 import miniscrollGallery from "../elements/miniscroll/miniscroll.gallery";
+import panelGallery from "../elements/panel/panel.gallery";
 import shoelaceGallery from "../elements/shoelace/shoelace.gallery";
 import sidenavGallery from "../elements/sidenav/sidenav.gallery";
 import statusBarGallery from "../elements/status-bar/status-bar.gallery";
@@ -58,6 +59,7 @@ export const galleryDefs: Record<string, GalleryGroup> = {
         "gl-menu": menuGallery,
         "gl-message": messageGallery,
         "gl-miniscroll": miniscrollGallery,
+        "gl-panel": panelGallery,
         "gl-sidenav": sidenavGallery,
         "gl-status-bar": statusBarGallery,
         "gl-text-field": textFieldGallery,
