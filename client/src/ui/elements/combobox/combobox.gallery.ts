@@ -19,10 +19,16 @@ export default {
 
             return html`<gl-stack>
                 <gl-combobox label="Select-only" @change=${handleChange}>
-                    <gl-menu-item value="orange" text="Orange">Orange</gl-menu-item>
-                    <gl-menu-item value="red" text="Red">Red</gl-menu-item>
-                    <gl-menu-item value="blue" text="Blue" disabled>Blue</gl-menu-item>
-                    <gl-menu-item value="green" text="Green">Green</gl-menu-item>
+                    <gl-menu-item value="orange">Orange</gl-menu-item>
+                    <gl-menu-item value="red">Red</gl-menu-item>
+                    <gl-menu-item value="blue" disabled>Blue</gl-menu-item>
+                    <gl-menu-item value="green">Green</gl-menu-item>
+                </gl-combobox>
+                <gl-combobox label="Select-only, value preset" value="blue" @change=${handleChange}>
+                    <gl-menu-item value="orange">Orange</gl-menu-item>
+                    <gl-menu-item value="red">Red</gl-menu-item>
+                    <gl-menu-item value="blue">Blue</gl-menu-item>
+                    <gl-menu-item value="green">Green</gl-menu-item>
                 </gl-combobox>
                 <gl-combobox label="Freeform" freeform @change=${handleChange}>
                     <gl-menu-item value="orange" text="Orange">Orange</gl-menu-item>

@@ -24,6 +24,7 @@ import {
     updateFormValidity,
     updateFormValue,
     type FormRestoreReason,
+    type PropertyValueMap,
 } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../menu";
@@ -77,6 +78,19 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     @attribute({ reflect: false })
     set value(value: string) {
         this._value = value;
+
+        this.selected = value;
+        const item = this.selectedItem;
+        if (item) {
+            this._text = item.text ?? item.value;
+        } else {
+            this._text = this._value;
+        }
+
+        if (this._input) {
+            this._input.value = this._text;
+        }
+
         this[updateFormValue]();
     }
     get value(): string {
@@ -198,6 +212,14 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         super.disconnectedCallback();
     }
 
+    protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
+        // Set value after first update so that it can pull the correct option's text.
+        if (this.hasAttribute("value")) {
+            this.value = this.getAttribute("value") ?? "";
+        }
+        return super.firstUpdated(_changedProperties);
+    }
+
     /* Render & inner events */
 
     override render() {
@@ -239,7 +261,11 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
                         </div>
                     </div>
                 </div>
-                <gl-button part="menu-trigger" dropdown tabindex="-1"></gl-button>
+                <gl-button
+                    part="menu-trigger"
+                    dropdown
+                    tabindex="-1"
+                    @click=${this._handleMenuTriggerClick}></gl-button>
             </div>
             <gl-popover
                 popover="manual"
@@ -261,7 +287,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     private _filterOptions(value: string) {
         value = value.toLowerCase();
         for (const item of this.items) {
-            item.hidden = !item.value.toLowerCase().includes(value);
+            item.hidden = !(item.value.toLowerCase().includes(value) || item.text.toLowerCase().includes(value));
         }
         this.requestUpdate();
     }
@@ -277,6 +303,11 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     private _handleControlClick(e: MouseEvent) {
         this.focus();
+    }
+
+    private _handleMenuTriggerClick(e: MouseEvent) {
+        this.focus();
+        this.open = true;
     }
 
     private _handleTextInput(e: Event) {
@@ -309,7 +340,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
         this.selectedItem = null;
         this.value = this._input.value;
-        this._text = this.value;
         this._dispatchChange();
     }
 
@@ -321,7 +351,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         }
 
         this.value = selected.value || selected.text;
-        this._text = this._input.value = selected.text;
 
         this.focus();
         this.open = false;
