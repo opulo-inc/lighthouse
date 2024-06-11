@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsSelectable, booleanAttribute, element, html } from "@glimmer/lit";
+import { IsSelectable, attribute, booleanAttribute, element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./dynamic-tab.styles";
 
@@ -25,8 +25,11 @@ export class GlDynamicTab extends IsSelectable(GlimmerElement) {
     @booleanAttribute()
     modified: boolean = false;
 
+    @attribute()
+    icon: string | null = "description";
+
     override render() {
-        return html`<gl-icon part="icon" emphasis="low" optical-size="s">description</gl-icon>
+        return html`<gl-icon part="icon" emphasis="low" optical-size="s">${this.icon}</gl-icon>
             <div part="label"><slot></slot></div>
             <div part="buttons">
                 <gl-button part="close-button" action variant="ghost" @click=${this._handleClose}>
