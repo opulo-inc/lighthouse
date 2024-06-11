@@ -18,4 +18,9 @@ export default css`
         border: 1px solid transparent;
         border-radius: var(--gl-radius-s);
     }
+
+    :host(:focus),
+    :host(:focus-within) {
+        outline: var(--gl-focus-outline);
+    }
 `;

@@ -119,12 +119,14 @@ const globalColors = css`
         */
         --gl-bg: var(--color-black);
         --gl-fg: var(--color-white);
-        --gl-focus-color: var(--color-cyan-600);
         --gl-error-color: var(--color-rose-500);
-        --gl-disabled-fg: var(--color-gray-700);
-        --gl-disabled-bg: var(--color-not-black);
+        --gl-disabled-fg: var(--color-zinc-600);
+        --gl-disabled-bg: var(--color-zinc-50);
 
+        --gl-focus-color: var(--color-violet-600);
         --gl-focus-outline: 1px solid var(--gl-focus-color);
+        --gl-kbd-focus-color: var(--color-cyan-600);
+        --gl-kbd-focus-outline: 1px solid var(--gl-kbd-focus-color);
     }
 `;
 
@@ -139,7 +141,7 @@ const inputs = css`
         --gl-input-internal-spacing: var(--gl-spacing-3);
 
         --gl-input-fg: var(--gl-fg);
-        --gl-input-bg: var(--color-not-black);
+        --gl-input-bg: var(--color-black);
         --gl-input-placeholder-fg: var(--color-gray-600);
         --gl-input-disabled-fg: var(--gl-disabled-fg);
         --gl-input-disabled-bg: var(--gl-disabled-bg);

@@ -53,11 +53,12 @@ export default css`
         cursor: pointer;
         background: var(--bg-hover, inherit);
     }
+
     :host(:focus) {
-        outline: 1px solid var(--gl-focus-color);
+        outline: var(--gl-focus-outline);
     }
     :host([kbdFocus]) {
-        outline: 1px solid magenta;
+        outline: var(--gl-kbd-focus-outline);
     }
 
     gl-popover {
