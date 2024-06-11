@@ -49,19 +49,15 @@ export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
     override render() {
         return html`<gl-miniscroll part="scroller" horizontal watch-subtree>
             <div part="base" @--internal-tab-close=${this._handleTabClose}>
-                <slot></slot>
+                <slot @slotchange=${this._handleSlotChange}></slot>
             </div>
         </gl-miniscroll>`;
-    }
-
-    private _tabByValue(value: string): GlDynamicTab | null {
-        return (this.items.find((t) => t.value == value) as GlDynamicTab) ?? null;
     }
 
     private _handleTabClose(e: InternalTabCloseEvent) {
         e.stopPropagation();
 
-        const tab = this._tabByValue(e.value);
+        const tab = (this.items.find((t) => t.value == e.value) as GlDynamicTab) ?? null;
 
         if (!tab) {
             return;
@@ -72,9 +68,20 @@ export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
         this.dispatchEvent(new TabCloseEvent(tab, next));
     }
 
+    private async _scrollCurrentIntoView() {
+        await this.updateComplete;
+        window.requestAnimationFrame(() => {
+            this.selectedItem?.scrollIntoView({ inline: "end", block: "end" });
+        });
+    }
+
+    private _handleSlotChange(e: Event) {
+        void this._scrollCurrentIntoView();
+    }
+
     override selectedCallback(): void {
         const tab = this.selectedItem as GlDynamicTab;
-        tab?.scrollIntoView();
         this.dispatchEvent(new TabChangeEvent(tab));
+        void this._scrollCurrentIntoView();
     }
 }
