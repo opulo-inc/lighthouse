@@ -9,20 +9,16 @@ import { LocationHashSource, RouteController, cache, css, element, html, query, 
 import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/activity-bar";
-import "../../elements/shoelace";
 import { tabGroupStyles } from "../../elements/shoelace";
 import "../../elements/status-bar";
 import "../../elements/title-bar";
 import "../../elements/workbench";
 import "../connecting-to-host";
 import "../debug";
-import "../feeder-control";
-import "../gcode-console";
-import "../machine-control";
+import "../debug-workbench";
 import "../parts-workbench";
 import "../project";
 import "../shell";
-import "../system-info";
 
 import type { GlActivityBar } from "../../elements/activity-bar";
 import appStyles from "./app.styles";
@@ -88,28 +84,7 @@ export class GlApp extends GlimmerElement {
 
         this._router.add("/debug", {
             render() {
-                return html`<sl-tab-group class="expand-and-scroll">
-                    <sl-tab slot="nav" panel="machine">Machine</sl-tab>
-                    <sl-tab slot="nav" panel="feeders">Feeders</sl-tab>
-                    <sl-tab slot="nav" panel="gcode">G-code console</sl-tab>
-                    <sl-tab slot="nav" panel="sysinfo">System info</sl-tab>
-                    <sl-tab slot="nav" panel="rpc">RPC status</sl-tab>
-                    <sl-tab-panel name="machine">
-                        <gl-machine-control></gl-machine-control>
-                    </sl-tab-panel>
-                    <sl-tab-panel name="feeders">
-                        <gl-feeder-control></gl-feeder-control>
-                    </sl-tab-panel>
-                    <sl-tab-panel name="gcode" class="expand">
-                        <gl-gcode-console></gl-gcode-console>
-                    </sl-tab-panel>
-                    <sl-tab-panel name="sysinfo">
-                        <gl-system-info></gl-system-info>
-                    </sl-tab-panel>
-                    <sl-tab-panel name="rpc">
-                        <gl-debug-rpc></gl-debug-rpc>
-                    </sl-tab-panel>
-                </sl-tab-group>`;
+                return html`<gl-debug-workbench></gl-debug-workbench>`;
             },
         });
     }
