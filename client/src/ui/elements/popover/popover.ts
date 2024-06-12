@@ -77,6 +77,8 @@ export class GlPopover extends GlimmerElement {
                 void this._updatePosition();
             });
         }
+
+        this.dispatchEvent(new PopoverOpenEvent());
     }
 
     private _stopFloating() {
@@ -84,6 +86,8 @@ export class GlPopover extends GlimmerElement {
             this._cleanupAutoUpdate();
             this._cleanupAutoUpdate = null;
         }
+
+        this.dispatchEvent(new PopoverCloseEvent());
     }
 
     private async _updatePosition() {
@@ -145,4 +149,16 @@ export class GlPopover extends GlimmerElement {
             this._stopFloating();
         }
     };
+}
+
+export class PopoverOpenEvent extends Event {
+    constructor() {
+        super("--popover-open", { bubbles: true, composed: true });
+    }
+}
+
+export class PopoverCloseEvent extends Event {
+    constructor() {
+        super("--popover-close", { bubbles: true, composed: true });
+    }
 }
