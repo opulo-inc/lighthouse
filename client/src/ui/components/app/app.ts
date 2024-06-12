@@ -9,7 +9,6 @@ import { LocationHashSource, RouteController, cache, css, element, html, query, 
 import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/activity-bar";
-import { tabGroupStyles } from "../../elements/shoelace";
 import "../../elements/status-bar";
 import "../../elements/title-bar";
 import "../../elements/workbench";
@@ -29,7 +28,6 @@ export class GlApp extends GlimmerElement {
         ...GlimmerElement.styles,
         designTokensStyles,
         appStyles,
-        tabGroupStyles,
         css`
             :host {
                 display: block;
