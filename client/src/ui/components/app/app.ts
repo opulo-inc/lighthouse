@@ -107,8 +107,15 @@ export class GlApp extends GlimmerElement {
             <gl-activity-bar-item slot="end" value="/debug" icon="bug_report" title="Debug"></gl-activity-bar-item>
         </gl-activity-bar>`;
 
+        const stateIcons: Record<ConnectionState["state"], string> = {
+            none: "error",
+            ready: "check_circle",
+            connecting: "circle",
+            closed: "error",
+        };
+
         const statusbar = html`<gl-status-bar slot="status-bar">
-            <div slot="end">${state}</div>
+            <div slot="end"><gl-icon>${stateIcons[state ?? "none"]}</gl-icon></div>
         </gl-status-bar>`;
 
         const shell = html`<gl-shell> ${titlebar} ${activitybar} ${statusbar} ${main}</gl-shell>`;
