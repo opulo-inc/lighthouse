@@ -30,6 +30,10 @@ export function isSet<T = unknown>(value: unknown): value is Set<T> {
     return value instanceof Set;
 }
 
+export function isMap<K = unknown, V = unknown>(value: unknown): value is Map<K, V> {
+    return value instanceof Map;
+}
+
 // eslint-disable-next-line @typescript-eslint/ban-types
 export function isFunction(obj: unknown): obj is Function {
     return typeof obj === "function";
