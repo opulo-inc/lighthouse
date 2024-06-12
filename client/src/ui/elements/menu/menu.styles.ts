@@ -19,8 +19,7 @@ export default css`
         border-radius: var(--gl-radius-s);
     }
 
-    :host(:focus),
-    :host(:focus-within) {
+    :host(:focus-visible) {
         outline: var(--gl-focus-outline);
     }
 `;
