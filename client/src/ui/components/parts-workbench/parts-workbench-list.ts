@@ -63,13 +63,12 @@ export class GlPartsWorkbenchList extends GlimmerElement {
             const dims = partDefn.dimensions;
             const script = projectStore.resolve<ScriptDefn>(partDefn.bottom_vision_script);
             return this._renderTableRow(
-                html`<strong>${partDefn.name}</strong><br />${partDefn.description}`,
-                html`${partDefn.package}<br /><code>${dims.x}×${dims.y}×${dims.z} mm</code>`,
+                html`<strong>${partDefn.name}</strong>${partDefn.description}`,
+                html`${partDefn.package}<code>${dims.x}×${dims.y}×${dims.z} mm</code>`,
                 partDefn.part_no,
                 html`<span class="ref">${script?.name ?? "None"}</span>`,
-                html` <gl-button-group spacing="2">
+                html`<gl-button-group spacing="2">
                     <gl-button data-part-ulid=${partDefn.ulid} action icon="edit"></gl-button>
-                    <gl-button data-part-ulid=${partDefn.ulid} action variant="secondary" icon="copy_all"></gl-button>
                     <gl-button data-part-ulid=${partDefn.ulid} action variant="danger" icon="delete"></gl-button>
                 </gl-button-group>`,
             );
