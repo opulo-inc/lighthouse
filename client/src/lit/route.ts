@@ -5,6 +5,7 @@
  */
 
 import type { IDisposable } from "@glimmer/base/disposable";
+import { asMap } from "@glimmer/base/map";
 import { stripStart } from "@glimmer/base/string";
 import type { ReactiveController, ReactiveControllerHost, TemplateResult } from "./aliases";
 
@@ -15,6 +16,7 @@ export type Route = {
     rendered?: (params: Readonly<RouteParams>) => Promise<void> | void;
 };
 export type RouteMap = Map<string, Route>;
+export type RouteMapLike = RouteMap | Record<string, Route>;
 const EmptyParams = {};
 
 /**
@@ -49,11 +51,12 @@ export class RouteController implements ReactiveController {
 
     constructor(
         private readonly _host: ReactiveControllerHost,
-        routes?: RouteMap,
+        routes?: RouteMapLike,
         routeSource?: RouteSource,
     ) {
         _host.addController(this);
-        this.routes = routes ?? this.routes;
+        this.routes = routes ? asMap(routes) : this.routes;
+
         if (routeSource !== undefined) {
             this.source = routeSource;
         }
