@@ -8,9 +8,9 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        height: 100%;
         display: flex;
         flex-direction: column;
+        height: 100%;
     }
 
     gl-sidenav {
@@ -19,14 +19,13 @@ export default css`
 
     .container {
         display: grid;
-        grid-template: auto / min-content 1fr;
         flex: 1;
+        grid-template: auto / min-content 1fr;
         overflow: hidden;
     }
 
     .nav {
         padding: var(--gl-spacing-3);
-        /* background: var(--color-zinc-50); */
         border-right: 1px solid var(--gl-shell-bg);
     }
 
