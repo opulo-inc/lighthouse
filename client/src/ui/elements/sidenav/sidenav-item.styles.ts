@@ -11,10 +11,11 @@ export default css`
         display: flex;
         flex-direction: column;
         gap: var(--spacing);
-        color: var(--fg, inherit);
         user-select: none;
-
-        background: var(--bg, inherit);
+        --fg: var(--fg-base);
+        --bg: var(--bg-base);
+        --cursor: inherit;
+        border-radius: var(--gl-radius-s);
     }
 
     /* Link item */
@@ -26,8 +27,11 @@ export default css`
         padding-block: var(--padding-block);
         padding-inline: var(--padding-inline);
         padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
-        color: inherit;
+        color: var(--fg);
         text-decoration: none;
+        background: var(--bg, inherit);
+        border-radius: var(--gl-radius-s);
+        cursor: var(--cursor);
 
         --local-indent: calc(var(--indent-size, 0) * var(--depth, 0));
 
@@ -41,23 +45,29 @@ export default css`
         }
     }
 
-    :host([selected]) a {
-        color: var(--fg-selected, inherit);
-        background: var(--bg-selected, inherit);
+    :host([selected]) {
+        --fg: var(--fg-selected, inherit);
+        --bg: var(--bg-selected, inherit);
     }
-    :host([disabled]) a {
-        color: var(--fg-disabled, inherit);
-        cursor: revert;
-        background: var(--bg-disabled, inherit);
+    :host([disabled]) {
+        --cursor: revert;
+        --fg: var(--fg-disabled, inherit);
+        --bg: var(--bg-disabled, inherit);
     }
-    :host(:not([disabled])) a:hover {
-        color: var(--fg-hover, inherit);
-        cursor: pointer;
-        background: var(--bg-hover, inherit);
+    :host(:not([disabled]):hover) {
+        --cursor: pointer;
+        --fg: var(--fg-hover, inherit);
+        --bg: var(--bg-hover, inherit);
     }
 
     /* Children */
     :host(:not([open])) slot[name="descendant"] {
         display: none;
+    }
+    :host([open]) {
+        background: var(--color-zinc-100);
+    }
+    :host([open]:hover) {
+        --bg: var(--color-zinc-200);
     }
 `;
