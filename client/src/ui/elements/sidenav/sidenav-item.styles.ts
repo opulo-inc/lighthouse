@@ -12,10 +12,10 @@ export default css`
         flex-direction: column;
         gap: var(--spacing);
         user-select: none;
+        border-radius: var(--gl-radius-s);
         --fg: var(--fg-base);
         --bg: var(--bg-base);
         --cursor: inherit;
-        border-radius: var(--gl-radius-s);
     }
 
     /* Link item */
@@ -29,9 +29,9 @@ export default css`
         padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
         color: var(--fg);
         text-decoration: none;
+        cursor: var(--cursor);
         background: var(--bg, inherit);
         border-radius: var(--gl-radius-s);
-        cursor: var(--cursor);
 
         --local-indent: calc(var(--indent-size, 0) * var(--depth, 0));
 
