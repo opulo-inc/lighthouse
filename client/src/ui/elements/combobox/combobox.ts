@@ -121,12 +121,19 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         return this.ariaExpanded === "true";
     }
     set open(value: boolean) {
-        this.ariaExpanded = value ? "true" : "false";
-        if (!value) {
-            this._popover.hidePopover();
-            this.keyboardNavigationController.disable();
-        } else {
-            this._popover.showPopover();
+        const valStr = value ? "true" : "false";
+        const changed = this.ariaExpanded !== valStr;
+        this.ariaExpanded = valStr;
+        if (changed) {
+            if (!value) {
+                this._popover.hidePopover();
+                this.keyboardNavigationController.disable();
+            } else {
+                this._popover.showPopover();
+                this.keyboardNavigationController.enable();
+                this.keyboardNavigationController.current = this.selectedItem;
+                this.keyboardNavigationController.applyFocus();
+            }
         }
     }
 
@@ -155,6 +162,8 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
             if (!this.required || this.selectedItem) {
                 return {};
             }
+
+            console.trace("validity", this._hasUserInteracted);
             return {
                 validity: { valueMissing: true },
                 message: "Please select an option",
@@ -289,6 +298,11 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         for (const item of this.items) {
             item.hidden = !(item.value.toLowerCase().includes(value) || item.text.toLowerCase().includes(value));
         }
+
+        if (this.keyboardNavigationController.current?.hidden) {
+            this.keyboardNavigationController.current = null;
+        }
+
         this.requestUpdate();
     }
 
@@ -311,10 +325,10 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     }
 
     private _handleTextInput(e: Event) {
-        this._hasUserInteracted = true;
         this._filterOptions(this._input.value);
 
         if (this.freeform) {
+            this._hasUserInteracted = true;
             this.value = this._input.value;
             this[updateFormValidity]();
         }
@@ -323,6 +337,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     private _handleTextChange(e?: Event) {
         e?.stopPropagation();
+        this._hasUserInteracted = true;
 
         // If a menu item matches this, then mark it as selected instead.
         for (const item of this.items) {
@@ -366,7 +381,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         if (e.key === "ArrowDown") {
             e.preventDefault();
             this.open = true;
-            this.keyboardNavigationController.enable();
         }
         if (e.key == "Escape") {
             this.open = false;
@@ -376,7 +390,10 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
             if (!this.open) {
                 this._handleTextChange();
             } else if (!this.freeform) {
-                this.keyboardNavigationController.focusableElements[0]?.click();
+                const kbdFocused = this.keyboardNavigationController.current ?? this.items.find((i) => !i.hidden);
+                if (kbdFocused) {
+                    kbdFocused.click();
+                }
             }
         }
         if (e.key == "Backspace") {
