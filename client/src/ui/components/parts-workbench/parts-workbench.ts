@@ -104,6 +104,7 @@ export class GlPartsWorkbench extends GlimmerElement {
         if (!this._openItems.has("$new")) {
             this._openItems.set("$new", {
                 part: {
+                    kind: "PartDef",
                     ulid: "$new",
                     name: "",
                     description: "",
