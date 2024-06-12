@@ -12,14 +12,14 @@ export default css`
         --padding: var(--gl-spacing-4) var(--gl-spacing-4);
 
         background: var(--bg);
-        border-radius: var(--gl-radius-m);
         border: 1px solid var(--color-black);
+        border-radius: var(--gl-radius-m);
     }
 
     [part="header"] {
-        border-bottom: 1px solid black;
         padding: var(--padding);
         font-weight: var(--gl-font-weight-bold);
+        border-bottom: 1px solid black;
     }
 
     [part="body"] {
