@@ -63,5 +63,6 @@ export default css`
 
     gl-popover {
         overflow-x: hidden;
+        padding: 1px;
     }
 `;

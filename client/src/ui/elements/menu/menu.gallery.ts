@@ -67,10 +67,7 @@ export default {
                         <gl-button-group>
                             <gl-button>Main button</gl-button>
                             <gl-dropdown-menu>
-                                <gl-menu
-                                    autofocus
-                                    tabindex="0"
-                                    @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                                <gl-menu @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
                                     <gl-menu-item value="1">Item 1</gl-menu-item>
                                     <gl-menu-item value="2" selected>Item 2</gl-menu-item>
                                     <gl-menu-item value="3">Item 3</gl-menu-item>
