@@ -6,7 +6,7 @@
 
 /* Type definitions for the generated gallery items file, which is created by esbuild */
 
-import { GalleryEntries } from "./types";
+import { type GalleryEntries } from "./types";
 
 declare interface Entry {
     name: string;

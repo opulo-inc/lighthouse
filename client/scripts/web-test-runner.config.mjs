@@ -16,6 +16,8 @@ import { fileURLToPath } from "url";
 
 const tsconfig = fileURLToPath(new URL("../tsconfig.json", import.meta.url));
 
+// @ts-check
+/** @type {import('@web/test-runner').TestRunnerConfig} */
 export default {
     // Create a named group for every test file to enable running single tests. If a test file is `split-panel.test.ts`
     // then you can run `npm run test -- --group split-panel` to run only that component's tests.
@@ -49,6 +51,15 @@ export default {
                 return path.startsWith("/") ? path : "/" + path;
             },
         }),
+        /* This mocks the gallery-entries.generated file. */
+        {
+            name: "gallery-entries.generated",
+            serve: (context) => {
+                if (context.path.endsWith("gallery-entries.generated")) {
+                    return { body: `export default [];`, type: "js" };
+                }
+            },
+        },
         esbuildPlugin({
             ts: true,
             tsconfig: tsconfig,
