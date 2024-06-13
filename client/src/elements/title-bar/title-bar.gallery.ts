@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "../badge";
 import "../button";
 import "./title-bar";

@@ -5,8 +5,8 @@
  */
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
+import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "../text-field";
 import "./button";
 import type { GlButton } from "./button";

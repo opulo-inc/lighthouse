@@ -8,8 +8,8 @@ import "@glimmer/elements/button";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/shoelace";
 import "@glimmer/elements/text-field";
+import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import type { GalleryEntries } from "@glimmer/ui/gallery";
 
 export default {
     default: {

@@ -5,8 +5,8 @@
  */
 
 import "@glimmer/elements";
+import type { GalleryEntries } from "@glimmer/gallery";
 import { html, type TemplateResult } from "@glimmer/lit";
-import type { GalleryEntries } from "@glimmer/ui/gallery";
 import { primitiveColorNames, primitiveColorShades, semanticColorNames } from "./colors";
 
 export default {

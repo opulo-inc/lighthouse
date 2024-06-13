@@ -6,8 +6,8 @@
 
 import "@glimmer/elements/dynamic-tabs";
 import "@glimmer/elements/workbench";
+import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./shell";
 
 export default {

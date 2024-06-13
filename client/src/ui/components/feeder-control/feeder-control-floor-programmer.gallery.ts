@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 import { makeExampleState, photonStore } from "@glimmer/stores/photon";
-import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./feeder-control-floor-programmer";
 
 export default {

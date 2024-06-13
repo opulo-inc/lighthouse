@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 import { machineStore } from "@glimmer/stores";
-import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./machine-control-connection";
 
 export default {
