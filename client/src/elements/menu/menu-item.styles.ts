@@ -16,7 +16,6 @@ export default css`
         padding-inline: var(--padding-inline);
         color: var(--fg, inherit);
         user-select: none;
-
         background: var(--bg, inherit);
         border: 1px solid transparent;
         border-radius: var(--gl-radius-s);
@@ -62,7 +61,7 @@ export default css`
     }
 
     gl-popover {
-        overflow-x: hidden;
         padding: 1px;
+        overflow-x: hidden;
     }
 `;

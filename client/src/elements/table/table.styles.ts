@@ -19,11 +19,11 @@ export default css`
         margin-block: var(--gl-spacing-m);
         overflow: auto;
         font-size: var(--gl-font-size-s);
+        color: var(--fg);
         border-spacing: 0;
         border-collapse: collapse;
         border-color: transparent;
         border-width: 0;
-        color: var(--fg);
 
         & tr {
             border-color: var(--border-color);
@@ -43,10 +43,10 @@ export default css`
         td {
             min-width: 2rem;
             padding: var(--cell-padding);
+            font-weight: inherit;
             background: transparent;
             border-color: inherit;
             border-style: inherit;
-            font-weight: inherit;
 
             &:not([align]) {
                 text-align: left;
@@ -74,8 +74,8 @@ export default css`
         }
 
         & thead {
-            color: var(--header-fg);
             font-weight: inherit;
+            color: var(--header-fg);
         }
 
         & tbody {
