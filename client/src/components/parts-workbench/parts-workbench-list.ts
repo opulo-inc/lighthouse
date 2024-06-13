@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import { GlButton } from "@glimmer/elements/button";
 import "@glimmer/elements/layout";
+import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type PartDefn, type ProjectState, type ScriptDefn } from "@glimmer/stores/project";
-import { GlimmerElement } from "@glimmer/ui/internals";
-import tableStyles from "@glimmer/ui/internals/table.styles";
 import styles from "./parts-workbench-list.styles";
 
 export class PartActionEvent extends Event {

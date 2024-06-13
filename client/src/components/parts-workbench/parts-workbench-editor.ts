@@ -5,13 +5,13 @@
  */
 
 import { unflatten } from "@glimmer/common/object";
+import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/combobox";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
 import "@glimmer/elements/text-field";
 import { dotProperty, element, html, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./parts-workbench-editor.styles";
 
 export interface PartDefnEditorState {

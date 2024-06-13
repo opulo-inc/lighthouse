@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import { IsSelectable, SlotPresenceController, element, html, query, type KeyboardFocusEvent } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import "../popover";
 import type { GlPopover } from "../popover";
 import menuItemStyles from "./menu-item.styles";

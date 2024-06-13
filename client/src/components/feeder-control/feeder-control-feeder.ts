@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/button";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
@@ -11,7 +12,6 @@ import "@glimmer/elements/text-field";
 import { GlTextField } from "@glimmer/elements/text-field";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { photonStore, type FeederState } from "@glimmer/stores/photon";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./feeder-control-feeder.styles";
 import "./feeder-control-feeders";
 

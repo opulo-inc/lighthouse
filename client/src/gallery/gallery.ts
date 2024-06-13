@@ -9,12 +9,12 @@ import { enableLiveReload } from "@glimmer/common/esbuild";
 import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
 import designTokensStyles from "@glimmer/design-tokens/design-tokens.styles";
 import "@glimmer/elements";
+import { GlimmerElement } from "@glimmer/elements/base";
+import tableStyles from "@glimmer/elements/table/table.styles";
 import { LocationHashSource, RouteController, css, element, html, state } from "@glimmer/lit";
 import { Glimmer } from "@glimmer/stores";
 import { getConnection } from "@glimmer/stores/connection";
 import { setGlimmer } from "@glimmer/stores/globals";
-import { GlimmerElement } from "@glimmer/ui/internals";
-import tableStyles from "@glimmer/ui/internals/table.styles";
 import { galleryDefs } from "./gallery-defs";
 import { type GalleryContext, type GalleryEntry } from "./types";
 

@@ -5,11 +5,11 @@
  */
 
 import type { ConnectionState } from "@glimmer/common/jsonrpc";
+import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/icon";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/message";
 import { css, dotProperty, element, html } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 
 @element
 export class GlConnectingToHost extends GlimmerElement {

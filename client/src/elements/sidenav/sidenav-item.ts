@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import {
     IsAnchorLike,
     IsSelectable,
@@ -15,7 +16,6 @@ import {
     styleMap,
     type PropertyValueMap,
 } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlSidenav } from "./sidenav";
 import sidenavItemStyles from "./sidenav-item.styles";
 

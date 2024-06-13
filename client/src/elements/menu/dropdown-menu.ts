@@ -5,8 +5,8 @@
  */
 
 import type { SemanticColorName } from "@glimmer/design-tokens";
+import { GlimmerElement } from "@glimmer/elements/base";
 import { attribute, booleanAttribute, css, element, html, query, queryAssignedElements } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import "../button";
 import "../icon";
 import type { GlPopover, PopoverOpenEvent } from "../popover/popover";

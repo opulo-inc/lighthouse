@@ -5,6 +5,7 @@
  */
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
+import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/button";
 import "@glimmer/elements/icon";
 import "@glimmer/elements/layout";
@@ -13,7 +14,6 @@ import { formControlsStyles } from "@glimmer/elements/shoelace";
 import "@glimmer/elements/text-field";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import styles from "./machine-control-pneumatics.styles";
 

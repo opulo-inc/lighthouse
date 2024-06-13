@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import {
     HasSingleSelection,
     IsFormAssociated,
@@ -26,7 +27,6 @@ import {
     type FormRestoreReason,
     type PropertyValueMap,
 } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import "../menu";
 import "../popover";
 import type { GlPopover } from "../popover";

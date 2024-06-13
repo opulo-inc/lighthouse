@@ -24,6 +24,7 @@ import comboboxGallery from "@glimmer/elements/combobox/combobox.gallery";
 import consoleOutputGallery from "@glimmer/elements/console-output/console-output.gallery";
 import copyToClipboardGallery from "@glimmer/elements/copy-to-clipboard/copy-to-clipboard.gallery";
 import dynamicTabsGallery from "@glimmer/elements/dynamic-tabs/dynamic-tabs.gallery";
+import formGallery from "@glimmer/elements/form/form.gallery";
 import iconGallery from "@glimmer/elements/icon/icon.gallery";
 import layoutGallery from "@glimmer/elements/layout/layout.gallery";
 import menuGallery from "@glimmer/elements/menu/menu.gallery";
@@ -35,7 +36,6 @@ import sidenavGallery from "@glimmer/elements/sidenav/sidenav.gallery";
 import statusBarGallery from "@glimmer/elements/status-bar/status-bar.gallery";
 import textFieldGallery from "@glimmer/elements/text-field/text-field.gallery";
 import titleBarGallery from "@glimmer/elements/title-bar/title-bar.gallery";
-import formGallery from "@glimmer/ui/internals/form.gallery";
 import type { GalleryEntry } from "./types";
 
 type GalleryEntries = Record<string, GalleryEntry>;

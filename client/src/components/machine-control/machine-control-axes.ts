@@ -5,6 +5,7 @@
  */
 
 import { isNumber } from "@glimmer/common/types";
+import { GlimmerElement } from "@glimmer/elements/base";
 import { GlButton } from "@glimmer/elements/button";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
@@ -24,7 +25,6 @@ import {
     type SubFormChangedCallbackOptions,
 } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
 import styles from "./machine-control-axes.styles";
 

@@ -16,6 +16,7 @@
  * - https://github.com/adobe/spectrum-web-components/blob/5a190518814f85cfd2e345ad6a0add1378c05bf4/packages/textfield/src/Textfield.ts
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import {
     IsFormAssociated,
     SlotPresenceController,
@@ -39,7 +40,6 @@ import {
     updateFormValue,
     type FormRestoreReason,
 } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import { GlButton } from "../button";
 import "../icon";
 import styles from "./text-field.styles";

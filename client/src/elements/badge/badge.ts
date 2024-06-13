@@ -5,8 +5,8 @@
  */
 
 import type { SemanticColorName } from "@glimmer/design-tokens";
+import { GlimmerElement } from "@glimmer/elements/base";
 import { attribute, booleanAttribute, element, html } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./badge.styles";
 
 @element

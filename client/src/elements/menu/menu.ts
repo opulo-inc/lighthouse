@@ -6,8 +6,8 @@
 
 import { paddingStyles, type Padding } from "@glimmer/design-tokens";
 import { spacingStyles, type Spacing } from "@glimmer/design-tokens/spacing";
+import { GlimmerElement } from "@glimmer/elements/base";
 import { HasSingleOrMultiSelection, attribute, element, html, type PropertyValueMap } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import "./menu-item";
 import { GlMenuItem } from "./menu-item";
 import menuStyles from "./menu.styles";

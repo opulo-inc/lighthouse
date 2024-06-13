@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/shoelace";
 import { element, html, useStore } from "@glimmer/lit";
 import { hostStore, type HostState } from "@glimmer/stores";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import "../debug";
 import styles from "./system-info.styles";
 

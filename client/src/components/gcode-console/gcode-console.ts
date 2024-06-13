@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/button";
 import type { GlConsoleOutput } from "@glimmer/elements/console-output";
 import "@glimmer/elements/text-field";
 import { element, html, query } from "@glimmer/lit";
 import { machineStore } from "@glimmer/stores";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import styles from "./gcode-console.styles";
 

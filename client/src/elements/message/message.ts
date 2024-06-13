@@ -5,8 +5,8 @@
  */
 
 import type { SemanticColorName } from "@glimmer/design-tokens";
+import { GlimmerElement } from "@glimmer/elements/base";
 import { SlotPresenceController, attribute, booleanAttribute, element, html, nothing } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import "../button";
 import styles from "./message.styles";
 

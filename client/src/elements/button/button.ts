@@ -14,6 +14,7 @@
  */
 
 import type { SemanticColorName } from "@glimmer/design-tokens";
+import { GlimmerElement } from "@glimmer/elements/base";
 import {
     IsFormAssociated,
     SlotPresenceController,
@@ -29,7 +30,6 @@ import {
     nothing,
     query,
 } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./button.styles";
 
 @element

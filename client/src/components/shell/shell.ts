@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./shell.styles";
 
 import "@glimmer/elements/activity-bar";

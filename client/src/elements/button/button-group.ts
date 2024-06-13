@@ -5,6 +5,7 @@
  */
 
 import { spacingStyles, type Spacing } from "@glimmer/design-tokens/spacing";
+import { GlimmerElement } from "@glimmer/elements/base";
 import {
     attribute,
     booleanAttribute,
@@ -14,7 +15,6 @@ import {
     queryAssignedElements,
     type PropertyValueMap,
 } from "@glimmer/lit";
-import { GlimmerElement } from "@glimmer/ui/internals";
 
 @element
 export class GlButtonGroup extends GlimmerElement {

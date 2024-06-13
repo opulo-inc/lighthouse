@@ -5,3 +5,4 @@
  */
 
 export { GlimmerElement } from "./glimmer-element";
+export { default as glimmerElementStyles } from "./glimmer-element.styles";
