@@ -23,4 +23,10 @@ export default css`
     [hidden] {
         display: none !important;
     }
+
+    :not(:defined) {
+        outline: 3px solid orange;
+        color: orange;
+        background: orange;
+    }
 `;

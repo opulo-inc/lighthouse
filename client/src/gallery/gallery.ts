@@ -7,7 +7,6 @@
 import { Disposables } from "@glimmer/common/disposable";
 import { enableLiveReload } from "@glimmer/common/esbuild";
 import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
-import designTokensStyles from "@glimmer/design-tokens/design-tokens.styles";
 import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
@@ -42,7 +41,6 @@ for (const entry of generatedEntries) {
 export class GlGallery extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
-        designTokensStyles,
         tableStyles,
         css`
             :host {
@@ -177,10 +175,12 @@ export class GlGallery extends GlimmerElement {
         }
 
         return html`
-            <nav>
-                <gl-sidenav selected=${this._router.current}>${elementItems}</gl-sidenav>
-            </nav>
-            <main>${this._router.outlet()}</main>
+            <gl-theme>
+                <nav>
+                    <gl-sidenav selected=${this._router.current}>${elementItems}</gl-sidenav>
+                </nav>
+                <main>${this._router.outlet()}</main>
+            </gl-theme>
         `;
     }
 }

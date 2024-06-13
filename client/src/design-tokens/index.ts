@@ -4,6 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+export { default as designTokensStyles } from "./design-tokens.styles";
+
 export {
     primitiveColorNames,
     primitiveColorShades,

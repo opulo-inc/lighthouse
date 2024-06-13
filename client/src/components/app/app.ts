@@ -4,7 +4,6 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import designTokensStyles from "@glimmer/design-tokens/design-tokens.styles";
 import "@glimmer/elements/activity-bar";
 import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/status-bar";
@@ -26,7 +25,6 @@ import appStyles from "./app.styles";
 export class GlApp extends GlimmerElement {
     static override styles = [
         ...GlimmerElement.styles,
-        designTokensStyles,
         appStyles,
         css`
             :host {
@@ -120,11 +118,13 @@ export class GlApp extends GlimmerElement {
 
         const shell = html`<gl-shell> ${titlebar} ${activitybar} ${statusbar} ${main}</gl-shell>`;
 
-        return html`${cache(
-            state == "ready"
-                ? shell
-                : html`<gl-connecting-to-host .state=${state} .error=${error}></gl-connecting-to-host>`,
-        )}`;
+        return html` <gl-theme>
+            ${cache(
+                state == "ready"
+                    ? shell
+                    : html`<gl-connecting-to-host .state=${state} .error=${error}></gl-connecting-to-host>`,
+            )}
+        </gl-theme>`;
     }
 
     @query("gl-activity-bar")
