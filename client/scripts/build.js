@@ -4,7 +4,6 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-import fs from "node:fs";
 import { bundle } from "./bundle.js";
 
 let { options, context } = await bundle(true, {});

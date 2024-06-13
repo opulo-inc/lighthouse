@@ -15,8 +15,28 @@ import { LocationHashSource, RouteController, css, element, html, state } from "
 import { Glimmer } from "@glimmer/stores";
 import { getConnection } from "@glimmer/stores/connection";
 import { setGlimmer } from "@glimmer/stores/globals";
-import { galleryDefs } from "./gallery-defs";
-import { type GalleryContext, type GalleryEntry } from "./types";
+import { type GalleryContext, type GalleryEntries, type GalleryEntry } from "./types";
+
+import generatedEntries from "./gallery-entries.generated";
+
+const galleryDefs: Record<string, Record<string, GalleryEntries>> = {
+    "Design tokens": {},
+    Elements: {},
+    Components: {},
+    Other: {},
+};
+
+const rawGroupMap: Record<string, string> = {
+    "design-tokens": "Design tokens",
+    elements: "Elements",
+    components: "Components",
+};
+
+for (const entry of generatedEntries) {
+    const group = rawGroupMap[entry.group] ?? "Other";
+    const dest = (galleryDefs[group] ??= {});
+    dest[entry.name] = entry.entries;
+}
 
 @element
 export class GlGallery extends GlimmerElement {
