@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Disposables } from "@glimmer/base/disposable";
-import { enableLiveReload } from "@glimmer/base/esbuild";
-import { ConnectionStub, type StubCallback } from "@glimmer/base/jsonrpc";
+import { Disposables } from "@glimmer/common/disposable";
+import { enableLiveReload } from "@glimmer/common/esbuild";
+import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
 import { Glimmer } from "@glimmer/core";
 import { getConnection } from "@glimmer/core/connection";
 import { setGlimmer } from "@glimmer/core/globals";

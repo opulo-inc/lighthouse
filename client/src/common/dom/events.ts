@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type IDisposable } from "@glimmer/base/disposable";
+import { type IDisposable } from "@glimmer/common/disposable";
 
 /**
  * Helpers for DOM-based EventTargets, like Elements.

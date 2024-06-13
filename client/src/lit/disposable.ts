@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Disposables, type IDisposable } from "@glimmer/base/disposable";
+import { Disposables, type IDisposable } from "@glimmer/common/disposable";
 import type { MixinBase, MixinReturn } from "./mixin";
 
 /**

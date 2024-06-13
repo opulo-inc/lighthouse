@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { DeferredPromise } from "@glimmer/base/async";
-import type { IDisposable } from "@glimmer/base/disposable";
+import { DeferredPromise } from "@glimmer/common/async";
+import type { IDisposable } from "@glimmer/common/disposable";
 import { ConnectionBase } from "./common";
 import { CallError, ConnectionError } from "./errors";
 import type { IConnection, Request, RequestParams, Response } from "./types";

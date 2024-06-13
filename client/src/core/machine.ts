@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { CallError } from "@glimmer/base/jsonrpc";
-import { Store } from "../base/store";
+import { CallError } from "@glimmer/common/jsonrpc";
+import { Store } from "@glimmer/common/store";
 import { getConnection } from "./connection";
 
 export interface MachineState {

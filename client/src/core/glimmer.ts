@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type IConnection } from "@glimmer/base/jsonrpc";
+import { type IConnection } from "@glimmer/common/jsonrpc";
 import { connectionStore, defaultMakeConnection, setConnection } from "./connection";
 import { hostStore } from "./host";
 import { machineStore } from "./machine";

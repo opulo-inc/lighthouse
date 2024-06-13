@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Store } from "@glimmer/base/store";
+import { Store } from "@glimmer/common/store";
 
 // eslint-disable-next-line @typescript-eslint/ban-types
 export type RootState = {};

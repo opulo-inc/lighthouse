@@ -16,7 +16,7 @@
  * - https://pinia.vuejs.org/core-concepts/
  */
 
-import { RecordNotifier, type RecordChangeEvent } from "@glimmer/base/value-notifier";
+import { RecordNotifier, type RecordChangeEvent } from "@glimmer/common/value-notifier";
 
 export interface IStore<T> {
     state: T;

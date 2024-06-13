@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { BoundedDeque } from "@glimmer/base/array";
-import type { Request, Response } from "@glimmer/base/jsonrpc";
+import { BoundedDeque } from "@glimmer/common/array";
+import type { Request, Response } from "@glimmer/common/jsonrpc";
 import { connectionStore, type ConnectionState } from "@glimmer/core";
 import { WithDisposable, element, html, nothing, state, useStore } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";

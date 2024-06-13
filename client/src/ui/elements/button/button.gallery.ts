@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { uppercaseFirstLetter } from "@glimmer/base/string";
+import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { html } from "@glimmer/lit";
 import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "../text-field";

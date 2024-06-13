@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { dasherize } from "@glimmer/base/string";
+import { dasherize } from "@glimmer/common/string";
 import type { StyleInfo } from "./aliases";
 
 /**

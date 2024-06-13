@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { asArray } from "@glimmer/base/array";
-import { isArray, isObject, isPrimitive, isSet } from "@glimmer/base/types";
+import { asArray } from "@glimmer/common/array";
+import { isArray, isObject, isPrimitive, isSet } from "@glimmer/common/types";
 import { dotProperty, element, html, type PropertyValueMap, type TemplateResult } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/layout";

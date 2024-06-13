@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { setByPath } from "@glimmer/base/object";
+import { setByPath } from "@glimmer/common/object";
 import { machineStore, makeExampleState, type MachineState } from "@glimmer/core/machine";
 import { html } from "@glimmer/lit";
 import type { GalleryEntries } from "../../gallery";

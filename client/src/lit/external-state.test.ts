@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Emitter } from "@glimmer/base/events";
+import { Emitter } from "@glimmer/common/events";
 import { expect, fixture, html } from "@open-wc/testing";
 import { LitElement, customElement } from "./aliases";
 import { externalState, type StateChangeEventData } from "./external-state";

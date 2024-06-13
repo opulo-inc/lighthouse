@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Store } from "@glimmer/base/store";
+import { Store } from "@glimmer/common/store";
 import { getConnection } from "./connection";
 
 export interface PhotonState {

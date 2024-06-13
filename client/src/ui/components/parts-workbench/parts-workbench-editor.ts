@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { unflatten } from "@glimmer/base/object";
+import { unflatten } from "@glimmer/common/object";
 import { projectStore, type PartDefn } from "@glimmer/core/project";
 import { dotProperty, element, html, query } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";

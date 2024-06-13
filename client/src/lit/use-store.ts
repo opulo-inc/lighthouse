@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type IStore } from "@glimmer/base/store";
+import { type IStore } from "@glimmer/common/store";
 import { externalState } from "./external-state";
 
 /**

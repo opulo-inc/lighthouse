@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { isNumber } from "@glimmer/base/types";
+import { isNumber } from "@glimmer/common/types";
 import { machineStore, type MachineState } from "@glimmer/core";
 import {
     HasSubForm,

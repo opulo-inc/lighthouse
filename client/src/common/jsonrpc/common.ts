@@ -3,10 +3,10 @@
  * Published under the Mozilla Public License
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
-import { DeferredPromise } from "@glimmer/base/async";
-import type { IDisposable } from "@glimmer/base/disposable";
-import { Emitter, Event } from "@glimmer/base/events";
-import { observable } from "@glimmer/base/observable";
+import { DeferredPromise } from "@glimmer/common/async";
+import type { IDisposable } from "@glimmer/common/disposable";
+import { Emitter, Event } from "@glimmer/common/events";
+import { observable } from "@glimmer/common/observable";
 import type { ConnectionError } from "./errors";
 import type {
     ConnectionState,

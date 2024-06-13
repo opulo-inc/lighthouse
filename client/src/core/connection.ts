@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Connection, type IConnection, type ConnectionState as JSONRPCConnectionState } from "@glimmer/base/jsonrpc";
-import { Store } from "@glimmer/base/store";
-import { relativeWebSocketURL } from "@glimmer/base/websocket";
+import { Connection, type IConnection, type ConnectionState as JSONRPCConnectionState } from "@glimmer/common/jsonrpc";
+import { Store } from "@glimmer/common/store";
+import { relativeWebSocketURL } from "@glimmer/common/websocket";
 
 let _globalConnection: IConnection;
 

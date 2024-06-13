@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { isFunction } from "@glimmer/base/types";
+import { isFunction } from "@glimmer/common/types";
 import {
     AsyncDirective,
     LitElement,

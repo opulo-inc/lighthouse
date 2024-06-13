@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { randomID } from "@glimmer/base/string";
+import { randomID } from "@glimmer/common/string";
 import { html } from "@glimmer/lit";
 import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./dynamic-tabs";

@@ -9,7 +9,7 @@
  * elements.
  */
 
-import { randomID } from "@glimmer/base/string";
+import { randomID } from "@glimmer/common/string";
 import {
     LitElement,
     property,

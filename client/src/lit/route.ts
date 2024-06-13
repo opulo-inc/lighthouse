@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { IDisposable } from "@glimmer/base/disposable";
-import { asMap } from "@glimmer/base/map";
-import { stripStart } from "@glimmer/base/string";
+import type { IDisposable } from "@glimmer/common/disposable";
+import { asMap } from "@glimmer/common/map";
+import { stripStart } from "@glimmer/common/string";
 import type { ReactiveController, ReactiveControllerHost, TemplateResult } from "./aliases";
 
 export type RouteParams = Record<string, string>;

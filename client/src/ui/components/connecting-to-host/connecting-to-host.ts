@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { ConnectionState } from "@glimmer/base/jsonrpc";
+import type { ConnectionState } from "@glimmer/common/jsonrpc";
 import { css, dotProperty, element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/icon";

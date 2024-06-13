@@ -3,8 +3,8 @@
  * Published under the Mozilla Public License
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
-import { eventSpy } from "@glimmer/base/testing/events";
-import { click } from "@glimmer/base/testing/mouse";
+import { eventSpy } from "@glimmer/common/testing/events";
+import { click } from "@glimmer/common/testing/mouse";
 import { assert, fixture, html } from "@open-wc/testing";
 import { GlButton } from "./button";
 

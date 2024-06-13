@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { uppercaseFirstLetter } from "@glimmer/base/string";
+import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { machineStore, type MachineState } from "@glimmer/core";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";

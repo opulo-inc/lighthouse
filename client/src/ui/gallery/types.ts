@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Disposables } from "@glimmer/base/disposable";
-import { ConnectionStub, type Request, type StubCallback } from "@glimmer/base/jsonrpc";
+import { Disposables } from "@glimmer/common/disposable";
+import { ConnectionStub, type Request, type StubCallback } from "@glimmer/common/jsonrpc";
 import type { Glimmer } from "@glimmer/core";
 import { type TemplateResult } from "@glimmer/lit";
 import type { GlGallery } from "./gallery";

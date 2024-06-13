@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { CallError } from "@glimmer/base/jsonrpc";
+import { CallError } from "@glimmer/common/jsonrpc";
 import { photonStore } from "@glimmer/core/photon";
 import { element, html, nothing, query, state } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
