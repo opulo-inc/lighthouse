@@ -4,6 +4,18 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import connectingToHostGallery from "@glimmer/components/connecting-to-host/connecting-to-host.gallery";
+import debugRpcGallery from "@glimmer/components/debug/debug-rpc.gallery";
+import debugShowObjectGallery from "@glimmer/components/debug/debug-show-object.gallery";
+import feederControlFeederGallery from "@glimmer/components/feeder-control/feeder-control-feeder.gallery";
+import feederControlFeedersGallery from "@glimmer/components/feeder-control/feeder-control-feeders.gallery";
+import feederControlFloorProgrammerGallery from "@glimmer/components/feeder-control/feeder-control-floor-programmer.gallery";
+import gcodeConsoleGallery from "@glimmer/components/gcode-console/gcode-console.gallery";
+import machineControlAxesGallery from "@glimmer/components/machine-control/machine-control-axes.gallery";
+import machineControlConnectionGallery from "@glimmer/components/machine-control/machine-control-connection.gallery";
+import machineControlLightsGallery from "@glimmer/components/machine-control/machine-control-lights.gallery";
+import machineControlPneumaticsGallery from "@glimmer/components/machine-control/machine-control-pneumatics.gallery";
+import shellGallery from "@glimmer/components/shell/shell.gallery";
 import designTokensGallery from "@glimmer/design-tokens/design-tokens.gallery";
 import activityBarGallery from "@glimmer/elements/activity-bar/activity-bar.gallery";
 import badgeGallery from "@glimmer/elements/badge/badge.gallery";
@@ -23,18 +35,6 @@ import sidenavGallery from "@glimmer/elements/sidenav/sidenav.gallery";
 import statusBarGallery from "@glimmer/elements/status-bar/status-bar.gallery";
 import textFieldGallery from "@glimmer/elements/text-field/text-field.gallery";
 import titleBarGallery from "@glimmer/elements/title-bar/title-bar.gallery";
-import connectingToHostGallery from "@glimmer/ui/components/connecting-to-host/connecting-to-host.gallery";
-import debugRpcGallery from "@glimmer/ui/components/debug/debug-rpc.gallery";
-import debugShowObjectGallery from "@glimmer/ui/components/debug/debug-show-object.gallery";
-import feederControlFeederGallery from "@glimmer/ui/components/feeder-control/feeder-control-feeder.gallery";
-import feederControlFeedersGallery from "@glimmer/ui/components/feeder-control/feeder-control-feeders.gallery";
-import feederControlFloorProgrammerGallery from "@glimmer/ui/components/feeder-control/feeder-control-floor-programmer.gallery";
-import gcodeConsoleGallery from "@glimmer/ui/components/gcode-console/gcode-console.gallery";
-import machineControlAxesGallery from "@glimmer/ui/components/machine-control/machine-control-axes.gallery";
-import machineControlConnectionGallery from "@glimmer/ui/components/machine-control/machine-control-connection.gallery";
-import machineControlLightsGallery from "@glimmer/ui/components/machine-control/machine-control-lights.gallery";
-import machineControlPneumaticsGallery from "@glimmer/ui/components/machine-control/machine-control-pneumatics.gallery";
-import shellGallery from "@glimmer/ui/components/shell/shell.gallery";
 import formGallery from "@glimmer/ui/internals/form.gallery";
 import type { GalleryEntry } from "./types";
 
