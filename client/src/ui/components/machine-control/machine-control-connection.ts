@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { machineStore, type MachineState } from "@glimmer/core";
 import { element, html, nothing, query, state, useStore } from "@glimmer/lit";
+import { machineStore, type MachineState } from "@glimmer/stores";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
 import "../../elements/button";

@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { hostStore, type HostState } from "@glimmer/core";
 import { element, html, useStore } from "@glimmer/lit";
+import { hostStore, type HostState } from "@glimmer/stores";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/shoelace";
 import "../debug";

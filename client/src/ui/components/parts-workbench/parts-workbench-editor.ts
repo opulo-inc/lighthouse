@@ -5,8 +5,8 @@
  */
 
 import { unflatten } from "@glimmer/common/object";
-import { projectStore, type PartDefn } from "@glimmer/core/project";
 import { dotProperty, element, html, query } from "@glimmer/lit";
+import { projectStore, type PartDefn } from "@glimmer/stores/project";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/combobox";
 import "../../elements/layout";

@@ -5,8 +5,8 @@
  */
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
-import { machineStore, type MachineState } from "@glimmer/core";
 import { element, html, nothing, useStore } from "@glimmer/lit";
+import { machineStore, type MachineState } from "@glimmer/stores";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import "../../elements/button";

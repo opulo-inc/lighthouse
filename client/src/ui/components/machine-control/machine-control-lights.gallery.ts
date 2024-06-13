@@ -5,8 +5,8 @@
  */
 
 import { setByPath } from "@glimmer/common/object";
-import { machineStore, makeExampleState } from "@glimmer/core/machine";
 import { html } from "@glimmer/lit";
+import { machineStore, makeExampleState } from "@glimmer/stores/machine";
 import type { GalleryEntries } from "../../gallery";
 import "./machine-control-lights";
 

@@ -5,9 +5,9 @@
  */
 
 import { TinyColor } from "@ctrl/tinycolor";
-import { machineStore, type MachineState } from "@glimmer/core";
-import type { LightRGBA } from "@glimmer/core/machine";
 import { element, html, nothing, useStore } from "@glimmer/lit";
+import { machineStore, type MachineState } from "@glimmer/stores";
+import type { LightRGBA } from "@glimmer/stores/machine";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { SlRange } from "@shoelace-style/shoelace";
 import "../../elements/icon";

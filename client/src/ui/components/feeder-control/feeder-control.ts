@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { photonStore, type PhotonState } from "@glimmer/core/photon";
 import { element, html, query, state, useStore } from "@glimmer/lit";
+import { photonStore, type PhotonState } from "@glimmer/stores/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/layout";
 import "../../elements/shoelace";

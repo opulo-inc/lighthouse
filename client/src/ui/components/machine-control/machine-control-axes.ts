@@ -5,7 +5,6 @@
  */
 
 import { isNumber } from "@glimmer/common/types";
-import { machineStore, type MachineState } from "@glimmer/core";
 import {
     HasSubForm,
     element,
@@ -20,6 +19,7 @@ import {
     useStore,
     type SubFormChangedCallbackOptions,
 } from "@glimmer/lit";
+import { machineStore, type MachineState } from "@glimmer/stores";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
 import { GlButton } from "../../elements/button";

@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { makeExampleState, photonStore } from "@glimmer/core/photon";
 import { html } from "@glimmer/lit";
+import { makeExampleState, photonStore } from "@glimmer/stores/photon";
 import type { GalleryEntries } from "../../gallery";
 import "./feeder-control-feeders";
 

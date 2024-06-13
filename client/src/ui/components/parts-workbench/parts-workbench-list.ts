@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { projectStore, type PartDefn, type ProjectState, type ScriptDefn } from "@glimmer/core/project";
 import { element, html, nothing, useStore } from "@glimmer/lit";
+import { projectStore, type PartDefn, type ProjectState, type ScriptDefn } from "@glimmer/stores/project";
 import { GlButton } from "@glimmer/ui/elements";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import tableStyles from "@glimmer/ui/internals/table.styles";

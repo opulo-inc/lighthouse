@@ -5,6 +5,6 @@
 */
 
 export const VERSION = "0.0.0";
-export * from "./core/globals";
+export * from "./stores/globals";
 export { GlApp } from "./ui/components";
 export { GlGallery } from "./ui/gallery";

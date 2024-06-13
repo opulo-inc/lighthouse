@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { machineStore } from "@glimmer/core";
 import { element, html, query } from "@glimmer/lit";
+import { machineStore } from "@glimmer/stores";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import "../../elements/button";

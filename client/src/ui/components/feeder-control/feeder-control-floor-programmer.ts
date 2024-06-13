@@ -5,8 +5,8 @@
  */
 
 import { CallError } from "@glimmer/common/jsonrpc";
-import { photonStore } from "@glimmer/core/photon";
 import { element, html, nothing, query, state } from "@glimmer/lit";
+import { photonStore } from "@glimmer/stores/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../../elements/button";
 import "../../elements/layout";
