@@ -55,10 +55,6 @@ export class GlGallery extends GlimmerElement {
                 background: rgba(25 25 25 / 100%);
             }
 
-            sl-tree-item::part(label) {
-                padding-right: 1rem;
-            }
-
             nav,
             main {
                 padding: 1rem;
