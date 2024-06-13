@@ -4,5 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlDynamicTab } from "./dynamic-tab";
-export { GlDynamicTabs } from "./dynamic-tabs";
+export { GlWorkbenchHeader, TitleButtonClickEvent } from "./workbench-header";

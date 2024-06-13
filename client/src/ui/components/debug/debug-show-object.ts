@@ -6,10 +6,10 @@
 
 import { asArray } from "@glimmer/common/array";
 import { isArray, isObject, isPrimitive, isSet } from "@glimmer/common/types";
+import "@glimmer/elements/layout";
+import "@glimmer/elements/shoelace";
 import { dotProperty, element, html, type PropertyValueMap, type TemplateResult } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import "../../elements/layout";
-import "../../elements/shoelace";
 import styles from "./debug-show-object.styles";
 
 /**

@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/elements/button";
+import "@glimmer/elements/layout";
+import "@glimmer/elements/shoelace";
+import "@glimmer/elements/text-field";
 import { html } from "@glimmer/lit";
 import type { GalleryEntries } from "@glimmer/ui/gallery";
-import "../elements/button";
-import "../elements/layout";
-import "../elements/shoelace";
-import "../elements/text-field";
 
 export default {
     default: {

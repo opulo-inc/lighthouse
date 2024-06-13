@@ -4,6 +4,24 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import activityBarGallery from "@glimmer/elements/activity-bar/activity-bar.gallery";
+import badgeGallery from "@glimmer/elements/badge/badge.gallery";
+import buttonGallery from "@glimmer/elements/button/button.gallery";
+import comboboxGallery from "@glimmer/elements/combobox/combobox.gallery";
+import consoleOutputGallery from "@glimmer/elements/console-output/console-output.gallery";
+import copyToClipboardGallery from "@glimmer/elements/copy-to-clipboard/copy-to-clipboard.gallery";
+import dynamicTabsGallery from "@glimmer/elements/dynamic-tabs/dynamic-tabs.gallery";
+import iconGallery from "@glimmer/elements/icon/icon.gallery";
+import layoutGallery from "@glimmer/elements/layout/layout.gallery";
+import menuGallery from "@glimmer/elements/menu/menu.gallery";
+import messageGallery from "@glimmer/elements/message/message.gallery";
+import miniscrollGallery from "@glimmer/elements/miniscroll/miniscroll.gallery";
+import panelGallery from "@glimmer/elements/panel/panel.gallery";
+import shoelaceGallery from "@glimmer/elements/shoelace/shoelace.gallery";
+import sidenavGallery from "@glimmer/elements/sidenav/sidenav.gallery";
+import statusBarGallery from "@glimmer/elements/status-bar/status-bar.gallery";
+import textFieldGallery from "@glimmer/elements/text-field/text-field.gallery";
+import titleBarGallery from "@glimmer/elements/title-bar/title-bar.gallery";
 import connectingToHostGallery from "../components/connecting-to-host/connecting-to-host.gallery";
 import debugRpcGallery from "../components/debug/debug-rpc.gallery";
 import debugShowObjectGallery from "../components/debug/debug-show-object.gallery";
@@ -17,24 +35,6 @@ import machineControlLightsGallery from "../components/machine-control/machine-c
 import machineControlPneumaticsGallery from "../components/machine-control/machine-control-pneumatics.gallery";
 import shellGallery from "../components/shell/shell.gallery";
 import designTokensGallery from "../design-tokens/design-tokens.gallery";
-import activityBarGallery from "../elements/activity-bar/activity-bar.gallery";
-import badgeGallery from "../elements/badge/badge.gallery";
-import buttonGallery from "../elements/button/button.gallery";
-import comboboxGallery from "../elements/combobox/combobox.gallery";
-import consoleOutputGallery from "../elements/console-output/console-output.gallery";
-import copyToClipboardGallery from "../elements/copy-to-clipboard/copy-to-clipboard.gallery";
-import dynamicTabsGallery from "../elements/dynamic-tabs/dynamic-tabs.gallery";
-import iconGallery from "../elements/icon/icon.gallery";
-import layoutGallery from "../elements/layout/layout.gallery";
-import menuGallery from "../elements/menu/menu.gallery";
-import messageGallery from "../elements/message/message.gallery";
-import miniscrollGallery from "../elements/miniscroll/miniscroll.gallery";
-import panelGallery from "../elements/panel/panel.gallery";
-import shoelaceGallery from "../elements/shoelace/shoelace.gallery";
-import sidenavGallery from "../elements/sidenav/sidenav.gallery";
-import statusBarGallery from "../elements/status-bar/status-bar.gallery";
-import textFieldGallery from "../elements/text-field/text-field.gallery";
-import titleBarGallery from "../elements/title-bar/title-bar.gallery";
 import formGallery from "../internals/form.gallery";
 import type { GalleryEntry } from "./types";
 

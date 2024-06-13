@@ -5,6 +5,10 @@
  */
 
 import { isNumber } from "@glimmer/common/types";
+import { GlButton } from "@glimmer/elements/button";
+import "@glimmer/elements/layout";
+import "@glimmer/elements/panel";
+import { GlTextField } from "@glimmer/elements/text-field";
 import {
     HasSubForm,
     element,
@@ -22,10 +26,6 @@ import {
 import { machineStore, type MachineState } from "@glimmer/stores";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
-import { GlButton } from "../../elements/button";
-import "../../elements/layout";
-import "../../elements/panel";
-import { GlTextField } from "../../elements/text-field";
 import styles from "./machine-control-axes.styles";
 
 @element

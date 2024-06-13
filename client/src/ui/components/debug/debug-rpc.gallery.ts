@@ -5,7 +5,7 @@
  */
 
 import { html } from "@glimmer/lit";
-import type { GalleryEntries } from "../../gallery";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./debug-rpc";
 
 export default {

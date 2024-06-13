@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/elements/shoelace";
+import type { GlSidenav } from "@glimmer/elements/sidenav";
 import { RouteController, cache, createRef, element, html, ref, type Ref } from "@glimmer/lit";
-import type { GlSidenav } from "@glimmer/ui/elements";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import "../../elements/shoelace";
 import "../debug/debug-rpc";
 import "../feeder-control";
 import "../gcode-console";

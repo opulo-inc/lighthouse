@@ -4,15 +4,15 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/elements/button";
+import "@glimmer/elements/icon";
+import "@glimmer/elements/layout";
+import "@glimmer/elements/panel";
+import "@glimmer/elements/text-field";
 import { element, html, nothing, query, state, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { serialize } from "@shoelace-style/shoelace";
-import "../../elements/button";
-import "../../elements/icon";
-import "../../elements/layout";
-import "../../elements/panel";
-import "../../elements/text-field";
 import styles from "./machine-control-connection.styles";
 
 @element

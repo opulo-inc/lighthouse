@@ -4,13 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/elements/button";
+import { GlButton } from "@glimmer/elements/button";
+import "@glimmer/elements/layout";
+import "@glimmer/elements/panel";
 import { dotProperty, element, html, state, useStore } from "@glimmer/lit";
 import { photonStore, type PhotonState } from "@glimmer/stores/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import "../../elements/button";
-import { GlButton } from "../../elements/button";
-import "../../elements/layout";
-import "../../elements/panel";
 import styles from "./feeder-control-feeders.styles";
 
 @element

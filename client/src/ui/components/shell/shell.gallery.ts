@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/elements/dynamic-tabs";
+import "@glimmer/elements/workbench";
 import { html } from "@glimmer/lit";
-import "../../elements/dynamic-tabs";
-import "../../elements/workbench";
-import type { GalleryEntries } from "../../gallery";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./shell";
 
 export default {

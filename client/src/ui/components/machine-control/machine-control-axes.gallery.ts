@@ -7,7 +7,7 @@
 import { setByPath } from "@glimmer/common/object";
 import { html } from "@glimmer/lit";
 import { machineStore, makeExampleState, type MachineState } from "@glimmer/stores/machine";
-import type { GalleryEntries } from "../../gallery";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./machine-control-axes";
 
 export default {

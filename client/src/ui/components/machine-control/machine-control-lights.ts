@@ -5,15 +5,15 @@
  */
 
 import { TinyColor } from "@ctrl/tinycolor";
+import "@glimmer/elements/icon";
+import "@glimmer/elements/layout";
+import "@glimmer/elements/panel";
+import { SlColorPicker, formControlsStyles } from "@glimmer/elements/shoelace";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
 import type { LightRGBA } from "@glimmer/stores/machine";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import { SlRange } from "@shoelace-style/shoelace";
-import "../../elements/icon";
-import "../../elements/layout";
-import "../../elements/panel";
-import { SlColorPicker, formControlsStyles } from "../../elements/shoelace";
 import styles from "./machine-control-lights.styles";
 
 @element

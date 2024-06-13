@@ -4,12 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/elements/layout";
+import "@glimmer/elements/shoelace";
+import { formControlsStyles } from "@glimmer/elements/shoelace";
 import { element, html, query, state, useStore } from "@glimmer/lit";
 import { photonStore, type PhotonState } from "@glimmer/stores/photon";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import "../../elements/layout";
-import "../../elements/shoelace";
-import { formControlsStyles } from "../../elements/shoelace";
 import "./feeder-control-feeder";
 import "./feeder-control-feeders";
 import type { GlFeederControlFeeders } from "./feeder-control-feeders";

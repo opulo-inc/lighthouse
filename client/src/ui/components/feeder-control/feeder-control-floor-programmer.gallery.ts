@@ -6,7 +6,7 @@
 
 import { html } from "@glimmer/lit";
 import { makeExampleState, photonStore } from "@glimmer/stores/photon";
-import type { GalleryEntries } from "../../gallery";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./feeder-control-floor-programmer";
 
 export default {

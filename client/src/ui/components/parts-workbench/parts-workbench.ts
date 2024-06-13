@@ -4,13 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements/dynamic-tabs";
+import "@glimmer/elements/layout";
+import "@glimmer/elements/workbench";
+import type { TitleButtonClickEvent } from "@glimmer/elements/workbench";
 import { element, html, nothing, state, useStore } from "@glimmer/lit";
 import { projectStore, type ProjectState } from "@glimmer/stores/project";
-import type { TabChangeEvent, TabCloseEvent } from "@glimmer/ui/elements/dynamic-tabs/dynamic-tabs";
-import type { TitleButtonClickEvent } from "@glimmer/ui/elements/workbench/workbench-header";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import "../../elements/layout";
-import "../../elements/workbench";
 import "./parts-workbench-editor";
 import type { PartDefnEditorState } from "./parts-workbench-editor";
 import "./parts-workbench-list";

@@ -5,7 +5,7 @@
  */
 
 import { html } from "@glimmer/lit";
-import type { GalleryEntries } from "../../gallery";
+import type { GalleryEntries } from "@glimmer/ui/gallery";
 import "./feeder-control-feeder";
 
 export default {

@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/elements/layout";
+import "@glimmer/elements/shoelace";
 import { element, html, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
 import { GlimmerElement } from "@glimmer/ui/internals";
-import "../../elements/layout";
-import "../../elements/shoelace";
 import "./machine-control-axes";
 import "./machine-control-connection";
 import "./machine-control-lights";

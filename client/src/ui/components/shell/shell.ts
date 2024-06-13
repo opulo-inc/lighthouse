@@ -8,10 +8,10 @@ import { element, html } from "@glimmer/lit";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./shell.styles";
 
-import "../../elements/activity-bar";
-import "../../elements/icon";
-import "../../elements/status-bar";
-import "../../elements/title-bar";
+import "@glimmer/elements/activity-bar";
+import "@glimmer/elements/icon";
+import "@glimmer/elements/status-bar";
+import "@glimmer/elements/title-bar";
 
 @element
 export class GlShell extends GlimmerElement {

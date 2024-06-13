@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/elements/icon/icon";
+import "@glimmer/elements/shoelace";
 import { css } from "@glimmer/lit";
-import "../../elements/icon/icon";
-import "../../elements/shoelace";
 
 export default css`
     :host {
