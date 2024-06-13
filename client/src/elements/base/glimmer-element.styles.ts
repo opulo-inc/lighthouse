@@ -25,8 +25,8 @@ export default css`
     }
 
     :not(:defined) {
-        outline: 3px solid orange;
         color: orange;
         background: orange;
+        outline: 3px solid orange;
     }
 `;
