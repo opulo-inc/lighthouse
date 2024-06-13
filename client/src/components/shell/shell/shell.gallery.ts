@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/components/workbench";
 import "@glimmer/elements/dynamic-tabs";
-import "@glimmer/elements/workbench";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 import "./shell";

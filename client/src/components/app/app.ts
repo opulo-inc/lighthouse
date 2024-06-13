@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import "@glimmer/components/workbench";
 import "@glimmer/elements/activity-bar";
 import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/workbench";
 import { LocationHashSource, RouteController, cache, css, element, html, query, useStore } from "@glimmer/lit";
 import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
 import "../connecting-to-host";
