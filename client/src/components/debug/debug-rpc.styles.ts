@@ -17,20 +17,19 @@ export default css`
     }
 
     .rpc-log {
-        font-family: var(--sl-font-mono);
-        letter-spacing: var(--sl-letter-spacing-dense);
+        font-family: var(--gl-font-mono);
     }
 
     .rpc-status {
         padding: var(--gl-spacing-2);
-        color: var(--sl-color-neutral-900);
+        color: var(--color-neutral-900);
         white-space: nowrap;
     }
     .rpc-status.ready {
-        color: var(--sl-color-success-600);
+        color: var(--color-success-600);
     }
     .rpc-status.closed {
-        color: var(--sl-color-danger-600);
+        color: var(--color-danger-600);
     }
 
     gl-list {
@@ -56,7 +55,7 @@ export default css`
         }
 
         &:nth-child(odd) span {
-            background-color: var(--sl-color-neutral-50);
+            background-color: var(--color-neutral-50);
         }
     }
 `;
