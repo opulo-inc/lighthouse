@@ -6,8 +6,6 @@
 
 import "@glimmer/elements/activity-bar";
 import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/status-bar";
-import "@glimmer/elements/title-bar";
 import "@glimmer/elements/workbench";
 import { LocationHashSource, RouteController, cache, css, element, html, query, useStore } from "@glimmer/lit";
 import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
