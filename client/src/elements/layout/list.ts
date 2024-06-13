@@ -17,10 +17,10 @@ export class GlList extends LitElement {
                 display: flex;
                 flex-direction: column;
                 background: var(--bg);
-                --bg: transparent;
-                --bg-odd: var(--sl-color-neutral-50);
-                --bg-even: var(--sl-color-neutral-100);
-                --bg-hover: var(--sl-color-neutral-0);
+                --bg: var(--color-zinc-100);
+                --bg-odd: var(--color-zinc-100);
+                --bg-even: var(--color-zinc-50);
+                --bg-hover: black;
             }
 
             :host([striped]) ::slotted(gl-list-item:nth-of-type(odd)) {
