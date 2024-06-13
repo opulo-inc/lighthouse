@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { paddingStyles, spacingStyles, type Padding, type Spacing } from "@glimmer/design-tokens";
 import { HasSingleSelection, attribute, element, html } from "@glimmer/lit";
-import { paddingStyles, spacingStyles, type Padding, type Spacing } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import sidenavStyles from "./sidenav.styles";
 

@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { SemanticColorName } from "@glimmer/design-tokens";
 import { attribute, booleanAttribute, element, html } from "@glimmer/lit";
-import type { SemanticColorName } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./badge.styles";
 

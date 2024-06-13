@@ -13,6 +13,7 @@
  * - https://github.com/vscode-elements/elements/blob/822f1c29cb746e3169d75dd83476527ad6eb2fbc/src/vscode-button/vscode-button.ts
  */
 
+import type { SemanticColorName } from "@glimmer/design-tokens";
 import {
     IsFormAssociated,
     SlotPresenceController,
@@ -28,7 +29,6 @@ import {
     nothing,
     query,
 } from "@glimmer/lit";
-import type { SemanticColorName } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import styles from "./button.styles";
 

@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { spacingStyles, type Spacing } from "@glimmer/design-tokens/spacing";
 import { LitElement, attribute, booleanAttribute, css, element, html } from "@glimmer/lit";
-import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
 @element
 export class GlList extends LitElement {

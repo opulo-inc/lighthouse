@@ -4,6 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { paddingStyles, type Padding } from "@glimmer/design-tokens";
+import { spacingStyles, type Spacing } from "@glimmer/design-tokens/spacing";
 import {
     LitElement,
     applyStyleMap,
@@ -14,8 +16,6 @@ import {
     html,
     numberAttribute,
 } from "@glimmer/lit";
-import { paddingStyles, type Padding } from "@glimmer/ui/design-tokens";
-import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 
 @element
 export class GlStack extends LitElement {

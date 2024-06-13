@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { SemanticColorName } from "@glimmer/design-tokens";
 import { SlotPresenceController, attribute, booleanAttribute, element, html, nothing } from "@glimmer/lit";
-import type { SemanticColorName } from "@glimmer/ui/design-tokens";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../button";
 import styles from "./message.styles";

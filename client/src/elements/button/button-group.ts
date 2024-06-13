@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { spacingStyles, type Spacing } from "@glimmer/design-tokens/spacing";
 import {
     attribute,
     booleanAttribute,
@@ -13,7 +14,6 @@ import {
     queryAssignedElements,
     type PropertyValueMap,
 } from "@glimmer/lit";
-import { spacingStyles, type Spacing } from "@glimmer/ui/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/ui/internals";
 
 @element

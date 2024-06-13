@@ -4,13 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import designTokensStyles from "@glimmer/design-tokens/design-tokens.styles";
 import "@glimmer/elements/activity-bar";
 import "@glimmer/elements/status-bar";
 import "@glimmer/elements/title-bar";
 import "@glimmer/elements/workbench";
 import { LocationHashSource, RouteController, cache, css, element, html, query, useStore } from "@glimmer/lit";
 import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
-import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import "../connecting-to-host";
 import "../debug";

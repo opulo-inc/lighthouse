@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import designTokensGallery from "@glimmer/design-tokens/design-tokens.gallery";
 import activityBarGallery from "@glimmer/elements/activity-bar/activity-bar.gallery";
 import badgeGallery from "@glimmer/elements/badge/badge.gallery";
 import buttonGallery from "@glimmer/elements/button/button.gallery";
@@ -34,7 +35,6 @@ import machineControlConnectionGallery from "@glimmer/ui/components/machine-cont
 import machineControlLightsGallery from "@glimmer/ui/components/machine-control/machine-control-lights.gallery";
 import machineControlPneumaticsGallery from "@glimmer/ui/components/machine-control/machine-control-pneumatics.gallery";
 import shellGallery from "@glimmer/ui/components/shell/shell.gallery";
-import designTokensGallery from "@glimmer/ui/design-tokens/design-tokens.gallery";
 import formGallery from "@glimmer/ui/internals/form.gallery";
 import type { GalleryEntry } from "./types";
 

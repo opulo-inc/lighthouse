@@ -7,12 +7,12 @@
 import { Disposables } from "@glimmer/common/disposable";
 import { enableLiveReload } from "@glimmer/common/esbuild";
 import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
+import designTokensStyles from "@glimmer/design-tokens/design-tokens.styles";
 import "@glimmer/elements";
 import { LocationHashSource, RouteController, css, element, html, state } from "@glimmer/lit";
 import { Glimmer } from "@glimmer/stores";
 import { getConnection } from "@glimmer/stores/connection";
 import { setGlimmer } from "@glimmer/stores/globals";
-import designTokensStyles from "@glimmer/ui/design-tokens/design-tokens.styles";
 import { GlimmerElement } from "@glimmer/ui/internals";
 import tableStyles from "@glimmer/ui/internals/table.styles";
 import { galleryDefs } from "./gallery-defs";
