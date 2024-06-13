@@ -34,5 +34,9 @@ export default css`
 
         /* Semantic colors */
         ${unsafeCSS(semanticColorRules.join("\n"))};
+
+        /* Global colors */
+        --gl-bg: var(--color-black);
+        --gl-fg: var(--color-white);
     }
 `;
