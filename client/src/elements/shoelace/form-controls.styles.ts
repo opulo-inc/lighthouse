@@ -10,24 +10,6 @@ import { css } from "@glimmer/lit";
  * Helper styles for shoelace form controls.
  */
 export default css`
-    /* Switch controls */
-    sl-switch {
-        --height: var(--sl-toggle-size-large);
-        --thumb-size: var(--height);
-
-        &::part(base) {
-            display: flex;
-            flex-direction: row-reverse;
-            justify-content: space-between;
-        }
-
-        &::part(label) {
-            margin-inline: 0;
-            font-size: var(--sl-input-label-font-size-medium);
-            line-height: inherit;
-        }
-    }
-
     /* Color picker */
     sl-color-picker {
         &::part(trigger) {

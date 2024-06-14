@@ -13,16 +13,20 @@ import "./machine-control-pneumatics";
 export default {
     example: {
         setup({ stub, notify }) {
-            stub("machine.enable_pump", () => {
+            stub("machine.enable_pump", (args) => {
+                console.log("enable_pump", args);
                 return {};
             });
-            stub("machine.disable_pump", () => {
+            stub("machine.disable_pump", (args) => {
+                console.log("disable_pump", args);
                 return {};
             });
-            stub("machine.enable_valve", () => {
+            stub("machine.enable_valve", (args) => {
+                console.log("enable_valve", args);
                 return {};
             });
-            stub("machine.disable_valve", () => {
+            stub("machine.disable_valve", (args) => {
+                console.log("disable_valve", args);
                 return {};
             });
             stub<Record<string, string>>("machine.pressure", ({ which }) => {

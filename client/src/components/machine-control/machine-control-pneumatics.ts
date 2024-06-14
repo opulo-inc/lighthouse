@@ -11,10 +11,11 @@ import "@glimmer/elements/icon";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
 import { formControlsStyles } from "@glimmer/elements/shoelace";
+import "@glimmer/elements/switch";
+import type { GlSwitch } from "@glimmer/elements/switch";
 import "@glimmer/elements/text-field";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
-import type { SlChangeEvent } from "@shoelace-style/shoelace";
 import styles from "./machine-control-pneumatics.styles";
 
 @element
@@ -39,10 +40,18 @@ export class GlMachineControlPneumatics extends GlimmerElement {
                 pressureFormatted = `${pressure} Pa`;
             }
 
-            return html`<gl-stack spacing="5">
+            return html`<gl-stack spacing="3">
                 <h2>${uppercaseFirstLetter(which)}</h2>
-                <sl-switch name="${which}.pump" ?checked=${pumps[which]}>Pump</sl-switch>
-                <sl-switch name="${which}.valve" ?checked=${valves[which]}>Valve</sl-switch>
+                <gl-switch
+                    name="${which}.pump"
+                    ?checked=${pumps[which]}
+                    @change=${this._handleToggle}
+                    label="Pump"></gl-switch>
+                <gl-switch
+                    name="${which}.valve"
+                    ?checked=${valves[which]}
+                    @change=${this._handleToggle}
+                    label="Valve"></gl-switch>
                 <gl-text-field name="${which}.pressure" readonly value=${pressureFormatted} label="Pressure">
                     <gl-button
                         action
@@ -53,18 +62,15 @@ export class GlMachineControlPneumatics extends GlimmerElement {
             </gl-stack>`;
         };
         return html`
-            <gl-panel fit-content @sl-change=${this._handleToggle}>
+            <gl-panel fit-content>
                 <div slot="header">Pneumatics</div>
                 <gl-columns>${renderGroup("left")} ${renderGroup("right")}</gl-columns>
             </gl-panel>
         `;
     }
 
-    protected async _handleToggle(e: SlChangeEvent) {
-        const toggle = (e.target as HTMLElement).closest("sl-switch");
-        if (!toggle) {
-            return;
-        }
+    protected async _handleToggle(e: Event) {
+        const toggle = e.target as GlSwitch;
 
         const [which, kind] = toggle.name.split(".") as [string, string];
         const state = toggle.checked;

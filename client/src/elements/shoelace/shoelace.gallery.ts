@@ -19,9 +19,8 @@ export default {
                     ${formControlsStyles}
                 </style>
                 <gl-stack style="max-width: 500px;">
-                    <sl-switch>Example switch</sl-switch>
-                    <sl-switch checked>Example switch</sl-switch>
                     <sl-range label="Example range"></sl-range>
+                    <sl-color-picker label="Color picker"></sl-color-picker>
                 </gl-stack>
             `;
         },

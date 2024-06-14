@@ -44,6 +44,7 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     set checked(value: boolean) {
         this._checked = value;
         this[updateFormValue]();
+        this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     }
     get checked(): boolean {
         return this._checked;
