@@ -68,8 +68,13 @@ export class GlPartsWorkbenchList extends GlimmerElement {
                 partDefn.part_no,
                 html`<span class="ref">${script?.name ?? "None"}</span>`,
                 html`<gl-button-group spacing="2">
-                    <gl-button data-part-ulid=${partDefn.ulid} action icon="edit"></gl-button>
-                    <gl-button data-part-ulid=${partDefn.ulid} action variant="danger" icon="delete"></gl-button>
+                    <gl-button name="edit" data-part-ulid=${partDefn.ulid} action icon="edit"></gl-button>
+                    <gl-button
+                        name="remove"
+                        data-part-ulid=${partDefn.ulid}
+                        action
+                        variant="danger"
+                        icon="delete"></gl-button>
                 </gl-button-group>`,
             );
         });
@@ -90,8 +95,9 @@ export class GlPartsWorkbenchList extends GlimmerElement {
             return;
         }
 
+        const action = target.name;
         const part = this._project?.part_defns[ulid] ?? null;
 
-        this.dispatchEvent(new PartActionEvent(target.name, ulid, part));
+        this.dispatchEvent(new PartActionEvent(action, ulid, part));
     }
 }

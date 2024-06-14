@@ -4,6 +4,8 @@
 
 from typing import override
 
+from ulid import ULID
+
 from glimmer.app.project import ProjectSubsystem
 from glimmer.base.jsonrpc import Request, method, service
 from glimmer.datamodel.project import DiscriminatedProjectItem, Project, ProjectItem
@@ -17,9 +19,13 @@ class ProjectService(BaseRPCService):
         super().__init__(server)
         self.project_subsys = project_subsys
         _ = self._actions.item_updated.connect(self._handle_item_updated)
+        _ = self._actions.item_removed.connect(self._handle_item_removed)
 
     def _handle_item_updated(self, sender, *, defn):
         self.server.notify(Request(method="event.project.item_updated", params=[defn]))
+
+    def _handle_item_removed(self, sender, *, ulid: ULID):
+        self.server.notify(Request(method="event.project.item_removed", params=[str(ulid)]))
 
     @property
     def _project(self):

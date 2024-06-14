@@ -96,12 +96,29 @@ export class GlPartsWorkbench extends GlimmerElement {
         this._currentItem = part.ulid;
     }
 
+    private _maybeRemoveItem(part: PartDefn | null) {
+        if (!part) {
+            return;
+        }
+
+        // TODO: Replace this with a nicer modal
+        if (!window.confirm("Are you sure?")) {
+            return;
+        }
+
+        void projectStore.removeItem(part.ulid);
+    }
+
     private _handleWorkbenchTitleClick(e: TitleButtonClickEvent) {
         this._currentItem = null;
     }
 
-    private _handlePartAction({ part }: PartActionEvent) {
-        this._openItemForEditing(part);
+    private _handlePartAction({ part, action }: PartActionEvent) {
+        if (action == "edit") {
+            return this._openItemForEditing(part);
+        } else if (action == "remove") {
+            return this._maybeRemoveItem(part);
+        }
     }
 
     private _handleNewClick() {

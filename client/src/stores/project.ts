@@ -5,6 +5,7 @@
  */
 
 import { Store } from "@glimmer/common/store";
+import { isString } from "@glimmer/common/types";
 import { ulid } from "ulid";
 import { getConnection } from "./connection";
 
@@ -158,6 +159,16 @@ export class ProjectStore extends Store<ProjectState> {
             collection[item.ulid] = item;
             this._state.notify(new Set());
         });
+        this.connection.subscribe<[string]>("event.project.item_removed", ([ulid]) => {
+            for (const collection of this._allCollections()) {
+                if (ulid in collection) {
+                    delete collection[ulid];
+                    break;
+                }
+            }
+
+            this._state.notify(new Set());
+        });
 
         // Request initial state
         await this.status();
@@ -168,7 +179,22 @@ export class ProjectStore extends Store<ProjectState> {
         return this.state;
     }
 
-    public resolve<T extends ProjectItem>(ref: string): T | null {
+    private *_allCollections() {
+        yield this.state.part_defns;
+        yield this.state.fiducial_defns;
+        yield this.state.board_defns;
+        yield this.state.script_defns;
+        for (const boardDef of Object.values(this.state.board_defns)) {
+            yield boardDef.part_defns;
+            yield boardDef.fiducial_defns;
+        }
+    }
+
+    public resolve<T extends ProjectItem>(ref: string | null): T | null {
+        if (!ref) {
+            return null;
+        }
+
         for (const collection of [
             this.state.part_defns,
             this.state.fiducial_defns,
@@ -195,6 +221,13 @@ export class ProjectStore extends Store<ProjectState> {
 
     public async updateItem(item: ProjectItem) {
         return await this.connection.call("project.update_item", { item });
+    }
+
+    public async removeItem(ulid: ProjectItem | string) {
+        if (!isString(ulid)) {
+            ulid = ulid.ulid;
+        }
+        return await this.connection.call("project.remove_item", { ulid });
     }
 
     private _collectionForItem(item: ProjectItem): Record<string, ProjectItem> | null {
