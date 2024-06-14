@@ -46,6 +46,28 @@ export default {
                         <gl-text-field name="port" label="Input with gapless button" value="/dev/tty1"></gl-text-field>
                         <gl-button name="connect" type="submit">Connect</gl-button>
                     </gl-button-group>
+                    <gl-field-group>
+                        <gl-text-field
+                            required
+                            name="dimensions.x"
+                            label="Length"
+                            type="number"
+                            value="1"></gl-text-field>
+                        <span>x</span>
+                        <gl-text-field
+                            required
+                            name="dimensions.y"
+                            label="Width"
+                            type="number"
+                            value=""></gl-text-field>
+                        <span>x</span>
+                        <gl-text-field
+                            required
+                            name="dimensions.z"
+                            label="Height"
+                            type="number"
+                            value="3"></gl-text-field>
+                    </gl-field-group>
                     <gl-text-field name="port" label="Input with actions" value="/dev/tty1">
                         <gl-button action variant="primary" icon="settings"></gl-button>
                         <gl-button action variant="accent" icon="refresh"></gl-button>
