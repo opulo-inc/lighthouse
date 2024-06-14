@@ -79,7 +79,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
                             suffix="mm"
                             value=${part.dimensions.z}></gl-text-field>
                     </gl-field-group>
-                    <gl-combobox name="bottom_vision_script" label="Vision" value=${part.bottom_vision_script}>
+                    <gl-combobox name="bottom_vision_script" label="Vision" value=${part.bottom_vision_script ?? ""}>
                         ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
                     </gl-combobox>
                     <gl-button-group align="right">

@@ -10,7 +10,7 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements/dynamic-tabs";
 import "@glimmer/elements/layout";
 import { element, html, nothing, state, useStore } from "@glimmer/lit";
-import { projectStore, type ProjectState } from "@glimmer/stores/project";
+import { makePartDefn, projectStore, type PartDefn, type ProjectState } from "@glimmer/stores/project";
 import "./parts-workbench-editor";
 import type { PartDefnEditorState } from "./parts-workbench-editor";
 import "./parts-workbench-list";
@@ -86,39 +86,27 @@ export class GlPartsWorkbench extends GlimmerElement {
             <gl-stack grow="1" padding="3">${activeView}</gl-stack>`;
     }
 
+    private _openItemForEditing(part: PartDefn | null, initial?: Partial<PartDefnEditorState>) {
+        if (!part) {
+            return;
+        }
+        if (!this._openItems.has(part.ulid)) {
+            this._openItems.set(part.ulid, { part: { ...part }, modified: false, valid: true, ...initial });
+        }
+        this._currentItem = part.ulid;
+    }
+
     private _handleWorkbenchTitleClick(e: TitleButtonClickEvent) {
         this._currentItem = null;
     }
 
     private _handlePartAction({ part }: PartActionEvent) {
-        if (!part) {
-            return;
-        }
-        if (!this._openItems.has(part.ulid)) {
-            this._openItems.set(part.ulid, { part: { ...part }, modified: false, valid: true });
-        }
-        this._currentItem = part.ulid;
+        this._openItemForEditing(part);
     }
 
     private _handleNewClick() {
-        if (!this._openItems.has("$new")) {
-            this._openItems.set("$new", {
-                part: {
-                    kind: "PartDef",
-                    ulid: "$new",
-                    name: "",
-                    description: "",
-                    package: "",
-                    part_no: "",
-                    dimensions: { x: "0", y: "0", z: "0" },
-                    fields: {},
-                    bottom_vision_script: "",
-                },
-                valid: false,
-                modified: true,
-            });
-        }
-        this._currentItem = "$new";
+        const part = makePartDefn();
+        this._openItemForEditing(part, { valid: false, modified: true });
     }
 
     private _handleTabClose({ tab, next }: TabCloseEvent) {

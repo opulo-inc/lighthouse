@@ -5,6 +5,7 @@
  */
 
 import { Store } from "@glimmer/common/store";
+import { ulid } from "ulid";
 import { getConnection } from "./connection";
 
 export interface ProjectState {
@@ -42,7 +43,22 @@ export interface PartDefn extends _ProjectItemBase {
     part_no: string;
     dimensions: Dimension3d;
     fields: Record<string, string>;
-    bottom_vision_script: string;
+    bottom_vision_script: string | null;
+}
+
+export function makePartDefn(initial?: Partial<PartDefn>): PartDefn {
+    return {
+        kind: "PartDefn",
+        ulid: ulid(),
+        name: "Untitled",
+        description: "",
+        package: "",
+        part_no: "",
+        dimensions: { x: "0", y: "0", z: "0" },
+        fields: {},
+        bottom_vision_script: null,
+        ...initial,
+    };
 }
 
 export interface FiducialDefn extends _ProjectItemBase {
