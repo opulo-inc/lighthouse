@@ -38,6 +38,7 @@ export default css`
 
     [part="prefix"],
     [part="suffix"] {
+        color: var(--color-zinc-600);
         user-select: none;
     }
 

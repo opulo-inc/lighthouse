@@ -164,6 +164,9 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
         }
     }
 
+    @attribute()
+    suffix: string | null = null;
+
     /* Variants */
 
     @booleanAttribute()
@@ -224,7 +227,7 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
     override render() {
         const hasSlotted = this._slots.has();
         const hasPrefix = this._slots.has("prefix");
-        const hasSuffix = this._slots.has("suffix");
+        const hasSuffix = this.suffix || this._slots.has("suffix");
         const hasError = this.hasUserInteracted && !this.checkValidity();
 
         const label = renderFieldLabel(this, this._slots);
@@ -259,7 +262,7 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
                     @keydown=${this._handleKeyDown} />
                 <div part="suffix" aria-hidden=${hasSuffix ? "false" : "true"}>
                     <!-- <gl-icon part="validation-marker">check</gl-icon> -->
-                    <slot name="suffix"></slot>
+                    <slot name="suffix">${this.suffix}</slot>
                 </div>
                 <div part="addons" aria-hidden=${hasSlotted ? "false" : "true"} @click=${this._handleToggleClick}>
                     <slot></slot>
