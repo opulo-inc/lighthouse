@@ -26,7 +26,7 @@ export const GlimmerGalleryPlugin = {
             for (const p of paths) {
                 const name = path.basename(p, ".gallery.ts");
                 const group = p.split(path.sep).at(2);
-                const importName = name.replaceAll("-", "_");
+                const importName = name.replaceAll("-", "_") + "Gallery";
                 const importPath = p.replace("./src", "@glimmer");
                 imports.push(`import {default as ${importName}} from "${importPath}";`);
                 items.push(`{name: "${name}", group: "${group}", path: "${importPath}", entries: ${importName}}`);
