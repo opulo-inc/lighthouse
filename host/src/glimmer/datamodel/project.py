@@ -10,8 +10,6 @@ from blinker import Signal
 from pydantic import Discriminator, Field
 from ulid import ULID
 
-from glimmer.base import logging
-
 from .base import CURRENT_FORMAT_VERSION, RegistryTrackedModel
 from .board import Board, BoardDefn
 from .parts import FiducialDefn, PartDefn
@@ -76,7 +74,6 @@ class ProjectActions:
         return None
 
     def update_item(self, item: ProjectItem):
-        logging.info("got item", item=item)
         collection = self._collection_for(item)
         collection[item.ulid] = cast(Any, item)
         _ = self.item_updated.send(self, defn=item)
