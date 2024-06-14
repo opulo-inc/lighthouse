@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Annotated, Any, Literal, cast
 
 from blinker import Signal
-from pydantic import Field
+from pydantic import Discriminator, Field
 from ulid import ULID
+
+from glimmer.base import logging
 
 from .base import CURRENT_FORMAT_VERSION, RegistryTrackedModel
 from .board import Board, BoardDefn
@@ -18,6 +20,8 @@ from .scripts import ScriptDefn
 
 
 class Project(RegistryTrackedModel):
+    kind: Literal["Project"] = "Project"
+
     version: str = CURRENT_FORMAT_VERSION
     name: str = "new project"
 
@@ -29,6 +33,9 @@ class Project(RegistryTrackedModel):
 
 
 type ProjectItem = PartDefn | FiducialDefn | BoardDefn | ScriptDefn | Board
+type DiscriminatedProjectItem = Annotated[
+    PartDefn | FiducialDefn | BoardDefn | ScriptDefn | Board, Discriminator("kind")
+]
 
 
 class ProjectActions:
@@ -69,6 +76,7 @@ class ProjectActions:
         return None
 
     def update_item(self, item: ProjectItem):
+        logging.info("got item", item=item)
         collection = self._collection_for(item)
         collection[item.ulid] = cast(Any, item)
         _ = self.item_updated.send(self, defn=item)

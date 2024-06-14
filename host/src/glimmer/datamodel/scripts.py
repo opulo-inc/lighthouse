@@ -4,9 +4,13 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from .base import RegistryTrackedModel
 
 
 class ScriptDefn(RegistryTrackedModel):
+    kind: Literal["ScriptDefn"] = "ScriptDefn"
+
     name: str
     code: str

@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import Field
 
 from .base import RegistryTrackedModel
@@ -13,6 +15,8 @@ from .scripts import ScriptDefn
 
 
 class PartDefn(RegistryTrackedModel):
+    kind: Literal["PartDefn"] = "PartDefn"
+
     name: str
     description: str = ""
     package: str = ""
@@ -25,6 +29,8 @@ class PartDefn(RegistryTrackedModel):
 
 
 class FiducialDefn(RegistryTrackedModel):
+    kind: Literal["FiducialDefn"] = "FiducialDefn"
+
     name: str
     description: str = ""
 

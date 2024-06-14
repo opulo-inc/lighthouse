@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import override
+from typing import Literal, override
 
 from pydantic import Field
 from ulid import ULID
@@ -16,6 +16,8 @@ from .registry import Ref
 
 
 class BoardPartDefn(RegistryTrackedModel):
+    kind: Literal["BoardPartDefn"] = "BoardPartDefn"
+
     part: Ref[PartDefn] | None = None
 
     location: SidedLocation2D
@@ -33,6 +35,8 @@ class BoardPartDefn(RegistryTrackedModel):
 
 
 class BoardFiducialDefn(RegistryTrackedModel):
+    kind: Literal["BoardFiducialDefn"] = "BoardFiducialDefn"
+
     fiducial: Ref[FiducialDefn] | None = None
 
     location: SidedLocation2D
@@ -48,6 +52,8 @@ class BoardFiducialDefn(RegistryTrackedModel):
 
 
 class BoardDefn(RegistryTrackedModel):
+    kind: Literal["BoardDefn"] = "BoardDefn"
+
     name: str
     description: str = ""
     part_defns: dict[ULID, BoardPartDefn] = Field(default_factory=dict)
@@ -55,16 +61,22 @@ class BoardDefn(RegistryTrackedModel):
 
 
 class BoardPart(BaseModel):
+    kind: Literal["BoardPart"] = "BoardPart"
+
     defn: Ref[BoardPartDefn]
     enabled: bool = True
 
 
 class BoardFiducial(BaseModel):
+    kind: Literal["BoardFiducial"] = "BoardFiducial"
+
     defn: Ref[BoardFiducialDefn]
     enabled: bool = True
 
 
 class Board(RegistryTrackedModel):
+    kind: Literal["Board"] = "Board"
+
     defn: Ref[BoardDefn]
     location: SidedLocation2D
     enabled: bool = True

@@ -17,10 +17,6 @@ class BaseModel(pydantic.BaseModel):
         ser_json_bytes="base64",
     )
 
-    @pydantic.computed_field
-    def kind(self) -> str:
-        return self.__class__.__name__
-
 
 class RegistryTrackedModel(RegistryTrackedMixin, BaseModel):
     pass

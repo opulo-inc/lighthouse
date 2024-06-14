@@ -6,7 +6,7 @@ from typing import override
 
 from glimmer.app.project import ProjectSubsystem
 from glimmer.base.jsonrpc import Request, method, service
-from glimmer.datamodel.project import Project, ProjectItem
+from glimmer.datamodel.project import DiscriminatedProjectItem, Project, ProjectItem
 
 from .base import AbstractRPCServerContext, BaseRPCService
 
@@ -53,7 +53,7 @@ class ProjectService(BaseRPCService):
         return self._actions.find_item(ulid)
 
     @method()
-    async def update_item(self, item: ProjectItem):
+    async def update_item(self, item: DiscriminatedProjectItem):
         return self._actions.update_item(item)
 
     @method()

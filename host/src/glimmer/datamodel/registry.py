@@ -109,11 +109,10 @@ class Ref[T: RegistryTrackedMixin]:
                 # we cheat and just check if its an instance of the base class, which is good
                 # enough for our purposes.
                 ulid = val.ulid
+            case None | "":
+                ulid = None
             case str():
                 ulid = ULID.from_str(val)
-            case _:
-                msg = f"Value {val} is not a ULID, str, or instance with a .ulid property"
-                raise TypeError(msg)
 
         self.ulid = ulid
 
