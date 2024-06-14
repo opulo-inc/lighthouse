@@ -31,6 +31,13 @@ export const onReportValidity = Symbol("onReportValidity");
 
 const privateHandleInvalid = Symbol("privateHandleInvalid");
 
+/** Like the built-in invalid event, but bubbles */
+export class InvalidEvent extends Event {
+    constructor() {
+        super("--invalid", { bubbles: true, composed: true });
+    }
+}
+
 /**
  * Mixin for elements that participate in forms.
  *
@@ -264,6 +271,7 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
             if (this[onReportValidity]) {
                 this[onReportValidity](e);
             }
+            this.dispatchEvent(new InvalidEvent());
         };
 
         override attributeChangedCallback(name: string, old: string | null, value: string | null) {
