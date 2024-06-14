@@ -30,7 +30,6 @@ import {
     html,
     ifDefined,
     live,
-    nothing,
     numberAttribute,
     onReportValidity,
     query,
@@ -42,6 +41,7 @@ import {
 } from "@glimmer/lit";
 import { GlButton } from "../button";
 import "../icon";
+import { renderFieldError, renderFieldLabel } from "./helpers";
 import styles from "./text-field.styles";
 
 type InputTypes =
@@ -145,7 +145,7 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
     label?: string | undefined;
 
     @attribute()
-    requiredIndicator: string = "*";
+    requiredIndicator?: string;
 
     @booleanAttribute()
     horizontal: boolean = false;
@@ -189,11 +189,11 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
     override [onReportValidity](e: Event | null) {
         // Turn off user-agent popup
         e?.preventDefault();
-        this._hasUserInteracted = true;
+        this.hasUserInteracted = true;
     }
 
     override async formResetCallback() {
-        this._hasUserInteracted = false;
+        this.hasUserInteracted = false;
         this.value = this.defaultValue;
         this.requestUpdate();
         await this.updateComplete;
@@ -208,13 +208,13 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
 
     /* Private state and properties */
 
+    @state()
+    public hasUserInteracted = false;
+
     private _slots = new SlotPresenceController(this, defaultSlot, "prefix", "suffix", "label-suffix");
 
     @query("input", true)
     private _input!: HTMLInputElement;
-
-    @state()
-    private _hasUserInteracted = false;
 
     @queryAssignedElements({ selector: "gl-button[toggle]" })
     private _toggles!: GlButton[];
@@ -225,19 +225,10 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
         const hasSlotted = this._slots.has();
         const hasPrefix = this._slots.has("prefix");
         const hasSuffix = this._slots.has("suffix");
-        const hasLabelSuffix = this._slots.has("label-suffix");
-        const hasError = this._hasUserInteracted && !this.checkValidity();
+        const hasError = this.hasUserInteracted && !this.checkValidity();
 
-        this.ariaLabel = this.label ?? null;
-
-        const label = this.label
-            ? html`<div part="label">
-                  <label for="input">${this.label}${this.required ? this.requiredIndicator : nothing}</label>
-                  ${hasLabelSuffix ? html`<div part="label-suffix"><slot name="label-suffix">20</slot></div>` : nothing}
-              </div>`
-            : nothing;
-
-        const error = hasError ? html`<div part="error">${this.validationMessage}</div>` : nothing;
+        const label = renderFieldLabel(this, this._slots);
+        const error = renderFieldError(this);
 
         return html`${label}
             <div part="control" class=${classMap({ error: hasError })} @click=${this._handleControlClick}>
@@ -267,7 +258,7 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
                     @input=${this._handleInput}
                     @keydown=${this._handleKeyDown} />
                 <div part="suffix" aria-hidden=${hasSuffix ? "false" : "true"}>
-                    <gl-icon part="validation-marker">check</gl-icon>
+                    <!-- <gl-icon part="validation-marker">check</gl-icon> -->
                     <slot name="suffix"></slot>
                 </div>
                 <div part="addons" aria-hidden=${hasSlotted ? "false" : "true"} @click=${this._handleToggleClick}>
@@ -283,11 +274,11 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
 
     private _handleToggleClick(e: MouseEvent) {
         /* Send a change event when toggles are changed, as the observer probably wants to know about that. */
-        this.dispatchEvent(new Event("change"));
+        this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     }
 
     private _handleInput(e: Event) {
-        this._hasUserInteracted = true;
+        this.hasUserInteracted = true;
         this.value = this._input.value;
         this[updateFormValidity]();
         // Native input event is dispatched automatically
@@ -296,7 +287,7 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
     private _handleChange(e: Event) {
         this.value = this._input.value;
         this[updateFormValidity]();
-        this.dispatchEvent(new Event("change", { bubbles: true }));
+        this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     }
 
     private _handleKeyDown(e: KeyboardEvent) {
@@ -306,7 +297,7 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
     }
 
     private _handleBlur(e: Event) {
-        this._hasUserInteracted = true;
+        this.hasUserInteracted = true;
         this[updateFormValidity]();
     }
 }

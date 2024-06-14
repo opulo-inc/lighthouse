@@ -18,7 +18,6 @@ import {
     getFormValue,
     html,
     ifDefined,
-    nothing,
     onReportValidity,
     query,
     state,
@@ -30,6 +29,7 @@ import {
 import "../menu";
 import "../popover";
 import type { GlPopover } from "../popover";
+import { renderFieldError, renderFieldLabel } from "../text-field/helpers";
 import styles from "./combobox.styles";
 
 /**
@@ -109,7 +109,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     label?: string | undefined;
 
     @attribute()
-    requiredIndicator: string = "*";
+    requiredIndicator?: string;
 
     @booleanAttribute()
     horizontal: boolean = false;
@@ -162,8 +162,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
             if (!this.required || this.selectedItem) {
                 return {};
             }
-
-            console.trace("validity", this._hasUserInteracted);
             return {
                 validity: { valueMissing: true },
                 message: "Please select an option",
@@ -174,11 +172,11 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     override [onReportValidity](e: Event | null) {
         // Turn off user-agent popup
         e?.preventDefault();
-        this._hasUserInteracted = true;
+        this.hasUserInteracted = true;
     }
 
     override async formResetCallback() {
-        this._hasUserInteracted = false;
+        this.hasUserInteracted = false;
         this.value = this.defaultValue;
         this.requestUpdate();
         await this.updateComplete;
@@ -193,6 +191,9 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     /* Private state and properties */
 
+    @state()
+    public hasUserInteracted = false;
+
     private _slots = new SlotPresenceController(this, defaultSlot, "prefix", "suffix", "label-suffix");
 
     @query("input", true)
@@ -203,9 +204,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     @state()
     private _text: string = "";
-
-    @state()
-    private _hasUserInteracted = false;
 
     /* Element callbacks */
 
@@ -232,20 +230,11 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     /* Render & inner events */
 
     override render() {
-        const hasLabelSuffix = this._slots.has("label-suffix");
-        const hasError = this._hasUserInteracted && !this.checkValidity();
+        const hasError = this.hasUserInteracted && !this.checkValidity();
         const hasText = !!this._text;
 
-        this.ariaLabel = this.label ?? null;
-
-        const label = this.label
-            ? html`<div part="label">
-                  <label for="input">${this.label}${this.required ? this.requiredIndicator : nothing}</label>
-                  ${hasLabelSuffix ? html`<div part="label-suffix"><slot name="label-suffix">20</slot></div>` : nothing}
-              </div>`
-            : nothing;
-
-        const error = hasError ? html`<div part="error">${this.validationMessage}</div>` : nothing;
+        const label = renderFieldLabel(this, this._slots);
+        const error = renderFieldError(this);
 
         return html`${label}
             <div id="control-group" part="control-group" class=${classMap({ error: hasError })}>
@@ -328,7 +317,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         this._filterOptions(this._input.value);
 
         if (this.freeform) {
-            this._hasUserInteracted = true;
+            this.hasUserInteracted = true;
             this.value = this._input.value;
             this[updateFormValidity]();
         }
@@ -337,7 +326,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     private _handleTextChange(e?: Event) {
         e?.stopPropagation();
-        this._hasUserInteracted = true;
+        this.hasUserInteracted = true;
 
         // If a menu item matches this, then mark it as selected instead.
         for (const item of this.items) {
@@ -414,7 +403,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
             return;
         }
 
-        this._hasUserInteracted = true;
+        this.hasUserInteracted = true;
         this[updateFormValidity]();
         this.open = false;
     };
