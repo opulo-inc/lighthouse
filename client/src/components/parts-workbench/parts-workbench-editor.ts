@@ -7,6 +7,7 @@
 import { unflatten } from "@glimmer/common/object";
 import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/combobox";
+import "@glimmer/elements/field-group";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
 import "@glimmer/elements/text-field";
@@ -53,25 +54,31 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
                     <gl-text-field name="description" label="Description" value=${part.description}></gl-text-field>
                     <gl-text-field name="part_no" label="Part number" value=${part.part_no}></gl-text-field>
                     <gl-text-field name="package" label="Package" value=${part.package}></gl-text-field>
-                    <gl-button-group>
+                    <gl-field-group>
                         <gl-text-field
                             name="dimensions.x"
                             label="Length"
                             type="number"
+                            step="0.001"
+                            suffix="mm"
                             value=${part.dimensions.x}></gl-text-field>
                         <span>x</span>
                         <gl-text-field
                             name="dimensions.y"
                             label="Width"
                             type="number"
+                            step="0.001"
+                            suffix="mm"
                             value=${part.dimensions.y}></gl-text-field>
                         <span>x</span>
                         <gl-text-field
                             name="dimensions.z"
                             label="Height"
                             type="number"
+                            step="0.001"
+                            suffix="mm"
                             value=${part.dimensions.z}></gl-text-field>
-                    </gl-button-group>
+                    </gl-field-group>
                     <gl-combobox name="bottom_vision_script" label="Vision" value=${part.bottom_vision_script}>
                         ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
                     </gl-combobox>
