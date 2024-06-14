@@ -7,6 +7,7 @@
 import "@glimmer/elements/button";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/shoelace";
+import "@glimmer/elements/switch";
 import "@glimmer/elements/text-field";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
@@ -80,8 +81,8 @@ export default {
                         <gl-button name="regex" toggle icon="regular_expression"></gl-button>
                         <gl-button name="search" disabled toggle icon="search"></gl-button>
                     </gl-text-field>
-                    <sl-switch>Example switch</sl-switch>
-                    <sl-switch checked>Example switch</sl-switch>
+                    <gl-switch label="Example switch"></gl-switch>
+                    <gl-switch checked label="Example switch"></gl-switch>
                     <gl-stack horizontal>
                         <gl-button icon="refresh" variant="accent"></gl-button>
                         <gl-button type="reset" variant="secondary">Reset</gl-button>
