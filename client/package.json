@@ -46,7 +46,8 @@
         "@shoelace-style/shoelace": "^2.15.0",
         "lit": "^3.1.2",
         "puppeteer": "^22.7.1",
-        "sinon": "^17.0.1"
+        "sinon": "^17.0.1",
+        "ulid": "^2.3.0"
     },
     "scripts": {
         "test:watch": "web-test-runner --config scripts/web-test-runner.config.mjs --watch",
