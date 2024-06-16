@@ -13,6 +13,7 @@ import {
     classMap,
     createRef,
     element,
+    eventOptions,
     getFormValue,
     html,
     nothing,
@@ -78,8 +79,15 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
 
     @numberAttribute()
     set value(value: number | null) {
-        this._value = this._quantizeValue(this._clampValue(value));
+        value = this._quantizeValue(this._clampValue(value));
+
+        if (value === this._value) {
+            return;
+        }
+
+        this._value = value;
         this[updateFormValue]();
+
         this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     }
     get value(): number {
@@ -235,6 +243,7 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
         this._control.value?.releasePointerCapture(e.pointerId);
     }
 
+    @eventOptions({ passive: true })
     private _handlePointerMove(e: PointerEvent) {
         if (!this._dragging) {
             return;

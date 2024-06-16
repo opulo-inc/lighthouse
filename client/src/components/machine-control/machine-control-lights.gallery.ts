@@ -22,6 +22,7 @@ export default {
                         method: "event.machine.state",
                         params: [newState],
                     });
+                    console.log(which, color);
                     return {};
                 },
             );

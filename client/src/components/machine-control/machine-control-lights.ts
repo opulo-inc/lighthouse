@@ -9,6 +9,7 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/icon";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
+import "@glimmer/elements/range";
 import { SlColorPicker, formControlsStyles } from "@glimmer/elements/shoelace";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
@@ -48,7 +49,7 @@ export class GlMachineControlLights extends GlimmerElement {
             <gl-stack spacing="2" class="light-control">
                 <label for="${name}.color">${label}</label>
                 <div class="inputs">
-                    <sl-range
+                    <gl-range
                         id="${name}.brightness"
                         name="${name}.brightness"
                         min="0"
@@ -56,7 +57,7 @@ export class GlMachineControlLights extends GlimmerElement {
                         step="1"
                         tooltip="none"
                         value=${a}
-                        @sl-change=${async () => this._handleLightControlChange(name)}></sl-range>
+                        @change=${async () => this._handleLightControlChange(name)}></gl-range>
                     <sl-color-picker
                         name="${name}.color"
                         value=${rgbTupleToHex([r, g, b])}
@@ -91,6 +92,7 @@ export class GlMachineControlLights extends GlimmerElement {
 
     private async _handleLightControlChange(which: string) {
         const { brightness, color } = this._getLightControlValues(which);
+        // TODO: this should be rate-limited
         await machineStore.setLight(which, [...color, brightness]);
     }
 }

@@ -17,10 +17,6 @@ export default css`
             gap: 1em;
             align-items: center;
 
-            & sl-range {
-                flex: 1;
-            }
-
             & sl-color-picker {
                 line-height: 0;
                 /* Fixes the preview being an oval */
