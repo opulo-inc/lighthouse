@@ -10,11 +10,11 @@ import "@glimmer/elements/icon";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
 import "@glimmer/elements/range";
+import type { GlRange } from "@glimmer/elements/range";
 import { SlColorPicker, formControlsStyles } from "@glimmer/elements/shoelace";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
 import type { LightRGBA } from "@glimmer/stores/machine";
-import { SlRange } from "@shoelace-style/shoelace";
 import styles from "./machine-control-lights.styles";
 
 @element
@@ -70,7 +70,7 @@ export class GlMachineControlLights extends GlimmerElement {
     }
 
     private _getLightBrightnessInput(which: string) {
-        return this.renderRoot.querySelector<SlRange>(`[name="${which}.brightness"]`);
+        return this.renderRoot.querySelector<GlRange>(`[name="${which}.brightness"]`);
     }
     private _getLightColorInput(which: string) {
         return this.renderRoot.querySelector<SlColorPicker>(`[name="${which}.color"]`);

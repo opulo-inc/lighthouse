@@ -5,4 +5,3 @@
  */
 
 export { default as SlColorPicker } from "@shoelace-style/shoelace/dist/components/color-picker/color-picker.js";
-export { default as SlRange } from "@shoelace-style/shoelace/dist/components/range/range.js";
