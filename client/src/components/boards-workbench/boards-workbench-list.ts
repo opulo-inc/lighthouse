@@ -20,7 +20,7 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
     @useStore(projectStore)
     private _project?: ProjectState;
 
-    private _renderTable(headers: unknown, body: unknown) {
+    private _renderTable(body: unknown) {
         return html`<table class="is-full-width">
             <colgroup>
                 <col class="column-name" />
@@ -30,7 +30,10 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
             </colgroup>
             <thead>
                 <tr>
-                    ${headers}
+                    <th>Name</th>
+                    <th align="right">Parts</th>
+                    <th align="right">Fiducials</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -66,17 +69,7 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
                 </tr>`,
         );
 
-        return html`<div @click=${this._handleTableClick}>
-            ${this._renderTable(
-                html`
-                    <th>Name</th>
-                    <th align="right">Parts</th>
-                    <th align="right">Fiducials</th>
-                    <th></th>
-                `,
-                board_entries,
-            )}
-        </div>`;
+        return html`<div @click=${this._handleTableClick}>${this._renderTable(board_entries)}</div>`;
     }
 
     private _handleTableClick(e: MouseEvent) {
