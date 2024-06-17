@@ -11,38 +11,23 @@ import "@glimmer/elements/field-group";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
 import "@glimmer/elements/text-field";
-import { dotProperty, element, html, query } from "@glimmer/lit";
+import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
+import { type IWorkbenchEditorState } from "../workbench/controller";
+import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "../workbench/events";
 import styles from "./parts-workbench-editor.styles";
-
-export interface PartDefnEditorState {
-    part: PartDefn;
-    valid: boolean;
-    modified: boolean;
-}
-
-export class EditorCloseEvent extends Event {
-    constructor() {
-        super("--editor-close", { bubbles: true, composed: true });
-    }
-}
-export class EditorChangeEvent extends Event {
-    constructor() {
-        super("--editor-change", { bubbles: true, composed: true });
-    }
-}
 
 @element
 export class GlPartsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @dotProperty()
-    state: PartDefnEditorState | null = null;
+    state: IWorkbenchEditorState<PartDefn> | null = null;
 
     override render() {
-        const { part } = this.state ?? {};
+        const { item: part } = this.state ?? {};
         if (!part) {
-            return html`nothing`;
+            return nothing;
         }
 
         const visionScripts = [...Object.values(projectStore.state.script_defns)];
@@ -106,10 +91,10 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
 
         const data = getFormData(this._form);
 
-        state.part = { ...(state.part ?? {}), ...data };
+        state.item = { ...(state.item ?? {}), ...data };
 
         this.requestUpdate();
-        this.dispatchEvent(new EditorChangeEvent());
+        this.dispatchEvent(new WorkbenchEditorChangeEvent());
     }
 
     private async _handleSubmit(e: Event) {
@@ -120,10 +105,10 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
             return;
         }
 
-        await projectStore.updateItem(this.state.part);
+        await projectStore.updateItem(this.state.item);
         this.state.modified = false;
 
-        this.dispatchEvent(new EditorCloseEvent());
+        this.dispatchEvent(new WorkbenchEditorCloseEvent());
     }
 
     private _handleChange(e: Event) {
@@ -131,7 +116,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
     }
 
     private _handleCancel(e: MouseEvent) {
-        this.dispatchEvent(new EditorCloseEvent());
+        this.dispatchEvent(new WorkbenchEditorCloseEvent());
     }
 }
 

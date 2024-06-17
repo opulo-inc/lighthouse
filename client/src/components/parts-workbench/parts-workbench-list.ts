@@ -9,22 +9,9 @@ import { GlButton } from "@glimmer/elements/button";
 import "@glimmer/elements/layout";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type PartDefn, type ProjectState, type ScriptDefn } from "@glimmer/stores/project";
+import { projectStore, type ProjectState, type ScriptDefn } from "@glimmer/stores/project";
+import { WorkbenchItemActionEvent } from "../workbench/events";
 import styles from "./parts-workbench-list.styles";
-
-export class PartActionEvent extends Event {
-    constructor(
-        public readonly action: string,
-        public readonly ulid: string,
-        public readonly part: PartDefn | null,
-    ) {
-        super("--part-action", {
-            bubbles: true,
-            composed: true,
-            cancelable: true,
-        });
-    }
-}
 
 @element
 export class GlPartsWorkbenchList extends GlimmerElement {
@@ -98,6 +85,6 @@ export class GlPartsWorkbenchList extends GlimmerElement {
         const action = target.name;
         const part = this._project?.part_defns[ulid] ?? null;
 
-        this.dispatchEvent(new PartActionEvent(action, ulid, part));
+        this.dispatchEvent(new WorkbenchItemActionEvent(action, ulid, part));
     }
 }
