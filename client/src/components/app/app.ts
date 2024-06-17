@@ -9,6 +9,7 @@ import "@glimmer/elements/activity-bar";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { LocationHashSource, RouteController, cache, css, element, html, query, useStore } from "@glimmer/lit";
 import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
+import "../boards-workbench";
 import "../connecting-to-host";
 import "../debug";
 import "../debug-workbench";
@@ -60,7 +61,7 @@ export class GlApp extends GlimmerElement {
 
         this._router.add("/boards", {
             render() {
-                return html`<gl-project-boards></gl-project-boards>`;
+                return html`<gl-boards-workbench></gl-boards-workbench>`;
             },
         });
 

@@ -101,6 +101,18 @@ export interface BoardDefn extends _ProjectItemBase {
     fiducial_defns: Record<string, BoardFiducialDefn>;
 }
 
+export function makeBoardDefn(initial?: Partial<BoardDefn>): BoardDefn {
+    return {
+        kind: "BoardDefn",
+        ulid: ulid(),
+        name: "Untitled",
+        description: "",
+        part_defns: {},
+        fiducial_defns: {},
+        ...initial,
+    };
+}
+
 export interface BoardPart extends _ProjectItemBase {
     defn: string;
     enabled: boolean;
