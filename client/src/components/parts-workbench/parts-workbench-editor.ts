@@ -4,7 +4,6 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { unflatten } from "@glimmer/common/object";
 import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/combobox";
 import "@glimmer/elements/field-group";
@@ -15,6 +14,7 @@ import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
 import { type IWorkbenchEditorState } from "../workbench/controller";
 import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "../workbench/events";
+import { getFormData } from "../workbench/helpers";
 import styles from "./parts-workbench-editor.styles";
 
 @element
@@ -76,10 +76,14 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         `;
     }
 
+    close() {
+        this.dispatchEvent(new WorkbenchEditorCloseEvent());
+    }
+
     @query("form")
     private _form!: HTMLFormElement;
 
-    private _handleFormChange() {
+    private _updateState() {
         const state = this.state;
 
         if (!state) {
@@ -97,9 +101,13 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         this.dispatchEvent(new WorkbenchEditorChangeEvent());
     }
 
+    private _handleChange(e: Event) {
+        this._updateState();
+    }
+
     private async _handleSubmit(e: Event) {
         e.preventDefault();
-        this._handleFormChange();
+        this._updateState();
 
         if (!this.state) {
             return;
@@ -108,21 +116,10 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         await projectStore.updateItem(this.state.item);
         this.state.modified = false;
 
-        this.dispatchEvent(new WorkbenchEditorCloseEvent());
-    }
-
-    private _handleChange(e: Event) {
-        this._handleFormChange();
+        this.close();
     }
 
     private _handleCancel(e: MouseEvent) {
-        this.dispatchEvent(new WorkbenchEditorCloseEvent());
+        this.close();
     }
-}
-
-// TODO: Move this somewhere else
-function getFormData(form: HTMLFormElement) {
-    const formData = new FormData(form);
-    const data = Object.fromEntries(formData.entries()) as Record<string, unknown>;
-    return unflatten(data);
 }
