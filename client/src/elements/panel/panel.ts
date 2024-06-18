@@ -18,9 +18,6 @@ export class GlPanel extends GlimmerElement {
     @attribute({ reflect: false })
     icon: string | undefined;
 
-    @attribute()
-    width: "fit-content" | "full" | "auto" = "fit-content";
-
     private _slots = new SlotPresenceController(this, "title", "actions", "footer");
 
     override render() {

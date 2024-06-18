@@ -13,10 +13,18 @@ export default css`
         --border-color: var(--color-zinc-200);
         --divider: 1px solid var(--border-color);
 
+        display: flex;
         width: fit-content;
         background: var(--bg);
         border: 1px solid var(--border-color);
         border-radius: var(--gl-radius-m);
+    }
+
+    [part="base"] {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        width: 100%;
     }
 
     [part="header"] {
@@ -34,6 +42,7 @@ export default css`
     [part="body"] {
         padding: var(--padding);
         overflow: auto;
+        flex: 1;
     }
 
     [part="footer"] {
