@@ -23,16 +23,16 @@ export default css`
     [part="base"] {
         display: flex;
         flex-direction: column;
-        height: 100%;
         width: 100%;
+        height: 100%;
     }
 
     [part="header"] {
+        display: flex;
+        gap: 0.5em;
+        align-items: center;
         padding: var(--padding);
         border-bottom: var(--divider);
-        display: flex;
-        align-items: center;
-        gap: 0.5em;
     }
 
     [part="title"] {
@@ -40,16 +40,16 @@ export default css`
     }
 
     [part="body"] {
+        flex: 1;
         padding: var(--padding);
         overflow: auto;
-        flex: 1;
     }
 
     [part="footer"] {
-        padding: var(--padding);
-        border-top: var(--divider);
         display: flex;
         flex-direction: column;
+        padding: var(--padding);
+        border-top: var(--divider);
     }
 
     .spacer {

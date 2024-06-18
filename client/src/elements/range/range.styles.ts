@@ -8,8 +8,8 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        flex: 1;
         display: flex;
+        flex: 1;
         flex-direction: column;
         gap: var(--gl-input-internal-spacing);
         outline: none;
