@@ -13,13 +13,33 @@ export default {
         render() {
             return html`
                 <gl-stack>
-                    <gl-panel>
-                        <div slot="header">Panel</div>
+                    <h3>Basic</h3>
+                    <gl-panel title="Panel">
                         <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
                     </gl-panel>
-                    <gl-panel fit-content>
-                        <div slot="header">Panel</div>
+                    <h3>Footer & title slot</h3>
+                    <gl-panel>
+                        <div slot="title">Panel</div>
                         <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
+                        <gl-button-group slot="footer" align="right">
+                            <gl-button>Ok</gl-button>
+                        </gl-button-group>
+                    </gl-panel>
+                    <h3>Icon</h3>
+                    <gl-panel icon="error" title="Panel">
+                        <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
+                    </gl-panel>
+                    <h3>Actions</h3>
+                    <gl-panel>
+                        <div slot="title">Panel</div>
+                        <div slot="actions">
+                            <gl-button action icon="bolt"></gl-button>
+                            <gl-button action icon="more_horiz"></gl-button>
+                        </div>
+                        <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
+                        <gl-button-group slot="footer" align="right">
+                            <gl-button>Ok</gl-button>
+                        </gl-button-group>
                     </gl-panel>
                 </gl-stack>
             `;

@@ -8,25 +8,42 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --bg: var(--gl-shell-bg);
+        --bg: var(--color-zinc-50);
         --padding: var(--gl-spacing-4) var(--gl-spacing-4);
+        --border-color: var(--color-zinc-200);
+        --divider: 1px solid var(--border-color);
 
+        width: fit-content;
         background: var(--bg);
-        border: 1px solid var(--color-black);
+        border: 1px solid var(--border-color);
         border-radius: var(--gl-radius-m);
     }
 
     [part="header"] {
         padding: var(--padding);
+        border-bottom: var(--divider);
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+    }
+
+    [part="title"] {
         font-weight: var(--gl-font-weight-bold);
-        border-bottom: 1px solid black;
     }
 
     [part="body"] {
         padding: var(--padding);
+        overflow: auto;
     }
 
-    :host([fit-content]) {
-        width: fit-content;
+    [part="footer"] {
+        padding: var(--padding);
+        border-top: var(--divider);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .spacer {
+        flex: 1;
     }
 `;

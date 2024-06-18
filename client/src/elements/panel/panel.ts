@@ -5,21 +5,46 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements/base";
-import { booleanAttribute, element, html } from "@glimmer/lit";
+import { SlotPresenceController, attribute, element, html, nothing } from "@glimmer/lit";
 import styles from "./panel.styles";
 
 @element
 export class GlPanel extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @booleanAttribute()
-    fitContent: boolean = false;
+    @attribute({ reflect: false })
+    override title: string = "";
+
+    @attribute({ reflect: false })
+    icon: string | undefined;
+
+    @attribute()
+    width: "fit-content" | "full" | "auto" = "fit-content";
+
+    private _slots = new SlotPresenceController(this, "title", "actions", "footer");
 
     override render() {
+        const hasTitle = this.title || this._slots.has("title");
+        const hasIcon = !!this.icon;
+        const hasActions = this._slots.has("actions");
+        const hasHeader = hasTitle || hasIcon || hasActions;
+        const hasFooter = this._slots.has("footer");
+
+        const header = hasHeader
+            ? html`<div part="header">
+                  ${this.icon ? html`<gl-icon part="icon">${this.icon}</gl-icon>` : nothing}
+                  <div part="title"><slot name="title">${this.title}</slot></div>
+                  <div class="spacer"></div>
+                  <div part="actions"><slot name="actions"></slot></div>
+              </div>`
+            : nothing;
+        const footer = hasFooter ? html` <div part="footer"><slot name="footer"></slot></div>` : nothing;
+
         return html`
             <div part="base">
-                <div part="header"><slot name="header"></slot></div>
+                ${header}
                 <div part="body"><slot></slot></div>
+                ${footer}
             </div>
         `;
     }
