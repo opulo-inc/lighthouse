@@ -30,10 +30,11 @@ import {
     nothing,
     query,
 } from "@glimmer/lit";
+import { IsInvoker } from "@glimmer/lit/invokers";
 import styles from "./button.styles";
 
 @element
-export class GlButton extends IsFormAssociated(GlimmerElement) {
+export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
     static override styles = [...GlimmerElement.styles, styles];
 
     /* Properties and methods compatible with <button> elements */

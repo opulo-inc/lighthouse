@@ -6,6 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements/base";
 import { attribute, booleanAttribute, element, html, ifDefined, query, type PropertyValueMap } from "@glimmer/lit";
+import { IsInvokable } from "@glimmer/lit/invokers";
 import styles from "./dialog.styles";
 
 type DimissReason = "backdrop" | "button" | "escape" | "other";
@@ -24,7 +25,7 @@ export class DialogDismissEvent extends Event {
  * - https://primer.style/components/dialog
  */
 @element
-export class GlDialog extends GlimmerElement {
+export class GlDialog extends IsInvokable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute({ reflect: false })
@@ -62,6 +63,21 @@ export class GlDialog extends GlimmerElement {
         }
     }
 
+    /* Callbacks */
+
+    public override invokeCallback(action: string, invoker: HTMLElement): void {
+        switch (action) {
+            case "close":
+                this.close();
+                break;
+            case "dimiss":
+                this.dismiss();
+                break;
+            default:
+                this.show();
+        }
+    }
+
     /* Rendering */
 
     override render() {
@@ -88,6 +104,9 @@ export class GlDialog extends GlimmerElement {
     protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
         // this.show();
     }
+
+    @query("dialog", true)
+    private _dialog!: HTMLDialogElement;
 
     /*
     Note: handling mouse dismissal this way ensures that the user *intentionally* closed the dialog.
@@ -118,7 +137,4 @@ export class GlDialog extends GlimmerElement {
         e.stopPropagation();
         this.dismiss("button");
     }
-
-    @query("dialog", true)
-    private _dialog!: HTMLDialogElement;
 }

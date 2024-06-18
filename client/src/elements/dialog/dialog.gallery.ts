@@ -18,7 +18,7 @@ export default {
 
             return html`
                 <gl-stack spacing="3">
-                    <gl-button @click=${() => openDialog("small")}>Small</gl-button>
+                    <gl-button invoke-action="open" invoke-target="small">Small</gl-button>
                     <gl-dialog id="small" title="Small dialog" size="small" icon="warning" dismissable>
                         <div>Are you sure?</div>
                         <gl-button-group slot="footer" align="right">
