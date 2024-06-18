@@ -62,7 +62,7 @@ export class GlMachineControlPneumatics extends GlimmerElement {
             </gl-stack>`;
         };
         return html`
-            <gl-panel fit-content>
+            <gl-panel>
                 <div slot="header">Pneumatics</div>
                 <gl-columns>${renderGroup("left")} ${renderGroup("right")}</gl-columns>
             </gl-panel>

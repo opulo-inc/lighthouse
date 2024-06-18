@@ -45,7 +45,7 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
               </gl-message>`
             : nothing;
 
-        return html`<gl-panel fit-content>
+        return html`<gl-panel>
             <div slot="header">Floor programmer</div>
             <form @submit=${this._handleSubmit}>
                 <gl-stack spacing="7">

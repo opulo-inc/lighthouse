@@ -29,7 +29,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
         const feeder = this.feeder;
 
         if (!feeder) {
-            return html`<gl-panel fit-content>
+            return html`<gl-panel>
                 <div slot="header">Feeder details</div>
                 No feeder selected
             </gl-panel>`;
@@ -50,7 +50,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
             }
         }
 
-        return html`<gl-panel fit-content>
+        return html`<gl-panel>
             <div slot="header">Feeder details</div>
             <gl-columns>
                 <gl-stack spacing="2">

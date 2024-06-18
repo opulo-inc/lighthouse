@@ -30,7 +30,7 @@ export class GlMachineControlLights extends GlimmerElement {
             return nothing;
         }
 
-        return html`<gl-panel fit-content>
+        return html`<gl-panel>
             <div slot="header">Lights</div>
             <gl-stack>
                 ${this.renderColorControl("top", "Top", controller.lights["top"])}

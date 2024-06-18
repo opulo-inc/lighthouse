@@ -67,7 +67,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         }
 
         return html`
-            <gl-panel fit-content>
+            <gl-panel>
                 <div slot="header">Axes</div>
                 <form ${subform()}>
                     <div class="body">

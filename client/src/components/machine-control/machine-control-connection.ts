@@ -53,7 +53,7 @@ export class GlMachineControlConnection extends GlimmerElement {
               </div>`
             : nothing;
 
-        return html`<gl-panel fit-content>
+        return html`<gl-panel>
             <div slot="header">Connection</div>
             <form id="connect" @submit=${this._handleConnect}>
                 <gl-stack>

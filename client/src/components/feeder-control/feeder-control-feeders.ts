@@ -30,7 +30,7 @@ export class GlFeederControlFeeders extends GlimmerElement {
         const { feeders } = this.state ?? {};
 
         if (!feeders) {
-            return html`<gl-panel fit-content>
+            return html`<gl-panel>
                 <div slot="header">Feeders</div>
                 Machine not connected or Photon not available.
             </gl-panel>`;
@@ -45,7 +45,7 @@ export class GlFeederControlFeeders extends GlimmerElement {
             feederItems.push(html`<gl-button name="${i}" quiet full-width variant=${variant}>${i}</gl-button>`);
         }
 
-        return html`<gl-panel fit-content>
+        return html`<gl-panel>
             <div slot="header">Feeders</div>
             <gl-stack>
                 <div class="feeders" @click=${this._handleFeederSelect}>${feederItems}</div>
