@@ -4,33 +4,42 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Disposables, type IDisposable } from "@glimmer/common/disposable";
-import type { MixinBase, MixinReturn } from "./mixin";
+import { Disposables, type IDisposable, type IDisposables } from "@glimmer/common/disposable";
+import type { ReactiveController, ReactiveControllerHost } from "./aliases";
 
 /**
- * LitElement mixin that tracks Disposables, automatically disposing of all
- * of them when the element is removed.
+ * Reactive controller that manages disposing any Disposables whenever the
+ * element is disconnected.
  */
-export const WithDisposable = <T extends MixinBase>(superClass: T) => {
-    class DisposableElement extends superClass {
-        private _disposables = new Disposables();
+export class DisposableController implements ReactiveController, IDisposables {
+    private _disposables = new Disposables();
 
-        override disconnectedCallback(): void {
-            super.disconnectedCallback();
-            this._disposables.dispose();
-        }
+    constructor(host: ReactiveControllerHost) {
+        host.addController(this);
+    }
 
-        public addDisposable<D extends IDisposable>(item: D): D {
-            return this._disposables.add(item)[0];
-        }
-
-        public addDisposables(...items: IDisposable[]) {
-            return this._disposables.add(...items);
-        }
-
-        public removeDisposable(item: IDisposable) {
-            this._disposables.disposeAndRemove(item);
+    hostConnected(): void {
+        if (this._disposables.isDisposed) {
+            this._disposables = new Disposables();
         }
     }
-    return DisposableElement as MixinReturn<T, DisposableElement>;
-};
+    hostDisconnected(): void {
+        this.dispose();
+    }
+
+    add<T extends IDisposable[]>(...items: T): T {
+        return this._disposables.add(...items);
+    }
+
+    dispose(): void {
+        this._disposables.dispose();
+    }
+
+    get isDisposed() {
+        return this._disposables.isDisposed;
+    }
+
+    disposeAndRemove<T extends IDisposable>(item: T): void {
+        this._disposables.disposeAndRemove(item);
+    }
+}

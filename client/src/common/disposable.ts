@@ -23,10 +23,16 @@ export const EmptyDisposable: IDisposable = Object.freeze<IDisposable>({
     dispose() {},
 });
 
+export interface IDisposables extends IDisposable {
+    add<T extends Array<IDisposable>>(...items: T): T;
+    disposeAndRemove<T extends IDisposable>(item: T): void;
+    isDisposed: boolean;
+}
+
 /**
  * A collection of Disposable items that can be disposed of together.
  */
-export class Disposables implements IDisposable {
+export class Disposables implements IDisposables {
     private _disposables: Set<IDisposable> = new Set();
     private _is_disposed: boolean = false;
 
