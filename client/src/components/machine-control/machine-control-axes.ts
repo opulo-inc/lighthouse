@@ -10,26 +10,13 @@ import { GlButton } from "@glimmer/elements/button";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
 import { GlTextField } from "@glimmer/elements/text-field";
-import {
-    HasSubForm,
-    element,
-    html,
-    live,
-    nothing,
-    numberAttribute,
-    query,
-    subForm,
-    subFormChangedCallback,
-    subform,
-    useStore,
-    type SubFormChangedCallbackOptions,
-} from "@glimmer/lit";
+import { element, html, live, nothing, numberAttribute, query, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
-import { serialize } from "@shoelace-style/shoelace";
+import { getFormData } from "../workbench/helpers";
 import styles from "./machine-control-axes.styles";
 
 @element
-export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
+export class GlMachineControlAxes extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @numberAttribute()
@@ -56,6 +43,9 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     @query("gl-text-field[name=b]", true)
     protected _b!: GlTextField;
 
+    @query("form", true)
+    protected _form!: HTMLFormElement;
+
     @useStore(machineStore)
     private state?: MachineState;
 
@@ -69,7 +59,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         return html`
             <gl-panel>
                 <div slot="header">Axes</div>
-                <form ${subform()}>
+                <form @submit=${this._handleFormSubmit} @change=${this._handleFormChange}>
                     <div class="body">
                         <div class="xy-jog" @click=${this._handleButtonClick}>
                             <gl-button name="jog-nw" icon="north_west"></gl-button>
@@ -227,10 +217,7 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
     }
 
     protected async _move() {
-        if (!this[subForm]) {
-            return;
-        }
-        const formData = serialize(this[subForm]);
+        const formData = getFormData(this._form);
 
         await machineStore.move({
             x: formData["x"] as number,
@@ -241,8 +228,12 @@ export class GlMachineControlAxes extends HasSubForm(GlimmerElement) {
         });
     }
 
-    override [subFormChangedCallback](options?: SubFormChangedCallbackOptions) {
-        super[subFormChangedCallback](options);
+    private _handleFormSubmit(e: SubmitEvent) {
+        e.preventDefault();
+        void this._move();
+    }
+
+    private _handleFormChange(e: Event) {
         void this._move();
     }
 

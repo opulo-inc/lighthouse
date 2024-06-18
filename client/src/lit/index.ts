@@ -35,7 +35,6 @@ export {
     type KeyboardNavigationControllerOptions,
 } from "./keyboard-navigation";
 export { type MixinBase, type MixinReturn } from "./mixin";
-export { LitElementQuery } from "./query";
 export {
     LocationHashSource,
     RouteController,
@@ -47,6 +46,5 @@ export {
 export { HasMultiSelection, HasSingleOrMultiSelection, HasSingleSelection, IsSelectable } from "./selectable";
 export { attribute, booleanAttribute, dotProperty, element, numberAttribute } from "./shortcuts";
 export { applyStyleMap } from "./style-map";
-export { HasSubForm, subForm, subFormChangedCallback, subform, type SubFormChangedCallbackOptions } from "./sub-form";
 export { useStore } from "./use-store";
 export { IsWatchable, watch } from "./watch";
