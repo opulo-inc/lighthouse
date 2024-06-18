@@ -124,6 +124,7 @@ export default css`
             opacity: 1;
         }
     }
+
     @keyframes fade-out {
         from {
             display: grid;
