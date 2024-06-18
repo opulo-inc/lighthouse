@@ -102,7 +102,7 @@ export default css`
 
     :host([thin]) {
         --height: auto;
-        --padding: var(--padding-block) calc(var(--padding-inline) * 0.5);
+        --padding: 0;
     }
 
     :host([full-width]) {
