@@ -1,0 +1,150 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { css } from "@glimmer/lit";
+
+export default css`
+    :host {
+        --max-width: unset;
+        --max-height: unset;
+        --backdrop-opacity: 0.1;
+        --backdrop-color: rgba(46 16 101 / var(--backdrop-opacity));
+        --animation-duration: var(--gl-duration-s);
+        --backdrop-animation-duration: var(--gl-duration-xs);
+        --viewport-padding: 16px;
+    }
+
+    dialog {
+        top: 0;
+        left: 0;
+        grid-template: 1fr / 1fr;
+        place-content: center;
+        width: 100%;
+        max-width: 100lvw;
+        height: 100%;
+        max-height: 100lvh;
+        padding: var(--viewport-padding);
+        margin: 0;
+        overflow: hidden;
+        color: inherit;
+        background-color: transparent;
+        border: none;
+        outline: none;
+    }
+
+    dialog[open] {
+        display: grid;
+    }
+
+    [part="container"] {
+        display: grid;
+        grid-template: 1fr / 1fr;
+        place-content: center;
+        width: 100%;
+        max-width: var(--max-width);
+        height: auto;
+        max-height: var(--max-height);
+        margin: auto;
+        overflow: hidden;
+    }
+
+    [part="header"] {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    gl-panel {
+        --bg: var(--gl-shell-main-bg);
+        --divider: none;
+        width: 100%;
+        max-height: 100%;
+        overflow: hidden;
+    }
+
+    /* Variants */
+
+    :host([size="small"]) {
+        --max-width: 320px;
+        --max-height: 280px;
+    }
+
+    :host([size="medium"]) {
+        --max-width: 480px;
+        --max-height: 320px;
+    }
+
+    :host([size="large"]) {
+        --max-width: 960px;
+        --max-height: 600px;
+    }
+
+    :host([placement="right"]),
+    :host([placement="left"]) {
+        --max-width: 480px;
+        --max-height: 100%;
+        --viewport-padding: 0;
+
+        & [part="container"] {
+            height: 100%;
+        }
+    }
+
+    :host([placement="right"]) [part="container"] {
+        margin-right: 0;
+    }
+    :host([placement="left"]) [part="container"] {
+        margin-left: 0;
+    }
+
+    /* Animations */
+
+    /* stylelint-disable no-duplicate-selectors */
+    dialog {
+        animation: fade-out var(--animation-duration) ease-out;
+    }
+
+    dialog[open] {
+        animation: fade-in var(--animation-duration) ease-out;
+        &::backdrop {
+            animation: backdrop-fade-in var(--backdrop-animation-duration) ease-out forwards;
+        }
+    }
+
+    @keyframes fade-in {
+        from {
+            display: none;
+            opacity: 0;
+        }
+        to {
+            display: grid;
+            opacity: 1;
+        }
+    }
+    @keyframes fade-out {
+        from {
+            display: grid;
+            opacity: 1;
+        }
+
+        to {
+            display: none;
+            opacity: 0;
+        }
+    }
+
+    @keyframes backdrop-fade-in {
+        from {
+            background-color: transparent;
+            backdrop-filter: blur(0) saturate(100%);
+        }
+
+        to {
+            background-color: var(--backdrop-color);
+            backdrop-filter: blur(2px) saturate(120%);
+        }
+    }
+`;
