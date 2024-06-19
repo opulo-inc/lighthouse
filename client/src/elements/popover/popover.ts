@@ -68,7 +68,6 @@ export class GlPopover extends IsInvokable(GlimmerElement) {
     /* Event handlers */
 
     public override invokeCallback(action: string, invoker: HTMLElement): void {
-        console.log("invoked", action);
         switch (action) {
             case "open":
                 this.showPopover();
