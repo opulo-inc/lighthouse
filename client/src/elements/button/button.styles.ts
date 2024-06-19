@@ -30,6 +30,7 @@ export default css`
         width: fit-content;
         height: var(--height);
         color: inherit;
+        user-select: none;
         background: var(--bg);
         border: var(--border);
         border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
@@ -74,6 +75,7 @@ export default css`
         line-height: 1;
 
         color: var(--fg);
+        text-align: center;
         appearance: none;
         cursor: var(--cursor);
     }

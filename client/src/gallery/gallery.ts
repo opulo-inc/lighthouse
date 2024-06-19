@@ -64,6 +64,7 @@ export class GlGallery extends GlimmerElement {
                 width: 100%;
                 height: 100%;
                 overflow-y: auto;
+                background-color: var(--color-zinc-50);
             }
 
             *:not(:defined) {

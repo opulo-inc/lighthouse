@@ -15,7 +15,7 @@ export default css`
         --gl-title-bar-title-fg: var(--color-violet-600);
         --gl-status-bar-height: 2rem;
         --gl-shell-bg: var(--color-zinc-100);
-        --gl-shell-main-bg: #101010;
+        --gl-shell-main-bg: var(--color-zinc-50);
         --gl-activity-bar-item-size: 3.25rem;
         --gl-status-bar-bg: var(--color-zinc-100);
     }
