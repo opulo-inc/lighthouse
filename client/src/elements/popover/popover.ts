@@ -7,6 +7,7 @@
 import { autoUpdate, computePosition, flip, offset, size, type Placement } from "@floating-ui/dom";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { attribute, booleanAttribute, element, html, numberAttribute } from "@glimmer/lit";
+import { PopoverCloseEvent, PopoverOpenEvent } from "./popover.events";
 import styles from "./popover.styles";
 
 /**
@@ -149,16 +150,4 @@ export class GlPopover extends GlimmerElement {
             this._stopFloating();
         }
     };
-}
-
-export class PopoverOpenEvent extends Event {
-    constructor() {
-        super("--popover-open", { bubbles: true, composed: true });
-    }
-}
-
-export class PopoverCloseEvent extends Event {
-    constructor() {
-        super("--popover-close", { bubbles: true, composed: true });
-    }
 }

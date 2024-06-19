@@ -11,36 +11,7 @@ import styles from "./dynamic-tabs.styles";
 import "../miniscroll";
 import "./dynamic-tab";
 import type { GlDynamicTab, InternalTabCloseEvent } from "./dynamic-tab";
-
-export class TabCloseEvent extends Event {
-    constructor(
-        public readonly tab: GlDynamicTab,
-        public readonly next: GlDynamicTab | null,
-    ) {
-        super("--tab-close", {
-            bubbles: true,
-            composed: true,
-            cancelable: true,
-        });
-    }
-}
-
-export class TabChangeEvent extends Event {
-    constructor(public readonly tab: GlDynamicTab | null) {
-        super("--tab-change", {
-            bubbles: true,
-            composed: true,
-            cancelable: true,
-        });
-    }
-}
-
-declare global {
-    interface GlobalEventHandlersEventMap {
-        "--tab-close": TabCloseEvent;
-        "--tab-change": TabChangeEvent;
-    }
-}
+import { TabChangeEvent, TabCloseEvent } from "./dynamic-tabs.events";
 
 @element
 export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {

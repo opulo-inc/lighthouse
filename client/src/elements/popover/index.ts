@@ -5,3 +5,4 @@
  */
 
 export { GlPopover } from "./popover";
+export { PopoverCloseEvent, PopoverOpenEvent } from "./popover.events";

@@ -5,4 +5,5 @@
  */
 
 export { GlDynamicTab } from "./dynamic-tab";
-export { GlDynamicTabs, TabChangeEvent, TabCloseEvent } from "./dynamic-tabs";
+export { GlDynamicTabs } from "./dynamic-tabs";
+export { TabChangeEvent, TabCloseEvent } from "./dynamic-tabs.events";
