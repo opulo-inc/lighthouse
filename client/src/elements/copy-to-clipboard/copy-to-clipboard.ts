@@ -5,6 +5,7 @@
  */
 
 import { LitElement, attribute, element, html, state } from "@glimmer/lit";
+import { findTarget } from "@glimmer/lit/invokers";
 import "../button";
 import styles from "./copy-to-clipboard.styles";
 
@@ -44,8 +45,7 @@ export class GlCopyToClipboard extends LitElement {
             if (this.target instanceof HTMLElement) {
                 target = this.target;
             } else {
-                const root = this.getRootNode() as Document | ShadowRoot;
-                target = root.getElementById(this.target);
+                target = findTarget(this, this.target);
             }
         }
 
