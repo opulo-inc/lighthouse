@@ -7,17 +7,27 @@
 import { autoUpdate, computePosition, flip, offset, size, type Placement } from "@floating-ui/dom";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { attribute, booleanAttribute, element, html, numberAttribute } from "@glimmer/lit";
+import { IsInvokable } from "@glimmer/lit/invokers";
 import { PopoverCloseEvent, PopoverOpenEvent } from "./popover.events";
 import styles from "./popover.styles";
 
 /**
- * Element wrapper over floating-ui
+ * Element wrapper over floating-ui, similar to the HTML Popover API
+ *
+ * This differs from the native Popover API:
+ * - It provides positioning via floating-ui, which could be replaced with CSS Anchor Positioning but at the time of
+ *   writing it wasn't quite as useful as floating-ui.
+ * - It uses our invokers implementation instead of native popovertarget attribtues. This is mostly to reduce code
+ *   and be consistent.
+ *
  *
  * Refs:
  * - https://floating-ui.com
+ * - https://developer.mozilla.org/en-US/docs/Web/API/Popover_API
+ * - https://developer.chrome.com/blog/anchor-positioning-api
  */
 @element
-export class GlPopover extends GlimmerElement {
+export class GlPopover extends IsInvokable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
@@ -35,8 +45,7 @@ export class GlPopover extends GlimmerElement {
     @attribute()
     sync?: "width" | "height" | "both";
 
-    private _cleanupAutoUpdate: (() => void) | null = null;
-    private _anchor: HTMLElement | null = null;
+    /* Lifecycle callbacks */
 
     override connectedCallback(): void {
         super.connectedCallback();
@@ -56,6 +65,41 @@ export class GlPopover extends GlimmerElement {
         return html`<slot></slot>`;
     }
 
+    /* Event handlers */
+
+    public override invokeCallback(action: string, invoker: HTMLElement): void {
+        console.log("invoked", action);
+        switch (action) {
+            case "open":
+                this.showPopover();
+                break;
+            case "close":
+            case "closed":
+                this.hidePopover();
+                break;
+            case "toggle":
+            default:
+                this.togglePopover();
+                break;
+        }
+    }
+
+    private _handleToggle = (e: Event) => {
+        // Workaround for TS not quite having the right typedefs for this event
+        const newState = (e as ToggleEvent).newState;
+
+        if (newState == "open") {
+            this._startFloating();
+        } else {
+            this._stopFloating();
+        }
+    };
+
+    /* Internals */
+
+    private _cleanupAutoUpdate: (() => void) | null = null;
+    private _anchor: HTMLElement | null = null;
+
     private _determineAnchor() {
         if (!this.anchor) {
             this._anchor = this.parentElement ?? ((this.getRootNode() as ShadowRoot).host as HTMLElement);
@@ -67,6 +111,7 @@ export class GlPopover extends GlimmerElement {
     }
 
     private _startFloating() {
+        super.showPopover();
         this._determineAnchor();
 
         if (!this._anchor) {
@@ -83,6 +128,8 @@ export class GlPopover extends GlimmerElement {
     }
 
     private _stopFloating() {
+        super.hidePopover();
+
         if (this._cleanupAutoUpdate) {
             this._cleanupAutoUpdate();
             this._cleanupAutoUpdate = null;
@@ -141,13 +188,4 @@ export class GlPopover extends GlimmerElement {
             top: `${y}px`,
         });
     }
-
-    private _handleToggle = (e: Event) => {
-        // Workaround for TS not quite having the right typedefs for this event
-        if ((e as ToggleEvent).newState == "open") {
-            this._startFloating();
-        } else {
-            this._stopFloating();
-        }
-    };
 }

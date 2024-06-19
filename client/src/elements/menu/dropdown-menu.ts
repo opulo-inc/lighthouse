@@ -9,7 +9,7 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import { attribute, booleanAttribute, css, element, html, query, queryAssignedElements } from "@glimmer/lit";
 import "../button";
 import "../icon";
-import type { GlPopover, PopoverOpenEvent } from "../popover/popover";
+import type { GlPopover, PopoverOpenEvent } from "../popover";
 import "./menu";
 import type { GlMenu } from "./menu";
 
@@ -58,7 +58,7 @@ export class GlDropdownMenu extends GlimmerElement {
             <gl-button
                 part="button"
                 id="dropdown-toggle"
-                popovertarget="dropdown-menu"
+                invoke-target="dropdown-menu"
                 dropdown
                 variant=${this.variant}
                 ?quiet=${this.quiet}
@@ -93,7 +93,6 @@ export class GlDropdownMenu extends GlimmerElement {
 
         menu.tabIndex = -1;
         menu.focus();
-        console.log(e, menu);
     }
 
     private _handleFocusOut = (e: FocusEvent) => {

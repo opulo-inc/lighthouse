@@ -49,12 +49,6 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
     type: "submit" | "reset" | "button" = "button";
 
     @attribute()
-    popovertarget?: string;
-
-    @attribute()
-    popovertargetaction?: "hide" | "show" | "toggle";
-
-    @attribute()
     value = "";
 
     // disabled inherited from IsFormAssociated
@@ -221,21 +215,6 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
             this.checked = !this.checked;
             this.value = this.checked ? "true" : "false";
             return;
-        }
-
-        /* This allows the button to work as a popover trigger despite being
-           inside shadow DOM. */
-        if (this.popovertarget) {
-            const action = this.popovertargetaction ?? "toggle";
-            const root = this.getRootNode() as Document | ShadowRoot;
-            const target = root.getElementById(this.popovertarget);
-
-            if (!target) {
-                return;
-            }
-
-            this._button.popoverTargetAction = action;
-            this._button.popoverTargetElement = target;
         }
 
         if (this.type == "submit") {
