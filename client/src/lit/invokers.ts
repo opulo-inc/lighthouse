@@ -107,8 +107,7 @@ export function* iterateRoots(el: HTMLElement) {
 
     let root: HTMLElement | Document | ShadowRoot | null = el;
     while ((root = getRootElement(root)) !== null) {
-        // Root won't ever be an HTMLElement, but typescript can't grok that so we do some unsafe type stuff here.
-        yield el as unknown as ShadowRoot | Document;
+        yield root;
     }
 }
 
