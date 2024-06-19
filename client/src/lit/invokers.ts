@@ -63,6 +63,55 @@ declare global {
     }
 }
 
+/**
+ * Attempts to find a target element by ID, working its way upwards from the source element through shadow DOM
+ * boundaries.
+ *
+ * This is used by IsInvoker to provide resolution for invokeTarget, but can be used in other circumstances where
+ * a target element needs to be plucked from somewhere in the shadow DOM. See also `getRootElement` and `iterateRoots`.
+ *
+ * Refs:
+ * - https://github.com/leobalter/cross-root-aria-delegation/blob/main/explainer.md#generic-proposal
+ * - https://github.com/leobalter/cross-root-aria-delegation/issues/13
+ * - https://github.com/Westbrook/cross-root-aria-reflection/blob/main/cross-root-aria-reflection.md#other-patterns
+ */
+export function findTarget(source: HTMLElement, idref: string | null | undefined) {
+    if (!idref) {
+        return null;
+    }
+
+    for (const root of iterateRoots(source)) {
+        const target = root.getElementById(idref);
+        if (target) {
+            return target;
+        }
+    }
+    return null;
+}
+
+export function getRootElement(el: HTMLElement | ShadowRoot | Document): ShadowRoot | Document | null {
+    if (el instanceof Document) {
+        return null;
+    } else if (el instanceof ShadowRoot) {
+        return el.host.getRootNode() as ShadowRoot | Document;
+    } else if (el.getRootNode() !== el) {
+        return el.getRootNode() as ShadowRoot | Document;
+    }
+    return null;
+}
+
+export function* iterateRoots(el: HTMLElement) {
+    if (el.shadowRoot) {
+        yield el.shadowRoot;
+    }
+
+    let root: HTMLElement | Document | ShadowRoot | null = el;
+    while ((root = getRootElement(root)) !== null) {
+        // Root won't ever be an HTMLElement, but typescript can't grok that so we do some unsafe type stuff here.
+        yield el as unknown as ShadowRoot | Document;
+    }
+}
+
 export const IsInvoker = <T extends MixinBase>(superClass: T) => {
     class InvokerElement extends superClass implements IInvokerElement {
         @property({ reflect: true, attribute: "invoke-target" })
