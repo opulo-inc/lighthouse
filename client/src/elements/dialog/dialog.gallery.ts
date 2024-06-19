@@ -6,8 +6,9 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
+import { confirm } from "./confirm";
 import "./dialog";
-import { confirm, type DialogSubmitEvent } from "./dialog";
+import { type DialogSubmitEvent } from "./dialog.events";
 
 export default {
     default: {

@@ -4,52 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { DeferredPromise } from "@glimmer/common/async";
 import { GlimmerElement } from "@glimmer/elements/base";
-import { attribute, booleanAttribute, element, html, ifDefined, nothing, query, render } from "@glimmer/lit";
+import { attribute, booleanAttribute, element, html, ifDefined, nothing, query } from "@glimmer/lit";
 import { IsInvokable } from "@glimmer/lit/invokers";
+import { DialogCloseEvent, DialogDismissEvent, DialogSubmitEvent, type DismissReason } from "./dialog.events";
 import styles from "./dialog.styles";
-
-type DismissReason = "backdrop" | "button" | "escape" | "other";
-
-/**
- * Fired when the user wants to dismiss the dialog.
- *
- * This can be cancelled, which will cause the dialog to remain open.
- */
-export class DialogDismissEvent extends Event {
-    constructor(public readonly reason: DismissReason) {
-        super("--dialog-dismiss", { bubbles: true, cancelable: true, composed: true });
-    }
-}
-
-/**
- * Fired when the user "submits" a dialog, generally using `<gl-button invoke-action="submit">`.
- *
- * `value` is set to the same property on the button, though it's also accessible via `GlDialog.returnValue`.
- */
-export class DialogSubmitEvent extends Event {
-    constructor(public readonly value: string) {
-        super("--dialog-submit", { bubbles: true, cancelable: true, composed: true });
-    }
-}
-
-/**
- * Fired after the dialog has closed.
- */
-export class DialogCloseEvent extends Event {
-    constructor() {
-        super("--dialog-close", { bubbles: true, composed: true });
-    }
-}
-
-declare global {
-    interface GlobalEventHandlersEventMap {
-        "--dialog-dismiss": DialogDismissEvent;
-        "--dialog-submit": DialogSubmitEvent;
-        "--dialog-close": DialogCloseEvent;
-    }
-}
 
 /**
  *
@@ -205,60 +164,3 @@ export type ConfirmOptions = {
     cancelText?: string;
     dismissable?: boolean;
 };
-
-/** Convenience method to create a confirmation dialog, effectively replacing window.confirm */
-export async function confirm(text?: string, options: ConfirmOptions = {}): Promise<boolean> {
-    const p = new DeferredPromise<boolean>();
-
-    const handleSubmit = (e: DialogSubmitEvent) => {
-        if (e.value === "ok") {
-            p.resolve(true);
-        } else {
-            p.resolve(false);
-        }
-    };
-
-    const handleDismiss = (e: DialogDismissEvent) => {
-        p.reject(new Error(`Dismissed by ${e.reason}`));
-    };
-
-    render(
-        html`<gl-theme>
-            <gl-dialog
-                id="--confirm-dialog"
-                size="small"
-                title=${options.title ?? "Confirm"}
-                icon=${ifDefined(options.icon)}
-                ?dismissable=${options.dismissable}
-                @--dialog-submit=${handleSubmit}
-                @--dialog-dismiss=${handleDismiss}>
-                <div>${text}</div>
-                <gl-button-group slot="footer" align="right">
-                    <gl-button
-                        variant="secondary"
-                        value="cancel"
-                        invoke-action="submit"
-                        invoke-target="--confirm-dialog">
-                        ${options.cancelText ?? "Cancel"}
-                    </gl-button>
-                    <gl-button
-                        variant=${options.confirmVariant ?? "primary"}
-                        value="ok"
-                        invoke-action="submit"
-                        invoke-target="--confirm-dialog">
-                        ${options.confirmText ?? "Ok"}
-                    </gl-button>
-                </gl-button-group>
-            </gl-dialog>
-        </gl-theme>`,
-        document.body,
-    );
-
-    const dialog = document.getElementById("--confirm-dialog") as GlDialog;
-
-    await dialog.updateComplete;
-
-    dialog.show();
-
-    return p;
-}

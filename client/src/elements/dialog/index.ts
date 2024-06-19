@@ -4,4 +4,6 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+export { confirm } from "./confirm";
 export { GlDialog } from "./dialog";
+export { DialogCloseEvent, DialogDismissEvent, DialogSubmitEvent, type DismissReason } from "./dialog.events";
