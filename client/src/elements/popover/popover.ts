@@ -7,7 +7,7 @@
 import { autoUpdate, computePosition, flip, offset, size, type Placement } from "@floating-ui/dom";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { attribute, booleanAttribute, element, html, numberAttribute } from "@glimmer/lit";
-import { IsInvokable } from "@glimmer/lit/invokers";
+import { IsInvokable, findTarget } from "@glimmer/lit/invokers";
 import { PopoverCloseEvent, PopoverOpenEvent } from "./popover.events";
 import styles from "./popover.styles";
 
@@ -104,8 +104,7 @@ export class GlPopover extends IsInvokable(GlimmerElement) {
             this._anchor = this.parentElement ?? ((this.getRootNode() as ShadowRoot).host as HTMLElement);
             return this._anchor;
         }
-        const root = this.getRootNode() as Document | ShadowRoot;
-        this._anchor = root.getElementById(this.anchor);
+        this._anchor = findTarget(this, this.anchor);
         return this._anchor;
     }
 
