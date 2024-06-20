@@ -8,7 +8,7 @@ import { randomID } from "@glimmer/common/string";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 import "./dynamic-tabs";
-import type { TabCloseEvent } from "./dynamic-tabs";
+import type { TabCloseEvent } from "./dynamic-tabs.events";
 
 const tabs = [
     { text: "Tab 1", value: randomID() },
