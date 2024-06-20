@@ -7,7 +7,6 @@
 import { GlimmerElement } from "@glimmer/elements/base";
 import { GlButton } from "@glimmer/elements/button";
 import "@glimmer/elements/combobox";
-import { confirm } from "@glimmer/elements/dialog";
 import "@glimmer/elements/field-group";
 import "@glimmer/elements/layout";
 import "@glimmer/elements/panel";
@@ -23,7 +22,7 @@ import {
 } from "@glimmer/stores/project";
 import type { IWorkbenchEditorState } from "../workbench/controller";
 import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent, WorkbenchEditorSubmitEvent } from "../workbench/events";
-import { getFormData } from "../workbench/helpers";
+import { confirmDelete, confirmUnsavedChanges, getFormData } from "../workbench/helpers";
 import styles from "./boards-workbench-editor.styles";
 import "./boards-workbench-part-editor";
 
@@ -194,7 +193,10 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         this.close();
     }
 
-    private _handleCancel(e: MouseEvent) {
+    private async _handleCancel(e: MouseEvent) {
+        if (this.state?.modified && !(await confirmUnsavedChanges())) {
+            return;
+        }
         this.close();
     }
 
@@ -248,7 +250,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             return;
         }
 
-        if (!(await confirm(`Are you sure you want to delete ${part.reference}?`))) {
+        if (!(await confirmDelete(part.reference))) {
             return;
         }
 

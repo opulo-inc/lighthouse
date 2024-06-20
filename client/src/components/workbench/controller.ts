@@ -8,6 +8,7 @@ import { isString } from "@glimmer/common/types";
 import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements/dynamic-tabs";
 import { html, type ReactiveController, type ReactiveControllerHost } from "@glimmer/lit";
 import type { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "./events";
+import { confirmUnsavedChanges } from "./helpers";
 
 export type IWorkbenchEditorState<T = unknown> = {
     item: T;
@@ -128,10 +129,15 @@ export class WorkbenchEditorsController<T = unknown> implements ReactiveControll
 
     /* Event handlers */
 
-    private _handleTabClose = ({ tab, next }: TabCloseEvent) => {
+    private _handleTabClose = async ({ tab, next }: TabCloseEvent) => {
+        if (tab.modified && !(await confirmUnsavedChanges())) {
+            return;
+        }
+
         if (tab.selected) {
             this.state.current = next?.value ?? null;
         }
+
         this.close(tab.value);
     };
 
