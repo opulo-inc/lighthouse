@@ -76,7 +76,7 @@ suite("lit.IsAnchorLike", function () {
     });
     test("click()", async function () {
         const el = await fixture<TestAnchorLike>(html`<test-anchor href="#href">example</test-anchor>`);
-        const clicked = oneEvent(document, "click", false);
+        const clicked = oneEvent(document, "click");
 
         await click(el);
         await clicked;
@@ -104,7 +104,7 @@ class TestProxyAnchor extends IsAnchorLike(LitElement) {
 suite("lit.AnchorProxyController", function () {
     test("click()", async function () {
         const el = await fixture<TestProxyAnchor>(html`<test-proxy-anchor href="#href"></test-proxy-anchor>`);
-        const clicked = oneEvent(document, "click", false);
+        const clicked = oneEvent(document, "click");
 
         await click(el);
         await clicked;

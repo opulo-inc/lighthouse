@@ -28,7 +28,6 @@ async function setupBare() {
 }
 async function setupWrapped() {
     const form = await fixture<HTMLFormElement>(html`<form><test-form-associated></test-form-associated></form>`);
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const el = form.querySelector<TestFormAssociated>("test-form-associated")!;
     return { form, el };
 }

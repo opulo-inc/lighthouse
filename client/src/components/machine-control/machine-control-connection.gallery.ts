@@ -18,7 +18,7 @@ export default {
 
             stub<Record<string, string>>("machine.connect", ({ port }) => {
                 const newState = { ...machineStore.state };
-                newState.port == port || "/dev/example";
+                newState.port = port || "/dev/example";
                 newState.connected = true;
                 notify({
                     method: "event.machine.state",

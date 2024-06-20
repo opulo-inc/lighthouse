@@ -6,8 +6,7 @@
 
 import { Store } from "@glimmer/common/store";
 
-// eslint-disable-next-line @typescript-eslint/ban-types
-export type RootState = {};
+export type RootState = unknown;
 
 export class RootStore extends Store<RootState> {
     constructor() {

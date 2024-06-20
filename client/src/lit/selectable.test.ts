@@ -86,7 +86,7 @@ suite("lit.selectable", function () {
                 </test-single-selection>`,
             );
 
-            const changed = oneEvent(el, "change", false);
+            const changed = oneEvent(el, "change");
             await click(el.items[1]!);
 
             // wait for the changed event
@@ -221,7 +221,7 @@ suite("lit.selectable", function () {
             assert.isTrue(el.items[2]?.selected);
 
             // Deselect the second item
-            await click(el.items[1]!);
+            await click(el.items[1]);
             assert.sameMembers(el.selectedItems, [el.items[2]]);
             assert.isFalse(el.items[1]?.selected);
         });
@@ -256,14 +256,14 @@ suite("lit.selectable", function () {
                 </test-multi-selection>`,
             );
 
-            // Select second tiem
+            // Select second item
             el.selectedItems = [el.items[1]!];
             assert.equal(el.selected, "2");
             assert.sameMembers(el.selectedItems, [el.items[1]]);
             assert.isTrue(el.items[1]?.selected);
 
             // Change the selection
-            el.selectedItems = [el.items[1]!, el.items[2]!];
+            el.selectedItems = [el.items[1], el.items[2]!];
             assert.sameMembers(el.selectedItems, [el.items[1], el.items[2]]);
             assert.isTrue(el.items[1]?.selected);
             assert.isTrue(el.items[2]?.selected);
