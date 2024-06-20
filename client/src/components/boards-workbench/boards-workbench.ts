@@ -35,9 +35,7 @@ export class GlBoardsWorkbench extends GlimmerElement {
             return null;
         }
 
-        return html`<gl-center grow="1">
-            <gl-boards-workbench-editor .state=${current}></gl-boards-workbench-editor>
-        </gl-center>`;
+        return html`<gl-boards-workbench-editor .state=${current}></gl-boards-workbench-editor>`;
     }
 
     override render() {
@@ -57,7 +55,7 @@ export class GlBoardsWorkbench extends GlimmerElement {
                 ${tabs}
                 <gl-button slot="actions" quiet trailing-icon="add" @click=${this._handleNewClick}>New</gl-button>
             </gl-workbench-header>
-            <gl-stack grow="1" padding="3">${activeView}</gl-stack>`;
+            <main>${activeView}</main>`;
     }
 
     /* Event handlers */

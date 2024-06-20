@@ -93,7 +93,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     private _renderBoardEditor(board: BoardDefn) {
         const partsTable = this._renderPartsTable(board.part_defns);
 
-        return html`<form @submit=${this._handleSubmit} @change=${this._handleChange}>
+        return html`<form part="board-editor" @submit=${this._handleSubmit} @change=${this._handleChange}>
             <gl-stack>
                 <gl-text-field name="name" label="Name" value=${board.name} required></gl-text-field>
                 <gl-text-field name="description" label="Description" value=${board.description}></gl-text-field>
@@ -113,7 +113,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         const state = this._partState;
 
         if (!state) {
-            return html`<gl-center class="part-editor-empty">
+            return html`<gl-center part="part-editor" class="part-editor-empty">
                 <p>Select a part or fiducial to edit,<br />or create a new one.</p>
                 <gl-button-group>
                     <gl-button quiet variant="secondary" icon="add" @click=${this._handleNewFiducialClick}>
@@ -125,6 +125,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         }
 
         return html`<gl-boards-workbench-part-editor
+            part="part-editor"
             .state=${state}
             @--workbench-editor-submit=${this._handlePartEditorSubmit}
             @--workbench-editor-close=${this._handlePartEditorClose}></gl-boards-workbench-part-editor>`;

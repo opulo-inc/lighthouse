@@ -12,4 +12,11 @@ export default css`
         flex-direction: column;
         height: 100%;
     }
+
+    main {
+        display: block;
+        flex: 1;
+        width: 100%;
+        overflow: auto;
+    }
 `;

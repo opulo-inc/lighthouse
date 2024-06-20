@@ -7,6 +7,10 @@
 import { css } from "@glimmer/lit";
 
 export default css`
+    :host {
+        padding: var(--gl-spacing-3);
+    }
+
     .ref {
         text-decoration: underline dotted;
         text-decoration-color: var(--color-secondary-600);

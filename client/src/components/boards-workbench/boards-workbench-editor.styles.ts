@@ -14,8 +14,16 @@ export default css`
         height: 100%;
     }
 
+    [part="board-editor"],
+    [part="part-editor"] {
+        padding: var(--gl-spacing-3);
+    }
+
+    [part="board-editor"] {
+        overflow-y: auto;
+    }
+
     .divider {
-        margin-inline: var(--gl-spacing-3);
         border-right: 1px solid var(--gl-shell-bg);
     }
 
