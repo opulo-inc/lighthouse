@@ -8,6 +8,7 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import styles from "./boards-workbench.styles";
 
+import { confirm } from "@glimmer/elements/dialog";
 import { makeBoardDefn, projectStore, type BoardDefn, type ProjectState } from "@glimmer/stores/project";
 import type { TitleButtonClickEvent } from "../workbench";
 import { WorkbenchEditorsController } from "../workbench/controller";
@@ -65,7 +66,7 @@ export class GlBoardsWorkbench extends GlimmerElement {
         this._editors.deselect();
     }
 
-    private _handleItemAction({ item, action }: WorkbenchItemActionEvent<BoardDefn>) {
+    private async _handleItemAction({ item, action }: WorkbenchItemActionEvent<BoardDefn>) {
         if (action == "edit") {
             return this._editors.open(item);
         } else if (action == "remove") {
@@ -79,13 +80,12 @@ export class GlBoardsWorkbench extends GlimmerElement {
 
     /* Private state mutators */
 
-    private _maybeRemoveItem(item: BoardDefn | null) {
+    private async _maybeRemoveItem(item: BoardDefn | null) {
         if (!item) {
             return;
         }
 
-        // TODO: Replace this with a nicer modal
-        if (!window.confirm("Are you sure?")) {
+        if (!(await confirm(`Are you sure you want to delete ${item.name}?`))) {
             return;
         }
 

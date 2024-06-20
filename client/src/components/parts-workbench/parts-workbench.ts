@@ -7,6 +7,7 @@
 import "@glimmer/components/workbench";
 import type { TitleButtonClickEvent } from "@glimmer/components/workbench";
 import { GlimmerElement } from "@glimmer/elements/base";
+import { confirm } from "@glimmer/elements/dialog";
 import "@glimmer/elements/layout";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { makePartDefn, projectStore, type PartDefn, type ProjectState } from "@glimmer/stores/project";
@@ -66,7 +67,7 @@ export class GlPartsWorkbench extends GlimmerElement {
         this._editors.deselect();
     }
 
-    private _handleItemAction({ item, action }: WorkbenchItemActionEvent<PartDefn>) {
+    private async _handleItemAction({ item, action }: WorkbenchItemActionEvent<PartDefn>) {
         if (action == "edit") {
             return this._editors.open(item);
         } else if (action == "remove") {
@@ -81,13 +82,12 @@ export class GlPartsWorkbench extends GlimmerElement {
 
     /* Private state mutators */
 
-    private _maybeRemoveItem(part: PartDefn | null) {
+    private async _maybeRemoveItem(part: PartDefn | null) {
         if (!part) {
             return;
         }
 
-        // TODO: Replace this with a nicer modal
-        if (!window.confirm("Are you sure?")) {
+        if (!(await confirm(`Are you sure you want to delete ${part.name}?`))) {
             return;
         }
 
