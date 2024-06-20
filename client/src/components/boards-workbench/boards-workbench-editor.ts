@@ -14,7 +14,13 @@ import "@glimmer/elements/panel";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import "@glimmer/elements/text-field";
 import { dotProperty, element, html, nothing, query, state } from "@glimmer/lit";
-import { projectStore, type BoardDefn, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
+import {
+    makeBoardPartDefn,
+    projectStore,
+    type BoardDefn,
+    type BoardPartDefn,
+    type PartDefn,
+} from "@glimmer/stores/project";
 import type { IWorkbenchEditorState } from "../workbench/controller";
 import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent, WorkbenchEditorSubmitEvent } from "../workbench/events";
 import { getFormData } from "../workbench/helpers";
@@ -195,7 +201,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     /* Callbacks related to part editing */
 
     private _handleNewPartClick(e: MouseEvent) {
-        // TODO
+        this._partState = { item: makeBoardPartDefn(), valid: false, modified: true };
     }
 
     private _handleNewFiducialClick(e: MouseEvent) {
@@ -262,7 +268,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         const partDefns = this.state?.item.part_defns;
         const currentData = partDefns?.[newData.ulid];
 
-        if (!currentData) {
+        if (!partDefns) {
             return;
         }
 

@@ -32,6 +32,15 @@ export interface SidedLocation2d {
     side: "front" | "back";
 }
 
+export function makeSidedLocation2d(initial?: Partial<SidedLocation2d>): SidedLocation2d {
+    return {
+        x: "0",
+        y: "0",
+        rotation: "0",
+        side: "front",
+    };
+}
+
 interface _ProjectItemBase {
     kind: string;
 }
@@ -81,6 +90,20 @@ export interface BoardPartDefn {
     package: string;
     do_not_place: boolean;
     fields: Record<string, string>;
+}
+
+export function makeBoardPartDefn(initial?: Partial<BoardPartDefn>): BoardPartDefn {
+    return {
+        ulid: ulid(),
+        part: "",
+        location: makeSidedLocation2d(),
+        reference: "?",
+        value: "",
+        package: "",
+        do_not_place: false,
+        fields: {},
+        ...initial,
+    };
 }
 
 export interface BoardFiducialDefn {
