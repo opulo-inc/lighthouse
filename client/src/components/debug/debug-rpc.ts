@@ -11,7 +11,7 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import "@glimmer/elements/copy-to-clipboard";
 import "@glimmer/elements/icon";
 import "@glimmer/elements/layout";
-import { DisposableController, element, html, nothing, state, useStore } from "@glimmer/lit";
+import { element, html, nothing, state, useStore } from "@glimmer/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/stores";
 import styles from "./debug-rpc.styles";
 
@@ -27,14 +27,12 @@ export class GlDebugRpc extends GlimmerElement {
     @state()
     private _lastHeartbeat: number = 0;
 
-    private _disposables = new DisposableController(this);
-
     override connectedCallback(): void {
         super.connectedCallback();
 
         const conn = connectionStore.connection;
 
-        this._disposables.add(
+        this.disposables.add(
             conn.onResponseRecv((r) => {
                 this._entries.pushEnd({ response: r });
                 this.requestUpdate();
