@@ -8,8 +8,20 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template: auto / 4fr min-content minmax(380px, 1fr);
+        width: 100%;
         height: 100%;
+    }
+
+    .divider {
+        margin-inline: var(--gl-spacing-3);
+        border-right: 1px solid var(--gl-shell-bg);
+    }
+
+    .part-editor-empty {
+        align-content: center;
+        padding: var(--gl-spacing-3);
+        text-align: center;
     }
 `;
