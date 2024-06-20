@@ -4,16 +4,15 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/shoelace";
-import type { GlSidenav } from "@glimmer/elements/sidenav";
+import { GlimmerElement, type GlSidenav } from "@glimmer/elements";
 import { RouteController, cache, createRef, element, html, ref, type Ref } from "@glimmer/lit";
+import styles from "./debug-workbench.styles";
+
 import "../debug/debug-rpc";
 import "../feeder-control";
 import "../gcode-console";
 import "../machine-control";
 import "../system-info";
-import styles from "./debug-workbench.styles";
 
 @element
 export class GlDebugWorkbench extends GlimmerElement {

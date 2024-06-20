@@ -4,21 +4,19 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/shoelace";
-import { formControlsStyles } from "@glimmer/elements/shoelace";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html, query, state, useStore } from "@glimmer/lit";
 import { photonStore, type PhotonState } from "@glimmer/stores/photon";
+import type { GlFeederControlFeeders } from "./feeder-control-feeders";
+import styles from "./feeder-control.styles";
+
 import "./feeder-control-feeder";
 import "./feeder-control-feeders";
-import type { GlFeederControlFeeders } from "./feeder-control-feeders";
 import "./feeder-control-floor-programmer";
-import styles from "./feeder-control.styles";
 
 @element
 export class GlFeederControl extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
+    static override styles = [...GlimmerElement.styles, styles];
 
     @useStore(photonStore)
     private state?: PhotonState;

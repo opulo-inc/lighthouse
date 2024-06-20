@@ -5,7 +5,7 @@
  */
 
 import { isString } from "@glimmer/common/types";
-import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements/dynamic-tabs";
+import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements";
 import { html, type ReactiveController, type ReactiveControllerHost } from "@glimmer/lit";
 import type { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "./events";
 import { confirmUnsavedChanges } from "./helpers";

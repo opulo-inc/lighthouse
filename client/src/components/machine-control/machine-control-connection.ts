@@ -4,12 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/button";
-import "@glimmer/elements/icon";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/panel";
-import "@glimmer/elements/text-field";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, state, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
 import { serialize } from "@shoelace-style/shoelace";

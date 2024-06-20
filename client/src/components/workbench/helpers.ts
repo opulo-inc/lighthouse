@@ -5,7 +5,7 @@
  */
 
 import { unflatten } from "@glimmer/common/object";
-import { confirm } from "@glimmer/elements/dialog";
+import { confirm } from "@glimmer/elements";
 
 // TODO: Move this somewhere else
 /**

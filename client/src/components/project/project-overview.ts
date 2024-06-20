@@ -4,9 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/shoelace";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type ProjectState } from "@glimmer/stores/project";
 import "../debug";

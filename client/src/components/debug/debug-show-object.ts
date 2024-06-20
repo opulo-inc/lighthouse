@@ -6,9 +6,7 @@
 
 import { asArray } from "@glimmer/common/array";
 import { isArray, isObject, isPrimitive, isSet } from "@glimmer/common/types";
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/shoelace";
+import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, type PropertyValueMap, type TemplateResult } from "@glimmer/lit";
 import styles from "./debug-show-object.styles";
 

@@ -5,7 +5,6 @@
  */
 
 import "@glimmer/components/workbench";
-import "@glimmer/elements/dynamic-tabs";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 import "./shell";

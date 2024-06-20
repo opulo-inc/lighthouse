@@ -4,14 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import { GlButton } from "@glimmer/elements/button";
-import "@glimmer/elements/combobox";
-import "@glimmer/elements/field-group";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/panel";
+import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import "@glimmer/elements/text-field";
 import { dotProperty, element, html, nothing, query, state } from "@glimmer/lit";
 import {
     makeBoardPartDefn,
@@ -20,10 +14,17 @@ import {
     type BoardPartDefn,
     type PartDefn,
 } from "@glimmer/stores/project";
-import type { IWorkbenchEditorState } from "../workbench/controller";
-import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent, WorkbenchEditorSubmitEvent } from "../workbench/events";
-import { confirmDelete, confirmUnsavedChanges, getFormData } from "../workbench/helpers";
+import type { IWorkbenchEditorState } from "../workbench";
+import {
+    confirmDelete,
+    confirmUnsavedChanges,
+    getFormData,
+    WorkbenchEditorChangeEvent,
+    WorkbenchEditorCloseEvent,
+    WorkbenchEditorSubmitEvent,
+} from "../workbench";
 import styles from "./editor.styles";
+
 import "./part-editor";
 
 @element

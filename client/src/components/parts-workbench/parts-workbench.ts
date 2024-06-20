@@ -4,18 +4,19 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import "@glimmer/components/workbench";
-import type { TitleButtonClickEvent } from "@glimmer/components/workbench";
-import { GlimmerElement } from "@glimmer/elements/base";
-import { confirm } from "@glimmer/elements/dialog";
-import "@glimmer/elements/layout";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { makePartDefn, projectStore, type PartDefn, type ProjectState } from "@glimmer/stores/project";
-import { WorkbenchEditorsController } from "../workbench/controller";
-import { WorkbenchItemActionEvent } from "../workbench/events";
+import {
+    confirmDelete,
+    WorkbenchEditorsController,
+    WorkbenchItemActionEvent,
+    type TitleButtonClickEvent,
+} from "../workbench";
+import styles from "./parts-workbench.styles";
+
 import "./parts-workbench-editor";
 import "./parts-workbench-list";
-import styles from "./parts-workbench.styles";
 
 @element
 export class GlPartsWorkbench extends GlimmerElement {
@@ -87,7 +88,7 @@ export class GlPartsWorkbench extends GlimmerElement {
             return;
         }
 
-        if (!(await confirm(`Are you sure you want to delete ${part.name}?`))) {
+        if (!(await confirmDelete(part.name))) {
             return;
         }
 

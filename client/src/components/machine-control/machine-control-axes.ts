@@ -5,11 +5,7 @@
  */
 
 import { isNumber } from "@glimmer/common/types";
-import { GlimmerElement } from "@glimmer/elements/base";
-import { GlButton } from "@glimmer/elements/button";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/panel";
-import { GlTextField } from "@glimmer/elements/text-field";
+import { GlButton, GlimmerElement, GlTextField } from "@glimmer/elements";
 import { element, html, live, nothing, numberAttribute, query, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
 import { getFormData } from "../workbench/helpers";

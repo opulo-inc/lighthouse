@@ -5,22 +5,14 @@
  */
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/button";
-import "@glimmer/elements/icon";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/panel";
-import { formControlsStyles } from "@glimmer/elements/shoelace";
-import "@glimmer/elements/switch";
-import type { GlSwitch } from "@glimmer/elements/switch";
-import "@glimmer/elements/text-field";
+import { GlimmerElement, type GlSwitch } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
 import styles from "./machine-control-pneumatics.styles";
 
 @element
 export class GlMachineControlPneumatics extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
+    static override styles = [...GlimmerElement.styles, styles];
 
     @useStore(machineStore)
     private _machine?: MachineState;

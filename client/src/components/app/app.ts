@@ -4,11 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import "@glimmer/components/workbench";
-import "@glimmer/elements/activity-bar";
-import { GlimmerElement } from "@glimmer/elements/base";
+import { GlimmerElement, type GlActivityBar } from "@glimmer/elements";
 import { LocationHashSource, RouteController, cache, css, element, html, query, useStore } from "@glimmer/lit";
 import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
+import appStyles from "./app.styles";
+
 import "../boards-workbench";
 import "../connecting-to-host";
 import "../debug";
@@ -16,9 +16,7 @@ import "../debug-workbench";
 import "../parts-workbench";
 import "../project";
 import "../shell";
-
-import type { GlActivityBar } from "@glimmer/elements/activity-bar";
-import appStyles from "./app.styles";
+import "../workbench";
 
 @element
 export class GlApp extends GlimmerElement {

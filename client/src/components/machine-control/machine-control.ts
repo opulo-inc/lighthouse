@@ -4,16 +4,15 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/shoelace";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";
+import styles from "./machine-control.styles";
+
 import "./machine-control-axes";
 import "./machine-control-connection";
 import "./machine-control-lights";
 import "./machine-control-pneumatics";
-import styles from "./machine-control.styles";
 
 @element
 export class GlMachineControl extends GlimmerElement {

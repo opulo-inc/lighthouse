@@ -4,13 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import { GlButton } from "@glimmer/elements/button";
-import "@glimmer/elements/layout";
+import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type ProjectState } from "@glimmer/stores/project";
-import { WorkbenchItemActionEvent } from "../workbench/events";
+import { WorkbenchItemActionEvent } from "../workbench";
 import styles from "./list.styles";
 
 @element

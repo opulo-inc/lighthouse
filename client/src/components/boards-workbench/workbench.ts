@@ -4,15 +4,17 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
+import { makeBoardDefn, projectStore, type BoardDefn, type ProjectState } from "@glimmer/stores/project";
+import {
+    confirmDelete,
+    WorkbenchEditorsController,
+    type TitleButtonClickEvent,
+    type WorkbenchItemActionEvent,
+} from "../workbench";
 import styles from "./workbench.styles";
 
-import { makeBoardDefn, projectStore, type BoardDefn, type ProjectState } from "@glimmer/stores/project";
-import type { TitleButtonClickEvent } from "../workbench";
-import { WorkbenchEditorsController } from "../workbench/controller";
-import type { WorkbenchItemActionEvent } from "../workbench/events";
-import { confirmDelete } from "../workbench/helpers";
 import "./editor";
 import "./list";
 

@@ -5,12 +5,7 @@
  */
 
 import { TinyColor } from "@ctrl/tinycolor";
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/icon";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/panel";
-import "@glimmer/elements/range";
-import type { GlRange } from "@glimmer/elements/range";
+import { GlimmerElement, type GlRange } from "@glimmer/elements";
 import { SlColorPicker, formControlsStyles } from "@glimmer/elements/shoelace";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { machineStore, type MachineState } from "@glimmer/stores";

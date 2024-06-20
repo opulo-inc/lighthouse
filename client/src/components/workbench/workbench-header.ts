@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 import styles from "./workbench-header.styles";
 

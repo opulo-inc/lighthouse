@@ -6,11 +6,7 @@
 
 import { BoundedDeque } from "@glimmer/common/array";
 import type { Request, Response } from "@glimmer/common/jsonrpc";
-import "@glimmer/elements/badge";
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/copy-to-clipboard";
-import "@glimmer/elements/icon";
-import "@glimmer/elements/layout";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, state, useStore } from "@glimmer/lit";
 import { connectionStore, type ConnectionState } from "@glimmer/stores";
 import styles from "./debug-rpc.styles";

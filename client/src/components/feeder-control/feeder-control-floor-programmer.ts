@@ -5,12 +5,7 @@
  */
 
 import { CallError } from "@glimmer/common/jsonrpc";
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/button";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/message";
-import "@glimmer/elements/panel";
-import "@glimmer/elements/text-field";
+import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, state } from "@glimmer/lit";
 import { photonStore } from "@glimmer/stores/photon";
 import styles from "./feeder-control-floor-programmer.styles";

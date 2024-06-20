@@ -4,5 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlProjectBoards } from "./project-boards";
 export { GlProjectOverview } from "./project-overview";

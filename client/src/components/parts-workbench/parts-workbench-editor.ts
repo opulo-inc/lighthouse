@@ -4,12 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/combobox";
-import "@glimmer/elements/field-group";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/panel";
-import "@glimmer/elements/text-field";
+import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
 import { type IWorkbenchEditorState } from "../workbench/controller";

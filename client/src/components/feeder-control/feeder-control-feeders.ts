@@ -4,11 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement } from "@glimmer/elements/base";
-import "@glimmer/elements/button";
-import { GlButton } from "@glimmer/elements/button";
-import "@glimmer/elements/layout";
-import "@glimmer/elements/panel";
+import { GlButton, GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, state, useStore } from "@glimmer/lit";
 import { photonStore, type PhotonState } from "@glimmer/stores/photon";
 import styles from "./feeder-control-feeders.styles";
