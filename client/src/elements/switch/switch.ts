@@ -44,7 +44,6 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     set checked(value: boolean) {
         this._checked = value;
         this[updateFormValue]();
-        this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     }
     get checked(): boolean {
         return this._checked;
@@ -81,6 +80,10 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
         this.checked = !!state;
     }
 
+    private _dispatchChange() {
+        this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    }
+
     /* Element callbacks */
     override connectedCallback(): void {
         super.connectedCallback();
@@ -111,6 +114,7 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     private _handleControlClick() {
         if (!this.disabled) {
             this.checked = !this.checked;
+            this._dispatchChange();
         }
     }
 
@@ -122,15 +126,18 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
         switch (e.key) {
             case " ":
                 this.checked = !this.checked;
+                this._dispatchChange();
                 break;
             case "Enter":
                 this.form?.requestSubmit();
                 break;
             case "ArrowLeft":
                 this.checked = false;
+                this._dispatchChange();
                 break;
             case "ArrowRight":
                 this.checked = true;
+                this._dispatchChange();
                 break;
             default:
                 break;
