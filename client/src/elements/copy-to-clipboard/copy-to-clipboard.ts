@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { wait } from "@glimmer/common/async";
 import { LitElement, attribute, element, html, state } from "@glimmer/lit";
 import { findTarget } from "@glimmer/lit/invokers";
 import "../button";
@@ -64,9 +65,7 @@ export class GlCopyToClipboard extends LitElement {
         await navigator.clipboard.writeText(value);
 
         this._copying = true;
-
-        window.setTimeout(() => {
-            this._copying = false;
-        }, 500);
+        await wait(500);
+        this._copying = false;
     }
 }
