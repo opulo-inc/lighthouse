@@ -16,6 +16,12 @@ export class WorkbenchEditorChangeEvent extends Event {
     }
 }
 
+export class WorkbenchEditorSubmitEvent extends Event {
+    constructor() {
+        super("--workbench-editor-submit", { bubbles: true, composed: true });
+    }
+}
+
 export class WorkbenchItemActionEvent<T = unknown> extends Event {
     constructor(
         public readonly action: string,
