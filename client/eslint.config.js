@@ -11,7 +11,7 @@ export default tseslint.config(
         extends: [eslint.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
         languageOptions: {
             parserOptions: {
-                project: true,
+                projectService: true,
                 tsconfigRootDir: import.meta.dirname,
             },
         },
@@ -25,6 +25,8 @@ export default tseslint.config(
             ...wcPlugin.configs.recommended.rules,
             ...wcPlugin.configs["best-practice"].rules,
             "wc/guard-super-call": "off",
+            // Broken on current eslint
+            "wc/no-child-traversal-in-connectedcallback": "off",
             "@typescript-eslint/no-explicit-any": "off",
             "@typescript-eslint/no-empty-function": "off",
             "@typescript-eslint/no-non-null-assertion": "warn",
@@ -40,6 +42,11 @@ export default tseslint.config(
             ],
             // See https://github.com/43081j/eslint-plugin-lit/issues/188
             "@typescript-eslint/unbound-method": "off",
+        },
+        settings: {
+            wc: {
+                elementBaseClasses: ["LitElement", "GlimmerElement"],
+            },
         },
     },
     {
