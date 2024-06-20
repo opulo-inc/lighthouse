@@ -20,16 +20,10 @@ export class GlMenuItem extends IsSelectable(GlimmerElement) {
 
     override connectedCallback(): void {
         super.connectedCallback();
-        this.addEventListener("click", this._handleClick);
-        this.addEventListener("--keyboardfocusin", this._handleKeyboardFocusIn);
-        this.addEventListener("--keyboardfocusout", this._handleKeyboardFocusOut);
-    }
 
-    override disconnectedCallback(): void {
-        this.removeEventListener("click", this._handleClick);
-        this.removeEventListener("--keyboardfocusin", this._handleKeyboardFocusIn);
-        this.removeEventListener("--keyboardfocusout", this._handleKeyboardFocusOut);
-        super.disconnectedCallback();
+        this.listen("click", this._handleClick);
+        this.listen("--keyboardfocusin", this._handleKeyboardFocusIn);
+        this.listen("--keyboardfocusout", this._handleKeyboardFocusOut);
     }
 
     override render() {
@@ -51,18 +45,18 @@ export class GlMenuItem extends IsSelectable(GlimmerElement) {
     @query("gl-popover", true)
     private _popover?: GlPopover;
 
-    private _handleClick = (e: MouseEvent) => {
+    private _handleClick(e: MouseEvent) {
         if (!this._popover) {
             return;
         }
         this._popover.togglePopover();
-    };
+    }
 
-    private _handleKeyboardFocusIn = (e: KeyboardFocusEvent) => {
+    private _handleKeyboardFocusIn(e: KeyboardFocusEvent) {
         this._popover?.showPopover();
-    };
+    }
 
-    private _handleKeyboardFocusOut = (e: KeyboardFocusEvent) => {
+    private _handleKeyboardFocusOut(e: KeyboardFocusEvent) {
         this._popover?.hidePopover();
-    };
+    }
 }

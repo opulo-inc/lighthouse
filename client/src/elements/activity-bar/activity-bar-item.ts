@@ -23,11 +23,7 @@ export class GlActivityBarItem extends IsSelectable(GlimmerElement) {
 
     override connectedCallback(): void {
         super.connectedCallback();
-        this.addEventListener("click", this._handleClick);
-    }
-
-    override disconnectedCallback(): void {
-        this.removeEventListener("click", this._handleClick);
+        this.listen("click", this._handleClick);
     }
 
     override render() {
@@ -35,10 +31,10 @@ export class GlActivityBarItem extends IsSelectable(GlimmerElement) {
         return html`<gl-icon optical-size="48dp">${this.icon}</gl-icon>`;
     }
 
-    private _handleClick = (e: MouseEvent) => {
+    private _handleClick(e: MouseEvent) {
         if (this.disabled) {
             e.stopPropagation();
             e.preventDefault();
         }
-    };
+    }
 }

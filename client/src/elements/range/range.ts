@@ -122,18 +122,13 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
     /* Element callbacks */
     override connectedCallback(): void {
         super.connectedCallback();
-        this.addEventListener("click", this._handleClick);
-        this.addEventListener("keydown", this._handleKeyDown);
-    }
-    override disconnectedCallback(): void {
-        this.removeEventListener("click", this._handleClick);
-        this.removeEventListener("keydown", this._handleKeyDown);
-        super.disconnectedCallback();
+        this.listen("click", this._handleClick);
+        this.listen("keydown", this._handleKeyDown);
     }
 
-    private _handleClick = () => {
+    private _handleClick() {
         this.focus();
-    };
+    }
 
     /* Render & inner events */
 
@@ -254,7 +249,7 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
         this.value = value;
     }
 
-    private _handleKeyDown = (e: KeyboardEvent) => {
+    private _handleKeyDown(e: KeyboardEvent) {
         if (this.disabled) {
             return;
         }
@@ -272,7 +267,7 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
             default:
                 break;
         }
-    };
+    }
 }
 
 function _percent(val: number) {

@@ -209,14 +209,8 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     override connectedCallback(): void {
         super.connectedCallback();
-        this.addEventListener("focusin", this._handleFocusIn);
-        this.addEventListener("focusout", this._handleFocusOut);
-    }
-
-    override disconnectedCallback(): void {
-        this.removeEventListener("focusin", this._handleFocusIn);
-        this.removeEventListener("focusout", this._handleFocusOut);
-        super.disconnectedCallback();
+        this.listen("focusin", this._handleFocusIn);
+        this.listen("focusout", this._handleFocusOut);
     }
 
     protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
@@ -390,11 +384,11 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         }
     }
 
-    private _handleFocusIn = (e: FocusEvent) => {
+    private _handleFocusIn(e: FocusEvent) {
         this.open = true;
-    };
+    }
 
-    private _handleFocusOut = (e: FocusEvent) => {
+    private _handleFocusOut(e: FocusEvent) {
         // Don't close the menu if focus changed due to a click on a menu item
         if (
             e.relatedTarget &&
@@ -406,5 +400,5 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         this.hasUserInteracted = true;
         this[updateFormValidity]();
         this.open = false;
-    };
+    }
 }

@@ -45,12 +45,7 @@ export class GlDropdownMenu extends GlimmerElement {
 
     override connectedCallback(): void {
         super.connectedCallback();
-        this.addEventListener("focusout", this._handleFocusOut);
-    }
-
-    override disconnectedCallback(): void {
-        this.removeEventListener("focusout", this._handleFocusOut);
-        super.disconnectedCallback();
+        this.listen("focusout", this._handleFocusOut);
     }
 
     override render() {
@@ -95,7 +90,7 @@ export class GlDropdownMenu extends GlimmerElement {
         menu.focus();
     }
 
-    private _handleFocusOut = (e: FocusEvent) => {
+    private _handleFocusOut(e: FocusEvent) {
         // Don't close the menu if focus changed due to a click on a menu item
         if (
             e.relatedTarget &&
@@ -105,5 +100,5 @@ export class GlDropdownMenu extends GlimmerElement {
         }
 
         this._popover.hidePopover();
-    };
+    }
 }

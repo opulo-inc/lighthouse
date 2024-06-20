@@ -49,16 +49,12 @@ export class GlPopover extends IsInvokable(GlimmerElement) {
 
     override connectedCallback(): void {
         super.connectedCallback();
-        this.addEventListener("toggle", this._handleToggle);
 
         if (!this.popover) {
             this.popover = "auto";
         }
-    }
 
-    override disconnectedCallback(): void {
-        this.removeEventListener("toggle", this._handleToggle);
-        super.disconnectedCallback();
+        this.listen("toggle", this._handleToggle);
     }
 
     override render() {
@@ -83,7 +79,7 @@ export class GlPopover extends IsInvokable(GlimmerElement) {
         }
     }
 
-    private _handleToggle = (e: Event) => {
+    private _handleToggle(e: Event) {
         // Workaround for TS not quite having the right typedefs for this event
         const newState = (e as ToggleEvent).newState;
 
@@ -92,7 +88,7 @@ export class GlPopover extends IsInvokable(GlimmerElement) {
         } else {
             this._stopFloating();
         }
-    };
+    }
 
     /* Internals */
 
