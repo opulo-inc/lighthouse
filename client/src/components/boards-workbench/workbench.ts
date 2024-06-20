@@ -6,15 +6,15 @@
 
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import styles from "./boards-workbench.styles";
+import styles from "./workbench.styles";
 
 import { makeBoardDefn, projectStore, type BoardDefn, type ProjectState } from "@glimmer/stores/project";
 import type { TitleButtonClickEvent } from "../workbench";
 import { WorkbenchEditorsController } from "../workbench/controller";
 import type { WorkbenchItemActionEvent } from "../workbench/events";
 import { confirmDelete } from "../workbench/helpers";
-import "./boards-workbench-editor";
-import "./boards-workbench-list";
+import "./editor";
+import "./list";
 
 @element
 export class GlBoardsWorkbench extends GlimmerElement {

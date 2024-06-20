@@ -23,8 +23,8 @@ import {
 import type { IWorkbenchEditorState } from "../workbench/controller";
 import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent, WorkbenchEditorSubmitEvent } from "../workbench/events";
 import { confirmDelete, confirmUnsavedChanges, getFormData } from "../workbench/helpers";
-import styles from "./boards-workbench-editor.styles";
-import "./boards-workbench-part-editor";
+import styles from "./editor.styles";
+import "./part-editor";
 
 @element
 export class GlBoardsWorkbenchEditor extends GlimmerElement {

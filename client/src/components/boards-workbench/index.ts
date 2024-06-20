@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlBoardsWorkbench } from "./boards-workbench";
+export { GlBoardsWorkbench } from "./workbench";

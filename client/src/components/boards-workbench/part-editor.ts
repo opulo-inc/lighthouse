@@ -15,7 +15,7 @@ import { projectStore, type BoardPartDefn } from "@glimmer/stores/project";
 import type { IWorkbenchEditorState } from "../workbench/controller";
 import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent, WorkbenchEditorSubmitEvent } from "../workbench/events";
 import { getFormData } from "../workbench/helpers";
-import styles from "./boards-workbench-part-editor.styles";
+import styles from "./part-editor.styles";
 
 @element
 export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
