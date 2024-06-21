@@ -13,10 +13,10 @@ import {
     WorkbenchItemActionEvent,
     type TitleButtonClickEvent,
 } from "../workbench";
-import styles from "./parts-workbench.styles";
+import styles from "./workbench.styles";
 
-import "./parts-workbench-editor";
-import "./parts-workbench-list";
+import "./editor";
+import "./list";
 
 @element
 export class GlPartsWorkbench extends GlimmerElement {

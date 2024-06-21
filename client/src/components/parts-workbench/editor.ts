@@ -10,7 +10,7 @@ import { projectStore, type PartDefn } from "@glimmer/stores/project";
 import { type IWorkbenchEditorState } from "../workbench/controller";
 import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "../workbench/events";
 import { getFormData } from "../workbench/helpers";
-import styles from "./parts-workbench-editor.styles";
+import styles from "./editor.styles";
 
 @element
 export class GlPartsWorkbenchEditor extends GlimmerElement {

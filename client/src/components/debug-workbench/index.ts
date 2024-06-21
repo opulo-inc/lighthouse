@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlDebugWorkbench } from "./debug-workbench";
+export { GlDebugWorkbench } from "./workbench";

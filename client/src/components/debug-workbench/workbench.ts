@@ -6,7 +6,7 @@
 
 import { GlimmerElement, type GlSidenav } from "@glimmer/elements";
 import { RouteController, cache, createRef, element, html, ref, type Ref } from "@glimmer/lit";
-import styles from "./debug-workbench.styles";
+import styles from "./workbench.styles";
 
 import "../debug/debug-rpc";
 import "../feeder-control";
