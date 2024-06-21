@@ -12,6 +12,7 @@ import buttonsStyles from "./buttons.styles";
 import inputsStyles from "./inputs.styles";
 import messageStyles from "./message.styles";
 import radiusStyles from "./radius.styles";
+import scrollbarStyles from "./scrollbar.styles";
 import shellStyles from "./shell.styles";
 import shoelaceStyles from "./shoelace.styles";
 import spacingStyles from "./spacing.styles";
@@ -26,6 +27,7 @@ export default css`
     ${inputsStyles}
     ${buttonsStyles}
     ${shellStyles}
+    ${scrollbarStyles}
     ${messageStyles}
     ${shoelaceStyles}
 `;

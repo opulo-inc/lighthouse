@@ -14,6 +14,8 @@ export default css`
     *::before,
     *::after {
         box-sizing: border-box;
+        scrollbar-width: inherit;
+        scrollbar-color: inherit;
     }
 
     :host {
