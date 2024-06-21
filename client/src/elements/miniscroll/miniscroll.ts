@@ -23,19 +23,14 @@ import styles from "./miniscroll.styles";
 export class GlMiniscroll extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    _resizeController: ResizeController;
-    _mutationController?: MutationController;
-
     @booleanAttribute()
     watchSubtree: boolean = false;
 
-    constructor() {
-        super();
-        this._resizeController = new ResizeController(this, { callback: this._handleResize });
-    }
-
     @booleanAttribute()
     horizontal: boolean = false;
+
+    @booleanAttribute()
+    shadow: boolean = false;
 
     @query(".scrollable-area", true)
     _scrollableArea!: HTMLElement;
@@ -48,6 +43,14 @@ export class GlMiniscroll extends GlimmerElement {
 
     @state()
     _scrolledMax: boolean = false;
+
+    _resizeController: ResizeController;
+    _mutationController?: MutationController;
+
+    constructor() {
+        super();
+        this._resizeController = new ResizeController(this, { callback: this._handleResize });
+    }
 
     override render() {
         return html`<gl-button

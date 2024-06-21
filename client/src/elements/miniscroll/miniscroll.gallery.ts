@@ -14,7 +14,7 @@ export default {
         render() {
             const box = (n: number) =>
                 html`<div
-                    style="min-width: 10rem; min-height: 10rem; display: grid; place-content: center; border: 2px solid pink;">
+                    style="min-width: 10rem; min-height: 10rem; display: grid; place-content: center; border: 2px solid pink; background: rebeccapurple;">
                     ${n}
                 </div>`;
 
@@ -27,11 +27,19 @@ export default {
             return html`
                 <gl-stack>
                     <h3>Vertical</h3>
-                    <gl-miniscroll style="width: fit-content; height: 50vh">
-                        <gl-stack> ${boxes(20)} </gl-stack>
-                    </gl-miniscroll>
+                    <gl-stack horizontal>
+                        <gl-miniscroll style="width: fit-content; height: 50vh;">
+                            <gl-stack> ${boxes(20)} </gl-stack>
+                        </gl-miniscroll>
+                        <gl-miniscroll shadow style="width: fit-content; height: 50vh;">
+                            <gl-stack> ${boxes(20)} </gl-stack>
+                        </gl-miniscroll>
+                    </gl-stack>
                     <h3>Horizontal</h3>
                     <gl-miniscroll horizontal>
+                        <gl-stack horizontal> ${boxes(20)} </gl-stack>
+                    </gl-miniscroll>
+                    <gl-miniscroll shadow horizontal>
                         <gl-stack horizontal> ${boxes(20)} </gl-stack>
                     </gl-miniscroll>
                 </gl-stack>

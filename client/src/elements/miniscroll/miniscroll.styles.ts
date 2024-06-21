@@ -11,6 +11,12 @@ export default css`
         display: flex;
         gap: 1px;
         align-items: center;
+
+        --scroll-shadow-strength: 0.4;
+        --_scroll-shadow-color: rgba(0 0 0 / var(--scroll-shadow-strength));
+        --_scroll-shadow-transform-first: none;
+        --_scroll-shadow-transform-last: none;
+        --_scroll-shadow-display: none;
     }
 
     .scrollable-area {
@@ -22,6 +28,34 @@ export default css`
         --gl-button-radius: 0;
         --base-fg: var(--color-secondary-900);
         --disabled-fg: var(--color-secondary-500);
+
+        position: relative;
+
+        /* Scroll shadows */
+        &::after {
+            position: absolute;
+            inset: -1px;
+            z-index: 1;
+            display: var(--_scroll-shadow-display);
+            pointer-events: none;
+            content: "";
+            background: linear-gradient(to var(--_scroll-shadow-direction), var(--_scroll-shadow-color), #0000);
+            mix-blend-mode: multiply;
+            opacity: 1;
+            transition: opacity var(--gl-duration-m);
+        }
+        &:first-of-type::after {
+            transform: var(--_scroll-shadow-transform-first);
+            --_scroll-shadow-direction: var(--_scroll-shadow-direction-first);
+        }
+        &:last-of-type::after {
+            transform: var(--_scroll-shadow-transform-last);
+            --_scroll-shadow-direction: var(--_scroll-shadow-direction-last);
+        }
+
+        &[disabled]::after {
+            opacity: 0;
+        }
     }
 
     /* Vertical */
@@ -29,6 +63,11 @@ export default css`
     :host(:not([horizontal])) {
         flex-direction: column;
         height: 100%;
+
+        --_scroll-shadow-direction-first: bottom;
+        --_scroll-shadow-direction-last: top;
+        --_scroll-shadow-transform-first: translateY(1lh);
+        --_scroll-shadow-transform-last: translateY(-1lh);
     }
 
     :host(:not([horizontal])) .scrollable-area {
@@ -50,6 +89,11 @@ export default css`
         flex-direction: row;
         align-items: stretch;
         width: 100%;
+
+        --_scroll-shadow-direction-first: right;
+        --_scroll-shadow-direction-last: left;
+        --_scroll-shadow-transform-first: translateX(2ch);
+        --_scroll-shadow-transform-last: translateX(-2ch);
     }
 
     :host([horizontal]) .scrollable-area {
@@ -64,5 +108,11 @@ export default css`
 
     :host([horizontal]) .scroll-button::part(base) {
         width: 100%;
+    }
+
+    /* Shadows */
+
+    :host([shadow]) {
+        --_scroll-shadow-display: block;
     }
 `;
