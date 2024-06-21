@@ -70,7 +70,7 @@ export class GlApp extends GlimmerElement {
 
         this._router.add("/scripts", {
             render() {
-                return html`<h3>Scripts</h3>`;
+                return html`This is where the script workbench would go, if we had one!`;
             },
         });
 
