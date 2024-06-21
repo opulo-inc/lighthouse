@@ -7,13 +7,13 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type BoardPartDefn } from "@glimmer/stores/project";
-import type { IWorkbenchEditorState } from "../workbench";
+import type { IWorkbenchEditorState } from "../base";
 import {
     getFormData,
     WorkbenchEditorChangeEvent,
     WorkbenchEditorCloseEvent,
     WorkbenchEditorSubmitEvent,
-} from "../workbench";
+} from "../base";
 import styles from "./part-editor.styles";
 
 @element

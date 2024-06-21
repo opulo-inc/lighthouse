@@ -14,7 +14,7 @@ import {
     type BoardPartDefn,
     type PartDefn,
 } from "@glimmer/stores/project";
-import type { IWorkbenchEditorState } from "../workbench";
+import type { IWorkbenchEditorState } from "../base";
 import {
     confirmDelete,
     confirmUnsavedChanges,
@@ -22,7 +22,7 @@ import {
     WorkbenchEditorChangeEvent,
     WorkbenchEditorCloseEvent,
     WorkbenchEditorSubmitEvent,
-} from "../workbench";
+} from "../base";
 import styles from "./editor.styles";
 
 import "./part-editor";

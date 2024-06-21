@@ -8,7 +8,7 @@ import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type ProjectState } from "@glimmer/stores/project";
-import { WorkbenchItemActionEvent } from "../workbench";
+import { WorkbenchItemActionEvent } from "../base";
 import styles from "./list.styles";
 
 @element

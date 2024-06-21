@@ -9,14 +9,13 @@ import { LocationHashSource, RouteController, cache, css, element, html, query, 
 import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
 import appStyles from "./app.styles";
 
-import "../boards-workbench";
+import "@glimmer/workbenches/boards";
+import "@glimmer/workbenches/debug";
+import "@glimmer/workbenches/parts";
 import "../connecting-to-host";
 import "../debug";
-import "../debug-workbench";
-import "../parts-workbench";
 import "../project";
 import "../shell";
-import "../workbench";
 
 @element
 export class GlApp extends GlimmerElement {

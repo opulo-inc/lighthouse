@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import "@glimmer/components/workbench";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
+import "@glimmer/workbenches/base";
 import "./shell";
 
 export default {

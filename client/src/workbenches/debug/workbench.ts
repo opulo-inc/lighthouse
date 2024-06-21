@@ -8,11 +8,11 @@ import { GlimmerElement, type GlSidenav } from "@glimmer/elements";
 import { RouteController, cache, createRef, element, html, ref, type Ref } from "@glimmer/lit";
 import styles from "./workbench.styles";
 
-import "../debug/debug-rpc";
-import "../feeder-control";
-import "../gcode-console";
-import "../machine-control";
-import "../system-info";
+import "@glimmer/components/debug/debug-rpc";
+import "@glimmer/components/feeder-control";
+import "@glimmer/components/gcode-console";
+import "@glimmer/components/machine-control";
+import "@glimmer/components/system-info";
 
 @element
 export class GlDebugWorkbench extends GlimmerElement {

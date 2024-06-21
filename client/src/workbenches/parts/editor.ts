@@ -7,9 +7,9 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { type IWorkbenchEditorState } from "../workbench/controller";
-import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "../workbench/events";
-import { getFormData } from "../workbench/helpers";
+import { type IWorkbenchEditorState } from "../base/controller";
+import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "../base/events";
+import { getFormData } from "../base/helpers";
 import styles from "./editor.styles";
 
 @element

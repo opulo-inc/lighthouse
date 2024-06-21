@@ -6,26 +6,26 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { makeBoardDefn, projectStore, type BoardDefn, type ProjectState } from "@glimmer/stores/project";
+import { makePartDefn, projectStore, type PartDefn, type ProjectState } from "@glimmer/stores/project";
 import {
     confirmDelete,
     WorkbenchEditorsController,
+    WorkbenchItemActionEvent,
     type TitleButtonClickEvent,
-    type WorkbenchItemActionEvent,
-} from "../workbench";
+} from "../base";
 import styles from "./workbench.styles";
 
 import "./editor";
 import "./list";
 
 @element
-export class GlBoardsWorkbench extends GlimmerElement {
+export class GlPartsWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore(projectStore)
     private _project?: ProjectState;
 
-    private _editors = new WorkbenchEditorsController<BoardDefn>(this, {
+    private _editors = new WorkbenchEditorsController<PartDefn>(this, {
         id: (item) => item.ulid,
         tabName: (item) => item.name,
     });
@@ -37,7 +37,9 @@ export class GlBoardsWorkbench extends GlimmerElement {
             return null;
         }
 
-        return html`<gl-boards-workbench-editor .state=${current}></gl-boards-workbench-editor>`;
+        return html`<gl-center grow="1">
+            <gl-parts-workbench-editor .state=${current}></gl-parts-workbench-editor>
+        </gl-center>`;
     }
 
     override render() {
@@ -46,18 +48,18 @@ export class GlBoardsWorkbench extends GlimmerElement {
         }
 
         const tabs = this._editors.renderTabs();
-        const boardsList = html`<gl-boards-workbench-list
-            @--workbench-item-action=${this._handleItemAction}></gl-boards-workbench-list>`;
-        const boardEditor = this._renderItemEditor();
+        const partsList = html`<gl-parts-workbench-list
+            @--workbench-item-action=${this._handleItemAction}></gl-parts-workbench-list>`;
+        const partEditor = this._renderItemEditor();
 
-        const activeView = boardEditor ?? boardsList;
+        const activeView = partEditor ?? partsList;
 
         return html`<gl-workbench-header @--title-button-click=${this._handleWorkbenchTitleClick}>
-                <div slot="title">Boards</div>
+                <div slot="title">Parts</div>
                 ${tabs}
                 <gl-button slot="actions" quiet trailing-icon="add" @click=${this._handleNewClick}>New</gl-button>
             </gl-workbench-header>
-            <main>${activeView}</main>`;
+            <gl-stack grow="1" padding="3">${activeView}</gl-stack>`;
     }
 
     /* Event handlers */
@@ -66,7 +68,7 @@ export class GlBoardsWorkbench extends GlimmerElement {
         this._editors.deselect();
     }
 
-    private async _handleItemAction({ item, action }: WorkbenchItemActionEvent<BoardDefn>) {
+    private async _handleItemAction({ item, action }: WorkbenchItemActionEvent<PartDefn>) {
         if (action == "edit") {
             return this._editors.open(item);
         } else if (action == "remove") {
@@ -75,20 +77,21 @@ export class GlBoardsWorkbench extends GlimmerElement {
     }
 
     private _handleNewClick() {
-        this._editors.open(makeBoardDefn(), { valid: false, modified: true });
+        const part = makePartDefn();
+        this._editors.open(part, { valid: false, modified: true });
     }
 
     /* Private state mutators */
 
-    private async _maybeRemoveItem(item: BoardDefn | null) {
-        if (!item) {
+    private async _maybeRemoveItem(part: PartDefn | null) {
+        if (!part) {
             return;
         }
 
-        if (!(await confirmDelete(item.name))) {
+        if (!(await confirmDelete(part.name))) {
             return;
         }
 
-        void projectStore.removeItem(item.ulid);
+        void projectStore.removeItem(part.ulid);
     }
 }
