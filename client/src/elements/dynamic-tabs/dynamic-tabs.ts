@@ -18,7 +18,7 @@ export class GlDynamicTabs extends HasSingleSelection(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     override render() {
-        return html`<gl-miniscroll part="scroller" horizontal watch-subtree>
+        return html`<gl-miniscroll part="scroller" horizontal shadow watch-subtree>
             <div part="base" @--internal-tab-close=${this._handleTabClose}>
                 <slot @slotchange=${this._handleSlotChange}></slot>
             </div>
