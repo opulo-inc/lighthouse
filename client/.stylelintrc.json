@@ -14,6 +14,7 @@
         "comment-empty-line-before": null,
         "font-family-no-missing-generic-family-keyword": [true, { "ignoreFontFamilies": "Material Symbols Outlined" }],
         "property-no-vendor-prefix": [true, { "ignoreProperties": ["appearance"] }],
-        "value-keyword-case": ["lower", { "ignoreProperties": ["/--.*font.*/"] }]
+        "value-keyword-case": ["lower", { "ignoreProperties": ["/--.*font.*/"] }],
+        "custom-property-pattern": ["^_?([a-z][a-z0-9]*)(-[a-z0-9]+)*$"]
     }
 }
