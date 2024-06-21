@@ -15,6 +15,7 @@ export default css`
         --animation-duration: var(--gl-duration-s);
         --backdrop-animation-duration: var(--gl-duration-xs);
         --viewport-padding: 16px;
+        --_translate-start: translateY(-5%);
     }
 
     dialog {
@@ -49,6 +50,7 @@ export default css`
         max-height: var(--max-height);
         margin: auto;
         overflow: hidden;
+        border-radius: var(--gl-radius-s);
     }
 
     [part="header"] {
@@ -80,6 +82,7 @@ export default css`
     :host([size="large"]) {
         --max-width: 960px;
         --max-height: 600px;
+        --_translate-start: scale(80%);
     }
 
     :host([placement="right"]),
@@ -91,6 +94,12 @@ export default css`
         & [part="container"] {
             height: 100%;
         }
+    }
+    :host([placement="right"]) {
+        --_translate-start: translateX(-10%);
+    }
+    :host([placement="left"]) {
+        --_translate-start: translateX(10%);
     }
 
     :host([placement="right"]) [part="container"] {
@@ -118,12 +127,12 @@ export default css`
         from {
             display: none;
             opacity: 0;
-            transform: translateY(-5%);
+            transform: var(--_translate-start);
         }
         to {
             display: grid;
             opacity: 1;
-            transform: translateY(0);
+            transform: translateY(0) scale(1);
         }
     }
 
