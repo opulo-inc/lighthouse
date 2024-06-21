@@ -104,28 +104,30 @@ export default css`
 
     /* stylelint-disable no-duplicate-selectors */
     dialog {
-        animation: fade-out var(--animation-duration) ease-out;
+        animation: dialog-out var(--animation-duration) ease-out;
     }
 
     dialog[open] {
-        animation: fade-in var(--animation-duration) ease-out;
+        animation: dialog-in var(--animation-duration) ease-out;
         &::backdrop {
-            animation: backdrop-fade-in var(--backdrop-animation-duration) ease-out forwards;
+            animation: backdrop-in var(--backdrop-animation-duration) ease-out forwards;
         }
     }
 
-    @keyframes fade-in {
+    @keyframes dialog-in {
         from {
             display: none;
             opacity: 0;
+            transform: translateY(-5%);
         }
         to {
             display: grid;
             opacity: 1;
+            transform: translateY(0);
         }
     }
 
-    @keyframes fade-out {
+    @keyframes dialog-out {
         from {
             display: grid;
             opacity: 1;
@@ -137,7 +139,7 @@ export default css`
         }
     }
 
-    @keyframes backdrop-fade-in {
+    @keyframes backdrop-in {
         from {
             background-color: transparent;
             backdrop-filter: blur(0) saturate(100%);
