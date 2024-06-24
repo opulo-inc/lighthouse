@@ -9,12 +9,6 @@ export { AnchorProxyController, IsAnchorLike, type IAnchorLike, type ReferrerPol
 export { DisposableController } from "./disposable";
 export { HasElementInternals, internals } from "./element-internals";
 export {
-    ExternalStateConsumer,
-    externalState,
-    type ExternalStateAdapter,
-    type StateChangeEventData,
-} from "./external-state";
-export {
     IsFormAssociated,
     getFormState,
     getFormValidity,
