@@ -16,8 +16,10 @@ export type StateChangeEventData<T> = {
 export type StateChangeEvent<T> = Event<StateChangeEventData<T>>;
 
 export type ExternalStateAdapter<T> = {
-    /** Fetch the initial state. Can be omitted, in which case the state property
-     * won't be set under the change event fires *after* the element subscibes. */
+    /**
+     * Fetch the initial state. Can be omitted, in which case the state property
+     * won't be set until the change event fires *after* the element subscibes.
+     * */
     get?(): T | undefined;
     /**
      * An event that's emitted when the state changes.
