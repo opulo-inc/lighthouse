@@ -42,6 +42,9 @@ export type RecordChangeEvent<T> = Event<RecordChangeEventData<T>>;
  * It's similar to `ValueNotifier`, however, it uses Object.assign instead of wholesale re-assigning the value.
  * The event type is `RecordChangeEvent<T>`, which provides the value as well as a set of changed keys.
  *
+ * The notification behavior only applies to the top-level keys. Nested collections (arrays, maps, records, etc.) will
+ * not automatically trigger a change notification. Use `notify()` to manually fire the onChange event.
+ *
  */
 export class RecordNotifier<T> {
     private _value!: T;
