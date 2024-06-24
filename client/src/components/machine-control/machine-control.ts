@@ -6,7 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, useStore } from "@glimmer/lit";
-import { machineStore, type MachineState } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores";
 import styles from "./machine-control.styles";
 
 import "./machine-control-axes";
@@ -18,11 +18,11 @@ import "./machine-control-pneumatics";
 export class GlMachineControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore(machineStore)
-    private _machine?: MachineState;
+    @useStore({ watchedKeys: ["connection"] })
+    private _machine = machineStore;
 
     override render() {
-        if (!this._machine?.connected) {
+        if (!this._machine.state?.connected) {
             return html`<gl-stack><gl-machine-control-connection></gl-machine-control-connection></gl-stack>`;
         }
 

@@ -6,7 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, state, useStore } from "@glimmer/lit";
-import { machineStore, type MachineState } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores";
 import { serialize } from "@shoelace-style/shoelace";
 import styles from "./machine-control-connection.styles";
 
@@ -14,8 +14,8 @@ import styles from "./machine-control-connection.styles";
 export class GlMachineControlConnection extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore(machineStore)
-    private _machine?: MachineState;
+    @useStore()
+    private _machine = machineStore;
 
     @state()
     private _connecting: boolean = false;
@@ -27,7 +27,7 @@ export class GlMachineControlConnection extends GlimmerElement {
     private _connectForm!: HTMLFormElement;
 
     override render() {
-        const { connected, port, controller, error } = this._machine ?? {};
+        const { connected, port, controller, error } = this._machine.state ?? {};
 
         if (connected === undefined) {
             return nothing;
@@ -76,7 +76,7 @@ export class GlMachineControlConnection extends GlimmerElement {
     protected async _handleConnect(e: Event) {
         e.preventDefault();
 
-        if (this._machine?.connected) {
+        if (this._machine?.state.connected) {
             return;
         }
 
@@ -85,7 +85,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
         this._connecting = true;
         try {
-            await machineStore.connect(port as string);
+            await this._machine.connect(port as string);
         } finally {
             this._connecting = false;
         }
@@ -94,7 +94,7 @@ export class GlMachineControlConnection extends GlimmerElement {
     protected async _handleFirmwareInfoRefresh(e: Event) {
         this._loadingFirmwareInfo = true;
         try {
-            await machineStore.firmwareInfo();
+            await this._machine.firmwareInfo();
         } finally {
             this._loadingFirmwareInfo = false;
         }

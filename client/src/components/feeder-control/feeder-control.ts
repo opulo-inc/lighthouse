@@ -6,7 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, query, state, useStore } from "@glimmer/lit";
-import { photonStore, type PhotonState } from "@glimmer/stores/photon";
+import { photonStore } from "@glimmer/stores/photon";
 import type { GlFeederControlFeeders } from "./feeder-control-feeders";
 import styles from "./feeder-control.styles";
 
@@ -18,8 +18,8 @@ import "./feeder-control-floor-programmer";
 export class GlFeederControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore(photonStore)
-    private state?: PhotonState;
+    @useStore()
+    private _photon = photonStore;
 
     @state()
     private _selectedFeederAddress?: string;
@@ -28,7 +28,7 @@ export class GlFeederControl extends GlimmerElement {
     private _feedersEl!: GlFeederControlFeeders;
 
     override render() {
-        const { feeders } = this.state ?? {};
+        const { feeders } = this._photon.state ?? {};
 
         if (!feeders) {
             return html`<div>Machine not connected</div>`;

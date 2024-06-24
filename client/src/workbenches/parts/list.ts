@@ -7,7 +7,7 @@
 import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type ProjectState, type ScriptDefn } from "@glimmer/stores/project";
+import { projectStore, type ScriptDefn } from "@glimmer/stores/project";
 import { WorkbenchItemActionEvent } from "../base/events";
 import styles from "./list.styles";
 
@@ -15,8 +15,8 @@ import styles from "./list.styles";
 export class GlPartsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
-    @useStore(projectStore)
-    private _project?: ProjectState;
+    @useStore()
+    private _project = projectStore;
 
     private _renderTable(headers: string[], body: unknown) {
         return html`<table class="is-full-width">
@@ -38,7 +38,7 @@ export class GlPartsWorkbenchList extends GlimmerElement {
     }
 
     override render() {
-        const defns = this._project?.part_defns;
+        const defns = this._project.state?.part_defns;
 
         if (!defns) {
             return nothing;
@@ -46,7 +46,7 @@ export class GlPartsWorkbenchList extends GlimmerElement {
 
         const parts_entries = Object.values(defns).map((partDefn) => {
             const dims = partDefn.dimensions;
-            const script = projectStore.resolve<ScriptDefn>(partDefn.bottom_vision_script);
+            const script = this._project.resolve<ScriptDefn>(partDefn.bottom_vision_script);
             return this._renderTableRow(
                 html`<strong>${partDefn.name}</strong>${partDefn.description}`,
                 html`${partDefn.package}<code>${dims.x}×${dims.y}×${dims.z} mm</code>`,
@@ -81,7 +81,7 @@ export class GlPartsWorkbenchList extends GlimmerElement {
         }
 
         const action = target.name;
-        const part = this._project?.part_defns[ulid] ?? null;
+        const part = this._project.state?.part_defns?.[ulid] ?? null;
 
         this.dispatchEvent(new WorkbenchItemActionEvent(action, ulid, part));
     }

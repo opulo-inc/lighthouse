@@ -6,7 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { makePartDefn, projectStore, type PartDefn, type ProjectState } from "@glimmer/stores/project";
+import { makePartDefn, projectStore, type PartDefn } from "@glimmer/stores/project";
 import {
     confirmDelete,
     WorkbenchEditorsController,
@@ -22,8 +22,8 @@ import "./list";
 export class GlPartsWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore(projectStore)
-    private _project?: ProjectState;
+    @useStore()
+    private _project = projectStore;
 
     private _editors = new WorkbenchEditorsController<PartDefn>(this, {
         id: (item) => item.ulid,
@@ -92,6 +92,6 @@ export class GlPartsWorkbench extends GlimmerElement {
             return;
         }
 
-        void projectStore.removeItem(part.ulid);
+        void this._project.removeItem(part.ulid);
     }
 }

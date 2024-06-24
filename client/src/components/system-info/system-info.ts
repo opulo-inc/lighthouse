@@ -6,7 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, useStore } from "@glimmer/lit";
-import { hostStore, type HostState } from "@glimmer/stores";
+import { hostStore } from "@glimmer/stores";
 import styles from "./system-info.styles";
 
 import "../debug";
@@ -15,11 +15,11 @@ import "../debug";
 export class GlSystemInfo extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore(hostStore)
-    private _host?: HostState;
+    @useStore()
+    private _host = hostStore;
 
     override render() {
-        const { system_info } = this._host ?? {};
+        const { system_info } = this._host.state ?? {};
 
         if (system_info) {
             return html`<gl-debug-show-object .object=${system_info}></gl-debug-show-object>`;

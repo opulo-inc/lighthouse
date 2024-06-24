@@ -5,8 +5,8 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type ProjectState } from "@glimmer/stores/project";
+import { element, html, useStore } from "@glimmer/lit";
+import { projectStore } from "@glimmer/stores/project";
 import "../debug";
 import styles from "./project-overview.styles";
 
@@ -14,14 +14,10 @@ import styles from "./project-overview.styles";
 export class GlProjectOverview extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore(projectStore)
-    private _project?: ProjectState;
+    @useStore()
+    private _project = projectStore;
 
     override render() {
-        if (!this._project) {
-            return nothing;
-        }
-
-        return html`<gl-debug-show-object .object=${this._project}></gl-debug-show-object>`;
+        return html`<gl-debug-show-object .object=${this._project.state}></gl-debug-show-object>`;
     }
 }

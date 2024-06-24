@@ -7,8 +7,8 @@
 import { BoundedDeque } from "@glimmer/common/array";
 import type { Request, Response } from "@glimmer/common/jsonrpc";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, state, useStore } from "@glimmer/lit";
-import { connectionStore, type ConnectionState } from "@glimmer/stores";
+import { element, html, nothing, state } from "@glimmer/lit";
+import { connectionStore } from "@glimmer/stores";
 import styles from "./debug-rpc.styles";
 
 @element
@@ -17,8 +17,7 @@ export class GlDebugRpc extends GlimmerElement {
 
     private _entries = new BoundedDeque<LogEntry>(50);
 
-    @useStore(connectionStore)
-    private _connection?: ConnectionState;
+    private _connection = connectionStore;
 
     @state()
     private _lastHeartbeat: number = 0;
@@ -26,7 +25,7 @@ export class GlDebugRpc extends GlimmerElement {
     override connectedCallback(): void {
         super.connectedCallback();
 
-        const conn = connectionStore.connection;
+        const conn = this._connection.connection;
 
         this.disposables.add(
             conn.onResponseRecv((r) => {
@@ -44,7 +43,7 @@ export class GlDebugRpc extends GlimmerElement {
     }
 
     override render() {
-        const { state, url, error } = this._connection ?? {};
+        const { state, url, error } = this._connection?.state ?? {};
 
         if (!state) {
             return nothing;

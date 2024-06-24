@@ -7,18 +7,18 @@
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { GlimmerElement, type GlSwitch } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { machineStore, type MachineState } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores";
 import styles from "./machine-control-pneumatics.styles";
 
 @element
 export class GlMachineControlPneumatics extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore(machineStore)
-    private _machine?: MachineState;
+    @useStore()
+    private _machine = machineStore;
 
     protected override render() {
-        const { controller } = this._machine ?? {};
+        const { controller } = this._machine.state ?? {};
         if (!controller) {
             return nothing;
         }
@@ -70,20 +70,20 @@ export class GlMachineControlPneumatics extends GlimmerElement {
 
         switch (kind) {
             case "pump":
-                fn = state ? machineStore.enablePump : machineStore.disablePump;
+                fn = state ? this._machine.enablePump : this._machine.disablePump;
                 break;
             case "valve":
-                fn = state ? machineStore.enableValve : machineStore.disableValve;
+                fn = state ? this._machine.enableValve : this._machine.disableValve;
                 break;
             default:
                 console.warn("unexpected pneumatic control", kind, which);
                 return;
         }
 
-        await fn.call(machineStore, which);
+        await fn.call(this._machine, which);
     }
 
     protected async _handleRefresh(which: string) {
-        await machineStore.pressure(which);
+        await this._machine.pressure(which);
     }
 }

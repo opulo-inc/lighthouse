@@ -6,15 +6,15 @@
 
 import { GlButton, GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, state, useStore } from "@glimmer/lit";
-import { photonStore, type PhotonState } from "@glimmer/stores/photon";
+import { photonStore } from "@glimmer/stores/photon";
 import styles from "./feeder-control-feeders.styles";
 
 @element
 export class GlFeederControlFeeders extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore(photonStore)
-    private state?: PhotonState;
+    @useStore()
+    private _photon = photonStore;
 
     @dotProperty()
     selectedFeederAddress?: string;
@@ -23,7 +23,7 @@ export class GlFeederControlFeeders extends GlimmerElement {
     private _oustanding?: Promise<unknown> | undefined;
 
     override render() {
-        const { feeders } = this.state ?? {};
+        const { feeders } = this._photon.state ?? {};
 
         if (!feeders) {
             return html`<gl-panel>
@@ -51,7 +51,7 @@ export class GlFeederControlFeeders extends GlimmerElement {
     }
 
     private async _handleScan() {
-        const p = (this._oustanding = photonStore.scan(1, 50));
+        const p = (this._oustanding = this._photon.scan(1, 50));
         await p;
         this._oustanding = undefined;
     }

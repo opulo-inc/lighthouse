@@ -8,7 +8,7 @@ import { TinyColor } from "@ctrl/tinycolor";
 import { GlimmerElement, type GlRange } from "@glimmer/elements";
 import { SlColorPicker, formControlsStyles } from "@glimmer/elements/shoelace";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { machineStore, type MachineState } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores";
 import type { LightRGBA } from "@glimmer/stores/machine";
 import styles from "./machine-control-lights.styles";
 
@@ -16,11 +16,11 @@ import styles from "./machine-control-lights.styles";
 export class GlMachineControlLights extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 
-    @useStore(machineStore)
-    private _machine?: MachineState;
+    @useStore()
+    private _machine = machineStore;
 
     override render() {
-        const { controller } = this._machine ?? {};
+        const { controller } = this._machine.state ?? {};
         if (!controller) {
             return nothing;
         }
@@ -88,7 +88,7 @@ export class GlMachineControlLights extends GlimmerElement {
     private async _handleLightControlChange(which: string) {
         const { brightness, color } = this._getLightControlValues(which);
         // TODO: this should be rate-limited
-        await machineStore.setLight(which, [...color, brightness]);
+        await this._machine.setLight(which, [...color, brightness]);
     }
 }
 

@@ -33,8 +33,8 @@ export class GlApp extends GlimmerElement {
 
     protected _router = new RouteController(this);
 
-    @useStore(connectionStore)
-    private _connection?: ConnectionState;
+    @useStore()
+    private _connection = connectionStore;
 
     override connectedCallback(): void {
         this._buildRoutes();
@@ -82,7 +82,7 @@ export class GlApp extends GlimmerElement {
     }
 
     override render() {
-        const { state, error } = this._connection ?? {};
+        const { state, error } = this._connection?.state ?? {};
 
         const main = html`<div style="display: contents" slot="main">${cache(this._router.outlet())}</div>`;
 

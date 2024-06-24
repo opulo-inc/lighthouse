@@ -7,7 +7,7 @@
 import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type ProjectState } from "@glimmer/stores/project";
+import { projectStore } from "@glimmer/stores/project";
 import { WorkbenchItemActionEvent } from "../base";
 import styles from "./list.styles";
 
@@ -15,8 +15,8 @@ import styles from "./list.styles";
 export class GlBoardsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
-    @useStore(projectStore)
-    private _project?: ProjectState;
+    @useStore()
+    private _project = projectStore;
 
     private _renderTable(body: unknown) {
         return html`<table class="is-full-width">
@@ -41,7 +41,7 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
     }
 
     override render() {
-        const defns = this._project?.board_defns;
+        const defns = this._project.state?.board_defns;
 
         if (!defns) {
             return nothing;
@@ -82,7 +82,7 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
         }
 
         const action = target.name;
-        const board = this._project?.board_defns[ulid] ?? null;
+        const board = this._project.state?.board_defns?.[ulid];
 
         this.dispatchEvent(new WorkbenchItemActionEvent(action, ulid, board));
     }
