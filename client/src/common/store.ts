@@ -30,7 +30,7 @@ export interface IStore<T> {
  * onStateChange emitter and event.
  */
 export class Store<T> implements IStore<T> {
-    constructor(initialState?: T) {
+    constructor(initialState?: Partial<T>) {
         if (initialState !== undefined) {
             this._state.set(initialState);
         }

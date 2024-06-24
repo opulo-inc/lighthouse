@@ -4,17 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlButton, GlimmerElement } from "@glimmer/elements";
+import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { dotProperty, element, html, nothing, query, state } from "@glimmer/lit";
-import {
-    makeBoardPartDefn,
-    projectStore,
-    type BoardDefn,
-    type BoardPartDefn,
-    type PartDefn,
-} from "@glimmer/stores/project";
-import type { IWorkbenchEditorState } from "../base";
+import { makeBoardPartDefn, projectStore, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
+import type { IWorkbenchEditorState, WorkbenchItemActionEvent } from "../base";
 import {
     confirmDelete,
     confirmUnsavedChanges,
@@ -26,6 +20,7 @@ import {
 import styles from "./editor.styles";
 
 import "./part-editor";
+import "./part-list";
 
 @element
 export class GlBoardsWorkbenchEditor extends GlimmerElement {
@@ -37,75 +32,16 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     @state()
     _partState: IWorkbenchEditorState<BoardPartDefn> | null = null;
 
-    private _renderTable(body: unknown) {
-        return html`<table class="is-full-width" @click=${this._handlePartTableClick}>
-            <colgroup>
-                <col class="column-ref" />
-                <col class="column-value" />
-                <col class="column-package" />
-                <col class="column-part" />
-                <col class="column-location" />
-                <col class="column-side" />
-                <col class="column-do-not-place" />
-            </colgroup>
-            <thead>
-                <tr>
-                    <th>Ref</th>
-                    <td>Value</td>
-                    <td>Package</td>
-                    <td>Part</td>
-                    <td>Location</td>
-                    <td>Side</td>
-                    <td align="center">DNP</td>
-                    <td></td>
-                </tr>
-            </thead>
-            <tbody>
-                ${body}
-            </tbody>
-        </table>`;
-    }
-
-    private _renderPartsTable(part_defns: Record<string, BoardPartDefn>) {
-        const body = Object.values(part_defns).map((item, n) => {
-            const partDefn = projectStore.resolve<PartDefn>(item.part);
-            const partName = partDefn?.name ?? "None";
-            const loc = item.location;
-            return html`<tr>
-                <td>${item.reference}</td>
-                <td>${item.value}</td>
-                <td>${item.package}</td>
-                <td class="ref">${partName}</td>
-                <td><code>${loc.x}, ${loc.y}, ${loc.rotation}°</code></td>
-                <td>${loc.side}</td>
-                <td align="center"><gl-icon>${item.do_not_place ? "check" : "check_indeterminate_small"}</gl-icon></td>
-                <td align="right">
-                    <gl-button-group spacing="2">
-                        <gl-button name="edit" data-item-ulid=${item.ulid} action icon="edit"></gl-button>
-                        <gl-button
-                            name="remove"
-                            data-item-ulid=${item.ulid}
-                            action
-                            variant="danger"
-                            icon="delete"></gl-button>
-                    </gl-button-group>
-                </td>
-            </tr>`;
-        });
-
-        return this._renderTable(body);
-    }
-
     private _renderBoardEditor(board: BoardDefn) {
-        const partsTable = this._renderPartsTable(board.part_defns);
-
         return html`<form part="board-editor" @submit=${this._handleSubmit} @change=${this._handleChange}>
             <gl-stack>
                 <gl-text-field name="name" label="Name" value=${board.name} required></gl-text-field>
                 <gl-text-field name="description" label="Description" value=${board.description}></gl-text-field>
                 <div>
                     <label>Part placements</label>
-                    ${partsTable}
+                    <gl-boards-workbench-part-list
+                        .boardPartDefns=${board.part_defns}
+                        @--workbench-item-action=${this._handlePartAction}></gl-boards-workbench-part-list>
                 </div>
                 <gl-button-group align="right">
                     <gl-button variant="secondary" @click=${this._handleCancel}>Cancel</gl-button>
@@ -165,10 +101,10 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             return;
         }
 
+        const data = getFormData(this._form);
+
         state.modified = true;
         state.valid = this._form.checkValidity();
-
-        const data = getFormData(this._form);
 
         state.item = { ...(state.item ?? {}), ...data };
 
@@ -211,28 +147,20 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         // TODO
     }
 
-    private _handlePartTableClick(e: MouseEvent) {
-        const target = e.composedPath().find((e) => {
-            return e instanceof GlButton;
-        }) as GlButton | null;
+    private _handlePartAction(e: WorkbenchItemActionEvent<BoardPartDefn>) {
+        const { action, item } = e;
 
-        const ulid = target?.dataset?.["itemUlid"];
-
-        if (!ulid) {
+        if (!item) {
             return;
         }
 
-        const action = target.name;
-        const part = this.state?.item.part_defns[ulid];
-
-        if (!part) {
-            return;
-        }
-
-        if (action == "edit") {
-            this._openPart(part);
-        } else if (action == "remove") {
-            void this._maybeDeletePart(part);
+        switch (action) {
+            case "edit":
+                return this._openPart(item);
+            case "remove":
+                return void this._maybeDeletePart(item);
+            default:
+                console.error(`Unknown action`, action);
         }
     }
 
