@@ -24,6 +24,7 @@ export default tseslint.config(
             ...litPlugin.configs.recommended.rules,
             ...wcPlugin.configs.recommended.rules,
             ...wcPlugin.configs["best-practice"].rules,
+            "prefer-const": ["error", { destructuring: "all" }],
             "wc/guard-super-call": "off",
             // Broken on current eslint
             "wc/no-child-traversal-in-connectedcallback": "off",
