@@ -4,6 +4,20 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { isIterable, isSet } from "./types";
+
+export type SetLike<V = unknown> = Set<V> | Iterable<V>;
+
+export function asSet<V = unknown>(value: SetLike<V>): Set<V> {
+    if (isSet<V>(value)) {
+        return value;
+    }
+    if (isIterable(value)) {
+        return new Set(value);
+    }
+    throw new Error(`Value can not be converted to Set`);
+}
+
 /**
  * Set methods that are currently not well implemented in browsers.
  *
