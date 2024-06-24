@@ -10,7 +10,13 @@ import { isIterable, isMap, isObject } from "./types";
  * Map helpers
  */
 
-export function asMap<K = unknown, V = unknown>(x: unknown): Map<K, V> {
+export type MapLike<K = unknown, V = unknown> =
+    | Map<K, V>
+    | Iterable<readonly [K, V]>
+    | Iterable<[K, V]>
+    | Record<K extends PropertyKey ? K : never, V>;
+
+export function asMap<K = unknown, V = unknown>(x: MapLike<K, V>): Map<K, V> {
     if (isMap<K, V>(x)) {
         return x;
     }
