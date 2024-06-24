@@ -26,16 +26,29 @@ export interface IStore<T> {
 /**
  * Generic base class for a Store with the given state type.
  *
- * Takes care of creating a state property along with an onStateChange emitter
- * and event.
+ * Takes care of creating a RecordNotifier state property along with an
+ * onStateChange emitter and event.
  */
 export class Store<T> implements IStore<T> {
+    constructor(initialState?: T) {
+        if (initialState !== undefined) {
+            this._state.set(initialState);
+        }
+    }
+
     protected _state = new RecordNotifier<T>();
-    public onStateChange = this._state.onChange;
+
     public get state(): T {
         return this._state.get();
     }
+
     public set state(value: Partial<T>) {
         this._state.set(value);
+    }
+
+    public onStateChange = this._state.onChange;
+
+    public notifyStateChange(changedKeys: Set<keyof T>) {
+        return this._state.notify(changedKeys);
     }
 }
