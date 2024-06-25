@@ -20,13 +20,13 @@ export type WorkbenchEditorState<T = unknown> = {
 
 export class WorkbenchEditorStore<T> extends Store<WorkbenchEditorState<T>> {}
 
-export type WorkbenchEditorSetState<T> = {
+export type WorkbenchEditorGroupState<T> = {
     editors: Map<string, WorkbenchEditorStore<T>>;
     current: string | null;
 };
 
-export class WorkbenchEditorSetStore<T> extends Store<WorkbenchEditorSetState<T>> {
-    constructor(initialState?: Partial<WorkbenchEditorSetState<T>>) {
+export class WorkbenchEditorGroupStore<T> extends Store<WorkbenchEditorGroupState<T>> {
+    constructor(initialState?: Partial<WorkbenchEditorGroupState<T>>) {
         super({
             editors: new Map(),
             current: null,
@@ -90,15 +90,15 @@ export class WorkbenchEditorSetStore<T> extends Store<WorkbenchEditorSetState<T>
     }
 }
 
-type WorkbenchEditorSetControllerConfig<T = unknown> = {
+type EditorGroupControllerConfig<T = unknown> = {
     id(item: T): string;
     tabName(item: T): string;
 };
 
-export class WorkbenchEditorSetController<T = unknown> implements ReactiveController {
+export class WorkbenchEditorGroupController<T = unknown> implements ReactiveController {
     constructor(
         public readonly host: ReactiveControllerHost & HTMLElement,
-        public readonly adapter: WorkbenchEditorSetControllerConfig<T>,
+        public readonly adapter: EditorGroupControllerConfig<T>,
     ) {
         host.addController(this);
     }
@@ -119,9 +119,9 @@ export class WorkbenchEditorSetController<T = unknown> implements ReactiveContro
 
     /* State */
 
-    public readonly store = new WorkbenchEditorSetStore<T>();
+    public readonly store = new WorkbenchEditorGroupStore<T>();
 
-    public get state(): Readonly<WorkbenchEditorSetState<T>> {
+    public get state(): Readonly<WorkbenchEditorGroupState<T>> {
         return this.store.state;
     }
 
