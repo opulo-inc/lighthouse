@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { IDisposable } from "./disposable";
 import { Emitter, type Event } from "./events";
 
 /**
@@ -15,7 +16,7 @@ import { Emitter, type Event } from "./events";
  * Adapted from @lit/context's ValueNotifier:
  * - https://github.com/lit/lit/blob/aa4fc3eff349b202861e597ef7554934b9eaa19a/packages/context/src/lib/value-notifier.ts
  */
-export class ValueNotifier<T> {
+export class ValueNotifier<T> implements IDisposable {
     private _value!: T;
     private _onChange = new Emitter<T>();
     onChange = this._onChange.event;
@@ -35,6 +36,10 @@ export class ValueNotifier<T> {
     notify() {
         this._onChange.fire(this._value);
     }
+
+    dispose() {
+        this._onChange.dispose();
+    }
 }
 
 export type RecordChangeEventData<T> = { value: T; changedKeys: Set<PropertyKey> | undefined };
@@ -50,7 +55,7 @@ export type RecordChangeEvent<T> = Event<RecordChangeEventData<T>>;
  * not automatically trigger a change notification. Use `notify()` to manually fire the onChange event.
  *
  */
-export class RecordNotifier<T> {
+export class RecordNotifier<T> implements IDisposable {
     private _value!: T;
     private _onChange = new Emitter<RecordChangeEventData<T>>();
 
@@ -77,5 +82,9 @@ export class RecordNotifier<T> {
 
     notify(changedKeys?: Set<PropertyKey>) {
         this._onChange.fire({ value: this._value, changedKeys });
+    }
+
+    dispose() {
+        this._onChange.dispose();
     }
 }

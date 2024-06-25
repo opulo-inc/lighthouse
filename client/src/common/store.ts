@@ -17,8 +17,9 @@
  */
 
 import { RecordNotifier, type RecordChangeEvent } from "@glimmer/common/value-notifier";
+import type { IDisposable } from "./disposable";
 
-export interface IStore<T> {
+export interface IStore<T> extends IDisposable {
     state: T;
     onStateChange: RecordChangeEvent<T>;
     notifyStateChange(changedKeys?: Set<PropertyKey>): void;
@@ -35,6 +36,10 @@ export class Store<T> implements IStore<T> {
         if (initialState !== undefined) {
             this._state.set(initialState);
         }
+    }
+
+    dispose() {
+        this._state.dispose();
     }
 
     private _state = new RecordNotifier<T>();
