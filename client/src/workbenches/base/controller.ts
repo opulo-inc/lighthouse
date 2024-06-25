@@ -139,7 +139,7 @@ export class WorkbenchEditorSetController<T = unknown> implements ReactiveContro
         this.store.addEditor(id, item, initial);
     }
 
-    close(item: T | string | null) {
+    async close(item: T | string | null, force: boolean = false) {
         if (!item) {
             return;
         }
@@ -148,7 +148,17 @@ export class WorkbenchEditorSetController<T = unknown> implements ReactiveContro
             item = this.adapter.id(item);
         }
 
+        const editor = this.store.state.editors.get(item);
+
+        if (editor?.state.modified) {
+            if (!(await confirmUnsavedChanges())) {
+                return false;
+            }
+        }
+
         this.store.removeEditor(item);
+
+        return true;
     }
 
     deselect() {
@@ -186,16 +196,16 @@ export class WorkbenchEditorSetController<T = unknown> implements ReactiveContro
 
     /* Event handlers */
 
-    private _handleTabClose = async ({ tab, next }: TabCloseEvent) => {
-        if (tab.modified && !(await confirmUnsavedChanges())) {
-            return;
-        }
+    private _handleTabClose = ({ tab, next }: TabCloseEvent) => {
+        void this.close(tab.value).then((didClose) => {
+            if (!didClose) {
+                return;
+            }
 
-        if (tab.selected) {
-            this.store.state = { current: next?.value ?? null };
-        }
-
-        this.close(tab.value);
+            if (tab.selected) {
+                this.store.state = { current: next?.value ?? null };
+            }
+        });
     };
 
     private _handleTabChange = ({ tab }: TabChangeEvent) => {
@@ -203,6 +213,6 @@ export class WorkbenchEditorSetController<T = unknown> implements ReactiveContro
     };
 
     private _handleEditorClose = (e: WorkbenchEditorCloseEvent) => {
-        this.close(this.state.current);
+        void this.close(this.state.current);
     };
 }
