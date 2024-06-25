@@ -187,22 +187,23 @@ export class ProjectStore extends Store<ProjectState> {
     public async initialize() {
         // Subscribe to state changes
         this.connection.subscribe<[ProjectItem]>("event.project.item_updated", ([item]) => {
-            const collection = this._collectionForItem(item);
+            const { name, collection } = this._collectionForItem(item);
             if (!collection) {
                 return;
             }
             collection[item.ulid] = item;
-            this._state.notify(new Set());
+            this.notifyStateChange(new Set([name]));
         });
+
         this.connection.subscribe<[string]>("event.project.item_removed", ([ulid]) => {
-            for (const collection of this._allCollections()) {
+            for (const { name, collection } of this._allCollections()) {
                 if (ulid in collection) {
                     delete collection[ulid];
+                    this.notifyStateChange(new Set([name]));
                     break;
                 }
             }
-
-            this._state.notify(new Set());
+            this.notifyStateChange();
         });
 
         // Request initial state
@@ -215,13 +216,13 @@ export class ProjectStore extends Store<ProjectState> {
     }
 
     private *_allCollections() {
-        yield this.state.part_defns;
-        yield this.state.fiducial_defns;
-        yield this.state.board_defns;
-        yield this.state.script_defns;
+        yield { name: "part_defns", collection: this.state.part_defns };
+        yield { name: "fiducial_defns", collection: this.state.fiducial_defns };
+        yield { name: "board_defns", collection: this.state.board_defns };
+        yield { name: "script_defns", collection: this.state.script_defns };
         for (const boardDef of Object.values(this.state.board_defns)) {
-            yield boardDef.part_defns;
-            yield boardDef.fiducial_defns;
+            yield { name: "board_defns", collection: boardDef.part_defns };
+            yield { name: "board_defns", collection: boardDef.fiducial_defns };
         }
     }
 
@@ -265,24 +266,24 @@ export class ProjectStore extends Store<ProjectState> {
         return await this.connection.call("project.remove_item", { ulid });
     }
 
-    private _collectionForItem(item: ProjectItem): Record<string, ProjectItem> | null {
+    private _collectionForItem(item: ProjectItem) {
         if (predicates.isBoardDefn(item)) {
-            return this.state.board_defns;
+            return { name: "board_defns", collection: this.state.board_defns };
         }
         if (predicates.isPartDefn(item)) {
-            return this.state.part_defns;
+            return { name: "part_defns", collection: this.state.part_defns };
         }
         if (predicates.isFiducialDefn(item)) {
-            return this.state.fiducial_defns;
+            return { name: "fiducial_defns", collection: this.state.fiducial_defns };
         }
         if (predicates.isScriptDefn(item)) {
-            return this.state.script_defns;
+            return { name: "script_defns", collection: this.state.script_defns };
         }
         if (predicates.isBoard(item)) {
-            return this.state.boards;
+            return { name: "boards", collection: this.state.boards };
         }
         console.error("Unhandled item", item);
-        return null;
+        return { name: "", collection: null };
     }
 }
 
