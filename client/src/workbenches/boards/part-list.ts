@@ -6,9 +6,10 @@
 
 import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { dotProperty, element, html, nothing } from "@glimmer/lit";
-import { projectStore, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
+import { element, html, nothing, useStore } from "@glimmer/lit";
+import { projectStore, type BoardDefn, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
 import { WorkbenchItemActionEvent } from "../base";
+import type { WorkbenchEditorStore } from "../base/controller";
 import styles from "./part-list.styles";
 
 import "./part-editor";
@@ -17,8 +18,12 @@ import "./part-editor";
 export class GlBoardsWorkbenchPartList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
-    @dotProperty()
-    boardPartDefns: Record<string, BoardPartDefn> | null = null;
+    @useStore()
+    store?: WorkbenchEditorStore<BoardDefn> | null = null;
+
+    private get _partDefns() {
+        return this.store?.state.item.part_defns;
+    }
 
     private _renderTable(body: unknown) {
         return html`<table class="is-full-width" @click=${this._handleTableClick}>
@@ -80,11 +85,12 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
     }
 
     override render() {
-        if (!this.boardPartDefns) {
+        const { _partDefns } = this;
+        if (!_partDefns) {
             return nothing;
         }
 
-        return this._renderPartsTable(this.boardPartDefns);
+        return this._renderPartsTable(_partDefns);
     }
 
     private _handleTableClick(e: MouseEvent) {
@@ -99,7 +105,7 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         }
 
         const action = target.name;
-        const part = this.boardPartDefns?.[ulid];
+        const part = this._partDefns?.[ulid];
 
         this.dispatchEvent(new WorkbenchItemActionEvent(action, ulid, part));
     }

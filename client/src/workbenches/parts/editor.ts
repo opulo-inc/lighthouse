@@ -7,7 +7,7 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { type IWorkbenchEditorState } from "../base/controller";
+import { WorkbenchEditorStore } from "../base/controller";
 import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "../base/events";
 import { getFormData } from "../base/helpers";
 import styles from "./editor.styles";
@@ -17,10 +17,10 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @dotProperty()
-    state: IWorkbenchEditorState<PartDefn> | null = null;
+    store?: WorkbenchEditorStore<PartDefn>;
 
     override render() {
-        const { item: part } = this.state ?? {};
+        const { item: part } = this.store?.state ?? {};
         if (!part) {
             return nothing;
         }
@@ -79,20 +79,21 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
     private _form!: HTMLFormElement;
 
     private _updateState() {
-        const state = this.state;
+        const { store } = this;
 
-        if (!state) {
+        if (!store) {
             return;
         }
 
-        state.modified = true;
-        state.valid = this._form.checkValidity();
-
+        const valid = this._form.checkValidity();
         const data = getFormData(this._form);
 
-        state.item = { ...(state.item ?? {}), ...data };
+        store.state = {
+            modified: true,
+            valid: valid,
+            item: { ...store.state.item, ...data },
+        };
 
-        this.requestUpdate();
         this.dispatchEvent(new WorkbenchEditorChangeEvent());
     }
 
@@ -102,14 +103,17 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
 
     private async _handleSubmit(e: Event) {
         e.preventDefault();
-        this._updateState();
 
-        if (!this.state) {
+        const { store } = this;
+
+        if (!store) {
             return;
         }
 
-        await projectStore.updateItem(this.state.item);
-        this.state.modified = false;
+        this._updateState();
+
+        await projectStore.updateItem(store.state.item);
+        store.state = { modified: false };
 
         this.close();
     }

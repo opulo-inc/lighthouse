@@ -9,7 +9,7 @@ import { element, html, nothing, useStore } from "@glimmer/lit";
 import { makeBoardDefn, projectStore, type BoardDefn } from "@glimmer/stores/project";
 import {
     confirmDelete,
-    WorkbenchEditorsController,
+    WorkbenchEditorSetController,
     type TitleButtonClickEvent,
     type WorkbenchItemActionEvent,
 } from "../base";
@@ -25,7 +25,7 @@ export class GlBoardsWorkbench extends GlimmerElement {
     @useStore()
     private _project = projectStore;
 
-    private _editors = new WorkbenchEditorsController<BoardDefn>(this, {
+    private _editors = new WorkbenchEditorSetController<BoardDefn>(this, {
         id: (item) => item.ulid,
         tabName: (item) => item.name,
     });
@@ -37,7 +37,7 @@ export class GlBoardsWorkbench extends GlimmerElement {
             return null;
         }
 
-        return html`<gl-boards-workbench-editor .state=${current}></gl-boards-workbench-editor>`;
+        return html`<gl-boards-workbench-editor .store=${current}></gl-boards-workbench-editor>`;
     }
 
     override render() {

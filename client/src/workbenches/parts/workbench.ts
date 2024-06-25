@@ -9,7 +9,7 @@ import { element, html, nothing, useStore } from "@glimmer/lit";
 import { makePartDefn, projectStore, type PartDefn } from "@glimmer/stores/project";
 import {
     confirmDelete,
-    WorkbenchEditorsController,
+    WorkbenchEditorSetController,
     WorkbenchItemActionEvent,
     type TitleButtonClickEvent,
 } from "../base";
@@ -25,7 +25,7 @@ export class GlPartsWorkbench extends GlimmerElement {
     @useStore()
     private _project = projectStore;
 
-    private _editors = new WorkbenchEditorsController<PartDefn>(this, {
+    private _editors = new WorkbenchEditorSetController<PartDefn>(this, {
         id: (item) => item.ulid,
         tabName: (item) => item.name,
     });
@@ -38,7 +38,7 @@ export class GlPartsWorkbench extends GlimmerElement {
         }
 
         return html`<gl-center grow="1">
-            <gl-parts-workbench-editor .state=${current}></gl-parts-workbench-editor>
+            <gl-parts-workbench-editor .store=${current}></gl-parts-workbench-editor>
         </gl-center>`;
     }
 

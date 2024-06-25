@@ -9,41 +9,94 @@ import { Store } from "@glimmer/common/store";
 import { isString } from "@glimmer/common/types";
 import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements";
 import { html, type ReactiveController, type ReactiveControllerHost } from "@glimmer/lit";
-import type { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "./events";
+import type { WorkbenchEditorCloseEvent } from "./events";
 import { confirmUnsavedChanges } from "./helpers";
 
-export type IWorkbenchEditorState<T = unknown> = {
+export type WorkbenchEditorState<T = unknown> = {
     item: T;
     valid: boolean;
     modified: boolean;
 };
 
-type IWorkbenchEditorsStateMap<T = unknown> = Map<string, IWorkbenchEditorState<T>>;
+export class WorkbenchEditorStore<T> extends Store<WorkbenchEditorState<T>> {}
 
-export type IWorkbenchEditorsState<T> = {
-    editors: IWorkbenchEditorsStateMap<T>;
+export type WorkbenchEditorSetState<T> = {
+    editors: Map<string, WorkbenchEditorStore<T>>;
     current: string | null;
 };
 
-export class WorkbenchEditorStore<T> extends Store<IWorkbenchEditorsState<T>> {
-    constructor(initialState?: Partial<IWorkbenchEditorsState<T>>) {
+export class WorkbenchEditorSetStore<T> extends Store<WorkbenchEditorSetState<T>> {
+    private _subscriptions = new WeakMap<object, IDisposable>();
+
+    constructor(initialState?: Partial<WorkbenchEditorSetState<T>>) {
         super({
-            editors: new Map<string, IWorkbenchEditorState<T>>(),
+            editors: new Map(),
             current: null,
             ...initialState,
         });
     }
+
+    getCurrentEditor(): WorkbenchEditorStore<T> | null {
+        const { current, editors } = this.state;
+        if (!current) {
+            return null;
+        }
+        return editors.get(current) ?? null;
+    }
+
+    clearCurrentEditor() {
+        this.state = { current: null };
+    }
+
+    addEditor(id: string, item: T | null, initial?: Partial<WorkbenchEditorState<T>>) {
+        const { editors } = this.state;
+
+        if (!item) {
+            return;
+        }
+
+        if (!editors.has(id)) {
+            item = window.structuredClone(item);
+            const editor = new WorkbenchEditorStore({ item: item, modified: false, valid: true, ...initial });
+            this._subscriptions.set(
+                editor,
+                editor.onStateChange(() => this.notifyStateChange(new Set(["editors"]))),
+            );
+            editors.set(id, editor);
+        }
+
+        this.state = { editors, current: id };
+    }
+
+    removeEditor(id: string) {
+        let { current, editors } = this.state;
+
+        const editor = editors.get(id);
+
+        if (editor) {
+            this._subscriptions.get(editor)?.dispose();
+            this._subscriptions.delete(editor);
+        }
+
+        editors.delete(id);
+
+        if (current === id) {
+            current = null;
+        }
+
+        this.state = { editors, current };
+    }
 }
 
-export type IWorkbenchEditorControllerConfig<T = unknown> = {
+type WorkbenchEditorSetControllerConfig<T = unknown> = {
     id(item: T): string;
     tabName(item: T): string;
 };
 
-export class WorkbenchEditorsController<T = unknown> implements ReactiveController {
+export class WorkbenchEditorSetController<T = unknown> implements ReactiveController {
     constructor(
         public readonly host: ReactiveControllerHost & HTMLElement,
-        public readonly adapter: IWorkbenchEditorControllerConfig<T>,
+        public readonly adapter: WorkbenchEditorSetControllerConfig<T>,
     ) {
         host.addController(this);
     }
@@ -54,54 +107,40 @@ export class WorkbenchEditorsController<T = unknown> implements ReactiveControll
         this._subscription = this.store.onStateChange(() => {
             this.host.requestUpdate();
         });
-        this.host.addEventListener("--workbench-editor-change", this._handleEditorChange);
         this.host.addEventListener("--workbench-editor-close", this._handleEditorClose);
     }
 
     hostDisconnected(): void {
         this._subscription?.dispose();
-        this.host.removeEventListener("--workbench-editor-change", this._handleEditorChange);
         this.host.removeEventListener("--workbench-editor-close", this._handleEditorClose);
     }
 
     /* State */
 
-    public readonly store = new WorkbenchEditorStore<T>();
+    public readonly store = new WorkbenchEditorSetStore<T>();
 
-    public get state(): Readonly<IWorkbenchEditorsState<T>> {
+    public get state(): Readonly<WorkbenchEditorSetState<T>> {
         return this.store.state;
     }
 
-    get current(): IWorkbenchEditorState<T> | null {
-        const { current, editors } = this.state;
-        if (!current) {
-            return null;
-        }
-        return editors.get(current) ?? null;
+    get current(): WorkbenchEditorStore<T> | null {
+        return this.store.getCurrentEditor() ?? null;
     }
 
     /* Actions */
 
-    open(item: T | null, initial?: Partial<IWorkbenchEditorState<T>>) {
-        const { editors } = this.state;
-
+    open(item: T | null, initial?: Partial<WorkbenchEditorState<T>>) {
         if (!item) {
             return;
         }
 
         const id = this.adapter.id(item);
 
-        if (!editors.has(id)) {
-            editors.set(id, { item: { ...item }, modified: false, valid: true, ...initial });
-        }
-
-        this.store.state = { editors, current: id };
+        this.store.addEditor(id, item, initial);
     }
 
     close(item: T | string | null) {
-        let { current, editors } = this.state;
-
-        if (item == null) {
+        if (!item) {
             return;
         }
 
@@ -109,17 +148,11 @@ export class WorkbenchEditorsController<T = unknown> implements ReactiveControll
             item = this.adapter.id(item);
         }
 
-        editors.delete(item);
-
-        if (current === item) {
-            current = null;
-        }
-
-        this.store.state = { editors, current };
+        this.store.removeEditor(item);
     }
 
     deselect() {
-        this.store.state = { current: null };
+        this.store.clearCurrentEditor();
     }
 
     /* Rendering */
@@ -130,10 +163,14 @@ export class WorkbenchEditorsController<T = unknown> implements ReactiveControll
         const tabs = [];
 
         for (const editor of editors.values()) {
-            const id = this.adapter.id(editor.item);
-            const name = this.adapter.tabName(editor.item);
+            const id = this.adapter.id(editor.state.item);
+            const name = this.adapter.tabName(editor.state.item);
             tabs.push(
-                html`<gl-dynamic-tab value=${id} icon="memory" ?selected=${id === current} ?modified=${editor.modified}
+                html`<gl-dynamic-tab
+                    value=${id}
+                    icon="memory"
+                    ?selected=${id === current}
+                    ?modified=${editor.state.modified}
                     >${name || "Untitled"}</gl-dynamic-tab
                 >`,
             );
@@ -163,10 +200,6 @@ export class WorkbenchEditorsController<T = unknown> implements ReactiveControll
 
     private _handleTabChange = ({ tab }: TabChangeEvent) => {
         this.store.state = { current: tab?.value ?? null };
-    };
-
-    private _handleEditorChange = (e: WorkbenchEditorChangeEvent) => {
-        this.host.requestUpdate();
     };
 
     private _handleEditorClose = (e: WorkbenchEditorCloseEvent) => {

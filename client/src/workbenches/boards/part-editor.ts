@@ -7,7 +7,7 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type BoardPartDefn } from "@glimmer/stores/project";
-import type { IWorkbenchEditorState } from "../base";
+import type { WorkbenchEditorState } from "../base";
 import {
     getFormData,
     WorkbenchEditorChangeEvent,
@@ -21,7 +21,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @dotProperty()
-    state: IWorkbenchEditorState<BoardPartDefn> | null = null;
+    state: WorkbenchEditorState<BoardPartDefn> | null = null;
 
     override render() {
         const { item: part } = this.state ?? {};

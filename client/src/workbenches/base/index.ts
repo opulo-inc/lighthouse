@@ -4,12 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export {
-    WorkbenchEditorsController,
-    type IWorkbenchEditorControllerConfig,
-    type IWorkbenchEditorState,
-    type IWorkbenchEditorsState,
-} from "./controller";
+export { WorkbenchEditorSetController, type WorkbenchEditorSetState, type WorkbenchEditorState } from "./controller";
 export {
     WorkbenchEditorChangeEvent,
     WorkbenchEditorCloseEvent,

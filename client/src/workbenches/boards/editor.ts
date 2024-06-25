@@ -6,19 +6,13 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { dotProperty, element, html, nothing, query, state } from "@glimmer/lit";
+import { element, html, query, state, useStore } from "@glimmer/lit";
 import { makeBoardPartDefn, projectStore, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
-import type { IWorkbenchEditorState, WorkbenchItemActionEvent } from "../base";
-import {
-    confirmDelete,
-    confirmUnsavedChanges,
-    getFormData,
-    WorkbenchEditorChangeEvent,
-    WorkbenchEditorCloseEvent,
-    WorkbenchEditorSubmitEvent,
-} from "../base";
+import type { WorkbenchEditorState, WorkbenchItemActionEvent } from "../base";
+import { confirmDelete, getFormData, WorkbenchEditorCloseEvent, WorkbenchEditorSubmitEvent } from "../base";
 import styles from "./editor.styles";
 
+import type { WorkbenchEditorStore } from "../base/controller";
 import "./part-editor";
 import "./part-list";
 
@@ -26,11 +20,11 @@ import "./part-list";
 export class GlBoardsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
-    @dotProperty()
-    state: IWorkbenchEditorState<BoardDefn> | null = null;
+    @useStore()
+    private store: WorkbenchEditorStore<BoardDefn> | null = null;
 
     @state()
-    _partState: IWorkbenchEditorState<BoardPartDefn> | null = null;
+    _partState: WorkbenchEditorState<BoardPartDefn> | null = null;
 
     private _renderBoardEditor(board: BoardDefn) {
         return html`<form part="board-editor" @submit=${this._handleSubmit} @change=${this._handleChange}>
@@ -40,7 +34,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
                 <div>
                     <label>Part placements</label>
                     <gl-boards-workbench-part-list
-                        .boardPartDefns=${board.part_defns}
+                        .store=${this.store}
                         @--workbench-item-action=${this._handlePartAction}></gl-boards-workbench-part-list>
                 </div>
                 <gl-button-group align="right">
@@ -74,12 +68,12 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     }
 
     override render() {
-        const { item: board } = this.state ?? {};
-        if (!board) {
-            return nothing;
+        const item = this.store?.state.item || null;
+        if (!item) {
+            return;
         }
 
-        const boardEditor = this._renderBoardEditor(board);
+        const boardEditor = this._renderBoardEditor(item);
         const partEditor = this._renderPartEditor();
 
         return html`${boardEditor}
@@ -95,21 +89,19 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     private _form!: HTMLFormElement;
 
     private _updateState() {
-        const state = this.state;
-
-        if (!state) {
+        const { store } = this;
+        if (!store) {
             return;
         }
 
+        const valid = this._form.checkValidity();
         const data = getFormData(this._form);
 
-        state.modified = true;
-        state.valid = this._form.checkValidity();
-
-        state.item = { ...(state.item ?? {}), ...data };
-
-        this.requestUpdate();
-        this.dispatchEvent(new WorkbenchEditorChangeEvent());
+        store.state = {
+            modified: true,
+            valid,
+            item: { ...store.state.item, ...data },
+        };
     }
 
     private _handleChange(e: Event) {
@@ -118,26 +110,26 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
 
     private async _handleSubmit(e: Event) {
         e.preventDefault();
+        const { store } = this;
+
+        if (!store) {
+            return;
+        }
+
         this._updateState();
 
-        if (!this.state) {
-            return;
-        }
+        await projectStore.updateItem(store.state.item);
 
-        await projectStore.updateItem(this.state.item);
-        this.state.modified = false;
+        store.state = { modified: false };
 
         this.close();
     }
 
-    private async _handleCancel(e: MouseEvent) {
-        if (this.state?.modified && !(await confirmUnsavedChanges())) {
-            return;
-        }
+    private _handleCancel(e: MouseEvent) {
         this.close();
     }
 
-    /* Callbacks related to part editing */
+    /* Callbacks related to part / fiducial editing */
 
     private _handleNewPartClick(e: MouseEvent) {
         this._partState = { item: makeBoardPartDefn(), valid: false, modified: true };
@@ -172,10 +164,13 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         };
     }
 
-    private async _maybeDeletePart(part: BoardPartDefn) {
-        const partDefns = this.state?.item.part_defns;
+    private get _partDefns(): Record<string, BoardPartDefn> | null {
+        return this.store?.state.item.part_defns || null;
+    }
 
-        if (!partDefns) {
+    private async _maybeDeletePart(part: BoardPartDefn) {
+        const { _partDefns } = this;
+        if (!_partDefns) {
             return;
         }
 
@@ -183,7 +178,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             return;
         }
 
-        delete partDefns[part.ulid];
+        delete _partDefns[part.ulid];
 
         this._updateState();
     }
@@ -196,14 +191,14 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             return;
         }
 
-        const partDefns = this.state?.item.part_defns;
-        const currentData = partDefns?.[newData.ulid];
-
-        if (!partDefns) {
+        const { _partDefns } = this;
+        if (!_partDefns) {
             return;
         }
 
-        partDefns[newData.ulid] = { ...currentData, ...newData };
+        const currentData = _partDefns[newData.ulid];
+
+        _partDefns[newData.ulid] = { ...currentData, ...newData };
 
         this._updateState();
     }
