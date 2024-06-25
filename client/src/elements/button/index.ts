@@ -6,3 +6,4 @@
 
 export { GlButton } from "./button";
 export { GlButtonGroup } from "./button-group";
+export { ButtonClickEvent } from "./button.events";

@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlButton, GlimmerElement } from "@glimmer/elements";
+import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { type PartDefn, projectStore, type ScriptDefn } from "@glimmer/stores/project";
@@ -53,10 +53,10 @@ export class GlPartsWorkbenchList extends GlimmerElement {
                 partDefn.part_no,
                 html`<span class="ref">${script?.name ?? "None"}</span>`,
                 html`<gl-button-group spacing="2">
-                    <gl-button name="edit" data-part-ulid=${partDefn.ulid} action icon="edit"></gl-button>
+                    <gl-button name="edit" data-item-ulid=${partDefn.ulid} action icon="edit"></gl-button>
                     <gl-button
                         name="remove"
-                        data-part-ulid=${partDefn.ulid}
+                        data-item-ulid=${partDefn.ulid}
                         action
                         variant="danger"
                         icon="delete"></gl-button>
@@ -64,27 +64,21 @@ export class GlPartsWorkbenchList extends GlimmerElement {
             );
         });
 
-        return html`<div @click=${this._handleTableClick}>
+        return html`<div @--button-click=${this._handleItemActionButtonClick}>
             ${this._renderTable(["Name", "Package", "Part #", "Vision", ""], parts_entries)}
         </div>`;
     }
 
-    private _handleTableClick(e: MouseEvent) {
-        const target = e.composedPath().find((e) => {
-            return e instanceof GlButton;
-        }) as GlButton | null;
-
-        const ulid = target?.dataset?.["partUlid"];
-
+    private _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
+        const ulid = dataset["itemUlid"];
         if (!ulid) {
             return;
         }
-        const part = this._project.state?.part_defns?.[ulid];
+
+        const part = this._project.state.part_defns?.[ulid];
         if (!part) {
             return;
         }
-
-        const action = target.name;
 
         this.dispatchEvent(new ItemActionEvent<PartDefn>(part, action));
     }

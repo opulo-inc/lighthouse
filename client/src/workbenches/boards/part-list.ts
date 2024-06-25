@@ -4,13 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlButton, GlimmerElement } from "@glimmer/elements";
+import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type BoardDefn, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
 import { ItemActionEvent, type EditorStore } from "../base";
 import styles from "./part-list.styles";
 
+import type { ButtonClickEvent } from "@glimmer/elements/button/button.events";
 import "./part-editor";
 
 @element
@@ -25,7 +26,7 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
     }
 
     private _renderTable(body: unknown) {
-        return html`<table class="is-full-width" @click=${this._handleTableClick}>
+        return html`<table class="is-full-width" @--button-click=${this._handleItemActionButtonClick}>
             <colgroup>
                 <col class="column-ref" />
                 <col class="column-value" />
@@ -92,12 +93,8 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         return this._renderPartsTable(_partDefns);
     }
 
-    private _handleTableClick(e: MouseEvent) {
-        const target = e.composedPath().find((e) => {
-            return e instanceof GlButton;
-        }) as GlButton | null;
-
-        const ulid = target?.dataset?.["itemUlid"];
+    private _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
+        const ulid = dataset["itemUlid"];
         if (!ulid) {
             return;
         }
@@ -106,8 +103,6 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         if (!part) {
             return;
         }
-
-        const action = target.name;
 
         this.dispatchEvent(new ItemActionEvent<BoardPartDefn>(part, action));
     }
