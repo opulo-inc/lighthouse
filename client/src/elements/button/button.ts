@@ -31,6 +31,7 @@ import {
     query,
 } from "@glimmer/lit";
 import { IsInvoker } from "@glimmer/lit/invokers";
+import { ButtonClickEvent } from "./button.events";
 import styles from "./button.styles";
 
 @element
@@ -204,17 +205,17 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
         </button>`;
     }
 
-    private _invoke(e: MouseEvent | KeyboardEvent | undefined) {
+    private _invoke(e: MouseEvent | KeyboardEvent | undefined): boolean {
         if (this.loading || this.inert || this.disabled) {
             e?.preventDefault();
             e?.stopPropagation();
-            return;
+            return false;
         }
 
         if (this.toggle) {
             this.checked = !this.checked;
             this.value = this.checked ? "true" : "false";
-            return;
+            return true;
         }
 
         if (this.type == "submit") {
@@ -222,16 +223,20 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
                it's not easily possible to pass along the button name and value
                with requestSubmit() */
             this.form?.requestSubmit();
-            return;
+            return true;
         }
 
         if (this.type == "reset") {
             this.form?.reset();
-            return;
+            return true;
         }
+
+        return true;
     }
 
     private _handleClick(e: MouseEvent) {
-        this._invoke(e);
+        if (this._invoke(e)) {
+            this.dispatchEvent(new ButtonClickEvent(this));
+        }
     }
 }
