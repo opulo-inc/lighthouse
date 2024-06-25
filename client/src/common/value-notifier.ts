@@ -28,8 +28,12 @@ export class ValueNotifier<T> {
         const update = force || !Object.is(value, this._value);
         this._value = value;
         if (update) {
-            this._onChange.fire(this._value);
+            this.notify();
         }
+    }
+
+    notify() {
+        this._onChange.fire(this._value);
     }
 }
 

@@ -48,15 +48,20 @@ interface Notifier<T> {
     get(): T;
     set(value: T): void;
     onChange: Event<unknown>;
+    notify(): void;
 }
 
 function makeDecorator(
     decoratorName: string,
-    descriptors: { propertyDescriptor: PropertyDescriptor; eventDescriptor: PropertyDescriptor },
+    descriptors: {
+        propertyDescriptor: PropertyDescriptor;
+        eventDescriptor: PropertyDescriptor;
+        notifyDescriptor: PropertyDescriptor;
+    },
 ) {
     return (proto: object, name: string) => {
         const oldDescriptor = Object.getOwnPropertyDescriptor(proto, name);
-        const { propertyDescriptor, eventDescriptor } = descriptors;
+        const { propertyDescriptor, eventDescriptor, notifyDescriptor } = descriptors;
 
         if (oldDescriptor) {
             throw Error(`can not use @${decoratorName} on a property with an accessor`);
@@ -66,6 +71,9 @@ function makeDecorator(
 
         const eventName = `on${uppercaseFirstLetter(name)}Change`;
         Object.defineProperty(proto, eventName, eventDescriptor);
+
+        const notifyName = `notify${uppercaseFirstLetter(name)}Change`;
+        Object.defineProperty(proto, notifyName, notifyDescriptor);
     };
 }
 
@@ -75,7 +83,7 @@ function makeDescriptors<ValueType, NotifierType extends Notifier<ValueType>>(ma
     A WeakMap is used to map an instance to a value. */
     const valueMap = new WeakMap<any, NotifierType>();
 
-    const getNotifier = (instance: any) => {
+    const getNotifier = (instance: any): NotifierType => {
         let notifier = valueMap.get(instance);
         if (!notifier) {
             notifier = makeNotifier();
@@ -101,5 +109,11 @@ function makeDescriptors<ValueType, NotifierType extends Notifier<ValueType>>(ma
         },
     };
 
-    return { propertyDescriptor, eventDescriptor };
+    const notifyDescriptor = {
+        get: function (this) {
+            return getNotifier(this).notify;
+        },
+    };
+
+    return { propertyDescriptor, eventDescriptor, notifyDescriptor };
 }

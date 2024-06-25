@@ -21,6 +21,7 @@ import { RecordNotifier, type RecordChangeEvent } from "@glimmer/common/value-no
 export interface IStore<T> {
     state: T;
     onStateChange: RecordChangeEvent<T>;
+    notifyStateChange(changedKeys?: Set<PropertyKey>): void;
 }
 
 /**
@@ -36,18 +37,15 @@ export class Store<T> implements IStore<T> {
         }
     }
 
-    protected _state = new RecordNotifier<T>();
+    private _state = new RecordNotifier<T>();
 
     public get state(): T {
         return this._state.get();
     }
-
     public set state(value: Partial<T>) {
         this._state.set(value);
     }
-
     public onStateChange = this._state.onChange;
-
     public notifyStateChange(changedKeys?: Set<PropertyKey>) {
         return this._state.notify(changedKeys);
     }
