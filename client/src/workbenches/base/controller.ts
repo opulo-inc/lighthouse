@@ -26,8 +26,6 @@ export type WorkbenchEditorSetState<T> = {
 };
 
 export class WorkbenchEditorSetStore<T> extends Store<WorkbenchEditorSetState<T>> {
-    private _subscriptions = new WeakMap<object, IDisposable>();
-
     constructor(initialState?: Partial<WorkbenchEditorSetState<T>>) {
         super({
             editors: new Map(),
@@ -57,11 +55,16 @@ export class WorkbenchEditorSetStore<T> extends Store<WorkbenchEditorSetState<T>
 
         if (!editors.has(id)) {
             item = window.structuredClone(item);
-            const editor = new WorkbenchEditorStore({ item: item, modified: false, valid: true, ...initial });
-            this._subscriptions.set(
-                editor,
-                editor.onStateChange(() => this.notifyStateChange(new Set(["editors"]))),
-            );
+
+            const editor = new WorkbenchEditorStore({
+                item: item,
+                modified: false,
+                valid: true,
+                ...initial,
+            });
+
+            editor.onStateChange(() => this.notifyStateChange(new Set(["editors"])));
+
             editors.set(id, editor);
         }
 
@@ -74,8 +77,7 @@ export class WorkbenchEditorSetStore<T> extends Store<WorkbenchEditorSetState<T>
         const editor = editors.get(id);
 
         if (editor) {
-            this._subscriptions.get(editor)?.dispose();
-            this._subscriptions.delete(editor);
+            editor.dispose();
         }
 
         editors.delete(id);
