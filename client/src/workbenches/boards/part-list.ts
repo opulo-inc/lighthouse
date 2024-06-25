@@ -8,8 +8,7 @@ import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type BoardDefn, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
-import { WorkbenchItemActionEvent } from "../base";
-import type { WorkbenchEditorStore } from "../base/controller";
+import { ItemActionEvent, type EditorStore } from "../base";
 import styles from "./part-list.styles";
 
 import "./part-editor";
@@ -19,7 +18,7 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
     @useStore()
-    store?: WorkbenchEditorStore<BoardDefn> | null = null;
+    store?: EditorStore<BoardDefn> | null = null;
 
     private get _partDefns() {
         return this.store?.state.item.part_defns;
@@ -110,6 +109,6 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
 
         const action = target.name;
 
-        this.dispatchEvent(new WorkbenchItemActionEvent<BoardPartDefn>(part, action));
+        this.dispatchEvent(new ItemActionEvent<BoardPartDefn>(part, action));
     }
 }

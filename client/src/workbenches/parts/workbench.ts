@@ -7,12 +7,7 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { makePartDefn, projectStore, type PartDefn } from "@glimmer/stores/project";
-import {
-    confirmDelete,
-    WorkbenchEditorGroupController,
-    WorkbenchItemActionEvent,
-    type TitleButtonClickEvent,
-} from "../base";
+import { confirmDelete, EditorGroupController, ItemActionEvent, type TitleButtonClickEvent } from "../base";
 import styles from "./workbench.styles";
 
 import "./editor";
@@ -25,7 +20,7 @@ export class GlPartsWorkbench extends GlimmerElement {
     @useStore()
     private _project = projectStore;
 
-    private _editors = new WorkbenchEditorGroupController<PartDefn>(this, {
+    private _editors = new EditorGroupController<PartDefn>(this, {
         id: (item) => item.ulid,
         tabName: (item) => item.name,
     });
@@ -68,7 +63,7 @@ export class GlPartsWorkbench extends GlimmerElement {
         this._editors.deselect();
     }
 
-    private async _handleItemAction({ item, action }: WorkbenchItemActionEvent<PartDefn>) {
+    private async _handleItemAction({ item, action }: ItemActionEvent<PartDefn>) {
         if (action == "edit") {
             return this._editors.open(item);
         } else if (action == "remove") {

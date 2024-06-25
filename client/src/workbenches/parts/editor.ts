@@ -7,8 +7,8 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { WorkbenchEditorStore } from "../base/controller";
-import { WorkbenchEditorChangeEvent, WorkbenchEditorCloseEvent } from "../base/events";
+import { EditorStore } from "../base";
+import { EditorChangeEvent, EditorCloseEvent } from "../base/events";
 import { getFormData } from "../base/helpers";
 import styles from "./editor.styles";
 
@@ -17,7 +17,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @dotProperty()
-    store?: WorkbenchEditorStore<PartDefn>;
+    store?: EditorStore<PartDefn>;
 
     override render() {
         const { item: part } = this.store?.state ?? {};
@@ -72,7 +72,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
     }
 
     close() {
-        this.dispatchEvent(new WorkbenchEditorCloseEvent());
+        this.dispatchEvent(new EditorCloseEvent());
     }
 
     @query("form")
@@ -94,7 +94,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
             item: { ...store.state.item, ...data },
         };
 
-        this.dispatchEvent(new WorkbenchEditorChangeEvent());
+        this.dispatchEvent(new EditorChangeEvent());
     }
 
     private _handleChange(e: Event) {

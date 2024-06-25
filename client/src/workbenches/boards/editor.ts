@@ -8,11 +8,17 @@ import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, query, state, useStore } from "@glimmer/lit";
 import { makeBoardPartDefn, projectStore, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
-import type { WorkbenchEditorState, WorkbenchItemActionEvent } from "../base";
-import { confirmDelete, getFormData, WorkbenchEditorCloseEvent, WorkbenchEditorSubmitEvent } from "../base";
+import {
+    confirmDelete,
+    EditorCloseEvent,
+    EditorStore,
+    EditorSubmitEvent,
+    getFormData,
+    type EditorState,
+    type ItemActionEvent,
+} from "../base";
 import styles from "./editor.styles";
 
-import type { WorkbenchEditorStore } from "../base/controller";
 import "./part-editor";
 import "./part-list";
 
@@ -21,10 +27,10 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
     @useStore()
-    private store: WorkbenchEditorStore<BoardDefn> | null = null;
+    private store: EditorStore<BoardDefn> | null = null;
 
     @state()
-    _partState: WorkbenchEditorState<BoardPartDefn> | null = null;
+    _partState: EditorState<BoardPartDefn> | null = null;
 
     private _renderBoardEditor(board: BoardDefn) {
         return html`<form part="board-editor" @submit=${this._handleSubmit} @change=${this._handleChange}>
@@ -82,7 +88,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     }
 
     close() {
-        this.dispatchEvent(new WorkbenchEditorCloseEvent());
+        this.dispatchEvent(new EditorCloseEvent());
     }
 
     @query("form")
@@ -140,7 +146,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         // TODO
     }
 
-    private _handlePartAction(e: WorkbenchItemActionEvent<BoardPartDefn>) {
+    private _handlePartAction(e: ItemActionEvent<BoardPartDefn>) {
         const { action, item } = e;
 
         if (!item) {
@@ -185,7 +191,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         this._updateState();
     }
 
-    private _handlePartEditorSubmit(e: WorkbenchEditorSubmitEvent) {
+    private _handlePartEditorSubmit(e: EditorSubmitEvent) {
         e.stopPropagation();
 
         const { valid, item: newData, modified } = this._partState ?? {};
@@ -205,7 +211,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         this._updateState();
     }
 
-    private _handlePartEditorClose(e: WorkbenchEditorCloseEvent) {
+    private _handlePartEditorClose(e: EditorCloseEvent) {
         e.stopPropagation();
         this._partState = null;
     }

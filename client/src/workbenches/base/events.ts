@@ -4,25 +4,25 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export class WorkbenchEditorCloseEvent extends Event {
+export class EditorCloseEvent extends Event {
     constructor() {
         super("--workbench-editor-close", { bubbles: true, composed: true });
     }
 }
 
-export class WorkbenchEditorChangeEvent extends Event {
+export class EditorChangeEvent extends Event {
     constructor() {
         super("--workbench-editor-change", { bubbles: true, composed: true });
     }
 }
 
-export class WorkbenchEditorSubmitEvent extends Event {
+export class EditorSubmitEvent extends Event {
     constructor() {
         super("--workbench-editor-submit", { bubbles: true, composed: true });
     }
 }
 
-export class WorkbenchItemActionEvent<T extends object> extends Event {
+export class ItemActionEvent<T extends object> extends Event {
     constructor(
         public readonly item: T,
         public readonly action: string,

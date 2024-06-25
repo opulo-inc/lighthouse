@@ -7,13 +7,7 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type BoardPartDefn } from "@glimmer/stores/project";
-import type { WorkbenchEditorState } from "../base";
-import {
-    getFormData,
-    WorkbenchEditorChangeEvent,
-    WorkbenchEditorCloseEvent,
-    WorkbenchEditorSubmitEvent,
-} from "../base";
+import { EditorChangeEvent, EditorCloseEvent, EditorSubmitEvent, getFormData, type EditorState } from "../base";
 import styles from "./part-editor.styles";
 
 @element
@@ -21,7 +15,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @dotProperty()
-    state: WorkbenchEditorState<BoardPartDefn> | null = null;
+    state: EditorState<BoardPartDefn> | null = null;
 
     override render() {
         const { item: part } = this.state ?? {};
@@ -81,7 +75,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     }
 
     close() {
-        this.dispatchEvent(new WorkbenchEditorCloseEvent());
+        this.dispatchEvent(new EditorCloseEvent());
     }
 
     @query("form")
@@ -106,7 +100,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
         state.item = { ...(state.item ?? {}), ...data };
 
         this.requestUpdate();
-        this.dispatchEvent(new WorkbenchEditorChangeEvent());
+        this.dispatchEvent(new EditorChangeEvent());
     }
 
     private _handleChange(e: Event) {
@@ -121,7 +115,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             return;
         }
 
-        this.dispatchEvent(new WorkbenchEditorSubmitEvent());
+        this.dispatchEvent(new EditorSubmitEvent());
 
         this.state.modified = false;
         this.close();

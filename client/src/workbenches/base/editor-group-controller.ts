@@ -5,105 +5,20 @@
  */
 
 import type { IDisposable } from "@glimmer/common/disposable";
-import { Store } from "@glimmer/common/store";
 import { isString } from "@glimmer/common/types";
 import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements";
 import { html, type ReactiveController, type ReactiveControllerHost } from "@glimmer/lit";
-import type { WorkbenchEditorCloseEvent } from "./events";
+import { type EditorState, EditorStore } from "./editor";
+import { type EditorGroupState, EditorGroupStore } from "./editor-group";
+import type { EditorCloseEvent } from "./events";
 import { confirmUnsavedChanges } from "./helpers";
-
-export type WorkbenchEditorState<T extends object> = {
-    id: string;
-    item: T;
-    valid: boolean;
-    modified: boolean;
-};
-
-export class WorkbenchEditorStore<T extends object> extends Store<WorkbenchEditorState<T>> {}
-
-export type WorkbenchEditorGroupState<T extends object> = {
-    editors: Map<string, WorkbenchEditorStore<T>>;
-    current: string | null;
-};
-
-export class WorkbenchEditorGroupStore<T extends object> extends Store<WorkbenchEditorGroupState<T>> {
-    constructor(initialState?: Partial<WorkbenchEditorGroupState<T>>) {
-        super({
-            editors: new Map(),
-            current: null,
-            ...initialState,
-        });
-    }
-
-    getCurrentEditor(): WorkbenchEditorStore<T> | null {
-        const { current, editors } = this.state;
-        if (!current) {
-            return null;
-        }
-        return editors.get(current) ?? null;
-    }
-
-    setCurrentEditor(editorOrId: string | WorkbenchEditorStore<T> | null) {
-        const id = isString(editorOrId) ? editorOrId : editorOrId?.state.id ?? null;
-        this.state = { current: id };
-    }
-
-    getEditor(id: string): WorkbenchEditorStore<T> | null {
-        return this.state.editors.get(id) ?? null;
-    }
-
-    addEditor(id: string, item: T, initial?: Partial<WorkbenchEditorState<T>>) {
-        const { editors } = this.state;
-
-        if (!item) {
-            return;
-        }
-
-        if (!editors.has(id)) {
-            item = window.structuredClone(item);
-
-            const editor = new WorkbenchEditorStore({
-                id: id,
-                item: item,
-                modified: false,
-                valid: true,
-                ...initial,
-            });
-
-            editor.onStateChange(() => this.notifyStateChange(new Set(["editors"])));
-
-            editors.set(id, editor);
-        }
-
-        this.state = { editors, current: id };
-    }
-
-    removeEditor(editorOrId: string | WorkbenchEditorStore<T>) {
-        let { current, editors } = this.state;
-
-        const id = isString(editorOrId) ? editorOrId : editorOrId.state.id;
-        const editor = editors.get(id);
-
-        if (editor) {
-            editor.dispose();
-        }
-
-        editors.delete(id);
-
-        if (current === id) {
-            current = null;
-        }
-
-        this.state = { editors, current };
-    }
-}
 
 type EditorGroupControllerConfig<T extends object> = {
     id(item: T): string;
     tabName(item: T): string;
 };
 
-export class WorkbenchEditorGroupController<T extends object> implements ReactiveController {
+export class EditorGroupController<T extends object> implements ReactiveController {
     constructor(
         public readonly host: ReactiveControllerHost & HTMLElement,
         public readonly adapter: EditorGroupControllerConfig<T>,
@@ -127,19 +42,19 @@ export class WorkbenchEditorGroupController<T extends object> implements Reactiv
 
     /* State */
 
-    public readonly store = new WorkbenchEditorGroupStore<T>();
+    public readonly store = new EditorGroupStore<T>();
 
-    public get state(): Readonly<WorkbenchEditorGroupState<T>> {
+    public get state(): Readonly<EditorGroupState<T>> {
         return this.store.state;
     }
 
-    get current(): WorkbenchEditorStore<T> | null {
+    get current(): EditorStore<T> | null {
         return this.store.getCurrentEditor() ?? null;
     }
 
     /* Actions */
 
-    open(item: T, initial?: Partial<WorkbenchEditorState<T>>) {
+    open(item: T, initial?: Partial<EditorState<T>>) {
         const id = this.adapter.id(item);
         this.store.addEditor(id, item, initial);
     }
@@ -215,7 +130,7 @@ export class WorkbenchEditorGroupController<T extends object> implements Reactiv
         this.store.setCurrentEditor(tab?.value ?? null);
     };
 
-    private _handleEditorClose = (e: WorkbenchEditorCloseEvent) => {
+    private _handleEditorClose = (e: EditorCloseEvent) => {
         if (this.state.current) {
             void this.close(this.state.current);
         }

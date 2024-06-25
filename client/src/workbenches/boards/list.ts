@@ -8,7 +8,7 @@ import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type BoardDefn } from "@glimmer/stores/project";
-import { WorkbenchItemActionEvent } from "../base";
+import { ItemActionEvent } from "../base";
 import styles from "./list.styles";
 
 @element
@@ -87,6 +87,6 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
 
         const action = target.name;
 
-        this.dispatchEvent(new WorkbenchItemActionEvent<BoardDefn>(board, action));
+        this.dispatchEvent(new ItemActionEvent<BoardDefn>(board, action));
     }
 }
