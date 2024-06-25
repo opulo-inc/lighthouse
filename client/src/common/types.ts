@@ -54,6 +54,7 @@ export type Constructor<T = unknown> = new (...args: any[]) => T;
 export type AnyFunction = (...args: any[]) => any;
 export type InferArgs<T> = T extends (...t: [...infer Arg]) => any ? Arg : never;
 export type InferReturn<T> = T extends (...t: [...infer Arg]) => infer Res ? Res : never;
+
 /**
  * Plucks all property names from T that are optional.
  */

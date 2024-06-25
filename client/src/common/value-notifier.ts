@@ -33,7 +33,7 @@ export class ValueNotifier<T> {
     }
 }
 
-export type RecordChangeEventData<T> = { value: T; changedKeys: Set<keyof T> };
+export type RecordChangeEventData<T> = { value: T; changedKeys: Set<PropertyKey> | undefined };
 export type RecordChangeEvent<T> = Event<RecordChangeEventData<T>>;
 
 /**
@@ -66,12 +66,12 @@ export class RecordNotifier<T> {
         }
 
         Object.assign(this._value as object, value);
-        const changedKeys = new Set(Object.keys(value)) as Set<keyof T>;
+        const changedKeys = new Set(Object.keys(value));
 
         this.notify(changedKeys);
     }
 
-    notify(changedKeys: Set<keyof T>) {
+    notify(changedKeys?: Set<PropertyKey>) {
         this._onChange.fire({ value: this._value, changedKeys });
     }
 }

@@ -48,7 +48,7 @@ export class Store<T> implements IStore<T> {
 
     public onStateChange = this._state.onChange;
 
-    public notifyStateChange(changedKeys: Set<keyof T>) {
+    public notifyStateChange(changedKeys?: Set<PropertyKey>) {
         return this._state.notify(changedKeys);
     }
 }

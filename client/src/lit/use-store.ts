@@ -106,8 +106,13 @@ export class StoreConsumer<T = unknown> implements ReactiveController {
     }
 
     private _handleStoreStateChange = ({ changedKeys }: RecordChangeEventData<T>) => {
-        if (this._watchedKeys && !intersection(this._watchedKeys, changedKeys).size) {
-            return;
+        if (this._watchedKeys) {
+            if (!changedKeys) {
+                return;
+            }
+            if (!intersection(this._watchedKeys, changedKeys).size) {
+                return;
+            }
         }
         this.host.requestUpdate(this.property);
     };
