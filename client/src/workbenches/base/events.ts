@@ -22,11 +22,10 @@ export class WorkbenchEditorSubmitEvent extends Event {
     }
 }
 
-export class WorkbenchItemActionEvent<T = unknown> extends Event {
+export class WorkbenchItemActionEvent<T extends object> extends Event {
     constructor(
+        public readonly item: T,
         public readonly action: string,
-        public readonly ulid: string,
-        public readonly item: T | null,
     ) {
         super("--workbench-item-action", {
             bubbles: true,

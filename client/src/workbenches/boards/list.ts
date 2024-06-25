@@ -7,7 +7,7 @@
 import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore } from "@glimmer/stores/project";
+import { projectStore, type BoardDefn } from "@glimmer/stores/project";
 import { WorkbenchItemActionEvent } from "../base";
 import styles from "./list.styles";
 
@@ -76,14 +76,17 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
         }) as GlButton | null;
 
         const ulid = target?.dataset?.["boardUlid"];
-
         if (!ulid) {
             return;
         }
 
-        const action = target.name;
         const board = this._project.state?.board_defns?.[ulid];
+        if (!board) {
+            return;
+        }
 
-        this.dispatchEvent(new WorkbenchItemActionEvent(action, ulid, board));
+        const action = target.name;
+
+        this.dispatchEvent(new WorkbenchItemActionEvent<BoardDefn>(board, action));
     }
 }

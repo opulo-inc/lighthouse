@@ -132,7 +132,8 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     /* Callbacks related to part / fiducial editing */
 
     private _handleNewPartClick(e: MouseEvent) {
-        this._partState = { item: makeBoardPartDefn(), valid: false, modified: true };
+        const item = makeBoardPartDefn();
+        this._partState = { item, id: item.ulid, valid: false, modified: true };
     }
 
     private _handleNewFiducialClick(e: MouseEvent) {
@@ -158,6 +159,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
 
     private _openPart(part: BoardPartDefn) {
         this._partState = {
+            id: part.ulid,
             modified: false,
             valid: true,
             item: { ...part },

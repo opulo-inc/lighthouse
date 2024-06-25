@@ -7,7 +7,7 @@
 import { GlButton, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type ScriptDefn } from "@glimmer/stores/project";
+import { type PartDefn, projectStore, type ScriptDefn } from "@glimmer/stores/project";
 import { WorkbenchItemActionEvent } from "../base/events";
 import styles from "./list.styles";
 
@@ -79,10 +79,13 @@ export class GlPartsWorkbenchList extends GlimmerElement {
         if (!ulid) {
             return;
         }
+        const part = this._project.state?.part_defns?.[ulid];
+        if (!part) {
+            return;
+        }
 
         const action = target.name;
-        const part = this._project.state?.part_defns?.[ulid] ?? null;
 
-        this.dispatchEvent(new WorkbenchItemActionEvent(action, ulid, part));
+        this.dispatchEvent(new WorkbenchItemActionEvent<PartDefn>(part, action));
     }
 }

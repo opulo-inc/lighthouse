@@ -67,6 +67,10 @@ export class GlBoardsWorkbench extends GlimmerElement {
     }
 
     private async _handleItemAction({ item, action }: WorkbenchItemActionEvent<BoardDefn>) {
+        if (!item) {
+            return;
+        }
+
         if (action == "edit") {
             return this._editors.open(item);
         } else if (action == "remove") {

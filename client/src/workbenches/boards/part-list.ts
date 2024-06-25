@@ -99,14 +99,17 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         }) as GlButton | null;
 
         const ulid = target?.dataset?.["itemUlid"];
-
         if (!ulid) {
             return;
         }
 
-        const action = target.name;
         const part = this._partDefns?.[ulid];
+        if (!part) {
+            return;
+        }
 
-        this.dispatchEvent(new WorkbenchItemActionEvent(action, ulid, part));
+        const action = target.name;
+
+        this.dispatchEvent(new WorkbenchItemActionEvent<BoardPartDefn>(part, action));
     }
 }
