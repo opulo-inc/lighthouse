@@ -39,13 +39,13 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
             <thead>
                 <tr>
                     <th>Ref</th>
-                    <td>Value</td>
-                    <td>Package</td>
-                    <td>Part</td>
-                    <td>Location</td>
-                    <td>Side</td>
-                    <td align="center">DNP</td>
-                    <td></td>
+                    <th>Value</th>
+                    <th>Package</th>
+                    <th>Part</th>
+                    <th>Location</th>
+                    <th>Side</th>
+                    <th align="center">DNP</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>

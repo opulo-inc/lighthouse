@@ -8,7 +8,8 @@ import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { type PartDefn, projectStore, type ScriptDefn } from "@glimmer/stores/project";
-import { ItemActionEvent } from "../base/events";
+import { ItemActionEvent } from "../base";
+import { renderTable } from "../base/table";
 import styles from "./list.styles";
 
 @element
@@ -18,25 +19,6 @@ export class GlPartsWorkbenchList extends GlimmerElement {
     @useStore()
     private _project = projectStore;
 
-    private _renderTable(headers: string[], body: unknown) {
-        return html`<table class="is-full-width">
-            <thead>
-                <tr>
-                    ${headers.map((h) => html`<th>${h}</th>`)}
-                </tr>
-            </thead>
-            <tbody>
-                ${body}
-            </tbody>
-        </table>`;
-    }
-
-    private _renderTableRow(...items: unknown[]) {
-        return html`<tr>
-            ${items.map((i) => html`<td>${i}</td>`)}
-        </tr>`;
-    }
-
     override render() {
         const defns = this._project.state?.part_defns;
 
@@ -44,29 +26,36 @@ export class GlPartsWorkbenchList extends GlimmerElement {
             return nothing;
         }
 
-        const parts_entries = Object.values(defns).map((partDefn) => {
+        const body = Object.values(defns).map((partDefn) => {
             const dims = partDefn.dimensions;
             const script = this._project.resolve<ScriptDefn>(partDefn.bottom_vision_script);
-            return this._renderTableRow(
-                html`<strong>${partDefn.name}</strong>${partDefn.description}`,
-                html`${partDefn.package}<code>${dims.x}×${dims.y}×${dims.z} mm</code>`,
-                partDefn.part_no,
-                html`<span class="ref">${script?.name ?? "None"}</span>`,
-                html`<gl-button-group spacing="2">
-                    <gl-button name="edit" data-item-ulid=${partDefn.ulid} action icon="edit"></gl-button>
-                    <gl-button
-                        name="remove"
-                        data-item-ulid=${partDefn.ulid}
-                        action
-                        variant="danger"
-                        icon="delete"></gl-button>
-                </gl-button-group>`,
-            );
+
+            return html`<tr>
+                <td><strong>${partDefn.name}</strong>${partDefn.description}</td>
+                <td>${partDefn.package}<code>${dims.x}×${dims.y}×${dims.z} mm</code></td>
+                <td>${partDefn.part_no}</td>
+                <td>
+                    <span class="ref">${script?.name ?? "None"}</span>
+                </td>
+                <td>
+                    <gl-button-group spacing="2">
+                        <gl-button name="edit" data-item-ulid=${partDefn.ulid} action icon="edit"></gl-button>
+                        <gl-button
+                            name="remove"
+                            data-item-ulid=${partDefn.ulid}
+                            action
+                            variant="danger"
+                            icon="delete"></gl-button>
+                    </gl-button-group>
+                </td>
+            </tr>`;
         });
 
-        return html`<div @--button-click=${this._handleItemActionButtonClick}>
-            ${this._renderTable(["Name", "Package", "Part #", "Vision", ""], parts_entries)}
-        </div>`;
+        return renderTable({
+            headers: ["Name", "Package", "Part #", "Vision", ""],
+            body,
+            buttonClickHandler: this._handleItemActionButtonClick,
+        });
     }
 
     private _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
