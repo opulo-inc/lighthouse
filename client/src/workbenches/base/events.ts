@@ -4,10 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { DeferredPromise } from "@glimmer/common/async";
 import type { EditorState } from "./editor";
 
 export class EditorCloseEvent extends Event {
-    constructor() {
+    constructor(public readonly force: boolean = false) {
         super("--workbench-editor-close", { bubbles: true, composed: true });
     }
 }
@@ -19,7 +20,10 @@ export class EditorChangeEvent<T extends object> extends Event {
 }
 
 export class EditorSubmitEvent<T extends object> extends Event {
-    constructor(public readonly editor: EditorState<T>) {
+    constructor(
+        public readonly editor: EditorState<T>,
+        public readonly promise: DeferredPromise<boolean>,
+    ) {
         super("--workbench-editor-submit", { bubbles: true, composed: true });
     }
 }

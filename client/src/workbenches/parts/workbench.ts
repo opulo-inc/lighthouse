@@ -17,6 +17,7 @@ import {
 } from "../base";
 import styles from "./workbench.styles";
 
+import { wait } from "@glimmer/common/async";
 import "./editor";
 import "./list";
 
@@ -86,7 +87,9 @@ export class GlPartsWorkbench extends GlimmerElement implements IEditorGroupCall
     /* Workbench callbacks */
 
     async editorSubmittedCallback({ item }: EditorState<PartDefn>) {
+        await wait(3000); // TODO: Remove, this is just for testing
         await projectStore.updateItem(item);
+        return true;
     }
 
     /* Private state mutators */

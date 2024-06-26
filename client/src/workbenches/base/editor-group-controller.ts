@@ -16,7 +16,7 @@ import { confirmUnsavedChanges } from "./helpers";
 export interface IEditorGroupCallbacks<T extends object> {
     editorOpenedCallback?(editor: EditorState<T>): any;
     editorClosedCallback?(editor: EditorState<T>): any;
-    editorSubmittedCallback?(editor: EditorState<T>): any;
+    editorSubmittedCallback?(editor: EditorState<T>): boolean | Promise<boolean>;
 }
 
 type EditorGroupControllerConfig<T extends object> = {
@@ -40,7 +40,7 @@ export class EditorGroupController<T extends object> implements ReactiveControll
         });
         // By listening on the renderRoot and calling e.stopPropagation, we can nest editor groups without their events
         // "leaking" up to the parent group.
-        this.host.renderRoot.addEventListener("--workbench-editor-close", this._handleEditorClose);
+        this.host.renderRoot.addEventListener("--workbench-editor-close", this._handleEditorClose as EventListener);
         this.host.renderRoot.addEventListener(
             "--workbench-editor-submit",
             this._handleEditorSubmit as (e: Event) => void,
@@ -49,7 +49,7 @@ export class EditorGroupController<T extends object> implements ReactiveControll
 
     hostDisconnected(): void {
         this._subscription?.dispose();
-        this.host.renderRoot.removeEventListener("--workbench-editor-close", this._handleEditorClose);
+        this.host.renderRoot.removeEventListener("--workbench-editor-close", this._handleEditorClose as EventListener);
         this.host.renderRoot.removeEventListener(
             "--workbench-editor-submit",
             this._handleEditorSubmit as (e: Event) => void,
@@ -156,12 +156,15 @@ export class EditorGroupController<T extends object> implements ReactiveControll
     private _handleEditorClose = (e: EditorCloseEvent) => {
         e.stopPropagation();
         if (this.state.current) {
-            void this.close(this.state.current);
+            void this.close(this.state.current, e.force);
         }
     };
 
     private _handleEditorSubmit = (e: EditorSubmitEvent<T>) => {
         e.stopPropagation();
-        this.host.editorSubmittedCallback?.(e.editor);
+        void (async () => {
+            const result = (await this.host.editorSubmittedCallback?.(e.editor)) ?? true;
+            e.promise.resolve(result);
+        })();
     };
 }

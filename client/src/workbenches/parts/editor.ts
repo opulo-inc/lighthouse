@@ -41,7 +41,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         const visionScripts = [...Object.values(projectStore.state.script_defns)];
 
         return html`
-            <form ${this._editor.formEventHandlers()}>
+            <form ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
                 <gl-stack>
                     <gl-text-field name="name" label="Name" value=${part.name} required></gl-text-field>
                     <gl-text-field name="description" label="Description" value=${part.description}></gl-text-field>
@@ -77,7 +77,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
                     </gl-combobox>
                     <gl-button-group align="right">
                         <gl-button variant="secondary" @click=${this._editor.handleCancel}>Cancel</gl-button>
-                        <gl-button type="submit">Save</gl-button>
+                        <gl-button type="submit" ?loading=${this._editor.pending}>Save</gl-button>
                     </gl-button-group>
                 </gl-stack>
             </form>

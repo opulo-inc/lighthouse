@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { DeferredPromise } from "@glimmer/common/async";
 import { type ReactiveController, ReactiveElement } from "@glimmer/lit";
 import { spreadEvents } from "@glimmer/lit/spread-events";
 import type { EditorState, EditorStore } from "./editor";
@@ -27,15 +28,19 @@ export class EditorController<T extends object> implements ReactiveController {
         host.addController(this);
     }
 
-    public get store(): EditorStore<T> | null {
+    // TODO: This should probably be put into the EditorStore/EditorState, so that we can prevent things like the tab
+    // from being closed during pending operations.
+    pending: boolean = false;
+
+    get store(): EditorStore<T> | null {
         return this.options.getStore() ?? null;
     }
 
-    public get state(): EditorState<T> | null {
+    get state(): EditorState<T> | null {
         return this.store?.state ?? null;
     }
 
-    public get item(): T | null {
+    get item(): T | null {
         return this.store?.state.item ?? null;
     }
 
@@ -56,22 +61,30 @@ export class EditorController<T extends object> implements ReactiveController {
         this._dispatchChange(store.state);
     }
 
-    submit() {
-        const { store } = this;
-        if (!store) {
-            return;
-        }
+    async submit() {
+        this.pending = true;
+        this.host.requestUpdate();
 
-        this.requestUpdate();
+        try {
+            const { store } = this;
+            if (!store) {
+                return;
+            }
 
-        if (this._dispatchSubmit(store.state)) {
-            store.state = { modified: false };
-            this.close();
+            this.requestUpdate();
+
+            const shouldClose = await this._dispatchSubmit(store.state);
+            if (shouldClose) {
+                this.close(true);
+            }
+        } finally {
+            this.pending = false;
+            this.host.requestUpdate();
         }
     }
 
-    close() {
-        this.host.dispatchEvent(new EditorCloseEvent());
+    close(force: boolean = false) {
+        this.host.dispatchEvent(new EditorCloseEvent(force));
     }
 
     requestUpdate() {
@@ -100,7 +113,7 @@ export class EditorController<T extends object> implements ReactiveController {
 
     handleSubmit = (e: Event) => {
         e.preventDefault();
-        this.submit();
+        void this.submit();
     };
 
     /* Lifecycle callbacks */
@@ -113,7 +126,9 @@ export class EditorController<T extends object> implements ReactiveController {
         this.host.dispatchEvent(new EditorChangeEvent(state));
     }
 
-    private _dispatchSubmit(state: EditorState<T>): boolean {
-        return this.host.dispatchEvent(new EditorSubmitEvent(state));
+    private async _dispatchSubmit(state: EditorState<T>): Promise<boolean> {
+        const p = new DeferredPromise<boolean>();
+        this.host.dispatchEvent(new EditorSubmitEvent(state, p));
+        return await p;
     }
 }
