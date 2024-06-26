@@ -5,13 +5,14 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
+import type { ButtonClickEvent } from "@glimmer/elements/button/button.events";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type BoardDefn, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
 import { ItemActionEvent, type EditorStore } from "../base";
+import { renderTable } from "../base/table";
 import styles from "./part-list.styles";
 
-import type { ButtonClickEvent } from "@glimmer/elements/button/button.events";
 import "./part-editor";
 
 @element
@@ -25,37 +26,13 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         return this.store?.state.item.part_defns;
     }
 
-    private _renderTable(body: unknown) {
-        return html`<table class="is-full-width" @--button-click=${this._handleItemActionButtonClick}>
-            <colgroup>
-                <col class="column-ref" />
-                <col class="column-value" />
-                <col class="column-package" />
-                <col class="column-part" />
-                <col class="column-location" />
-                <col class="column-side" />
-                <col class="column-do-not-place" />
-            </colgroup>
-            <thead>
-                <tr>
-                    <th>Ref</th>
-                    <th>Value</th>
-                    <th>Package</th>
-                    <th>Part</th>
-                    <th>Location</th>
-                    <th>Side</th>
-                    <th align="center">DNP</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                ${body}
-            </tbody>
-        </table>`;
-    }
+    override render() {
+        const { _partDefns } = this;
+        if (!_partDefns) {
+            return nothing;
+        }
 
-    private _renderPartsTable(part_defns: Record<string, BoardPartDefn>) {
-        const body = Object.values(part_defns).map((item, n) => {
+        const body = Object.values(_partDefns).map((item, n) => {
             const partDefn = projectStore.resolve<PartDefn>(item.part);
             const partName = partDefn?.name ?? "None";
             const loc = item.location;
@@ -81,16 +58,11 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
             </tr>`;
         });
 
-        return this._renderTable(body);
-    }
-
-    override render() {
-        const { _partDefns } = this;
-        if (!_partDefns) {
-            return nothing;
-        }
-
-        return this._renderPartsTable(_partDefns);
+        return renderTable({
+            headers: ["Ref", "Value", "Package", "Part", "Location", "Side", { text: "DNP", align: "center" }, ""],
+            body,
+            buttonClickHandler: this._handleItemActionButtonClick,
+        });
     }
 
     private _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {

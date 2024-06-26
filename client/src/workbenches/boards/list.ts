@@ -4,11 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlButton, GlimmerElement } from "@glimmer/elements";
+import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type BoardDefn } from "@glimmer/stores/project";
 import { ItemActionEvent } from "../base";
+import { renderTable } from "../base/table";
 import styles from "./list.styles";
 
 @element
@@ -18,28 +19,6 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
     @useStore()
     private _project = projectStore;
 
-    private _renderTable(body: unknown) {
-        return html`<table class="is-full-width">
-            <colgroup>
-                <col class="column-name" />
-                <col class="column-parts" />
-                <col class="column-fids" />
-                <col class="column-actions" />
-            </colgroup>
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th align="right">Parts</th>
-                    <th align="right">Fiducials</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                ${body}
-            </tbody>
-        </table>`;
-    }
-
     override render() {
         const defns = this._project.state?.board_defns;
 
@@ -47,7 +26,7 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
             return nothing;
         }
 
-        const board_entries = Object.values(defns).map(
+        const body = Object.values(defns).map(
             (boardDefn) =>
                 html`<tr>
                     <td><strong>${boardDefn.name}</strong>${boardDefn.description}</td>
@@ -55,7 +34,7 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
                     <td align="right">${Object.values(boardDefn.fiducial_defns).length}</td>
                     <td>
                         <gl-button-group spacing="2">
-                            <gl-button name="edit" data-board-ulid=${boardDefn.ulid} action icon="edit"></gl-button>
+                            <gl-button name="edit" data-item-ulid=${boardDefn.ulid} action icon="edit"></gl-button>
                             <gl-button
                                 name="remove"
                                 data-board-ulid=${boardDefn.ulid}
@@ -67,25 +46,23 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
                 </tr>`,
         );
 
-        return html`<div @click=${this._handleTableClick}>${this._renderTable(board_entries)}</div>`;
+        return renderTable({
+            headers: ["Name", { text: "Parts", align: "right" }, { text: "Fiducials", align: "right" }, ""],
+            body,
+            buttonClickHandler: this._handleItemActionButtonClick,
+        });
     }
 
-    private _handleTableClick(e: MouseEvent) {
-        const target = e.composedPath().find((e) => {
-            return e instanceof GlButton;
-        }) as GlButton | null;
-
-        const ulid = target?.dataset?.["boardUlid"];
+    private _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
+        const ulid = dataset["itemUlid"];
         if (!ulid) {
             return;
         }
 
-        const board = this._project.state?.board_defns?.[ulid];
+        const board = this._project.state.board_defns?.[ulid];
         if (!board) {
             return;
         }
-
-        const action = target.name;
 
         this.dispatchEvent(new ItemActionEvent<BoardDefn>(board, action));
     }

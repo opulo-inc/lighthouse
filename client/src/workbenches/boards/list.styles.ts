@@ -18,7 +18,7 @@ export default css`
 
     table {
         & .column-parts,
-        .column-fids,
+        .column-fiducials,
         .column-actions {
             width: 12ch;
         }
