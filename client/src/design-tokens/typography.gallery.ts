@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { fillerHtmlStort } from "@glimmer/common/testing/filler";
 import "@glimmer/elements";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
@@ -14,9 +15,7 @@ export default {
         render({ host }) {
             const computedStyle = getComputedStyle(host);
 
-            const lineHeightP = html`<p>
-                Beyond the shadow<br />you settle for<br />there is a miracle<br />Illuminated
-            </p>`;
+            const lineHeightP = html`<p>${fillerHtmlStort}</p>`;
 
             const tables = [
                 renderGalleryTable("Family", [

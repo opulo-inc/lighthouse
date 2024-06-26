@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { fillerTextLong } from "@glimmer/common/testing/filler";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 import { confirm } from "./confirm";
@@ -107,7 +108,7 @@ export default {
 
                     <gl-button invoke-action="open" invoke-target="medium">Medium</gl-button>
                     <gl-dialog id="medium" title="Medium dialog" size="medium" dismissable>
-                        <div>${fillerText}</div>
+                        <div>${fillerTextLong}</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary">Cancel</gl-button>
                             <gl-button variant="primary">Confirm</gl-button>
@@ -116,7 +117,7 @@ export default {
 
                     <gl-button invoke-action="open" invoke-target="large">Large</gl-button>
                     <gl-dialog id="large" title="Large dialog" size="large" dismissable>
-                        <div>${fillerText} ${fillerText} ${fillerText}</div>
+                        <div>${fillerTextLong.repeat(3)}</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary">Cancel</gl-button>
                             <gl-button variant="primary">Confirm</gl-button>
@@ -125,7 +126,7 @@ export default {
 
                     <gl-button invoke-action="open" invoke-target="right">Right</gl-button>
                     <gl-dialog id="right" title="Right dialog" placement="right" dismissable>
-                        <div>${fillerText}</div>
+                        <div>${fillerTextLong}</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary">Cancel</gl-button>
                             <gl-button variant="primary">Confirm</gl-button>
@@ -134,7 +135,7 @@ export default {
 
                     <gl-button invoke-action="open" invoke-target="left">Left</gl-button>
                     <gl-dialog id="left" title="Left dialog" placement="left" dismissable>
-                        <div>${fillerText}</div>
+                        <div>${fillerTextLong}</div>
                         <gl-button-group slot="footer" align="right">
                             <gl-button variant="secondary">Cancel</gl-button>
                             <gl-button variant="primary">Confirm</gl-button>
@@ -145,6 +146,3 @@ export default {
         },
     },
 } satisfies GalleryEntries;
-
-const fillerText =
-    "You are a worm through time. The thunder song distorts you. Happiness comes. White pearls, but yellow and red in the eye. Through a mirror, inverted is made right. Leave your insides by the door. Push the fingers through the surface into the wet. You've always been the new you. You want this to be true. We stand around you while you dream. You can almost hear our words but you forget. This happens more and more now. You gave us the permission in your regulations. We wait in the stains. The word that describes this is redacted. Repeat the word. The name of the sound. It resonates in your house. After the song, time for applause. We build you till nothing remains. The egg cracks and the truth will emerge out of you. You are home. You remind us of home. You've taken your boss with your boss with you. All hair must be eaten. Under the conceptual reality behind this reality you must want these waves to drag you away. After the song, time for applause. This cliché is death out of time, breaking the first the second the third the fourth wall, the fifth wall, floor; no floor: you fall!";
