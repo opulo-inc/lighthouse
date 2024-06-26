@@ -6,7 +6,7 @@
 
 export { EditorStore, type EditorState } from "./editor";
 export { EditorGroupStore, type EditorGroupState } from "./editor-group";
-export { EditorGroupController } from "./editor-group-controller";
+export { EditorGroupController, type IEditorGroupCallbacks } from "./editor-group-controller";
 export { EditorChangeEvent, EditorCloseEvent, EditorSubmitEvent, ItemActionEvent } from "./events";
 export { confirmDelete, confirmUnsavedChanges, getFormData } from "./helpers";
 export { GlWorkbenchHeader, TitleButtonClickEvent } from "./workbench-header";
