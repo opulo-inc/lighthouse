@@ -6,15 +6,15 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, query, state, useStore } from "@glimmer/lit";
+import { element, html, query, useStore } from "@glimmer/lit";
 import { makeBoardPartDefn, projectStore, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
 import {
     confirmDelete,
     EditorCloseEvent,
+    EditorGroupController,
     EditorStore,
     EditorSubmitEvent,
     getFormData,
-    type EditorState,
     type ItemActionEvent,
 } from "../base";
 import styles from "./editor.styles";
@@ -29,8 +29,14 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     @useStore()
     private store: EditorStore<BoardDefn> | null = null;
 
-    @state()
-    _partState: EditorState<BoardPartDefn> | null = null;
+    /*
+    The BoardDefn editor has has sub-editors for parts and fiducials. These are managed in the same way that the
+    workbench manages tabbed editors, it's just limited to one editor at a time.
+    */
+    private _editors = new EditorGroupController<BoardPartDefn>(this, {
+        id: (item) => item.ulid,
+        tabName: (item) => item.reference,
+    });
 
     private _renderBoardEditor(board: BoardDefn) {
         return html`<form part="board-editor" @submit=${this._handleSubmit} @change=${this._handleChange}>
@@ -52,9 +58,9 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     }
 
     private _renderPartEditor() {
-        const state = this._partState;
+        const store = this._editors.current;
 
-        if (!state) {
+        if (!store) {
             return html`<gl-center part="part-editor" class="part-editor-empty">
                 <p>Select a part or fiducial to edit,<br />or create a new one.</p>
                 <gl-button-group>
@@ -68,7 +74,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
 
         return html`<gl-boards-workbench-part-editor
             part="part-editor"
-            .state=${state}
+            .store=${store}
             @--workbench-editor-submit=${this._handlePartEditorSubmit}
             @--workbench-editor-close=${this._handlePartEditorClose}></gl-boards-workbench-part-editor>`;
     }
@@ -116,8 +122,8 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
 
     private async _handleSubmit(e: Event) {
         e.preventDefault();
-        const { store } = this;
 
+        const { store } = this;
         if (!store) {
             return;
         }
@@ -138,8 +144,12 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     /* Callbacks related to part / fiducial editing */
 
     private _handleNewPartClick(e: MouseEvent) {
-        const item = makeBoardPartDefn();
-        this._partState = { item, id: item.ulid, valid: false, modified: true };
+        if (this._editors.current?.state.modified) {
+            // TODO: prompt
+            return;
+        }
+
+        this._editors.open(makeBoardPartDefn(), { valid: false, modified: true });
     }
 
     private _handleNewFiducialClick(e: MouseEvent) {
@@ -164,12 +174,12 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     }
 
     private _openPart(part: BoardPartDefn) {
-        this._partState = {
-            id: part.ulid,
-            modified: false,
-            valid: true,
-            item: { ...part },
-        };
+        if (this._editors.current?.state.modified) {
+            // TODO: prompt
+            return;
+        }
+
+        this._editors.open(part);
     }
 
     private get _partDefns(): Record<string, BoardPartDefn> | null {
@@ -194,8 +204,13 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     private _handlePartEditorSubmit(e: EditorSubmitEvent) {
         e.stopPropagation();
 
-        const { valid, item: newData, modified } = this._partState ?? {};
-        if (!valid || !newData || !modified) {
+        const { current } = this._editors;
+        if (!current) {
+            return;
+        }
+        const { valid, modified, item } = current.state;
+
+        if (!valid || !modified) {
             return;
         }
 
@@ -204,15 +219,16 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             return;
         }
 
-        const currentData = _partDefns[newData.ulid];
-
-        _partDefns[newData.ulid] = { ...currentData, ...newData };
+        const oldData = _partDefns[item.ulid];
+        _partDefns[item.ulid] = { ...oldData, ...item };
 
         this._updateState();
     }
 
     private _handlePartEditorClose(e: EditorCloseEvent) {
         e.stopPropagation();
-        this._partState = null;
+        if (this._editors.state.current) {
+            void this._editors.close(this._editors.state.current);
+        }
     }
 }

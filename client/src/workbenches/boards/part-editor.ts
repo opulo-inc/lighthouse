@@ -7,7 +7,7 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type BoardPartDefn } from "@glimmer/stores/project";
-import { EditorChangeEvent, EditorCloseEvent, EditorSubmitEvent, getFormData, type EditorState } from "../base";
+import { EditorChangeEvent, EditorCloseEvent, EditorStore, EditorSubmitEvent, getFormData } from "../base";
 import styles from "./part-editor.styles";
 
 @element
@@ -15,11 +15,11 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @dotProperty()
-    state: EditorState<BoardPartDefn> | null = null;
+    store: EditorStore<BoardPartDefn> | null = null;
 
     override render() {
-        const { item: part } = this.state ?? {};
-        if (!part) {
+        const { item } = this.store?.state ?? {};
+        if (!item) {
             return nothing;
         }
 
@@ -27,10 +27,10 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
 
         return html`<form id="part-form" @submit=${this._handleSubmit} @change=${this._handleChange}>
             <gl-stack>
-                <gl-text-field name="reference" label="Reference" value=${part.reference} required></gl-text-field>
-                <gl-text-field name="value" label="Value" value=${part.value}></gl-text-field>
-                <gl-text-field name="package" label="Package" value=${part.package}></gl-text-field>
-                <gl-combobox name="part" label="Part" value=${part.part ?? ""}>
+                <gl-text-field name="reference" label="Reference" value=${item.reference} required></gl-text-field>
+                <gl-text-field name="value" label="Value" value=${item.value}></gl-text-field>
+                <gl-text-field name="package" label="Package" value=${item.package}></gl-text-field>
+                <gl-combobox name="part" label="Part" value=${item.part ?? ""}>
                     ${parts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
                 </gl-combobox>
                 <gl-field-group>
@@ -41,7 +41,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
                         step="0.0001"
                         unit="mm"
                         required
-                        value=${part.location.x}></gl-text-field>
+                        value=${item.location.x}></gl-text-field>
                     <span>x</span>
                     <gl-text-field
                         name="location.y"
@@ -50,7 +50,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
                         step="0.0001"
                         unit="mm"
                         required
-                        value=${part.location.y}></gl-text-field>
+                        value=${item.location.y}></gl-text-field>
                     <span>x</span>
                     <gl-text-field
                         name="location.rotation"
@@ -59,13 +59,13 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
                         step="0.0001"
                         unit="°"
                         required
-                        value=${part.location.rotation}></gl-text-field>
+                        value=${item.location.rotation}></gl-text-field>
                 </gl-field-group>
-                <gl-combobox name="location.side" label="Side" required value=${part.location.side}>
+                <gl-combobox name="location.side" label="Side" required value=${item.location.side}>
                     <gl-menu-item value="front">Front</gl-menu-item>
                     <gl-menu-item value="back">Back</gl-menu-item>
                 </gl-combobox>
-                <gl-switch name="do_not_place" label="Do not place" ?checked=${part.do_not_place}></gl-switch>
+                <gl-switch name="do_not_place" label="Do not place" ?checked=${item.do_not_place}></gl-switch>
                 <gl-button-group align="right">
                     <gl-button variant="secondary" @click=${this._handleCancel}>Cancel</gl-button>
                     <gl-button type="submit">Save</gl-button>
@@ -82,24 +82,24 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     private _form!: HTMLFormElement;
 
     private _updateState() {
-        const state = this.state;
-
-        if (!state) {
+        const { store } = this;
+        if (!store) {
             return;
         }
 
-        state.modified = true;
-        state.valid = this._form.checkValidity();
-
+        const valid = this._form.checkValidity();
         const data = getFormData(this._form);
 
         // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
         // forms, and we shouldn't special case this every time.
         data["do_not_place"] = data["do_not_place"] === "on";
 
-        state.item = { ...(state.item ?? {}), ...data };
+        store.state = {
+            modified: true,
+            valid,
+            item: { ...store.state.item, ...data },
+        };
 
-        this.requestUpdate();
         this.dispatchEvent(new EditorChangeEvent());
     }
 
@@ -109,15 +109,17 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
 
     private _handleSubmit(e: Event) {
         e.preventDefault();
-        this._updateState();
 
-        if (!this.state) {
+        const { store } = this;
+        if (!store) {
             return;
         }
 
+        this._updateState();
+
         this.dispatchEvent(new EditorSubmitEvent());
 
-        this.state.modified = false;
+        store.state = { modified: false };
         this.close();
     }
 

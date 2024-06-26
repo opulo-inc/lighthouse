@@ -112,6 +112,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
 
         this._updateState();
 
+        // TODO: Lift this up to the workbench itself.
         await projectStore.updateItem(store.state.item);
         store.state = { modified: false };
 
