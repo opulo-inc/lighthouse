@@ -7,7 +7,7 @@
 import type { IDisposable } from "@glimmer/common/disposable";
 import { isString } from "@glimmer/common/types";
 import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements";
-import { html, type ReactiveController, type ReactiveControllerHost } from "@glimmer/lit";
+import { html, type ReactiveController, ReactiveElement } from "@glimmer/lit";
 import { type EditorState, EditorStore } from "./editor";
 import { type EditorGroupState, EditorGroupStore } from "./editor-group";
 import type { EditorCloseEvent, EditorSubmitEvent } from "./events";
@@ -26,7 +26,7 @@ type EditorGroupControllerConfig<T extends object> = {
 
 export class EditorGroupController<T extends object> implements ReactiveController {
     constructor(
-        public readonly host: ReactiveControllerHost & IEditorGroupCallbacks<T> & HTMLElement,
+        public readonly host: ReactiveElement & IEditorGroupCallbacks<T>,
         public readonly adapter: EditorGroupControllerConfig<T>,
     ) {
         host.addController(this);
@@ -38,19 +38,21 @@ export class EditorGroupController<T extends object> implements ReactiveControll
         this._subscription = this.store.onStateChange(() => {
             this.host.requestUpdate();
         });
-        this.host.addEventListener("--workbench-editor-close", this._handleEditorClose);
-        this.host.addEventListener(
+        // By listening on the renderRoot and calling e.stopPropagation, we can nest editor groups without their events
+        // "leaking" up to the parent group.
+        this.host.renderRoot.addEventListener("--workbench-editor-close", this._handleEditorClose);
+        this.host.renderRoot.addEventListener(
             "--workbench-editor-submit",
-            this._handleEditorSubmit as (e: EditorSubmitEvent<object>) => void,
+            this._handleEditorSubmit as (e: Event) => void,
         );
     }
 
     hostDisconnected(): void {
         this._subscription?.dispose();
-        this.host.removeEventListener("--workbench-editor-close", this._handleEditorClose);
-        this.host.removeEventListener(
+        this.host.renderRoot.removeEventListener("--workbench-editor-close", this._handleEditorClose);
+        this.host.renderRoot.removeEventListener(
             "--workbench-editor-submit",
-            this._handleEditorSubmit as (e: EditorSubmitEvent<object>) => void,
+            this._handleEditorSubmit as (e: Event) => void,
         );
     }
 
@@ -129,10 +131,15 @@ export class EditorGroupController<T extends object> implements ReactiveControll
 
     /* Event handlers */
 
-    private _handleTabClose = ({ tab, next }: TabCloseEvent) => {
+    private _handleTabClose = (e: TabCloseEvent) => {
+        e.stopPropagation();
+
         // Capture early, since the async call below can happen after the tab is modified by lit updating the
         // element.
-        const { selected, value } = tab;
+        const {
+            tab: { selected, value },
+            next,
+        } = e;
 
         void this.close(value).then((didClose) => {
             if (didClose && selected) {
@@ -141,17 +148,20 @@ export class EditorGroupController<T extends object> implements ReactiveControll
         });
     };
 
-    private _handleTabChange = ({ tab }: TabChangeEvent) => {
-        this.store.setCurrentEditor(tab?.value ?? null);
+    private _handleTabChange = (e: TabChangeEvent) => {
+        e.stopPropagation();
+        this.store.setCurrentEditor(e.tab?.value ?? null);
     };
 
     private _handleEditorClose = (e: EditorCloseEvent) => {
+        e.stopPropagation();
         if (this.state.current) {
             void this.close(this.state.current);
         }
     };
 
     private _handleEditorSubmit = (e: EditorSubmitEvent<T>) => {
+        e.stopPropagation();
         this.host.editorSubmittedCallback?.(e.editor);
     };
 }
