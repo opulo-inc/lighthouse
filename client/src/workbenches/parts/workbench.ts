@@ -85,7 +85,7 @@ export class GlPartsWorkbench extends GlimmerElement implements IEditorGroupCall
 
     /* Workbench callbacks */
 
-    async editorSubmittedCallback({ item, valid }: EditorState<PartDefn>) {
+    async editorSubmittedCallback({ item }: EditorState<PartDefn>) {
         await projectStore.updateItem(item);
     }
 
