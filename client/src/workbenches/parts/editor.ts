@@ -80,7 +80,6 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
 
     private _updateState() {
         const { store } = this;
-
         if (!store) {
             return;
         }
