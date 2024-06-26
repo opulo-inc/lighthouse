@@ -7,8 +7,7 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { EditorStore } from "../base";
-import { EditorChangeEvent, EditorCloseEvent, EditorSubmitEvent } from "../base/events";
+import { EditorController, EditorStore } from "../base";
 import { getFormData } from "../base/helpers";
 import styles from "./editor.styles";
 
@@ -19,8 +18,22 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
     @dotProperty()
     store?: EditorStore<PartDefn>;
 
+    private _editor = new EditorController(this, {
+        getStore: () => {
+            return this.store ?? null;
+        },
+        updateState: (state) => {
+            const item = getFormData(this._form);
+            const valid = this._form.checkValidity();
+            return { item, valid };
+        },
+    });
+
+    @query("form")
+    private _form!: HTMLFormElement;
+
     override render() {
-        const { item: part } = this.store?.state ?? {};
+        const part = this._editor.item;
         if (!part) {
             return nothing;
         }
@@ -28,7 +41,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         const visionScripts = [...Object.values(projectStore.state.script_defns)];
 
         return html`
-            <form @submit=${this._handleSubmit} @change=${this._handleChange}>
+            <form ${this._editor.formEventHandlers()}>
                 <gl-stack>
                     <gl-text-field name="name" label="Name" value=${part.name} required></gl-text-field>
                     <gl-text-field name="description" label="Description" value=${part.description}></gl-text-field>
@@ -63,61 +76,11 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
                         ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
                     </gl-combobox>
                     <gl-button-group align="right">
-                        <gl-button variant="secondary" @click=${this._handleCancel}>Cancel</gl-button>
+                        <gl-button variant="secondary" @click=${this._editor.handleCancel}>Cancel</gl-button>
                         <gl-button type="submit">Save</gl-button>
                     </gl-button-group>
                 </gl-stack>
             </form>
         `;
-    }
-
-    close() {
-        this.dispatchEvent(new EditorCloseEvent());
-    }
-
-    @query("form")
-    private _form!: HTMLFormElement;
-
-    private _updateState() {
-        const { store } = this;
-        if (!store) {
-            return;
-        }
-
-        const valid = this._form.checkValidity();
-        const data = getFormData(this._form);
-
-        store.state = {
-            modified: true,
-            valid: valid,
-            item: { ...store.state.item, ...data },
-        };
-
-        this.dispatchEvent(new EditorChangeEvent(store.state));
-    }
-
-    private _handleChange(e: Event) {
-        this._updateState();
-    }
-
-    private _handleSubmit(e: Event) {
-        e.preventDefault();
-
-        const { store } = this;
-
-        if (!store) {
-            return;
-        }
-
-        this._updateState();
-
-        if (this.dispatchEvent(new EditorSubmitEvent(store.state))) {
-            store.state = { modified: false };
-            this.close();
-        }
-    }
-
-    private _handleCancel(e: MouseEvent) {
-        this.close();
     }
 }

@@ -5,6 +5,7 @@
  */
 
 export { EditorStore, type EditorState } from "./editor";
+export { EditorController, type EditorControllerOptions } from "./editor-controller";
 export { EditorGroupStore, type EditorGroupState } from "./editor-group";
 export { EditorGroupController, type IEditorGroupCallbacks } from "./editor-group-controller";
 export { EditorChangeEvent, EditorCloseEvent, EditorSubmitEvent, ItemActionEvent } from "./events";
