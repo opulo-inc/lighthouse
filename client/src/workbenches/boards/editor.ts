@@ -7,9 +7,10 @@
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, query, useStore } from "@glimmer/lit";
-import { makeBoardPartDefn, projectStore, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
+import { makeBoardPartDefn, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
 import {
     confirmDelete,
+    EditorChangeEvent,
     EditorCloseEvent,
     EditorGroupController,
     EditorStore,
@@ -114,13 +115,15 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             valid,
             item: { ...store.state.item, ...data },
         };
+
+        this.dispatchEvent(new EditorChangeEvent(store.state));
     }
 
     private _handleChange(e: Event) {
         this._updateState();
     }
 
-    private async _handleSubmit(e: Event) {
+    private _handleSubmit(e: Event) {
         e.preventDefault();
 
         const { store } = this;
@@ -130,30 +133,20 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
 
         this._updateState();
 
-        await projectStore.updateItem(store.state.item);
-
-        store.state = { modified: false };
-
-        this.close();
+        if (this.dispatchEvent(new EditorSubmitEvent(store.state))) {
+            store.state = { modified: false };
+            this.close();
+        }
     }
 
     private _handleCancel(e: MouseEvent) {
         this.close();
     }
 
-    /* Callbacks related to part / fiducial editing */
+    /* Callbacks related to part / fiducial list */
 
-    private _handleNewPartClick(e: MouseEvent) {
-        if (this._editors.current?.state.modified) {
-            // TODO: prompt
-            return;
-        }
-
-        this._editors.open(makeBoardPartDefn(), { valid: false, modified: true });
-    }
-
-    private _handleNewFiducialClick(e: MouseEvent) {
-        // TODO
+    private get _partDefns(): Record<string, BoardPartDefn> | null {
+        return this.store?.state.item.part_defns ?? null;
     }
 
     private _handlePartAction(e: ItemActionEvent<BoardPartDefn>) {
@@ -182,10 +175,6 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         this._editors.open(part);
     }
 
-    private get _partDefns(): Record<string, BoardPartDefn> | null {
-        return this.store?.state.item.part_defns || null;
-    }
-
     private async _maybeDeletePart(part: BoardPartDefn) {
         const { _partDefns } = this;
         if (!_partDefns) {
@@ -201,16 +190,23 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         this._updateState();
     }
 
-    private _handlePartEditorSubmit(e: EditorSubmitEvent) {
-        e.stopPropagation();
+    /* Callbacks related to part / fiducial editing */
 
-        const { current } = this._editors;
-        if (!current) {
+    private _handleNewPartClick(e: MouseEvent) {
+        if (this._editors.current?.state.modified) {
+            // TODO: prompt
             return;
         }
-        const { valid, modified, item } = current.state;
 
-        if (!valid || !modified) {
+        this._editors.open(makeBoardPartDefn(), { valid: false, modified: true });
+    }
+
+    private _handleNewFiducialClick(e: MouseEvent) {
+        // TODO
+    }
+
+    private _handlePartEditorSubmit({ editor: { item, valid } }: EditorSubmitEvent<BoardPartDefn>) {
+        if (!valid) {
             return;
         }
 

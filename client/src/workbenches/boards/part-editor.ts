@@ -100,7 +100,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             item: { ...store.state.item, ...data },
         };
 
-        this.dispatchEvent(new EditorChangeEvent());
+        this.dispatchEvent(new EditorChangeEvent(store.state));
     }
 
     private _handleChange(e: Event) {
@@ -117,7 +117,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
 
         this._updateState();
 
-        this.dispatchEvent(new EditorSubmitEvent());
+        this.dispatchEvent(new EditorSubmitEvent(store.state));
 
         store.state = { modified: false };
         this.close();

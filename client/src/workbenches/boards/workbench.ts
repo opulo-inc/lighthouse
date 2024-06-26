@@ -7,14 +7,21 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { makeBoardDefn, projectStore, type BoardDefn } from "@glimmer/stores/project";
-import { confirmDelete, EditorGroupController, type ItemActionEvent, type TitleButtonClickEvent } from "../base";
+import {
+    confirmDelete,
+    EditorGroupController,
+    type EditorState,
+    type IEditorGroupCallbacks,
+    type ItemActionEvent,
+    type TitleButtonClickEvent,
+} from "../base";
 import styles from "./workbench.styles";
 
 import "./editor";
 import "./list";
 
 @element
-export class GlBoardsWorkbench extends GlimmerElement {
+export class GlBoardsWorkbench extends GlimmerElement implements IEditorGroupCallbacks<BoardDefn> {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore()
@@ -53,6 +60,12 @@ export class GlBoardsWorkbench extends GlimmerElement {
                 <gl-button slot="actions" quiet trailing-icon="add" @click=${this._handleNewClick}>New</gl-button>
             </gl-workbench-header>
             <main>${activeView}</main>`;
+    }
+
+    /* Workbench callbacks */
+
+    async editorSubmittedCallback({ item }: EditorState<BoardDefn>) {
+        await projectStore.updateItem(item);
     }
 
     /* Event handlers */
