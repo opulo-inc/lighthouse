@@ -4,20 +4,22 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { EditorState } from "./editor";
+
 export class EditorCloseEvent extends Event {
     constructor() {
         super("--workbench-editor-close", { bubbles: true, composed: true });
     }
 }
 
-export class EditorChangeEvent extends Event {
-    constructor() {
+export class EditorChangeEvent<T extends object> extends Event {
+    constructor(public readonly editor: EditorState<T>) {
         super("--workbench-editor-change", { bubbles: true, composed: true });
     }
 }
 
-export class EditorSubmitEvent extends Event {
-    constructor() {
+export class EditorSubmitEvent<T extends object> extends Event {
+    constructor(public readonly editor: EditorState<T>) {
         super("--workbench-editor-submit", { bubbles: true, composed: true });
     }
 }
@@ -31,5 +33,14 @@ export class ItemActionEvent<T extends object> extends Event {
             bubbles: true,
             composed: true,
         });
+    }
+}
+
+declare global {
+    interface GlobalEventHandlersEventMap {
+        "--workbench-editor-close": EditorCloseEvent;
+        "--workbench-editor-change": EditorChangeEvent<object>;
+        "--workbench-editor-submit": EditorSubmitEvent<object>;
+        "--workbench-item-action": ItemActionEvent<object>;
     }
 }

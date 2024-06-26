@@ -8,7 +8,7 @@ import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
 import { EditorStore } from "../base";
-import { EditorChangeEvent, EditorCloseEvent } from "../base/events";
+import { EditorChangeEvent, EditorCloseEvent, EditorSubmitEvent } from "../base/events";
 import { getFormData } from "../base/helpers";
 import styles from "./editor.styles";
 
@@ -94,14 +94,14 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
             item: { ...store.state.item, ...data },
         };
 
-        this.dispatchEvent(new EditorChangeEvent());
+        this.dispatchEvent(new EditorChangeEvent(store.state));
     }
 
     private _handleChange(e: Event) {
         this._updateState();
     }
 
-    private async _handleSubmit(e: Event) {
+    private _handleSubmit(e: Event) {
         e.preventDefault();
 
         const { store } = this;
@@ -112,11 +112,10 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
 
         this._updateState();
 
-        // TODO: Lift this up to the workbench itself.
-        await projectStore.updateItem(store.state.item);
-        store.state = { modified: false };
-
-        this.close();
+        if (this.dispatchEvent(new EditorSubmitEvent(store.state))) {
+            store.state = { modified: false };
+            this.close();
+        }
     }
 
     private _handleCancel(e: MouseEvent) {

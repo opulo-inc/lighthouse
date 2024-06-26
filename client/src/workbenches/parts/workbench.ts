@@ -7,14 +7,21 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { makePartDefn, projectStore, type PartDefn } from "@glimmer/stores/project";
-import { confirmDelete, EditorGroupController, ItemActionEvent, type TitleButtonClickEvent } from "../base";
+import {
+    confirmDelete,
+    EditorGroupController,
+    ItemActionEvent,
+    type EditorState,
+    type IEditorGroupCallbacks,
+    type TitleButtonClickEvent,
+} from "../base";
 import styles from "./workbench.styles";
 
 import "./editor";
 import "./list";
 
 @element
-export class GlPartsWorkbench extends GlimmerElement {
+export class GlPartsWorkbench extends GlimmerElement implements IEditorGroupCallbacks<PartDefn> {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore()
@@ -74,6 +81,12 @@ export class GlPartsWorkbench extends GlimmerElement {
     private _handleNewClick() {
         const part = makePartDefn();
         this._editors.open(part, { valid: false, modified: true });
+    }
+
+    /* Workbench callbacks */
+
+    async editorSubmittedCallback({ item, valid }: EditorState<PartDefn>) {
+        await projectStore.updateItem(item);
     }
 
     /* Private state mutators */

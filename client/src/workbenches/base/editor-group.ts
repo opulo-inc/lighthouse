@@ -39,17 +39,15 @@ export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T
         return this.state.editors.get(id) ?? null;
     }
 
-    addEditor(id: string, item: T, initial?: Partial<EditorState<T>>) {
+    addEditor(id: string, item: T, initial?: Partial<EditorState<T>>): EditorStore<T> {
         const { editors } = this.state;
 
-        if (!item) {
-            return;
-        }
+        let editor = editors.get(id);
 
-        if (!editors.has(id)) {
+        if (!editor) {
             item = window.structuredClone(item);
 
-            const editor = new EditorStore({
+            editor = new EditorStore({
                 id: id,
                 item: item,
                 modified: false,
@@ -63,6 +61,8 @@ export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T
         }
 
         this.state = { editors, current: id };
+
+        return editor;
     }
 
     removeEditor(editorOrId: string | EditorStore<T>) {

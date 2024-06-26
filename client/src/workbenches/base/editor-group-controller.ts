@@ -10,8 +10,14 @@ import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements";
 import { html, type ReactiveController, type ReactiveControllerHost } from "@glimmer/lit";
 import { type EditorState, EditorStore } from "./editor";
 import { type EditorGroupState, EditorGroupStore } from "./editor-group";
-import type { EditorCloseEvent } from "./events";
+import type { EditorCloseEvent, EditorSubmitEvent } from "./events";
 import { confirmUnsavedChanges } from "./helpers";
+
+export interface IEditorGroupCallbacks<T extends object> {
+    editorOpenedCallback?(editor: EditorState<T>): any;
+    editorClosedCallback?(editor: EditorState<T>): any;
+    editorSubmittedCallback?(editor: EditorState<T>): any;
+}
 
 type EditorGroupControllerConfig<T extends object> = {
     id(item: T): string;
@@ -20,7 +26,7 @@ type EditorGroupControllerConfig<T extends object> = {
 
 export class EditorGroupController<T extends object> implements ReactiveController {
     constructor(
-        public readonly host: ReactiveControllerHost & HTMLElement,
+        public readonly host: ReactiveControllerHost & IEditorGroupCallbacks<T> & HTMLElement,
         public readonly adapter: EditorGroupControllerConfig<T>,
     ) {
         host.addController(this);
@@ -33,11 +39,19 @@ export class EditorGroupController<T extends object> implements ReactiveControll
             this.host.requestUpdate();
         });
         this.host.addEventListener("--workbench-editor-close", this._handleEditorClose);
+        this.host.addEventListener(
+            "--workbench-editor-submit",
+            this._handleEditorSubmit as (e: EditorSubmitEvent<object>) => void,
+        );
     }
 
     hostDisconnected(): void {
         this._subscription?.dispose();
         this.host.removeEventListener("--workbench-editor-close", this._handleEditorClose);
+        this.host.removeEventListener(
+            "--workbench-editor-submit",
+            this._handleEditorSubmit as (e: EditorSubmitEvent<object>) => void,
+        );
     }
 
     /* State */
@@ -56,7 +70,8 @@ export class EditorGroupController<T extends object> implements ReactiveControll
 
     open(item: T, initial?: Partial<EditorState<T>>) {
         const id = this.adapter.id(item);
-        this.store.addEditor(id, item, initial);
+        const editor = this.store.addEditor(id, item, initial);
+        this.host.editorOpenedCallback?.(editor.state);
     }
 
     async close(itemOrId: T | string, force: boolean = false) {
@@ -74,6 +89,7 @@ export class EditorGroupController<T extends object> implements ReactiveControll
         }
 
         this.store.removeEditor(editor);
+        this.host.editorClosedCallback?.(editor.state);
 
         return true;
     }
@@ -120,7 +136,6 @@ export class EditorGroupController<T extends object> implements ReactiveControll
 
         void this.close(value).then((didClose) => {
             if (didClose && selected) {
-                console.log("closed selected tab", tab, next);
                 this.store.setCurrentEditor(next?.value ?? null);
             }
         });
@@ -134,5 +149,9 @@ export class EditorGroupController<T extends object> implements ReactiveControll
         if (this.state.current) {
             void this.close(this.state.current);
         }
+    };
+
+    private _handleEditorSubmit = (e: EditorSubmitEvent<T>) => {
+        this.host.editorSubmittedCallback?.(e.editor);
     };
 }
