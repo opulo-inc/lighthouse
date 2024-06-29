@@ -9,26 +9,25 @@ import { spreadEvents } from "@glimmer/lit/spread-events";
 import type { EditorState } from "./editor";
 import { EditorChangeEvent, EditorCloseEvent, EditorSavedEvent } from "./events";
 
-export type EditorControllerActions<T extends object> = {
-    getState(): EditorState<T> | null | undefined;
-    setState(state: EditorState<T>): void;
-    updateState(state: EditorState<T>): Partial<EditorState<T>>;
-    save(state: EditorState<T>): void | Promise<void>;
+export type EditorControllerActions<StateType extends EditorState<object>> = {
+    getState(): StateType | null | undefined;
+    setState(state: StateType): void;
+    updateState(state: StateType): Partial<StateType>;
+    save(state: StateType): void | Promise<void>;
 };
 
-export class EditorController<T extends object> implements ReactiveController {
+export class EditorController<ItemType extends object> implements ReactiveController {
     constructor(
         public readonly host: ReactiveElement,
-        public readonly actions: EditorControllerActions<T>,
+        public readonly actions: EditorControllerActions<EditorState<ItemType>>,
     ) {
         host.addController(this);
     }
 
-    get state(): EditorState<T> | null {
+    get state(): EditorState<ItemType> | null {
         return this.actions.getState() ?? null;
     }
-
-    set state(value: Partial<EditorState<T>>) {
+    set state(value: Partial<EditorState<ItemType>>) {
         const { state } = this;
         if (!state) {
             return;
@@ -37,8 +36,18 @@ export class EditorController<T extends object> implements ReactiveController {
         this.actions.setState({ ...state, ...value });
     }
 
-    get item(): T | null {
+    get item(): ItemType | null {
         return this.state?.item ?? null;
+    }
+    set item(value: Partial<ItemType> | null) {
+        const item = this.item;
+        if (!item) {
+            return;
+        }
+
+        this.state = {
+            item: { ...item, ...value },
+        };
     }
 
     get pending(): boolean {
@@ -47,10 +56,10 @@ export class EditorController<T extends object> implements ReactiveController {
 
     /* Actions */
 
-    update(newItem: Partial<T>, valid?: boolean) {
+    update(newItem: Partial<ItemType>, valid?: boolean): EditorState<ItemType> | null {
         const { state } = this;
         if (!state) {
-            return;
+            return null;
         }
 
         this.state = {
@@ -60,11 +69,12 @@ export class EditorController<T extends object> implements ReactiveController {
         };
 
         this._dispatchChange(state);
+
+        return this.state;
     }
 
     async submit() {
-        const { state } = this;
-        if (!state) {
+        if (!this.state) {
             return;
         }
 
@@ -72,13 +82,17 @@ export class EditorController<T extends object> implements ReactiveController {
         this.host.requestUpdate();
 
         try {
-            this.requestUpdate();
+            const stateToSave = this.requestUpdate();
+            if (!stateToSave) {
+                return;
+            }
 
-            await this.actions.save(state);
+            await this.actions.save(stateToSave);
 
             this.state = { modified: false };
 
-            const shouldClose = this._dispatchSaved(state);
+            const shouldClose = this._dispatchSaved(stateToSave);
+
             if (shouldClose) {
                 this.close(true);
             }
@@ -95,7 +109,7 @@ export class EditorController<T extends object> implements ReactiveController {
     requestUpdate() {
         const currentState = this.state;
         if (!currentState) {
-            return;
+            return null;
         }
 
         const { item, valid } = { ...currentState, ...this.actions.updateState(currentState) };
@@ -127,11 +141,11 @@ export class EditorController<T extends object> implements ReactiveController {
 
     /* Internal event dispatchers */
 
-    private _dispatchChange(state: EditorState<T>): void {
+    private _dispatchChange(state: EditorState<ItemType>): void {
         this.host.dispatchEvent(new EditorChangeEvent(state));
     }
 
-    private _dispatchSaved(state: EditorState<T>): boolean {
+    private _dispatchSaved(state: EditorState<ItemType>): boolean {
         return this.host.dispatchEvent(new EditorSavedEvent(state));
     }
 }

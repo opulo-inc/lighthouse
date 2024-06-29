@@ -6,30 +6,33 @@
 
 import { type EditorState } from "./editor";
 
-export type EditorGroupPluginState<T extends object> = {
-    editors: Map<string, EditorState<T>>;
+export type EditorGroupPluginState<EditorStateType extends EditorState<any>> = {
+    editors: Map<string, EditorStateType>;
     current: string | null;
 };
 
-export interface EditorGroupPluginActions<T extends object> {
-    getState(): EditorGroupPluginState<T>;
-    setState(state: EditorGroupPluginState<T>): void;
-    createEditor(item?: T): EditorState<T>;
+export interface EditorGroupPluginActions<EditorStateType extends EditorState<object>, ItemType> {
+    getState(): EditorGroupPluginState<EditorStateType>;
+    setState(state: EditorGroupPluginState<EditorStateType>): void;
+    createEditor(item?: ItemType): EditorStateType;
 }
 
 type OptionalId = string | null | undefined;
 
-export class EditorGroupPlugin<T extends object> {
-    constructor(public readonly actions: EditorGroupPluginActions<T>) {}
+export class EditorGroupPlugin<
+    EditorStateType extends EditorState<ItemType>,
+    ItemType extends object = EditorStateType["item"],
+> {
+    constructor(public readonly actions: EditorGroupPluginActions<EditorStateType, ItemType>) {}
 
-    get state(): EditorGroupPluginState<T> {
+    get state(): EditorGroupPluginState<EditorStateType> {
         return this.actions.getState();
     }
-    set state(value: Partial<EditorGroupPluginState<T>>) {
+    set state(value: Partial<EditorGroupPluginState<EditorStateType>>) {
         this.actions.setState({ ...this.state, ...value });
     }
 
-    getCurrentEditor(): EditorState<T> | null {
+    getCurrentEditor(): EditorStateType | null {
         const { current, editors } = this.state;
         if (!current) {
             return null;
@@ -41,14 +44,14 @@ export class EditorGroupPlugin<T extends object> {
         this.state = { current: id ?? null };
     }
 
-    getEditor(id: OptionalId): EditorState<T> | null {
+    getEditor(id: OptionalId): EditorStateType | null {
         if (!id) {
             return null;
         }
         return this.state.editors.get(id) ?? null;
     }
 
-    addEditor(existingItem?: T): EditorState<T> {
+    addEditor(existingItem?: ItemType): EditorStateType {
         const { editors } = this.state;
 
         const newEditor = this.actions.createEditor(existingItem);
@@ -95,7 +98,7 @@ export class EditorGroupPlugin<T extends object> {
         this.state = { editors, current };
     }
 
-    updateEditor(state: EditorState<T>) {
+    updateEditor(state: Partial<EditorStateType> & { id: string }) {
         const { editors } = this.state;
         const { id } = state;
 

@@ -12,10 +12,14 @@ import { EditorGroupPlugin, type EditorGroupPluginState } from "./editor-group";
 import type { EditorCloseEvent } from "./events";
 import { confirmUnsavedChanges } from "./helpers";
 
-export class EditorGroupController<T extends object> implements ReactiveController {
+export class EditorGroupController<
+    EditorStateType extends EditorState<ItemType>,
+    ItemType extends object = EditorStateType["item"],
+> implements ReactiveController
+{
     constructor(
         public readonly host: ReactiveElement,
-        public readonly plugin: EditorGroupPlugin<T>,
+        public readonly plugin: EditorGroupPlugin<EditorStateType, ItemType>,
     ) {
         host.addController(this);
     }
@@ -35,17 +39,17 @@ export class EditorGroupController<T extends object> implements ReactiveControll
 
     /* State */
 
-    public get state(): Readonly<EditorGroupPluginState<T>> {
+    public get state(): Readonly<EditorGroupPluginState<EditorStateType>> {
         return this.plugin.state;
     }
 
-    get current(): EditorState<T> | null {
+    get current(): EditorStateType | null {
         return this.plugin.getCurrentEditor() ?? null;
     }
 
     /* Actions */
 
-    open(item: T) {
+    open(item: ItemType) {
         this.plugin.addEditor(item);
     }
 
@@ -76,7 +80,7 @@ export class EditorGroupController<T extends object> implements ReactiveControll
 
     /* Rendering */
 
-    renderTabs(options: { tabName: (item: T) => string }) {
+    renderTabs(options: { tabName: (item: ItemType) => string }) {
         const { current, editors } = this.state;
 
         const tabs = [];
