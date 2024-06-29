@@ -6,26 +6,36 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
-import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { EditorController, EditorStore } from "../base";
+import { projectStore } from "@glimmer/stores/project";
+import { EditorController } from "../base";
 import { getFormData } from "../base/helpers";
 import styles from "./editor.styles";
+import type { PartsWorkbenchStore } from "./store";
 
 @element
 export class GlPartsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @dotProperty()
-    store?: EditorStore<PartDefn>;
+    store?: PartsWorkbenchStore;
+
+    @dotProperty()
+    editorId?: string;
 
     private _editor = new EditorController(this, {
-        getStore: () => {
-            return this.store ?? null;
+        getState: () => {
+            return this.store?.editorGroup.getEditor(this.editorId);
         },
-        updateState: () => {
-            const item = getFormData(this._form);
+        setState: (editor) => {
+            this.store?.editorGroup.updateEditor(editor);
+        },
+        updateState: (state) => {
+            const data = getFormData(this._form);
             const valid = this._form.checkValidity();
-            return { item, valid };
+            return { item: { ...state.item, ...data }, valid };
+        },
+        save: async (state) => {
+            await this.store?.savePart(state.item);
         },
     });
 

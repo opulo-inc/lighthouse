@@ -21,9 +21,7 @@ export class GlPartsWorkbench extends GlimmerElement {
     @useStore()
     public store = partsWorkbenchStore;
 
-    private _editors = new EditorGroupController<PartDefn>(this, this.store.state.editorGroup, {
-        tabName: (item) => item.name,
-    });
+    private _editors = new EditorGroupController<PartDefn>(this, this.store.editorGroup);
 
     private _renderItemEditor() {
         const { current } = this._editors;
@@ -33,12 +31,12 @@ export class GlPartsWorkbench extends GlimmerElement {
         }
 
         return html`<gl-center grow="1">
-            <gl-parts-workbench-editor .store=${current}></gl-parts-workbench-editor>
+            <gl-parts-workbench-editor .store=${this.store} .editorId=${current.id}></gl-parts-workbench-editor>
         </gl-center>`;
     }
 
     override render() {
-        const tabs = this._editors.renderTabs();
+        const tabs = this._editors.renderTabs({ tabName: (item) => item.name });
         const partsList = html`<gl-parts-workbench-list
             .store=${this.store}
             @--workbench-item-action=${this._handleItemAction}></gl-parts-workbench-list>`;

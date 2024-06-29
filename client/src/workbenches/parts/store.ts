@@ -7,30 +7,41 @@
 import { wait } from "@glimmer/common/async";
 import { Store } from "@glimmer/common/store";
 import { makePartDefn, ProjectStore, projectStore, type PartDefn, type ScriptDefn } from "@glimmer/stores/project";
-import { EditorGroupStore } from "../base";
+import { type EditorState } from "../base";
+import { EditorGroupPlugin } from "../base/editor-group";
 
 interface PartsWorkbenchState {
-    editorGroup: EditorGroupStore<PartDefn>;
+    editors: Map<string, EditorState<PartDefn>>;
+    currentEditor: string | null;
 }
 
 export class PartsWorkbenchStore extends Store<PartsWorkbenchState> {
+    public editorGroup: EditorGroupPlugin<PartDefn>;
+
     constructor(
         public readonly projectStore: ProjectStore,
         initialState?: Partial<PartsWorkbenchState>,
     ) {
         super({
-            editorGroup: new EditorGroupStore<PartDefn>({
-                getItemId(item) {
-                    return item.ulid;
-                },
-                saveItem: async (item) => {
-                    return this.savePart(item);
-                },
-                createNewItem() {
-                    return makePartDefn();
-                },
-            }),
+            editors: new Map(),
+            currentEditor: null,
             ...initialState,
+        });
+
+        this.editorGroup = new EditorGroupPlugin({
+            getState: () => {
+                return {
+                    editors: this.state.editors,
+                    current: this.state.currentEditor,
+                };
+            },
+            setState: (state) => {
+                this.state = { editors: state.editors, currentEditor: state.current };
+            },
+            createEditor(existingItem?: PartDefn) {
+                const item = existingItem ?? makePartDefn();
+                return { id: item.ulid, item: item };
+            },
         });
 
         this.attachStore(projectStore, { watchKeys: ["part_defns", "script_defns"] });
