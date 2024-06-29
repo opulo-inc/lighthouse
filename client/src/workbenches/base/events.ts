@@ -28,6 +28,12 @@ export class EditorSubmitEvent<T extends object> extends Event {
     }
 }
 
+export class EditorSavedEvent<T extends object> extends Event {
+    constructor(public readonly editor: EditorState<T>) {
+        super("--workbench-editor-saved", { bubbles: true, composed: true });
+    }
+}
+
 export class ItemActionEvent<T extends object> extends Event {
     constructor(
         public readonly item: T,
@@ -45,6 +51,7 @@ declare global {
         "--workbench-editor-close": EditorCloseEvent;
         "--workbench-editor-change": EditorChangeEvent<object>;
         "--workbench-editor-submit": EditorSubmitEvent<object>;
+        "--workbench-editor-saved": EditorSavedEvent<object>;
         "--workbench-item-action": ItemActionEvent<object>;
     }
 }

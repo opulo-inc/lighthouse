@@ -6,20 +6,41 @@
 
 import { Store } from "@glimmer/common/store";
 import { isString } from "@glimmer/common/types";
-import { type EditorState, EditorStore } from "./editor";
+import { type EditorState, EditorStore, type EditorStoreActions } from "./editor";
 
 export type EditorGroupState<T extends object> = {
     editors: Map<string, EditorStore<T>>;
     current: string | null;
 };
 
+export interface EditorGroupStoreActions<T> extends EditorStoreActions<T> {
+    getItemId(item: T): string;
+    createNewItem(): T;
+}
+
 export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T>> {
-    constructor(initialState?: Partial<EditorGroupState<T>>) {
+    constructor(
+        public readonly actions: EditorGroupStoreActions<T>,
+        initialState?: Partial<EditorGroupState<T>>,
+    ) {
         super({
             editors: new Map(),
             current: null,
             ...initialState,
         });
+    }
+
+    private _ensureId(value: string | T | EditorStore<T> | null | undefined): string | null {
+        if (value === undefined || value === null) {
+            return null;
+        }
+        if (isString(value)) {
+            return value;
+        }
+        if (value instanceof Store) {
+            return this.actions.getItemId(value.state.item);
+        }
+        return this.actions.getItemId(value);
     }
 
     getCurrentEditor(): EditorStore<T> | null {
@@ -31,23 +52,34 @@ export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T
     }
 
     setCurrentEditor(editorOrId: string | EditorStore<T> | null) {
-        const id = isString(editorOrId) ? editorOrId : editorOrId?.state.id ?? null;
+        const id = this._ensureId(editorOrId);
         this.state = { current: id };
     }
 
-    getEditor(id: string): EditorStore<T> | null {
+    getEditor(idOrItem: T | string): EditorStore<T> | null {
+        const id = this._ensureId(idOrItem);
+        if (!id) {
+            return null;
+        }
+
         return this.state.editors.get(id) ?? null;
     }
 
-    addEditor(id: string, item: T, initial?: Partial<EditorState<T>>): EditorStore<T> {
+    addNewEditor(): EditorStore<T> {
+        const item = this.actions.createNewItem();
+        return this.addEditor(item, { modified: true, valid: false });
+    }
+
+    addEditor(item: T, initial?: Partial<EditorState<T>>): EditorStore<T> {
         const { editors } = this.state;
 
+        const id = this.actions.getItemId(item);
         let editor = editors.get(id);
 
         if (!editor) {
             item = window.structuredClone(item);
 
-            editor = new EditorStore({
+            editor = new EditorStore(this.actions, {
                 id: id,
                 item: item,
                 modified: false,
@@ -55,7 +87,7 @@ export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T
                 ...initial,
             });
 
-            editor.onStateChange(() => this.notifyStateChange(new Set(["editors"])));
+            this.attachStore(editor, { notifyKeys: ["editors"] });
 
             editors.set(id, editor);
         }
@@ -68,11 +100,16 @@ export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T
     removeEditor(editorOrId: string | EditorStore<T>) {
         let { current, editors } = this.state;
 
-        const id = isString(editorOrId) ? editorOrId : editorOrId.state.id;
+        const id = this._ensureId(editorOrId);
+        if (!id) {
+            return;
+        }
+
         const editor = editors.get(id);
 
         if (editor) {
             editor.dispose();
+            this.detachStore(editor);
         }
 
         editors.delete(id);

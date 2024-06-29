@@ -4,16 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { DeferredPromise } from "@glimmer/common/async";
 import { type ReactiveController, ReactiveElement } from "@glimmer/lit";
 import { spreadEvents } from "@glimmer/lit/spread-events";
 import type { EditorState, EditorStore } from "./editor";
-import { EditorChangeEvent, EditorCloseEvent, EditorSubmitEvent } from "./events";
-
-export interface IEditorHost<T extends object> {
-    store?: EditorStore<T>;
-    editorUpdateCallback(): void;
-}
+import { EditorChangeEvent, EditorCloseEvent, EditorSavedEvent } from "./events";
 
 export type EditorControllerOptions<T extends object> = {
     getStore(): EditorStore<T> | null | undefined;
@@ -73,7 +67,9 @@ export class EditorController<T extends object> implements ReactiveController {
 
             this.requestUpdate();
 
-            const shouldClose = await this._dispatchSubmit(store.state);
+            await store.saveItem();
+
+            const shouldClose = this._dispatchSaved(store.state);
             if (shouldClose) {
                 this.close(true);
             }
@@ -126,9 +122,7 @@ export class EditorController<T extends object> implements ReactiveController {
         this.host.dispatchEvent(new EditorChangeEvent(state));
     }
 
-    private async _dispatchSubmit(state: EditorState<T>): Promise<boolean> {
-        const p = new DeferredPromise<boolean>();
-        this.host.dispatchEvent(new EditorSubmitEvent(state, p));
-        return await p;
+    private _dispatchSaved(state: EditorState<T>): boolean {
+        return this.host.dispatchEvent(new EditorSavedEvent(state));
     }
 }
