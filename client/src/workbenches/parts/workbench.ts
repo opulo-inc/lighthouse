@@ -8,11 +8,11 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, html, useStore } from "@glimmer/lit";
 import { type PartDefn } from "@glimmer/stores/project";
 import { confirmDelete, EditorGroupController, ItemActionEvent, type TitleButtonClickEvent } from "../base";
+import { partsWorkbenchStore } from "./store";
 import styles from "./workbench.styles";
 
 import "./editor";
 import "./list";
-import { partsWorkbenchStore } from "./store";
 
 @element
 export class GlPartsWorkbench extends GlimmerElement {

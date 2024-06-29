@@ -6,7 +6,7 @@
 
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, useStore } from "@glimmer/lit";
+import { element, html, nothing, useStore } from "@glimmer/lit";
 import { type PartDefn } from "@glimmer/stores/project";
 import { ItemActionEvent } from "../base";
 import { renderTable } from "../base/table";
@@ -23,7 +23,7 @@ export class GlPartsWorkbenchList extends GlimmerElement {
     override render() {
         const { store } = this;
         if (!store) {
-            return;
+            return nothing;
         }
 
         const defns = store.getParts();
