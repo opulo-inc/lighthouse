@@ -7,32 +7,30 @@
 import { GlimmerElement } from "@glimmer/elements";
 import type { ButtonClickEvent } from "@glimmer/elements/button/button.events";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type BoardDefn, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
-import { ItemActionEvent, type EditorStore } from "../base";
+import { dotProperty, element, html, nothing, useStore } from "@glimmer/lit";
+import { projectStore, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
+import { ItemActionEvent } from "../base";
 import { renderTable } from "../base/table";
 import styles from "./part-list.styles";
-
-import "./part-editor";
+import type { BoardsWorkbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchPartList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
     @useStore()
-    store?: EditorStore<BoardDefn> | null = null;
+    store?: BoardsWorkbenchStore;
 
-    private get _partDefns() {
-        return this.store?.state.item.part_defns;
-    }
+    @dotProperty()
+    parts?: Record<string, BoardPartDefn>;
 
     override render() {
-        const { _partDefns } = this;
-        if (!_partDefns) {
+        const { parts } = this;
+        if (!parts) {
             return nothing;
         }
 
-        const body = Object.values(_partDefns).map((item, n) => {
+        const body = Object.values(parts).map((item, n) => {
             const partDefn = projectStore.resolve<PartDefn>(item.part);
             const partName = partDefn?.name ?? "None";
             const loc = item.location;
@@ -71,11 +69,11 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
             return;
         }
 
-        const part = this._partDefns?.[ulid];
+        const part = this.parts?.[ulid];
         if (!part) {
             return;
         }
 
-        this.dispatchEvent(new ItemActionEvent<BoardPartDefn>(part, action));
+        this.dispatchEvent(new ItemActionEvent(part, action));
     }
 }

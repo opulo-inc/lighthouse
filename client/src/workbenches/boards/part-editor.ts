@@ -5,27 +5,59 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
-import { projectStore, type BoardPartDefn } from "@glimmer/stores/project";
-import { EditorChangeEvent, EditorCloseEvent, EditorStore, EditorSubmitEvent, getFormData } from "../base";
+import { dotProperty, element, html, nothing, query, useStore } from "@glimmer/lit";
+import { type BoardPartDefn } from "@glimmer/stores/project";
+import { EditorController, getFormData, type EditorState } from "../base";
 import styles from "./part-editor.styles";
+import type { BoardsWorkbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
+    @useStore()
+    store?: BoardsWorkbenchStore;
+
     @dotProperty()
-    store: EditorStore<BoardPartDefn> | null = null;
+    state?: EditorState<BoardPartDefn>;
+
+    @dotProperty()
+    save?: (part: BoardPartDefn) => void;
+
+    private _editor = new EditorController(this, {
+        getState: () => {
+            return this.state;
+        },
+        setState: (state) => {
+            this.state = Object.assign(this.state ?? {}, state);
+        },
+        updateState: (state) => {
+            const data = getFormData(this._form);
+            const valid = this._form.checkValidity();
+
+            // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
+            // forms, and we shouldn't special case this every time.
+            data["do_not_place"] = data["do_not_place"] === "on";
+
+            return { item: { ...state.item, ...data }, valid };
+        },
+        save: (state) => {
+            this.save?.(state.item);
+        },
+    });
+
+    @query("form")
+    private _form!: HTMLFormElement;
 
     override render() {
-        const { item } = this.store?.state ?? {};
+        const item = this.state?.item;
         if (!item) {
             return nothing;
         }
 
-        const parts = [...Object.values(projectStore.state.part_defns)];
+        const parts = [...Object.values(this.store?.getPartDefns() ?? {})];
 
-        return html`<form id="part-form" @submit=${this._handleSubmit} @change=${this._handleChange}>
+        return html`<form id="part-form" ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
             <gl-stack>
                 <gl-text-field name="reference" label="Reference" value=${item.reference} required></gl-text-field>
                 <gl-text-field name="value" label="Value" value=${item.value}></gl-text-field>
@@ -67,63 +99,10 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
                 </gl-combobox>
                 <gl-switch name="do_not_place" label="Do not place" ?checked=${item.do_not_place}></gl-switch>
                 <gl-button-group align="right">
-                    <gl-button variant="secondary" @click=${this._handleCancel}>Cancel</gl-button>
-                    <gl-button type="submit">Save</gl-button>
+                    <gl-button variant="secondary" @click=${this._editor.handleCancel}>Cancel</gl-button>
+                    <gl-button type="submit" ?loading=${this._editor.pending}>Save</gl-button>
                 </gl-button-group>
             </gl-stack>
         </form>`;
-    }
-
-    close() {
-        this.dispatchEvent(new EditorCloseEvent());
-    }
-
-    @query("form")
-    private _form!: HTMLFormElement;
-
-    private _updateState() {
-        const { store } = this;
-        if (!store) {
-            return;
-        }
-
-        const valid = this._form.checkValidity();
-        const data = getFormData(this._form);
-
-        // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
-        // forms, and we shouldn't special case this every time.
-        data["do_not_place"] = data["do_not_place"] === "on";
-
-        store.state = {
-            modified: true,
-            valid,
-            item: { ...store.state.item, ...data },
-        };
-
-        this.dispatchEvent(new EditorChangeEvent(store.state));
-    }
-
-    private _handleChange(e: Event) {
-        this._updateState();
-    }
-
-    private _handleSubmit(e: Event) {
-        e.preventDefault();
-
-        const { store } = this;
-        if (!store) {
-            return;
-        }
-
-        this._updateState();
-
-        this.dispatchEvent(new EditorSubmitEvent(store.state));
-
-        store.state = { modified: false };
-        this.close();
-    }
-
-    private _handleCancel(e: MouseEvent) {
-        this.close();
     }
 }

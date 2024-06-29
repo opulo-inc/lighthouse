@@ -7,24 +7,26 @@
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type BoardDefn } from "@glimmer/stores/project";
+import { type BoardDefn } from "@glimmer/stores/project";
 import { ItemActionEvent } from "../base";
 import { renderTable } from "../base/table";
 import styles from "./list.styles";
+import type { BoardsWorkbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
     @useStore()
-    private _project = projectStore;
+    public store?: BoardsWorkbenchStore;
 
     override render() {
-        const defns = this._project.state?.board_defns;
-
-        if (!defns) {
+        const { store } = this;
+        if (!store) {
             return nothing;
         }
+
+        const defns = store.getBoards();
 
         const body = Object.values(defns).map(
             (boardDefn) =>
@@ -59,7 +61,7 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
             return;
         }
 
-        const board = this._project.state.board_defns?.[ulid];
+        const board = this.store?.getBoard(ulid);
         if (!board) {
             return;
         }

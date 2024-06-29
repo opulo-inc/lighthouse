@@ -5,50 +5,39 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, useStore } from "@glimmer/lit";
-import { makeBoardDefn, projectStore, type BoardDefn } from "@glimmer/stores/project";
-import {
-    confirmDelete,
-    EditorGroupController,
-    type EditorState,
-    type IEditorGroupCallbacks,
-    type ItemActionEvent,
-    type TitleButtonClickEvent,
-} from "../base";
+import { element, html, useStore } from "@glimmer/lit";
+import { type BoardDefn } from "@glimmer/stores/project";
+import { confirmDelete, EditorGroupController, type ItemActionEvent, type TitleButtonClickEvent } from "../base";
+import { boardsWorbenchStore } from "./store";
 import styles from "./workbench.styles";
 
 import "./editor";
 import "./list";
 
 @element
-export class GlBoardsWorkbench extends GlimmerElement implements IEditorGroupCallbacks<BoardDefn> {
+export class GlBoardsWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore()
-    private _project = projectStore;
+    public store = boardsWorbenchStore;
 
-    private _editors = new EditorGroupController<BoardDefn>(this, {
-        id: (item) => item.ulid,
-        tabName: (item) => item.name,
-    });
+    private _editors = new EditorGroupController(this, this.store.editorGroup);
 
     private _renderItemEditor() {
         const { current } = this._editors;
-
         if (!current) {
             return null;
         }
 
-        return html`<gl-boards-workbench-editor .store=${current}></gl-boards-workbench-editor>`;
+        return html`<gl-boards-workbench-editor
+            .store=${this.store}
+            .editorId=${current.id}></gl-boards-workbench-editor>`;
     }
 
     override render() {
-        if (!this._project) {
-            return nothing;
-        }
-
-        const tabs = this._editors.renderTabs();
+        const tabs = this._editors.renderTabs({ tabName: (item) => item.name });
         const boardsList = html`<gl-boards-workbench-list
+            .store=${this.store}
             @--workbench-item-action=${this._handleItemAction}></gl-boards-workbench-list>`;
         const boardEditor = this._renderItemEditor();
 
@@ -60,12 +49,6 @@ export class GlBoardsWorkbench extends GlimmerElement implements IEditorGroupCal
                 <gl-button slot="actions" quiet trailing-icon="add" @click=${this._handleNewClick}>New</gl-button>
             </gl-workbench-header>
             <main>${activeView}</main>`;
-    }
-
-    /* Workbench callbacks */
-
-    async editorSubmittedCallback({ item }: EditorState<BoardDefn>) {
-        await projectStore.updateItem(item);
     }
 
     /* Event handlers */
@@ -87,20 +70,16 @@ export class GlBoardsWorkbench extends GlimmerElement implements IEditorGroupCal
     }
 
     private _handleNewClick() {
-        this._editors.open(makeBoardDefn(), { valid: false, modified: true });
+        this._editors.openNew();
     }
 
     /* Private state mutators */
 
-    private async _maybeRemoveItem(item: BoardDefn | null) {
-        if (!item) {
+    private async _maybeRemoveItem(board: BoardDefn) {
+        if (!(await confirmDelete(board.name))) {
             return;
         }
 
-        if (!(await confirmDelete(item.name))) {
-            return;
-        }
-
-        void this._project.removeItem(item.ulid);
+        void this.store.removeBoard(board);
     }
 }

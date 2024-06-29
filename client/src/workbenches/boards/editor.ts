@@ -6,19 +6,18 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, query, useStore } from "@glimmer/lit";
+import { dotProperty, element, html, query, useStore } from "@glimmer/lit";
 import { makeBoardPartDefn, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
 import {
     confirmDelete,
-    EditorChangeEvent,
     EditorCloseEvent,
-    EditorGroupController,
-    EditorStore,
-    EditorSubmitEvent,
+    EditorController,
     getFormData,
+    type EditorState,
     type ItemActionEvent,
 } from "../base";
 import styles from "./editor.styles";
+import type { BoardEditorState, BoardsWorkbenchStore } from "./store";
 
 import "./part-editor";
 import "./part-list";
@@ -28,19 +27,54 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
     @useStore()
-    private store: EditorStore<BoardDefn> | null = null;
+    store?: BoardsWorkbenchStore;
 
-    /*
-    The BoardDefn editor has has sub-editors for parts and fiducials. These are managed in the same way that the
-    workbench manages tabbed editors, it's just limited to one editor at a time.
-    */
-    private _editors = new EditorGroupController<BoardPartDefn>(this, {
-        id: (item) => item.ulid,
-        tabName: (item) => item.reference,
+    @dotProperty()
+    editorId?: string;
+
+    get state(): BoardEditorState | null {
+        return this.store?.editorGroup.getEditor(this.editorId) ?? null;
+    }
+    set state(value: Partial<BoardEditorState>) {
+        const { state } = this;
+        if (!state) {
+            return;
+        }
+        this.store?.editorGroup.updateEditor({ ...state, ...value });
+    }
+
+    private _editor = new EditorController(this, {
+        getState: () => this.state,
+        setState: (value) => (this.state = value),
+        updateState: (state) => {
+            const data = getFormData(this._form);
+            const valid = this._form.checkValidity();
+            return { item: { ...state.item, ...data }, valid };
+        },
+        save: async (state) => {
+            await this.store?.saveBoard(state.item);
+        },
     });
 
+    @query("form")
+    private _form!: HTMLFormElement;
+
+    override render() {
+        const board = this._editor.item;
+        if (!board) {
+            return;
+        }
+
+        const boardEditor = this._renderBoardEditor(board);
+        const partEditor = this._renderPartEditor();
+
+        return html`${boardEditor}
+            <div class="divider"></div>
+            ${partEditor}`;
+    }
+
     private _renderBoardEditor(board: BoardDefn) {
-        return html`<form part="board-editor" @submit=${this._handleSubmit} @change=${this._handleChange}>
+        return html`<form part="board-editor" ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
             <gl-stack>
                 <gl-text-field name="name" label="Name" value=${board.name} required></gl-text-field>
                 <gl-text-field name="description" label="Description" value=${board.description}></gl-text-field>
@@ -48,20 +82,39 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
                     <label>Part placements</label>
                     <gl-boards-workbench-part-list
                         .store=${this.store}
+                        .parts=${board.part_defns}
                         @--workbench-item-action=${this._handlePartAction}></gl-boards-workbench-part-list>
                 </div>
                 <gl-button-group align="right">
-                    <gl-button variant="secondary" @click=${this._handleCancel}>Cancel</gl-button>
-                    <gl-button type="submit">Save</gl-button>
+                    <gl-button variant="secondary" @click=${this._editor.handleCancel}>Cancel</gl-button>
+                    <gl-button type="submit" ?loading=${this._editor.pending}>Save</gl-button>
                 </gl-button-group>
             </gl-stack>
         </form>`;
     }
+    /* Part editor functionality */
+
+    private get _partDefns(): Record<string, BoardPartDefn> | null {
+        return this._editor.item?.part_defns ?? null;
+    }
+    private set _partDefns(value: Record<string, BoardPartDefn>) {
+        const current = this._partDefns;
+        if (!current) {
+            return;
+        }
+        this._editor.item = { part_defns: { ...current, ...value } };
+    }
+    private get _partEditor(): EditorState<BoardPartDefn> | null {
+        return this.state?.partEditor ?? null;
+    }
+    private set _partEditor(newState: EditorState<BoardPartDefn> | null) {
+        this.state = { partEditor: newState };
+    }
 
     private _renderPartEditor() {
-        const store = this._editors.current;
+        const state = this._partEditor;
 
-        if (!store) {
+        if (!state) {
             return html`<gl-center part="part-editor" class="part-editor-empty">
                 <p>Select a part or fiducial to edit,<br />or create a new one.</p>
                 <gl-button-group>
@@ -72,81 +125,12 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
                 </gl-button-group>
             </gl-center>`;
         }
-
         return html`<gl-boards-workbench-part-editor
             part="part-editor"
-            .store=${store}
-            @--workbench-editor-submit=${this._handlePartEditorSubmit}
+            .store=${this.store}
+            .state=${state}
+            .save=${this._handlePartEditorSave}
             @--workbench-editor-close=${this._handlePartEditorClose}></gl-boards-workbench-part-editor>`;
-    }
-
-    override render() {
-        const item = this.store?.state.item || null;
-        if (!item) {
-            return;
-        }
-
-        const boardEditor = this._renderBoardEditor(item);
-        const partEditor = this._renderPartEditor();
-
-        return html`${boardEditor}
-            <div class="divider"></div>
-            ${partEditor}`;
-    }
-
-    close() {
-        this.dispatchEvent(new EditorCloseEvent());
-    }
-
-    @query("form")
-    private _form!: HTMLFormElement;
-
-    private _updateState() {
-        const { store } = this;
-        if (!store) {
-            return;
-        }
-
-        const valid = this._form.checkValidity();
-        const data = getFormData(this._form);
-
-        store.state = {
-            modified: true,
-            valid,
-            item: { ...store.state.item, ...data },
-        };
-
-        this.dispatchEvent(new EditorChangeEvent(store.state));
-    }
-
-    private _handleChange(e: Event) {
-        this._updateState();
-    }
-
-    private _handleSubmit(e: Event) {
-        e.preventDefault();
-
-        const { store } = this;
-        if (!store) {
-            return;
-        }
-
-        this._updateState();
-
-        if (this.dispatchEvent(new EditorSubmitEvent(store.state))) {
-            store.state = { modified: false };
-            this.close();
-        }
-    }
-
-    private _handleCancel(e: MouseEvent) {
-        this.close();
-    }
-
-    /* Callbacks related to part / fiducial list */
-
-    private get _partDefns(): Record<string, BoardPartDefn> | null {
-        return this.store?.state.item.part_defns ?? null;
     }
 
     private _handlePartAction(e: ItemActionEvent<BoardPartDefn>) {
@@ -167,64 +151,46 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     }
 
     private _openPart(part: BoardPartDefn) {
-        if (this._editors.current?.state.modified) {
+        if (this._partEditor?.modified) {
             // TODO: prompt
             return;
         }
 
-        this._editors.open(part);
+        this._partEditor = { id: part.ulid, item: part, modified: false, valid: true, pending: false };
     }
 
     private async _maybeDeletePart(part: BoardPartDefn) {
-        const { _partDefns } = this;
-        if (!_partDefns) {
-            return;
-        }
-
         if (!(await confirmDelete(part.reference))) {
             return;
         }
 
-        delete _partDefns[part.ulid];
+        const parts = this._partDefns ?? {};
 
-        this._updateState();
+        delete parts[part.ulid];
+
+        this._partDefns = parts;
+        this.state = { modified: true };
     }
-
-    /* Callbacks related to part / fiducial editing */
 
     private _handleNewPartClick(e: MouseEvent) {
-        if (this._editors.current?.state.modified) {
-            // TODO: prompt
-            return;
-        }
-
-        this._editors.open(makeBoardPartDefn(), { valid: false, modified: true });
+        this._openPart(makeBoardPartDefn());
     }
 
-    private _handleNewFiducialClick(e: MouseEvent) {
-        // TODO
-    }
-
-    private _handlePartEditorSubmit({ editor: { item, valid } }: EditorSubmitEvent<BoardPartDefn>) {
-        if (!valid) {
-            return;
-        }
-
-        const { _partDefns } = this;
-        if (!_partDefns) {
-            return;
-        }
-
-        const oldData = _partDefns[item.ulid];
-        _partDefns[item.ulid] = { ...oldData, ...item };
-
-        this._updateState();
-    }
+    private _handlePartEditorSave = (item: BoardPartDefn) => {
+        const parts = this._partDefns ?? {};
+        parts[item.ulid] = item;
+        this._partDefns = parts;
+        this.state = { modified: true };
+    };
 
     private _handlePartEditorClose(e: EditorCloseEvent) {
         e.stopPropagation();
-        if (this._editors.state.current) {
-            void this._editors.close(this._editors.state.current);
-        }
+        this._partEditor = null;
+    }
+
+    /* Fiducial editor functionality */
+
+    private _handleNewFiducialClick(e: MouseEvent) {
+        // TODO
     }
 }
