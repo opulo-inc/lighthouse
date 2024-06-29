@@ -24,8 +24,7 @@ export interface FeederState {
 
 export class PhotonStore extends Store<PhotonState> {
     constructor() {
-        super();
-        this.state = { connected: false };
+        super({ connected: false });
     }
 
     private get connection() {

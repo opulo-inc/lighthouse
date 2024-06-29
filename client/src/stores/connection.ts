@@ -30,16 +30,15 @@ export function defaultMakeConnection(): IConnection {
 
 export type ConnectionState = {
     state: JSONRPCConnectionState;
-    url: string;
-    error: string | undefined;
+    url?: string;
+    error?: string | undefined;
 };
 
 export class ConnectionStore extends Store<ConnectionState> {
     constructor() {
-        super();
-        this.state = {
+        super({
             state: "none",
-        };
+        });
     }
 
     public initialize() {

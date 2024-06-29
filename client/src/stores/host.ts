@@ -49,8 +49,7 @@ export interface MethodInfo {
 
 export class HostStore extends Store<HostState> {
     constructor() {
-        super();
-        this.state = {};
+        super({});
     }
 
     private get connection() {

@@ -39,10 +39,9 @@ export type PositionReport = Record<string, number>;
 
 export class MachineStore extends Store<MachineState> {
     constructor() {
-        super();
-        this.state = {
+        super({
             connected: false,
-        };
+        });
     }
 
     private get connection() {

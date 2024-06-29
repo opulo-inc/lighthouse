@@ -19,6 +19,18 @@ export interface ProjectState {
     boards: Record<string, Board>;
 }
 
+export function makeProjectState(): ProjectState {
+    return {
+        version: "",
+        name: "",
+        part_defns: {},
+        fiducial_defns: {},
+        script_defns: {},
+        board_defns: {},
+        boards: {},
+    };
+}
+
 export interface Dimension3d {
     x: string;
     y: string;
@@ -177,7 +189,7 @@ const predicates = {
 
 export class ProjectStore extends Store<ProjectState> {
     constructor() {
-        super();
+        super(makeProjectState());
     }
 
     private get connection() {

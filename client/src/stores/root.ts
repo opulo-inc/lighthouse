@@ -10,8 +10,7 @@ export type RootState = unknown;
 
 export class RootStore extends Store<RootState> {
     constructor() {
-        super();
-        this.state = {};
+        super({});
     }
 
     public initialize() {}
