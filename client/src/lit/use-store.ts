@@ -5,8 +5,8 @@
  */
 
 import type { IDisposable } from "@glimmer/common/disposable";
-import { asSet, intersection, type SetLike } from "@glimmer/common/set";
-import { Store } from "@glimmer/common/store";
+import { asSet, type SetLike } from "@glimmer/common/set";
+import { checkChangedKeys, Store } from "@glimmer/common/store";
 import type { RecordChangeEventData } from "@glimmer/common/value-notifier";
 import { ReactiveElement, type ReactiveController } from "./aliases";
 
@@ -106,15 +106,9 @@ export class StoreConsumer<T = unknown> implements ReactiveController {
     }
 
     private _handleStoreStateChange = ({ changedKeys }: RecordChangeEventData<T>) => {
-        if (this._watchedKeys) {
-            if (!changedKeys) {
-                return;
-            }
-            if (!intersection(this._watchedKeys, changedKeys).size) {
-                return;
-            }
+        if (checkChangedKeys(changedKeys, this._watchedKeys)) {
+            this.host.requestUpdate(this.property);
         }
-        this.host.requestUpdate(this.property);
     };
 
     private _attach() {
