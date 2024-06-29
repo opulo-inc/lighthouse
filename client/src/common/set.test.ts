@@ -5,13 +5,28 @@
  */
 
 import { assert } from "chai";
-import { difference, intersection, isDisjointFrom, isSubsetOf, isSupersetOf, symmetricDifference, union } from "./set";
+import {
+    difference,
+    hasAny,
+    intersection,
+    isDisjointFrom,
+    isSubsetOf,
+    isSupersetOf,
+    symmetricDifference,
+    union,
+} from "./set";
 
 function s<T>(...args: T[]): Set<T> {
     return new Set<T>(args);
 }
 
 suite("set", function () {
+    test("hasAny", function () {
+        assert.isFalse(hasAny([], 1, 2, 3));
+        assert.isTrue(hasAny([1, 2, 3], 1));
+        assert.isTrue(hasAny([1, 2, 3], 5, 4, 3));
+        assert.isFalse(hasAny([1, 2, 3], 6, 5, 4));
+    });
     test("isSubsetOf()", function () {
         assert.isTrue(isSubsetOf(s(1, 2, 3), s(1, 2, 3, 4)));
         assert.isFalse(isSubsetOf(s(1, 2, 3), s(1, 2, 4)));

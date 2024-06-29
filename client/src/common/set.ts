@@ -18,6 +18,22 @@ export function asSet<V = unknown>(value: SetLike<V>): Set<V> {
     throw new Error(`Value can not be converted to Set`);
 }
 
+export function hasAny<V = unknown>(set: SetLike<V>, ...values: V[]) {
+    const setAsSet = asSet(set);
+
+    /* Special case: if the set has no items, there are no values to be found. */
+    if (setAsSet.size === 0) {
+        return false;
+    }
+
+    for (const elem of values) {
+        if (setAsSet.has(elem)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * Set methods that are currently not well implemented in browsers.
  *
