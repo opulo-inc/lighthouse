@@ -7,26 +7,15 @@
 import type { IDisposable } from "@glimmer/common/disposable";
 import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements";
 import { html, type ReactiveController, ReactiveElement } from "@glimmer/lit";
-import { type EditorState, EditorStore } from "./editor";
-import { type EditorGroupState, EditorGroupStore } from "./editor-group";
+import { type EditorState } from "./editor";
+import { EditorGroupPlugin, type EditorGroupPluginState } from "./editor-group";
 import type { EditorCloseEvent } from "./events";
 import { confirmUnsavedChanges } from "./helpers";
 
-export interface IEditorGroupCallbacks<T extends object> {
-    editorOpenedCallback?(editor: EditorState<T>): any;
-    editorClosedCallback?(editor: EditorState<T>): any;
-    editorSubmittedCallback?(editor: EditorState<T>): boolean | Promise<boolean>;
-}
-
-type EditorGroupControllerOptions<T extends object> = {
-    tabName(item: T): string;
-};
-
 export class EditorGroupController<T extends object> implements ReactiveController {
     constructor(
-        public readonly host: ReactiveElement & IEditorGroupCallbacks<T>,
-        public readonly store: EditorGroupStore<T>,
-        public readonly options: EditorGroupControllerOptions<T>,
+        public readonly host: ReactiveElement,
+        public readonly plugin: EditorGroupPlugin<T>,
     ) {
         host.addController(this);
     }
@@ -34,9 +23,6 @@ export class EditorGroupController<T extends object> implements ReactiveControll
     private _subscription?: IDisposable;
 
     hostConnected(): void {
-        this._subscription = this.store.onStateChange(() => {
-            this.host.requestUpdate();
-        });
         // By listening on the renderRoot and calling e.stopPropagation, we can nest editor groups without their events
         // "leaking" up to the parent group.
         this.host.renderRoot.addEventListener("--workbench-editor-close", this._handleEditorClose as EventListener);
@@ -49,65 +35,58 @@ export class EditorGroupController<T extends object> implements ReactiveControll
 
     /* State */
 
-    public get state(): Readonly<EditorGroupState<T>> {
-        return this.store.state;
+    public get state(): Readonly<EditorGroupPluginState<T>> {
+        return this.plugin.state;
     }
 
-    get current(): EditorStore<T> | null {
-        return this.store.getCurrentEditor() ?? null;
+    get current(): EditorState<T> | null {
+        return this.plugin.getCurrentEditor() ?? null;
     }
 
     /* Actions */
 
-    open(item: T, initial?: Partial<EditorState<T>>) {
-        const editor = this.store.addEditor(item, initial);
-        this.host.editorOpenedCallback?.(editor.state);
+    open(item: T) {
+        this.plugin.addEditor(item);
     }
 
     openNew() {
-        const editor = this.store.addNewEditor();
-        this.host.editorOpenedCallback?.(editor.state);
+        this.plugin.addEditor();
     }
 
-    async close(itemOrId: T | string, force: boolean = false) {
-        const editor = this.store.getEditor(itemOrId);
+    async close(id: string, force: boolean = false) {
+        const editor = this.plugin.getEditor(id);
         if (!editor) {
             return;
         }
 
-        if (!force && editor.state.modified) {
+        if (!force && editor.modified) {
             if (!(await confirmUnsavedChanges())) {
                 return false;
             }
         }
 
-        this.store.removeEditor(editor);
-        this.host.editorClosedCallback?.(editor.state);
+        this.plugin.removeEditor(editor.id);
 
         return true;
     }
 
     deselect() {
-        this.store.setCurrentEditor(null);
+        this.plugin.setCurrentEditor(null);
     }
 
     /* Rendering */
 
-    renderTabs() {
+    renderTabs(options: { tabName: (item: T) => string }) {
         const { current, editors } = this.state;
 
         const tabs = [];
 
         for (const editor of editors.values()) {
-            const { item, id, modified } = editor.state;
-            const name = this.options.tabName(item);
+            const { item, id, modified } = editor;
+            const name = options.tabName(item);
 
             tabs.push(
-                html`<gl-dynamic-tab
-                    value=${editor.state.id}
-                    icon="memory"
-                    ?selected=${id === current}
-                    ?modified=${modified}
+                html`<gl-dynamic-tab value=${editor.id} icon="memory" ?selected=${id === current} ?modified=${modified}
                     >${name || "Untitled"}</gl-dynamic-tab
                 >`,
             );
@@ -135,14 +114,14 @@ export class EditorGroupController<T extends object> implements ReactiveControll
 
         void this.close(value).then((didClose) => {
             if (didClose && selected) {
-                this.store.setCurrentEditor(next?.value ?? null);
+                this.plugin.setCurrentEditor(next?.value ?? null);
             }
         });
     };
 
     private _handleTabChange = (e: TabChangeEvent) => {
         e.stopPropagation();
-        this.store.setCurrentEditor(e.tab?.value ?? null);
+        this.plugin.setCurrentEditor(e.tab?.value ?? null);
     };
 
     private _handleEditorClose = (e: EditorCloseEvent) => {

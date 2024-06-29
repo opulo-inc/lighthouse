@@ -4,46 +4,32 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Store } from "@glimmer/common/store";
-import { isString } from "@glimmer/common/types";
-import { type EditorState, EditorStore, type EditorStoreActions } from "./editor";
+import { type EditorState } from "./editor";
 
-export type EditorGroupState<T extends object> = {
-    editors: Map<string, EditorStore<T>>;
+export type EditorGroupPluginState<T extends object> = {
+    editors: Map<string, EditorState<T>>;
     current: string | null;
 };
 
-export interface EditorGroupStoreActions<T> extends EditorStoreActions<T> {
-    getItemId(item: T): string;
-    createNewItem(): T;
+export interface EditorGroupPluginActions<T extends object> {
+    getState(): EditorGroupPluginState<T>;
+    setState(state: EditorGroupPluginState<T>): void;
+    createEditor(item?: T): EditorState<T>;
 }
 
-export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T>> {
-    constructor(
-        public readonly actions: EditorGroupStoreActions<T>,
-        initialState?: Partial<EditorGroupState<T>>,
-    ) {
-        super({
-            editors: new Map(),
-            current: null,
-            ...initialState,
-        });
+type OptionalId = string | null | undefined;
+
+export class EditorGroupPlugin<T extends object> {
+    constructor(public readonly actions: EditorGroupPluginActions<T>) {}
+
+    get state(): EditorGroupPluginState<T> {
+        return this.actions.getState();
+    }
+    set state(value: Partial<EditorGroupPluginState<T>>) {
+        this.actions.setState({ ...this.state, ...value });
     }
 
-    private _ensureId(value: string | T | EditorStore<T> | null | undefined): string | null {
-        if (value === undefined || value === null) {
-            return null;
-        }
-        if (isString(value)) {
-            return value;
-        }
-        if (value instanceof Store) {
-            return this.actions.getItemId(value.state.item);
-        }
-        return this.actions.getItemId(value);
-    }
-
-    getCurrentEditor(): EditorStore<T> | null {
+    getCurrentEditor(): EditorState<T> | null {
         const { current, editors } = this.state;
         if (!current) {
             return null;
@@ -51,65 +37,53 @@ export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T
         return editors.get(current) ?? null;
     }
 
-    setCurrentEditor(editorOrId: string | EditorStore<T> | null) {
-        const id = this._ensureId(editorOrId);
-        this.state = { current: id };
+    setCurrentEditor(id: OptionalId) {
+        this.state = { current: id ?? null };
     }
 
-    getEditor(idOrItem: T | string): EditorStore<T> | null {
-        const id = this._ensureId(idOrItem);
+    getEditor(id: OptionalId): EditorState<T> | null {
         if (!id) {
             return null;
         }
-
         return this.state.editors.get(id) ?? null;
     }
 
-    addNewEditor(): EditorStore<T> {
-        const item = this.actions.createNewItem();
-        return this.addEditor(item, { modified: true, valid: false });
-    }
-
-    addEditor(item: T, initial?: Partial<EditorState<T>>): EditorStore<T> {
+    addEditor(existingItem?: T): EditorState<T> {
         const { editors } = this.state;
 
-        const id = this.actions.getItemId(item);
-        let editor = editors.get(id);
+        const newEditor = this.actions.createEditor(existingItem);
+        let currentEditor = editors.get(newEditor.id);
 
-        if (!editor) {
-            item = window.structuredClone(item);
+        if (!currentEditor) {
+            // Check if the new editor is also editing a *new* item, in which
+            // case the defaults for valid and modified are changed.
+            const isNewItem = newEditor.item !== existingItem;
 
-            editor = new EditorStore(this.actions, {
-                id: id,
-                item: item,
-                modified: false,
-                valid: true,
-                ...initial,
-            });
+            // Deeply clone the new editor's item, since we don't want to update
+            // live values until the editor has been submitted, and it's possible
+            // to pass in a reference to the live object here.
+            const clonedItem = isNewItem ? newEditor.item : window.structuredClone(newEditor.item);
 
-            this.attachStore(editor, { notifyKeys: ["editors"] });
+            currentEditor = {
+                modified: isNewItem,
+                valid: !isNewItem,
+                pending: false,
+                ...newEditor,
+                item: clonedItem,
+            };
 
-            editors.set(id, editor);
+            editors.set(currentEditor.id, currentEditor);
         }
 
-        this.state = { editors, current: id };
+        this.state = { editors, current: currentEditor.id };
 
-        return editor;
+        return newEditor;
     }
 
-    removeEditor(editorOrId: string | EditorStore<T>) {
+    removeEditor(id: OptionalId) {
         let { current, editors } = this.state;
-
-        const id = this._ensureId(editorOrId);
         if (!id) {
             return;
-        }
-
-        const editor = editors.get(id);
-
-        if (editor) {
-            editor.dispose();
-            this.detachStore(editor);
         }
 
         editors.delete(id);
@@ -119,5 +93,19 @@ export class EditorGroupStore<T extends object> extends Store<EditorGroupState<T
         }
 
         this.state = { editors, current };
+    }
+
+    updateEditor(state: EditorState<T>) {
+        const { editors } = this.state;
+        const { id } = state;
+
+        const current = editors.get(id);
+        if (!current) {
+            return;
+        }
+
+        editors.set(id, { ...current, ...state });
+
+        this.state = { editors };
     }
 }
