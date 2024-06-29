@@ -6,29 +6,31 @@
 
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, nothing, useStore } from "@glimmer/lit";
-import { type PartDefn, projectStore, type ScriptDefn } from "@glimmer/stores/project";
+import { element, html, useStore } from "@glimmer/lit";
+import { type PartDefn } from "@glimmer/stores/project";
 import { ItemActionEvent } from "../base";
 import { renderTable } from "../base/table";
 import styles from "./list.styles";
+import type { PartsWorkbenchStore } from "./store";
 
 @element
 export class GlPartsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
     @useStore()
-    private _project = projectStore;
+    public store?: PartsWorkbenchStore;
 
     override render() {
-        const defns = this._project.state?.part_defns;
-
-        if (!defns) {
-            return nothing;
+        const { store } = this;
+        if (!store) {
+            return;
         }
+
+        const defns = store.getParts();
 
         const body = Object.values(defns).map((partDefn) => {
             const dims = partDefn.dimensions;
-            const script = this._project.resolve<ScriptDefn>(partDefn.bottom_vision_script);
+            const script = store.getPartScriptDefn(partDefn.bottom_vision_script);
 
             return html`<tr>
                 <td><strong>${partDefn.name}</strong>${partDefn.description}</td>
@@ -64,7 +66,7 @@ export class GlPartsWorkbenchList extends GlimmerElement {
             return;
         }
 
-        const part = this._project.state.part_defns?.[ulid];
+        const part = this.store?.getPart(ulid);
         if (!part) {
             return;
         }

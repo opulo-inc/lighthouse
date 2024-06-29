@@ -5,31 +5,23 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, useStore } from "@glimmer/lit";
-import { makePartDefn, projectStore, type PartDefn } from "@glimmer/stores/project";
-import {
-    confirmDelete,
-    EditorGroupController,
-    ItemActionEvent,
-    type EditorState,
-    type IEditorGroupCallbacks,
-    type TitleButtonClickEvent,
-} from "../base";
+import { element, html, useStore } from "@glimmer/lit";
+import { type PartDefn } from "@glimmer/stores/project";
+import { confirmDelete, EditorGroupController, ItemActionEvent, type TitleButtonClickEvent } from "../base";
 import styles from "./workbench.styles";
 
-import { wait } from "@glimmer/common/async";
 import "./editor";
 import "./list";
+import { partsWorkbenchStore } from "./store";
 
 @element
-export class GlPartsWorkbench extends GlimmerElement implements IEditorGroupCallbacks<PartDefn> {
+export class GlPartsWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore()
-    private _project = projectStore;
+    public store = partsWorkbenchStore;
 
-    private _editors = new EditorGroupController<PartDefn>(this, {
-        id: (item) => item.ulid,
+    private _editors = new EditorGroupController<PartDefn>(this, this.store.state.editorGroup, {
         tabName: (item) => item.name,
     });
 
@@ -46,12 +38,9 @@ export class GlPartsWorkbench extends GlimmerElement implements IEditorGroupCall
     }
 
     override render() {
-        if (!this._project) {
-            return nothing;
-        }
-
         const tabs = this._editors.renderTabs();
         const partsList = html`<gl-parts-workbench-list
+            .store=${this.store}
             @--workbench-item-action=${this._handleItemAction}></gl-parts-workbench-list>`;
         const partEditor = this._renderItemEditor();
 
@@ -80,29 +69,16 @@ export class GlPartsWorkbench extends GlimmerElement implements IEditorGroupCall
     }
 
     private _handleNewClick() {
-        const part = makePartDefn();
-        this._editors.open(part, { valid: false, modified: true });
-    }
-
-    /* Workbench callbacks */
-
-    async editorSubmittedCallback({ item }: EditorState<PartDefn>) {
-        await wait(3000); // TODO: Remove, this is just for testing
-        await projectStore.updateItem(item);
-        return true;
+        this._editors.openNew();
     }
 
     /* Private state mutators */
 
-    private async _maybeRemoveItem(part: PartDefn | null) {
-        if (!part) {
-            return;
-        }
-
+    private async _maybeRemoveItem(part: PartDefn) {
         if (!(await confirmDelete(part.name))) {
             return;
         }
 
-        void this._project.removeItem(part.ulid);
+        await this.store.removePart(part);
     }
 }

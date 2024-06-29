@@ -22,7 +22,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         getStore: () => {
             return this.store ?? null;
         },
-        updateState: (state) => {
+        updateState: () => {
             const item = getFormData(this._form);
             const valid = this._form.checkValidity();
             return { item, valid };
