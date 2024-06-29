@@ -10,13 +10,15 @@ import { makePartDefn, ProjectStore, projectStore, type PartDefn, type ScriptDef
 import { type EditorState } from "../base";
 import { EditorGroupPlugin } from "../base/editor-group";
 
+export type PartEditorState = EditorState<PartDefn>;
+
 interface PartsWorkbenchState {
-    editors: Map<string, EditorState<PartDefn>>;
+    editors: Map<string, PartEditorState>;
     currentEditor: string | null;
 }
 
 export class PartsWorkbenchStore extends Store<PartsWorkbenchState> {
-    public editorGroup: EditorGroupPlugin<PartDefn>;
+    public editorGroup: EditorGroupPlugin<PartEditorState>;
 
     constructor(
         public readonly projectStore: ProjectStore,

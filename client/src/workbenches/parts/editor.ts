@@ -5,7 +5,7 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
+import { dotProperty, element, html, nothing, query, useStore } from "@glimmer/lit";
 import { projectStore } from "@glimmer/stores/project";
 import { EditorController } from "../base";
 import { getFormData } from "../base/helpers";
@@ -16,7 +16,7 @@ import type { PartsWorkbenchStore } from "./store";
 export class GlPartsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @dotProperty()
+    @useStore()
     store?: PartsWorkbenchStore;
 
     @dotProperty()

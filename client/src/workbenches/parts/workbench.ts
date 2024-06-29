@@ -21,11 +21,10 @@ export class GlPartsWorkbench extends GlimmerElement {
     @useStore()
     public store = partsWorkbenchStore;
 
-    private _editors = new EditorGroupController<PartDefn>(this, this.store.editorGroup);
+    private _editors = new EditorGroupController(this, this.store.editorGroup);
 
     private _renderItemEditor() {
         const { current } = this._editors;
-
         if (!current) {
             return null;
         }
