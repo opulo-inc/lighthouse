@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type ReactiveController, ReactiveElement } from "@glimmer/lit";
+import { html, type ReactiveController, ReactiveElement } from "@glimmer/lit";
 import { spreadEvents } from "@glimmer/lit/spread-events";
 import type { EditorState } from "./editor";
 
@@ -130,6 +130,18 @@ export class EditorController<ItemType extends object> implements ReactiveContro
         e.preventDefault();
         void this.submit();
     };
+
+    /* Render helpers */
+
+    renderCancelButton() {
+        return html`<gl-button variant="secondary" ?inert=${this.pending} @click=${this.handleCancel}>
+            Cancel
+        </gl-button>`;
+    }
+
+    renderSaveButton() {
+        return html`<gl-button type="submit" ?inert=${this.pending} ?loading=${this.pending}>Save</gl-button>`;
+    }
 
     /* Lifecycle callbacks */
 

@@ -65,8 +65,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
                     <gl-boards-workbench-part-list .store=${this.store}></gl-boards-workbench-part-list>
                 </div>
                 <gl-button-group align="right">
-                    <gl-button variant="secondary" @click=${this._editor.handleCancel}>Cancel</gl-button>
-                    <gl-button type="submit" ?loading=${this._editor.pending}>Save</gl-button>
+                    ${this._editor.renderCancelButton()} ${this._editor.renderSaveButton()}
                 </gl-button-group>
             </gl-stack>
         </form>`;
