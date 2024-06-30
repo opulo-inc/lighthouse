@@ -7,8 +7,9 @@
 import { GlimmerElement } from "@glimmer/elements";
 import type { ButtonClickEvent } from "@glimmer/elements/button/button.events";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { dotProperty, element, html, nothing, useStore } from "@glimmer/lit";
+import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
+import { confirmDelete } from "../base";
 import { renderTable } from "../base/table";
 import styles from "./part-list.styles";
 import type { BoardsWorkbenchStore } from "./store";
@@ -20,17 +21,8 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
     @useStore()
     store?: BoardsWorkbenchStore;
 
-    @dotProperty()
-    parts?: Record<string, BoardPartDefn>;
-
-    @dotProperty()
-    editPart!: (part: BoardPartDefn) => void;
-
-    @dotProperty()
-    removePart!: (part: BoardPartDefn) => Promise<void>;
-
     override render() {
-        const { parts } = this;
+        const parts = this.store?.getEditorPartDefns();
         if (!parts) {
             return nothing;
         }
@@ -68,26 +60,35 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         });
     }
 
-    private _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
+    private async _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
         const ulid = dataset["itemUlid"];
         if (!ulid) {
             return;
         }
 
-        const part = this.parts?.[ulid];
+        const part = this.store?.getEditorPartDefns()?.[ulid];
         if (!part) {
             return;
         }
 
-        console.log("got", part, action, this.editPart, this.removePart);
-
         switch (action) {
             case "edit":
-                return this.editPart(part);
+                return this._handleEdit(part);
             case "remove":
-                return this.removePart(part);
+                return this._handleRemove(part);
             default:
                 return;
         }
+    }
+
+    private _handleEdit(part: BoardPartDefn) {
+        return this.store?.openBoardPartEditor(part);
+    }
+
+    private async _handleRemove(part: BoardPartDefn) {
+        if (!(await confirmDelete(part.reference))) {
+            return;
+        }
+        return this.store?.removeBoardPart(part);
     }
 }

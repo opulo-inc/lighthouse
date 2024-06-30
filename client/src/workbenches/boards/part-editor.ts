@@ -5,9 +5,8 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, html, nothing, query, useStore } from "@glimmer/lit";
-import { type BoardPartDefn } from "@glimmer/stores/project";
-import { EditorController, getFormData, type EditorState } from "../base";
+import { element, html, nothing, query, useStore } from "@glimmer/lit";
+import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
 import styles from "./part-editor.styles";
 import type { BoardsWorkbenchStore } from "./store";
 
@@ -18,24 +17,15 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     @useStore()
     store?: BoardsWorkbenchStore;
 
-    @dotProperty()
-    state?: EditorState<BoardPartDefn>;
-
-    @dotProperty()
-    save!: (part: BoardPartDefn) => void;
-
-    @dotProperty()
-    close!: (state: EditorState<BoardPartDefn>) => Promise<void>;
-
     private _editor = new EditorController(this, {
         getState: () => {
-            return this.state;
+            return this.store?.getBoardPartEditor();
         },
         setState: (state) => {
-            this.state = Object.assign(this.state ?? {}, state);
+            this.store?.updateBoardPartEditor(state);
         },
-        close: async (state) => {
-            await this.close(state);
+        close: async () => {
+            await this.store?.closeBoardPartEditor(confirmUnsavedChanges);
         },
         updateState: (state) => {
             const data = getFormData(this._form);
@@ -48,7 +38,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             return { item: { ...state.item, ...data }, valid };
         },
         save: (state) => {
-            this.save(state.item);
+            this.store?.saveBoardPartEditor(state.item);
         },
     });
 
@@ -56,7 +46,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     private _form!: HTMLFormElement;
 
     override render() {
-        const item = this.state?.item;
+        const item = this._editor.item;
         if (!item) {
             return nothing;
         }

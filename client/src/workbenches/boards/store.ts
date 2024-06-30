@@ -6,7 +6,14 @@
 
 import { wait } from "@glimmer/common/async";
 import { Store } from "@glimmer/common/store";
-import { makeBoardDefn, ProjectStore, projectStore, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
+import {
+    makeBoardDefn,
+    makeBoardPartDefn,
+    ProjectStore,
+    projectStore,
+    type BoardDefn,
+    type BoardPartDefn,
+} from "@glimmer/stores/project";
 import { EditorGroupPlugin, type EditorState } from "../base";
 
 export interface BoardEditorState extends EditorState<BoardDefn> {
@@ -69,6 +76,74 @@ export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
 
     getPartDefns() {
         return this.projectStore.state.part_defns;
+    }
+
+    /* Board editor */
+
+    getEditorPartDefns() {
+        return this.editorGroup.getCurrentEditorItem()?.part_defns ?? null;
+    }
+
+    /* Board part editor */
+
+    getBoardPartEditor(): EditorState<BoardPartDefn> | null {
+        return this.editorGroup.getCurrentEditor()?.partEditor ?? null;
+    }
+
+    updateBoardPartEditor(state: EditorState<BoardPartDefn>) {
+        const partEditor = this.getBoardPartEditor();
+        this.editorGroup.updateCurrentEditor({ partEditor: { ...partEditor, ...state } });
+    }
+
+    openBoardPartEditor(part?: BoardPartDefn) {
+        part ??= makeBoardPartDefn();
+
+        // TODO: check if the editor already has an item open
+
+        const partEditor = { id: part.ulid, item: part, modified: false, valid: true, pending: false };
+
+        this.editorGroup.updateCurrentEditor({ partEditor });
+    }
+
+    async closeBoardPartEditor(prompter?: () => Promise<boolean>) {
+        const partEditor = this.getBoardPartEditor();
+        if (!partEditor) {
+            return;
+        }
+
+        if (partEditor?.modified && prompter) {
+            if (!(await prompter())) {
+                return false;
+            }
+        }
+
+        this.editorGroup.updateCurrentEditor({ partEditor: null });
+
+        return true;
+    }
+
+    saveBoardPartEditor(part: BoardPartDefn) {
+        const board = this.editorGroup.getCurrentEditorItem();
+        if (!board) {
+            return;
+        }
+        const part_defns = board.part_defns;
+
+        part_defns[part.ulid] = part;
+
+        this.editorGroup.updateCurrentEditor({ modified: true, item: board });
+    }
+
+    removeBoardPart(part: BoardPartDefn) {
+        const board = this.editorGroup.getCurrentEditorItem();
+        if (!board) {
+            return;
+        }
+        const part_defns = board.part_defns;
+
+        delete part_defns[part.ulid];
+
+        this.editorGroup.updateCurrentEditor({ item: board });
     }
 }
 

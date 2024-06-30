@@ -6,11 +6,11 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { dotProperty, element, html, query, useStore } from "@glimmer/lit";
-import { makeBoardPartDefn, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
-import { confirmDelete, confirmUnsavedChanges, EditorController, getFormData, type EditorState } from "../base";
+import { element, html, query, useStore } from "@glimmer/lit";
+import { type BoardDefn } from "@glimmer/stores/project";
+import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
 import styles from "./editor.styles";
-import type { BoardEditorState, BoardsWorkbenchStore } from "./store";
+import type { BoardsWorkbenchStore } from "./store";
 
 import "./part-editor";
 import "./part-list";
@@ -22,23 +22,9 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     @useStore()
     store?: BoardsWorkbenchStore;
 
-    @dotProperty()
-    editorId?: string;
-
-    get state(): BoardEditorState | null {
-        return this.store?.editorGroup.getEditor(this.editorId) ?? null;
-    }
-    set state(value: Partial<BoardEditorState>) {
-        const { state } = this;
-        if (!state) {
-            return;
-        }
-        this.store?.editorGroup.updateEditor({ ...state, ...value });
-    }
-
     private _editor = new EditorController(this, {
-        getState: () => this.state,
-        setState: (value) => (this.state = value),
+        getState: () => this.store?.editorGroup.getCurrentEditor(),
+        setState: (state) => this.store?.editorGroup.updateCurrentEditor(state),
         close: async (state) => {
             await this.store?.editorGroup.closeEditor(state, confirmUnsavedChanges);
         },
@@ -76,12 +62,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
                 <gl-text-field name="description" label="Description" value=${board.description}></gl-text-field>
                 <div>
                     <label>Part placements</label>
-                    <gl-boards-workbench-part-list
-                        .store=${this.store}
-                        .parts=${board.part_defns}
-                        .editPart=${this._handlePartEdit}
-                        .removePart=${this._handlePartRemove}>
-                    </gl-boards-workbench-part-list>
+                    <gl-boards-workbench-part-list .store=${this.store}></gl-boards-workbench-part-list>
                 </div>
                 <gl-button-group align="right">
                     <gl-button variant="secondary" @click=${this._editor.handleCancel}>Cancel</gl-button>
@@ -93,27 +74,10 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
 
     /* Part editor functionality */
 
-    private get _partDefns(): Record<string, BoardPartDefn> | null {
-        return this._editor.item?.part_defns ?? null;
-    }
-    private set _partDefns(value: Record<string, BoardPartDefn>) {
-        const current = this._partDefns;
-        if (!current) {
-            return;
-        }
-        this._editor.item = { part_defns: { ...current, ...value } };
-    }
-    private get _partEditor(): EditorState<BoardPartDefn> | null {
-        return this.state?.partEditor ?? null;
-    }
-    private set _partEditor(newState: EditorState<BoardPartDefn> | null) {
-        this.state = { partEditor: newState };
-    }
-
     private _renderPartEditor() {
-        const state = this._partEditor;
+        const hasPartEditor = this.store?.getBoardPartEditor() !== null;
 
-        if (!state) {
+        if (!hasPartEditor) {
             return html`<gl-center part="part-editor" class="part-editor-empty">
                 <p>Select a part or fiducial to edit,<br />or create a new one.</p>
                 <gl-button-group>
@@ -126,54 +90,12 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         }
         return html`<gl-boards-workbench-part-editor
             part="part-editor"
-            .store=${this.store}
-            .state=${state}
-            .save=${this._handlePartEditorSave}
-            .close=${this._handlePartEditorClose}
-            @--workbench-editor-close=${this._handlePartEditorClose}></gl-boards-workbench-part-editor>`;
+            .store=${this.store}></gl-boards-workbench-part-editor>`;
     }
 
     private _handleNewPartClick(e: MouseEvent) {
-        this._handlePartEdit(makeBoardPartDefn());
+        this.store?.openBoardPartEditor();
     }
-
-    private _handlePartEdit = (part: BoardPartDefn) => {
-        if (this._partEditor?.modified) {
-            // TODO: prompt
-            return;
-        }
-
-        this._partEditor = { id: part.ulid, item: part, modified: false, valid: true, pending: false };
-    };
-
-    private _handlePartRemove = async (part: BoardPartDefn) => {
-        if (!(await confirmDelete(part.reference))) {
-            return;
-        }
-
-        const parts = this._partDefns ?? {};
-
-        delete parts[part.ulid];
-
-        this._partDefns = parts;
-        this.state = { modified: true };
-    };
-
-    private _handlePartEditorSave = (item: BoardPartDefn) => {
-        const parts = this._partDefns ?? {};
-        parts[item.ulid] = item;
-        this._partDefns = parts;
-        this.state = { modified: true };
-    };
-
-    private _handlePartEditorClose = async (state: EditorState<BoardPartDefn>) => {
-        if (state.modified) {
-            if (!(await confirmUnsavedChanges())) {
-                return;
-            }
-        }
-        this._partEditor = null;
-    };
 
     /* Fiducial editor functionality */
 
