@@ -6,7 +6,7 @@
 
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, nothing, useStore } from "@glimmer/lit";
+import { element, html, useStore } from "@glimmer/lit";
 import { type BoardDefn } from "@glimmer/stores/project";
 import { confirmDelete } from "../base";
 import { renderTable } from "../base/table";
@@ -21,12 +21,7 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
     public store?: BoardsWorkbenchStore;
 
     override render() {
-        const { store } = this;
-        if (!store) {
-            return nothing;
-        }
-
-        const defns = store.getBoards();
+        const defns = this.store?.getBoards() ?? {};
 
         const body = Object.values(defns).map(
             (boardDefn) =>
