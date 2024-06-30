@@ -62,7 +62,7 @@ export class PartsWorkbenchStore extends Store<PartsWorkbenchState> {
     }
 
     async savePart(part: PartDefn) {
-        await wait(2000); // TODO: Remove, this is just for testing
+        await wait(1000); // TODO: Remove, this is just for testing
         await this.projectStore.updateItem(part);
     }
 

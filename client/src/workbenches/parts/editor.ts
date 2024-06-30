@@ -8,7 +8,7 @@ import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query, useStore } from "@glimmer/lit";
 import { projectStore } from "@glimmer/stores/project";
 import { EditorController } from "../base";
-import { getFormData } from "../base/helpers";
+import { confirmUnsavedChanges, getFormData } from "../base/helpers";
 import styles from "./editor.styles";
 import type { PartsWorkbenchStore } from "./store";
 
@@ -28,6 +28,9 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         },
         setState: (editor) => {
             this.store?.editorGroup.updateEditor(editor);
+        },
+        close: async (state) => {
+            await this.store?.editorGroup.closeEditor(state, confirmUnsavedChanges);
         },
         updateState: (state) => {
             const data = getFormData(this._form);

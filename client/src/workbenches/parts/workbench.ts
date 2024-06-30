@@ -6,8 +6,8 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, useStore } from "@glimmer/lit";
-import { type PartDefn } from "@glimmer/stores/project";
-import { confirmDelete, EditorGroupController, ItemActionEvent, type TitleButtonClickEvent } from "../base";
+import { type TitleButtonClickEvent } from "../base";
+import { EditorGroupTabsController } from "../base/editor-group-controller";
 import { partsWorkbenchStore } from "./store";
 import styles from "./workbench.styles";
 
@@ -21,24 +21,22 @@ export class GlPartsWorkbench extends GlimmerElement {
     @useStore()
     public store = partsWorkbenchStore;
 
-    private _editors = new EditorGroupController(this, this.store.editorGroup);
+    private _editors = new EditorGroupTabsController(this, this.store.editorGroup);
 
     private _renderItemEditor() {
-        const { current } = this._editors;
-        if (!current) {
+        const editor = this.store.editorGroup.getCurrentEditor();
+        if (!editor) {
             return null;
         }
 
         return html`<gl-center grow="1">
-            <gl-parts-workbench-editor .store=${this.store} .editorId=${current.id}></gl-parts-workbench-editor>
+            <gl-parts-workbench-editor .store=${this.store} .editorId=${editor.id}></gl-parts-workbench-editor>
         </gl-center>`;
     }
 
     override render() {
-        const tabs = this._editors.renderTabs({ tabName: (item) => item.name });
-        const partsList = html`<gl-parts-workbench-list
-            .store=${this.store}
-            @--workbench-item-action=${this._handleItemAction}></gl-parts-workbench-list>`;
+        const tabs = this._editors.render({ tabName: (item) => item.name });
+        const partsList = html`<gl-parts-workbench-list .store=${this.store}></gl-parts-workbench-list>`;
         const partEditor = this._renderItemEditor();
 
         const activeView = partEditor ?? partsList;
@@ -54,28 +52,9 @@ export class GlPartsWorkbench extends GlimmerElement {
     /* Event handlers */
 
     private _handleWorkbenchTitleClick(e: TitleButtonClickEvent) {
-        this._editors.deselect();
+        this.store.editorGroup.clearCurrentEditor();
     }
-
-    private async _handleItemAction({ item, action }: ItemActionEvent<PartDefn>) {
-        if (action == "edit") {
-            return this._editors.open(item);
-        } else if (action == "remove") {
-            return this._maybeRemoveItem(item);
-        }
-    }
-
     private _handleNewClick() {
-        this._editors.openNew();
-    }
-
-    /* Private state mutators */
-
-    private async _maybeRemoveItem(part: PartDefn) {
-        if (!(await confirmDelete(part.name))) {
-            return;
-        }
-
-        await this.store.removePart(part);
+        this.store.editorGroup.addEditor();
     }
 }

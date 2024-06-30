@@ -8,7 +8,7 @@ import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { type PartDefn } from "@glimmer/stores/project";
-import { ItemActionEvent } from "../base";
+import { confirmDelete } from "../base";
 import { renderTable } from "../base/table";
 import styles from "./list.styles";
 import type { PartsWorkbenchStore } from "./store";
@@ -71,6 +71,24 @@ export class GlPartsWorkbenchList extends GlimmerElement {
             return;
         }
 
-        this.dispatchEvent(new ItemActionEvent<PartDefn>(part, action));
+        switch (action) {
+            case "edit":
+                return this._handleEdit(part);
+            case "remove":
+                return this._handleRemove(part);
+            default:
+                return;
+        }
+    }
+
+    private _handleEdit(part: PartDefn) {
+        this.store?.editorGroup.addEditor(part);
+    }
+
+    private async _handleRemove(part: PartDefn) {
+        if (!(await confirmDelete(part.name))) {
+            return;
+        }
+        await this.store?.removePart(part);
     }
 }
