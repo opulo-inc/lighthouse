@@ -48,6 +48,26 @@ export class EditorGroupPlugin<
         this.setCurrentEditor(null);
     }
 
+    updateCurrentEditor(state: Partial<EditorStateType>) {
+        const current = this.getCurrentEditor();
+        if (!current) {
+            return;
+        }
+        this.updateEditor({ id: current.id, ...state });
+    }
+
+    getCurrentEditorItem(): ItemType | null {
+        return this.getCurrentEditor()?.item ?? null;
+    }
+
+    updateCurrentEditorItem(item: Partial<ItemType>) {
+        const current = this.getCurrentEditorItem();
+        if (!current) {
+            return;
+        }
+        this.updateCurrentEditor({ item: { ...current, ...item } } as Partial<EditorStateType>);
+    }
+
     getEditor(id: OptionalId): EditorStateType | null {
         if (!id) {
             return null;
