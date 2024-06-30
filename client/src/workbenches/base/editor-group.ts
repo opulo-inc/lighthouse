@@ -44,6 +44,10 @@ export class EditorGroupPlugin<
         this.state = { current: id ?? null };
     }
 
+    clearCurrentEditor() {
+        this.setCurrentEditor(null);
+    }
+
     getEditor(id: OptionalId): EditorStateType | null {
         if (!id) {
             return null;
@@ -83,6 +87,20 @@ export class EditorGroupPlugin<
         return newEditor;
     }
 
+    updateEditor(state: Partial<EditorStateType> & { id: string }) {
+        const { editors } = this.state;
+        const { id } = state;
+
+        const current = editors.get(id);
+        if (!current) {
+            return;
+        }
+
+        editors.set(id, { ...current, ...state });
+
+        this.state = { editors };
+    }
+
     removeEditor(id: OptionalId) {
         let { current, editors } = this.state;
         if (!id) {
@@ -98,17 +116,13 @@ export class EditorGroupPlugin<
         this.state = { editors, current };
     }
 
-    updateEditor(state: Partial<EditorStateType> & { id: string }) {
-        const { editors } = this.state;
-        const { id } = state;
-
-        const current = editors.get(id);
-        if (!current) {
-            return;
+    async closeEditor(state: EditorStateType, prompter?: () => Promise<boolean>): Promise<boolean> {
+        if (state.modified && prompter) {
+            if (!(await prompter())) {
+                return false;
+            }
         }
-
-        editors.set(id, { ...current, ...state });
-
-        this.state = { editors };
+        this.removeEditor(state.id);
+        return true;
     }
 }

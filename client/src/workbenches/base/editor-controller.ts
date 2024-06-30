@@ -7,13 +7,13 @@
 import { type ReactiveController, ReactiveElement } from "@glimmer/lit";
 import { spreadEvents } from "@glimmer/lit/spread-events";
 import type { EditorState } from "./editor";
-import { EditorChangeEvent, EditorCloseEvent, EditorSavedEvent } from "./events";
 
 export type EditorControllerActions<StateType extends EditorState<object>> = {
     getState(): StateType | null | undefined;
     setState(state: StateType): void;
     updateState(state: StateType): Partial<StateType>;
     save(state: StateType): void | Promise<void>;
+    close(state: StateType): void | Promise<void>;
 };
 
 export class EditorController<ItemType extends object> implements ReactiveController {
@@ -68,8 +68,6 @@ export class EditorController<ItemType extends object> implements ReactiveContro
             valid: valid ?? false,
         };
 
-        this._dispatchChange(state);
-
         return this.state;
     }
 
@@ -90,20 +88,18 @@ export class EditorController<ItemType extends object> implements ReactiveContro
             await this.actions.save(stateToSave);
 
             this.state = { modified: false };
-
-            const shouldClose = this._dispatchSaved(stateToSave);
-
-            if (shouldClose) {
-                this.close(true);
-            }
+            void this.close();
         } finally {
             this.state = { pending: false };
             this.host.requestUpdate();
         }
     }
 
-    close(force: boolean = false) {
-        this.host.dispatchEvent(new EditorCloseEvent(force));
+    async close() {
+        const { state } = this;
+        if (state) {
+            await this.actions.close(state);
+        }
     }
 
     requestUpdate() {
@@ -127,7 +123,7 @@ export class EditorController<ItemType extends object> implements ReactiveContro
     };
 
     handleCancel = (e: Event) => {
-        this.close();
+        void this.close();
     };
 
     handleSubmit = (e: Event) => {
@@ -138,14 +134,4 @@ export class EditorController<ItemType extends object> implements ReactiveContro
     /* Lifecycle callbacks */
 
     hostConnected(): void {}
-
-    /* Internal event dispatchers */
-
-    private _dispatchChange(state: EditorState<ItemType>): void {
-        this.host.dispatchEvent(new EditorChangeEvent(state));
-    }
-
-    private _dispatchSaved(state: EditorState<ItemType>): boolean {
-        return this.host.dispatchEvent(new EditorSavedEvent(state));
-    }
 }
