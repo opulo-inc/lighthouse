@@ -9,7 +9,6 @@ import type { ButtonClickEvent } from "@glimmer/elements/button/button.events";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { dotProperty, element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
-import { ItemActionEvent } from "../base";
 import { renderTable } from "../base/table";
 import styles from "./part-list.styles";
 import type { BoardsWorkbenchStore } from "./store";
@@ -23,6 +22,12 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
 
     @dotProperty()
     parts?: Record<string, BoardPartDefn>;
+
+    @dotProperty()
+    editPart!: (part: BoardPartDefn) => void;
+
+    @dotProperty()
+    removePart!: (part: BoardPartDefn) => Promise<void>;
 
     override render() {
         const { parts } = this;
@@ -74,6 +79,15 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
             return;
         }
 
-        this.dispatchEvent(new ItemActionEvent(part, action));
+        console.log("got", part, action, this.editPart, this.removePart);
+
+        switch (action) {
+            case "edit":
+                return this.editPart(part);
+            case "remove":
+                return this.removePart(part);
+            default:
+                return;
+        }
     }
 }

@@ -54,6 +54,7 @@ export class GlPartsWorkbench extends GlimmerElement {
     private _handleWorkbenchTitleClick(e: TitleButtonClickEvent) {
         this.store.editorGroup.clearCurrentEditor();
     }
+
     private _handleNewClick() {
         this.store.editorGroup.addEditor();
     }

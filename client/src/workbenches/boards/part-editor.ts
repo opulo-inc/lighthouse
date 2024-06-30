@@ -22,7 +22,10 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     state?: EditorState<BoardPartDefn>;
 
     @dotProperty()
-    save?: (part: BoardPartDefn) => void;
+    save!: (part: BoardPartDefn) => void;
+
+    @dotProperty()
+    close!: (state: EditorState<BoardPartDefn>) => Promise<void>;
 
     private _editor = new EditorController(this, {
         getState: () => {
@@ -30,6 +33,9 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
         },
         setState: (state) => {
             this.state = Object.assign(this.state ?? {}, state);
+        },
+        close: async (state) => {
+            await this.close(state);
         },
         updateState: (state) => {
             const data = getFormData(this._form);
@@ -42,7 +48,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             return { item: { ...state.item, ...data }, valid };
         },
         save: (state) => {
-            this.save?.(state.item);
+            this.save(state.item);
         },
     });
 

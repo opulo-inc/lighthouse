@@ -8,14 +8,7 @@ import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { dotProperty, element, html, query, useStore } from "@glimmer/lit";
 import { makeBoardPartDefn, type BoardDefn, type BoardPartDefn } from "@glimmer/stores/project";
-import {
-    confirmDelete,
-    EditorCloseEvent,
-    EditorController,
-    getFormData,
-    type EditorState,
-    type ItemActionEvent,
-} from "../base";
+import { confirmDelete, confirmUnsavedChanges, EditorController, getFormData, type EditorState } from "../base";
 import styles from "./editor.styles";
 import type { BoardEditorState, BoardsWorkbenchStore } from "./store";
 
@@ -46,6 +39,9 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     private _editor = new EditorController(this, {
         getState: () => this.state,
         setState: (value) => (this.state = value),
+        close: async (state) => {
+            await this.store?.editorGroup.closeEditor(state, confirmUnsavedChanges);
+        },
         updateState: (state) => {
             const data = getFormData(this._form);
             const valid = this._form.checkValidity();
@@ -83,7 +79,9 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
                     <gl-boards-workbench-part-list
                         .store=${this.store}
                         .parts=${board.part_defns}
-                        @--workbench-item-action=${this._handlePartAction}></gl-boards-workbench-part-list>
+                        .editPart=${this._handlePartEdit}
+                        .removePart=${this._handlePartRemove}>
+                    </gl-boards-workbench-part-list>
                 </div>
                 <gl-button-group align="right">
                     <gl-button variant="secondary" @click=${this._editor.handleCancel}>Cancel</gl-button>
@@ -92,6 +90,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             </gl-stack>
         </form>`;
     }
+
     /* Part editor functionality */
 
     private get _partDefns(): Record<string, BoardPartDefn> | null {
@@ -130,36 +129,24 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             .store=${this.store}
             .state=${state}
             .save=${this._handlePartEditorSave}
+            .close=${this._handlePartEditorClose}
             @--workbench-editor-close=${this._handlePartEditorClose}></gl-boards-workbench-part-editor>`;
     }
 
-    private _handlePartAction(e: ItemActionEvent<BoardPartDefn>) {
-        const { action, item } = e;
-
-        if (!item) {
-            return;
-        }
-
-        switch (action) {
-            case "edit":
-                return this._openPart(item);
-            case "remove":
-                return void this._maybeDeletePart(item);
-            default:
-                console.error(`Unknown action`, action);
-        }
+    private _handleNewPartClick(e: MouseEvent) {
+        this._handlePartEdit(makeBoardPartDefn());
     }
 
-    private _openPart(part: BoardPartDefn) {
+    private _handlePartEdit = (part: BoardPartDefn) => {
         if (this._partEditor?.modified) {
             // TODO: prompt
             return;
         }
 
         this._partEditor = { id: part.ulid, item: part, modified: false, valid: true, pending: false };
-    }
+    };
 
-    private async _maybeDeletePart(part: BoardPartDefn) {
+    private _handlePartRemove = async (part: BoardPartDefn) => {
         if (!(await confirmDelete(part.reference))) {
             return;
         }
@@ -170,11 +157,7 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
 
         this._partDefns = parts;
         this.state = { modified: true };
-    }
-
-    private _handleNewPartClick(e: MouseEvent) {
-        this._openPart(makeBoardPartDefn());
-    }
+    };
 
     private _handlePartEditorSave = (item: BoardPartDefn) => {
         const parts = this._partDefns ?? {};
@@ -183,10 +166,14 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         this.state = { modified: true };
     };
 
-    private _handlePartEditorClose(e: EditorCloseEvent) {
-        e.stopPropagation();
+    private _handlePartEditorClose = async (state: EditorState<BoardPartDefn>) => {
+        if (state.modified) {
+            if (!(await confirmUnsavedChanges())) {
+                return;
+            }
+        }
         this._partEditor = null;
-    }
+    };
 
     /* Fiducial editor functionality */
 

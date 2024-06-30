@@ -6,8 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, useStore } from "@glimmer/lit";
-import { type BoardDefn } from "@glimmer/stores/project";
-import { confirmDelete, EditorGroupController, type ItemActionEvent, type TitleButtonClickEvent } from "../base";
+import { EditorGroupTabsController, type TitleButtonClickEvent } from "../base";
 import { boardsWorbenchStore } from "./store";
 import styles from "./workbench.styles";
 
@@ -21,24 +20,22 @@ export class GlBoardsWorkbench extends GlimmerElement {
     @useStore()
     public store = boardsWorbenchStore;
 
-    private _editors = new EditorGroupController(this, this.store.editorGroup);
+    private _editors = new EditorGroupTabsController(this, this.store.editorGroup);
 
     private _renderItemEditor() {
-        const { current } = this._editors;
-        if (!current) {
+        const editor = this.store.editorGroup.getCurrentEditor();
+        if (!editor) {
             return null;
         }
 
         return html`<gl-boards-workbench-editor
             .store=${this.store}
-            .editorId=${current.id}></gl-boards-workbench-editor>`;
+            .editorId=${editor.id}></gl-boards-workbench-editor>`;
     }
 
     override render() {
-        const tabs = this._editors.renderTabs({ tabName: (item) => item.name });
-        const boardsList = html`<gl-boards-workbench-list
-            .store=${this.store}
-            @--workbench-item-action=${this._handleItemAction}></gl-boards-workbench-list>`;
+        const tabs = this._editors.render({ tabName: (item) => item.name });
+        const boardsList = html`<gl-boards-workbench-list .store=${this.store}></gl-boards-workbench-list>`;
         const boardEditor = this._renderItemEditor();
 
         const activeView = boardEditor ?? boardsList;
@@ -54,32 +51,10 @@ export class GlBoardsWorkbench extends GlimmerElement {
     /* Event handlers */
 
     private _handleWorkbenchTitleClick(e: TitleButtonClickEvent) {
-        this._editors.deselect();
-    }
-
-    private async _handleItemAction({ item, action }: ItemActionEvent<BoardDefn>) {
-        if (!item) {
-            return;
-        }
-
-        if (action == "edit") {
-            return this._editors.open(item);
-        } else if (action == "remove") {
-            return this._maybeRemoveItem(item);
-        }
+        this.store.editorGroup.clearCurrentEditor();
     }
 
     private _handleNewClick() {
-        this._editors.openNew();
-    }
-
-    /* Private state mutators */
-
-    private async _maybeRemoveItem(board: BoardDefn) {
-        if (!(await confirmDelete(board.name))) {
-            return;
-        }
-
-        void this.store.removeBoard(board);
+        this.store.editorGroup.addEditor();
     }
 }

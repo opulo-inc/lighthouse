@@ -8,7 +8,7 @@ import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { type BoardDefn } from "@glimmer/stores/project";
-import { ItemActionEvent } from "../base";
+import { confirmDelete } from "../base";
 import { renderTable } from "../base/table";
 import styles from "./list.styles";
 import type { BoardsWorkbenchStore } from "./store";
@@ -66,6 +66,24 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
             return;
         }
 
-        this.dispatchEvent(new ItemActionEvent<BoardDefn>(board, action));
+        switch (action) {
+            case "edit":
+                return this._handleEdit(board);
+            case "remove":
+                return this._handleRemove(board);
+            default:
+                return;
+        }
+    }
+
+    private _handleEdit(board: BoardDefn) {
+        this.store?.editorGroup.addEditor(board);
+    }
+
+    private async _handleRemove(board: BoardDefn) {
+        if (!(await confirmDelete(board.name))) {
+            return;
+        }
+        await this.store?.removeBoard(board);
     }
 }
