@@ -5,7 +5,7 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, useStore } from "@glimmer/lit";
+import { element, html, useStore } from "@glimmer/lit";
 import { EditorGroupTabsController, type TitleButtonClickEvent } from "../base";
 import { boardsWorbenchStore } from "./store";
 import styles from "./workbench.styles";
@@ -24,7 +24,7 @@ export class GlBoardsWorkbench extends GlimmerElement {
 
     private _renderItemEditor() {
         if (!this.store.editorGroup.getCurrentEditor()) {
-            return nothing;
+            return null;
         }
 
         return html`<gl-boards-workbench-editor .store=${this.store}></gl-boards-workbench-editor>`;
