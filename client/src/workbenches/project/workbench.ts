@@ -19,7 +19,6 @@ export class GlProjectWorkbench extends GlimmerElement {
     public store = projectStore;
 
     override render() {
-        console.log("rendering");
         const project = this.store.state;
         const boards = project.boards;
 
