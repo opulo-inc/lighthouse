@@ -11,6 +11,7 @@ export {
     EditorPlugin,
     type EditorControllerActions,
     type EditorState,
+    type Prompter,
 } from "./editor";
 export { confirmDelete, confirmUnsavedChanges, getFormData } from "./helpers";
 export { makeItemActionHandler, renderTable } from "./table";

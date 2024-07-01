@@ -9,3 +9,4 @@ export { EditorGroupPlugin, type EditorGroupPluginActions, type EditorGroupPlugi
 export { EditorGroupTabsController } from "./group-tabs-controller";
 export { EditorPlugin } from "./plugin";
 export { type EditorState } from "./state";
+export { type Prompter } from "./types";

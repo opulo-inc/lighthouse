@@ -16,7 +16,7 @@ import {
     type BoardFiducialDefn,
     type BoardPartDefn,
 } from "@glimmer/stores/project";
-import { EditorGroupPlugin, EditorPlugin, type EditorState } from "../base";
+import { EditorGroupPlugin, EditorPlugin, type EditorState, type Prompter } from "../base";
 
 export interface BoardEditorState extends EditorState<BoardDefn> {
     partEditor?: EditorState<BoardPartDefn> | null;
@@ -184,7 +184,7 @@ export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
     async openBoardSideEditor(
         kind: "part" | "fiducial",
         partOrFiducial: BoardPartDefn | BoardFiducialDefn | null,
-        prompter: () => Promise<boolean>,
+        prompter: Prompter,
     ) {
         // Is any part / fiducial currently open?
         const currentEditor = [this.boardPartEditor, this.boardFiducialEditor].find((x) => x.isOpen);

@@ -5,6 +5,7 @@
  */
 
 import { type EditorState } from "./state";
+import type { Prompter } from "./types";
 
 interface EditorPluginActions<
     EditorStateType extends EditorState<ItemType>,
@@ -61,7 +62,7 @@ export class EditorPlugin<
         this.actions.clearState();
     }
 
-    async openWithPrompt(item?: ItemType | null | undefined, prompter?: () => Promise<boolean>) {
+    async openWithPrompt(item?: ItemType | null | undefined, prompter?: Prompter) {
         if (this.state?.modified && prompter) {
             if (!(await prompter())) {
                 return false;
@@ -71,7 +72,7 @@ export class EditorPlugin<
         return true;
     }
 
-    async closeWithPrompt(prompter?: () => Promise<boolean>) {
+    async closeWithPrompt(prompter?: Prompter) {
         if (this.state?.modified && prompter) {
             if (!(await prompter())) {
                 return false;

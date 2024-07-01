@@ -5,6 +5,7 @@
  */
 
 import { type EditorState } from "./state";
+import type { Prompter } from "./types";
 
 export type EditorGroupPluginState<EditorStateType extends EditorState<any>> = {
     editors: Map<string, EditorStateType>;
@@ -136,7 +137,7 @@ export class EditorGroupPlugin<
         this.state = { editors, current };
     }
 
-    async closeEditor(state: EditorStateType, prompter?: () => Promise<boolean>): Promise<boolean> {
+    async closeEditor(state: EditorStateType, prompter?: Prompter): Promise<boolean> {
         if (state.modified && prompter) {
             if (!(await prompter())) {
                 return false;
