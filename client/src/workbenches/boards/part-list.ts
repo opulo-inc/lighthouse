@@ -5,12 +5,11 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import type { ButtonClickEvent } from "@glimmer/elements/button/button.events";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type BoardPartDefn, type PartDefn } from "@glimmer/stores/project";
+import { projectStore, type PartDefn } from "@glimmer/stores/project";
 import { confirmDelete } from "../base";
-import { renderTable } from "../base/table";
+import { makeItemActionHandler, renderTable } from "../base/table";
 import styles from "./part-list.styles";
 import type { BoardsWorkbenchStore } from "./store";
 
@@ -41,10 +40,10 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
                 <td align="center"><gl-icon>${item.do_not_place ? "check" : "check_indeterminate_small"}</gl-icon></td>
                 <td align="right">
                     <gl-button-group spacing="2">
-                        <gl-button name="edit" data-item-ulid=${item.ulid} action icon="edit"></gl-button>
+                        <gl-button name="edit" data-item-id=${item.ulid} action icon="edit"></gl-button>
                         <gl-button
                             name="remove"
-                            data-item-ulid=${item.ulid}
+                            data-item-id=${item.ulid}
                             action
                             variant="danger"
                             icon="delete"></gl-button>
@@ -56,39 +55,19 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         return renderTable({
             headers: ["Ref", "Value", "Package", "Part", "Location", "Side", { text: "DNP", align: "center" }, ""],
             body,
-            buttonClickHandler: this._handleItemActionButtonClick,
+            buttonClickHandler: this._itemActionHandler,
         });
     }
 
-    private async _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
-        const ulid = dataset["itemUlid"];
-        if (!ulid) {
-            return;
-        }
-
-        const part = this.store?.getEditorPartDefns()?.[ulid];
-        if (!part) {
-            return;
-        }
-
-        switch (action) {
-            case "edit":
-                return this._handleEdit(part);
-            case "remove":
-                return this._handleRemove(part);
-            default:
+    private _itemActionHandler = makeItemActionHandler((id) => this.store?.getEditorPartDefns()?.[id], {
+        edit: (part) => {
+            this.store?.openBoardPartEditor(part);
+        },
+        remove: async (part) => {
+            if (!(await confirmDelete(part.reference))) {
                 return;
-        }
-    }
-
-    private _handleEdit(part: BoardPartDefn) {
-        return this.store?.openBoardPartEditor(part);
-    }
-
-    private async _handleRemove(part: BoardPartDefn) {
-        if (!(await confirmDelete(part.reference))) {
-            return;
-        }
-        return this.store?.removeBoardPart(part);
-    }
+            }
+            return this.store?.removeBoardPart(part);
+        },
+    });
 }

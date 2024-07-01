@@ -4,12 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
+import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
-import { type PartDefn } from "@glimmer/stores/project";
 import { confirmDelete } from "../base";
-import { renderTable } from "../base/table";
+import { makeItemActionHandler, renderTable } from "../base/table";
 import styles from "./list.styles";
 import type { PartsWorkbenchStore } from "./store";
 
@@ -41,10 +40,10 @@ export class GlPartsWorkbenchList extends GlimmerElement {
                 </td>
                 <td>
                     <gl-button-group spacing="2">
-                        <gl-button name="edit" data-item-ulid=${partDefn.ulid} action icon="edit"></gl-button>
+                        <gl-button name="edit" data-item-id=${partDefn.ulid} action icon="edit"></gl-button>
                         <gl-button
                             name="remove"
-                            data-item-ulid=${partDefn.ulid}
+                            data-item-id=${partDefn.ulid}
                             action
                             variant="danger"
                             icon="delete"></gl-button>
@@ -56,39 +55,19 @@ export class GlPartsWorkbenchList extends GlimmerElement {
         return renderTable({
             headers: ["Name", "Package", "Part #", "Vision", ""],
             body,
-            buttonClickHandler: this._handleItemActionButtonClick,
+            buttonClickHandler: this._handleItemAction,
         });
     }
 
-    private _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
-        const ulid = dataset["itemUlid"];
-        if (!ulid) {
-            return;
-        }
-
-        const part = this.store?.getPart(ulid);
-        if (!part) {
-            return;
-        }
-
-        switch (action) {
-            case "edit":
-                return this._handleEdit(part);
-            case "remove":
-                return this._handleRemove(part);
-            default:
+    private _handleItemAction = makeItemActionHandler((id) => this.store?.getPart(id), {
+        edit: (part) => {
+            this.store?.editorGroup.addEditor(part);
+        },
+        remove: async (part) => {
+            if (!(await confirmDelete(part.name))) {
                 return;
-        }
-    }
-
-    private _handleEdit(part: PartDefn) {
-        this.store?.editorGroup.addEditor(part);
-    }
-
-    private async _handleRemove(part: PartDefn) {
-        if (!(await confirmDelete(part.name))) {
-            return;
-        }
-        await this.store?.removePart(part);
-    }
+            }
+            await this.store?.removePart(part);
+        },
+    });
 }

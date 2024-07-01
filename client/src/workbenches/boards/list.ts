@@ -4,12 +4,11 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
+import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, useStore } from "@glimmer/lit";
-import { type BoardDefn } from "@glimmer/stores/project";
 import { confirmDelete } from "../base";
-import { renderTable } from "../base/table";
+import { makeItemActionHandler, renderTable } from "../base/table";
 import styles from "./list.styles";
 import type { BoardsWorkbenchStore } from "./store";
 
@@ -31,10 +30,10 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
                     <td align="right">${Object.values(boardDefn.fiducial_defns).length}</td>
                     <td>
                         <gl-button-group spacing="2">
-                            <gl-button name="edit" data-item-ulid=${boardDefn.ulid} action icon="edit"></gl-button>
+                            <gl-button name="edit" data-item-id=${boardDefn.ulid} action icon="edit"></gl-button>
                             <gl-button
                                 name="remove"
-                                data-board-ulid=${boardDefn.ulid}
+                                data-board-id=${boardDefn.ulid}
                                 action
                                 variant="danger"
                                 icon="delete"></gl-button>
@@ -46,39 +45,19 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
         return renderTable({
             headers: ["Name", { text: "Parts", align: "right" }, { text: "Fiducials", align: "right" }, ""],
             body,
-            buttonClickHandler: this._handleItemActionButtonClick,
+            buttonClickHandler: this._itemActionHandler,
         });
     }
 
-    private _handleItemActionButtonClick({ source: { name: action, dataset } }: ButtonClickEvent) {
-        const ulid = dataset["itemUlid"];
-        if (!ulid) {
-            return;
-        }
-
-        const board = this.store?.getBoard(ulid);
-        if (!board) {
-            return;
-        }
-
-        switch (action) {
-            case "edit":
-                return this._handleEdit(board);
-            case "remove":
-                return this._handleRemove(board);
-            default:
+    private _itemActionHandler = makeItemActionHandler((id) => this.store?.getBoard(id), {
+        edit: (board) => {
+            this.store?.editorGroup.addEditor(board);
+        },
+        remove: async (board) => {
+            if (!(await confirmDelete(board.name))) {
                 return;
-        }
-    }
-
-    private _handleEdit(board: BoardDefn) {
-        this.store?.editorGroup.addEditor(board);
-    }
-
-    private async _handleRemove(board: BoardDefn) {
-        if (!(await confirmDelete(board.name))) {
-            return;
-        }
-        await this.store?.removeBoard(board);
-    }
+            }
+            await this.store?.removeBoard(board);
+        },
+    });
 }
