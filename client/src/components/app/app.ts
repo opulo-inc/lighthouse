@@ -13,6 +13,7 @@ import "@glimmer/workbenches/boards";
 import "@glimmer/workbenches/debug";
 import "@glimmer/workbenches/fiducials";
 import "@glimmer/workbenches/parts";
+import "@glimmer/workbenches/project";
 import "@glimmer/workbenches/scripts";
 import "../connecting-to-host";
 import "../debug";
@@ -54,7 +55,7 @@ export class GlApp extends GlimmerElement {
 
         this._router.add("/project", {
             render() {
-                return html`<gl-project-overview></gl-project-overview>`;
+                return html`<gl-project-workbench></gl-project-workbench>`;
             },
         });
 

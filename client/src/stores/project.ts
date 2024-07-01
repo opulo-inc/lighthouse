@@ -333,6 +333,57 @@ export class ProjectStore extends Store<ProjectState> {
         console.error("Unhandled item", item);
         return { name: "", collection: null };
     }
+
+    public denormalizeBoard(board: Board) {
+        const boardDefn = this.state.board_defns[board.defn];
+        if (!boardDefn) {
+            return null;
+        }
+
+        const parts = [];
+        const fiducials = [];
+
+        for (const part of board.parts) {
+            const boardPartDefn = boardDefn.part_defns[part.defn];
+            if (!boardPartDefn) {
+                continue;
+            }
+            const partDefn = this.state.part_defns[boardPartDefn.part];
+            if (!partDefn) {
+                continue;
+            }
+            const fullPart = {
+                ...partDefn,
+                ...boardPartDefn,
+                ...part,
+            };
+            parts.push(fullPart);
+        }
+
+        for (const fiducial of board.fiducials) {
+            const boardFiducialDefn = boardDefn.fiducial_defns[fiducial.defn];
+            if (!boardFiducialDefn) {
+                continue;
+            }
+            const fiducialDefn = this.state.fiducial_defns[boardFiducialDefn.fiducial];
+            if (!fiducialDefn) {
+                continue;
+            }
+            const fullFiducial = {
+                ...fiducialDefn,
+                ...boardFiducialDefn,
+                ...fiducial,
+            };
+            fiducials.push(fullFiducial);
+        }
+
+        return {
+            ...boardDefn,
+            ...board,
+            parts,
+            fiducials,
+        };
+    }
 }
 
 export const projectStore = new ProjectStore();
