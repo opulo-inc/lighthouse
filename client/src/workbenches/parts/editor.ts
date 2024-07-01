@@ -29,7 +29,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
             this.store?.editorGroup.updateEditor(editor);
         },
         close: async (state) => {
-            await this.store?.editorGroup.closeEditor(state, confirmUnsavedChanges);
+            await this.store?.editorGroup.closeEditorWithPrompt(state, confirmUnsavedChanges);
         },
         updateState: (state) => {
             const data = getFormData(this._form);

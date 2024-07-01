@@ -15,7 +15,7 @@ export type EditorGroupPluginState<EditorStateType extends EditorState<any>> = {
 export interface EditorGroupPluginActions<EditorStateType extends EditorState<object>, ItemType> {
     getState(): EditorGroupPluginState<EditorStateType>;
     setState(state: EditorGroupPluginState<EditorStateType>): void;
-    createEditor(item?: ItemType): EditorStateType;
+    createEditor(item?: ItemType | null | undefined): EditorStateType;
 }
 
 type OptionalId = string | null | undefined;
@@ -33,40 +33,26 @@ export class EditorGroupPlugin<
         this.actions.setState({ ...this.state, ...value });
     }
 
-    getCurrentEditor(): EditorStateType | null {
+    get currentEditorId(): OptionalId {
+        return this.state.current;
+    }
+    set currentEditorId(value: OptionalId) {
+        this.state = { current: value ?? null };
+    }
+
+    get currentEditor(): EditorStateType | null {
         const { current, editors } = this.state;
         if (!current) {
             return null;
         }
         return editors.get(current) ?? null;
     }
-
-    setCurrentEditor(id: OptionalId) {
-        this.state = { current: id ?? null };
-    }
-
-    clearCurrentEditor() {
-        this.setCurrentEditor(null);
-    }
-
-    updateCurrentEditor(state: Partial<EditorStateType>) {
-        const current = this.getCurrentEditor();
+    set currentEditor(state: Partial<EditorStateType>) {
+        const current = this.currentEditor;
         if (!current) {
             return;
         }
         this.updateEditor({ id: current.id, ...state });
-    }
-
-    getCurrentEditorItem(): ItemType | null {
-        return this.getCurrentEditor()?.item ?? null;
-    }
-
-    updateCurrentEditorItem(item: Partial<ItemType>) {
-        const current = this.getCurrentEditorItem();
-        if (!current) {
-            return;
-        }
-        this.updateCurrentEditor({ item: { ...current, ...item } } as Partial<EditorStateType>);
     }
 
     getEditor(id: OptionalId): EditorStateType | null {
@@ -137,7 +123,7 @@ export class EditorGroupPlugin<
         this.state = { editors, current };
     }
 
-    async closeEditor(state: EditorStateType, prompter?: Prompter): Promise<boolean> {
+    async closeEditorWithPrompt(state: EditorStateType, prompter?: Prompter): Promise<boolean> {
         if (state.modified && prompter) {
             if (!(await prompter())) {
                 return false;

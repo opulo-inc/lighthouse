@@ -23,7 +23,7 @@ export class GlPartsWorkbench extends GlimmerElement {
     private _editors = new EditorGroupTabsController(this, this.store.editorGroup);
 
     private _renderItemEditor() {
-        const editor = this.store.editorGroup.getCurrentEditor();
+        const editor = this.store.editorGroup.currentEditor;
         if (!editor) {
             return null;
         }
@@ -51,7 +51,7 @@ export class GlPartsWorkbench extends GlimmerElement {
     /* Event handlers */
 
     private _handleWorkbenchTitleClick(e: TitleButtonClickEvent) {
-        this.store.editorGroup.clearCurrentEditor();
+        this.store.editorGroup.currentEditorId = null;
     }
 
     private _handleNewClick() {

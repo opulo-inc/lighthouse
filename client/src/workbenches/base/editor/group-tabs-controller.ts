@@ -42,7 +42,7 @@ export class EditorGroupTabsController<
 
         const prompter = force ? undefined : confirmUnsavedChanges;
 
-        return await this.plugin.closeEditor(editor, prompter);
+        return await this.plugin.closeEditorWithPrompt(editor, prompter);
     }
 
     /* Rendering */
@@ -85,13 +85,13 @@ export class EditorGroupTabsController<
 
         void this.close(value).then((didClose) => {
             if (didClose && selected) {
-                this.plugin.setCurrentEditor(next?.value ?? null);
+                this.plugin.currentEditorId = next?.value ?? null;
             }
         });
     };
 
     private _handleTabChange = (e: TabChangeEvent) => {
         e.stopPropagation();
-        this.plugin.setCurrentEditor(e.tab?.value ?? null);
+        this.plugin.currentEditorId = e.tab?.value ?? null;
     };
 }

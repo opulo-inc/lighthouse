@@ -61,41 +61,46 @@ export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
 
         this.boardPartEditor = new EditorPlugin({
             getState: () => {
-                return this.editorGroup.getCurrentEditor()?.partEditor ?? null;
+                return this.editorGroup.currentEditor?.partEditor ?? null;
             },
             setState: (state) => {
-                this.editorGroup.updateCurrentEditor({ partEditor: state });
+                this.editorGroup.currentEditor = { partEditor: state };
             },
             clearState: () => {
-                this.editorGroup.updateCurrentEditor({ partEditor: null });
+                this.editorGroup.currentEditor = { partEditor: null };
             },
             createEditor: (item: BoardPartDefn | null) => {
-                item ??= makeBoardPartDefn();
+                const itemOrNew = item ?? makeBoardPartDefn();
+                const isNew = itemOrNew === item;
                 return {
-                    id: item.ulid,
-                    item,
+                    id: itemOrNew.ulid,
+                    item: itemOrNew,
+                    modified: isNew,
                 };
             },
         });
 
         this.boardFiducialEditor = new EditorPlugin({
             getState: () => {
-                return this.editorGroup.getCurrentEditor()?.fiducialEditor ?? null;
+                return this.editorGroup.currentEditor?.fiducialEditor ?? null;
             },
             setState: (state) => {
                 if (state === null) {
-                    return this.editorGroup.updateCurrentEditor({ fiducialEditor: null });
+                    this.editorGroup.currentEditor = { fiducialEditor: null };
+                    return;
                 }
-                this.editorGroup.updateCurrentEditor({ fiducialEditor: state });
+                this.editorGroup.currentEditor = { fiducialEditor: state };
             },
             clearState: () => {
-                this.editorGroup.updateCurrentEditor({ fiducialEditor: null });
+                this.editorGroup.currentEditor = { fiducialEditor: null };
             },
             createEditor: (item: BoardFiducialDefn | null) => {
-                item ??= makeBoardFiducialDefn();
+                const itemOrNew = item ?? makeBoardFiducialDefn();
+                const isNew = itemOrNew === item;
                 return {
-                    id: item.ulid,
-                    item,
+                    id: itemOrNew.ulid,
+                    item: itemOrNew,
+                    modified: isNew,
                 };
             },
         });
@@ -131,10 +136,10 @@ export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
     }
 
     get currentBoard(): BoardDefn | null {
-        return this.editorGroup.getCurrentEditorItem();
+        return this.editorGroup.currentEditor?.item ?? null;
     }
     set currentBoard(value: BoardDefn) {
-        this.editorGroup.updateCurrentEditor({ item: value, modified: true });
+        this.editorGroup.currentEditor = { item: value, modified: true };
     }
 
     getBoardPartDefns() {

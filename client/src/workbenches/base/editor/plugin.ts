@@ -40,10 +40,15 @@ export class EditorPlugin<
     open(item?: ItemType | null | undefined) {
         const newEditor = this.actions.createEditor(item);
 
+        // Deeply clone the new editor's item, since we don't want to update
+        // live values until the editor has been submitted, and it's possible
+        // to pass in a reference to the live object here.
+        const clonedItem = window.structuredClone(newEditor.item);
+
         this.state = {
             ...newEditor,
-            item: window.structuredClone(newEditor.item),
-            valid: true,
+            pending: false,
+            item: clonedItem,
         };
     }
 

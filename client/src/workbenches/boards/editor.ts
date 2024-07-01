@@ -7,7 +7,7 @@
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, query, useStore } from "@glimmer/lit";
-import { type BoardDefn } from "@glimmer/stores/project";
+import type { BoardDefn } from "@glimmer/stores/project";
 import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
 import styles from "./editor.styles";
 import type { BoardsWorkbenchStore } from "./store";
@@ -25,10 +25,10 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     store?: BoardsWorkbenchStore;
 
     private _editor = new EditorController(this, {
-        getState: () => this.store?.editorGroup.getCurrentEditor(),
-        setState: (state) => this.store?.editorGroup.updateCurrentEditor(state),
+        getState: () => this.store?.editorGroup.currentEditor,
+        setState: (state) => this.store?.editorGroup.updateEditor(state),
         close: async (state) => {
-            await this.store?.editorGroup.closeEditor(state, confirmUnsavedChanges);
+            await this.store?.editorGroup.closeEditorWithPrompt(state, confirmUnsavedChanges);
         },
         updateState: (state) => {
             const data = getFormData(this._form);
