@@ -19,6 +19,7 @@ export class GlProjectWorkbench extends GlimmerElement {
     public store = projectStore;
 
     override render() {
+        console.log("rendering");
         const project = this.store.state;
         const boards = project.boards;
 
@@ -27,8 +28,6 @@ export class GlProjectWorkbench extends GlimmerElement {
             if (!board) {
                 return null;
             }
-
-            console.log(board);
 
             const placementTable = renderTable({
                 headers: ["Ref", "Value", "Part", "Location", "Enabled"],
