@@ -90,6 +90,17 @@ export interface FiducialDefn extends _ProjectItemBase {
     top_vision_script: string | null;
 }
 
+export function makeFiducialDefn(initial?: Partial<FiducialDefn>): FiducialDefn {
+    return {
+        kind: "FiducialDefn",
+        ulid: ulid(),
+        name: "Untitled",
+        description: "",
+        top_vision_script: null,
+        ...initial,
+    };
+}
+
 export interface ScriptDefn extends _ProjectItemBase {
     ulid: string;
     name: string;
