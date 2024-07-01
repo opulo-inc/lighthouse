@@ -39,8 +39,8 @@ export class PartsWorkbenchStore extends Store<PartsWorkbenchState> {
             setState: (state) => {
                 this.state = { editors: state.editors, currentEditor: state.current };
             },
-            createEditor(existingItem?: PartDefn) {
-                const item = existingItem ?? makePartDefn();
+            createEditor(item?: PartDefn) {
+                item ??= makePartDefn();
                 return { id: item.ulid, item: item };
             },
         });

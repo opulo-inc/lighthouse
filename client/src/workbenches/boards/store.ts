@@ -70,12 +70,10 @@ export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
                 this.editorGroup.currentEditor = { partEditor: null };
             },
             createEditor: (item: BoardPartDefn | null) => {
-                const itemOrNew = item ?? makeBoardPartDefn();
-                const isNew = itemOrNew === item;
+                item ??= makeBoardPartDefn();
                 return {
-                    id: itemOrNew.ulid,
-                    item: itemOrNew,
-                    modified: isNew,
+                    id: item.ulid,
+                    item,
                 };
             },
         });
@@ -95,12 +93,10 @@ export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
                 this.editorGroup.currentEditor = { fiducialEditor: null };
             },
             createEditor: (item: BoardFiducialDefn | null) => {
-                const itemOrNew = item ?? makeBoardFiducialDefn();
-                const isNew = itemOrNew === item;
+                item ??= makeBoardFiducialDefn();
                 return {
-                    id: itemOrNew.ulid,
-                    item: itemOrNew,
-                    modified: isNew,
+                    id: item.ulid,
+                    item,
                 };
             },
         });
