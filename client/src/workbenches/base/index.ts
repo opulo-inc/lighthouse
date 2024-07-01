@@ -6,7 +6,7 @@
 
 export { type EditorState } from "./editor";
 export { EditorController, type EditorControllerActions } from "./editor-controller";
-export { EditorGroupPlugin } from "./editor-group";
 export { EditorGroupTabsController } from "./editor-group-controller";
+export { EditorGroupPlugin } from "./editor-group-plugin";
 export { confirmDelete, confirmUnsavedChanges, getFormData } from "./helpers";
 export { GlWorkbenchHeader, TitleButtonClickEvent } from "./workbench-header";

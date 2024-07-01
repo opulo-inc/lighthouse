@@ -7,8 +7,7 @@
 import { wait } from "@glimmer/common/async";
 import { Store } from "@glimmer/common/store";
 import { makePartDefn, ProjectStore, projectStore, type PartDefn, type ScriptDefn } from "@glimmer/stores/project";
-import { type EditorState } from "../base";
-import { EditorGroupPlugin } from "../base/editor-group";
+import { EditorGroupPlugin, type EditorState } from "../base";
 
 export type PartEditorState = EditorState<PartDefn>;
 

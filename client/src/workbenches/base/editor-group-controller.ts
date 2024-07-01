@@ -7,7 +7,7 @@
 import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements";
 import { html, type ReactiveController, ReactiveElement } from "@glimmer/lit";
 import { type EditorState } from "./editor";
-import { EditorGroupPlugin, type EditorGroupPluginState } from "./editor-group";
+import { EditorGroupPlugin, type EditorGroupPluginState } from "./editor-group-plugin";
 import { confirmUnsavedChanges } from "./helpers";
 
 // TODO: This could maybe just be an element?? provided it can work without
