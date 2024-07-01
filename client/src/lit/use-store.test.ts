@@ -143,4 +143,22 @@ suite("lit.@useStore", function () {
         await expect(el).shadowDom.equals("undefined", "changing a detatched store should not cause an update");
         assert.isFalse(spy.called, "a detached store should not cause an element update");
     });
+
+    test("re-attach", async function () {
+        const store = new ExampleStore({ value: "hello!" });
+        const el = await fixture<TestUseStore>(html`<test-use-store .store=${store}></test-use-store>`);
+        await expect(el).shadowDom.equals("hello!");
+
+        const parent = el.parentElement;
+        parent?.removeChild(el);
+
+        store.state = { value: "world!" };
+
+        await expect(el).shadowDom.equals("hello!", "should not update while disconnected");
+
+        parent?.appendChild(el);
+
+        await el.updateComplete;
+        await expect(el).shadowDom.equals("world!", "should update when re-attached");
+    });
 });

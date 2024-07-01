@@ -114,8 +114,12 @@ export class StoreConsumer<T = unknown> implements ReactiveController {
     private _attach() {
         /* Cleanup any existing subscription */
         this._subscription?.dispose();
-
         this._subscription = this.store?.onStateChange(this._handleStoreStateChange) ?? null;
+
+        // When re-attached, re-render the host, as the store may have changed while detached.
+        if (this.host.hasUpdated) {
+            this.host.requestUpdate(this.property);
+        }
     }
 
     private _detach() {
