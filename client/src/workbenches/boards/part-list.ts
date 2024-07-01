@@ -8,8 +8,7 @@ import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { confirmDelete } from "../base";
-import { makeItemActionHandler, renderTable } from "../base/table";
+import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
 import styles from "./part-list.styles";
 import type { BoardsWorkbenchStore } from "./store";
 

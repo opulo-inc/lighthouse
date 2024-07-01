@@ -7,8 +7,7 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { dotProperty, element, html, nothing, query, useStore } from "@glimmer/lit";
 import { projectStore } from "@glimmer/stores/project";
-import { EditorController } from "../base";
-import { confirmUnsavedChanges, getFormData } from "../base/helpers";
+import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
 import styles from "./editor.styles";
 import type { PartsWorkbenchStore } from "./store";
 

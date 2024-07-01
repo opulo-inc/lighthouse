@@ -6,8 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, useStore } from "@glimmer/lit";
-import { type TitleButtonClickEvent } from "../base";
-import { EditorGroupTabsController } from "../base/editor-group-controller";
+import { EditorGroupTabsController, type TitleButtonClickEvent } from "../base";
 import { partsWorkbenchStore } from "./store";
 import styles from "./workbench.styles";
 

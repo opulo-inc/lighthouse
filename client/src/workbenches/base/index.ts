@@ -4,9 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { type EditorState } from "./editor";
-export { EditorController, type EditorControllerActions } from "./editor-controller";
-export { EditorGroupTabsController } from "./editor-group-controller";
-export { EditorGroupPlugin } from "./editor-group-plugin";
+export {
+    EditorController,
+    EditorGroupPlugin,
+    EditorGroupTabsController,
+    type EditorControllerActions,
+    type EditorState,
+} from "./editor";
 export { confirmDelete, confirmUnsavedChanges, getFormData } from "./helpers";
+export { makeItemActionHandler, renderTable } from "./table";
 export { GlWorkbenchHeader, TitleButtonClickEvent } from "./workbench-header";
