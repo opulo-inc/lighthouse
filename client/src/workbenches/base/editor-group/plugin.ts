@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type EditorState } from "./state";
-import type { Prompter } from "./types";
+import { type EditorState } from "../editor/state";
+import type { Prompter } from "../editor/types";
 
 export type EditorGroupPluginState<EditorStateType extends EditorState<any>> = {
     editors: Map<string, EditorStateType>;

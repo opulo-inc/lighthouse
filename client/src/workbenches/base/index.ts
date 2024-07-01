@@ -6,13 +6,12 @@
 
 export {
     EditorController,
-    EditorGroupPlugin,
-    EditorGroupTabsController,
     EditorPlugin,
     type EditorControllerActions,
     type EditorState,
     type Prompter,
 } from "./editor";
+export { EditorGroupPlugin, EditorGroupTabsController } from "./editor-group";
 export { confirmDelete, confirmUnsavedChanges, getFormData } from "./helpers";
 export { makeItemActionHandler, renderTable } from "./table";
 export { GlWorkbenchHeader, TitleButtonClickEvent } from "./workbench-header";
