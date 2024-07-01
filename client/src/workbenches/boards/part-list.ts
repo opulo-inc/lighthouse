@@ -8,7 +8,7 @@ import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
+import { confirmDelete, confirmUnsavedChanges, makeItemActionHandler, renderTable } from "../base";
 import styles from "./part-list.styles";
 import type { BoardsWorkbenchStore } from "./store";
 
@@ -20,7 +20,7 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
     store?: BoardsWorkbenchStore;
 
     override render() {
-        const parts = this.store?.getEditorPartDefns();
+        const parts = this.store?.getBoardPartDefns();
         if (!parts) {
             return nothing;
         }
@@ -58,9 +58,9 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         });
     }
 
-    private _itemActionHandler = makeItemActionHandler((id) => this.store?.getEditorPartDefns()?.[id], {
-        edit: (part) => {
-            this.store?.openBoardPartEditor(part);
+    private _itemActionHandler = makeItemActionHandler((id) => this.store?.getBoardPartDefns()?.[id], {
+        edit: async (part) => {
+            await this.store?.openBoardSideEditor("part", part, confirmUnsavedChanges);
         },
         remove: async (part) => {
             if (!(await confirmDelete(part.reference))) {

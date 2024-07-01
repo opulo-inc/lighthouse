@@ -8,16 +8,19 @@ import { wait } from "@glimmer/common/async";
 import { Store } from "@glimmer/common/store";
 import {
     makeBoardDefn,
+    makeBoardFiducialDefn,
     makeBoardPartDefn,
     ProjectStore,
     projectStore,
     type BoardDefn,
+    type BoardFiducialDefn,
     type BoardPartDefn,
 } from "@glimmer/stores/project";
-import { EditorGroupPlugin, type EditorState } from "../base";
+import { EditorGroupPlugin, EditorPlugin, type EditorState } from "../base";
 
 export interface BoardEditorState extends EditorState<BoardDefn> {
     partEditor?: EditorState<BoardPartDefn> | null;
+    fiducialEditor?: EditorState<BoardFiducialDefn> | null;
 }
 
 interface BoardsWorkbenchState {
@@ -27,6 +30,8 @@ interface BoardsWorkbenchState {
 
 export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
     public editorGroup: EditorGroupPlugin<BoardEditorState>;
+    public boardPartEditor: EditorPlugin<EditorState<BoardPartDefn>>;
+    public boardFiducialEditor: EditorPlugin<EditorState<BoardFiducialDefn>>;
 
     constructor(
         public readonly projectStore: ProjectStore,
@@ -54,6 +59,47 @@ export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
             },
         });
 
+        this.boardPartEditor = new EditorPlugin({
+            getState: () => {
+                return this.editorGroup.getCurrentEditor()?.partEditor ?? null;
+            },
+            setState: (state) => {
+                this.editorGroup.updateCurrentEditor({ partEditor: state });
+            },
+            clearState: () => {
+                this.editorGroup.updateCurrentEditor({ partEditor: null });
+            },
+            createEditor: (item: BoardPartDefn | null) => {
+                item ??= makeBoardPartDefn();
+                return {
+                    id: item.ulid,
+                    item,
+                };
+            },
+        });
+
+        this.boardFiducialEditor = new EditorPlugin({
+            getState: () => {
+                return this.editorGroup.getCurrentEditor()?.fiducialEditor ?? null;
+            },
+            setState: (state) => {
+                if (state === null) {
+                    return this.editorGroup.updateCurrentEditor({ fiducialEditor: null });
+                }
+                this.editorGroup.updateCurrentEditor({ fiducialEditor: state });
+            },
+            clearState: () => {
+                this.editorGroup.updateCurrentEditor({ fiducialEditor: null });
+            },
+            createEditor: (item: BoardFiducialDefn | null) => {
+                item ??= makeBoardFiducialDefn();
+                return {
+                    id: item.ulid,
+                    item,
+                };
+            },
+        });
+
         this.attachStore(projectStore, { watchKeys: ["part_defns", "script_defns", "board_defns"] });
     }
 
@@ -74,76 +120,89 @@ export class BoardsWorkbenchStore extends Store<BoardsWorkbenchState> {
         await this.projectStore.updateItem(board);
     }
 
-    getPartDefns() {
+    /* Board editor */
+
+    getProjectPartDefns() {
         return this.projectStore.state.part_defns;
     }
 
-    /* Board editor */
-
-    getEditorPartDefns() {
-        return this.editorGroup.getCurrentEditorItem()?.part_defns ?? null;
+    getProjectFiducialDefns() {
+        return this.projectStore.state.fiducial_defns;
     }
 
-    /* Board part editor */
-
-    getBoardPartEditor(): EditorState<BoardPartDefn> | null {
-        return this.editorGroup.getCurrentEditor()?.partEditor ?? null;
+    get currentBoard(): BoardDefn | null {
+        return this.editorGroup.getCurrentEditorItem();
+    }
+    set currentBoard(value: BoardDefn) {
+        this.editorGroup.updateCurrentEditor({ item: value, modified: true });
     }
 
-    updateBoardPartEditor(state: EditorState<BoardPartDefn>) {
-        const partEditor = this.getBoardPartEditor();
-        this.editorGroup.updateCurrentEditor({ partEditor: { ...partEditor, ...state } });
-    }
-
-    openBoardPartEditor(part?: BoardPartDefn) {
-        part ??= makeBoardPartDefn();
-
-        // TODO: check if the editor already has an item open
-
-        const partEditor = { id: part.ulid, item: part, modified: false, valid: true, pending: false };
-
-        this.editorGroup.updateCurrentEditor({ partEditor });
-    }
-
-    async closeBoardPartEditor(prompter?: () => Promise<boolean>) {
-        const partEditor = this.getBoardPartEditor();
-        if (!partEditor) {
-            return;
-        }
-
-        if (partEditor?.modified && prompter) {
-            if (!(await prompter())) {
-                return false;
-            }
-        }
-
-        this.editorGroup.updateCurrentEditor({ partEditor: null });
-
-        return true;
-    }
-
-    saveBoardPartEditor(part: BoardPartDefn) {
-        const board = this.editorGroup.getCurrentEditorItem();
-        if (!board) {
-            return;
-        }
-        const part_defns = board.part_defns;
-
-        part_defns[part.ulid] = part;
-
-        this.editorGroup.updateCurrentEditor({ modified: true, item: board });
+    getBoardPartDefns() {
+        return this.currentBoard?.part_defns ?? null;
     }
 
     removeBoardPart(part: BoardPartDefn) {
-        const board = this.editorGroup.getCurrentEditorItem();
+        const board = this.currentBoard;
         if (!board) {
             return;
         }
-        const part_defns = board.part_defns;
+        delete board.part_defns[part.ulid];
+        this.currentBoard = board;
+    }
 
-        delete part_defns[part.ulid];
+    saveBoardPart(part: BoardPartDefn) {
+        const board = this.currentBoard;
+        if (!board) {
+            return;
+        }
+        board.part_defns[part.ulid] = part;
+        this.currentBoard = board;
+    }
 
-        this.editorGroup.updateCurrentEditor({ item: board });
+    getBoardFiducialDefns() {
+        return this.currentBoard?.fiducial_defns ?? null;
+    }
+
+    removeBoardFiducial(fiducial: BoardFiducialDefn) {
+        const board = this.currentBoard;
+        if (!board) {
+            return;
+        }
+        delete board.fiducial_defns[fiducial.ulid];
+        this.currentBoard = board;
+    }
+
+    saveBoardFiducial(fiducial: BoardFiducialDefn) {
+        const board = this.currentBoard;
+        if (!board) {
+            return;
+        }
+        board.fiducial_defns[fiducial.ulid] = fiducial;
+        this.currentBoard = board;
+    }
+
+    async openBoardSideEditor(
+        kind: "part" | "fiducial",
+        partOrFiducial: BoardPartDefn | BoardFiducialDefn | null,
+        prompter: () => Promise<boolean>,
+    ) {
+        // Is any part / fiducial currently open?
+        const currentEditor = [this.boardPartEditor, this.boardFiducialEditor].find((x) => x.isOpen);
+
+        if (currentEditor && currentEditor.isModified) {
+            if (!(await prompter())) {
+                return;
+            }
+        }
+
+        currentEditor?.close();
+
+        switch (kind) {
+            case "part":
+                return this.boardPartEditor.open(partOrFiducial as BoardPartDefn | null);
+            case "fiducial":
+                return this.boardFiducialEditor.open(partOrFiducial as BoardFiducialDefn | null);
+        }
     }
 }
 

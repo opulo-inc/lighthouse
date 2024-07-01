@@ -19,13 +19,13 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
 
     private _editor = new EditorController(this, {
         getState: () => {
-            return this.store?.getBoardPartEditor();
+            return this.store?.boardPartEditor.state;
         },
         setState: (state) => {
-            this.store?.updateBoardPartEditor(state);
+            this.store?.boardPartEditor.update(state);
         },
         close: async () => {
-            await this.store?.closeBoardPartEditor(confirmUnsavedChanges);
+            await this.store?.boardPartEditor.closeWithPrompt(confirmUnsavedChanges);
         },
         updateState: (state) => {
             const data = getFormData(this._form);
@@ -38,7 +38,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             return { item: { ...state.item, ...data }, valid };
         },
         save: (state) => {
-            this.store?.saveBoardPartEditor(state.item);
+            this.store?.saveBoardPart(state.item);
         },
     });
 
@@ -51,7 +51,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             return nothing;
         }
 
-        const parts = [...Object.values(this.store?.getPartDefns() ?? {})];
+        const parts = [...Object.values(this.store?.getProjectPartDefns() ?? {})];
 
         return html`<form id="part-form" ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
             <gl-stack>

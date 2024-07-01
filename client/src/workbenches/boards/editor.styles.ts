@@ -15,7 +15,7 @@ export default css`
     }
 
     [part="board-editor"],
-    [part="part-editor"] {
+    [part="side-editor"] {
         padding: var(--gl-spacing-3);
     }
 
@@ -27,7 +27,7 @@ export default css`
         border-right: 1px solid var(--gl-shell-bg);
     }
 
-    .part-editor-empty {
+    [part="side-editor"].empty {
         align-content: center;
         padding: var(--gl-spacing-3);
         text-align: center;

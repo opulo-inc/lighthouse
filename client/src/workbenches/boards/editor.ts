@@ -12,6 +12,8 @@ import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
 import styles from "./editor.styles";
 import type { BoardsWorkbenchStore } from "./store";
 
+import "./fiducial-editor";
+import "./fiducial-list";
 import "./part-editor";
 import "./part-list";
 
@@ -48,11 +50,14 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         }
 
         const boardEditor = this._renderBoardEditor(board);
+
         const partEditor = this._renderPartEditor();
+        const fiducialEditor = this._renderFiducialEditor();
+        const sideEditor = partEditor ?? fiducialEditor ?? this._renderEmptySideEditor();
 
         return html`${boardEditor}
             <div class="divider"></div>
-            ${partEditor}`;
+            ${sideEditor}`;
     }
 
     private _renderBoardEditor(board: BoardDefn) {
@@ -64,6 +69,10 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
                     <label>Part placements</label>
                     <gl-boards-workbench-part-list .store=${this.store}></gl-boards-workbench-part-list>
                 </div>
+                <div>
+                    <label>Fiducial locations</label>
+                    <gl-boards-workbench-fiducial-list .store=${this.store}></gl-boards-workbench-fiducial-list>
+                </div>
                 <gl-button-group align="right">
                     ${this._editor.renderCancelButton()} ${this._editor.renderSaveButton()}
                 </gl-button-group>
@@ -71,34 +80,42 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
         </form>`;
     }
 
-    /* Part editor functionality */
+    private _renderEmptySideEditor() {
+        return html`<gl-center part="side-editor" class="empty">
+            <p>Select a part or fiducial to edit,<br />or create a new one.</p>
+            <gl-button-group>
+                <gl-button quiet variant="secondary" icon="add" @click=${this._handleNewFiducialClick}>
+                    New fiducial
+                </gl-button>
+                <gl-button quiet icon="add" @click=${this._handleNewPartClick}>New part</gl-button>
+            </gl-button-group>
+        </gl-center>`;
+    }
+
+    private async _handleNewPartClick(e: MouseEvent) {
+        await this.store?.openBoardSideEditor("part", null, confirmUnsavedChanges);
+    }
+
+    private async _handleNewFiducialClick(e: MouseEvent) {
+        await this.store?.openBoardSideEditor("fiducial", null, confirmUnsavedChanges);
+    }
 
     private _renderPartEditor() {
-        const hasPartEditor = this.store?.getBoardPartEditor() !== null;
-
-        if (!hasPartEditor) {
-            return html`<gl-center part="part-editor" class="part-editor-empty">
-                <p>Select a part or fiducial to edit,<br />or create a new one.</p>
-                <gl-button-group>
-                    <gl-button quiet variant="secondary" icon="add" @click=${this._handleNewFiducialClick}>
-                        New fiducial
-                    </gl-button>
-                    <gl-button quiet icon="add" @click=${this._handleNewPartClick}>New part</gl-button>
-                </gl-button-group>
-            </gl-center>`;
+        if (!this.store?.boardPartEditor.isOpen) {
+            return null;
         }
+
         return html`<gl-boards-workbench-part-editor
-            part="part-editor"
+            part="side-editor"
             .store=${this.store}></gl-boards-workbench-part-editor>`;
     }
+    private _renderFiducialEditor() {
+        if (!this.store?.boardFiducialEditor.isOpen) {
+            return null;
+        }
 
-    private _handleNewPartClick(e: MouseEvent) {
-        this.store?.openBoardPartEditor();
-    }
-
-    /* Fiducial editor functionality */
-
-    private _handleNewFiducialClick(e: MouseEvent) {
-        // TODO
+        return html`<gl-boards-workbench-fiducial-editor
+            part="side-editor"
+            .store=${this.store}></gl-boards-workbench-fiducial-editor>`;
     }
 }
