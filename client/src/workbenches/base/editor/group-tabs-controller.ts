@@ -7,8 +7,8 @@
 import type { TabChangeEvent, TabCloseEvent } from "@glimmer/elements";
 import { html, type ReactiveController, ReactiveElement } from "@glimmer/lit";
 import { confirmUnsavedChanges } from "../helpers";
-import { type EditorState } from "./controller";
 import { EditorGroupPlugin, type EditorGroupPluginState } from "./group-plugin";
+import { type EditorState } from "./state";
 
 // TODO: This could maybe just be an element?? provided it can work without
 // the generics.

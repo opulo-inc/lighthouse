@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { type EditorState } from "./controller";
+import { type EditorState } from "./state";
 
 export type EditorGroupPluginState<EditorStateType extends EditorState<any>> = {
     editors: Map<string, EditorStateType>;

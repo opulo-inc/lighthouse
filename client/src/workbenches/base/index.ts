@@ -8,6 +8,7 @@ export {
     EditorController,
     EditorGroupPlugin,
     EditorGroupTabsController,
+    EditorPlugin,
     type EditorControllerActions,
     type EditorState,
 } from "./editor";

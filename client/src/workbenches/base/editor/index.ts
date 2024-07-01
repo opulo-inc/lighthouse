@@ -4,6 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { EditorController, type EditorControllerActions, type EditorState } from "./controller";
+export { EditorController, type EditorControllerActions } from "./controller";
 export { EditorGroupPlugin, type EditorGroupPluginActions, type EditorGroupPluginState } from "./group-plugin";
 export { EditorGroupTabsController } from "./group-tabs-controller";
+export { EditorPlugin } from "./plugin";
+export { type EditorState } from "./state";

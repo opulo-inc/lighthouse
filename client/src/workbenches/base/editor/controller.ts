@@ -6,14 +6,7 @@
 
 import { html, type ReactiveController, ReactiveElement } from "@glimmer/lit";
 import { spreadEvents } from "@glimmer/lit/spread-events";
-
-export type EditorState<T extends object> = {
-    id: string;
-    item: T;
-    valid?: boolean;
-    modified?: boolean;
-    pending?: boolean;
-};
+import { type EditorState } from "./state";
 
 export type EditorControllerActions<StateType extends EditorState<object>> = {
     getState(): StateType | null | undefined;
