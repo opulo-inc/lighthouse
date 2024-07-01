@@ -55,15 +55,15 @@ export class GlPartsWorkbenchList extends GlimmerElement {
         });
     }
 
-    private _handleItemAction = makeItemActionHandler((id) => this.store?.getPart(id), {
+    private _handleItemAction = makeItemActionHandler((id) => this.store.getPart(id), {
         edit: (part) => {
-            this.store?.editorGroup.addEditor(part);
+            this.store.editorGroup.addEditor(part);
         },
         remove: async (part) => {
             if (!(await confirmDelete(part.name))) {
                 return;
             }
-            await this.store?.removePart(part);
+            await this.store.removePart(part);
         },
     });
 }

@@ -8,24 +8,24 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, useStore } from "@glimmer/lit";
 import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
 import styles from "./fiducial-editor.styles";
-import type { BoardsWorkbenchStore } from "./store";
+import { boardsWorbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchFiducialEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore()
-    store?: BoardsWorkbenchStore;
+    store = boardsWorbenchStore;
 
     private _editor = new EditorController(this, {
         getState: () => {
-            return this.store?.boardFiducialEditor.state;
+            return this.store.boardFiducialEditor.state;
         },
         setState: (state) => {
-            this.store?.boardFiducialEditor.update(state);
+            this.store.boardFiducialEditor.update(state);
         },
         close: async () => {
-            await this.store?.boardFiducialEditor.closeWithPrompt(confirmUnsavedChanges);
+            await this.store.boardFiducialEditor.closeWithPrompt(confirmUnsavedChanges);
         },
         updateState: (state) => {
             const data = getFormData(this._form);
@@ -33,7 +33,7 @@ export class GlBoardsWorkbenchFiducialEditor extends GlimmerElement {
             return { item: { ...state.item, ...data }, valid };
         },
         save: (state) => {
-            this.store?.saveBoardFiducial(state.item);
+            this.store.saveBoardFiducial(state.item);
         },
     });
 
@@ -46,7 +46,7 @@ export class GlBoardsWorkbenchFiducialEditor extends GlimmerElement {
             return nothing;
         }
 
-        const fiducials = [...Object.values(this.store?.getProjectFiducialDefns() ?? {})];
+        const fiducials = [...Object.values(this.store.getProjectFiducialDefns() ?? {})];
 
         return html`<form id="fiducial-form" ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
             <gl-stack>

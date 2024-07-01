@@ -10,23 +10,26 @@ import { element, html, nothing, useStore } from "@glimmer/lit";
 import { projectStore, type FiducialDefn } from "@glimmer/stores/project";
 import { confirmDelete, confirmUnsavedChanges, makeItemActionHandler, renderTable } from "../base";
 import styles from "./fiducial-list.styles";
-import type { BoardsWorkbenchStore } from "./store";
+import { boardsWorbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchFiducialList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
     @useStore()
-    store?: BoardsWorkbenchStore;
+    projectStore = projectStore;
+
+    @useStore()
+    store = boardsWorbenchStore;
 
     override render() {
-        const fiducials = this.store?.getBoardFiducialDefns();
+        const fiducials = this.store.getBoardFiducialDefns();
         if (!fiducials) {
             return nothing;
         }
 
         const body = Object.values(fiducials).map((item, n) => {
-            const fidDefn = projectStore.resolve<FiducialDefn>(item.fiducial);
+            const fidDefn = this.projectStore.resolve<FiducialDefn>(item.fiducial);
             const fidName = fidDefn?.kind ?? "None";
             const loc = item.location;
             return html`<tr>
@@ -57,15 +60,15 @@ export class GlBoardsWorkbenchFiducialList extends GlimmerElement {
         });
     }
 
-    private _itemActionHandler = makeItemActionHandler((id) => this.store?.getBoardFiducialDefns()?.[id], {
+    private _itemActionHandler = makeItemActionHandler((id) => this.store.getBoardFiducialDefns()?.[id], {
         edit: async (fiducial) => {
-            await this.store?.openBoardSideEditor("fiducial", fiducial, confirmUnsavedChanges);
+            await this.store.openBoardSideEditor("fiducial", fiducial, confirmUnsavedChanges);
         },
         remove: async (fiducial) => {
             if (!(await confirmDelete(fiducial.reference))) {
                 return;
             }
-            return this.store?.removeBoardFiducial(fiducial);
+            return this.store.removeBoardFiducial(fiducial);
         },
     });
 }

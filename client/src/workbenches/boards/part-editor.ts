@@ -8,24 +8,24 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, useStore } from "@glimmer/lit";
 import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
 import styles from "./part-editor.styles";
-import type { BoardsWorkbenchStore } from "./store";
+import { boardsWorbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore()
-    store?: BoardsWorkbenchStore;
+    store = boardsWorbenchStore;
 
     private _editor = new EditorController(this, {
         getState: () => {
-            return this.store?.boardPartEditor.state;
+            return this.store.boardPartEditor.state;
         },
         setState: (state) => {
-            this.store?.boardPartEditor.update(state);
+            this.store.boardPartEditor.update(state);
         },
         close: async () => {
-            await this.store?.boardPartEditor.closeWithPrompt(confirmUnsavedChanges);
+            await this.store.boardPartEditor.closeWithPrompt(confirmUnsavedChanges);
         },
         updateState: (state) => {
             const data = getFormData(this._form);
@@ -38,7 +38,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             return { item: { ...state.item, ...data }, valid };
         },
         save: (state) => {
-            this.store?.saveBoardPart(state.item);
+            this.store.saveBoardPart(state.item);
         },
     });
 
@@ -51,7 +51,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             return nothing;
         }
 
-        const parts = [...Object.values(this.store?.getProjectPartDefns() ?? {})];
+        const parts = [...Object.values(this.store.getProjectPartDefns() ?? {})];
 
         return html`<form id="part-form" ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
             <gl-stack>

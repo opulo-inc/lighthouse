@@ -9,17 +9,17 @@ import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, useStore } from "@glimmer/lit";
 import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
 import styles from "./list.styles";
-import type { BoardsWorkbenchStore } from "./store";
+import { boardsWorbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
     @useStore()
-    public store?: BoardsWorkbenchStore;
+    public store = boardsWorbenchStore;
 
     override render() {
-        const defns = this.store?.getBoards() ?? {};
+        const defns = this.store.getBoards() ?? {};
 
         const body = Object.values(defns).map(
             (boardDefn) =>
@@ -48,15 +48,15 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
         });
     }
 
-    private _itemActionHandler = makeItemActionHandler((id) => this.store?.getBoard(id), {
+    private _itemActionHandler = makeItemActionHandler((id) => this.store.getBoard(id), {
         edit: (board) => {
-            this.store?.editorGroup.addEditor(board);
+            this.store.editorGroup.addEditor(board);
         },
         remove: async (board) => {
             if (!(await confirmDelete(board.name))) {
                 return;
             }
-            await this.store?.removeBoard(board);
+            await this.store.removeBoard(board);
         },
     });
 }
