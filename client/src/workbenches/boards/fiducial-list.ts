@@ -30,7 +30,7 @@ export class GlBoardsWorkbenchFiducialList extends GlimmerElement {
 
         const body = Object.values(fiducials).map((item, n) => {
             const fidDefn = this.projectStore.resolve<FiducialDefn>(item.fiducial);
-            const fidName = fidDefn?.kind ?? "None";
+            const fidName = fidDefn?.name ?? "None";
             const loc = item.location;
             return html`<tr>
                 <td>${item.reference}</td>
@@ -54,7 +54,7 @@ export class GlBoardsWorkbenchFiducialList extends GlimmerElement {
         });
 
         return renderTable({
-            headers: ["Ref", "Value", "Package", "Part", "Location", "Side", ""],
+            headers: ["Ref", "Value", "Package", "Fiducial", "Location", "Side", ""],
             body,
             buttonClickHandler: this._itemActionHandler,
         });
