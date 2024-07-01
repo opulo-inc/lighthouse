@@ -6,23 +6,20 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, nothing, useStore } from "@glimmer/lit";
+import { element, html, useStore } from "@glimmer/lit";
 import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
 import styles from "./list.styles";
-import type { PartsWorkbenchStore } from "./store";
+import { partsWorkbenchStore } from "./store";
 
 @element
 export class GlPartsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
     @useStore()
-    public store?: PartsWorkbenchStore;
+    public store = partsWorkbenchStore;
 
     override render() {
         const { store } = this;
-        if (!store) {
-            return nothing;
-        }
 
         const defns = store.getParts();
 

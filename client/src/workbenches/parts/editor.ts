@@ -5,31 +5,28 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, html, nothing, query, useStore } from "@glimmer/lit";
+import { element, html, nothing, query, useStore } from "@glimmer/lit";
 import { projectStore } from "@glimmer/stores/project";
 import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
 import styles from "./editor.styles";
-import type { PartsWorkbenchStore } from "./store";
+import { partsWorkbenchStore } from "./store";
 
 @element
 export class GlPartsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @useStore()
-    store?: PartsWorkbenchStore;
-
-    @dotProperty()
-    editorId?: string;
+    store = partsWorkbenchStore;
 
     private _editor = new EditorController(this, {
         getState: () => {
-            return this.store?.editorGroup.getEditor(this.editorId);
+            return this.store.editorGroup.currentEditor;
         },
         setState: (editor) => {
-            this.store?.editorGroup.updateEditor(editor);
+            this.store.editorGroup.updateEditor(editor);
         },
         close: async (state) => {
-            await this.store?.editorGroup.closeEditorWithPrompt(state, confirmUnsavedChanges);
+            await this.store.editorGroup.closeEditorWithPrompt(state, confirmUnsavedChanges);
         },
         updateState: (state) => {
             const data = getFormData(this._form);
@@ -37,7 +34,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
             return { item: { ...state.item, ...data }, valid };
         },
         save: async (state) => {
-            await this.store?.savePart(state.item);
+            await this.store.savePart(state.item);
         },
     });
 

@@ -29,7 +29,7 @@ export class GlPartsWorkbench extends GlimmerElement {
         }
 
         return html`<gl-center grow="1">
-            <gl-parts-workbench-editor .store=${this.store} .editorId=${editor.id}></gl-parts-workbench-editor>
+            <gl-parts-workbench-editor></gl-parts-workbench-editor>
         </gl-center>`;
     }
 
