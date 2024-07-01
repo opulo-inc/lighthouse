@@ -107,6 +107,15 @@ export interface ScriptDefn extends _ProjectItemBase {
     code: string;
 }
 
+export function makeScriptDefn(initial?: Partial<ScriptDefn>): ScriptDefn {
+    return {
+        kind: "ScriptDefn",
+        ulid: ulid(),
+        name: "Untitled",
+        code: "",
+    };
+}
+
 export interface BoardPartDefn {
     ulid: string;
     part: string;
