@@ -10,8 +10,6 @@ import { type EditorState } from "../editor";
 import { confirmUnsavedChanges } from "../helpers";
 import { EditorGroupPlugin, type EditorGroupPluginState } from "./plugin";
 
-// TODO: This could maybe just be an element?? provided it can work without
-// the generics.
 export class EditorGroupTabsController<
     EditorStateType extends EditorState<ItemType>,
     ItemType extends object = EditorStateType["item"],
