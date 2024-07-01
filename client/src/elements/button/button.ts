@@ -128,6 +128,14 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
     icon: string | undefined = undefined;
 
     /**
+     * An icon to display inside the button when it's checked.
+     *
+     * Shown in place of the normal icon.
+     */
+    @attribute()
+    checkedIcon: string | undefined = undefined;
+
+    /**
      * An icon to display inside the button, *after* any text inside the button.
      */
     @attribute()
@@ -184,7 +192,8 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
             this.icon = "keyboard_arrow_down";
         }
 
-        const icon = this.icon ? html`<gl-icon>${this.icon}</gl-icon>` : nothing;
+        const iconName = this.checked ? this.checkedIcon ?? this.icon : this.icon;
+        const icon = iconName ? html`<gl-icon>${iconName}</gl-icon>` : nothing;
         const trailingIcon = this.trailingIcon ? html`<gl-icon>${this.trailingIcon}</gl-icon>` : nothing;
         const iconOnly = (icon || trailingIcon) && !this._slots.has();
 
