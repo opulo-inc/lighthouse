@@ -7,13 +7,10 @@
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, useStore } from "@glimmer/lit";
 import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
-import styles from "./part-editor.styles";
 import { boardsWorbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, styles];
-
     @useStore()
     store = boardsWorbenchStore;
 
