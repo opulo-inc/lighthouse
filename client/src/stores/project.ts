@@ -85,6 +85,9 @@ export function makePartDefn(initial?: Partial<PartDefn>): PartDefn {
 
 export interface FiducialDefn extends _ProjectItemBase {
     ulid: string;
+    name: string;
+    description: string;
+    top_vision_script: string | null;
 }
 
 export interface ScriptDefn extends _ProjectItemBase {
@@ -126,6 +129,19 @@ export interface BoardFiducialDefn {
     value: string;
     package: string;
     fields: Record<string, string>;
+}
+
+export function makeBoardFiducialDefn(initial?: Partial<BoardFiducialDefn>): BoardFiducialDefn {
+    return {
+        ulid: ulid(),
+        fiducial: "",
+        location: makeSidedLocation2d(),
+        reference: "?",
+        value: "",
+        package: "",
+        fields: {},
+        ...initial,
+    };
 }
 
 export interface BoardDefn extends _ProjectItemBase {
