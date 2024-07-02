@@ -13,24 +13,7 @@ export default css`
         height: 100%;
     }
 
-    gl-sidenav {
-        width: 15ch;
-    }
-
-    .container {
-        display: grid;
-        flex: 1;
-        grid-template: auto / min-content 1fr;
-        overflow: hidden;
-    }
-
-    .nav {
-        padding: var(--gl-spacing-3);
-        border-right: 1px solid var(--gl-shell-bg);
-    }
-
-    .outlet {
-        height: 100%;
-        overflow: auto;
+    main {
+        display: contents;
     }
 `;

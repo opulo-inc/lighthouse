@@ -11,6 +11,9 @@ import { projectStore } from "@glimmer/stores/project";
 import { renderTable } from "../base";
 import styles from "./workbench.styles";
 
+import "../base/workbench-header";
+import "../base/workbench-layout";
+
 @element
 export class GlProjectWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
@@ -92,9 +95,11 @@ export class GlProjectWorkbench extends GlimmerElement {
             </gl-panel>`;
         });
 
-        return html`<gl-workbench-header>
+        return html`<gl-workbench-layout>
+            <gl-workbench-header slot="header">
                 <div slot="title">Project</div>
             </gl-workbench-header>
-            <gl-stack grow="1" padding="3">${boardsEl}</gl-stack>`;
+            <gl-stack grow="1" padding="3">${boardsEl}</gl-stack>
+        </gl-workbench-layout>`;
     }
 }

@@ -13,6 +13,8 @@ import "@glimmer/components/feeder-control";
 import "@glimmer/components/gcode-console";
 import "@glimmer/components/machine-control";
 import "@glimmer/components/system-info";
+import "../base/workbench-header";
+import "../base/workbench-layout";
 
 @element
 export class GlDebugWorkbench extends GlimmerElement {
@@ -54,25 +56,24 @@ export class GlDebugWorkbench extends GlimmerElement {
     private _sideNav: Ref<GlSidenav> = createRef();
 
     override render() {
-        return html`<gl-workbench-header>
+        return html`<gl-workbench-layout>
+            <gl-workbench-header slot="header">
                 <div slot="title">Debug</div>
             </gl-workbench-header>
-            <div class="container">
-                <div class="nav">
-                    <gl-sidenav
-                        ${ref(this._sideNav)}
-                        selected="machine"
-                        @click=${this._handleNavClick}
-                        @change=${this._handleNavChange}>
-                        <gl-sidenav-item value="machine">Machine</gl-sidenav-item>
-                        <gl-sidenav-item value="feeders">Feeders</gl-sidenav-item>
-                        <gl-sidenav-item value="gcode">G-code console</gl-sidenav-item>
-                        <gl-sidenav-item value="system">System info</gl-sidenav-item>
-                        <gl-sidenav-item value="rpc">RPCs</gl-sidenav-item>
-                    </gl-sidenav>
-                </div>
-                <div class="outlet">${cache(this._router.outlet())}</div>
-            </div>`;
+            <gl-sidenav
+                ${ref(this._sideNav)}
+                slot="nav"
+                selected="machine"
+                @click=${this._handleNavClick}
+                @change=${this._handleNavChange}>
+                <gl-sidenav-item value="machine">Machine</gl-sidenav-item>
+                <gl-sidenav-item value="feeders">Feeders</gl-sidenav-item>
+                <gl-sidenav-item value="gcode">G-code console</gl-sidenav-item>
+                <gl-sidenav-item value="system">System info</gl-sidenav-item>
+                <gl-sidenav-item value="rpc">RPCs</gl-sidenav-item>
+            </gl-sidenav>
+            <main>${cache(this._router.outlet())}</main>
+        </gl-workbench-layout>`;
     }
 
     private _handleNavClick(e: Event) {

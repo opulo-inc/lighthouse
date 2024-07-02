@@ -8,15 +8,11 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        display: flex;
-        flex-direction: column;
+        width: 100%;
         height: 100%;
     }
 
     main {
-        display: block;
-        flex: 1;
-        width: 100%;
-        overflow: auto;
+        display: contents;
     }
 `;

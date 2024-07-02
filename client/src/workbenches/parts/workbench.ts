@@ -10,6 +10,8 @@ import { EditorGroupTabsController, type TitleButtonClickEvent } from "../base";
 import { partsWorkbenchStore } from "./store";
 import styles from "./workbench.styles";
 
+import "../base/workbench-header";
+import "../base/workbench-layout";
 import "./editor";
 import "./list";
 
@@ -40,12 +42,14 @@ export class GlPartsWorkbench extends GlimmerElement {
 
         const activeView = partEditor ?? partsList;
 
-        return html`<gl-workbench-header @--title-button-click=${this._handleWorkbenchTitleClick}>
+        return html`<gl-workbench-layout>
+            <gl-workbench-header slot="header" @--title-button-click=${this._handleWorkbenchTitleClick}>
                 <div slot="title">Parts</div>
                 ${tabs}
                 <gl-button slot="actions" quiet trailing-icon="add" @click=${this._handleNewClick}>New</gl-button>
             </gl-workbench-header>
-            <gl-stack grow="1" padding="3">${activeView}</gl-stack>`;
+            <gl-stack padding="3">${activeView}</gl-stack>
+        </gl-workbench-layout>`;
     }
 
     /* Event handlers */

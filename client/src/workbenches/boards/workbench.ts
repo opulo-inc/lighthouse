@@ -10,6 +10,8 @@ import { EditorGroupTabsController, type TitleButtonClickEvent } from "../base";
 import { boardsWorbenchStore } from "./store";
 import styles from "./workbench.styles";
 
+import "../base/workbench-header";
+import "../base/workbench-layout";
 import "./editor";
 import "./list";
 
@@ -37,12 +39,14 @@ export class GlBoardsWorkbench extends GlimmerElement {
 
         const activeView = boardEditor ?? boardsList;
 
-        return html`<gl-workbench-header @--title-button-click=${this._handleWorkbenchTitleClick}>
+        return html`<gl-workbench-layout>
+            <gl-workbench-header slot="header" @--title-button-click=${this._handleWorkbenchTitleClick}>
                 <div slot="title">Boards</div>
                 ${tabs}
                 <gl-button slot="actions" quiet trailing-icon="add" @click=${this._handleNewClick}>New</gl-button>
             </gl-workbench-header>
-            <main>${activeView}</main>`;
+            <main>${activeView}</main>
+        </gl-workbench-layout>`;
     }
 
     /* Event handlers */
