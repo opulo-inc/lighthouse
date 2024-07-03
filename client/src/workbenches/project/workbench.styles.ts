@@ -12,4 +12,39 @@ export default css`
         flex-direction: column;
         height: 100%;
     }
+
+    table {
+        & tr {
+            & td {
+                & strong {
+                    display: block;
+                    font-weight: var(--gl-font-weight-bold);
+                    color: var(--color-primary-700);
+                }
+                & code {
+                    display: block;
+                    color: var(--color-secondary-600);
+                }
+            }
+            & td:last-child {
+                text-align: right;
+            }
+        }
+    }
+
+    gl-panel.board {
+        width: 100%;
+    }
+
+    label {
+        display: block;
+    }
+
+    tr.status-inactive {
+        color: var(--color-slate-500);
+    }
+
+    .board-properties {
+        max-width: 480px;
+    }
 `;
