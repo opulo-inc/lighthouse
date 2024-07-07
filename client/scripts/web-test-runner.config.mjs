@@ -16,18 +16,63 @@ import { fileURLToPath } from "url";
 
 const tsconfig = fileURLToPath(new URL("../tsconfig.json", import.meta.url));
 
-// @ts-check
-/** @type {import('@web/test-runner').TestRunnerConfig} */
-export default {
-    // Create a named group for every test file to enable running single tests. If a test file is `split-panel.test.ts`
-    // then you can run `npm run test -- --group split-panel` to run only that component's tests.
-    groups: globbySync("src/**/*.test.ts").map((path) => {
-        const groupName = path.match(/^.*\/(?<fileName>.*)\.test\.ts/).groups.fileName;
+/**
+ * Creates named groups for each test file and each directory containing test files, making it easier to run a subset
+ * of tests.
+ *
+ * For example, a test located at `src/common/yrsa/store.test.ts` could be run using:
+ *
+ * @example
+ * ```shell
+ * # Runs src/common/yrsa/store.test.ts
+ * npm run tests -- --group common/yrsa/store
+ *
+ * # Runs all tests under src/common/yrsa
+ * npm run tests -- --group common/yrsa
+ *
+ * # Runs all tests src/common
+ * npm run tests -- --group common
+ * ```
+ */
+function createTestGroups() {
+    const singleFileGroups = globbySync("src/**/*.test.ts").map((path) => {
+        const groupName = path.match(/^.*src\/(?<groupName>.*)\.test\.ts/).groups.groupName;
         return {
             name: groupName,
             files: path,
         };
-    }),
+    });
+
+    const directoryGroups = new Map();
+    for (const group of singleFileGroups) {
+        const { name, files } = group;
+        if (!name.includes("/")) {
+            continue;
+        }
+        const parts = name.split("/").slice(0, -1);
+        let groupName = null;
+        for (const part of parts) {
+            groupName = groupName ? [groupName, part].join("/") : part;
+            let dst = directoryGroups.get(groupName) ?? { name: groupName, files: [] };
+            dst.files.push(files);
+            directoryGroups.set(groupName, dst);
+        }
+    }
+    const filteredDirectoryGroups = directoryGroups
+        .values()
+        .map((group) => {
+            return group.files.length > 1 ? group : null;
+        })
+        .filter((v) => v !== null);
+
+    const groups = [...singleFileGroups, ...filteredDirectoryGroups];
+    return groups;
+}
+
+// @ts-check
+/** @type {import('@web/test-runner').TestRunnerConfig} */
+export default {
+    groups: createTestGroups(),
     nodeResolve: {
         exportConditions: ["development", "default", "module", "import"],
     },
