@@ -5,7 +5,7 @@
  */
 
 import { type IConnection } from "@glimmer/common/jsonrpc";
-import { connectionStore, defaultMakeConnection, setConnection } from "./connection";
+import { connectionStore, createDefaultConnection } from "./connection";
 import { hostStore } from "./host";
 import { machineStore } from "./machine";
 import { photonStore } from "./photon";
@@ -27,11 +27,10 @@ export class Glimmer {
     constructor(protected readonly options?: GlimmerOptions) {}
 
     public async initialize() {
-        const makeConnection = this.options?.makeConnection ?? defaultMakeConnection;
+        const makeConnection = this.options?.makeConnection ?? createDefaultConnection;
         const connection: IConnection = makeConnection();
 
-        setConnection(connection);
-        connectionStore.initialize();
+        connectionStore.get().initialize(connection);
 
         await connection.connect();
 

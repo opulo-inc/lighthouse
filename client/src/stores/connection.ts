@@ -4,21 +4,58 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { IDisposable } from "@glimmer/common/disposable";
 import { Connection, type IConnection, type ConnectionState as JSONRPCConnectionState } from "@glimmer/common/jsonrpc";
-import { Store } from "@glimmer/common/store";
 import { relativeWebSocketURL } from "@glimmer/common/websocket";
+import { create } from "@glimmer/common/yrsa";
 
-let _globalConnection: IConnection;
+export type ConnectionState = {
+    state: JSONRPCConnectionState;
+    url: string | null;
+    error: string | null;
+};
+
+export type ConnectionActions = {
+    initialize: (connection: IConnection) => void;
+    getConnection: () => IConnection;
+    isConnected: () => boolean;
+};
+
+export type ConnectionStoreState = ConnectionState & ConnectionActions;
+
+export const connectionStore = create<ConnectionStoreState>(({ get, set }) => {
+    let connection: IConnection;
+    let disconnect: IDisposable | null = null;
+
+    const initialize = (_connection: IConnection) => {
+        connection = _connection;
+        disconnect?.dispose();
+        disconnect = connection.onStateChange((state) => {
+            set({
+                state: state,
+                url: connection.url ?? null,
+                error: connection.error?.message ?? null,
+            });
+        });
+    };
+
+    return {
+        state: "none",
+        url: null,
+        error: null,
+        initialize: initialize,
+        getConnection: () => connection,
+        isConnected: () => get().state === "ready",
+    };
+});
+
+/* Global helpers */
 
 export function getConnection() {
-    return _globalConnection;
+    return connectionStore.get().getConnection();
 }
 
-export function setConnection(connection: IConnection) {
-    _globalConnection = connection;
-}
-
-export function defaultMakeConnection(): IConnection {
+export function createDefaultConnection(): IConnection {
     const host = window.location.host;
 
     if (host.includes("0.0.0.0") || host.includes("localhost") || host.includes("127.0.0.1")) {
@@ -27,35 +64,3 @@ export function defaultMakeConnection(): IConnection {
         return new Connection(relativeWebSocketURL("/rpc"));
     }
 }
-
-export type ConnectionState = {
-    state: JSONRPCConnectionState;
-    url?: string;
-    error?: string | undefined;
-};
-
-export class ConnectionStore extends Store<ConnectionState> {
-    constructor() {
-        super({
-            state: "none",
-        });
-    }
-
-    public initialize() {
-        const conn = this.connection;
-        conn.onStateChange((state) => {
-            this.state = { state, url: conn.url, error: conn.error?.message };
-        });
-        this.state = { state: conn.state, url: conn.url, error: conn.error?.message };
-    }
-
-    public get connection() {
-        return getConnection();
-    }
-
-    public get connected() {
-        return this.state.state == "ready";
-    }
-}
-
-export const connectionStore = new ConnectionStore();

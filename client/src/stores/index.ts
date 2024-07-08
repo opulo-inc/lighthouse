@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { ConnectionStore, connectionStore, type ConnectionState } from "./connection";
+export { connectionStore, type ConnectionState } from "./connection";
 export { Glimmer } from "./glimmer";
 export { HostStore, hostStore, type HostState } from "./host";
 export { MachineStore, machineStore, type MachineState } from "./machine";

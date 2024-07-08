@@ -5,10 +5,11 @@
  */
 
 import { GlimmerElement, type GlActivityBar } from "@glimmer/elements";
-import { LocationHashSource, RouteController, cache, css, element, html, query, useStore } from "@glimmer/lit";
+import { LocationHashSource, RouteController, cache, css, element, html, query } from "@glimmer/lit";
 import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
 import appStyles from "./app.styles";
 
+import { useSelector } from "@glimmer/common/yrsa";
 import "@glimmer/workbenches/boards";
 import "@glimmer/workbenches/debug";
 import "@glimmer/workbenches/fiducials";
@@ -36,8 +37,10 @@ export class GlApp extends GlimmerElement {
 
     protected _router = new RouteController(this);
 
-    @useStore()
-    private _connection = connectionStore;
+    private _connectionState = useSelector(
+        this,
+        connectionStore.select(({ state, error }) => ({ state, error })),
+    );
 
     override connectedCallback(): void {
         this._buildRoutes();
@@ -91,7 +94,7 @@ export class GlApp extends GlimmerElement {
     }
 
     override render() {
-        const { state, error } = this._connection?.state ?? {};
+        const { state, error } = this._connectionState.get();
 
         const main = html`<div style="display: contents" slot="main">${cache(this._router.outlet())}</div>`;
 
