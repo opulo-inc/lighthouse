@@ -17,7 +17,7 @@ import { editorStore, workbenchStore } from "./store";
 export class GlPartsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _scriptDefnsStore = useSelector(
+    private _scriptDefns = useSelector(
         this,
         workbenchStore.select(({ scriptDefns }) => scriptDefns),
     );
@@ -44,7 +44,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
             return nothing;
         }
 
-        const visionScripts = [...Object.values(this._scriptDefnsStore.get())];
+        const visionScripts = [...Object.values(this._scriptDefns.get())];
 
         return html`
             <form ${this._editor.formEventHandlers()} ?inert=${pending}>

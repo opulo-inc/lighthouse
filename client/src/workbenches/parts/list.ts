@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useStore } from "@glimmer/common/yrsa";
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html } from "@glimmer/lit";
@@ -16,10 +16,13 @@ import { editorGroupStore, workbenchStore } from "./store";
 export class GlPartsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
-    private _store = useStore(this, workbenchStore);
+    private _defns = useSelector(
+        this,
+        workbenchStore.select(({ partDefns, scriptDefns }) => ({ partDefns, scriptDefns })),
+    );
 
     override render() {
-        const { partDefns, scriptDefns } = this._store.get();
+        const { partDefns, scriptDefns } = this._defns.get();
 
         const body = Object.values(partDefns).map((partDefn) => {
             const dims = partDefn.dimensions;
@@ -53,7 +56,7 @@ export class GlPartsWorkbenchList extends GlimmerElement {
         });
     }
 
-    private _handleItemAction = makeItemActionHandler((id) => this._store.get().partDefns[id], {
+    private _handleItemAction = makeItemActionHandler((id) => this._defns.get().partDefns[id], {
         edit: (part) => {
             editorGroupStore.get().openItem(part);
         },
