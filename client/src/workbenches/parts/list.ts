@@ -4,28 +4,26 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, useStore } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
 import styles from "./list.styles";
-import { partsWorkbenchStore } from "./store";
+import { editorGroupStore, workbenchStore } from "./store";
 
 @element
 export class GlPartsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
-    @useStore()
-    public store = partsWorkbenchStore;
+    private _store = useStore(this, workbenchStore);
 
     override render() {
-        const { store } = this;
+        const { partDefns, scriptDefns } = this._store.get();
 
-        const defns = store.getParts();
-
-        const body = Object.values(defns).map((partDefn) => {
+        const body = Object.values(partDefns).map((partDefn) => {
             const dims = partDefn.dimensions;
-            const script = store.getPartScriptDefn(partDefn.bottom_vision_script);
+            const script = partDefn.bottom_vision_script ? scriptDefns[partDefn.bottom_vision_script] : null;
 
             return html`<tr>
                 <td><strong>${partDefn.name}</strong>${partDefn.description}</td>
@@ -55,15 +53,15 @@ export class GlPartsWorkbenchList extends GlimmerElement {
         });
     }
 
-    private _handleItemAction = makeItemActionHandler((id) => this.store.getPart(id), {
+    private _handleItemAction = makeItemActionHandler((id) => this._store.get().partDefns[id], {
         edit: (part) => {
-            this.store.editorGroup.addEditor(part);
+            editorGroupStore.get().openItem(part);
         },
         remove: async (part) => {
             if (!(await confirmDelete(part.name))) {
                 return;
             }
-            await this.store.removePart(part);
+            await workbenchStore.get().deletePart(part);
         },
     });
 }

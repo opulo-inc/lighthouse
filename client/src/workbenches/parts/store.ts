@@ -5,69 +5,56 @@
  */
 
 import { wait } from "@glimmer/common/async";
-import { Store } from "@glimmer/common/store";
-import { makePartDefn, ProjectStore, projectStore, type PartDefn, type ScriptDefn } from "@glimmer/stores/project";
-import { EditorGroupPlugin, type EditorState } from "../base";
+import { create } from "@glimmer/common/yrsa";
+import { makePartDefn, projectStore, type PartDefn, type ScriptDefn } from "@glimmer/stores/project";
+import { createEditorGroupStore, createEditorStore, type EditorState } from "../base/editors2";
 
-export type PartEditorState = EditorState<PartDefn>;
-
-interface PartsWorkbenchState {
-    editors: Map<string, PartEditorState>;
-    currentEditor: string | null;
+export function makePartDefnEditor(part?: PartDefn | null): EditorState<PartDefn> {
+    const partOrNewPart = part ?? makePartDefn();
+    return {
+        id: partOrNewPart.ulid,
+        item: window.structuredClone(partOrNewPart),
+        valid: true,
+        modified: !(partOrNewPart === part),
+        pending: false,
+    };
 }
 
-export class PartsWorkbenchStore extends Store<PartsWorkbenchState> {
-    public editorGroup: EditorGroupPlugin<PartEditorState>;
+export const editorStore = createEditorStore<PartDefn>();
+export const editorGroupStore = createEditorGroupStore<PartDefn>(makePartDefnEditor, editorStore);
 
-    constructor(
-        public readonly projectStore: ProjectStore,
-        initialState?: Partial<PartsWorkbenchState>,
-    ) {
-        super({
-            editors: new Map(),
-            currentEditor: null,
-            ...initialState,
-        });
+export type WorkbenchState = {
+    partDefns: Record<string, PartDefn>;
+    scriptDefns: Record<string, ScriptDefn>;
+};
 
-        this.editorGroup = new EditorGroupPlugin({
-            getState: () => {
-                return {
-                    editors: this.state.editors,
-                    current: this.state.currentEditor,
-                };
-            },
-            setState: (state) => {
-                this.state = { editors: state.editors, currentEditor: state.current };
-            },
-            createEditor(item?: PartDefn) {
-                item ??= makePartDefn();
-                return { id: item.ulid, item: item };
-            },
-        });
+export type WorkbenchActions = {
+    deletePart: (part: PartDefn) => Promise<void>;
+    savePart: (part: PartDefn) => Promise<boolean>;
+};
 
-        this.attachStore(projectStore, { watchKeys: ["part_defns", "script_defns"] });
-    }
+export const workbenchStore = create<WorkbenchState & WorkbenchActions>(({ set }) => {
+    // TODO: temporary stuff until we get projectStore migrated to Yrsa, once done, we can just
+    // use the project store directly in the workbench.
+    projectStore.onStateChange(({ changedKeys }) => {
+        if (changedKeys?.has("part_defns")) {
+            set({ partDefns: { ...projectStore.state.part_defns } });
+        }
+        if (changedKeys?.has("script_defns")) {
+            set({ scriptDefns: { ...projectStore.state.script_defns } });
+        }
+    });
 
-    getParts() {
-        return this.projectStore.state.part_defns;
-    }
-
-    getPart(ulid: string) {
-        return this.getParts()[ulid] ?? null;
-    }
-
-    async removePart(part: PartDefn) {
-        await this.projectStore.removeItem(part.ulid);
-    }
-
-    async savePart(part: PartDefn) {
-        await wait(1000); // TODO: Remove, this is just for testing
-        await this.projectStore.updateItem(part);
-    }
-
-    getPartScriptDefn(ulid: string | null) {
-        return this.projectStore.resolve<ScriptDefn>(ulid);
-    }
-}
-
-export const partsWorkbenchStore = new PartsWorkbenchStore(projectStore);
+    return {
+        partDefns: {},
+        scriptDefns: {},
+        deletePart: async (part) => {
+            await projectStore.removeItem(part.ulid);
+        },
+        savePart: async (part) => {
+            await wait(1000); // TODO: Remove, this is just for testing
+            await projectStore.updateItem(part);
+            return true;
+        },
+    };
+});
