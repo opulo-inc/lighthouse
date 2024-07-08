@@ -4,13 +4,15 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, query, useStore } from "@glimmer/lit";
+import { element, html, query } from "@glimmer/lit";
 import type { BoardDefn } from "@glimmer/stores/project";
-import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
+import { getFormData } from "../base";
+import { EditorController } from "../base/editors2";
 import styles from "./editor.styles";
-import { boardsWorbenchStore } from "./store";
+import { editorStore, fiducialEditorStore, openSubEditorWithPrompt, partEditorStore, workbenchStore } from "./store";
 
 import "./fiducial-editor";
 import "./fiducial-list";
@@ -21,35 +23,38 @@ import "./part-list";
 export class GlBoardsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
-    @useStore()
-    store = boardsWorbenchStore;
+    private _store = useStore(this, editorStore);
 
-    private _editor = new EditorController(this, {
-        getState: () => this.store.editorGroup.currentEditor,
-        setState: (state) => this.store.editorGroup.updateEditor(state),
-        close: async (state) => {
-            await this.store.editorGroup.closeEditorWithPrompt(state, confirmUnsavedChanges);
-        },
-        updateState: (state) => {
+    private _editor = new EditorController(this, editorStore, {
+        produceItem: (item: BoardDefn) => {
             const data = getFormData(this._form);
             const valid = this._form.checkValidity();
-            return { item: { ...state.item, ...data }, valid };
+            return { item: { ...item, ...data }, valid };
         },
-        save: async (state) => {
-            await this.store.saveBoard(state.item);
+        handleSave: async (item: BoardDefn) => {
+            await workbenchStore.get().saveBoard(item);
         },
     });
+
+    private _isPartEditorOpen = useSelector(
+        this,
+        partEditorStore.select(({ isOpen }) => isOpen()),
+    );
+    private _isFiducialEditorOpen = useSelector(
+        this,
+        fiducialEditorStore.select(({ isOpen }) => isOpen()),
+    );
 
     @query("form")
     private _form!: HTMLFormElement;
 
     override render() {
-        const board = this._editor.item;
+        const { item: board, pending } = this._store.get();
         if (!board) {
             return;
         }
 
-        const boardEditor = this._renderBoardEditor(board);
+        const boardEditor = this._renderBoardEditor(board, pending);
 
         const partEditor = this._renderPartEditor();
         const fiducialEditor = this._renderFiducialEditor();
@@ -60,8 +65,8 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
             ${sideEditor}`;
     }
 
-    private _renderBoardEditor(board: BoardDefn) {
-        return html`<form part="board-editor" ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
+    private _renderBoardEditor(board: BoardDefn, pending: boolean) {
+        return html`<form part="board-editor" ${this._editor.formEventHandlers()} ?inert=${pending}>
             <gl-stack>
                 <gl-text-field name="name" label="Name" value=${board.name} required></gl-text-field>
                 <gl-text-field name="description" label="Description" value=${board.description}></gl-text-field>
@@ -93,25 +98,23 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     }
 
     private async _handleNewPartClick(e: MouseEvent) {
-        await this.store.openBoardSideEditor("part", null, confirmUnsavedChanges);
+        await openSubEditorWithPrompt("part", null);
     }
 
     private async _handleNewFiducialClick(e: MouseEvent) {
-        await this.store.openBoardSideEditor("fiducial", null, confirmUnsavedChanges);
+        await openSubEditorWithPrompt("fiducial", null);
     }
 
     private _renderPartEditor() {
-        if (!this.store.boardPartEditor.isOpen) {
+        if (!this._isPartEditorOpen.get()) {
             return null;
         }
-
         return html`<gl-boards-workbench-part-editor part="side-editor"></gl-boards-workbench-part-editor>`;
     }
     private _renderFiducialEditor() {
-        if (!this.store.boardFiducialEditor.isOpen) {
+        if (!this._isFiducialEditorOpen.get()) {
             return null;
         }
-
         return html`<gl-boards-workbench-fiducial-editor part="side-editor"></gl-boards-workbench-fiducial-editor>`;
     }
 }

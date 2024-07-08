@@ -4,29 +4,36 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, nothing, useStore } from "@glimmer/lit";
-import { projectStore, type PartDefn } from "@glimmer/stores/project";
-import { confirmDelete, confirmUnsavedChanges, makeItemActionHandler, renderTable } from "../base";
+import { element, html, nothing } from "@glimmer/lit";
+import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
 import styles from "./part-list.styles";
-import { boardsWorbenchStore } from "./store";
+import { editorStore, openSubEditorWithPrompt, workbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchPartList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
-    @useStore()
-    store = boardsWorbenchStore;
+    private _parts = useSelector(
+        this,
+        editorStore.select(({ item }) => item?.part_defns),
+    );
+    private _partDefns = useSelector(
+        this,
+        workbenchStore.select(({ partDefns }) => partDefns),
+    );
 
     override render() {
-        const parts = this.store.getBoardPartDefns();
+        const parts = this._parts.get();
         if (!parts) {
             return nothing;
         }
+        const partDefns = this._partDefns.get();
 
         const body = Object.values(parts).map((item, n) => {
-            const partDefn = projectStore.resolve<PartDefn>(item.part);
+            const partDefn = partDefns[item.part];
             const partName = partDefn?.name ?? "None";
             const loc = item.location;
             return html`<tr>
@@ -58,15 +65,15 @@ export class GlBoardsWorkbenchPartList extends GlimmerElement {
         });
     }
 
-    private _itemActionHandler = makeItemActionHandler((id) => this.store.getBoardPartDefns()?.[id], {
+    private _itemActionHandler = makeItemActionHandler((id) => this._parts.get()?.[id], {
         edit: async (part) => {
-            await this.store.openBoardSideEditor("part", part, confirmUnsavedChanges);
+            await openSubEditorWithPrompt("part", part);
         },
         remove: async (part) => {
             if (!(await confirmDelete(part.reference))) {
                 return;
             }
-            return this.store.removeBoardPart(part);
+            return editorStore.get().removePart(part);
         },
     });
 }

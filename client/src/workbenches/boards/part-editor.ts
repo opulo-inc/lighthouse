@@ -4,27 +4,20 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, query, useStore } from "@glimmer/lit";
-import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
-import { boardsWorbenchStore } from "./store";
+import { element, html, nothing, query } from "@glimmer/lit";
+import type { BoardPartDefn } from "@glimmer/stores/project";
+import { getFormData } from "../base";
+import { EditorController } from "../base/editors2";
+import { editorStore, partEditorStore, workbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
-    @useStore()
-    store = boardsWorbenchStore;
+    private _store = useStore(this, partEditorStore);
 
-    private _editor = new EditorController(this, {
-        getState: () => {
-            return this.store.boardPartEditor.state;
-        },
-        setState: (state) => {
-            this.store.boardPartEditor.update(state);
-        },
-        close: async () => {
-            await this.store.boardPartEditor.closeWithPrompt(confirmUnsavedChanges);
-        },
-        updateState: (state) => {
+    private _editor = new EditorController(this, partEditorStore, {
+        produceItem: (item: BoardPartDefn) => {
             const data = getFormData(this._form);
             const valid = this._form.checkValidity();
 
@@ -32,31 +25,36 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
             // forms, and we shouldn't special case this every time.
             data["do_not_place"] = data["do_not_place"] === "on";
 
-            return { item: { ...state.item, ...data }, valid };
+            return { item: { ...item, ...data }, valid };
         },
-        save: (state) => {
-            this.store.saveBoardPart(state.item);
+        handleSave: (item: BoardPartDefn) => {
+            editorStore.get().savePart(item);
         },
     });
+
+    private _partDefns = useSelector(
+        this,
+        workbenchStore.select(({ partDefns }) => partDefns),
+    );
 
     @query("form")
     private _form!: HTMLFormElement;
 
     override render() {
-        const item = this._editor.item;
+        const { item, pending } = this._store.get();
         if (!item) {
             return nothing;
         }
 
-        const parts = [...Object.values(this.store.getProjectPartDefns() ?? {})];
+        const partDefns = [...Object.values(this._partDefns.get())];
 
-        return html`<form id="part-form" ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
+        return html`<form id="part-form" ${this._editor.formEventHandlers()} ?inert=${pending}>
             <gl-stack>
                 <gl-text-field name="reference" label="Reference" value=${item.reference} required></gl-text-field>
                 <gl-text-field name="value" label="Value" value=${item.value}></gl-text-field>
                 <gl-text-field name="package" label="Package" value=${item.package}></gl-text-field>
                 <gl-combobox name="part" label="Part" value=${item.part ?? ""}>
-                    ${parts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
+                    ${partDefns.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
                 </gl-combobox>
                 <gl-field-group>
                     <gl-text-field

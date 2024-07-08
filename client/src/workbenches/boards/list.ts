@@ -4,24 +4,27 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, useStore } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
 import styles from "./list.styles";
-import { boardsWorbenchStore } from "./store";
+import { editorGroupStore, workbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
-    @useStore()
-    public store = boardsWorbenchStore;
+    private _boardDefns = useSelector(
+        this,
+        workbenchStore.select(({ boardDefns }) => boardDefns),
+    );
 
     override render() {
-        const defns = this.store.getBoards() ?? {};
+        const boardDefns = this._boardDefns.get();
 
-        const body = Object.values(defns).map(
+        const body = Object.values(boardDefns).map(
             (boardDefn) =>
                 html`<tr>
                     <td><strong>${boardDefn.name}</strong>${boardDefn.description}</td>
@@ -48,15 +51,15 @@ export class GlBoardsWorkbenchList extends GlimmerElement {
         });
     }
 
-    private _itemActionHandler = makeItemActionHandler((id) => this.store.getBoard(id), {
+    private _itemActionHandler = makeItemActionHandler((id) => workbenchStore.get().boardDefns[id], {
         edit: (board) => {
-            this.store.editorGroup.addEditor(board);
+            editorGroupStore.get().openItem(board);
         },
         remove: async (board) => {
             if (!(await confirmDelete(board.name))) {
                 return;
             }
-            await this.store.removeBoard(board);
+            await workbenchStore.get().deleteBoard(board);
         },
     });
 }

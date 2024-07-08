@@ -4,54 +4,57 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, query, useStore } from "@glimmer/lit";
-import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
-import { boardsWorbenchStore } from "./store";
+import { element, html, nothing, query } from "@glimmer/lit";
+import type { BoardFiducialDefn } from "@glimmer/stores/project";
+import { getFormData } from "../base";
+import { EditorController } from "../base/editors2";
+import { editorStore, fiducialEditorStore, workbenchStore } from "./store";
 
 @element
 export class GlBoardsWorkbenchFiducialEditor extends GlimmerElement {
-    @useStore()
-    store = boardsWorbenchStore;
+    private _store = useStore(this, fiducialEditorStore);
 
-    private _editor = new EditorController(this, {
-        getState: () => {
-            return this.store.boardFiducialEditor.state;
-        },
-        setState: (state) => {
-            this.store.boardFiducialEditor.update(state);
-        },
-        close: async () => {
-            await this.store.boardFiducialEditor.closeWithPrompt(confirmUnsavedChanges);
-        },
-        updateState: (state) => {
+    private _editor = new EditorController(this, fiducialEditorStore, {
+        produceItem: (item: BoardFiducialDefn) => {
             const data = getFormData(this._form);
             const valid = this._form.checkValidity();
-            return { item: { ...state.item, ...data }, valid };
+
+            // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
+            // forms, and we shouldn't special case this every time.
+            data["do_not_place"] = data["do_not_place"] === "on";
+
+            return { item: { ...item, ...data }, valid };
         },
-        save: (state) => {
-            this.store.saveBoardFiducial(state.item);
+        handleSave: (item: BoardFiducialDefn) => {
+            editorStore.get().saveFiducial(item);
         },
     });
+
+    private _fiducialDefns = useSelector(
+        this,
+        workbenchStore.select(({ fiducialDefns }) => fiducialDefns),
+    );
 
     @query("form")
     private _form!: HTMLFormElement;
 
     override render() {
-        const item = this._editor.item;
+        const { item, pending } = this._store.get();
         if (!item) {
             return nothing;
         }
 
-        const fiducials = [...Object.values(this.store.getProjectFiducialDefns() ?? {})];
+        const fiducialDefns = [...Object.values(this._fiducialDefns.get())];
 
-        return html`<form id="fiducial-form" ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
+        return html`<form id="fiducial-form" ${this._editor.formEventHandlers()} ?inert=${pending}>
             <gl-stack>
                 <gl-text-field name="reference" label="Reference" value=${item.reference} required></gl-text-field>
                 <gl-text-field name="value" label="Value" value=${item.value}></gl-text-field>
                 <gl-text-field name="package" label="Package" value=${item.package}></gl-text-field>
                 <gl-combobox name="fiducial" label="Fiducial" value=${item.fiducial ?? ""}>
-                    ${fiducials.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
+                    ${fiducialDefns.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
                 </gl-combobox>
                 <gl-field-group>
                     <gl-text-field
