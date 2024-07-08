@@ -34,6 +34,7 @@ export class GlFiducialsWorkbenchEditor extends GlimmerElement {
             await workbenchStore.get().saveFiducial(item);
         },
     });
+
     @query("form")
     private _form!: HTMLFormElement;
 

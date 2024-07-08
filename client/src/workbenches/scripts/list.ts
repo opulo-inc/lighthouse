@@ -4,24 +4,25 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, useStore } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
 import styles from "./list.styles";
-import { scriptsWorkbenchStore } from "./store";
+import { editorGroupStore, workbenchStore } from "./store";
 
 @element
 export class GlScriptsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
-    @useStore()
-    public store = scriptsWorkbenchStore;
+    private _defns = useSelector(
+        this,
+        workbenchStore.select(({ scriptDefns }) => scriptDefns),
+    );
 
     override render() {
-        const { store } = this;
-
-        const defns = store.getScripts();
+        const defns = this._defns.get();
 
         const body = Object.values(defns).map((scriptDefn) => {
             return html`<tr>
@@ -47,15 +48,15 @@ export class GlScriptsWorkbenchList extends GlimmerElement {
         });
     }
 
-    private _handleItemAction = makeItemActionHandler((id) => this.store.getScript(id), {
-        edit: (part) => {
-            this.store.editorGroup.addEditor(part);
+    private _handleItemAction = makeItemActionHandler((id) => this._defns.get()[id], {
+        edit: (item) => {
+            editorGroupStore.get().openItem(item);
         },
-        remove: async (part) => {
-            if (!(await confirmDelete(part.name))) {
+        remove: async (item) => {
+            if (!(await confirmDelete(item.name))) {
                 return;
             }
-            await this.store.removeScript(part);
+            await workbenchStore.get().deleteScript(item);
         },
     });
 }

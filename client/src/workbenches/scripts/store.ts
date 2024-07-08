@@ -4,66 +4,41 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { wait } from "@glimmer/common/async";
-import { Store } from "@glimmer/common/store";
-import { makeScriptDefn, ProjectStore, projectStore, type ScriptDefn } from "@glimmer/stores/project";
-import { EditorGroupPlugin, type EditorState } from "../base";
+import { create } from "@glimmer/common/yrsa";
+import { makeScriptDefn, projectStore, type ScriptDefn } from "@glimmer/stores/project";
+import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base/editors2";
 
-export type ScriptEditorState = EditorState<ScriptDefn>;
+export const makeScriptDefnEditor = makeEditorForItem((item) => item.ulid, makeScriptDefn);
 
-interface ScriptsWorkbenchState {
-    editors: Map<string, ScriptEditorState>;
-    currentEditor: string | null;
-}
+export const editorStore = createEditorStore<ScriptDefn>();
+export const editorGroupStore = createEditorGroupStore<ScriptDefn>(makeScriptDefnEditor, editorStore);
 
-export class ScriptsWorkbenchStore extends Store<ScriptsWorkbenchState> {
-    public editorGroup: EditorGroupPlugin<ScriptEditorState>;
+export type WorkbenchState = {
+    scriptDefns: Record<string, ScriptDefn>;
+};
 
-    constructor(
-        public readonly projectStore: ProjectStore,
-        initialState?: Partial<ScriptsWorkbenchState>,
-    ) {
-        super({
-            editors: new Map(),
-            currentEditor: null,
-            ...initialState,
-        });
+export type WorkbenchActions = {
+    deleteScript: (script: ScriptDefn) => Promise<void>;
+    saveScript: (script: ScriptDefn) => Promise<boolean>;
+};
 
-        this.editorGroup = new EditorGroupPlugin({
-            getState: () => {
-                return {
-                    editors: this.state.editors,
-                    current: this.state.currentEditor,
-                };
-            },
-            setState: (state) => {
-                this.state = { editors: state.editors, currentEditor: state.current };
-            },
-            createEditor(item?: ScriptDefn) {
-                item ??= makeScriptDefn();
-                return { id: item.ulid, item: item };
-            },
-        });
+export const workbenchStore = create<WorkbenchState & WorkbenchActions>(({ set }) => {
+    // TODO: temporary stuff until we get projectStore migrated to Yrsa, once done, we can just
+    // use the project store directly in the workbench.
+    projectStore.onStateChange(({ changedKeys }) => {
+        if (changedKeys?.has("script_defns")) {
+            set({ scriptDefns: { ...projectStore.state.script_defns } });
+        }
+    });
 
-        this.attachStore(projectStore, { watchKeys: ["script_defns"] });
-    }
-
-    getScripts() {
-        return this.projectStore.state.script_defns;
-    }
-
-    getScript(ulid: string) {
-        return this.getScripts()[ulid] ?? null;
-    }
-
-    async removeScript(script: ScriptDefn) {
-        await this.projectStore.removeItem(script.ulid);
-    }
-
-    async saveScript(script: ScriptDefn) {
-        await wait(1000); // TODO: Remove, this is just for testing
-        await this.projectStore.updateItem(script);
-    }
-}
-
-export const scriptsWorkbenchStore = new ScriptsWorkbenchStore(projectStore);
+    return {
+        scriptDefns: {},
+        deleteScript: async (script) => {
+            await projectStore.removeItem(script.ulid);
+        },
+        saveScript: async (script) => {
+            await projectStore.updateItem(script);
+            return true;
+        },
+    };
+});

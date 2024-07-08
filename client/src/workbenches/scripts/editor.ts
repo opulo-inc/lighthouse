@@ -4,36 +4,29 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, query, useStore } from "@glimmer/lit";
-import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
+import { element, html, nothing, query } from "@glimmer/lit";
+import type { ScriptDefn } from "@glimmer/stores/project";
+import { getFormData } from "../base";
+import { EditorController } from "../base/editors2";
 import styles from "./editor.styles";
-import { scriptsWorkbenchStore } from "./store";
+import { editorStore, workbenchStore } from "./store";
 
 @element
 export class GlScriptsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore()
-    store = scriptsWorkbenchStore;
+    private _store = useStore(this, editorStore);
 
-    private _editor = new EditorController(this, {
-        getState: () => {
-            return this.store.editorGroup.currentEditor;
-        },
-        setState: (editor) => {
-            this.store.editorGroup.updateEditor(editor);
-        },
-        close: async (state) => {
-            await this.store.editorGroup.closeEditorWithPrompt(state, confirmUnsavedChanges);
-        },
-        updateState: (state) => {
+    private _editor = new EditorController(this, editorStore, {
+        produceItem: (item: ScriptDefn) => {
             const data = getFormData(this._form);
             const valid = this._form.checkValidity();
-            return { item: { ...state.item, ...data }, valid };
+            return { item: { ...item, ...data }, valid };
         },
-        save: async (state) => {
-            await this.store.saveScript(state.item);
+        handleSave: async (item: ScriptDefn) => {
+            await workbenchStore.get().saveScript(item);
         },
     });
 
@@ -41,16 +34,16 @@ export class GlScriptsWorkbenchEditor extends GlimmerElement {
     private _form!: HTMLFormElement;
 
     override render() {
-        const part = this._editor.item;
-        if (!part) {
+        const { item, pending } = this._store.get();
+        if (!item) {
             return nothing;
         }
 
         return html`
-            <form ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
+            <form ${this._editor.formEventHandlers()} ?inert=${pending}>
                 <gl-stack>
-                    <gl-text-field name="name" label="Name" value=${part.name} required></gl-text-field>
-                    <gl-text-field name="code" label="Code" value=${part.code}></gl-text-field>
+                    <gl-text-field name="name" label="Name" value=${item.name} required></gl-text-field>
+                    <gl-text-field name="code" label="Code" value=${item.code}></gl-text-field>
                     <gl-button-group align="right">
                         ${this._editor.renderCancelButton()} ${this._editor.renderSaveButton()}
                     </gl-button-group>

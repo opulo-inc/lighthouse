@@ -5,27 +5,27 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, useStore } from "@glimmer/lit";
-import { EditorGroupTabsController, type TitleButtonClickEvent } from "../base";
-import { scriptsWorkbenchStore } from "./store";
+import { element, html } from "@glimmer/lit";
+import { type TitleButtonClickEvent } from "../base";
 import styles from "./workbench.styles";
 
+import { useStore } from "@glimmer/common/yrsa";
+import { EditorGroupController } from "../base/editors2";
 import "../base/workbench-header";
 import "../base/workbench-layout";
 import "./editor";
 import "./list";
+import { editorGroupStore } from "./store";
 
 @element
 export class GlScriptsWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore()
-    public store = scriptsWorkbenchStore;
-
-    private _editors = new EditorGroupTabsController(this, this.store.editorGroup);
+    private _editorsStore = useStore(this, editorGroupStore);
+    private _editors = new EditorGroupController(this, editorGroupStore);
 
     private _renderItemEditor() {
-        const editor = this.store.editorGroup.currentEditor;
+        const editor = this._editorsStore.get().currentEditor;
         if (!editor) {
             return null;
         }
@@ -37,7 +37,7 @@ export class GlScriptsWorkbench extends GlimmerElement {
 
     override render() {
         const tabs = this._editors.render({ tabName: (item) => item.name });
-        const list = html`<gl-scripts-workbench-list .store=${this.store}></gl-scripts-workbench-list>`;
+        const list = html`<gl-scripts-workbench-list></gl-scripts-workbench-list>`;
         const editor = this._renderItemEditor();
 
         const activeView = editor ?? list;
@@ -55,10 +55,10 @@ export class GlScriptsWorkbench extends GlimmerElement {
     /* Event handlers */
 
     private _handleWorkbenchTitleClick(e: TitleButtonClickEvent) {
-        this.store.editorGroup.currentEditorId = null;
+        editorGroupStore.get().setCurrentEditor(null);
     }
 
     private _handleNewClick() {
-        this.store.editorGroup.addEditor();
+        editorGroupStore.get().openItem(null);
     }
 }
