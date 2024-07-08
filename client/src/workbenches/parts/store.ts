@@ -7,18 +7,9 @@
 import { wait } from "@glimmer/common/async";
 import { create } from "@glimmer/common/yrsa";
 import { makePartDefn, projectStore, type PartDefn, type ScriptDefn } from "@glimmer/stores/project";
-import { createEditorGroupStore, createEditorStore, type EditorState } from "../base/editors2";
+import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base/editors2";
 
-export function makePartDefnEditor(part?: PartDefn | null): EditorState<PartDefn> {
-    const partOrNewPart = part ?? makePartDefn();
-    return {
-        id: partOrNewPart.ulid,
-        item: window.structuredClone(partOrNewPart),
-        valid: true,
-        modified: !(partOrNewPart === part),
-        pending: false,
-    };
-}
+export const makePartDefnEditor = makeEditorForItem((item) => item.ulid, makePartDefn);
 
 export const editorStore = createEditorStore<PartDefn>();
 export const editorGroupStore = createEditorGroupStore<PartDefn>(makePartDefnEditor, editorStore);

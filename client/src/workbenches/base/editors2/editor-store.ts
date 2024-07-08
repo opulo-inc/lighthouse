@@ -50,7 +50,7 @@ export function createEditorStore<T>(): IStore<EditorStoreState<T>> {
  * that's marked as unmodified. If given null, it'll call `makeItem()` to create
  * a new item and the editor will be marked as modified.
  */
-export function makeEditorCreator<T>(getId: (item: T) => string, makeItem: () => T) {
+export function makeEditorForItem<T>(getId: (item: T) => string, makeItem: () => T) {
     return (item?: T | null | undefined) => {
         const itemOrNewItem = item ?? makeItem();
         return {

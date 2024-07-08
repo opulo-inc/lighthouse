@@ -5,6 +5,6 @@
  */
 
 export { EditorController } from "./editor-controller";
-export { createEditorStore, type EditorState, type EditorStore } from "./editor-store";
+export { createEditorStore, makeEditorForItem, type EditorState, type EditorStore } from "./editor-store";
 export { EditorGroupController } from "./group-controller";
 export { createEditorGroupStore, type EditorGroupState, type EditorGroupStore } from "./group-store";
