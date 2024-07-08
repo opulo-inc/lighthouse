@@ -7,8 +7,7 @@
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
-import { type TitleButtonClickEvent } from "../base";
-import { EditorGroupController } from "../base/editors2/group-controller";
+import { EditorGroupController, type TitleButtonClickEvent } from "../base";
 import { editorGroupStore } from "./store";
 import styles from "./workbench.styles";
 

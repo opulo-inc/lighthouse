@@ -6,7 +6,7 @@
 
 import { create } from "@glimmer/common/yrsa";
 import { makeScriptDefn, projectStore, type ScriptDefn } from "@glimmer/stores/project";
-import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base/editors2";
+import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base";
 
 export const makeScriptDefnEditor = makeEditorForItem((item) => item.ulid, makeScriptDefn);
 

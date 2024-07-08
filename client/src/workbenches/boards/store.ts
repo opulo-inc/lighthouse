@@ -17,9 +17,14 @@ import {
     type FiducialDefn,
     type PartDefn,
 } from "@glimmer/stores/project";
-import { confirmUnsavedChanges } from "../base";
-import { createEditorGroupStore, createEditorStore } from "../base/editors2";
-import { editorStoreCreator, makeEditorForItem, type EditorStoreState } from "../base/editors2/editor-store";
+import {
+    confirmUnsavedChanges,
+    createEditorGroupStore,
+    createEditorStore,
+    editorStoreCreator,
+    makeEditorForItem,
+    type EditorStoreState,
+} from "../base";
 
 /* Factories for creating editors for new items */
 

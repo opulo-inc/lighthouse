@@ -7,7 +7,7 @@
 import { wait } from "@glimmer/common/async";
 import { create } from "@glimmer/common/yrsa";
 import { makeFiducialDefn, projectStore, type FiducialDefn, type ScriptDefn } from "@glimmer/stores/project";
-import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base/editors2";
+import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base";
 
 export const makeFiducialDefnEditor = makeEditorForItem((item) => item.ulid, makeFiducialDefn);
 

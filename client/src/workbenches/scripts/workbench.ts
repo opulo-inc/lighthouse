@@ -4,13 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
-import { type TitleButtonClickEvent } from "../base";
+import { EditorGroupController, type TitleButtonClickEvent } from "../base";
 import styles from "./workbench.styles";
 
-import { useStore } from "@glimmer/common/yrsa";
-import { EditorGroupController } from "../base/editors2";
 import "../base/workbench-header";
 import "../base/workbench-layout";
 import "./editor";

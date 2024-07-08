@@ -7,7 +7,7 @@
 import { wait } from "@glimmer/common/async";
 import { create } from "@glimmer/common/yrsa";
 import { makePartDefn, projectStore, type PartDefn, type ScriptDefn } from "@glimmer/stores/project";
-import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base/editors2";
+import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base";
 
 export const makePartDefnEditor = makeEditorForItem((item) => item.ulid, makePartDefn);
 

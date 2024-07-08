@@ -9,8 +9,7 @@ import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, query } from "@glimmer/lit";
 import type { BoardDefn } from "@glimmer/stores/project";
-import { getFormData } from "../base";
-import { EditorController } from "../base/editors2";
+import { EditorController, getFormData } from "../base";
 import styles from "./editor.styles";
 import { editorStore, fiducialEditorStore, openSubEditorWithPrompt, partEditorStore, workbenchStore } from "./store";
 
