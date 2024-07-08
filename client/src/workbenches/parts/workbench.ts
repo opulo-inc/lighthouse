@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useStore as yrsaUseStore } from "@glimmer/common/yrsa";
+import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
 import { type TitleButtonClickEvent } from "../base";
@@ -21,7 +21,7 @@ import "./list";
 export class GlPartsWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _editorsStore = yrsaUseStore(this, editorGroupStore);
+    private _editorsStore = useStore(this, editorGroupStore);
     private _editors = new EditorGroupController(this, editorGroupStore);
 
     private _renderItemEditor() {
