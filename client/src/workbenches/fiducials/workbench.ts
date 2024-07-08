@@ -4,10 +4,12 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, useStore } from "@glimmer/lit";
-import { EditorGroupTabsController, type TitleButtonClickEvent } from "../base";
-import { fiducialsWorkbenchStore } from "./store";
+import { element, html } from "@glimmer/lit";
+import { type TitleButtonClickEvent } from "../base";
+import { EditorGroupController } from "../base/editors2/group-controller";
+import { editorGroupStore } from "./store";
 import styles from "./workbench.styles";
 
 import "../base/workbench-header";
@@ -19,13 +21,11 @@ import "./list";
 export class GlFiducialsWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore()
-    public store = fiducialsWorkbenchStore;
-
-    private _editors = new EditorGroupTabsController(this, this.store.editorGroup);
+    private _editorsStore = useStore(this, editorGroupStore);
+    private _editors = new EditorGroupController(this, editorGroupStore);
 
     private _renderItemEditor() {
-        const editor = this.store.editorGroup.currentEditor;
+        const editor = this._editorsStore.get().currentEditor;
         if (!editor) {
             return null;
         }
@@ -37,7 +37,7 @@ export class GlFiducialsWorkbench extends GlimmerElement {
 
     override render() {
         const tabs = this._editors.render({ tabName: (item) => item.name });
-        const list = html`<gl-fiducials-workbench-list .store=${this.store}></gl-fiducials-workbench-list>`;
+        const list = html`<gl-fiducials-workbench-list></gl-fiducials-workbench-list>`;
         const editor = this._renderItemEditor();
 
         const activeView = editor ?? list;
@@ -55,10 +55,10 @@ export class GlFiducialsWorkbench extends GlimmerElement {
     /* Event handlers */
 
     private _handleWorkbenchTitleClick(e: TitleButtonClickEvent) {
-        this.store.editorGroup.currentEditorId = null;
+        editorGroupStore.get().setCurrentEditor(null);
     }
 
     private _handleNewClick() {
-        this.store.editorGroup.addEditor();
+        editorGroupStore.get().openItem(null);
     }
 }

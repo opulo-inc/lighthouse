@@ -4,27 +4,28 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html, useStore } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 import { confirmDelete, makeItemActionHandler, renderTable } from "../base";
 import styles from "./list.styles";
-import { fiducialsWorkbenchStore } from "./store";
+import { editorGroupStore, workbenchStore } from "./store";
 
 @element
 export class GlFiducialsWorkbenchList extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
-    @useStore()
-    public store = fiducialsWorkbenchStore;
+    private _defns = useSelector(
+        this,
+        workbenchStore.select(({ fiducialDefns, scriptDefns }) => ({ fiducialDefns, scriptDefns })),
+    );
 
     override render() {
-        const { store } = this;
+        const { fiducialDefns, scriptDefns } = this._defns.get();
 
-        const defns = store.getFiducials();
-
-        const body = Object.values(defns).map((fiducialDefn) => {
-            const script = store.getFiducialScriptDefn(fiducialDefn.top_vision_script);
+        const body = Object.values(fiducialDefns).map((fiducialDefn) => {
+            const script = fiducialDefn.top_vision_script ? scriptDefns[fiducialDefn.top_vision_script] : null;
 
             return html`<tr>
                 <td><strong>${fiducialDefn.name}</strong>${fiducialDefn.description}</td>
@@ -52,15 +53,15 @@ export class GlFiducialsWorkbenchList extends GlimmerElement {
         });
     }
 
-    private _handleItemAction = makeItemActionHandler((id) => this.store.getFiducial(id), {
-        edit: (part) => {
-            this.store.editorGroup.addEditor(part);
+    private _handleItemAction = makeItemActionHandler((id) => this._defns.get().fiducialDefns[id], {
+        edit: (item) => {
+            editorGroupStore.get().openItem(item);
         },
-        remove: async (part) => {
-            if (!(await confirmDelete(part.name))) {
+        remove: async (item) => {
+            if (!(await confirmDelete(item.name))) {
                 return;
             }
-            await this.store.removeFiducial(part);
+            await workbenchStore.get().deleteFiducial(item);
         },
     });
 }

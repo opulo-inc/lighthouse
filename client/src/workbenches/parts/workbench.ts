@@ -37,10 +37,10 @@ export class GlPartsWorkbench extends GlimmerElement {
 
     override render() {
         const tabs = this._editors.render({ tabName: (item) => item.name });
-        const partsList = html`<gl-parts-workbench-list></gl-parts-workbench-list>`;
-        const partEditor = this._renderItemEditor();
+        const list = html`<gl-parts-workbench-list></gl-parts-workbench-list>`;
+        const editor = this._renderItemEditor();
 
-        const activeView = partEditor ?? partsList;
+        const activeView = editor ?? list;
 
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header" @--title-button-click=${this._handleWorkbenchTitleClick}>

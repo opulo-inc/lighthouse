@@ -9,7 +9,7 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query } from "@glimmer/lit";
 import { type PartDefn } from "@glimmer/stores/project";
 import { getFormData } from "../base";
-import { EditorController } from "../base/editors2/editor-controller";
+import { EditorController } from "../base/editors2";
 import styles from "./editor.styles";
 import { editorStore, workbenchStore } from "./store";
 
@@ -39,8 +39,8 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
     private _form!: HTMLFormElement;
 
     override render() {
-        const { item: part, pending } = this._store.get();
-        if (!part) {
+        const { item, pending } = this._store.get();
+        if (!item) {
             return nothing;
         }
 
@@ -49,10 +49,10 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         return html`
             <form ${this._editor.formEventHandlers()} ?inert=${pending}>
                 <gl-stack>
-                    <gl-text-field name="name" label="Name" value=${part.name} required></gl-text-field>
-                    <gl-text-field name="description" label="Description" value=${part.description}></gl-text-field>
-                    <gl-text-field name="part_no" label="Part number" value=${part.part_no}></gl-text-field>
-                    <gl-text-field name="package" label="Package" value=${part.package}></gl-text-field>
+                    <gl-text-field name="name" label="Name" value=${item.name} required></gl-text-field>
+                    <gl-text-field name="description" label="Description" value=${item.description}></gl-text-field>
+                    <gl-text-field name="part_no" label="Part number" value=${item.part_no}></gl-text-field>
+                    <gl-text-field name="package" label="Package" value=${item.package}></gl-text-field>
                     <gl-field-group>
                         <gl-text-field
                             name="dimensions.x"
@@ -60,7 +60,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
                             type="number"
                             step="0.001"
                             suffix="mm"
-                            value=${part.dimensions.x}></gl-text-field>
+                            value=${item.dimensions.x}></gl-text-field>
                         <span>x</span>
                         <gl-text-field
                             name="dimensions.y"
@@ -68,7 +68,7 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
                             type="number"
                             step="0.001"
                             suffix="mm"
-                            value=${part.dimensions.y}></gl-text-field>
+                            value=${item.dimensions.y}></gl-text-field>
                         <span>x</span>
                         <gl-text-field
                             name="dimensions.z"
@@ -76,9 +76,9 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
                             type="number"
                             step="0.001"
                             suffix="mm"
-                            value=${part.dimensions.z}></gl-text-field>
+                            value=${item.dimensions.z}></gl-text-field>
                     </gl-field-group>
-                    <gl-combobox name="bottom_vision_script" label="Vision" value=${part.bottom_vision_script ?? ""}>
+                    <gl-combobox name="bottom_vision_script" label="Vision" value=${item.bottom_vision_script ?? ""}>
                         ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
                     </gl-combobox>
                     <gl-button-group align="right">

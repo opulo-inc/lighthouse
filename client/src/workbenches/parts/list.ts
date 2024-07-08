@@ -57,14 +57,14 @@ export class GlPartsWorkbenchList extends GlimmerElement {
     }
 
     private _handleItemAction = makeItemActionHandler((id) => this._defns.get().partDefns[id], {
-        edit: (part) => {
-            editorGroupStore.get().openItem(part);
+        edit: (item) => {
+            editorGroupStore.get().openItem(item);
         },
-        remove: async (part) => {
-            if (!(await confirmDelete(part.name))) {
+        remove: async (item) => {
+            if (!(await confirmDelete(item.name))) {
                 return;
             }
-            await workbenchStore.get().deletePart(part);
+            await workbenchStore.get().deletePart(item);
         },
     });
 }

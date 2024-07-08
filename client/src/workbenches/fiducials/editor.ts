@@ -4,57 +4,53 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, query, useStore } from "@glimmer/lit";
-import { projectStore } from "@glimmer/stores/project";
-import { confirmUnsavedChanges, EditorController, getFormData } from "../base";
+import { element, html, nothing, query } from "@glimmer/lit";
+import { type FiducialDefn } from "@glimmer/stores/project";
+import { getFormData } from "../base";
+import { EditorController } from "../base/editors2";
 import styles from "./editor.styles";
-import { fiducialsWorkbenchStore } from "./store";
+import { editorStore, workbenchStore } from "./store";
 
 @element
 export class GlFiducialsWorkbenchEditor extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore()
-    store = fiducialsWorkbenchStore;
+    private _scriptDefns = useSelector(
+        this,
+        workbenchStore.select(({ scriptDefns }) => scriptDefns),
+    );
 
-    private _editor = new EditorController(this, {
-        getState: () => {
-            return this.store.editorGroup.currentEditor;
-        },
-        setState: (editor) => {
-            this.store.editorGroup.updateEditor(editor);
-        },
-        close: async (state) => {
-            await this.store.editorGroup.closeEditorWithPrompt(state, confirmUnsavedChanges);
-        },
-        updateState: (state) => {
+    private _store = useStore(this, editorStore);
+
+    private _editor = new EditorController(this, editorStore, {
+        produceItem: (item: FiducialDefn) => {
             const data = getFormData(this._form);
             const valid = this._form.checkValidity();
-            return { item: { ...state.item, ...data }, valid };
+            return { item: { ...item, ...data }, valid };
         },
-        save: async (state) => {
-            await this.store.saveFiducial(state.item);
+        handleSave: async (item: FiducialDefn) => {
+            await workbenchStore.get().saveFiducial(item);
         },
     });
-
     @query("form")
     private _form!: HTMLFormElement;
 
     override render() {
-        const part = this._editor.item;
-        if (!part) {
+        const { item, pending } = this._store.get();
+        if (!item) {
             return nothing;
         }
 
-        const visionScripts = [...Object.values(projectStore.state.script_defns)];
+        const visionScripts = [...Object.values(this._scriptDefns.get())];
 
         return html`
-            <form ${this._editor.formEventHandlers()} ?inert=${this._editor.pending}>
+            <form ${this._editor.formEventHandlers()} ?inert=${pending}>
                 <gl-stack>
-                    <gl-text-field name="name" label="Name" value=${part.name} required></gl-text-field>
-                    <gl-text-field name="description" label="Description" value=${part.description}></gl-text-field>
-                    <gl-combobox name="top_vision_script" label="Vision" value=${part.top_vision_script ?? ""}>
+                    <gl-text-field name="name" label="Name" value=${item.name} required></gl-text-field>
+                    <gl-text-field name="description" label="Description" value=${item.description}></gl-text-field>
+                    <gl-combobox name="top_vision_script" label="Vision" value=${item.top_vision_script ?? ""}>
                         ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
                     </gl-combobox>
                     <gl-button-group align="right">
