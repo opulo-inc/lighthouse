@@ -5,24 +5,27 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, useStore } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 import { hostStore } from "@glimmer/stores";
 import styles from "./system-info.styles";
 
+import { useSelector } from "@glimmer/common/yrsa";
 import "../debug";
 
 @element
 export class GlSystemInfo extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore()
-    private _host = hostStore;
+    private _systemInfo = useSelector(
+        this,
+        hostStore.select(({ systemInfo }) => systemInfo),
+    );
 
     override render() {
-        const { system_info } = this._host.state ?? {};
+        const systemInfo = this._systemInfo.get();
 
-        if (system_info) {
-            return html`<gl-debug-show-object .object=${system_info}></gl-debug-show-object>`;
+        if (systemInfo) {
+            return html`<gl-debug-show-object .object=${systemInfo}></gl-debug-show-object>`;
         } else {
             return html`System info not available`;
         }

@@ -4,12 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Store } from "@glimmer/common/store";
-import { getConnection } from "./connection";
-
-export interface HostState {
-    system_info?: SystemInfo;
-}
+import { create } from "@glimmer/common/yrsa";
+import { getConnection, selectConnectionReady } from "./connection";
 
 export interface SystemInfo {
     hostname: string;
@@ -47,28 +43,36 @@ export interface MethodInfo {
     [k: string]: unknown;
 }
 
-export class HostStore extends Store<HostState> {
-    constructor() {
-        super({});
-    }
+export type HostState = {
+    systemInfo: SystemInfo | null;
+    methods: Methods | null;
+    getSystemInfo: () => Promise<SystemInfo>;
+    getMethods: () => Promise<Methods>;
+};
 
-    private get connection() {
-        return getConnection();
-    }
+export const hostStore = create<HostState>(({ get, set }) => {
+    // When the client connects to the host successfully, get the host system info.
+    selectConnectionReady.subscribe((state, previous) => {
+        if (state && !previous) {
+            void get().getSystemInfo();
+        }
+    });
 
-    public async initialize() {
-        await this.systemInfo();
-    }
+    const getSystemInfo = async () => {
+        const systemInfo = await getConnection().call<SystemInfo>("host.system_info", []);
+        set({ systemInfo });
+        return systemInfo;
+    };
+    const getMethods = async () => {
+        const methods = await getConnection().call<Methods>("host.methods", []);
+        set({ methods });
+        return methods;
+    };
 
-    public async systemInfo(): Promise<SystemInfo> {
-        const sysinfo = await this.connection.call<SystemInfo>("host.system_info", []);
-        this.state = { system_info: sysinfo };
-        return sysinfo;
-    }
-
-    public async methods(): Promise<Methods> {
-        return await this.connection.call("host.methods", []);
-    }
-}
-
-export const hostStore = new HostStore();
+    return {
+        systemInfo: null,
+        methods: null,
+        getSystemInfo,
+        getMethods,
+    };
+});

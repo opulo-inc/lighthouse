@@ -49,6 +49,8 @@ export const connectionStore = create<ConnectionStoreState>(({ get, set }) => {
     };
 });
 
+export const selectConnectionReady = connectionStore.select(({ isConnected }) => isConnected());
+
 /* Global helpers */
 
 export function getConnection() {
