@@ -42,3 +42,23 @@ export const editorStoreCreator = <T>({ get, set }: EditorStore<T>): EditorStore
 export function createEditorStore<T>(): IStore<EditorStoreState<T>> {
     return create(editorStoreCreator<T>);
 }
+
+/**
+ * A small helper for creating an editor for a given item.
+ *
+ * If given an existing item, it'll deeply clone the item and create an editor
+ * that's marked as unmodified. If given null, it'll call `makeItem()` to create
+ * a new item and the editor will be marked as modified.
+ */
+export function makeEditorCreator<T>(getId: (item: T) => string, makeItem: () => T) {
+    return (item?: T | null | undefined) => {
+        const itemOrNewItem = item ?? makeItem();
+        return {
+            id: getId(itemOrNewItem),
+            item: window.structuredClone(itemOrNewItem),
+            valid: true,
+            modified: !(itemOrNewItem === item),
+            pending: false,
+        };
+    };
+}
