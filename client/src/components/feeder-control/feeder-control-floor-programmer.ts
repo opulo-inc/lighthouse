@@ -4,41 +4,34 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { CallError } from "@glimmer/common/jsonrpc";
-import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, query, state } from "@glimmer/lit";
-import { photonStore } from "@glimmer/stores/photon";
+import { useStore } from "@glimmer/common/yrsa";
+import { GlimmerElement, GlTextField } from "@glimmer/elements";
+import { element, html, nothing, query } from "@glimmer/lit";
+import { floorProgrammerStore } from "@glimmer/stores/photon-floor-programmer";
 import styles from "./feeder-control-floor-programmer.styles";
 
 @element
 export class GlFeederControlFloorProgrammer extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @state()
-    _foundUuid: string | undefined = undefined;
-
-    @state()
-    _finding: boolean = false;
-
-    @state()
-    _programming: boolean = false;
-
-    @state()
-    _result: string | undefined;
-
-    @state()
-    _error: string | undefined;
+    private _store = useStore(this, floorProgrammerStore);
 
     @query("form")
     _form!: HTMLFormElement;
 
+    @query('[name="address"]')
+    _addressInput!: GlTextField;
+
     override render() {
-        const result = this._result
-            ? html`<gl-message variant="${this._error ? "danger" : "success"}">
-                  ${this._result}<br />
-                  <code>${this._error}</code>
-              </gl-message>`
-            : nothing;
+        const { result, error, foundUuid, searching, programming } = this._store.get();
+
+        const message =
+            result || error
+                ? html`<gl-message variant="${error ? "danger" : "success"}">
+                      ${result ?? error}<br />
+                      <code>${result ? error : nothing}</code>
+                  </gl-message>`
+                : nothing;
 
         return html`<gl-panel>
             <div slot="header">Floor programmer</div>
@@ -50,9 +43,9 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
                         program. Once in place, click the find button."
                             name="uuid"
                             readonly
-                            value=${this._foundUuid ?? ""}>
+                            value=${foundUuid ?? ""}>
                         </gl-text-field>
-                        <gl-button ?loading=${this._finding} @click=${this._handleFind}>Find</gl-button>
+                        <gl-button ?loading=${searching} @click=${this._handleFind}>Find</gl-button>
                     </gl-button-group>
                     <gl-button-group>
                         <gl-text-field
@@ -65,59 +58,27 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
                             step="1"
                             requiredIndicator=""
                             autocomplete="off"></gl-text-field>
-                        <gl-button type="submit" ?loading=${this._programming} ?disabled=${!this._foundUuid}>
-                            Program
-                        </gl-button>
+                        <gl-button type="submit" ?loading=${programming} ?disabled=${!foundUuid}> Program </gl-button>
                     </gl-button-group>
-                    ${result}
+                    ${message}
                 </gl-stack>
             </form>
         </gl-panel>`;
     }
 
     private async _handleFind() {
-        this._foundUuid = undefined;
-        this._finding = true;
-        this._result = undefined;
-        this._error = undefined;
-
-        const { findUninitialized } = photonStore.get();
-
-        try {
-            this._foundUuid = (await findUninitialized()) ?? undefined;
-        } finally {
-            this._finding = false;
-        }
+        await floorProgrammerStore.get().startSearch();
     }
 
     private async _handleSubmit(e: Event) {
         e.preventDefault();
-        const { programFloorAddress } = photonStore.get();
-        const formData = new FormData(this._form);
-        const uuid = formData.get("uuid") as string;
-        const addr = parseInt(formData.get("address") as string, 10);
-
-        if (!uuid || !addr) {
+        const addr = this._addressInput.valueAsNumber;
+        if (!addr) {
             return;
         }
 
-        this._programming = true;
-        this._error = undefined;
+        await floorProgrammerStore.get().saveAddress(addr);
 
-        try {
-            await programFloorAddress(uuid, addr);
-            this._result = `Programmed floor ${addr}`;
-        } catch (err) {
-            this._result = `Failed to program floor ${addr}`;
-            if (err instanceof CallError) {
-                this._error = err.message;
-            } else {
-                throw err;
-            }
-        } finally {
-            this._programming = false;
-            this._foundUuid = undefined;
-            this._form.reset();
-        }
+        this._form.reset();
     }
 }
