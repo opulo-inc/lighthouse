@@ -4,9 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { IConnection } from "@glimmer/common/jsonrpc";
 import { create } from "@glimmer/common/yrsa";
-import { getConnection, subscribeOnConnect } from "./connection";
+import { connectionCall, subscribeOnConnect } from "./connection";
 import { selectConnected as selectMachineConnected } from "./machine";
 
 export interface FeederState {
@@ -45,8 +44,6 @@ export type PhotonActions = {
 export type PhotonStoreState = PhotonState & PhotonActions;
 
 export const photonStore = create<PhotonStoreState>(({ get, set }) => {
-    const call = <T>(...args: Parameters<IConnection["call"]>) => getConnection().call<T>(...args);
-
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[PhotonState]>(
         "event.photon.state",
@@ -72,22 +69,22 @@ export const photonStore = create<PhotonStoreState>(({ get, set }) => {
 
         // Actions
 
-        getStatus: async () => await call("photon.status"),
+        getStatus: async () => await connectionCall("photon.status"),
         scan: async (startAddr, endAddr) => {
             set({ scanning: true });
             try {
-                return await call<ScanResult>("photon.scan", [startAddr, endAddr]);
+                return await connectionCall<ScanResult>("photon.scan", [startAddr, endAddr]);
             } finally {
                 set({ scanning: false });
             }
         },
-        identify: async (uuid) => await call("photon.identify", [uuid]),
-        getUuid: async (addr) => await call("photon.get_uuid", [addr]),
-        getAddress: async (uuid) => await call("photo.get_address", [uuid]),
-        getProtocolVersion: async (addr) => await call("photon.get_protocol_version", [addr]),
-        initialize: async (addr, uuid) => await call("photon.initialize", [addr, uuid]),
-        feed: async (addr, distance) => await call("photon.feed", [addr, distance]),
-        getFeedStatus: async (addr: number) => await call("photon.feed_status", [addr]),
+        identify: async (uuid) => await connectionCall("photon.identify", [uuid]),
+        getUuid: async (addr) => await connectionCall("photon.get_uuid", [addr]),
+        getAddress: async (uuid) => await connectionCall("photo.get_address", [uuid]),
+        getProtocolVersion: async (addr) => await connectionCall("photon.get_protocol_version", [addr]),
+        initialize: async (addr, uuid) => await connectionCall("photon.initialize", [addr, uuid]),
+        feed: async (addr, distance) => await connectionCall("photon.feed", [addr, distance]),
+        getFeedStatus: async (addr: number) => await connectionCall("photon.feed_status", [addr]),
         setSelected: (addr) => set({ selectedAddr: addr }),
         getSelected: () => {
             const { feeders, selectedAddr } = get();

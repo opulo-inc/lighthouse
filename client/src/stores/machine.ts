@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { CallError, type IConnection } from "@glimmer/common/jsonrpc";
+import { CallError } from "@glimmer/common/jsonrpc";
 import { create } from "@glimmer/common/yrsa";
-import { getConnection, subscribeOnConnect } from "./connection";
+import { connectionCall, subscribeOnConnect } from "./connection";
 
 export interface ControllerState {
     axes: Record<string, AxisState>;
@@ -60,8 +60,6 @@ export type MachineActions = {
 export type MachineStoreState = MachineState & MachineActions;
 
 export const machineStore = create<MachineStoreState>(({ get, set }) => {
-    const call = <T>(...args: Parameters<IConnection["call"]>) => getConnection().call<T>(...args);
-
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[MachineState]>(
         "event.machine.state",
@@ -86,7 +84,7 @@ export const machineStore = create<MachineStoreState>(({ get, set }) => {
         connect: async (port) => {
             set({ connected: false, error: null });
             try {
-                await call("machine.connect", [port]);
+                await connectionCall("machine.connect", [port]);
                 return true;
             } catch (err) {
                 if (err instanceof CallError) {
@@ -97,22 +95,23 @@ export const machineStore = create<MachineStoreState>(({ get, set }) => {
                 }
             }
         },
-        getStatus: async () => await call<MachineState>("machine.status"),
-        getFirmwareInfo: async () => await call("machine.firmware_info"),
-        getDebugInfo: async () => await call("machine.debug_info"),
-        runGCode: async (command) => await call("machine.gcode", [command]),
-        home: async (axes = {}) => await call("machine.home", axes),
-        move: async (axes = {}) => await call("machine.move", axes),
-        finishMoves: async () => await call("machine.finish_moves"),
-        getPosition: async () => await call("machine.position"),
-        enableMovement: async () => await call("machine.enable_movement"),
-        disableMovement: async () => await call("machine.disable_movement"),
-        enablePump: async (which) => await call("machine.enable_pump", [which]),
-        disablePump: async (which) => await call("machine.disable_pump", [which]),
-        enableValve: async (which) => await call("machine.enable_valve", [which]),
-        disableValve: async (which) => await call("machine.disable_valve", [which]),
-        getPressure: async (which) => await call("machine.pressure", [which]),
-        setLight: async (which, color = [255, 255, 255, 255]) => await call("machine.set_light", [which, color]),
+        getStatus: async () => await connectionCall<MachineState>("machine.status"),
+        getFirmwareInfo: async () => await connectionCall("machine.firmware_info"),
+        getDebugInfo: async () => await connectionCall("machine.debug_info"),
+        runGCode: async (command) => await connectionCall("machine.gcode", [command]),
+        home: async (axes = {}) => await connectionCall("machine.home", axes),
+        move: async (axes = {}) => await connectionCall("machine.move", axes),
+        finishMoves: async () => await connectionCall("machine.finish_moves"),
+        getPosition: async () => await connectionCall("machine.position"),
+        enableMovement: async () => await connectionCall("machine.enable_movement"),
+        disableMovement: async () => await connectionCall("machine.disable_movement"),
+        enablePump: async (which) => await connectionCall("machine.enable_pump", [which]),
+        disablePump: async (which) => await connectionCall("machine.disable_pump", [which]),
+        enableValve: async (which) => await connectionCall("machine.enable_valve", [which]),
+        disableValve: async (which) => await connectionCall("machine.disable_valve", [which]),
+        getPressure: async (which) => await connectionCall("machine.pressure", [which]),
+        setLight: async (which, color = [255, 255, 255, 255]) =>
+            await connectionCall("machine.set_light", [which, color]),
     };
 });
 

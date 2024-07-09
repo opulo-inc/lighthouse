@@ -5,7 +5,7 @@
  */
 
 import { create } from "@glimmer/common/yrsa";
-import { getConnection, onConnect } from "./connection";
+import { connectionCall, onConnect } from "./connection";
 
 export interface SystemInfo {
     hostname: string;
@@ -57,12 +57,12 @@ export const hostStore = create<HostState>(({ get, set }) => {
     });
 
     const getSystemInfo = async () => {
-        const systemInfo = await getConnection().call<SystemInfo>("host.system_info", []);
+        const systemInfo = await connectionCall<SystemInfo>("host.system_info", []);
         set({ systemInfo });
         return systemInfo;
     };
     const getMethods = async () => {
-        const methods = await getConnection().call<Methods>("host.methods", []);
+        const methods = await connectionCall<Methods>("host.methods", []);
         set({ methods });
         return methods;
     };

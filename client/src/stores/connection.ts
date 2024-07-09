@@ -52,10 +52,6 @@ export const connectionStore = create<ConnectionStoreState>(({ get, set }) => {
 
 /* Helpers */
 
-export function getConnection() {
-    return connectionStore.get().getConnection();
-}
-
 export function createDefaultConnection(): IConnection {
     const host = window.location.host;
 
@@ -64,6 +60,17 @@ export function createDefaultConnection(): IConnection {
     } else {
         return new Connection(relativeWebSocketURL("/rpc"));
     }
+}
+
+export function getConnection() {
+    return connectionStore.get().getConnection();
+}
+
+/**
+ * A shortcut for calling `getConnection().call(...)`.
+ */
+export function connectionCall<T>(...args: Parameters<IConnection["call"]>) {
+    return getConnection().call<T>(...args);
 }
 
 export const selectConnected = connectionStore.select(({ isConnected }) => isConnected());
