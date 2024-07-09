@@ -102,7 +102,7 @@ export const machineStore = create<MachineStoreState>(({ get, set }) => {
                 }
             }
         },
-        getStatus: async () => await call("machine.status"),
+        getStatus: async () => await call<MachineState>("machine.status"),
         getFirmwareInfo: async () => await call("machine.firmware_info"),
         getDebugInfo: async () => await call("machine.debug_info"),
         runGCode: async (command) => await call("machine.gcode", [command]),
