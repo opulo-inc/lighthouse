@@ -24,7 +24,9 @@ type ScanResult = Record<number, string>;
 
 export type PhotonState = {
     connected: boolean;
-    feeders: Record<string, FeederState>;
+    scanning: boolean;
+    selectedAddr: number | null;
+    feeders: Record<number, FeederState>;
 };
 
 export type PhotonActions = {
@@ -35,10 +37,10 @@ export type PhotonActions = {
     getAddress: (uuid: string) => Promise<number | null>;
     getProtocolVersion: (addr: number) => Promise<number | null>;
     initialize: (addr: number, uuid: string) => Promise<void>;
-    findUninitialized: () => Promise<string | null>;
-    programFloorAddress: (uuid: string, addr: number) => Promise<void>;
     feed: (addr: number, distance: number) => Promise<number>;
     getFeedStatus: (addr: number) => Promise<boolean>;
+    setSelected: (addr: number) => void;
+    getSelected: () => FeederState | null;
 };
 
 export type PhotonStoreState = PhotonState & PhotonActions;
@@ -55,6 +57,7 @@ export const photonStore = create<PhotonStoreState>(({ get, set }) => {
         disconnect?.dispose();
         disconnect = getConnection().subscribe<[PhotonState]>("event.photon.state", ([state]) => {
             set(state);
+            console.log("state changed", state.feeders);
         });
         void get().getStatus();
     });
@@ -66,18 +69,33 @@ export const photonStore = create<PhotonStoreState>(({ get, set }) => {
 
     return {
         connected: false,
+        scanning: false,
+        selectedAddr: null,
         feeders: {},
+
+        // Actions
+
         getStatus: async () => await call("photon.status"),
-        scan: async (startAddr, endAddr) => await call<ScanResult>("photon.scan", [startAddr, endAddr]),
+        scan: async (startAddr, endAddr) => {
+            set({ scanning: true });
+            try {
+                return await call<ScanResult>("photon.scan", [startAddr, endAddr]);
+            } finally {
+                set({ scanning: false });
+            }
+        },
         identify: async (uuid) => await call("photon.identify", [uuid]),
         getUuid: async (addr) => await call("photon.get_uuid", [addr]),
         getAddress: async (uuid) => await call("photo.get_address", [uuid]),
         getProtocolVersion: async (addr) => await call("photon.get_protocol_version", [addr]),
         initialize: async (addr, uuid) => await call("photon.initialize", [addr, uuid]),
-        findUninitialized: async () => await call("photon.find_uninitialized", []),
-        programFloorAddress: async (uuid, addr) => await call("photon.program_floor_address", [uuid, addr]),
         feed: async (addr, distance) => await call("photon.feed", [addr, distance]),
         getFeedStatus: async (addr: number) => await call("photon.feed_status", [addr]),
+        setSelected: (addr) => set({ selectedAddr: addr }),
+        getSelected: () => {
+            const { feeders, selectedAddr } = get();
+            return (selectedAddr ? feeders[selectedAddr] : null) ?? null;
+        },
     };
 });
 
@@ -85,7 +103,7 @@ export function makeExampleState(): PhotonState {
     const feeders: Record<string, FeederState> = {};
 
     for (let i = 1; i < 51; i++) {
-        feeders[`${i}`] = {
+        feeders[i] = {
             address: i,
             uuid: `AABBCCDDEEAABBCCDD${i}`,
             present: i % 2 == 0,
@@ -98,6 +116,8 @@ export function makeExampleState(): PhotonState {
 
     return {
         connected: true,
+        scanning: false,
+        selectedAddr: null,
         feeders: feeders,
     };
 }

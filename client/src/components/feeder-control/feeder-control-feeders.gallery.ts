@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { wait } from "@glimmer/common/async";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 import { makeExampleState, photonStore } from "@glimmer/stores/photon";
@@ -11,7 +12,11 @@ import "./feeder-control-feeders";
 
 export default {
     default: {
-        setup() {
+        setup({ stub }) {
+            stub("photon.scan", async () => {
+                await wait(2000);
+                return {};
+            });
             photonStore.set(makeExampleState());
         },
         render() {

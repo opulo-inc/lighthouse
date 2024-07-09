@@ -5,8 +5,8 @@
  */
 
 import { useStore } from "@glimmer/common/yrsa";
-import { GlButton, GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, html, state } from "@glimmer/lit";
+import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
+import { element, html } from "@glimmer/lit";
 import { photonStore } from "@glimmer/stores/photon";
 import styles from "./feeder-control-feeders.styles";
 
@@ -16,14 +16,8 @@ export class GlFeederControlFeeders extends GlimmerElement {
 
     private _photon = useStore(this, photonStore);
 
-    @dotProperty()
-    selectedFeederAddress?: string;
-
-    @state()
-    private _oustanding?: Promise<unknown> | undefined;
-
     override render() {
-        const { feeders, connected } = this._photon.get();
+        const { feeders, connected, scanning } = this._photon.get();
 
         if (!connected) {
             return html`<gl-panel>
@@ -44,27 +38,23 @@ export class GlFeederControlFeeders extends GlimmerElement {
         return html`<gl-panel>
             <div slot="header">Feeders</div>
             <gl-stack>
-                <div class="feeders" @click=${this._handleFeederSelect}>${feederItems}</div>
-                <gl-button full-width ?loading=${!!this._oustanding} @click=${this._handleScan}>Scan</gl-button>
+                <div class="feeders" @--button-click=${this._handleFeederSelect}>${feederItems}</div>
+                <gl-button full-width ?loading=${scanning} @click=${this._handleScan}>Scan</gl-button>
             </gl-stack>
         </gl-panel>`;
     }
 
     private async _handleScan() {
-        const p = (this._oustanding = photonStore.get().scan(1, 50));
-        await p;
-        this._oustanding = undefined;
+        await photonStore.get().scan(1, 50);
     }
 
-    private _handleFeederSelect(e: MouseEvent) {
-        const btn = (e.target as HTMLElement)?.closest<GlButton>("gl-button");
-        const addr = btn?.name;
-
+    private _handleFeederSelect(e: ButtonClickEvent) {
+        const addr = e.source.name;
         if (!addr) {
             return;
         }
 
-        this.selectedFeederAddress = addr;
+        photonStore.get().setSelected(parseInt(addr, 10));
 
         this.dispatchEvent(new Event("change", { bubbles: true }));
     }

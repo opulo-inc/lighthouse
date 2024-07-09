@@ -5,24 +5,27 @@
  */
 
 import { GlimmerElement, GlTextField } from "@glimmer/elements";
-import { dotProperty, element, html, nothing, query } from "@glimmer/lit";
-import { photonStore, type FeederState } from "@glimmer/stores/photon";
+import { element, html, nothing, query } from "@glimmer/lit";
+import { photonStore, type FeederState, type PhotonActions } from "@glimmer/stores/photon";
 import styles from "./feeder-control-feeder.styles";
 
+import { useSelector } from "@glimmer/common/yrsa";
 import "./feeder-control-feeders";
 
 @element
 export class GlFeederControlFeeder extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @dotProperty()
-    public feeder?: FeederState | undefined;
+    private _feeder = useSelector(
+        this,
+        photonStore.select(({ getSelected }) => getSelected()),
+    );
 
     @query("[name=distance]")
     private _distanceInput!: GlTextField;
 
     override render() {
-        const feeder = this.feeder;
+        const feeder = this._feeder.get();
 
         if (!feeder) {
             return html`<gl-panel>
@@ -98,47 +101,51 @@ export class GlFeederControlFeeder extends GlimmerElement {
         </gl-panel>`;
     }
 
-    private async _handleRefreshUuid() {
-        if (!this.feeder) {
+    private async _action(fn: (feeder: FeederState, actions: PhotonActions) => Promise<void>) {
+        const feeder = this._feeder.get();
+        if (!feeder) {
             return;
         }
-        await photonStore.get().getUuid(this.feeder.address);
+        return await fn(feeder, photonStore.get());
+    }
+
+    private async _handleRefreshUuid() {
+        return await this._action(async ({ address }, { getUuid }) => {
+            await getUuid(address);
+        });
     }
 
     private async _handleRefreshProtocolVersion() {
-        if (!this.feeder) {
-            return;
-        }
-        await photonStore.get().getProtocolVersion(this.feeder.address);
+        return await this._action(async ({ address }, { getProtocolVersion }) => {
+            await getProtocolVersion(address);
+        });
     }
 
     private async _handleRefreshStatus() {
-        if (!this.feeder) {
-            return;
-        }
-        const { getUuid, getFeedStatus } = photonStore.get();
-
-        // TODO: The host should have an easy way to refresh everything about
-        // a feeder.
-        const present = await getUuid(this.feeder.address);
-        if (present) {
-            await getFeedStatus(this.feeder.address);
-        }
+        return await this._action(async ({ address }, { getUuid, getFeedStatus }) => {
+            // TODO: The host should have an easy way to refresh everything about
+            // a feeder.
+            const present = await getUuid(address);
+            if (present) {
+                await getFeedStatus(address);
+            }
+        });
     }
 
     private async _handleInitialize() {
-        if (!this.feeder || !this.feeder.uuid) {
-            return;
-        }
-        await photonStore.get().initialize(this.feeder.address, this.feeder.uuid);
+        return await this._action(async ({ address, uuid }, { initialize }) => {
+            if (!uuid) {
+                return;
+            }
+            return await initialize(address, uuid);
+        });
     }
 
     private async _handleFeed(direction: number) {
-        if (!this.feeder) {
-            return;
-        }
-        const distance = this._distanceInput.valueAsNumber;
-        await photonStore.get().feed(this.feeder.address, distance * direction);
+        return await this._action(async ({ address }, { feed }) => {
+            const distance = this._distanceInput.valueAsNumber;
+            await feed(address, distance * direction);
+        });
     }
 
     private async _handleFeedForward() {
