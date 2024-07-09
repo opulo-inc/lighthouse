@@ -102,25 +102,27 @@ export class GlFeederControlFeeder extends GlimmerElement {
         if (!this.feeder) {
             return;
         }
-        await photonStore.getUuid(this.feeder.address);
+        await photonStore.get().getUuid(this.feeder.address);
     }
 
     private async _handleRefreshProtocolVersion() {
         if (!this.feeder) {
             return;
         }
-        await photonStore.getProtocolVersion(this.feeder.address);
+        await photonStore.get().getProtocolVersion(this.feeder.address);
     }
 
     private async _handleRefreshStatus() {
         if (!this.feeder) {
             return;
         }
+        const { getUuid, getFeedStatus } = photonStore.get();
+
         // TODO: The host should have an easy way to refresh everything about
         // a feeder.
-        const present = await photonStore.getUuid(this.feeder.address);
+        const present = await getUuid(this.feeder.address);
         if (present) {
-            await photonStore.feedStatus(this.feeder.address);
+            await getFeedStatus(this.feeder.address);
         }
     }
 
@@ -128,7 +130,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
         if (!this.feeder || !this.feeder.uuid) {
             return;
         }
-        await photonStore.initializeFeeder(this.feeder.address, this.feeder.uuid);
+        await photonStore.get().initialize(this.feeder.address, this.feeder.uuid);
     }
 
     private async _handleFeed(direction: number) {
@@ -136,7 +138,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
             return;
         }
         const distance = this._distanceInput.valueAsNumber;
-        await photonStore.feed(this.feeder.address, distance * direction);
+        await photonStore.get().feed(this.feeder.address, distance * direction);
     }
 
     private async _handleFeedForward() {

@@ -4,90 +4,82 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Store } from "@glimmer/common/store";
-import { getConnection } from "./connection";
-
-export interface PhotonState {
-    connected: boolean;
-    feeders?: Record<string, FeederState>;
-}
+import type { IDisposable } from "@glimmer/common/disposable";
+import type { IConnection } from "@glimmer/common/jsonrpc";
+import { create } from "@glimmer/common/yrsa";
+import { getConnection, selectConnectionReady } from "./connection";
+import { selectConnected as selectMachineConnected } from "./machine";
 
 export interface FeederState {
     address: number;
     present: boolean;
-    uuid?: string;
+    uuid: string | null;
     initialized: boolean;
-    protocol_version?: number;
+    protocol_version: number | null;
     feeding: boolean;
     distance_fed: number;
 }
 
-export class PhotonStore extends Store<PhotonState> {
-    constructor() {
-        super({ connected: false });
-    }
+type ScanResult = Record<number, string>;
 
-    private get connection() {
-        return getConnection();
-    }
+export type PhotonState = {
+    connected: boolean;
+    feeders: Record<string, FeederState>;
+};
 
-    public async initialize() {
-        // Subscribe to state changes
-        this.connection.subscribe<[Partial<PhotonState>]>("event.photon.state", ([state]) => {
-            this.state = { connected: true, ...state };
+export type PhotonActions = {
+    getStatus: () => Promise<PhotonState>;
+    scan: (startAddr: number, endAddr: number) => Promise<ScanResult>;
+    identify: (uuid: string) => Promise<void>;
+    getUuid: (addr: number) => Promise<string | null>;
+    getAddress: (uuid: string) => Promise<number | null>;
+    getProtocolVersion: (addr: number) => Promise<number | null>;
+    initialize: (addr: number, uuid: string) => Promise<void>;
+    findUninitialized: () => Promise<string | null>;
+    programFloorAddress: (uuid: string, addr: number) => Promise<void>;
+    feed: (addr: number, distance: number) => Promise<number>;
+    getFeedStatus: (addr: number) => Promise<boolean>;
+};
+
+export type PhotonStoreState = PhotonState & PhotonActions;
+
+export const photonStore = create<PhotonStoreState>(({ get, set }) => {
+    const call = <T>(...args: Parameters<IConnection["call"]>) => getConnection().call<T>(...args);
+    let disconnect: IDisposable | null = null;
+
+    // When the client connects to the host successfully, set up our RPC event listener and request the status.
+    selectConnectionReady.subscribe((state, previous) => {
+        if (!state || previous === state) {
+            return;
+        }
+        disconnect?.dispose();
+        disconnect = getConnection().subscribe<[PhotonState]>("event.photon.state", ([state]) => {
+            set(state);
         });
-        // Request initial state
-        await this.status();
-    }
+        void get().getStatus();
+    });
 
-    public async status(): Promise<PhotonState | null> {
-        // Note: calling photon.status() triggers an "event.photon.state" notification from the server,
-        // so there's no need for us to update the state here.
-        return await this.connection.call("photon.status");
-    }
+    // React to changes in the machine's connection state and reflect it here.
+    selectMachineConnected.subscribe((connected) => {
+        set({ connected });
+    });
 
-    public async getUuid(addr: number): Promise<string | null> {
-        return await this.connection.call("photon.get_uuid", [addr]);
-    }
-
-    public async scan(start: number, end: number): Promise<Record<number, string>> {
-        return await this.connection.call("photon.scan", [start, end]);
-    }
-
-    public async getProtocolVersion(addr: number): Promise<number | null> {
-        return await this.connection.call("photon.get_protocol_version", [addr]);
-    }
-
-    public async initializeFeeder(addr: number, uuid: string): Promise<void> {
-        return await this.connection.call("photon.initialize", [addr, uuid]);
-    }
-
-    public async identify(uuid: string): Promise<void> {
-        return await this.connection.call("photon.identify", [uuid]);
-    }
-
-    public async getAddress(uuid: string): Promise<number> {
-        return await this.connection.call("photon.get_address", [uuid]);
-    }
-
-    public async findUninitialized(): Promise<string | null> {
-        return await this.connection.call("photon.find_uninitialized", []);
-    }
-
-    public async programFloorAddress(uuid: string, addr: number): Promise<void> {
-        return await this.connection.call("photon.program_floor_address", [uuid, addr]);
-    }
-
-    public async feed(addr: number, distance: number): Promise<number> {
-        return await this.connection.call("photon.feed", [addr, distance]);
-    }
-
-    public async feedStatus(addr: number): Promise<boolean> {
-        return await this.connection.call("photon.feed_status", [addr]);
-    }
-}
-
-export const photonStore = new PhotonStore();
+    return {
+        connected: false,
+        feeders: {},
+        getStatus: async () => await call("photon.status"),
+        scan: async (startAddr, endAddr) => await call<ScanResult>("photon.scan", [startAddr, endAddr]),
+        identify: async (uuid) => await call("photon.identify", [uuid]),
+        getUuid: async (addr) => await call("photon.get_uuid", [addr]),
+        getAddress: async (uuid) => await call("photo.get_address", [uuid]),
+        getProtocolVersion: async (addr) => await call("photon.get_protocol_version", [addr]),
+        initialize: async (addr, uuid) => await call("photon.initialize", [addr, uuid]),
+        findUninitialized: async () => await call("photon.find_uninitialized", []),
+        programFloorAddress: async (uuid, addr) => await call("photon.program_floor_address", [uuid, addr]),
+        feed: async (addr, distance) => await call("photon.feed", [addr, distance]),
+        getFeedStatus: async (addr: number) => await call("photon.feed_status", [addr]),
+    };
+});
 
 export function makeExampleState(): PhotonState {
     const feeders: Record<string, FeederState> = {};
@@ -100,6 +92,7 @@ export function makeExampleState(): PhotonState {
             initialized: i % 4 == 0,
             feeding: false,
             distance_fed: 0,
+            protocol_version: null,
         };
     }
 

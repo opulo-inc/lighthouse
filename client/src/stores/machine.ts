@@ -121,6 +121,8 @@ export const machineStore = create<MachineStoreState>(({ get, set }) => {
     };
 });
 
+export const selectConnected = machineStore.select(({ connected }) => connected);
+
 export function makeExampleState(): MachineState {
     return {
         connected: true,

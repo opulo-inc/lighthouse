@@ -4,8 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useStore } from "@glimmer/common/yrsa";
 import { GlButton, GlimmerElement } from "@glimmer/elements";
-import { dotProperty, element, html, state, useStore } from "@glimmer/lit";
+import { dotProperty, element, html, state } from "@glimmer/lit";
 import { photonStore } from "@glimmer/stores/photon";
 import styles from "./feeder-control-feeders.styles";
 
@@ -13,8 +14,7 @@ import styles from "./feeder-control-feeders.styles";
 export class GlFeederControlFeeders extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore()
-    private _photon = photonStore;
+    private _photon = useStore(this, photonStore);
 
     @dotProperty()
     selectedFeederAddress?: string;
@@ -23,9 +23,9 @@ export class GlFeederControlFeeders extends GlimmerElement {
     private _oustanding?: Promise<unknown> | undefined;
 
     override render() {
-        const { feeders } = this._photon.state ?? {};
+        const { feeders, connected } = this._photon.get();
 
-        if (!feeders) {
+        if (!connected) {
             return html`<gl-panel>
                 <div slot="header">Feeders</div>
                 Machine not connected or Photon not available.
@@ -51,7 +51,7 @@ export class GlFeederControlFeeders extends GlimmerElement {
     }
 
     private async _handleScan() {
-        const p = (this._oustanding = this._photon.scan(1, 50));
+        const p = (this._oustanding = photonStore.get().scan(1, 50));
         await p;
         this._oustanding = undefined;
     }

@@ -25,7 +25,7 @@ export default {
                 return {};
             });
 
-            photonStore.state = makeExampleState();
+            photonStore.set(makeExampleState());
         },
         render() {
             return html`

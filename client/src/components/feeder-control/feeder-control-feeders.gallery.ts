@@ -12,7 +12,7 @@ import "./feeder-control-feeders";
 export default {
     default: {
         setup() {
-            photonStore.state = makeExampleState();
+            photonStore.set(makeExampleState());
         },
         render() {
             return html`<gl-feeder-control-feeders></gl-feeder-control-feeders>`;

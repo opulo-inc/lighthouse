@@ -81,8 +81,10 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
         this._result = undefined;
         this._error = undefined;
 
+        const { findUninitialized } = photonStore.get();
+
         try {
-            this._foundUuid = (await photonStore.findUninitialized()) ?? undefined;
+            this._foundUuid = (await findUninitialized()) ?? undefined;
         } finally {
             this._finding = false;
         }
@@ -90,6 +92,7 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
 
     private async _handleSubmit(e: Event) {
         e.preventDefault();
+        const { programFloorAddress } = photonStore.get();
         const formData = new FormData(this._form);
         const uuid = formData.get("uuid") as string;
         const addr = parseInt(formData.get("address") as string, 10);
@@ -102,7 +105,7 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
         this._error = undefined;
 
         try {
-            await photonStore.programFloorAddress(uuid, addr);
+            await programFloorAddress(uuid, addr);
             this._result = `Programmed floor ${addr}`;
         } catch (err) {
             this._result = `Failed to program floor ${addr}`;
