@@ -55,7 +55,5 @@ export class GlFeederControlFeeders extends GlimmerElement {
         }
 
         photonStore.get().setSelected(parseInt(addr, 10));
-
-        this.dispatchEvent(new Event("change", { bubbles: true }));
     }
 }

@@ -5,12 +5,11 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, query, state } from "@glimmer/lit";
+import { element, html } from "@glimmer/lit";
 import { photonStore } from "@glimmer/stores/photon";
-import type { GlFeederControlFeeders } from "./feeder-control-feeders";
 import styles from "./feeder-control.styles";
 
-import { useStore } from "@glimmer/common/yrsa";
+import { useSelector } from "@glimmer/common/yrsa";
 import "./feeder-control-feeder";
 import "./feeder-control-feeders";
 import "./feeder-control-floor-programmer";
@@ -19,35 +18,20 @@ import "./feeder-control-floor-programmer";
 export class GlFeederControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _photon = useStore(this, photonStore);
-
-    @state()
-    private _selectedFeederAddress?: string;
-
-    @query("gl-feeder-control-feeders")
-    private _feedersEl!: GlFeederControlFeeders;
+    private _connected = useSelector(
+        this,
+        photonStore.select(({ connected }) => connected),
+    );
 
     override render() {
-        const { feeders, connected } = this._photon.get();
-
-        if (!connected) {
+        if (!this._connected.get()) {
             return html`<div>Machine not connected</div>`;
         }
 
-        const selectedFeeder = this._selectedFeederAddress ? feeders[this._selectedFeederAddress] : undefined;
-
         return html`<gl-stack>
-            <gl-feeder-control-feeders @change=${this._handleFeederSelect}></gl-feeder-control-feeders>
-            <gl-feeder-control-feeder .feeder=${selectedFeeder}></gl-feeder-control-feeder>
+            <gl-feeder-control-feeders></gl-feeder-control-feeders>
+            <gl-feeder-control-feeder></gl-feeder-control-feeder>
             <gl-feeder-control-floor-programmer></gl-feeder-control-floor-programmer>
         </gl-stack>`;
-    }
-
-    private _handleFeederSelect() {
-        const addr = this._feedersEl?.selectedFeederAddress;
-        if (!addr) {
-            return;
-        }
-        this._selectedFeederAddress = addr;
     }
 }
