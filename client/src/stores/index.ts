@@ -7,7 +7,7 @@
 export { connectionStore, type ConnectionState } from "./connection";
 export { Glimmer } from "./glimmer";
 export { hostStore, type HostState } from "./host";
-export { MachineStore, machineStore, type MachineState } from "./machine";
+export { machineStore, type MachineState } from "./machine";
 export { RootStore, rootStore, type RootState } from "./root";
 
 export { getGlimmer } from "./globals";

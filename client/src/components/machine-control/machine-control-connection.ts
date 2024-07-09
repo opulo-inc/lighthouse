@@ -4,8 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, query, state, useStore } from "@glimmer/lit";
+import { element, html, nothing, query, state } from "@glimmer/lit";
 import { machineStore } from "@glimmer/stores";
 import { serialize } from "@shoelace-style/shoelace";
 import styles from "./machine-control-connection.styles";
@@ -13,9 +14,6 @@ import styles from "./machine-control-connection.styles";
 @element
 export class GlMachineControlConnection extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
-
-    @useStore()
-    private _machine = machineStore;
 
     @state()
     private _connecting: boolean = false;
@@ -26,14 +24,22 @@ export class GlMachineControlConnection extends GlimmerElement {
     @query("#connect")
     private _connectForm!: HTMLFormElement;
 
+    _machineState = useSelector(
+        this,
+        machineStore.select(({ connected, error, port, controller }) => ({
+            connected,
+            error,
+            port,
+            firmwareInfo: controller?.firmware_info ?? "",
+        })),
+    );
+
     override render() {
-        const { connected, port, controller, error } = this._machine.state ?? {};
+        const { connected, port, error, firmwareInfo } = this._machineState.get();
 
         if (connected === undefined) {
             return nothing;
         }
-
-        const firmwareInfo = controller?.firmware_info ?? "";
 
         const errorTmpl = error ? html`<gl-message variant="danger">${error}</gl-message>` : nothing;
         const infoTmpl = connected
@@ -75,8 +81,9 @@ export class GlMachineControlConnection extends GlimmerElement {
 
     protected async _handleConnect(e: Event) {
         e.preventDefault();
+        const { connected, connect } = machineStore.get();
 
-        if (this._machine?.state.connected) {
+        if (connected) {
             return;
         }
 
@@ -85,7 +92,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
         this._connecting = true;
         try {
-            await this._machine.connect(port as string);
+            await connect(port as string);
         } finally {
             this._connecting = false;
         }
@@ -94,7 +101,7 @@ export class GlMachineControlConnection extends GlimmerElement {
     protected async _handleFirmwareInfoRefresh(e: Event) {
         this._loadingFirmwareInfo = true;
         try {
-            await this._machine.firmwareInfo();
+            await machineStore.get().getFirmwareInfo();
         } finally {
             this._loadingFirmwareInfo = false;
         }

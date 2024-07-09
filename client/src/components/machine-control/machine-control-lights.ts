@@ -5,31 +5,33 @@
  */
 
 import { TinyColor } from "@ctrl/tinycolor";
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, type GlRange } from "@glimmer/elements";
 import { SlColorPicker, formControlsStyles } from "@glimmer/elements/shoelace";
-import { element, html, nothing, useStore } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores";
-import type { LightRGBA } from "@glimmer/stores/machine";
+import { element, html, nothing } from "@glimmer/lit";
+import { machineStore, type LightRGBA } from "@glimmer/stores/machine";
 import styles from "./machine-control-lights.styles";
 
 @element
 export class GlMachineControlLights extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
 
-    @useStore()
-    private _machine = machineStore;
+    private _lights = useSelector(
+        this,
+        machineStore.select(({ controller }) => controller?.lights ?? {}),
+    );
 
     override render() {
-        const { controller } = this._machine.state ?? {};
-        if (!controller) {
+        const _lights = this._lights.get();
+        if (!_lights) {
             return nothing;
         }
 
         return html`<gl-panel>
             <div slot="header">Lights</div>
             <gl-stack>
-                ${this.renderColorControl("top", "Top", controller.lights["top"])}
-                ${this.renderColorControl("bottom", "Bottom", controller.lights["bottom"])}
+                ${this.renderColorControl("top", "Top", _lights["top"])}
+                ${this.renderColorControl("bottom", "Bottom", _lights["bottom"])}
             </gl-stack>
         </gl-panel>`;
     }
@@ -88,7 +90,7 @@ export class GlMachineControlLights extends GlimmerElement {
     private async _handleLightControlChange(which: string) {
         const { brightness, color } = this._getLightControlValues(which);
         // TODO: this should be rate-limited
-        await this._machine.setLight(which, [...color, brightness]);
+        await machineStore.get().setLight(which, [...color, brightness]);
     }
 }
 

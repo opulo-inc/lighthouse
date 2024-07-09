@@ -35,7 +35,8 @@ export class GlGcodeConsole extends GlimmerElement {
 
         let result: string;
         try {
-            result = await machineStore.gcode(gcode);
+            const { runGCode } = machineStore.get();
+            result = await runGCode(gcode);
         } catch (err) {
             if (err instanceof Error) {
                 result = `${err.name}: ${err.message}`;

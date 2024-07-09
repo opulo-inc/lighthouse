@@ -6,18 +6,16 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores";
+import { machineStore, type MachineState } from "@glimmer/stores";
 import "./machine-control-connection";
 
 export default {
     "not connected": {
         setup({ stub, notify }) {
-            machineStore.state = {
-                connected: false,
-            };
+            machineStore.set({ connected: false, port: null, error: null });
 
             stub<Record<string, string>>("machine.connect", ({ port }) => {
-                const newState = { ...machineStore.state };
+                const newState: MachineState = { ...machineStore.get() };
                 newState.port = port || "/dev/example";
                 newState.connected = true;
                 notify({
@@ -33,21 +31,11 @@ export default {
     },
     connected: {
         setup() {
-            machineStore.state = {
-                connected: true,
+            machineStore.set({
+                connected: false,
                 port: "/dev/example",
-                controller: {
-                    axes: {},
-                    firmware_info: "Example firmware",
-                    debug_info: "",
-                    movement_enabled: true,
-                    pumps: {},
-                    valves: {},
-                    lights: {},
-                    pressures: {},
-                },
-                error: undefined,
-            };
+                error: null,
+            });
         },
         render() {
             return html`<gl-machine-control-connection></gl-machine-control-connection>`;
@@ -55,11 +43,11 @@ export default {
     },
     error: {
         setup({ glimmer }) {
-            machineStore.state = {
+            machineStore.set({
                 connected: false,
                 port: "/dev/example",
                 error: "Example error",
-            };
+            });
         },
         render() {
             return html`<gl-machine-control-connection></gl-machine-control-connection>`;

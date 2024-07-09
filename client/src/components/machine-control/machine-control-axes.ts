@@ -5,8 +5,9 @@
  */
 
 import { isNumber } from "@glimmer/common/types";
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlButton, GlimmerElement, GlTextField } from "@glimmer/elements";
-import { element, html, live, nothing, numberAttribute, query, useStore } from "@glimmer/lit";
+import { element, html, live, nothing, numberAttribute, query } from "@glimmer/lit";
 import { machineStore } from "@glimmer/stores";
 import { getFormData } from "@glimmer/workbenches/base";
 import styles from "./machine-control-axes.styles";
@@ -42,11 +43,13 @@ export class GlMachineControlAxes extends GlimmerElement {
     @query("form", true)
     protected _form!: HTMLFormElement;
 
-    @useStore()
-    private _machine = machineStore;
+    private _axes = useSelector(
+        this,
+        machineStore.select((state) => state.controller?.axes ?? {}),
+    );
 
     protected override render() {
-        const axes = this._machine.state?.controller?.axes;
+        const axes = this._axes.get();
 
         if (!axes) {
             return nothing;
@@ -209,13 +212,13 @@ export class GlMachineControlAxes extends GlimmerElement {
     }
 
     protected async _home(axes: { x?: true; y?: true; z?: true }) {
-        await this._machine.home(axes);
+        await machineStore.get().home(axes);
     }
 
     protected async _move() {
         const formData = getFormData(this._form);
 
-        await this._machine.move({
+        await machineStore.get().move({
             x: formData["x"] as number,
             y: formData["y"] as number,
             z: formData["z"] as number,

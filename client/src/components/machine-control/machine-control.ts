@@ -5,10 +5,11 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, useStore } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores";
+import { element, html } from "@glimmer/lit";
 import styles from "./machine-control.styles";
 
+import { useSelector } from "@glimmer/common/yrsa";
+import { machineStore } from "@glimmer/stores";
 import "./machine-control-axes";
 import "./machine-control-connection";
 import "./machine-control-lights";
@@ -18,11 +19,13 @@ import "./machine-control-pneumatics";
 export class GlMachineControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore({ watchedKeys: ["connection"] })
-    private _machine = machineStore;
+    private _connected = useSelector(
+        this,
+        machineStore.select(({ connected }) => connected),
+    );
 
     override render() {
-        if (!this._machine.state?.connected) {
+        if (!this._connected.get()) {
             return html`<gl-stack><gl-machine-control-connection></gl-machine-control-connection></gl-stack>`;
         }
 

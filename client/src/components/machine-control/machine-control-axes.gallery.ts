@@ -14,7 +14,7 @@ export default {
     example: {
         setup({ stub, notify }) {
             const modify = (fn: (state: MachineState) => MachineState) => {
-                let newState = { ...machineStore.state };
+                let newState: MachineState = { ...machineStore.get() };
                 newState = fn(newState);
                 notify({
                     method: "event.machine.state",
@@ -40,7 +40,7 @@ export default {
                 });
             });
 
-            machineStore.state = makeExampleState();
+            machineStore.set(makeExampleState());
         },
         render() {
             return html`<gl-machine-control-axes></gl-machine-control-axes>`;

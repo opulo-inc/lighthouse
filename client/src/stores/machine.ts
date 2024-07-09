@@ -4,16 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { CallError } from "@glimmer/common/jsonrpc";
-import { Store } from "@glimmer/common/store";
-import { getConnection } from "./connection";
-
-export interface MachineState {
-    connected: boolean;
-    port?: string;
-    error?: string | undefined;
-    controller?: ControllerState;
-}
+import type { IDisposable } from "@glimmer/common/disposable";
+import { CallError, type IConnection } from "@glimmer/common/jsonrpc";
+import { create } from "@glimmer/common/yrsa";
+import { getConnection, selectConnectionReady } from "./connection";
 
 export interface ControllerState {
     axes: Record<string, AxisState>;
@@ -37,134 +31,101 @@ export type LightRGBA = [number, number, number, number];
 
 export type PositionReport = Record<string, number>;
 
-export class MachineStore extends Store<MachineState> {
-    constructor() {
-        super({
-            connected: false,
-        });
-    }
+export type MachineState = {
+    connected: boolean;
+    port: string | null;
+    error: string | null;
+    controller: ControllerState | null;
+};
 
-    private get connection() {
-        return getConnection();
-    }
+export type MachineActions = {
+    connect: (port: string) => Promise<boolean>;
+    getStatus: () => Promise<MachineState>;
+    getFirmwareInfo: () => Promise<string>;
+    getDebugInfo: () => Promise<string>;
+    runGCode: (command: string) => Promise<string>;
+    home: (axes?: { x?: boolean; y?: boolean; z?: boolean }) => Promise<void>;
+    move: (axes: { x?: number; y?: number; z?: number; a?: number; b?: number }) => Promise<void>;
+    finishMoves: () => Promise<void>;
+    getPosition: () => Promise<PositionReport>;
+    enableMovement: () => Promise<void>;
+    disableMovement: () => Promise<void>;
+    enablePump: (which: string) => Promise<void>;
+    disablePump: (which: string) => Promise<void>;
+    enableValve: (which: string) => Promise<void>;
+    disableValve: (which: string) => Promise<void>;
+    getPressure: (which: string) => Promise<number>;
+    setLight: (which: string, color: LightRGBA) => Promise<void>;
+};
 
-    public async initialize() {
-        // Subscribe to state changes
-        this.connection.subscribe<[MachineState]>("event.machine.state", ([state]) => {
-            this.state = state;
-        });
-        // Request initial state
-        await this.status();
-    }
+export type MachineStoreState = MachineState & MachineActions;
 
-    public async status(): Promise<MachineState> {
-        // Note: calling machine.status() triggers an "event.machine.state" notification from the server,
-        // so there's no need for us to update the state here.
-        return await this.connection.call("machine.status");
-    }
+export const machineStore = create<MachineStoreState>(({ get, set }) => {
+    const call = <T>(...args: Parameters<IConnection["call"]>) => getConnection().call<T>(...args);
+    let disconnect: IDisposable | null = null;
 
-    async connect(port: string) {
-        try {
-            this.state = { connected: false, error: undefined };
-            await this.connection.call("machine.connect", [port]);
-        } catch (err) {
-            if (err instanceof CallError) {
-                this.state = { connected: false, error: err.message };
-            } else {
-                throw err;
-            }
+    // When the client connects to the host successfully, set up our RPC event listener and request the status.
+    selectConnectionReady.subscribe((state, previous) => {
+        if (!state || previous === state) {
+            return;
         }
-    }
 
-    public async firmwareInfo(): Promise<string> {
-        return await this.connection.call("machine.firmware_info");
-    }
-
-    public async debugInfo(): Promise<string> {
-        return await this.connection.call("machine.debug_info");
-    }
-
-    public async gcode(command: string): Promise<string> {
-        return await this.connection.call("machine.gcode", [command]);
-    }
-
-    public async home(axes: { x?: boolean; y?: boolean; z?: boolean } = {}): Promise<void> {
-        return await this.connection.call("machine.home", axes);
-    }
-    public async move(
-        axes: {
-            x?: number;
-            y?: number;
-            z?: number;
-            a?: number;
-            b?: number;
-        } = {},
-    ): Promise<void> {
-        return await this.connection.call("machine.move", axes);
-    }
-
-    public async finishMoves(): Promise<void> {
-        return await this.connection.call("machine.finish_moves");
-    }
-
-    public async position(): Promise<PositionReport> {
-        return await this.connection.call("machine.position");
-    }
-
-    public async enableMovement(): Promise<void> {
-        return await this.connection.call("machine.enable_movement");
-    }
-
-    public async disableMovement(): Promise<void> {
-        return await this.connection.call("machine.disable_movement");
-    }
-
-    public async setLight(
-        which: string,
-        color: [number, number, number, number] = [255, 255, 255, 255],
-    ): Promise<void> {
-        return await this.connection.call("machine.set_light", {
-            which,
-            color,
+        disconnect?.dispose();
+        disconnect = getConnection().subscribe<[MachineState]>("event.machine.state", ([state]) => {
+            set(state);
         });
-    }
 
-    public async enablePump(which: string): Promise<void> {
-        return await this.connection.call("machine.enable_pump", {
-            which,
-        });
-    }
+        void get().getStatus();
+    });
 
-    public async disablePump(which: string): Promise<void> {
-        return await this.connection.call("machine.disable_pump", {
-            which,
-        });
-    }
+    return {
+        connected: false,
+        port: null,
+        error: null,
+        controller: null,
 
-    public async enableValve(which: string): Promise<void> {
-        return await this.connection.call("machine.enable_valve", {
-            which,
-        });
-    }
+        // Actions
+        // Note: many of the RPC methods will cause the server to send an event.machine.state notification
+        // so there's typically no need to call set() after call(), since the event listener above will call set().
 
-    public async disableValve(which: string): Promise<void> {
-        return await this.connection.call("machine.disable_valve", {
-            which,
-        });
-    }
-
-    public async pressure(which: string): Promise<number> {
-        return await this.connection.call("machine.pressure", {
-            which,
-        });
-    }
-}
-
-export const machineStore = new MachineStore();
+        connect: async (port) => {
+            set({ connected: false, error: null });
+            try {
+                await call("machine.connect", [port]);
+                return true;
+            } catch (err) {
+                if (err instanceof CallError) {
+                    set({ connected: false, error: err.message });
+                    return false;
+                } else {
+                    throw err;
+                }
+            }
+        },
+        getStatus: async () => await call("machine.status"),
+        getFirmwareInfo: async () => await call("machine.firmware_info"),
+        getDebugInfo: async () => await call("machine.debug_info"),
+        runGCode: async (command) => await call("machine.gcode", [command]),
+        home: async (axes = {}) => await call("machine.home", axes),
+        move: async (axes = {}) => await call("machine.move", axes),
+        finishMoves: async () => await call("machine.finish_moves"),
+        getPosition: async () => await call("machine.position"),
+        enableMovement: async () => await call("machine.enable_movement"),
+        disableMovement: async () => await call("machine.disable_movement"),
+        enablePump: async (which) => await call("machine.enable_pump", [which]),
+        disablePump: async (which) => await call("machine.disable_pump", [which]),
+        enableValve: async (which) => await call("machine.enable_valve", [which]),
+        disableValve: async (which) => await call("machine.disable_valve", [which]),
+        getPressure: async (which) => await call("machine.pressure", [which]),
+        setLight: async (which, color = [255, 255, 255, 255]) => await call("machine.set_light", [which, color]),
+    };
+});
 
 export function makeExampleState(): MachineState {
     return {
         connected: true,
+        error: null,
+        port: "example",
         controller: {
             axes: {
                 x: { position: "100", reported_position: "0", homed: false, kind: "linear" },

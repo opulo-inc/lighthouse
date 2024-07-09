@@ -5,8 +5,9 @@
  */
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, type GlSwitch } from "@glimmer/elements";
-import { element, html, nothing, useStore } from "@glimmer/lit";
+import { element, html, nothing } from "@glimmer/lit";
 import { machineStore } from "@glimmer/stores";
 import styles from "./machine-control-pneumatics.styles";
 
@@ -14,15 +15,20 @@ import styles from "./machine-control-pneumatics.styles";
 export class GlMachineControlPneumatics extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @useStore()
-    private _machine = machineStore;
+    private _pneumatics = useSelector(
+        this,
+        machineStore.select(({ controller }) => ({
+            pumps: controller?.pumps,
+            valves: controller?.valves,
+            pressures: controller?.pressures,
+        })),
+    );
 
     protected override render() {
-        const { controller } = this._machine.state ?? {};
-        if (!controller) {
+        const { pumps, valves, pressures } = this._pneumatics.get();
+        if (!pumps || !valves || !pressures) {
             return nothing;
         }
-        const { pumps, valves, pressures } = controller;
 
         const renderGroup = (which: string) => {
             const pressure = pressures[which];
@@ -64,26 +70,28 @@ export class GlMachineControlPneumatics extends GlimmerElement {
     protected async _handleToggle(e: Event) {
         const toggle = e.target as GlSwitch;
 
+        const { enablePump, enableValve, disablePump, disableValve } = machineStore.get();
+
         const [which, kind] = toggle.name.split(".") as [string, string];
         const state = toggle.checked;
         let fn;
 
         switch (kind) {
             case "pump":
-                fn = state ? this._machine.enablePump : this._machine.disablePump;
+                fn = state ? enablePump : disablePump;
                 break;
             case "valve":
-                fn = state ? this._machine.enableValve : this._machine.disableValve;
+                fn = state ? enableValve : disableValve;
                 break;
             default:
                 console.warn("unexpected pneumatic control", kind, which);
                 return;
         }
 
-        await fn.call(this._machine, which);
+        await fn(which);
     }
 
     protected async _handleRefresh(which: string) {
-        await this._machine.pressure(which);
+        await machineStore.get().getPressure(which);
     }
 }
