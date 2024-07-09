@@ -4,10 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { IDisposable } from "@glimmer/common/disposable";
 import { CallError, type IConnection } from "@glimmer/common/jsonrpc";
 import { create } from "@glimmer/common/yrsa";
-import { getConnection, selectConnectionReady } from "./connection";
+import { getConnection, subscribeOnConnect } from "./connection";
 
 export interface ControllerState {
     axes: Record<string, AxisState>;
@@ -62,21 +61,17 @@ export type MachineStoreState = MachineState & MachineActions;
 
 export const machineStore = create<MachineStoreState>(({ get, set }) => {
     const call = <T>(...args: Parameters<IConnection["call"]>) => getConnection().call<T>(...args);
-    let disconnect: IDisposable | null = null;
 
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
-    selectConnectionReady.subscribe((state, previous) => {
-        if (!state || previous === state) {
-            return;
-        }
-
-        disconnect?.dispose();
-        disconnect = getConnection().subscribe<[MachineState]>("event.machine.state", ([state]) => {
+    subscribeOnConnect<[MachineState]>(
+        "event.machine.state",
+        ([state]) => {
             set(state);
-        });
-
-        void get().getStatus();
-    });
+        },
+        () => {
+            void get().getStatus();
+        },
+    );
 
     return {
         connected: false,
@@ -120,6 +115,8 @@ export const machineStore = create<MachineStoreState>(({ get, set }) => {
         setLight: async (which, color = [255, 255, 255, 255]) => await call("machine.set_light", [which, color]),
     };
 });
+
+/* Helpers */
 
 export const selectConnected = machineStore.select(({ connected }) => connected);
 

@@ -5,7 +5,7 @@
  */
 
 import { create } from "@glimmer/common/yrsa";
-import { getConnection, selectConnectionReady } from "./connection";
+import { getConnection, onConnect } from "./connection";
 
 export interface SystemInfo {
     hostname: string;
@@ -52,10 +52,8 @@ export type HostState = {
 
 export const hostStore = create<HostState>(({ get, set }) => {
     // When the client connects to the host successfully, get the host system info.
-    selectConnectionReady.subscribe((state, previous) => {
-        if (state && !previous) {
-            void get().getSystemInfo();
-        }
+    onConnect(() => {
+        void get().getSystemInfo();
     });
 
     const getSystemInfo = async () => {

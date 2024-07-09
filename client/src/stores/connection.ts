@@ -6,6 +6,7 @@
 
 import type { IDisposable } from "@glimmer/common/disposable";
 import { Connection, type IConnection, type ConnectionState as JSONRPCConnectionState } from "@glimmer/common/jsonrpc";
+import type { NotificationCallback } from "@glimmer/common/jsonrpc/types";
 import { relativeWebSocketURL } from "@glimmer/common/websocket";
 import { create } from "@glimmer/common/yrsa";
 
@@ -49,9 +50,7 @@ export const connectionStore = create<ConnectionStoreState>(({ get, set }) => {
     };
 });
 
-export const selectConnectionReady = connectionStore.select(({ isConnected }) => isConnected());
-
-/* Global helpers */
+/* Helpers */
 
 export function getConnection() {
     return connectionStore.get().getConnection();
@@ -65,4 +64,41 @@ export function createDefaultConnection(): IConnection {
     } else {
         return new Connection(relativeWebSocketURL("/rpc"));
     }
+}
+
+export const selectConnected = connectionStore.select(({ isConnected }) => isConnected());
+
+/**
+ * Listen for the client to connect to the host over RPC.
+ *
+ * The listener is called when the "connected" state changes from false to true. It's called with the Connection so
+ * that the listener can easily set up further subscriptions to RPC notifications. Additionally, the listener can
+ * return a Disposable that will be automatically cleaned up whenever re-connection happens.
+ */
+export function onConnect(listener: (connection: IConnection) => IDisposable | void) {
+    let disposable: IDisposable | null = null;
+
+    return selectConnected.subscribe((state, previous) => {
+        if (state && !previous) {
+            disposable?.dispose();
+            disposable = listener(getConnection()) ?? null;
+        }
+    });
+}
+
+/**
+ * A further shortcut for `onConnect()`, it creates an RPC event subscription when the client connects.
+ *
+ * An additional callback can be passed to execute some code after the subscription is set up.
+ */
+export function subscribeOnConnect<T>(
+    name: string,
+    callback: NotificationCallback<T>,
+    onConnectCallback?: (connection: IConnection) => void,
+) {
+    return onConnect((connection) => {
+        const dispose = connection.subscribe(name, callback);
+        onConnectCallback?.(connection);
+        return dispose;
+    });
 }

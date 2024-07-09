@@ -4,10 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import type { IDisposable } from "@glimmer/common/disposable";
 import type { IConnection } from "@glimmer/common/jsonrpc";
 import { create } from "@glimmer/common/yrsa";
-import { getConnection, selectConnectionReady } from "./connection";
+import { getConnection, subscribeOnConnect } from "./connection";
 import { selectConnected as selectMachineConnected } from "./machine";
 
 export interface FeederState {
@@ -47,24 +46,22 @@ export type PhotonStoreState = PhotonState & PhotonActions;
 
 export const photonStore = create<PhotonStoreState>(({ get, set }) => {
     const call = <T>(...args: Parameters<IConnection["call"]>) => getConnection().call<T>(...args);
-    let disconnect: IDisposable | null = null;
 
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
-    selectConnectionReady.subscribe((state, previous) => {
-        if (!state || previous === state) {
-            return;
-        }
-        disconnect?.dispose();
-        disconnect = getConnection().subscribe<[PhotonState]>("event.photon.state", ([state]) => {
+    subscribeOnConnect<[PhotonState]>(
+        "event.photon.state",
+        ([state]) => {
             set(state);
-            console.log("state changed", state.feeders);
-        });
-        void get().getStatus();
-    });
+        },
+        () => {
+            void get().getStatus();
+        },
+    );
 
     // React to changes in the machine's connection state and reflect it here.
     selectMachineConnected.subscribe((connected) => {
         set({ connected });
+        void get().getStatus();
     });
 
     return {
@@ -98,6 +95,8 @@ export const photonStore = create<PhotonStoreState>(({ get, set }) => {
         },
     };
 });
+
+/* Helpers */
 
 export function makeExampleState(): PhotonState {
     const feeders: Record<string, FeederState> = {};
