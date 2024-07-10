@@ -5,7 +5,7 @@
  */
 
 import { create } from "@glimmer/common/yrsa";
-import { makeScriptDefn, projectStore, type ScriptDefn } from "@glimmer/stores/project";
+import { makeScriptDefn, projectStore, selectDefnCollections, type ScriptDefn } from "@glimmer/stores/project";
 import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base";
 
 export const makeScriptDefnEditor = makeEditorForItem((item) => item.ulid, makeScriptDefn);
@@ -23,21 +23,17 @@ export type WorkbenchActions = {
 };
 
 export const workbenchStore = create<WorkbenchState & WorkbenchActions>(({ set }) => {
-    // TODO: temporary stuff until we get projectStore migrated to Yrsa, once done, we can just
-    // use the project store directly in the workbench.
-    projectStore.onStateChange(({ changedKeys }) => {
-        if (changedKeys?.has("script_defns")) {
-            set({ scriptDefns: { ...projectStore.state.script_defns } });
-        }
-    });
+    // Note: shallow copies data from the project workbench here, avoiding the need to use the projectStore in this
+    // workbench's components.
+    selectDefnCollections.subscribe(({ script_defns }) => set({ scriptDefns: script_defns }));
 
     return {
         scriptDefns: {},
         deleteScript: async (script) => {
-            await projectStore.removeItem(script.ulid);
+            await projectStore.get().deleteItem(script.ulid);
         },
         saveScript: async (script) => {
-            await projectStore.updateItem(script);
+            await projectStore.get().saveItem(script);
             return true;
         },
     };

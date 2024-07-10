@@ -4,21 +4,21 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, type GlActivityBar } from "@glimmer/elements";
 import { LocationHashSource, RouteController, cache, css, element, html, query } from "@glimmer/lit";
 import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
 import appStyles from "./app.styles";
 
-import { useSelector } from "@glimmer/common/yrsa";
 import "@glimmer/workbenches/boards";
 import "@glimmer/workbenches/debug";
 import "@glimmer/workbenches/fiducials";
 import "@glimmer/workbenches/parts";
 import "@glimmer/workbenches/project";
 import "@glimmer/workbenches/scripts";
+
 import "../connecting-to-host";
 import "../debug";
-import "../project";
 import "../shell";
 
 @element

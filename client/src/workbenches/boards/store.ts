@@ -4,13 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { wait } from "@glimmer/common/async";
 import { create } from "@glimmer/common/yrsa";
 import {
     makeBoardDefn,
     makeBoardFiducialDefn,
     makeBoardPartDefn,
     projectStore,
+    selectDefnCollections,
     type BoardDefn,
     type BoardFiducialDefn,
     type BoardPartDefn,
@@ -130,30 +130,21 @@ export type WorkbenchActions = {
 };
 
 export const workbenchStore = create<WorkbenchState & WorkbenchActions>(({ set }) => {
-    // TODO: temporary stuff until we get projectStore migrated to Yrsa, once done, we can just
-    // use the project store directly in the workbench.
-    projectStore.onStateChange(({ changedKeys }) => {
-        if (changedKeys?.has("board_defns")) {
-            set({ boardDefns: { ...projectStore.state.board_defns } });
-        }
-        if (changedKeys?.has("part_defns")) {
-            set({ partDefns: { ...projectStore.state.part_defns } });
-        }
-        if (changedKeys?.has("fiducial_defns")) {
-            set({ fiducialDefns: { ...projectStore.state.fiducial_defns } });
-        }
-    });
+    // Note: shallow copies data from the project workbench here, avoiding the need to use the projectStore in this
+    // workbench's components.
+    selectDefnCollections.subscribe(({ board_defns, part_defns, fiducial_defns }) =>
+        set({ boardDefns: board_defns, partDefns: part_defns, fiducialDefns: fiducial_defns }),
+    );
 
     return {
         boardDefns: {},
         partDefns: {},
         fiducialDefns: {},
         deleteBoard: async (board) => {
-            await projectStore.removeItem(board.ulid);
+            await projectStore.get().deleteItem(board.ulid);
         },
         saveBoard: async (board) => {
-            await wait(1000); // TODO: Remove, this is just for testing
-            await projectStore.updateItem(board);
+            await projectStore.get().saveItem(board);
             return true;
         },
     };

@@ -4,9 +4,14 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { wait } from "@glimmer/common/async";
 import { create } from "@glimmer/common/yrsa";
-import { makeFiducialDefn, projectStore, type FiducialDefn, type ScriptDefn } from "@glimmer/stores/project";
+import {
+    makeFiducialDefn,
+    projectStore,
+    selectDefnCollections,
+    type FiducialDefn,
+    type ScriptDefn,
+} from "@glimmer/stores/project";
 import { createEditorGroupStore, createEditorStore, makeEditorForItem } from "../base";
 
 export const makeFiducialDefnEditor = makeEditorForItem((item) => item.ulid, makeFiducialDefn);
@@ -25,26 +30,20 @@ export type WorkbenchActions = {
 };
 
 export const workbenchStore = create<WorkbenchState & WorkbenchActions>(({ set }) => {
-    // TODO: temporary stuff until we get projectStore migrated to Yrsa, once done, we can just
-    // use the project store directly in the workbench.
-    projectStore.onStateChange(({ changedKeys }) => {
-        if (changedKeys?.has("fiducial_defns")) {
-            set({ fiducialDefns: { ...projectStore.state.fiducial_defns } });
-        }
-        if (changedKeys?.has("script_defns")) {
-            set({ scriptDefns: { ...projectStore.state.script_defns } });
-        }
-    });
+    // Note: shallow copies data from the project workbench here, avoiding the need to use the projectStore in this
+    // workbench's components.
+    selectDefnCollections.subscribe(({ fiducial_defns, script_defns }) =>
+        set({ fiducialDefns: fiducial_defns, scriptDefns: script_defns }),
+    );
 
     return {
         fiducialDefns: {},
         scriptDefns: {},
         deleteFiducial: async (fiducial) => {
-            await projectStore.removeItem(fiducial.ulid);
+            await projectStore.get().deleteItem(fiducial.ulid);
         },
         saveFiducial: async (fiducial) => {
-            await wait(1000); // TODO: Remove, this is just for testing
-            await projectStore.updateItem(fiducial);
+            await projectStore.get().saveItem(fiducial);
             return true;
         },
     };

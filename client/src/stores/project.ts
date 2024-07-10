@@ -4,32 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { Store } from "@glimmer/common/store";
 import { isString } from "@glimmer/common/types";
+import { create } from "@glimmer/common/yrsa";
 import { ulid } from "ulid";
-import { getConnection } from "./connection";
-
-export interface ProjectState {
-    version: string;
-    name: string;
-    part_defns: Record<string, PartDefn>;
-    fiducial_defns: Record<string, FiducialDefn>;
-    script_defns: Record<string, ScriptDefn>;
-    board_defns: Record<string, BoardDefn>;
-    boards: Record<string, Board>;
-}
-
-export function makeProjectState(): ProjectState {
-    return {
-        version: "",
-        name: "",
-        part_defns: {},
-        fiducial_defns: {},
-        script_defns: {},
-        board_defns: {},
-        boards: {},
-    };
-}
+import { connectionCall, onConnect, subscribeOnConnect } from "./connection";
 
 export interface Dimension3d {
     x: string;
@@ -171,6 +149,7 @@ export interface BoardDefn extends _ProjectItemBase {
     part_defns: Record<string, BoardPartDefn>;
     fiducial_defns: Record<string, BoardFiducialDefn>;
 }
+export type BoardDefnItem = BoardPartDefn | BoardFiducialDefn;
 
 export function makeBoardDefn(initial?: Partial<BoardDefn>): BoardDefn {
     return {
@@ -205,185 +184,210 @@ export interface Board extends _ProjectItemBase {
 
 export type ProjectItem = BoardDefn | PartDefn | FiducialDefn | ScriptDefn | Board;
 
+function isObjectWithKind(item: unknown, kind: string) {
+    return (item as Record<string, string>)?.["kind"] === kind;
+}
+
 const predicates = {
-    isBoardDefn(item: ProjectItem): item is BoardDefn {
-        return item.kind === "BoardDefn";
+    isBoardDefn(item: unknown): item is BoardDefn {
+        return isObjectWithKind(item, "BoardDefn");
     },
-    isPartDefn(item: ProjectItem): item is PartDefn {
-        return item.kind === "PartDefn";
+    isPartDefn(item: unknown): item is PartDefn {
+        return isObjectWithKind(item, "PartDefn");
     },
-    isFiducialDefn(item: ProjectItem): item is FiducialDefn {
-        return item.kind === "FiducialDefn";
+    isFiducialDefn(item: unknown): item is FiducialDefn {
+        return isObjectWithKind(item, "FiducialDefn");
     },
-    isScriptDefn(item: ProjectItem): item is ScriptDefn {
-        return item.kind === "ScriptDefn";
+    isScriptDefn(item: unknown): item is ScriptDefn {
+        return isObjectWithKind(item, "ScriptDefn");
     },
-    isBoard(item: ProjectItem): item is Board {
-        return item.kind === "Board";
+    isBoard(item: unknown): item is Board {
+        return isObjectWithKind(item, "Board");
     },
 };
 
-export class ProjectStore extends Store<ProjectState> {
-    constructor() {
-        super(makeProjectState());
-    }
-
-    private get connection() {
-        return getConnection();
-    }
-
-    public async initialize() {
-        // Subscribe to state changes
-        this.connection.subscribe<[ProjectItem]>("event.project.item_updated", ([item]) => {
-            const { name, collection } = this._collectionForItem(item);
-            if (!collection) {
-                return;
-            }
-            collection[item.ulid] = item;
-            this.notifyStateChange(new Set([name]));
-        });
-
-        this.connection.subscribe<[string]>("event.project.item_removed", ([ulid]) => {
-            for (const { name, collection } of this._allCollections()) {
-                if (ulid in collection) {
-                    delete collection[ulid];
-                    this.notifyStateChange(new Set([name]));
-                    break;
-                }
-            }
-            this.notifyStateChange();
-        });
-
-        // Request initial state
-        await this.status();
-    }
-
-    public async status(): Promise<ProjectState | null> {
-        this.state = await this.connection.call("project.status");
-        return this.state;
-    }
-
-    private *_allCollections() {
-        yield { name: "part_defns", collection: this.state.part_defns };
-        yield { name: "fiducial_defns", collection: this.state.fiducial_defns };
-        yield { name: "board_defns", collection: this.state.board_defns };
-        yield { name: "script_defns", collection: this.state.script_defns };
-        for (const boardDef of Object.values(this.state.board_defns)) {
-            yield { name: "board_defns", collection: boardDef.part_defns };
-            yield { name: "board_defns", collection: boardDef.fiducial_defns };
-        }
-    }
-
-    public resolve<T extends ProjectItem>(ref: string | null): T | null {
-        if (!ref) {
-            return null;
-        }
-
-        for (const collection of [
-            this.state.part_defns,
-            this.state.fiducial_defns,
-            this.state.board_defns,
-            this.state.script_defns,
-        ]) {
-            const val = collection[ref];
-            if (val !== undefined) {
-                return val as T;
-            }
-        }
-        return null;
-    }
-
-    public resolveBoardItem<T>(boardDefn: BoardDefn, ref: string): T | null {
-        for (const collection of [boardDefn.part_defns, boardDefn.fiducial_defns]) {
-            const val = collection[ref];
-            if (val !== undefined) {
-                return val as T;
-            }
-        }
-        return null;
-    }
-
-    public async updateItem(item: ProjectItem) {
-        return await this.connection.call("project.update_item", { item });
-    }
-
-    public async removeItem(ulid: ProjectItem | string) {
-        if (!isString(ulid)) {
-            ulid = ulid.ulid;
-        }
-        return await this.connection.call("project.remove_item", { ulid });
-    }
-
-    private _collectionForItem(item: ProjectItem) {
-        if (predicates.isBoardDefn(item)) {
-            return { name: "board_defns", collection: this.state.board_defns };
-        }
-        if (predicates.isPartDefn(item)) {
-            return { name: "part_defns", collection: this.state.part_defns };
-        }
-        if (predicates.isFiducialDefn(item)) {
-            return { name: "fiducial_defns", collection: this.state.fiducial_defns };
-        }
-        if (predicates.isScriptDefn(item)) {
-            return { name: "script_defns", collection: this.state.script_defns };
-        }
-        if (predicates.isBoard(item)) {
-            return { name: "boards", collection: this.state.boards };
-        }
-        console.error("Unhandled item", item);
-        return { name: "", collection: null };
-    }
-
-    public denormalizeBoard(board: Board) {
-        const boardDefn = this.state.board_defns[board.defn];
-        if (!boardDefn) {
-            return null;
-        }
-
-        const parts = [];
-        const fiducials = [];
-
-        for (const part of board.parts) {
-            const boardPartDefn = boardDefn.part_defns[part.defn];
-            if (!boardPartDefn) {
-                continue;
-            }
-            const partDefn = this.state.part_defns[boardPartDefn.part];
-            if (!partDefn) {
-                continue;
-            }
-            const fullPart = {
-                ...partDefn,
-                ...boardPartDefn,
-                ...part,
-            };
-            parts.push(fullPart);
-        }
-
-        for (const fiducial of board.fiducials) {
-            const boardFiducialDefn = boardDefn.fiducial_defns[fiducial.defn];
-            if (!boardFiducialDefn) {
-                continue;
-            }
-            const fiducialDefn = this.state.fiducial_defns[boardFiducialDefn.fiducial];
-            if (!fiducialDefn) {
-                continue;
-            }
-            const fullFiducial = {
-                ...fiducialDefn,
-                ...boardFiducialDefn,
-                ...fiducial,
-            };
-            fiducials.push(fullFiducial);
-        }
-
-        return {
-            ...boardDefn,
-            ...board,
-            parts,
-            fiducials,
-        };
-    }
+function projectCollections(state: ProjectState) {
+    return {
+        part_defns: { collection: state.part_defns, predicate: predicates.isPartDefn },
+        fiducial_defns: { collection: state.fiducial_defns, predicate: predicates.isFiducialDefn },
+        board_defns: { collection: state.board_defns, predicate: predicates.isBoardDefn },
+        script_defns: { collection: state.script_defns, predicate: predicates.isScriptDefn },
+        boards: { collection: state.boards, predicate: predicates.isBoard },
+    };
 }
 
-export const projectStore = new ProjectStore();
+/* Store */
+
+export type ProjectState = {
+    version: string;
+    name: string;
+    part_defns: Record<string, PartDefn>;
+    fiducial_defns: Record<string, FiducialDefn>;
+    script_defns: Record<string, ScriptDefn>;
+    board_defns: Record<string, BoardDefn>;
+    boards: Record<string, Board>;
+};
+
+export type ProjectActions = {
+    getStatus: () => Promise<ProjectState>;
+    resolveItem: <T extends ProjectItem>(ulid: string) => T | null;
+    saveItem: (item: ProjectItem) => Promise<void>;
+    deleteItem: (itemOrUlid: ProjectItem | string) => Promise<void>;
+};
+
+export type ProjectStoreState = ProjectState & ProjectActions;
+
+export const projectStore = create<ProjectStoreState>(({ get, set }) => {
+    onConnect(() => void get().getStatus());
+    subscribeOnConnect<[ProjectItem]>("event.project.item_updated", ([item]) => {
+        const state = get();
+        const collections = projectCollections(state);
+        const { name, collection } = CollectionHelper.findCollectionForItem(collections, item);
+        if (collection == null) {
+            console.error("Couldn't find collection for item", item);
+            return;
+        }
+
+        // TODO: this is a bit of gross syntax to make sure we update the state immutably. It's equivalent to doing
+        // collection[ulid] = item. We have to do this so that the collection on ProjectState changes identity so it'll
+        // be noticed by shallowEqual. We may consider replacing this with something like Immer in the future.
+        set({ [name]: { ...collection, [item.ulid]: item } });
+    });
+    subscribeOnConnect<[string]>("event.project.item_removed", ([ulid]) => {
+        const state = get();
+        const collections = projectCollections(state);
+        const { name, collection } = CollectionHelper.findCollectionForKey(collections, ulid);
+        if (collection == null) {
+            console.error("Couldn't find collection for key", ulid);
+            return;
+        }
+
+        // TODO: Same as above, this is the immutable equivalent of doing delete collection[ulid].
+        const { [ulid]: _, ...rest } = collection;
+
+        set({ [name]: rest });
+    });
+
+    return {
+        version: "",
+        name: "",
+        part_defns: {},
+        fiducial_defns: {},
+        script_defns: {},
+        board_defns: {},
+        boards: {},
+
+        // Actions
+
+        getStatus: async () => {
+            set(await connectionCall("project.status"));
+            return get();
+        },
+        resolveItem: <T extends ProjectItem>(ulid: string): T | null => {
+            const state = get();
+            const collections = projectCollections(state);
+            const item = CollectionHelper.findItemByKey<ProjectItem>(collections, ulid);
+            return item as T;
+        },
+        saveItem: async (item) => await connectionCall("project.update_item", { item }),
+        deleteItem: async (itemOrUlid) => {
+            if (!isString(itemOrUlid)) {
+                itemOrUlid = itemOrUlid.ulid;
+            }
+            return await connectionCall("project.remove_item", { ulid: itemOrUlid });
+        },
+    };
+});
+
+/* Exported helpers */
+
+export const selectDefnCollections = projectStore.select(
+    ({ part_defns, fiducial_defns, board_defns, script_defns }) => ({
+        part_defns,
+        fiducial_defns,
+        board_defns,
+        script_defns,
+    }),
+);
+
+/* Helpers for dealing with collections */
+
+type Collection<T = unknown> = { collection: Record<string, T>; predicate: (T: unknown) => boolean };
+type NamedCollections<T = unknown> = Record<string, Collection<T>>;
+
+const CollectionHelper = {
+    findCollectionForKey(collections: NamedCollections, key: string) {
+        for (const [name, { collection }] of Object.entries(collections)) {
+            if (collection[key]) {
+                return { name, collection };
+            }
+        }
+        return { name: "", collection: null };
+    },
+    findCollectionForItem<T>(collections: NamedCollections<T>, item: T) {
+        for (const [name, { collection, predicate }] of Object.entries(collections)) {
+            if (predicate?.(item)) {
+                return { name, collection };
+            }
+        }
+        return { name: "", collection: null };
+    },
+    findItemByKey<T>(collections: NamedCollections<T>, key: string): T | null {
+        const { collection } = this.findCollectionForKey(collections, key);
+        return collection ? (collection[key] as T) ?? null : null;
+    },
+};
+
+/* Other helpers */
+
+// TODO: This is only used by the soon to be reworked Project workbench.
+export function denormalizeBoard(state: ProjectState, board: Board) {
+    const boardDefn = state.board_defns[board.defn];
+    if (!boardDefn) {
+        return null;
+    }
+
+    const parts = [];
+    const fiducials = [];
+
+    for (const part of board.parts) {
+        const boardPartDefn = boardDefn.part_defns[part.defn];
+        if (!boardPartDefn) {
+            continue;
+        }
+        const partDefn = state.part_defns[boardPartDefn.part];
+        if (!partDefn) {
+            continue;
+        }
+        const fullPart = {
+            ...partDefn,
+            ...boardPartDefn,
+            ...part,
+        };
+        parts.push(fullPart);
+    }
+
+    for (const fiducial of board.fiducials) {
+        const boardFiducialDefn = boardDefn.fiducial_defns[fiducial.defn];
+        if (!boardFiducialDefn) {
+            continue;
+        }
+        const fiducialDefn = state.fiducial_defns[boardFiducialDefn.fiducial];
+        if (!fiducialDefn) {
+            continue;
+        }
+        const fullFiducial = {
+            ...fiducialDefn,
+            ...boardFiducialDefn,
+            ...fiducial,
+        };
+        fiducials.push(fullFiducial);
+    }
+
+    return {
+        ...boardDefn,
+        ...board,
+        parts,
+        fiducials,
+    };
+}

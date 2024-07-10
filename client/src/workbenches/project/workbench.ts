@@ -6,31 +6,31 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { classMap, element, html, useStore } from "@glimmer/lit";
-import { ProjectStore, projectStore } from "@glimmer/stores/project";
+import { classMap, element, html } from "@glimmer/lit";
+import { denormalizeBoard, projectStore } from "@glimmer/stores/project";
 import { renderTable } from "../base";
 import styles from "./workbench.styles";
 
+import { useStore } from "@glimmer/common/yrsa";
 import "../base/workbench-header";
 import "../base/workbench-layout";
 
 // TODO: Find a better home for this.
-type NormalizedBoard = NonNullable<ReturnType<ProjectStore["denormalizeBoard"]>>;
+type NormalizedBoard = NonNullable<ReturnType<typeof denormalizeBoard>>;
 
 @element
 export class GlProjectWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles, styles];
 
-    @useStore()
-    public store = projectStore;
+    private _store = useStore(this, projectStore);
 
     override render() {
-        const project = this.store.state;
-        const boards = Object.values(project.boards);
+        const state = this._store.get();
+        const { boards } = state;
 
         // TODO: Move this into the store
-        const normalizedBoards: NormalizedBoard[] = boards
-            .map((normBoard) => this.store.denormalizeBoard(normBoard))
+        const normalizedBoards: NormalizedBoard[] = Object.values(boards)
+            .map((normBoard) => denormalizeBoard(this._store.get(), normBoard))
             .filter((x) => x != null);
 
         const boardsAsPanels = this._renderBoardsAsPanels(normalizedBoards);
@@ -95,7 +95,7 @@ export class GlProjectWorkbench extends GlimmerElement {
         });
     }
 
-    private _renderBoardPanel(board: NonNullable<ReturnType<ProjectStore["denormalizeBoard"]>>) {
+    private _renderBoardPanel(board: NormalizedBoard) {
         const placementTable = this._renderPlacementsTable(board);
 
         return html`<gl-panel class="board">
