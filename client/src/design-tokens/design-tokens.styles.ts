@@ -18,6 +18,7 @@ import shoelaceStyles from "./shoelace.styles";
 import spacingStyles from "./spacing.styles";
 import typographyStyles from "./typography.styles";
 
+// postcss-lit-disable-next-line
 export default css`
     ${colorsStyles}
     ${typographyStyles}

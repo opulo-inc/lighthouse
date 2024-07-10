@@ -10,9 +10,9 @@ export default css`
     :host,
     :root {
         /*
-    Overrides for Shoelace's design tokens.
-    See: https://shoelace.style/tokens
-    */
+            Overrides for Shoelace's design tokens.
+            See: https://shoelace.style/tokens
+        */
         --sl-font-sans: var(--gl-font-sans);
         --sl-font-serif: var(--gl-font-serif);
         --sl-font-mono: var(--gl-font-mono);
@@ -21,7 +21,7 @@ export default css`
         --sl-font-size-large: var(--gl-font-size-l);
         --sl-letter-spacing-normal: var(--gl-letter-spacing-m);
 
-        // Note: intentionally shifted
+        /* Note: intentionally shifted */
         --sl-color-primary-50: var(--color-primary-50);
         --sl-color-primary-100: var(--color-primary-100);
         --sl-color-primary-200: var(--color-primary-200);
