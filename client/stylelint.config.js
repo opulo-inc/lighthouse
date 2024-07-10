@@ -12,6 +12,7 @@ export default {
             customSyntax: "postcss-lit",
         },
     ],
+    plugins: ["stylelint-declaration-block-no-ignored-properties"],
     rules: {
         // Disabled because it causes annoying warning when using Lit's
         // css tagged literal, e.g.: styles = css``;
@@ -34,5 +35,8 @@ export default {
         "value-keyword-case": ["lower", { ignoreProperties: ["/--.*font.*/"] }],
         // Allow custom properties to start with _.
         "custom-property-pattern": ["^_?([a-z][a-z0-9]*)(-[a-z0-9]+)*$"],
+        // Disallow properties that would be ignored by other properties.
+        // See: https://www.npmjs.com/package/stylelint-declaration-block-no-ignored-properties
+        "plugin/declaration-block-no-ignored-properties": true,
     },
 };
