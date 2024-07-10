@@ -5,8 +5,7 @@
  */
 import { DeferredPromise } from "@glimmer/common/async";
 import type { IDisposable } from "@glimmer/common/disposable";
-import { Emitter, Event } from "@glimmer/common/events";
-import { observable } from "@glimmer/common/observable";
+import { Emitter } from "@glimmer/common/events";
 import type { ConnectionError } from "./errors";
 import type {
     ConnectionState,
@@ -25,10 +24,17 @@ export class ConnectionBase implements IConnectionProperties, IConnectionEvents 
     public onResponseRecv = this._onResponseRecv.event;
     protected _onNotification = new Emitter<Request>();
     public onNotification = this._onNotification.event;
+    protected _onStateChange = new Emitter<ConnectionState>();
+    public onStateChange = this._onStateChange.event;
 
-    @observable()
-    public state: ConnectionState = "none";
-    onStateChange!: Event<ConnectionState>;
+    protected _state: ConnectionState = "none";
+    public get state() {
+        return this._state;
+    }
+    public set state(value) {
+        this._state = value;
+        this._onStateChange.fire(this._state);
+    }
 
     url: string = "";
     error: ConnectionError | null = null;
