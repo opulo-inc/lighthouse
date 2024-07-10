@@ -34,12 +34,12 @@ export function isMap<K = unknown, V = unknown>(value: unknown): value is Map<K,
     return value instanceof Map;
 }
 
-// eslint-disable-next-line @typescript-eslint/ban-types
+// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 export function isFunction(obj: unknown): obj is Function {
     return typeof obj === "function";
 }
 
-// eslint-disable-next-line @typescript-eslint/ban-types
+// eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
 export function isObject(value: unknown): value is Object {
     return (
         typeof value === "object" &&

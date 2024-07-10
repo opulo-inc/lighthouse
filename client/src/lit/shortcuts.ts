@@ -31,8 +31,7 @@ export function element(target: Constructor<LitElement>) {
  * are also reflected by default.
  */
 export function attribute(options?: PropertyDeclaration): PropertyDecorator {
-    // eslint-disable-next-line @typescript-eslint/ban-types
-    return (proto: Object, name: string | symbol): any => {
+    return (proto: object, name: string | symbol): any => {
         options = { attribute: dasherize(name), reflect: true, ...options };
         return litProperty(options)(proto, name);
     };
@@ -59,8 +58,7 @@ export function numberAttribute(options?: PropertyDeclaration): PropertyDecorato
  * The name is **not** dasherized.
  */
 export function dotProperty(options?: StateDeclaration) {
-    // eslint-disable-next-line @typescript-eslint/ban-types
-    return (proto: Object, name: string | symbol): any => {
+    return (proto: object, name: string | symbol): any => {
         const fullOptions: PropertyDeclaration = { attribute: false, reflect: true, ...options };
         return litProperty(fullOptions)(proto, name);
     };

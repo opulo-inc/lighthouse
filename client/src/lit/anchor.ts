@@ -14,12 +14,12 @@ import {
     createRef,
     html,
     ifDefined,
-    nothing,
     property,
     ref,
     type ReactiveController,
     type Ref,
     type TemplateResult,
+    type nothing,
 } from "./aliases";
 import { type MixinBase, type MixinReturn } from "./mixin";
 
