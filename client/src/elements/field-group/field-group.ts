@@ -5,8 +5,8 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements/base";
-import { element, html, queryAssignedElements } from "@glimmer/lit";
-import { renderFieldError, type IFieldWithError } from "../text-field/helpers";
+import { attribute, element, html, queryAssignedElements, SlotPresenceController } from "@glimmer/lit";
+import { renderFieldError, renderFieldLabel, type IFieldWithError } from "../text-field/helpers";
 import styles from "./field-group.styles";
 
 type ElementWithValidity = HTMLElement & IFieldWithError;
@@ -17,9 +17,16 @@ export class GlFieldGroup extends GlimmerElement {
 
     override role: string | null = "group";
 
+    @attribute()
+    label?: string | undefined;
+
+    private _slots = new SlotPresenceController(this, "label-suffix");
+
     override render() {
+        const label = renderFieldLabel(this, this._slots);
         const error = renderFieldError(this._errorField, false);
-        return html`<div
+        return html`${label}
+            <div
                 part="fields"
                 @input=${this._handleChange}
                 @change=${this._handleChange}

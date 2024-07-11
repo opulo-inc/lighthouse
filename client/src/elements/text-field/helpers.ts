@@ -8,7 +8,7 @@ import { SlotPresenceController, html, nothing } from "@glimmer/lit";
 
 export interface IFieldWithLabel {
     label?: string | undefined;
-    required: boolean;
+    required?: boolean;
     requiredIndicator?: string | undefined;
     ariaLabel: string | null;
 }

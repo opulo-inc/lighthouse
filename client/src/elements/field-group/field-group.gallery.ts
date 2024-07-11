@@ -19,6 +19,11 @@ export default {
                     <span>x</span>
                     <gl-text-field required name="dimensions.z" label="Height" type="number" value="3"></gl-text-field>
                 </gl-field-group>
+                <gl-field-group label="Position">
+                    <gl-text-field horizontal label="X" type="number" value="1"></gl-text-field>
+                    <gl-text-field horizontal label="Y" type="number" value=""></gl-text-field>
+                    <gl-text-field horizontal label="Z" type="number" value="3"></gl-text-field>
+                </gl-field-group>
             </gl-stack>`;
         },
     },
