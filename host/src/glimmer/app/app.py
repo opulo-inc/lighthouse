@@ -10,6 +10,7 @@ from glimmer.base.system_info import system_info
 from glimmer.machine.rpc import MachineService
 from glimmer.machine.subsystem import MachineSubsystem
 from glimmer.photon.rpc import PhotonService
+from glimmer.photon.subsystem import PhotonSubsystem
 from glimmer.project.rpc import ProjectService
 from glimmer.project.subsystem import ProjectSubsystem
 from glimmer.rpc import RPCServerSubsystem
@@ -19,6 +20,7 @@ from glimmer.rpc.host import HostService
 @dataclasses.dataclass
 class Subsystems:
     machine: MachineSubsystem
+    photon: PhotonSubsystem
     project: ProjectSubsystem
     rpc: RPCServerSubsystem
 
@@ -43,8 +45,12 @@ class App:
 
     def __init__(self):
         super().__init__()
+
+        machine = MachineSubsystem()
+
         self.subsystems = Subsystems(
-            machine=MachineSubsystem(),
+            machine=machine,
+            photon=PhotonSubsystem(machine),
             project=ProjectSubsystem(),
             rpc=RPCServerSubsystem(),
         )
@@ -71,7 +77,7 @@ class App:
             [
                 HostService(),
                 MachineService(machine=self.subsystems.machine),
-                PhotonService(machine=self.subsystems.machine),
+                PhotonService(subsystem=self.subsystems.photon),
                 ProjectService(project_subsys=self.subsystems.project),
             ]
         )

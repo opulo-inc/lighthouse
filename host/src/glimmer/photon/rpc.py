@@ -3,29 +3,26 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from collections.abc import Mapping
+from typing import Never
 
 from glimmer.base.jsonrpc import abort, method, service
 from glimmer.base.jsonrpc.messages import Request
 from glimmer.base.threading.deferred import promise_for
-from glimmer.machine.photon.photon import Photon, PhotonState
-from glimmer.machine.subsystem import MachineSubsystem
+from glimmer.photon.subsystem import PhotonSubsystem
 from glimmer.rpc import BaseRPCService
+
+from .protocol import Photon, PhotonState
 
 
 @service(name="photon")
 class PhotonService(BaseRPCService):
     """RPC access to low-level Photon feeder protocol methods"""
 
-    def __init__(self, machine: MachineSubsystem):
+    def __init__(self, subsystem: PhotonSubsystem):
         super().__init__()
         self._state_subscription = None
-        self.machine = machine
-        _ = machine.state_changed.connect(self._handle_machine_state_change)
-
-    def _handle_machine_state_change(self, sender, state):
-        if self.machine.connected and not self._state_subscription:
-            self._state_subscription = self.photon.state_changed.connect(self._handle_photon_state_changed)
-            _ = self._update_state()
+        self._subsystem = subsystem
+        _ = self._subsystem.state_changed.connect(self._handle_photon_state_changed)
 
     def _handle_photon_state_changed(self, sender, state):
         _ = self._update_state()
@@ -35,19 +32,18 @@ class PhotonService(BaseRPCService):
         self.server.notify(Request(method="event.photon.state", params=[state]))
         return state
 
-    def _ensure_connected(self):
-        if not self.machine.connected:
-            abort("machine not connected", code=1)
+    def _ensure_photon(self) -> Photon:
+        if not self._subsystem.photon:
+            abort(msg="Machine not connected or Photon unavailable", code=1)
+            return Never
+        return self._subsystem.photon
 
     @property
     def photon(self) -> Photon:
-        self._ensure_connected()
-        return self.machine.photon
+        return self._ensure_photon()
 
     @method()
     async def status(self) -> PhotonState | None:
-        if not self.machine.connected:
-            return None
         return self._update_state()
 
     @method()

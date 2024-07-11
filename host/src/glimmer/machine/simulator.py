@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Literal
 
 from glimmer.base import logging
-from glimmer.machine.photon import packets
+from glimmer.photon.protocol import packets
 
 from . import gcode
 

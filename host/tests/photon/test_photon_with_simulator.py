@@ -7,8 +7,8 @@
 
 import pytest
 
-from glimmer.machine.photon.photon import Photon, PhotonFeederError, PhotonNoReplyError
 from glimmer.machine.rs485 import RS485
+from glimmer.photon.protocol import Photon, PhotonFeederError, PhotonNoReplyError
 
 
 @pytest.fixture()

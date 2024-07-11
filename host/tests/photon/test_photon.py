@@ -4,12 +4,11 @@
 
 import pytest
 
-from glimmer.machine.photon import Photon
-from glimmer.machine.photon.packets import Command, GetFeederUUIDCommand, Response, ResponseStatus
-from glimmer.machine.photon.photon import PhotonFeederError, PhotonNoReplyError, PhotonProtocolError
 from glimmer.machine.rs485 import RS485Error, RS485ReadError, RS485TimeoutError
-
-from .utils import RS485Stub
+from glimmer.photon.protocol import Photon
+from glimmer.photon.protocol.packets import Command, GetFeederUUIDCommand, Response, ResponseStatus
+from glimmer.photon.protocol.photon import PhotonFeederError, PhotonNoReplyError, PhotonProtocolError
+from tests.machine.utils import RS485Stub
 
 
 def test_photon_get_uuid():
