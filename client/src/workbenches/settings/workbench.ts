@@ -10,6 +10,7 @@ import styles from "./workbench.styles";
 
 import "../base/workbench-header";
 import "../base/workbench-layout";
+import "./machine";
 
 @element
 export class GlSettingsWorkbench extends GlimmerElement {
