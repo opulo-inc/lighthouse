@@ -5,11 +5,10 @@
 
 from decimal import Decimal
 
-from glimmer.app.machine import MachineState, MachineSubsystem
 from glimmer.base.jsonrpc import Request, abort, method, service
 from glimmer.base.threading.deferred import promise_for
-
-from .base import AbstractRPCServerContext, BaseRPCService
+from glimmer.machine.subsystem import MachineState, MachineSubsystem
+from glimmer.rpc.base import AbstractRPCServerContext, BaseRPCService
 
 
 @service(name="machine")

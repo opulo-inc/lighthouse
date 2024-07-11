@@ -7,19 +7,15 @@ from typing import override
 
 from aiohttp import web
 
-from glimmer.app.rpc.photon import PhotonService
-from glimmer.app.rpc.project import ProjectService
-from glimmer.app.subsystem import AbstractSubsystem
 from glimmer.base import logging
 from glimmer.base.aio.periodic import call_periodically
 from glimmer.base.aio.runner_thread import RunnerThread
 from glimmer.base.jsonrpc import JSONRPCHandler, Request, Router
+from glimmer.base.subsystem import AbstractSubsystem
 from glimmer.base.web.runner import WebAppRunner
 from glimmer.base.web.websocket import ConnectionManager
 
 from .base import AbstractRPCServerContext, BaseRPCService
-from .host import HostService
-from .machine import MachineService
 
 HEARTBEAT_INTERVAL = 30
 
@@ -41,6 +37,7 @@ class RPCServerContext(AbstractRPCServerContext):
 
 class RPCServerSubsystem(AbstractSubsystem):
     router: Router
+    context: RPCServerContext
     _manager: ConnectionManager[JSONRPCHandler]
     _http_app: web.Application
     _http_runner: WebAppRunner
@@ -50,6 +47,7 @@ class RPCServerSubsystem(AbstractSubsystem):
     def __init__(self):
         super().__init__()
         self.router = Router()
+        self.context = RPCServerContext(self)
         self._manager = ConnectionManager()
         self._services = []
 
@@ -84,17 +82,10 @@ class RPCServerSubsystem(AbstractSubsystem):
             name="rpc-server",
         )
 
-    def register_rpcs(self, subsystems):
-        context = RPCServerContext(self)
+    def register_services(self, services: list[BaseRPCService]):
+        self._services.extend(services)
 
-        self._services = [
-            HostService(context),
-            MachineService(context, machine=subsystems.machine),
-            PhotonService(context, machine=subsystems.machine),
-            ProjectService(context, project_subsys=subsystems.project),
-        ]
-
-        for service in self._services:
+        for service in services:
             self.router.register_instance(service)
 
         logging.debug(f"available RPC methods: {", ".join(self.router.methods.keys())}")

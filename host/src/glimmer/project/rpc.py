@@ -6,11 +6,10 @@ from typing import override
 
 from ulid import ULID
 
-from glimmer.app.project import ProjectSubsystem
 from glimmer.base.jsonrpc import Request, method, service
-from glimmer.datamodel.project import DiscriminatedProjectItem, Project, ProjectItem
-
-from .base import AbstractRPCServerContext, BaseRPCService
+from glimmer.project.project import DiscriminatedProjectItem, Project, ProjectItem
+from glimmer.project.subsystem import ProjectSubsystem
+from glimmer.rpc.base import AbstractRPCServerContext, BaseRPCService
 
 
 @service(name="project")

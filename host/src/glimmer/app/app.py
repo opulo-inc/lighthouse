@@ -7,10 +7,13 @@ import time
 
 from glimmer.base import logging
 from glimmer.base.system_info import system_info
-
-from .machine import MachineSubsystem
-from .project import ProjectSubsystem
-from .rpc import RPCServerSubsystem
+from glimmer.machine.rpc import MachineService
+from glimmer.machine.subsystem import MachineSubsystem
+from glimmer.photon.rpc import PhotonService
+from glimmer.project.rpc import ProjectService
+from glimmer.project.subsystem import ProjectSubsystem
+from glimmer.rpc import RPCServerSubsystem
+from glimmer.rpc.host import HostService
 
 
 @dataclasses.dataclass
@@ -64,7 +67,14 @@ class App:
             ss.setup()
             logging.debug(f"{ss.name()} setup")
 
-        self.subsystems.rpc.register_rpcs(self.subsystems)
+        self.subsystems.rpc.register_services(
+            [
+                HostService(self.subsystems.rpc.context),
+                MachineService(self.subsystems.rpc.context, machine=self.subsystems.machine),
+                PhotonService(self.subsystems.rpc.context, machine=self.subsystems.machine),
+                ProjectService(self.subsystems.rpc.context, project_subsys=self.subsystems.project),
+            ]
+        )
 
     def start(self):
         logging.info("glimmer is starting...")

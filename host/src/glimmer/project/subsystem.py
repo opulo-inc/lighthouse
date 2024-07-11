@@ -5,11 +5,10 @@
 
 from typing import override
 
-from glimmer.datamodel.demo import make_example_project
-from glimmer.datamodel.project import Project, ProjectActions
-from glimmer.datamodel.registry import Registry
-
-from .subsystem import SimpleSubsystem
+from glimmer.base.subsystem import SimpleSubsystem
+from glimmer.project.demo import make_example_project
+from glimmer.project.project import Project, ProjectActions
+from glimmer.project.registry import Registry
 
 
 class ProjectSubsystem(SimpleSubsystem):

@@ -8,6 +8,7 @@ import pydantic
 from blinker import Signal
 
 from glimmer.base import logging
+from glimmer.base.subsystem import AbstractSubsystem
 from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher
 from glimmer.base.threading.looping import LoopingThread
 from glimmer.base.threading.promise import Promise
@@ -16,8 +17,6 @@ from glimmer.machine.controller import AbstractController, ControllerState, Lume
 from glimmer.machine.gcodeio import GCodeIO
 from glimmer.machine.photon.photon import Photon
 from glimmer.machine.rs485 import RS485, AbstractRS485
-
-from .subsystem import AbstractSubsystem
 
 log = logging.bind(prefix="machine")
 

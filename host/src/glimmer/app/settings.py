@@ -8,9 +8,8 @@ from typing import override
 
 import pydantic
 
-from glimmer.datamodel.dimensions import Location3D
-
-from .subsystem import SimpleSubsystem
+from glimmer.base.subsystem import SimpleSubsystem
+from glimmer.project.dimensions import Location3D
 
 
 class MachineSettings(pydantic.BaseModel):

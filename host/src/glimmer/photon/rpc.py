@@ -4,13 +4,12 @@
 
 from collections.abc import Mapping
 
-from glimmer.app.machine import MachineSubsystem
 from glimmer.base.jsonrpc import abort, method, service
 from glimmer.base.jsonrpc.messages import Request
 from glimmer.base.threading.deferred import promise_for
 from glimmer.machine.photon.photon import Photon, PhotonState
-
-from .base import AbstractRPCServerContext, BaseRPCService
+from glimmer.machine.subsystem import MachineSubsystem
+from glimmer.rpc.base import AbstractRPCServerContext, BaseRPCService
 
 
 @service(name="photon")
