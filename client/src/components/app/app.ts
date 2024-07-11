@@ -16,6 +16,7 @@ import "@glimmer/workbenches/fiducials";
 import "@glimmer/workbenches/parts";
 import "@glimmer/workbenches/project";
 import "@glimmer/workbenches/scripts";
+import "@glimmer/workbenches/settings";
 
 import "../connecting-to-host";
 import "../debug";
@@ -86,6 +87,12 @@ export class GlApp extends GlimmerElement {
             },
         });
 
+        this._router.add("/settings", {
+            render() {
+                return html`<gl-settings-workbench></gl-settings-workbench>`;
+            },
+        });
+
         this._router.add("/debug", {
             render() {
                 return html`<gl-debug-workbench></gl-debug-workbench>`;
@@ -111,6 +118,7 @@ export class GlApp extends GlimmerElement {
             <gl-activity-bar-item value="/parts" icon="memory" title="Parts"></gl-activity-bar-item>
             <gl-activity-bar-item value="/fiducials" icon="bottom_right_click" title="Fiducials"></gl-activity-bar-item>
             <gl-activity-bar-item value="/scripts" icon="eye_tracking" title="Scripts"></gl-activity-bar-item>
+            <gl-activity-bar-item slot="end" value="/settings" icon="settings" title="Settings"></gl-activity-bar-item>
             <gl-activity-bar-item slot="end" value="/debug" icon="bug_report" title="Debug"></gl-activity-bar-item>
         </gl-activity-bar>`;
 
