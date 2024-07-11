@@ -25,19 +25,6 @@ function variantRules(variant: string) {
 
 export default css`
     :host {
-        box-sizing: border-box;
-        display: inline-flex;
-        width: fit-content;
-        height: var(--height);
-        color: inherit;
-        user-select: none;
-        background: var(--bg);
-        border: var(--border);
-        border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
-            var(--border-radius-left);
-        outline: var(--outline, none);
-        outline-offset: var(--outline-offset);
-
         --cursor: pointer;
         --height: var(--gl-input-height);
         --icon-size: var(--gl-button-icon-size);
@@ -59,25 +46,46 @@ export default css`
 
         --fg: var(--base-fg);
         --bg: var(--base-bg);
+
+        user-select: none;
+
+        display: inline-flex;
+
+        box-sizing: border-box;
+        width: fit-content;
+        height: var(--height);
+
+        color: inherit;
+
+        background: var(--bg);
+        border: var(--border);
+        border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
+            var(--border-radius-left);
+        outline: var(--outline, none);
+        outline-offset: var(--outline-offset);
     }
 
     button {
         all: unset;
-        box-sizing: border-box;
+
+        cursor: var(--cursor);
+
         display: flex;
         gap: var(--gap);
         align-items: center;
         justify-content: center;
+
+        box-sizing: border-box;
         width: 100%;
         padding: var(--padding);
+
         font: inherit;
         font-size: inherit;
         line-height: 1;
-
         color: var(--fg);
         text-align: center;
+
         appearance: none;
-        cursor: var(--cursor);
     }
 
     button.icon-only {
@@ -90,11 +98,14 @@ export default css`
 
     gl-icon[spin] {
         --indicator-color: currentcolor;
+
         position: absolute;
         top: calc(50% - 0.5em);
         left: calc(50% - 0.5em);
+
         width: 1em;
         height: 1em;
+
         font-size: 1em;
     }
 
@@ -165,13 +176,14 @@ export default css`
 
     :host([toggle]),
     :host([action]) {
-        width: auto;
         --height: auto;
         --padding: var(--gl-button-toggle-padding);
         --icon-size: var(--gl-button-toggle-icon-size);
         --base-bg: transparent;
         --hover-bg: transparent;
         --disabled-bg: transparent;
+
+        width: auto;
     }
     :host([toggle][checked]),
     :host([action][checked]) {
@@ -198,9 +210,10 @@ export default css`
      */
 
     :host([dropdown]) button {
+        --icon-size: 150%;
+
         width: 2em;
         padding-inline: 0;
-        --icon-size: 150%;
     }
 
     /*
@@ -212,6 +225,7 @@ export default css`
         --fg: var(--hover-fg);
         --bg: var(--hover-bg);
         --border: var(--hover-border, --border);
+
         z-index: 1;
     }
 
@@ -220,6 +234,7 @@ export default css`
         --fg: var(--hover-fg);
         --bg: var(--hover-bg);
         --outline: var(--focus-outline);
+
         z-index: 2;
     }
 
@@ -230,8 +245,9 @@ export default css`
     }
 
     :host([loading]) {
-        position: relative;
         --cursor: wait;
+
+        position: relative;
     }
 
     :host([loading]) slot,

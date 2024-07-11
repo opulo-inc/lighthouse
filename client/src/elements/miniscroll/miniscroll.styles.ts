@@ -8,15 +8,15 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        display: flex;
-        gap: 1px;
-        align-items: center;
-
         --scroll-shadow-strength: 0.4;
         --_scroll-shadow-color: rgba(0 0 0 / var(--scroll-shadow-strength));
         --_scroll-shadow-transform-first: none;
         --_scroll-shadow-transform-last: none;
         --_scroll-shadow-display: none;
+
+        display: flex;
+        gap: 1px;
+        align-items: center;
     }
 
     .scrollable-area {
@@ -33,24 +33,30 @@ export default css`
 
         /* Scroll shadows */
         &::after {
-            position: absolute;
-            inset: -1px;
-            z-index: 1;
-            display: var(--_scroll-shadow-display);
             pointer-events: none;
             content: "";
+
+            position: absolute;
+            z-index: 1;
+            inset: -1px;
+
+            display: var(--_scroll-shadow-display);
+
+            opacity: 1;
             background: linear-gradient(to var(--_scroll-shadow-direction), var(--_scroll-shadow-color), #0000);
             mix-blend-mode: multiply;
-            opacity: 1;
+
             transition: opacity var(--gl-duration-m);
         }
         &:first-of-type::after {
-            transform: var(--_scroll-shadow-transform-first);
             --_scroll-shadow-direction: var(--_scroll-shadow-direction-first);
+
+            transform: var(--_scroll-shadow-transform-first);
         }
         &:last-of-type::after {
-            transform: var(--_scroll-shadow-transform-last);
             --_scroll-shadow-direction: var(--_scroll-shadow-direction-last);
+
+            transform: var(--_scroll-shadow-transform-last);
         }
 
         &[disabled]::after {
@@ -61,13 +67,13 @@ export default css`
     /* Vertical */
 
     :host(:not([horizontal])) {
-        flex-direction: column;
-        height: 100%;
-
         --_scroll-shadow-direction-first: bottom;
         --_scroll-shadow-direction-last: top;
         --_scroll-shadow-transform-first: translateY(1lh);
         --_scroll-shadow-transform-last: translateY(-1lh);
+
+        flex-direction: column;
+        height: 100%;
     }
 
     :host(:not([horizontal])) .scrollable-area {
@@ -86,14 +92,14 @@ export default css`
     /* Horizontal */
 
     :host([horizontal]) {
-        flex-direction: row;
-        align-items: stretch;
-        width: 100%;
-
         --_scroll-shadow-direction-first: right;
         --_scroll-shadow-direction-last: left;
         --_scroll-shadow-transform-first: translateX(2ch);
         --_scroll-shadow-transform-last: translateX(-2ch);
+
+        flex-direction: row;
+        align-items: stretch;
+        width: 100%;
     }
 
     :host([horizontal]) .scrollable-area {
@@ -103,6 +109,7 @@ export default css`
     :host([horizontal]) .scroll-button {
         --padding: 0;
         --height: auto;
+
         width: 2ch;
     }
 

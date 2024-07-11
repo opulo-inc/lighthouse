@@ -8,21 +8,26 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        --duration: var(--gl-duration-s);
+
+        scrollbar-width: thin;
+
         position: absolute;
         top: 0;
         left: 0;
-        width: max-content;
-        padding: 0;
-        margin: 0;
+
         overflow: auto;
+
+        width: max-content;
+        margin: 0;
+        padding: 0;
+
         border: none;
-        scrollbar-width: thin;
+
         transition:
             opacity var(--duration),
             display var(--duration) allow-discrete,
             overlay var(--duration) allow-discrete;
-
-        --duration: var(--gl-duration-s);
     }
 
     :host(:not(:popover-open)) {

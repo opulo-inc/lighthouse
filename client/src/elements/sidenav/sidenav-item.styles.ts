@@ -8,32 +8,39 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing);
-        user-select: none;
-        border-radius: var(--gl-radius-s);
         --fg: var(--fg-base);
         --bg: var(--bg-base);
         --cursor: inherit;
+
+        user-select: none;
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing);
+
+        border-radius: var(--gl-radius-s);
     }
 
     /* Link item */
     a {
+        --local-indent: calc(var(--indent-size, 0) * var(--depth, 0));
+
+        cursor: var(--cursor);
+
         display: flex;
         flex-direction: row;
         gap: 0.5em;
         align-items: baseline;
+
         padding-block: var(--padding-block);
         padding-inline: var(--padding-inline);
         padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
+
         color: var(--fg);
         text-decoration: none;
-        cursor: var(--cursor);
+
         background: var(--bg, inherit);
         border-radius: var(--gl-radius-s);
-
-        --local-indent: calc(var(--indent-size, 0) * var(--depth, 0));
 
         & slot {
             display: block;

@@ -8,12 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        display: flex;
-        gap: var(--gl-input-internal-spacing);
-        align-items: center;
-        height: var(--gl-input-height);
-        outline: none;
-
         --cursor: pointer;
         --switch-padding: var(--gl-input-padding);
         --switch-height: calc(var(--gl-input-height) * 0.75);
@@ -35,6 +29,14 @@ export default css`
         --border: var(--off-border);
         --bg: var(--off-bg);
         --actuator: var(--off-actuator);
+
+        display: flex;
+        gap: var(--gl-input-internal-spacing);
+        align-items: center;
+
+        height: var(--gl-input-height);
+
+        outline: none;
     }
 
     [part="label"] {
@@ -50,26 +52,31 @@ export default css`
     }
 
     [part="control"] {
+        cursor: var(--cursor);
+
         display: flex;
         align-items: center;
-        height: var(--switch-height);
+
         aspect-ratio: 1.75/1;
+        height: var(--switch-height);
         padding: var(--switch-padding);
+
         color: var(--fg);
-        cursor: var(--cursor);
+
         background: var(--bg);
         border: 2px solid var(--border);
         border-radius: var(--gl-radius-pill);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
+
         transition:
             background var(--duration),
             border var(--duration);
     }
 
     [part="actuator"] {
-        height: 100%;
         aspect-ratio: 1/1;
+        height: 100%;
         background: var(--actuator);
         border-radius: 50%;
     }

@@ -21,16 +21,20 @@ export default css`
     dialog {
         top: 0;
         left: 0;
+
+        overflow: hidden;
         grid-template: 1fr / 1fr;
         place-content: center;
+
         width: 100%;
         max-width: 100lvw;
         height: 100%;
         max-height: 100lvh;
-        padding: var(--viewport-padding);
         margin: 0;
-        overflow: hidden;
+        padding: var(--viewport-padding);
+
         color: inherit;
+
         background-color: transparent;
         border: none;
         outline: none;
@@ -41,15 +45,17 @@ export default css`
     }
 
     [part="container"] {
+        overflow: hidden;
         display: grid;
         grid-template: 1fr / 1fr;
         place-content: center;
+
         width: 100%;
         max-width: var(--max-width);
         height: auto;
         max-height: var(--max-height);
         margin: auto;
-        overflow: hidden;
+
         border-radius: var(--gl-radius-s);
     }
 
@@ -62,9 +68,10 @@ export default css`
     gl-panel {
         --bg: var(--gl-shell-main-bg);
         --divider: none;
+
+        overflow: hidden;
         width: 100%;
         max-height: 100%;
-        overflow: hidden;
     }
 
     /* Variants */
@@ -125,14 +132,14 @@ export default css`
 
     @keyframes dialog-in {
         from {
+            transform: var(--_translate-start);
             display: none;
             opacity: 0;
-            transform: var(--_translate-start);
         }
         to {
+            transform: translateY(0) scale(1);
             display: grid;
             opacity: 1;
-            transform: translateY(0) scale(1);
         }
     }
 

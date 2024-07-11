@@ -15,13 +15,16 @@ export default css`
         --border-width: 1px;
         --cell-padding: var(--gl-spacing-2) var(--gl-spacing-3);
 
-        max-width: 100%;
-        margin-block: var(--gl-spacing-m);
         overflow: auto;
-        font-size: var(--gl-font-size-s);
-        color: var(--fg);
         border-spacing: 0;
         border-collapse: collapse;
+
+        max-width: 100%;
+        margin-block: var(--gl-spacing-m);
+
+        font-size: var(--gl-font-size-s);
+        color: var(--fg);
+
         border-color: transparent;
         border-width: 0;
 
@@ -43,7 +46,9 @@ export default css`
         td {
             min-width: 2rem;
             padding: var(--cell-padding);
+
             font-weight: inherit;
+
             background: transparent;
             border-color: inherit;
             border-style: inherit;
@@ -59,8 +64,8 @@ export default css`
             }
 
             &.is-clipped {
-                max-width: 20vw;
                 overflow-x: hidden;
+                max-width: 20vw;
                 text-overflow: ellipsis;
                 white-space: nowrap;
             }
@@ -95,8 +100,8 @@ export default css`
 
         &.is-full-width {
             width: 100%;
-            padding: 0;
             margin: 0;
+            padding: 0;
         }
 
         &.is-high-density {

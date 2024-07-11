@@ -8,9 +8,9 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        box-sizing: border-box;
         display: flex;
         flex-direction: column;
+        box-sizing: border-box;
     }
 
     [part="label"] {

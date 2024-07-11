@@ -14,7 +14,9 @@ export default css`
         --divider: 1px solid var(--border-color);
 
         display: flex;
+
         width: fit-content;
+
         background: var(--bg);
         border: 1px solid var(--border-color);
         border-radius: var(--gl-radius-m);
@@ -31,7 +33,9 @@ export default css`
         display: flex;
         gap: 0.5em;
         align-items: center;
+
         padding: var(--padding);
+
         border-bottom: var(--divider);
     }
 
@@ -40,9 +44,9 @@ export default css`
     }
 
     [part="body"] {
+        overflow: auto;
         flex: 1;
         padding: var(--padding);
-        overflow: auto;
     }
 
     [part="footer"] {

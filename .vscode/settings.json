@@ -98,5 +98,5 @@
         "css",
         "typescript"
     ],
-    "stylelint.enable": false,
+    "stylelint.enable": true,
 }

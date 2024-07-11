@@ -8,10 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        box-sizing: border-box;
-        display: block;
-        color: inherit;
-
         --cursor: text;
         --outline-offset: 0;
 
@@ -30,6 +26,10 @@ export default css`
 
         --focus-outline: 1px solid var(--focus-color);
         --error-outline: 1px solid var(--error-msg-bg);
+
+        display: block;
+        box-sizing: border-box;
+        color: inherit;
     }
 
     [part][aria-hidden="true"] {
@@ -50,12 +50,15 @@ export default css`
     }
 
     [part="control"] {
+        cursor: var(--cursor);
+
         display: flex;
         flex: 1;
         gap: var(--gap);
+
         height: var(--height);
         padding: var(--padding);
-        cursor: var(--cursor);
+
         background: var(--bg);
         border: 1px solid transparent;
         border-bottom: var(--border-bottom, 1px solid transparent);
@@ -82,13 +85,16 @@ export default css`
     }
 
     [part="addons"] {
-        gap: 0.15em;
         --outline: none;
+
+        gap: 0.15em;
     }
 
     [part="error"] {
         padding: var(--padding);
+
         color: var(--error-msg-fg);
+
         background: var(--error-msg-bg);
         outline: var(--error-outline);
         outline-offset: var(--outline-offset);
@@ -97,15 +103,20 @@ export default css`
     input,
     [part="value-display"] {
         all: unset;
+
+        overflow-x: hidden;
+
         box-sizing: border-box;
         width: 100%;
-        overflow-x: hidden;
+
         font: inherit;
         font-size: inherit;
         line-height: inherit;
         color: var(--fg);
         text-overflow: ellipsis;
+
         appearance: none;
+
         /* Note: this is still experimental, see https://caniuse.com/mdn-css_properties_field-sizing_content */
         field-sizing: content;
     }
@@ -127,16 +138,19 @@ export default css`
     }
 
     [part="menu-panel"] {
-        box-sizing: border-box;
+        --padding-block: var(--gl-spacing-2);
+        --padding-inline: var(--gl-spacing-3);
+
         display: flex;
         flex-direction: column;
         gap: var(--gl-spacing-1);
+
+        box-sizing: border-box;
         padding: var(--gl-spacing-2);
+
         background: var(--gl-input-bg);
         border: 1px solid transparent;
         border-radius: var(--gl-radius-s);
-        --padding-block: var(--gl-spacing-2);
-        --padding-inline: var(--gl-spacing-3);
     }
 
     .no-items {

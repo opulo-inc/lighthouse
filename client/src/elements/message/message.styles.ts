@@ -8,16 +8,19 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        --variant-bg: var(--gl-message-bg);
+
         display: flex;
         flex-direction: column;
+
         width: fit-content;
         padding: var(--gl-message-padding);
+
         color: var(--gl-message-fg);
+
         background: var(--variant-bg);
         border: 1px solid transparent;
         border-radius: var(--gl-message-radius);
-
-        --variant-bg: var(--gl-message-bg);
     }
 
     [part="body"] {

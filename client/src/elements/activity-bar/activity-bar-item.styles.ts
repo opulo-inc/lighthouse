@@ -8,21 +8,25 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        user-select: none;
+
         display: grid;
         flex-shrink: 0;
         place-content: center;
+
+        aspect-ratio: 1/1;
         width: var(--gl-activity-bar-item-size);
         height: var(--gl-activity-bar-item-size);
-        aspect-ratio: 1/1;
+
         font-size: var(--gl-font-size-xl);
         color: var(--color-gray-600);
-        user-select: none;
+
         border: 2px solid transparent;
     }
 
     :host(:not([disabled]):hover) {
-        color: var(--color-white);
         cursor: pointer;
+        color: var(--color-white);
     }
 
     :host([selected]) {

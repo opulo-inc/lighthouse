@@ -10,7 +10,7 @@ export default css`
     *,
     :host,
     :root {
-        scrollbar-width: thin;
         scrollbar-color: var(--color-zinc-400) transparent;
+        scrollbar-width: thin;
     }
 `;

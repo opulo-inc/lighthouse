@@ -8,20 +8,23 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        user-select: none;
+
         display: flex;
         flex-direction: column;
         gap: var(--gl-spacing-1);
+
         width: fit-content;
         height: 100%;
-        user-select: none;
+
         background: var(--gl-shell-bg);
     }
 
     .base {
+        overflow: hidden visible;
         display: flex;
         flex-direction: column;
         min-height: 100%;
-        overflow: hidden visible;
     }
 
     .separator {

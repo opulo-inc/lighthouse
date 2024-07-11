@@ -8,6 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        overflow: hidden;
         display: grid;
         grid-template:
             "title title" min-content
@@ -16,7 +17,7 @@ export default css`
 
         width: 100%;
         height: 100%;
-        overflow: hidden;
+
         background: var(--gl-shell-bg);
     }
 
@@ -34,10 +35,12 @@ export default css`
     }
 
     main {
+        overflow: auto;
         grid-area: main;
+
         width: 100%;
         height: 100%;
-        overflow: auto;
+
         background: var(--gl-shell-main-bg);
         border: 1px solid var(--color-black);
         border-top-left-radius: var(--gl-radius-m);

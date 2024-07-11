@@ -31,11 +31,12 @@ export default css`
     }
 
     gl-list {
-        display: grid;
-        grid-template-rows: min-content;
-        grid-template-columns: min-content max-content 1fr min-content;
-        max-height: 100%;
         overflow-y: auto;
+        display: grid;
+        grid-template-columns: min-content max-content 1fr min-content;
+        grid-template-rows: min-content;
+
+        max-height: 100%;
     }
 
     gl-list-item {

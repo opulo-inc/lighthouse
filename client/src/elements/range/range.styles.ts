@@ -8,12 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        gap: var(--gl-input-internal-spacing);
-        outline: none;
-
         --cursor: grab;
         --focus-color: var(--gl-focus-color);
         --focus-outline: 1px solid var(--focus-color);
@@ -37,6 +31,13 @@ export default css`
         --disabled-track-fg: var(--color-gray-300);
         --disabled-handle-fg: var(--color-gray-300);
         --disabled-handle-bg: var(--color-black);
+
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: var(--gl-input-internal-spacing);
+
+        outline: none;
     }
 
     [part="label"] {
@@ -48,21 +49,28 @@ export default css`
     }
 
     [part="control"] {
+        cursor: var(--cursor);
+
+        isolation: isolate;
+
         display: grid;
         grid-template: 1fr / auto;
         align-items: center;
+
         height: var(--gl-input-height);
+
         color: var(--fg);
-        cursor: var(--cursor);
-        isolation: isolate;
     }
 
     [part="track"],
     [part="track-fill"] {
         z-index: 1;
+
         grid-area: 1 / 1 / 1 / 1;
+
         width: 100%;
         height: var(--track-size);
+
         background: var(--track-bg);
         border-radius: var(--gl-radius-pill);
     }
@@ -76,9 +84,11 @@ export default css`
 
     [part="ticks"] {
         z-index: 0;
+
         display: flex;
         grid-area: 1 / 1 / 1 / 1;
         justify-content: space-between;
+
         margin-inline: var(--handle-size-half);
 
         & div {
@@ -86,13 +96,17 @@ export default css`
         }
 
         & div::after {
+            content: "";
+
             position: absolute;
+
             display: block;
+
             width: var(--tick-width);
             height: var(--tick-height);
             margin-top: calc(var(--tick-height) * -0.5);
             margin-left: calc(var(--tick-width) * -0.5);
-            content: "";
+
             background: var(--track-bg);
             border-radius: var(--gl-radius-pill);
         }
@@ -101,19 +115,23 @@ export default css`
     [part="handle-positioning"] {
         position: relative;
         z-index: 3;
+
         display: flex;
         grid-area: 1 / 1 / 1 / 1;
         align-items: center;
+
         margin-inline: var(--handle-size-half);
     }
 
     [part="handle"] {
         position: absolute;
-        left: var(--handle-offset, 0%);
         z-index: 3;
-        height: var(--handle-size);
+        left: var(--handle-offset, 0%);
+
         aspect-ratio: 1/1;
+        height: var(--handle-size);
         margin-left: var(--handle-size-neg-half);
+
         background: var(--handle-fg);
         border: var(--handle-border-size) solid var(--handle-bg);
         border-radius: 50%;

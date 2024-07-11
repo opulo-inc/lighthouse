@@ -8,21 +8,25 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        box-sizing: border-box;
+        --bg: var(--variant-bg);
+        --fg: var(--color-not-black);
+
+        user-select: none;
+
         display: inline-flex;
         place-content: center;
+
+        box-sizing: border-box;
         width: max-content;
         padding: var(--gl-spacing-2) var(--gl-spacing-2);
+
         font-size: var(--gl-font-size-s);
         line-height: 1;
         color: var(--fg);
-        user-select: none;
+
         background: var(--bg);
         border: 1px solid var(--border-color, transparent);
         border-radius: var(--gl-radius-m);
-
-        --bg: var(--variant-bg);
-        --fg: var(--color-not-black);
     }
 
     :host,

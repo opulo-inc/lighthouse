@@ -18,6 +18,7 @@ export default css`
             "ab z inputs" auto / min-content min-content 1fr;
         gap: 1rem;
         align-items: start;
+
         width: 100%;
     }
 

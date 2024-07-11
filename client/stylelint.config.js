@@ -4,7 +4,7 @@ export default {
     extends: [
         // https://github.com/stylelint/stylelint-config-standard/blob/HEAD/index.js
         "stylelint-config-standard",
-        "stylelint-config-recess-order",
+        "stylelint-config-clean-order",
     ],
     overrides: [
         {
@@ -23,7 +23,7 @@ export default {
         // having a way to disable it for @keyframes.
         "comment-empty-line-before": null,
         "at-rule-empty-line-before": null,
-        "declaration-empty-line-before": null,
+        // "declaration-empty-line-before": null,
         "custom-property-empty-line-before": null,
         "rule-empty-line-before": null,
         // Disabled when using Material Symbols since there's no generic family

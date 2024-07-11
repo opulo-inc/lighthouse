@@ -8,15 +8,19 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        user-select: none;
+
         display: flex;
         flex-direction: row;
         gap: var(--gl-spacing-2);
         align-items: center;
+
         height: 100%;
         padding: var(--gl-spacing-2) var(--gl-spacing-3);
-        user-select: none;
+
         background: transparent;
         border-radius: var(--gl-radius-s);
+
         transition: var(--gl-duration-s) background;
     }
 
@@ -29,9 +33,11 @@ export default css`
     }
 
     [part="label"] {
-        flex-shrink: 0;
-        max-width: 12ch;
         overflow: hidden;
+        flex-shrink: 0;
+
+        max-width: 12ch;
+
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -62,6 +68,7 @@ export default css`
         --padding: 0;
         --border: none;
         --base-fg: var(--color-secondary-800);
+
         font-size: 80%;
         line-height: 0;
     }

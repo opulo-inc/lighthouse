@@ -13,15 +13,16 @@ export default css`
     }
 
     [part="base"] {
+        overflow: hidden;
         display: flex;
         flex-direction: row;
         flex-shrink: 1;
         gap: var(--gl-spacing-3);
         align-items: center;
+
         width: 100%;
         max-width: 100%;
         padding: var(--gl-spacing-3) var(--gl-spacing-3);
-        overflow: hidden;
     }
 
     [part="tabs"] {

@@ -8,11 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing);
-
         --fg-base: var(--color-zinc-900);
         --bg-base: transparent;
         --fg-hover: var(--color-white);
@@ -22,5 +17,10 @@ export default css`
         --fg-disabled: var(--color-zinc-600);
         --bg-disabled: inherit;
         --indent-size: 0.75em;
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing);
+        box-sizing: border-box;
     }
 `;

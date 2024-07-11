@@ -21,6 +21,7 @@ export default css`
         flex-direction: row;
         gap: 1px;
         align-items: center;
+
         height: 100%;
     }
 `;

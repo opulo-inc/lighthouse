@@ -8,17 +8,21 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        overflow: auto scroll;
         display: block;
+
         width: 100%;
         height: 100%;
-        overflow: auto scroll;
+
         background: rgb(51 51 51);
     }
 
     pre {
         display: block;
-        padding: 0.5rem;
+
         margin: 0;
+        padding: 0.5rem;
+
         font-family: "IBM Plex Mono", monospace;
         line-height: 1.5;
         color: white;

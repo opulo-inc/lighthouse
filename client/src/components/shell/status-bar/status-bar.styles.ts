@@ -8,15 +8,19 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        user-select: none;
+
         display: flex;
         flex-direction: row;
         gap: var(--gl-spacing-1);
         align-items: center;
+
         width: 100%;
         height: var(--gl-status-bar-height);
         padding-inline: var(--gl-spacing-3);
+
         color: var(--color-white);
-        user-select: none;
+
         background: var(--gl-status-bar-bg);
     }
 
