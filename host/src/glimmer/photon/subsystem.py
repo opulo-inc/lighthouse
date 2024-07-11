@@ -9,7 +9,7 @@ from blinker import Signal
 
 from glimmer.base import logging
 from glimmer.base.subsystem import SimpleSubsystem
-from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher
+from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
 from glimmer.base.threading.looping import LoopingThread
 from glimmer.machine.rs485 import RS485, AbstractRS485
 from glimmer.machine.subsystem import MachineSubsystem
@@ -69,7 +69,7 @@ class PhotonSubsystem(SimpleSubsystem):
     @override
     def setup(self):
         self._dispatcher = SequentialDispatcher()
-        self._dispatcher_thread = LoopingThread(self._dispatcher.dispatch_one, name="photon-dispacher")
+        self._dispatcher_thread = create_dispatcher_thread(self._dispatcher, name="photon-dispatcher")
 
     @override
     def start(self):

@@ -9,7 +9,7 @@ from blinker import Signal
 
 from glimmer.base import logging
 from glimmer.base.subsystem import AbstractSubsystem
-from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher
+from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
 from glimmer.base.threading.looping import LoopingThread
 from glimmer.base.threading.promise import Promise
 from glimmer.machine import serialio
@@ -79,7 +79,7 @@ class MachineSubsystem(AbstractSubsystem):
     @override
     def setup(self):
         self._dispatcher = SequentialDispatcher()
-        self._dispatcher_thread = LoopingThread(self._dispatcher.dispatch_one, name="machine-dispacher")
+        self._dispatcher_thread = create_dispatcher_thread(self._dispatcher, name="machine-dispatcher")
 
     @override
     def start(self):
