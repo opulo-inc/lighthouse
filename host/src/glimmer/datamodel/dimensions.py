@@ -26,3 +26,9 @@ class Location2D(BaseModel):
 
 class SidedLocation2D(Location2D):
     side: Side = "front"
+
+
+class Location3D(BaseModel):
+    x: Decimal = Decimal(0)
+    y: Decimal = Decimal(0)
+    z: Decimal = Decimal(0)

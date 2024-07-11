@@ -23,11 +23,3 @@ class ProjectSubsystem(SimpleSubsystem):
         self.registry = reg
         self.project = project
         self.actions = ProjectActions(self.project, registry=self.registry)
-
-    @override
-    def start(self) -> None:
-        pass
-
-    @override
-    def stop(self) -> None:
-        pass
