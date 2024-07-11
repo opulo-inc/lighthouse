@@ -9,13 +9,13 @@ from ulid import ULID
 from glimmer.base.jsonrpc import Request, method, service
 from glimmer.project.project import DiscriminatedProjectItem, Project, ProjectItem
 from glimmer.project.subsystem import ProjectSubsystem
-from glimmer.rpc.base import AbstractRPCServerContext, BaseRPCService
+from glimmer.rpc.base import BaseRPCService
 
 
 @service(name="project")
 class ProjectService(BaseRPCService):
-    def __init__(self, server: AbstractRPCServerContext, project_subsys: ProjectSubsystem):
-        super().__init__(server)
+    def __init__(self, project_subsys: ProjectSubsystem):
+        super().__init__()
         self.project_subsys = project_subsys
         _ = self._actions.item_updated.connect(self._handle_item_updated)
         _ = self._actions.item_removed.connect(self._handle_item_removed)
@@ -35,7 +35,7 @@ class ProjectService(BaseRPCService):
         return self.project_subsys.actions
 
     @override
-    async def setup(self):
+    async def setup(self) -> None:
         self.project_subsys.registry.activate()
 
     @method()

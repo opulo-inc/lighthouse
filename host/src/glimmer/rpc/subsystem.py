@@ -87,6 +87,7 @@ class RPCServerSubsystem(AbstractSubsystem):
 
         for service in services:
             self.router.register_instance(service)
+            service.server = self.context
 
         logging.debug(f"available RPC methods: {", ".join(self.router.methods.keys())}")
 

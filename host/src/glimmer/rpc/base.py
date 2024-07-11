@@ -4,6 +4,7 @@
 
 
 import abc
+from typing import override
 
 from glimmer.base.jsonrpc import Request, Router
 
@@ -19,12 +20,26 @@ class AbstractRPCServerContext(abc.ABC):
         raise NotImplementedError
 
 
+_EMPTY_CONTEXT_MSG = "No valid context set for service, has register_service() been called?"
+
+
+class _EmptyRPCServerContext(AbstractRPCServerContext):
+    @property
+    @override
+    def router(self):
+        raise ValueError(_EMPTY_CONTEXT_MSG)
+
+    @override
+    def notify(self, req):
+        raise ValueError(_EMPTY_CONTEXT_MSG)
+
+
 class BaseRPCService:
     server: AbstractRPCServerContext
 
-    def __init__(self, server: AbstractRPCServerContext):
+    def __init__(self):
+        self.server = _EmptyRPCServerContext()
         super().__init__()
-        self.server = server
 
     async def setup(self):
         pass

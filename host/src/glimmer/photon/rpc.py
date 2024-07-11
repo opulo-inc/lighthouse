@@ -9,15 +9,15 @@ from glimmer.base.jsonrpc.messages import Request
 from glimmer.base.threading.deferred import promise_for
 from glimmer.machine.photon.photon import Photon, PhotonState
 from glimmer.machine.subsystem import MachineSubsystem
-from glimmer.rpc.base import AbstractRPCServerContext, BaseRPCService
+from glimmer.rpc import BaseRPCService
 
 
 @service(name="photon")
 class PhotonService(BaseRPCService):
     """RPC access to low-level Photon feeder protocol methods"""
 
-    def __init__(self, server: AbstractRPCServerContext, machine: MachineSubsystem):
-        super().__init__(server)
+    def __init__(self, machine: MachineSubsystem):
+        super().__init__()
         self._state_subscription = None
         self.machine = machine
         _ = machine.state_changed.connect(self._handle_machine_state_change)

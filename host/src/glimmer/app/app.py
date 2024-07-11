@@ -69,10 +69,10 @@ class App:
 
         self.subsystems.rpc.register_services(
             [
-                HostService(self.subsystems.rpc.context),
-                MachineService(self.subsystems.rpc.context, machine=self.subsystems.machine),
-                PhotonService(self.subsystems.rpc.context, machine=self.subsystems.machine),
-                ProjectService(self.subsystems.rpc.context, project_subsys=self.subsystems.project),
+                HostService(),
+                MachineService(machine=self.subsystems.machine),
+                PhotonService(machine=self.subsystems.machine),
+                ProjectService(project_subsys=self.subsystems.project),
             ]
         )
 

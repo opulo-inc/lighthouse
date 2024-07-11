@@ -8,13 +8,13 @@ from decimal import Decimal
 from glimmer.base.jsonrpc import Request, abort, method, service
 from glimmer.base.threading.deferred import promise_for
 from glimmer.machine.subsystem import MachineState, MachineSubsystem
-from glimmer.rpc.base import AbstractRPCServerContext, BaseRPCService
+from glimmer.rpc.base import BaseRPCService
 
 
 @service(name="machine")
 class MachineService(BaseRPCService):
-    def __init__(self, server: AbstractRPCServerContext, machine: MachineSubsystem):
-        super().__init__(server)
+    def __init__(self, machine: MachineSubsystem):
+        super().__init__()
         self.machine = machine
         _ = machine.state_changed.connect(self._on_machine_state_updated)
 
