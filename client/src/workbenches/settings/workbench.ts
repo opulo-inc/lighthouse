@@ -10,6 +10,7 @@ import styles from "./workbench.styles";
 
 import "../base/workbench-header";
 import "../base/workbench-layout";
+import "./cameras";
 import "./machine";
 
 @element
@@ -48,7 +49,7 @@ export class GlSettingsWorkbench extends GlimmerElement {
                 @click=${this._handleNavClick}
                 @change=${this._handleNavChange}>
                 <gl-sidenav-item value="machine">Machine</gl-sidenav-item>
-                <gl-sidenav-item value="feeders">Cameras</gl-sidenav-item>
+                <gl-sidenav-item value="cameras">Cameras</gl-sidenav-item>
             </gl-sidenav>
             <main>${cache(this._router.outlet())}</main>
         </gl-workbench-layout>`;
