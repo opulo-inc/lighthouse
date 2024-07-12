@@ -63,7 +63,7 @@
             "DOM.Iterable",
             "ES2023",
         ],
-        "target": "es2023",
+        "target": "es2022",
         // Note: this is required to use experimental decorators
         "useDefineForClassFields": false,
     },
