@@ -7,7 +7,8 @@
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { classMap, element, html } from "@glimmer/lit";
-import { denormalizeBoard, projectStore } from "@glimmer/stores/project";
+import { projectStore } from "@glimmer/stores/project";
+import { denormalizeBoard } from "@glimmer/stores/project/denormalize";
 import { renderTable } from "../base";
 import styles from "./workbench.styles";
 

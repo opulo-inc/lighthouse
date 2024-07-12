@@ -1,0 +1,125 @@
+/*
+ * Copyright (c) 2024 Opulo, Inc
+ * Published under the Mozilla Public License
+ * Full text available at: https://www.mozilla.org/en-US/MPL/
+ */
+
+import { isString } from "@glimmer/common/types";
+import { create } from "@glimmer/common/yrsa";
+import { connectionCall, onConnect, subscribeOnConnect } from "@glimmer/stores/connection";
+import { findCollectionForItem, findCollectionForKey, findItemByKey } from "./collection-helper";
+import {
+    Predicates,
+    type Board,
+    type BoardDefn,
+    type FiducialDefn,
+    type PartDefn,
+    type ProjectItem,
+    type ScriptDefn,
+} from "./types";
+
+/* Store */
+
+export type ProjectState = {
+    version: string;
+    name: string;
+    part_defns: Record<string, PartDefn>;
+    fiducial_defns: Record<string, FiducialDefn>;
+    script_defns: Record<string, ScriptDefn>;
+    board_defns: Record<string, BoardDefn>;
+    boards: Record<string, Board>;
+};
+
+export type ProjectActions = {
+    getStatus: () => Promise<ProjectState>;
+    resolveItem: <T extends ProjectItem>(ulid: string) => T | null;
+    saveItem: (item: ProjectItem) => Promise<void>;
+    deleteItem: (itemOrUlid: ProjectItem | string) => Promise<void>;
+};
+
+export type ProjectStoreState = ProjectState & ProjectActions;
+
+export const projectStore = create<ProjectStoreState>(({ get, set }) => {
+    onConnect(() => void get().getStatus());
+    subscribeOnConnect<[ProjectItem]>("event.project.item_updated", ([item]) => {
+        const state = get();
+        const collections = projectCollections(state);
+        const { name, collection } = findCollectionForItem(collections, item);
+        if (collection == null) {
+            console.error("Couldn't find collection for item", item);
+            return;
+        }
+
+        // TODO: this is a bit of gross syntax to make sure we update the state immutably. It's equivalent to doing
+        // collection[ulid] = item. We have to do this so that the collection on ProjectState changes identity so it'll
+        // be noticed by shallowEqual. We may consider replacing this with something like Immer in the future.
+        set({ [name]: { ...collection, [item.ulid]: item } });
+    });
+    subscribeOnConnect<[string]>("event.project.item_removed", ([ulid]) => {
+        const state = get();
+        const collections = projectCollections(state);
+        const { name, collection } = findCollectionForKey(collections, ulid);
+        if (collection == null) {
+            console.error("Couldn't find collection for key", ulid);
+            return;
+        }
+
+        // TODO: Same as above, this is the immutable equivalent of doing delete collection[ulid].
+        const { [ulid]: _, ...rest } = collection;
+
+        set({ [name]: rest });
+    });
+
+    return {
+        version: "",
+        name: "",
+        part_defns: {},
+        fiducial_defns: {},
+        script_defns: {},
+        board_defns: {},
+        boards: {},
+
+        // Actions
+
+        getStatus: async () => {
+            set(await connectionCall("project.status"));
+            return get();
+        },
+        resolveItem: <T extends ProjectItem>(ulid: string): T | null => {
+            const state = get();
+            const collections = projectCollections(state);
+            const item = findItemByKey<ProjectItem>(collections, ulid);
+            return item as T;
+        },
+        saveItem: async (item) => await connectionCall("project.update_item", { item }),
+        deleteItem: async (itemOrUlid) => {
+            if (!isString(itemOrUlid)) {
+                itemOrUlid = itemOrUlid.ulid;
+            }
+            return await connectionCall("project.remove_item", { ulid: itemOrUlid });
+        },
+    };
+});
+
+/* Selectors */
+
+export const selectDefnCollections = projectStore.select(
+    ({ part_defns, fiducial_defns, board_defns, script_defns }) => ({
+        part_defns,
+        fiducial_defns,
+        board_defns,
+        script_defns,
+    }),
+);
+
+/* Helpers */
+
+function projectCollections(state: ProjectState) {
+    return {
+        part_defns: { collection: state.part_defns, predicate: Predicates.isPartDefn },
+        fiducial_defns: { collection: state.fiducial_defns, predicate: Predicates.isFiducialDefn },
+        board_defns: { collection: state.board_defns, predicate: Predicates.isBoardDefn },
+        script_defns: { collection: state.script_defns, predicate: Predicates.isScriptDefn },
+        boards: { collection: state.boards, predicate: Predicates.isBoard },
+    };
+}
