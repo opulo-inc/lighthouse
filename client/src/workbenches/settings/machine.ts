@@ -7,7 +7,7 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
-import { SettingsState } from "@glimmer/stores/settings";
+import { settingsState } from "@glimmer/stores/settings";
 import styles from "./machine.styles";
 
 @element
@@ -16,7 +16,7 @@ export class GlSettingsWorkbenchMachine extends GlimmerElement {
 
     private _settings = useSelector(
         this,
-        SettingsState.select(({ machine }) => machine),
+        settingsState.select(({ machine }) => machine),
     );
 
     override render() {

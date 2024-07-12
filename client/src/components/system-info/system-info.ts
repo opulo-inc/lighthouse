@@ -6,7 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
-import { hostStore } from "@glimmer/stores";
+import { hostStore } from "@glimmer/stores/host";
 import styles from "./system-info.styles";
 
 import { useSelector } from "@glimmer/common/yrsa";

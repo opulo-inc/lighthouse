@@ -21,9 +21,9 @@ export type FloorProgrammerActions = {
     saveAddress: (addr: number) => Promise<boolean>;
 };
 
-export type FloorProgrammerStoreState = FloorProgrammerState & FloorProgrammerActions;
+export type FloorProgrammerStore = FloorProgrammerState & FloorProgrammerActions;
 
-export const floorProgrammerStore = create<FloorProgrammerStoreState>(({ get, set, getInitial }) => {
+export const floorProgrammerStore = create<FloorProgrammerStore>(({ get, set, getInitial }) => {
     const call = <T>(...args: Parameters<IConnection["call"]>) => getConnection().call<T>(...args);
 
     const findUninitialized = async (): Promise<string | null> => await call("photon.find_uninitialized", []);

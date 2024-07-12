@@ -7,7 +7,7 @@
 import { Disposables } from "@glimmer/common/disposable";
 import { ConnectionStub, type Request, type StubCallback } from "@glimmer/common/jsonrpc";
 import { type TemplateResult } from "@glimmer/lit";
-import type { Glimmer } from "@glimmer/stores";
+import type { Glimmer } from "@glimmer/stores/glimmer";
 import type { GlGallery } from "./gallery";
 
 export interface GalleryContext {

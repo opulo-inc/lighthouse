@@ -31,9 +31,9 @@ export type SettingsActions = {
     getSettings: () => Promise<SettingsState>;
 };
 
-export type SettingsStoreState = SettingsState & SettingsActions;
+export type SettingsStore = SettingsState & SettingsActions;
 
-export const SettingsState = create<SettingsStoreState>(({ get, set }) => {
+export const settingsState = create<SettingsStore>(({ get, set }) => {
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[SettingsState]>(
         "event.settings.state",

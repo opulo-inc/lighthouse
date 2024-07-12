@@ -9,7 +9,7 @@ import type { Request, Response } from "@glimmer/common/jsonrpc";
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, state } from "@glimmer/lit";
-import { connectionStore } from "@glimmer/stores";
+import { connectionStore } from "@glimmer/stores/connection";
 import styles from "./debug-rpc.styles";
 
 @element

@@ -11,8 +11,8 @@ import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { LocationHashSource, RouteController, css, element, html, state } from "@glimmer/lit";
-import { Glimmer } from "@glimmer/stores";
 import { getConnection } from "@glimmer/stores/connection";
+import { Glimmer } from "@glimmer/stores/glimmer";
 import { setGlimmer } from "@glimmer/stores/globals";
 import { type GalleryContext, type GalleryEntries, type GalleryEntry } from "./types";
 

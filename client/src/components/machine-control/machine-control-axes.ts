@@ -8,7 +8,7 @@ import { isNumber } from "@glimmer/common/types";
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlButton, GlimmerElement, GlTextField } from "@glimmer/elements";
 import { element, html, live, nothing, numberAttribute, query } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores/machine";
 import { getFormData } from "@glimmer/workbenches/base";
 import styles from "./machine-control-axes.styles";
 

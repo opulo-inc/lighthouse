@@ -9,7 +9,7 @@ import { element, html } from "@glimmer/lit";
 import styles from "./machine-control.styles";
 
 import { useSelector } from "@glimmer/common/yrsa";
-import { machineStore } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores/machine";
 import "./machine-control-axes";
 import "./machine-control-connection";
 import "./machine-control-lights";

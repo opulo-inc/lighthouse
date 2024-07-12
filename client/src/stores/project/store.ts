@@ -37,9 +37,9 @@ export type ProjectActions = {
     deleteItem: (itemOrUlid: ProjectItem | string) => Promise<void>;
 };
 
-export type ProjectStoreState = ProjectState & ProjectActions;
+export type ProjectStore = ProjectState & ProjectActions;
 
-export const projectStore = create<ProjectStoreState>(({ get, set }) => {
+export const projectStore = create<ProjectStore>(({ get, set }) => {
     onConnect(() => void get().getStatus());
     subscribeOnConnect<[ProjectItem]>("event.project.item_updated", ([item]) => {
         const state = get();

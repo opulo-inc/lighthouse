@@ -57,9 +57,9 @@ export type MachineActions = {
     setLight: (which: string, color: LightRGBA) => Promise<void>;
 };
 
-export type MachineStoreState = MachineState & MachineActions;
+export type MachineStore = MachineState & MachineActions;
 
-export const machineStore = create<MachineStoreState>(({ get, set }) => {
+export const machineStore = create<MachineStore>(({ get, set }) => {
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[MachineState]>(
         "event.machine.state",

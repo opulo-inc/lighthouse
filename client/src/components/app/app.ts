@@ -7,7 +7,8 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, type GlActivityBar } from "@glimmer/elements";
 import { LocationHashSource, RouteController, cache, css, element, html, query } from "@glimmer/lit";
-import { connectionStore, getGlimmer, type ConnectionState } from "@glimmer/stores";
+import { connectionStore, type ConnectionState } from "@glimmer/stores/connection";
+import { getGlimmer } from "@glimmer/stores/globals";
 import appStyles from "./app.styles";
 
 import "@glimmer/workbenches/boards";

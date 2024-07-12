@@ -6,7 +6,7 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { machineStore, type MachineState } from "@glimmer/stores";
+import { machineStore, type MachineState } from "@glimmer/stores/machine";
 import "./machine-control-connection";
 
 export default {

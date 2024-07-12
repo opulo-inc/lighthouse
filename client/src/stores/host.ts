@@ -46,11 +46,16 @@ export interface MethodInfo {
 export type HostState = {
     systemInfo: SystemInfo | null;
     methods: Methods | null;
+};
+
+export type HostActions = {
     getSystemInfo: () => Promise<SystemInfo>;
     getMethods: () => Promise<Methods>;
 };
 
-export const hostStore = create<HostState>(({ get, set }) => {
+export type HostStore = HostState & HostActions;
+
+export const hostStore = create<HostStore>(({ get, set }) => {
     // When the client connects to the host successfully, get the host system info.
     onConnect(() => {
         void get().getSystemInfo();

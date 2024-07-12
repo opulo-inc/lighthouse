@@ -6,7 +6,7 @@
 
 import { GlimmerElement, type GlConsoleOutput } from "@glimmer/elements";
 import { element, html, query } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores/machine";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import styles from "./gcode-console.styles";
 

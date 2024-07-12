@@ -8,7 +8,7 @@ import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, type GlSwitch } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores/machine";
 import styles from "./machine-control-pneumatics.styles";
 
 @element

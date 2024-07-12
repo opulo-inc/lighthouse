@@ -41,9 +41,9 @@ export type PhotonActions = {
     getSelected: () => FeederState | null;
 };
 
-export type PhotonStoreState = PhotonState & PhotonActions;
+export type PhotonStore = PhotonState & PhotonActions;
 
-export const photonStore = create<PhotonStoreState>(({ get, set }) => {
+export const photonStore = create<PhotonStore>(({ get, set }) => {
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[PhotonState]>(
         "event.photon.state",

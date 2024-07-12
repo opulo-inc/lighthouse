@@ -22,9 +22,9 @@ export type ConnectionActions = {
     isConnected: () => boolean;
 };
 
-export type ConnectionStoreState = ConnectionState & ConnectionActions;
+export type ConnectionStore = ConnectionState & ConnectionActions;
 
-export const connectionStore = create<ConnectionStoreState>(({ get, set }) => {
+export const connectionStore = create<ConnectionStore>(({ get, set }) => {
     let connection: IConnection;
     let disconnect: IDisposable | null = null;
 

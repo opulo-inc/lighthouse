@@ -7,7 +7,7 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, state } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores";
+import { machineStore } from "@glimmer/stores/machine";
 import { serialize } from "@shoelace-style/shoelace";
 import styles from "./machine-control-connection.styles";
 
