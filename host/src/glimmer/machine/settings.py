@@ -4,11 +4,9 @@
 
 
 from decimal import Decimal
-from typing import override
 
 import pydantic
 
-from glimmer.base.subsystem import SimpleSubsystem
 from glimmer.project.dimensions import Location3D
 
 
@@ -20,15 +18,3 @@ class MachineSettings(pydantic.BaseModel):
     park_location: Location3D = Location3D()
     homing_fiducial_location: Location3D = Location3D()
     nozzle_offset: Location3D = Location3D()
-
-
-class Settings(pydantic.BaseModel):
-    machine: MachineSettings = MachineSettings()
-
-
-class SettingsSubsystem(SimpleSubsystem):
-    settings: Settings
-
-    @override
-    def setup(self):
-        self.settings = Settings()

@@ -15,10 +15,13 @@ from glimmer.project.rpc import ProjectService
 from glimmer.project.subsystem import ProjectSubsystem
 from glimmer.rpc import RPCServerSubsystem
 from glimmer.rpc.host import HostService
+from glimmer.settings.rpc import SettingsService
+from glimmer.settings.subsystem import SettingsSubsystem
 
 
 @dataclasses.dataclass
 class Subsystems:
+    settings: SettingsSubsystem
     machine: MachineSubsystem
     photon: PhotonSubsystem
     project: ProjectSubsystem
@@ -49,6 +52,7 @@ class App:
         machine = MachineSubsystem()
 
         self.subsystems = Subsystems(
+            settings=SettingsSubsystem(),
             machine=machine,
             photon=PhotonSubsystem(machine),
             project=ProjectSubsystem(),
@@ -76,6 +80,7 @@ class App:
         self.subsystems.rpc.register_services(
             [
                 HostService(),
+                SettingsService(subsystem=self.subsystems.settings),
                 MachineService(machine=self.subsystems.machine),
                 PhotonService(subsystem=self.subsystems.photon),
                 ProjectService(project_subsys=self.subsystems.project),
