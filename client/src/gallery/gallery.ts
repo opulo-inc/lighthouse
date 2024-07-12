@@ -49,12 +49,12 @@ export class GlGallery extends GlimmerElement {
 
     override connectedCallback() {
         enableLiveReload();
-        void initializeWithStubConnection().then((stub) => {
-            this._connectionStub = stub;
-            this._buildContext();
-            this._buildRoutes();
-            super.connectedCallback();
-        });
+        const stub = initializeWithStubConnection();
+        void stub.connect();
+        this._connectionStub = stub;
+        this._buildContext();
+        this._buildRoutes();
+        super.connectedCallback();
     }
 
     private _buildContext() {

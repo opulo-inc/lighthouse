@@ -44,15 +44,15 @@ export class GlApp extends GlimmerElement {
     );
 
     override connectedCallback(): void {
-        void initializeWithDefaultConnection().then(() => {
-            this._buildRoutes();
+        void initializeWithDefaultConnection().connect();
 
-            super.connectedCallback();
+        this._buildRoutes();
 
-            if (!this._router.current) {
-                void this._router.goto("/project");
-            }
-        });
+        super.connectedCallback();
+
+        if (!this._router.current) {
+            void this._router.goto("/project");
+        }
     }
 
     private _buildRoutes() {

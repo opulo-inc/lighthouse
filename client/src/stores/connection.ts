@@ -71,17 +71,15 @@ export function createDefaultConnection(): IConnection {
     }
 }
 
-export async function initializeWithDefaultConnection() {
+export function initializeWithDefaultConnection() {
     const connection = createDefaultConnection();
     connectionStore.get().initialize(connection);
-    await connection.connect();
     return connection;
 }
 
-export async function initializeWithStubConnection() {
+export function initializeWithStubConnection() {
     const connection = new ConnectionStub();
     connectionStore.get().initialize(connection);
-    await connection.connect();
     return connection;
 }
 
