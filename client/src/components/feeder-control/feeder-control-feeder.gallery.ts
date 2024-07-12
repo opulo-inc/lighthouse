@@ -9,7 +9,6 @@ import { html } from "@glimmer/lit";
 import { photonStore } from "@glimmer/stores/photon";
 import "./feeder-control-feeder";
 
-// TODO: This doesn't work anymore
 export default {
     "no selection": {
         setup() {
