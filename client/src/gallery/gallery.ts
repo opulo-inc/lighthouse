@@ -5,16 +5,17 @@
  */
 
 import { Disposables } from "@glimmer/common/disposable";
+import { enableLiveReload } from "@glimmer/common/esbuild";
 import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
 import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { LocationHashSource, RouteController, css, element, html, state } from "@glimmer/lit";
+import { LocationHashSource, RouteController, element, html, state } from "@glimmer/lit";
 import { initializeWithStubConnection } from "@glimmer/stores/connection";
 import { type GalleryContext, type GalleryEntries, type GalleryEntry } from "./types";
 
-import { enableLiveReload } from "@glimmer/common/esbuild";
 import generatedEntries from "./gallery-entries.generated";
+import galleryStyles from "./gallery.styles";
 
 const galleryDefs: Record<string, Record<string, GalleryEntries>> = {
     "Design tokens": {},
@@ -37,39 +38,7 @@ for (const entry of generatedEntries) {
 
 @element
 export class GlGallery extends GlimmerElement {
-    static override styles = [
-        ...GlimmerElement.styles,
-        tableStyles,
-        css`
-            :host {
-                display: grid;
-                grid-template-columns: max-content 1fr;
-                width: 100%;
-                height: 100%;
-            }
-
-            nav {
-                overflow-y: scroll;
-                background: rgba(25 25 25 / 100%);
-            }
-
-            nav,
-            main {
-                padding: 1rem;
-            }
-
-            main {
-                width: 100%;
-                height: 100%;
-                overflow-y: auto;
-                background-color: var(--color-zinc-50);
-            }
-
-            *:not(:defined) {
-                outline: 3px solid magenta;
-            }
-        `,
-    ];
+    static override styles = [...GlimmerElement.styles, tableStyles, galleryStyles];
 
     private _connectionStub!: ConnectionStub;
     private _context!: GalleryContext;
