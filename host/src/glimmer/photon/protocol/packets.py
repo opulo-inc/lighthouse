@@ -12,7 +12,7 @@ import dataclasses
 import enum
 from typing import override
 
-from glimmer.base.struct import Packet, Struct
+from glimmer.common.struct import Packet, Struct
 
 from .crc8 import crc8
 

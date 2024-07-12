@@ -5,8 +5,8 @@
 import dataclasses
 import time
 
-from glimmer.base import logging
-from glimmer.base.system_info import system_info
+from glimmer.common import logging
+from glimmer.common.system_info import system_info
 from glimmer.machine.rpc import MachineService
 from glimmer.machine.subsystem import MachineSubsystem
 from glimmer.photon.rpc import PhotonService

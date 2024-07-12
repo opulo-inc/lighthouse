@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.base import color
+from glimmer.common import color
 
 
 def test_rgbi_to_hex():

@@ -5,7 +5,7 @@
 
 from typing import override
 
-from glimmer.base.web import AbstractHandler
+from glimmer.common.web import AbstractHandler
 
 from .messages import Request, Response, ValidationError
 from .router import Router

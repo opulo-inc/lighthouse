@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
 
-from glimmer.base import logging
+from glimmer.common import logging
 from glimmer.photon.protocol import packets
 
 from . import gcode

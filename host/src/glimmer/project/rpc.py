@@ -6,7 +6,7 @@ from typing import override
 
 from ulid import ULID
 
-from glimmer.base.jsonrpc import Request, method, service
+from glimmer.common.jsonrpc import Request, method, service
 from glimmer.project.project import DiscriminatedProjectItem, Project, ProjectItem
 from glimmer.project.subsystem import ProjectSubsystem
 from glimmer.rpc.base import BaseRPCService

@@ -14,7 +14,7 @@ from collections.abc import Mapping
 import pydantic
 from blinker import Signal
 
-from glimmer.base import logging
+from glimmer.common import logging
 from glimmer.machine import rs485
 
 from . import packets

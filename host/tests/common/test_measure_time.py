@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.base.measure_time import MeasureTime
+from glimmer.common.measure_time import MeasureTime
 
 
 def test_measure_time():

@@ -6,7 +6,7 @@
 import abc
 from typing import override
 
-from glimmer.base.jsonrpc import Request, Router
+from glimmer.common.jsonrpc import Request, Router
 
 
 class AbstractRPCServerContext(abc.ABC):

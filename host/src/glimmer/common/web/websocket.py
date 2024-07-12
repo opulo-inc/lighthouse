@@ -22,8 +22,8 @@ import functools
 
 from aiohttp import WSCloseCode, WSMessage, WSMsgType, web
 
-from glimmer.base import logging
-from glimmer.base.color import hsvf_to_hex
+from glimmer.common import logging
+from glimmer.common.color import hsvf_to_hex
 
 
 class AbstractHandler(abc.ABC):

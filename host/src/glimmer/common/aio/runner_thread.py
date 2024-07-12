@@ -7,7 +7,7 @@ from asyncio.runners import _cancel_all_tasks  # type: ignore
 from collections.abc import Coroutine
 from typing import override
 
-from glimmer.base.threading import BaseThread
+from glimmer.common.threading import BaseThread
 
 
 class RunnerThread(BaseThread):

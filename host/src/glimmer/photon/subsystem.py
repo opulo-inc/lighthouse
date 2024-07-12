@@ -7,10 +7,10 @@ from typing import cast, override
 
 from blinker import Signal
 
-from glimmer.base import logging
-from glimmer.base.subsystem import SimpleSubsystem
-from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
-from glimmer.base.threading.looping import LoopingThread
+from glimmer.common import logging
+from glimmer.common.subsystem import SimpleSubsystem
+from glimmer.common.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
+from glimmer.common.threading.looping import LoopingThread
 from glimmer.machine.rs485 import RS485, AbstractRS485
 from glimmer.machine.subsystem import MachineSubsystem
 from glimmer.photon.protocol.photon import PhotonState

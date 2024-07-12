@@ -5,7 +5,7 @@
 import threading
 import time
 
-from glimmer.base.threading import LoopingThread
+from glimmer.common.threading import LoopingThread
 
 
 def test_basic():

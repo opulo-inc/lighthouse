@@ -7,11 +7,11 @@ from typing import cast, override
 import pydantic
 from blinker import Signal
 
-from glimmer.base import logging
-from glimmer.base.subsystem import AbstractSubsystem
-from glimmer.base.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
-from glimmer.base.threading.looping import LoopingThread
-from glimmer.base.threading.promise import Promise
+from glimmer.common import logging
+from glimmer.common.subsystem import AbstractSubsystem
+from glimmer.common.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
+from glimmer.common.threading.looping import LoopingThread
+from glimmer.common.threading.promise import Promise
 from glimmer.machine import serialio
 from glimmer.machine.controller import AbstractController, ControllerState, LumenController
 from glimmer.machine.gcodeio import GCodeIO

@@ -9,8 +9,8 @@ from unittest import mock
 
 import pytest
 
-from glimmer.base.aio import RunnerThread
-from glimmer.base.threading import CancelledError
+from glimmer.common.aio import RunnerThread
+from glimmer.common.threading import CancelledError
 
 
 def test_basic():

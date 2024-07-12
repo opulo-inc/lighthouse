@@ -5,9 +5,9 @@
 from collections.abc import Mapping
 from typing import Never
 
-from glimmer.base.jsonrpc import abort, method, service
-from glimmer.base.jsonrpc.messages import Request
-from glimmer.base.threading.deferred import promise_for
+from glimmer.common.jsonrpc import abort, method, service
+from glimmer.common.jsonrpc.messages import Request
+from glimmer.common.threading.deferred import promise_for
 from glimmer.photon.subsystem import PhotonSubsystem
 from glimmer.rpc import BaseRPCService
 

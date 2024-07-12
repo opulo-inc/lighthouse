@@ -9,7 +9,7 @@ from unittest import mock
 import pytest
 from aiohttp import web
 
-from glimmer.base.web import WebAppRunner
+from glimmer.common.web import WebAppRunner
 
 
 @pytest.fixture()

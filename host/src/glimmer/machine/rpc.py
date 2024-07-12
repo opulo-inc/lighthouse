@@ -5,8 +5,8 @@
 
 from decimal import Decimal
 
-from glimmer.base.jsonrpc import Request, abort, method, service
-from glimmer.base.threading.deferred import promise_for
+from glimmer.common.jsonrpc import Request, abort, method, service
+from glimmer.common.threading.deferred import promise_for
 from glimmer.machine.subsystem import MachineState, MachineSubsystem
 from glimmer.rpc.base import BaseRPCService
 

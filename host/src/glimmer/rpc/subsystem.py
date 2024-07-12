@@ -7,13 +7,13 @@ from typing import override
 
 from aiohttp import web
 
-from glimmer.base import logging
-from glimmer.base.aio.periodic import call_periodically
-from glimmer.base.aio.runner_thread import RunnerThread
-from glimmer.base.jsonrpc import JSONRPCHandler, Request, Router
-from glimmer.base.subsystem import AbstractSubsystem
-from glimmer.base.web.runner import WebAppRunner
-from glimmer.base.web.websocket import ConnectionManager
+from glimmer.common import logging
+from glimmer.common.aio.periodic import call_periodically
+from glimmer.common.aio.runner_thread import RunnerThread
+from glimmer.common.jsonrpc import JSONRPCHandler, Request, Router
+from glimmer.common.subsystem import AbstractSubsystem
+from glimmer.common.web.runner import WebAppRunner
+from glimmer.common.web.websocket import ConnectionManager
 
 from .base import AbstractRPCServerContext, BaseRPCService
 

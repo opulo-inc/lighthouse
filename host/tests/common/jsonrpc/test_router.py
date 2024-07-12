@@ -7,7 +7,7 @@
 import pydantic
 import pytest
 
-from glimmer.base.jsonrpc import Error, ErrorCodes, Request, Response, Router, current_request, unset
+from glimmer.common.jsonrpc import Error, ErrorCodes, Request, Response, Router, current_request, unset
 
 
 class ExampleModel(pydantic.BaseModel):

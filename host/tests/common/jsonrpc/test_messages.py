@@ -4,7 +4,7 @@
 
 import pytest
 
-from glimmer.base.jsonrpc import Error, ErrorCodes, Request, Response, ValidationError, unset
+from glimmer.common.jsonrpc import Error, ErrorCodes, Request, Response, ValidationError, unset
 
 
 def test_request():

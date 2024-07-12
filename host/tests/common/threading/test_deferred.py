@@ -4,7 +4,7 @@
 
 import pytest
 
-from glimmer.base.threading import SequentialDispatcher, promise_for
+from glimmer.common.threading import SequentialDispatcher, promise_for
 
 
 class CallableStub:

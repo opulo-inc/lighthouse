@@ -12,7 +12,7 @@ See:
 import abc
 from typing import override
 
-from glimmer.base import logging
+from glimmer.common import logging
 
 from .gcodeio import AbstractGCodeIO
 

@@ -8,7 +8,7 @@ from unittest import mock
 
 import pytest
 
-from glimmer.base.threading import BaseThread
+from glimmer.common.threading import BaseThread
 
 
 def test_basic():

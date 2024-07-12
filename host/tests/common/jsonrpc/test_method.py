@@ -6,7 +6,7 @@ import decimal
 
 import pytest
 
-from glimmer.base.jsonrpc.method import InvalidMethodError, Method, MethodValidationError
+from glimmer.common.jsonrpc.method import InvalidMethodError, Method, MethodValidationError
 
 
 def test_parameter_styles():

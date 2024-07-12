@@ -3,8 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.base.jsonrpc import method, service
-from glimmer.base.system_info import system_info
+from glimmer.common.jsonrpc import method, service
+from glimmer.common.system_info import system_info
 
 from .base import BaseRPCService
 

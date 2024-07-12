@@ -6,7 +6,7 @@ import asyncio
 
 from aiohttp import web
 
-from glimmer.base import logging
+from glimmer.common import logging
 
 
 class WebAppRunner:

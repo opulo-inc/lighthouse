@@ -9,8 +9,8 @@ from typing import override
 
 import pytest
 
-from glimmer.base.threading import promise
-from glimmer.base.timeout import Timeout
+from glimmer.common.threading import promise
+from glimmer.common.timeout import Timeout
 from glimmer.machine import gcodeio
 from glimmer.machine.serialio import AbstractSerialTextIO
 
