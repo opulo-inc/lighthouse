@@ -42,7 +42,7 @@ export default {
         },
     },
     error: {
-        setup({ glimmer }) {
+        setup() {
             machineStore.set({
                 connected: false,
                 port: "/dev/example",
