@@ -63,7 +63,8 @@ class PhotonSubsystem(SimpleSubsystem):
 
     @property
     def photon(self):
-        assert self._photon_proxy is not None
+        if not self._photon_proxy:
+            return None
         return cast(Photon, self._photon_proxy)
 
     @override

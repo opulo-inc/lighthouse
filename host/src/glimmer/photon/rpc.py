@@ -28,19 +28,16 @@ class PhotonService(BaseRPCService):
         _ = self._update_state()
 
     def _update_state(self):
-        state = self.photon.state
+        state = self._subsystem.state
         self.server.notify(Request(method="event.photon.state", params=[state]))
         return state
 
-    def _ensure_photon(self) -> Photon:
+    @property
+    def photon(self) -> Photon:
         if not self._subsystem.photon:
             abort(msg="Machine not connected or Photon unavailable", code=1)
             return Never
         return self._subsystem.photon
-
-    @property
-    def photon(self) -> Photon:
-        return self._ensure_photon()
 
     @method()
     async def status(self) -> PhotonState | None:
