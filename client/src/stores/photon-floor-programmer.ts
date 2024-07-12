@@ -4,9 +4,9 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { CallError, type IConnection } from "@glimmer/common/jsonrpc";
+import { CallError } from "@glimmer/common/jsonrpc";
 import { create } from "@glimmer/common/yrsa";
-import { getConnection } from "./connection";
+import { connectionCall } from "./connection";
 
 type FloorProgrammerState = {
     searching: boolean;
@@ -24,11 +24,9 @@ export type FloorProgrammerActions = {
 export type FloorProgrammerStore = FloorProgrammerState & FloorProgrammerActions;
 
 export const floorProgrammerStore = create<FloorProgrammerStore>(({ get, set, getInitial }) => {
-    const call = <T>(...args: Parameters<IConnection["call"]>) => getConnection().call<T>(...args);
-
-    const findUninitialized = async (): Promise<string | null> => await call("photon.find_uninitialized", []);
+    const findUninitialized = async (): Promise<string | null> => await connectionCall("photon.find_uninitialized", []);
     const programFloorAddress = async (uuid: string, addr: number) =>
-        await call("photon.program_floor_address", [uuid, addr]);
+        await connectionCall("photon.program_floor_address", [uuid, addr]);
 
     return {
         searching: false,
