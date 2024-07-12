@@ -7,8 +7,7 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, type GlActivityBar } from "@glimmer/elements";
 import { LocationHashSource, RouteController, cache, css, element, html, query } from "@glimmer/lit";
-import { connectionStore, type ConnectionState } from "@glimmer/stores/connection";
-import { getGlimmer } from "@glimmer/stores/globals";
+import { connectionStore, initializeWithDefaultConnection, type ConnectionState } from "@glimmer/stores/connection";
 import appStyles from "./app.styles";
 
 import "@glimmer/workbenches/boards";
@@ -19,9 +18,9 @@ import "@glimmer/workbenches/project";
 import "@glimmer/workbenches/scripts";
 import "@glimmer/workbenches/settings";
 
-import "../connecting-to-host";
-import "../debug";
-import "../shell";
+import "../components/connecting-to-host";
+import "../components/debug";
+import "../components/shell";
 
 @element
 export class GlApp extends GlimmerElement {
@@ -45,14 +44,15 @@ export class GlApp extends GlimmerElement {
     );
 
     override connectedCallback(): void {
-        this._buildRoutes();
-        void getGlimmer().initialize();
+        void initializeWithDefaultConnection().then(() => {
+            this._buildRoutes();
 
-        super.connectedCallback();
+            super.connectedCallback();
 
-        if (!this._router.current) {
-            void this._router.goto("/project");
-        }
+            if (!this._router.current) {
+                void this._router.goto("/project");
+            }
+        });
     }
 
     private _buildRoutes() {

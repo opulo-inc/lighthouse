@@ -7,12 +7,10 @@
 import { Disposables } from "@glimmer/common/disposable";
 import { ConnectionStub, type Request, type StubCallback } from "@glimmer/common/jsonrpc";
 import { type TemplateResult } from "@glimmer/lit";
-import type { Glimmer } from "@glimmer/stores/glimmer";
 import type { GlGallery } from "./gallery";
 
 export interface GalleryContext {
     host: GlGallery;
-    glimmer: Glimmer;
     connection: ConnectionStub;
     disposables: Disposables;
     stub: <T>(method: string, callback: StubCallback<T>) => void;

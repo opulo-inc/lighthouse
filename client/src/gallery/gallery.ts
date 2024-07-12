@@ -5,15 +5,12 @@
  */
 
 import { Disposables } from "@glimmer/common/disposable";
-import { enableLiveReload } from "@glimmer/common/esbuild";
 import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
 import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { LocationHashSource, RouteController, css, element, html, state } from "@glimmer/lit";
-import { getConnection } from "@glimmer/stores/connection";
-import { Glimmer } from "@glimmer/stores/glimmer";
-import { setGlimmer } from "@glimmer/stores/globals";
+import { initializeWithStubConnection } from "@glimmer/stores/connection";
 import { type GalleryContext, type GalleryEntries, type GalleryEntry } from "./types";
 
 import generatedEntries from "./gallery-entries.generated";
@@ -73,45 +70,40 @@ export class GlGallery extends GlimmerElement {
         `,
     ];
 
+    private _connectionStub!: ConnectionStub;
+    private _context!: GalleryContext;
     protected _router = new RouteController(this);
 
     @state()
     protected _currentGalleryItem?: GalleryEntry | undefined;
-    private _galleryContext!: GalleryContext;
 
-    private _glimmer = new Glimmer({ makeConnection: makeStubConnection });
-
-    override async connectedCallback() {
-        enableLiveReload();
-
-        await this._initGlimmer();
-        this._buildRoutes();
-
-        super.connectedCallback();
+    override connectedCallback() {
+        void initializeWithStubConnection().then((stub) => {
+            this._connectionStub = stub;
+            this._buildContext();
+            this._buildRoutes();
+            super.connectedCallback();
+        });
     }
 
-    private async _initGlimmer() {
-        await this._glimmer.initialize();
-        setGlimmer(this._glimmer);
+    private _buildContext() {
+        const connection = this._connectionStub;
+
+        this._context = {
+            host: this,
+            connection,
+            disposables: new Disposables(),
+            stub: <T>(method: string, callback: StubCallback<T>) => {
+                this._context.disposables.add(connection.stub(method, callback));
+            },
+            notify: (...args) => {
+                window.requestAnimationFrame(() => connection.notify(...args));
+            },
+        };
     }
 
     private _buildRoutes() {
-        const connectionStub = getConnection() as ConnectionStub;
-
-        const getContext = () => this._galleryContext;
-        this._galleryContext = {
-            host: this,
-            glimmer: this._glimmer,
-            connection: connectionStub,
-            disposables: new Disposables(),
-            stub: <T>(method: string, callback: StubCallback<T>) => {
-                const ctx = getContext();
-                ctx.disposables.add(ctx.connection.stub(method, callback));
-            },
-            notify: (...args) => {
-                window.requestAnimationFrame(() => connectionStub.notify(...args));
-            },
-        };
+        const getContext = () => this._context;
 
         this._router.source = new LocationHashSource();
         this._router.fallback = {
@@ -180,44 +172,4 @@ export class GlGallery extends GlimmerElement {
             </gl-theme>
         `;
     }
-}
-
-function makeStubConnection() {
-    const connection = new ConnectionStub();
-    /* Glimmer calls these two RPCs during initialize(), so they need to be stubbed with something */
-    connection.stub("host.system_info", () => {
-        return {
-            result: {
-                hostname: "example",
-                platform: "linux",
-                python_version: "3.12",
-                os_name: "linux",
-                os_version: "1",
-                kernel_name: "linux",
-                kernel_version: "1",
-                cpu_name: "example",
-                cpu_cores: 1,
-                cpu_freq: 1,
-                cpu_arch: "example",
-                memory: 1,
-                python_info: {},
-            },
-        };
-    });
-    connection.stub("machine.status", () => {
-        return {
-            result: {
-                connected: false,
-            },
-        };
-    });
-    connection.stub("photon.status", () => {
-        return {
-            result: null,
-        };
-    });
-    connection.stub("project.status", () => {
-        return { result: {} };
-    });
-    return connection;
 }

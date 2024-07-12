@@ -5,7 +5,12 @@
  */
 
 import type { IDisposable } from "@glimmer/common/disposable";
-import { Connection, type IConnection, type ConnectionState as JSONRPCConnectionState } from "@glimmer/common/jsonrpc";
+import {
+    Connection,
+    ConnectionStub,
+    type IConnection,
+    type ConnectionState as JSONRPCConnectionState,
+} from "@glimmer/common/jsonrpc";
 import type { NotificationCallback } from "@glimmer/common/jsonrpc/types";
 import { relativeWebSocketURL } from "@glimmer/common/websocket";
 import { create } from "@glimmer/common/yrsa";
@@ -50,6 +55,10 @@ export const connectionStore = create<ConnectionStore>(({ get, set }) => {
     };
 });
 
+/* Selectors */
+
+export const selectConnected = connectionStore.select(({ isConnected }) => isConnected());
+
 /* Helpers */
 
 export function createDefaultConnection(): IConnection {
@@ -62,6 +71,23 @@ export function createDefaultConnection(): IConnection {
     }
 }
 
+export async function initializeWithDefaultConnection() {
+    const connection = createDefaultConnection();
+    connectionStore.get().initialize(connection);
+    await connection.connect();
+    return connection;
+}
+
+export async function initializeWithStubConnection() {
+    const connection = new ConnectionStub();
+    connectionStore.get().initialize(connection);
+    await connection.connect();
+    return connection;
+}
+
+/**
+ * A shortcut for getting the connection.
+ */
 export function getConnection() {
     return connectionStore.get().getConnection();
 }
@@ -72,8 +98,6 @@ export function getConnection() {
 export function connectionCall<T>(...args: Parameters<IConnection["call"]>) {
     return getConnection().call<T>(...args);
 }
-
-export const selectConnected = connectionStore.select(({ isConnected }) => isConnected());
 
 /**
  * Listen for the client to connect to the host over RPC.

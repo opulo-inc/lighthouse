@@ -69,7 +69,7 @@ export const photonStore = create<PhotonStore>(({ get, set }) => {
 
         // Actions
 
-        getStatus: async () => await connectionCall("photon.status"),
+        getStatus: async () => await connectionCall<PhotonState>("photon.status"),
         scan: async (startAddr, endAddr) => {
             set({ scanning: true });
             try {

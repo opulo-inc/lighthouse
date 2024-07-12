@@ -10,7 +10,7 @@ import { GlimmerGalleryPlugin } from "./esbuild-plugins/glimmer-gallery.js";
 
 export async function bundle(minify = false, options = {}) {
     options = {
-        entryPoints: ["src/index.ts"],
+        entryPoints: ["src/main.ts"],
         outfile: "dist/glimmer.js",
         bundle: true,
         format: "esm",
