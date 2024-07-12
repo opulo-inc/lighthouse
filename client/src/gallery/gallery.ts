@@ -13,6 +13,7 @@ import { LocationHashSource, RouteController, css, element, html, state } from "
 import { initializeWithStubConnection } from "@glimmer/stores/connection";
 import { type GalleryContext, type GalleryEntries, type GalleryEntry } from "./types";
 
+import { enableLiveReload } from "@glimmer/common/esbuild";
 import generatedEntries from "./gallery-entries.generated";
 
 const galleryDefs: Record<string, Record<string, GalleryEntries>> = {
@@ -78,6 +79,7 @@ export class GlGallery extends GlimmerElement {
     protected _currentGalleryItem?: GalleryEntry | undefined;
 
     override connectedCallback() {
+        enableLiveReload();
         void initializeWithStubConnection().then((stub) => {
             this._connectionStub = stub;
             this._buildContext();
