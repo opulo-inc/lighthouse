@@ -426,3 +426,53 @@ GST_DEBUG=2 gst-launch-1.0 \
     -v 'v4l2src' 'device=/dev/video2' ! jpegdec discard-corrupted-frames=true ! autovideosink \
     2>| grep jpegdec
 ```
+
+
+## Appendix A: ELP-USBFHD01 & Arducam 5MP OV5648
+
+This appendix is a report on the performance of both the [ELP-USBFHD01] and Arducam [5MP OV5648], candidates to replace the current [ELP-USB100W03M] cameras.
+
+For the ELP camera, my exact model is the `ELP-USDFHD01-L21` which has a `2.1 mm` lens. This camera uses the same sensor as the Arducam [1/2.7" OV2710 1080P], so that camera is included in the comparison below. I don't have another camera with the same sensor as the new Arducam to compare against.
+
+
+Camera                   | Sensor             | USB ID    | USB Manufacturer           | USB Product       | YUYV              | MJPEG              | Latency        | Invalid frames | Notes
+-------------------------|--------------------|-----------|----------------------------|-------------------|-------------------|--------------------|----------------| ---------------|-------------------------------------------------
+[ELP-USB100W03M]         | [OV9712]/[NT99141] | 32e4:9310 | PnP Bottom Camera          | PnP Bottom Camera | 1280x720 @ 10 fps | 1280x720 @ 30 fps  | 300ms to 2s    | 88%            | This is the current Lumen camera
+Arducam [1/2.7" OV2710 1080P]    | [OV2710]           | 0c45:6369 | Sonix Technology Co., Ltd. | USB 2.0 Camera    | 1920x1080 @ 5 fps | 1920x1080 @ 30 fps | ~300ms         | None           | This my reference Arducam camera
+Arducam [5MP OV5648]    | [OV5648]           | 1bcf:284c | Sunplus Innovation Technology Inc. | Arducam 5MP Camera Module    | 1920x1080 @ 5 fps | 1920x1080 @ 30 fps | ~300ms         | None           | This is the candidate Arducam camera
+[ELP-USBFHD01] | [OV2710] | 32e4:9230 | HD USB Camera | HD USB Camera | 1920x1080 @ 6 fps | 1920x1080 @ 30 fps | ~300ms | None | This is the candidate ELP camera
+
+Initial tests demonstrate that the new cameras work well during capture, and neither demonstrates the current ELP camera's unique incomplete frame issue. `ustreamer` at `720p` results in a smooth experience with decent latency, and `ffmpeg` is able to transcode the stream to h264 without any trouble or warnings about corrupted frames.
+
+However, tests with controlling the manual exposure time revealed some interesting behavior across the cameras. The `exposure_time_absolute` UVC control is supposed to set the camera's exposure time in microseconds, but it seems this is wildly inconsistent across these cameras:
+
+Camera | Exposure range | Behavior | Notes
+-------|----------------|----------|-------
+[ELP-USB100W03M] | 1-5000 | **Normal**: Actual exposure time increases with value |
+[1/2.7" OV2710 1080P] | 1-5000 | **Normal**: Actual exposure time increases with value | ?
+[5MP OV5648] | 3-2047 | **Inverted**: Actual exposure time decreases with value | Exposure step seems very coarse
+[ELP-USBFHD01] | 1-5000 | **Weird**: see explanation below |
+
+The first two cameras behave as expected, but things get weirder with the new two.
+
+First, The [5MP OV5649]'s exposure time appears inverted, producing brighter frames at lower values. It's also rather coarse, further demonstrating that it's not treating the exposure time setting as "time in microseconds". It is, however, workable. The exposure is consistent and can be set low enough for us to use our ring lights to control the overall lighting and final exposure of the image.
+
+Next, the new [ELP-USBFHD01] has some truly bizarre behavior which is unworkable: the exposure time value appears to be incorrectly interpreted by the camera. This video shows captured frames at increasing exposure time values (exposure time is shown in the top-left):
+
+<video controls>
+    <source src="../media/elp-exposure-issue.mp4" type="video/mp4" />
+</video>
+
+Ideally, this video would show frames going from darker (underexposed) to lighter (overexposed) in a linear fashion over the full duration of the video. Instead, it appears that at certain points the exposure "wraps around" and starts over, sort of like it's only taking in the first `n` bits of the value. However, it's weirder than that as the pattern doesn't repeat at regular intervals and there's also outliers where the true exposure jumps around. This is unworkable.
+
+In summary:
+
+- The old ELP camera remains uniquely terrible.
+- The new ELP camera suffers exposure issues and will not work for us.
+- The new Arducam camera has slightly unusual behavior but will work for us.
+- The old Arducam in my possession seems totally fine across the board.
+
+
+
+[ELP-USBFHD01]: https://www.elpcctv.com/wide-angle-full-hd-usb-camera-module-1080p-usb20-ov2710-color-sensor-mjpeg-with-21mm-lens-p-204.html
+[5MP OV5648]: https://www.arducam.com/product/5mp-ov5648-usb-camera-module-with-wide-angle-m12-lens-and-single-microphone-for-windows-linux-android-and-mac-os/
