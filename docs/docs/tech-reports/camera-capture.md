@@ -455,7 +455,7 @@ Camera | Exposure range | Behavior | Notes
 
 The first two cameras behave as expected, but things get weirder with the new two.
 
-First, The [5MP OV5649]'s exposure time appears inverted, producing brighter frames at lower values. It's also rather coarse, further demonstrating that it's not treating the exposure time setting as "time in microseconds". It is, however, workable. The exposure is consistent and can be set low enough for us to use our ring lights to control the overall lighting and final exposure of the image.
+First, The [5MP OV5648]'s exposure time appears inverted, producing brighter frames at lower values. It's also rather coarse, further demonstrating that it's not treating the exposure time setting as "time in microseconds". It is, however, workable. The exposure is consistent and can be set low enough for us to use our ring lights to control the overall lighting and final exposure of the image.
 
 Next, the new [ELP-USBFHD01] has some truly bizarre behavior which is unworkable: the exposure time value appears to be incorrectly interpreted by the camera. This video shows captured frames at increasing exposure time values (exposure time is shown in the top-left):
 
@@ -473,6 +473,6 @@ In summary:
 - The old Arducam in my possession seems totally fine across the board.
 
 
-
 [ELP-USBFHD01]: https://www.elpcctv.com/wide-angle-full-hd-usb-camera-module-1080p-usb20-ov2710-color-sensor-mjpeg-with-21mm-lens-p-204.html
 [5MP OV5648]: https://www.arducam.com/product/5mp-ov5648-usb-camera-module-with-wide-angle-m12-lens-and-single-microphone-for-windows-linux-android-and-mac-os/
+[OV5648]: https://media.digikey.com/pdf/Data%20Sheets/OmniVision%20PDFs/OV5648.pdf
