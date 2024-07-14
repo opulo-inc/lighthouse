@@ -449,7 +449,7 @@ However, tests with controlling the manual exposure time revealed some interesti
 Camera | Exposure range | Behavior | Notes
 -------|----------------|----------|-------
 [ELP-USB100W03M] | 1-5000 | **Normal**: Actual exposure time increases with value |
-[1/2.7" OV2710 1080P] | 1-5000 | **Normal**: Actual exposure time increases with value | ?
+[1/2.7" OV2710 1080P] | 1-5000 | **Normal**: Actual exposure time increases with value |
 [5MP OV5648] | 3-2047 | **Inverted**: Actual exposure time decreases with value | Exposure step seems very coarse
 [ELP-USBFHD01] | 1-5000 | **Weird**: see explanation below |
 
