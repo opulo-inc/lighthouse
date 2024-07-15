@@ -9,8 +9,6 @@ from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.subsystem import SimpleSubsystem
 from glimmer.machine.controller import AbstractController, ControllerState, LumenController
-from glimmer.machine.gcodeio import GCodeIO
-from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio import events as gcodeio_events
 
@@ -28,8 +26,7 @@ def _gcodeio():
 
 
 class MachineSubsystem(SimpleSubsystem):
-    _real_controller: AbstractController | None = None
-    _controller_proxy: AbstractController | None = None
+    controller: AbstractController | None = None
 
     state: MachineState
     state_changed: Signal
@@ -52,22 +49,10 @@ class MachineSubsystem(SimpleSubsystem):
     def port(self) -> str | None:
         return _gcodeio().port
 
-    @property
-    def gcodeio(self) -> GCodeIO | None:
-        return _gcodeio().gcodeio
-
-    @property
-    def controller(self) -> AbstractController | None:
-        return self._controller_proxy
-
     def update_state(self):
         self.state.connected = self.connected
         self.state.port = self.port
-
-        if self.connected and self._real_controller:
-            self.state.controller = self._real_controller.state
-        else:
-            self.state.controller = None
+        self.state.controller = self.controller.state if self.controller else None
 
         _ = self.state_changed.send(self, state=self.state)
 
@@ -79,18 +64,15 @@ class MachineSubsystem(SimpleSubsystem):
             return
 
         # TODO: What if we already have a controller object?
-        # TODO: Re-evaluate if we even need to use the dispatcher in this layer
-        dispatcher = REGISTRY.get(DispatcherSubsystem)
-        self._real_controller = LumenController(io)
-        self._controller_proxy = dispatcher.proxy(self._real_controller)
+        self.controller = LumenController(io)
 
-        _ = self._real_controller.state_changed.connect(self._handle_controller_state_changed)
-        firmware_info = self._real_controller.read_firmware_info()
+        _ = self.controller.state_changed.connect(self._handle_controller_state_changed)
+        firmware_info = self.controller.read_firmware_info()
 
         log.success("connected", firmware_info=firmware_info)
         _ = self.update_state()
 
-    def _handle_gcodeio_disconnected(self):
+    def _handle_gcodeio_disconnected(self, sender):
         _ = self.update_state()
 
     def _handle_controller_state_changed(self, sender, state):

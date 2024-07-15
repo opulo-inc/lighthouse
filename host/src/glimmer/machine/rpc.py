@@ -7,7 +7,6 @@ from decimal import Decimal
 
 from glimmer.app.registry import REGISTRY
 from glimmer.common.jsonrpc import Request, abort, method, service
-from glimmer.common.threading.deferred import promise_for
 from glimmer.machine.subsystem import MachineState, MachineSubsystem
 from glimmer.rpc.base import BaseRPCService
 from glimmer.services.dispatcher import defer
@@ -45,15 +44,15 @@ class MachineRPC(BaseRPCService):
 
     @method()
     async def firmware_info(self):
-        return await promise_for(self.controller.read_firmware_info)
+        return await defer(self.controller.read_firmware_info)
 
     @method()
     async def debug_info(self):
-        return await promise_for(self.controller.read_debug_info)
+        return await defer(self.controller.read_debug_info)
 
     @method()
     async def gcode(self, command: str) -> str:
-        return await promise_for(self.controller.gcode, command)
+        return await defer(self.controller.gcode, command)
 
     @method()
     async def home(self, *, x: bool = False, y: bool = False, z: bool = False):
@@ -61,7 +60,7 @@ class MachineRPC(BaseRPCService):
         if not axes:
             return None
 
-        return await promise_for(self.controller.home, *axes)
+        return await defer(self.controller.home, *axes)
 
     @method()
     async def move(
@@ -84,45 +83,45 @@ class MachineRPC(BaseRPCService):
         if not axes:
             return None
 
-        return await promise_for(self.controller.move, **axes)
+        return await defer(self.controller.move, **axes)
 
     @method()
     async def finish_moves(self):
-        return await promise_for(self.controller.finish_moves)
+        return await defer(self.controller.finish_moves)
 
     @method()
     async def position(self):
-        result = await promise_for(self.controller.read_position)
+        result = await defer(self.controller.read_position)
         return {k: float(v) for k, v in result.__dict__.items()}
 
     @method()
     async def enable_movement(self):
-        return await promise_for(self.controller.enable_movement)
+        return await defer(self.controller.enable_movement)
 
     @method()
     async def disable_movement(self):
-        return await promise_for(self.controller.disable_movement)
+        return await defer(self.controller.disable_movement)
 
     @method()
     async def set_light(self, which: str, color: tuple[int, int, int, int]):
-        return await promise_for(self.controller.set_light, which=which, color=color)
+        return await defer(self.controller.set_light, which=which, color=color)
 
     @method()
     async def enable_pump(self, which: str):
-        return await promise_for(self.controller.enable_pump, which)
+        return await defer(self.controller.enable_pump, which)
 
     @method()
     async def disable_pump(self, which: str):
-        return await promise_for(self.controller.disable_pump, which)
+        return await defer(self.controller.disable_pump, which)
 
     @method()
     async def enable_valve(self, which: str):
-        return await promise_for(self.controller.enable_valve, which)
+        return await defer(self.controller.enable_valve, which)
 
     @method()
     async def disable_valve(self, which: str):
-        return await promise_for(self.controller.disable_valve, which)
+        return await defer(self.controller.disable_valve, which)
 
     @method()
     async def pressure(self, which: str) -> float:
-        return await promise_for(self.controller.read_pressure, which)
+        return await defer(self.controller.read_pressure, which)
