@@ -110,7 +110,7 @@ async def test_exception_in_msg_handler(setup_ws: SetupWs):
 
     assert await app.handler.errored.wait()
     assert len(app.handler.errors) == 1
-    assert type(app.handler.errors[0]) == RuntimeError
+    assert isinstance(app.handler.errors[0], RuntimeError)
 
     await asyncio.create_task(app.handler.closed.wait())
 

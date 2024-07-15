@@ -57,7 +57,7 @@ class Promise[T: Any]:
         self._state: _PromiseState = _PromiseState.PENDING
         self._value: Any = None
         self._cond = threading.Condition()
-        self._callbacks: list[Callable[["Promise"], None]] = []
+        self._callbacks: list[Callable[[Promise], None]] = []
 
     @property
     def pending(self) -> bool:
