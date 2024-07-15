@@ -5,7 +5,7 @@
 
 import pytest
 
-from glimmer.machine._drivers.xgzp6857d import XGZP6857D, PressureRange
+from glimmer.services.machine._drivers.xgzp6857d import XGZP6857D, PressureRange
 
 from .utils import I2CStub
 

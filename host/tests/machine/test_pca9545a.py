@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.machine._drivers.pca9545a import PCA9545A
+from glimmer.services.machine._drivers.pca9545a import PCA9545A
 
 from .utils import I2CStub
 

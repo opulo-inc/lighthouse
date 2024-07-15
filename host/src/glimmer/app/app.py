@@ -8,13 +8,13 @@ import time
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.system_info import system_info
-from glimmer.machine.rpc import MachineRPC
-from glimmer.machine.subsystem import MachineSubsystem
 from glimmer.project.rpc import ProjectRPC
 from glimmer.project.subsystem import ProjectSubsystem
 from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio.rpc import GCodeIORPC
+from glimmer.services.machine.rpc import MachineRPC
+from glimmer.services.machine.subsystem import MachineSubsystem
 from glimmer.services.photon.rpc import PhotonRPC
 from glimmer.services.photon.subsystem import PhotonSubsystem
 from glimmer.services.rpc import RPCServerSubsystem

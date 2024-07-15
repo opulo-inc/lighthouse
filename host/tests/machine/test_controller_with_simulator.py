@@ -9,7 +9,7 @@ from decimal import Decimal
 
 import pytest
 
-from glimmer.machine.controller import LumenController
+from glimmer.services.machine.controller import LumenController
 
 
 @pytest.fixture()

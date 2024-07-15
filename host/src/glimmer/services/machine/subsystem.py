@@ -8,9 +8,10 @@ from blinker import Signal
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.subsystem import SimpleSubsystem
-from glimmer.machine.controller import AbstractController, ControllerState, LumenController
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio import events as gcodeio_events
+
+from .controller import AbstractController, ControllerState, LumenController
 
 log = logging.bind(prefix="machine")
 

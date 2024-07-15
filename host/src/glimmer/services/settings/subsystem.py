@@ -7,7 +7,7 @@ from typing import override
 import pydantic
 
 from glimmer.common.subsystem import SimpleSubsystem
-from glimmer.machine.settings import MachineSettings
+from glimmer.services.machine.settings import MachineSettings
 
 
 class Settings(pydantic.BaseModel):

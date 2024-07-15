@@ -6,9 +6,10 @@
 from decimal import Decimal
 
 from glimmer.common.jsonrpc import Request, abort, method, service
-from glimmer.machine.subsystem import MachineState, MachineSubsystem
 from glimmer.services.dispatcher import defer
 from glimmer.services.rpc.base import BaseRPCService
+
+from .subsystem import MachineState, MachineSubsystem
 
 
 @service(name="machine")

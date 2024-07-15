@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.machine._drivers.i2c import I2C
+from glimmer.services.machine._drivers.i2c import I2C
 
 from .utils import GCodeIOStub
 

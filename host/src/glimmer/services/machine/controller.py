@@ -23,12 +23,12 @@ from typing import Literal, override
 import pydantic
 from blinker import Signal
 
-from glimmer.machine._drivers.xgzp6857d import XGZP6857D
 from glimmer.services.gcodeio import gcode
 from glimmer.services.gcodeio.gcodeio import AbstractGCodeIO
 
 from ._drivers.i2c import I2C
 from ._drivers.pca9545a import PCA9545A
+from ._drivers.xgzp6857d import XGZP6857D
 
 type LightRGBA = tuple[int, int, int, int]
 

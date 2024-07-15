@@ -6,8 +6,8 @@
 from typing import override
 
 from glimmer.common.threading.promise import Promise
-from glimmer.machine._drivers.i2c import AbstractI2C
 from glimmer.services.gcodeio.gcodeio import AbstractGCodeIO
+from glimmer.services.machine._drivers.i2c import AbstractI2C
 from glimmer.services.photon.protocol.rs485 import AbstractRS485
 
 
