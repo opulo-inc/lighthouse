@@ -3,12 +3,14 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from collections.abc import Callable
 from typing import cast, override
 
 from glimmer.common import logging
 from glimmer.common.subsystem import AbstractSubsystem
 from glimmer.common.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
 from glimmer.common.threading.looping import LoopingThread
+from glimmer.common.threading.promise import Promise
 
 log = logging.bind(prefix="dispatcher")
 
@@ -25,6 +27,9 @@ class DispatcherSubsystem(AbstractSubsystem):
     @property
     def dispatcher(self):
         return self._dispatcher
+
+    def defer[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+        return self._dispatcher.defer(fn, *fn_args, **fn_kwargs)
 
     def proxy[T](self, target: T) -> T:
         return cast(T, DeferredObjectProxy(target, self._dispatcher))

@@ -10,6 +10,7 @@ from glimmer.common.jsonrpc import Request, abort, method, service
 from glimmer.common.threading.deferred import promise_for
 from glimmer.machine.subsystem import MachineState, MachineSubsystem
 from glimmer.rpc.base import BaseRPCService
+from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio.service import GCodeIOSubsystem
 
 
@@ -38,9 +39,10 @@ class MachineRPC(BaseRPCService):
 
     @method()
     async def connect(self, port: str):
-        # TODO: Move this elsewhere, and it should also probably be async
-        REGISTRY.get(GCodeIOSubsystem).connect(port=port)
-        return True
+        # TODO: Move this elsewhere!!
+        dispatcher = REGISTRY.get(DispatcherSubsystem)
+        gcodeio = REGISTRY.get(GCodeIOSubsystem)
+        return await dispatcher.defer(gcodeio.connect, port=port)
 
     @method()
     async def firmware_info(self):
