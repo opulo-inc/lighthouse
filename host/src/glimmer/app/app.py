@@ -5,6 +5,7 @@
 import dataclasses
 import time
 
+from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.system_info import system_info
 from glimmer.machine.rpc import MachineRPC
@@ -15,6 +16,7 @@ from glimmer.project.rpc import ProjectRPC
 from glimmer.project.subsystem import ProjectSubsystem
 from glimmer.rpc import RPCServerSubsystem
 from glimmer.rpc.host import HostRPC
+from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.settings.rpc import SettingsRPC
 from glimmer.settings.subsystem import SettingsSubsystem
 
@@ -48,6 +50,9 @@ class App:
 
     def __init__(self):
         super().__init__()
+
+        gcode_ss = GCodeIOSubsystem()
+        REGISTRY.register_value(GCodeIOSubsystem, gcode_ss)
 
         machine = MachineSubsystem()
 

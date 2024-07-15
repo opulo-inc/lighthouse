@@ -7,14 +7,15 @@ from typing import cast, override
 import pydantic
 from blinker import Signal
 
+from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.subsystem import AbstractSubsystem
 from glimmer.common.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
 from glimmer.common.threading.looping import LoopingThread
 from glimmer.common.threading.promise import Promise
-from glimmer.machine import serialio
 from glimmer.machine.controller import AbstractController, ControllerState, LumenController
 from glimmer.machine.gcodeio import GCodeIO
+from glimmer.services.gcodeio import GCodeIOSubsystem
 
 log = logging.bind(prefix="machine")
 
@@ -25,11 +26,13 @@ class MachineState(pydantic.BaseModel):
     controller: ControllerState | None = None
 
 
+def _gcodeio():
+    return REGISTRY.get(GCodeIOSubsystem)
+
+
 class MachineSubsystem(AbstractSubsystem):
     _dispatcher: SequentialDispatcher
     _dispatcher_thread: LoopingThread
-    _serial: serialio.AbstractSerialTextIO | None = None
-    _gcodeio: GCodeIO | None = None
     _controller: AbstractController | None = None
     _controller_proxy: DeferredObjectProxy | None = None
 
@@ -45,20 +48,20 @@ class MachineSubsystem(AbstractSubsystem):
 
     @property
     def connected(self):
-        return self._gcodeio is not None and not self._gcodeio.stopped
+        return _gcodeio().connected
 
     @property
     def port(self) -> str | None:
-        return self._serial and self._serial.name
+        return _gcodeio().port
+
+    @property
+    def gcodeio(self) -> GCodeIO | None:
+        return _gcodeio().gcodeio
 
     @property
     def controller(self) -> AbstractController:
         assert self._controller_proxy is not None
         return cast(AbstractController, self._controller_proxy)
-
-    @property
-    def gcodeio(self) -> GCodeIO | None:
-        return self._gcodeio
 
     def update_state(self):
         self.state.connected = self.connected
@@ -88,9 +91,6 @@ class MachineSubsystem(AbstractSubsystem):
     @override
     def stop(self):
         self._dispatcher_thread.stop()
-        if self._gcodeio:
-            self._gcodeio.stop()
-            self._gcodeio = None
 
     @property
     @override
@@ -117,26 +117,18 @@ class MachineSubsystem(AbstractSubsystem):
     def _connect(self, port_name: str):
         # Note: locking is not needed here, since SequentialDispatcher ensures
         # that this is never called concurrently.
-        if self.connected:
-            assert self._gcodeio is not None
 
-            if self._gcodeio.io.name == port_name:
-                logging.info(f"already connected to {port_name}, doing nothing")
-                return
+        gcodeio = _gcodeio()
 
-            msg = "already connected!"
-            raise ValueError(msg)
+        gcodeio.connect(port_name=port_name)
 
-        log.info(f"connecting to {port_name}...")
+        if not gcodeio.connected or not gcodeio.gcodeio:
+            return
 
-        self._serial = serialio.open(port_name)
-        self._gcodeio = GCodeIO(self._serial)
-        self._gcodeio.start()
-        self._controller = LumenController(self._gcodeio)
+        self._controller = LumenController(gcodeio.gcodeio)
         self._controller_proxy = DeferredObjectProxy(target=self._controller, dispatcher=self._dispatcher)
 
         _ = self._controller.state_changed.connect(self._handle_controller_state_changed)
-
         _ = self._controller.read_firmware_info()
 
         log.success("connected")
