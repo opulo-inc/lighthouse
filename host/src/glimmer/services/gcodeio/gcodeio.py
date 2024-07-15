@@ -14,7 +14,8 @@ from glimmer.common import logging
 from glimmer.common.threading.looping import LoopingThread
 from glimmer.common.threading.promise import Promise
 from glimmer.common.timeout import Timeout, TimeoutLike
-from glimmer.machine.serialio import AbstractSerialTextIO
+
+from .serialio import AbstractSerialTextIO
 
 
 class AbstractGCodeIO(abc.ABC):

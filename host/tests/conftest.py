@@ -11,9 +11,9 @@ import pytest
 # import logging so that configure() gets called.
 import glimmer.common.logging  # noqa: F401 # pyright: ignore[reportUnusedImport]
 from glimmer.common.threading.base import BaseThread
-from glimmer.machine import serialio
-from glimmer.machine.gcodeio import GCodeIO
 from glimmer.machine.simulator import LumenSimulator
+from glimmer.services.gcodeio import serialio
+from glimmer.services.gcodeio.gcodeio import GCodeIO
 
 
 @pytest.fixture(scope="session", autouse=True)

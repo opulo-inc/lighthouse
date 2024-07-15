@@ -11,8 +11,8 @@ import pytest
 
 from glimmer.common.threading import promise
 from glimmer.common.timeout import Timeout
-from glimmer.machine import gcodeio
-from glimmer.machine.serialio import AbstractSerialTextIO
+from glimmer.services.gcodeio import gcodeio
+from glimmer.services.gcodeio.serialio import AbstractSerialTextIO
 
 
 class SerialIOStub(AbstractSerialTextIO):

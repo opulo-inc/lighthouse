@@ -7,7 +7,7 @@ from typing import cast
 
 from serial import Serial
 
-from glimmer.machine import serialio
+from glimmer.services.gcodeio import serialio
 
 
 def test_serialtextio():

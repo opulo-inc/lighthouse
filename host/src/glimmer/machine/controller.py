@@ -26,9 +26,8 @@ from blinker import Signal
 from glimmer.machine.i2c import I2C
 from glimmer.machine.pca9545a import PCA9545A
 from glimmer.machine.xgzp6857d import XGZP6857D
-
-from . import gcode
-from .gcodeio import AbstractGCodeIO
+from glimmer.services.gcodeio import gcode
+from glimmer.services.gcodeio.gcodeio import AbstractGCodeIO
 
 type LightRGBA = tuple[int, int, int, int]
 

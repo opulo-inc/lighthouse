@@ -13,8 +13,7 @@ import abc
 from typing import override
 
 from glimmer.common import logging
-
-from .gcodeio import AbstractGCodeIO
+from glimmer.services.gcodeio.gcodeio import AbstractGCodeIO
 
 
 class AbstractRS485(abc.ABC):

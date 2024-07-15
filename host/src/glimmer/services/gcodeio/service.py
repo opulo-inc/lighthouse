@@ -6,10 +6,9 @@ from typing import override
 
 from glimmer.common import logging
 from glimmer.common.subsystem import SimpleSubsystem
-from glimmer.machine import serialio
-from glimmer.machine.gcodeio import GCodeIO
 
-from . import events
+from . import events, serialio
+from .gcodeio import GCodeIO
 
 log = logging.bind(prefix="gcodeio")
 

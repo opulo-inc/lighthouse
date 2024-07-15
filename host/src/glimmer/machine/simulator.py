@@ -16,8 +16,7 @@ from typing import Literal
 
 from glimmer.common import logging
 from glimmer.photon.protocol import packets
-
-from . import gcode
+from glimmer.services.gcodeio import gcode
 
 type LightRGBA = tuple[int, int, int, int]
 

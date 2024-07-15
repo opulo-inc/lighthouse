@@ -4,7 +4,7 @@
 
 from decimal import Decimal
 
-from glimmer.machine import gcode
+from glimmer.services.gcodeio import gcode
 
 
 def test_parser():
