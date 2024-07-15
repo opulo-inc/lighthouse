@@ -55,7 +55,7 @@ test = "pytest {args:tests}"
 test-cov = "coverage run -m pytest {args:tests}"
 typing = "pyright"
 glimmer = "python3 -m glimmer"
-simulator = "python3 -m glimmer.machine.simulator"
+simulator = "python3 -m glimmer.simulator"
 
 [tool.ruff]
 target-version = "py312"
