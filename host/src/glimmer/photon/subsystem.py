@@ -4,12 +4,10 @@
 
 from blinker import Signal
 
-from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.subsystem import SimpleSubsystem
 from glimmer.machine.rs485 import RS485, AbstractRS485
 from glimmer.photon.protocol.photon import PhotonState
-from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio import events as gcodeio_events
 
@@ -20,8 +18,7 @@ log = logging.bind(prefix="photon")
 
 class PhotonSubsystem(SimpleSubsystem):
     _rs485: AbstractRS485 | None = None
-    _real_photon: Photon | None = None
-    _proxy_photon: Photon | None = None
+    _photon: Photon | None = None
 
     state: PhotonState
     state_changed: Signal
@@ -36,12 +33,12 @@ class PhotonSubsystem(SimpleSubsystem):
 
     @property
     def photon(self):
-        return self._proxy_photon
+        return self._photon
 
     def update_state(self):
-        if not self._real_photon:
+        if not self._photon:
             return self.state
-        self.state = self._real_photon.state
+        self.state = self._photon.state
         _ = self.state_changed.send(self, state=self.state)
         return self.state
 
@@ -51,13 +48,10 @@ class PhotonSubsystem(SimpleSubsystem):
             return
 
         # TODO: Handle cleaning up any existing Photon object
-        # TODO: Re-evaluate if we even need to use the dispatcher in this layer
-        dispatcher = REGISTRY.get(DispatcherSubsystem)
         self._rs485 = RS485(io)
-        self._real_photon = Photon(self._rs485)
-        self._proxy_photon = dispatcher.proxy(self._real_photon)
+        self._photon = Photon(self._rs485)
 
-        _ = self._real_photon.state_changed.connect(self._handle_photon_state_changed)
+        _ = self._photon.state_changed.connect(self._handle_photon_state_changed)
         log.success("connected")
         _ = self.update_state()
 

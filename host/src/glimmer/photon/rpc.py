@@ -3,15 +3,14 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from collections.abc import Mapping
-from typing import Never
 
 from glimmer.common.jsonrpc import abort, method, service
 from glimmer.common.jsonrpc.messages import Request
-from glimmer.common.threading.deferred import promise_for
 from glimmer.photon.subsystem import PhotonSubsystem
 from glimmer.rpc import BaseRPCService
+from glimmer.services.dispatcher import defer
 
-from .protocol import Photon, PhotonState
+from .protocol import PhotonState
 
 
 @service(name="photon")
@@ -33,10 +32,9 @@ class PhotonRPC(BaseRPCService):
         return state
 
     @property
-    def photon(self) -> Photon:
+    def photon(self):
         if not self._subsystem.photon:
-            abort(msg="Machine not connected or Photon unavailable", code=1)
-            return Never
+            return abort(msg="Machine not connected or Photon unavailable", code=1)
         return self._subsystem.photon
 
     @method()
@@ -45,41 +43,41 @@ class PhotonRPC(BaseRPCService):
 
     @method()
     async def get_uuid(self, addr: int) -> str | None:
-        return await promise_for(self.photon.get_uuid, addr)
+        return await defer(self.photon.get_uuid, addr)
 
     @method()
     async def scan(self, start: int = 1, end: int = 50) -> Mapping[str, str]:
-        result = await promise_for(self.photon.scan, start, end)
+        result = await defer(self.photon.scan, start, end)
         return {str(k): v for k, v in result.items()}
 
     @method()
     async def get_protocol_version(self, addr: int) -> int | None:
-        return await promise_for(self.photon.get_protocol_version, addr)
+        return await defer(self.photon.get_protocol_version, addr)
 
     @method()
     async def initialize(self, addr: int, uuid: str) -> None:
-        return await promise_for(self.photon.initialize, addr, uuid)
+        return await defer(self.photon.initialize, addr, uuid)
 
     @method()
     async def identify(self, uuid: str) -> None:
-        return await promise_for(self.photon.identify, uuid)
+        return await defer(self.photon.identify, uuid)
 
     @method()
     async def get_address(self, uuid: str) -> int | None:
-        return await promise_for(self.photon.get_address, uuid)
+        return await defer(self.photon.get_address, uuid)
 
     @method()
     async def find_uninitialized(self) -> str | None:
-        return await promise_for(self.photon.find_uninitialized)
+        return await defer(self.photon.find_uninitialized)
 
     @method()
     async def program_floor_address(self, uuid: str, addr: int) -> None:
-        return await promise_for(self.photon.program_floor_address, uuid, addr)
+        return await defer(self.photon.program_floor_address, uuid, addr)
 
     @method()
     async def feed(self, addr: int, distance: int) -> int:
-        return await promise_for(self.photon.feed, addr, distance)
+        return await defer(self.photon.feed, addr, distance)
 
     @method()
     async def feed_status(self, addr: int) -> bool:
-        return await promise_for(self.photon.feed_status, addr)
+        return await defer(self.photon.feed_status, addr)
