@@ -17,8 +17,8 @@ from typing import Any
 
 import pydantic
 
+from ._method import Method, MethodFnType, MethodValidationError
 from .messages import ErrorCodes, Request, Response, ResultType, ValueType
-from .method import Method, MethodFnType, MethodValidationError
 from .service import service_methods, service_name
 
 current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)

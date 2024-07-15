@@ -48,14 +48,17 @@ dependencies = [
 [tool.hatch.envs.default.scripts]
 cov = ["test-cov", "cov-report"]
 cov-report = ["- coverage combine", "coverage report"]
-format = ["ruff format --fix {args:.}"]
+format = ["ruff format --fix {args:src}"]
 lint = ["style", "typing"]
-style = ["ruff check {args:.}"]
-test = "pytest {args:tests}"
-test-cov = "coverage run -m pytest {args:tests}"
+style = ["ruff check {args:src}"]
+test = "pytest {args:src}"
+test-cov = "coverage run -m pytest {args:src}"
 typing = "pyright"
 glimmer = "python3 -m glimmer"
 simulator = "python3 -m glimmer.simulator"
+
+[tool.pytest.ini_options]
+python_files = "*_test.py"
 
 [tool.ruff]
 target-version = "py312"
@@ -151,20 +154,19 @@ ban-relative-imports = "parents"
 ]
 
 [tool.coverage.run]
-source_pkgs = ["glimmer", "tests"]
+source_pkgs = ["glimmer"]
 branch = true
 parallel = true
 omit = ["src/glimmer/__about__.py"]
 
 [tool.coverage.paths]
 glimmer = ["src/glimmer", "*/glimmer/src/glimmer"]
-tests = ["tests", "*/glimmer/tests"]
 
 [tool.coverage.report]
 exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
 
 [tool.pyright]
-include = ["src/glimmer", "tests"]
+include = ["src"]
 exclude = ["**/__pycache__"]
 reportMissingImports = true
 reportMissingTypeStubs = false

@@ -11,7 +11,7 @@ sugar.
 import inspect
 from typing import Any
 
-from .method import MethodFnType
+from ._method import MethodFnType
 
 
 def service(name: str | None = None):
