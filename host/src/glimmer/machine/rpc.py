@@ -23,14 +23,14 @@ class MachineRPC(BaseRPCService):
     def _on_machine_state_updated(self, machine, state):
         self.server.notify(Request(method="event.machine.state", params=[state]))
 
-    def _ensure_connected(self):
-        if not self.machine.connected:
-            abort("machine not connected", code=1)
+    def _ensure_controller(self):
+        if self.machine.controller is None:
+            return abort("machine not connected", code=1)
+        return self.machine.controller
 
     @property
     def controller(self):
-        self._ensure_connected()
-        return self.machine.controller
+        return self._ensure_controller()
 
     @method()
     async def status(self) -> MachineState:

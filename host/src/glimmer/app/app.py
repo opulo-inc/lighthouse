@@ -16,6 +16,7 @@ from glimmer.project.rpc import ProjectRPC
 from glimmer.project.subsystem import ProjectSubsystem
 from glimmer.rpc import RPCServerSubsystem
 from glimmer.rpc.host import HostRPC
+from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.settings.rpc import SettingsRPC
 from glimmer.settings.subsystem import SettingsSubsystem
@@ -23,6 +24,8 @@ from glimmer.settings.subsystem import SettingsSubsystem
 
 @dataclasses.dataclass
 class Subsystems:
+    dispatcher: DispatcherSubsystem
+    gcodeio: GCodeIOSubsystem
     settings: SettingsSubsystem
     machine: MachineSubsystem
     photon: PhotonSubsystem
@@ -51,12 +54,16 @@ class App:
     def __init__(self):
         super().__init__()
 
+        dispatcher_ss = DispatcherSubsystem()
+        REGISTRY.register_value(DispatcherSubsystem, dispatcher_ss)
         gcode_ss = GCodeIOSubsystem()
         REGISTRY.register_value(GCodeIOSubsystem, gcode_ss)
 
         machine = MachineSubsystem()
 
         self.subsystems = Subsystems(
+            dispatcher=dispatcher_ss,
+            gcodeio=gcode_ss,
             settings=SettingsSubsystem(),
             machine=machine,
             photon=PhotonSubsystem(),

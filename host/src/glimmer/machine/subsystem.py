@@ -2,18 +2,15 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import cast, override
-
 import pydantic
 from blinker import Signal
 
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
-from glimmer.common.subsystem import AbstractSubsystem
-from glimmer.common.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
-from glimmer.common.threading.looping import LoopingThread
+from glimmer.common.subsystem import SimpleSubsystem
 from glimmer.machine.controller import AbstractController, ControllerState, LumenController
 from glimmer.machine.gcodeio import GCodeIO
+from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio import events as gcodeio_events
 
@@ -30,11 +27,9 @@ def _gcodeio():
     return REGISTRY.get(GCodeIOSubsystem)
 
 
-class MachineSubsystem(AbstractSubsystem):
-    _dispatcher: SequentialDispatcher
-    _dispatcher_thread: LoopingThread
-    _controller: AbstractController | None = None
-    _controller_proxy: DeferredObjectProxy | None = None
+class MachineSubsystem(SimpleSubsystem):
+    _real_controller: AbstractController | None = None
+    _controller_proxy: AbstractController | None = None
 
     state: MachineState
     state_changed: Signal
@@ -62,16 +57,15 @@ class MachineSubsystem(AbstractSubsystem):
         return _gcodeio().gcodeio
 
     @property
-    def controller(self) -> AbstractController:
-        assert self._controller_proxy is not None
-        return cast(AbstractController, self._controller_proxy)
+    def controller(self) -> AbstractController | None:
+        return self._controller_proxy
 
     def update_state(self):
         self.state.connected = self.connected
         self.state.port = self.port
 
-        if self.connected and self._controller:
-            self.state.controller = self._controller.state
+        if self.connected and self._real_controller:
+            self.state.controller = self._real_controller.state
         else:
             self.state.controller = None
 
@@ -79,45 +73,19 @@ class MachineSubsystem(AbstractSubsystem):
 
         return self.state
 
-    @override
-    def setup(self):
-        self._dispatcher = SequentialDispatcher()
-        self._dispatcher_thread = create_dispatcher_thread(self._dispatcher, name="machine-dispatcher")
-
-    @override
-    def start(self):
-        self._dispatcher_thread.start()
-
-    @override
-    def stop(self):
-        self._dispatcher_thread.stop()
-
-    @property
-    @override
-    def started(self):
-        return self._dispatcher_thread.is_alive
-
-    @property
-    @override
-    def stopped(self):
-        return self._dispatcher_thread.stopped
-
-    @property
-    @override
-    def error(self):
-        return self._dispatcher_thread.promise.error
-
     def _handle_gcodeio_connected(self, sender: GCodeIOSubsystem, *, port: str):
         io = sender.gcodeio
         if not io:
             return
 
         # TODO: What if we already have a controller object?
-        self._controller = LumenController(io)
-        self._controller_proxy = DeferredObjectProxy(target=self._controller, dispatcher=self._dispatcher)
+        # TODO: Re-evaluate if we even need to use the dispatcher in this layer
+        dispatcher = REGISTRY.get(DispatcherSubsystem)
+        self._real_controller = LumenController(io)
+        self._controller_proxy = dispatcher.proxy(self._real_controller)
 
-        _ = self._controller.state_changed.connect(self._handle_controller_state_changed)
-        firmware_info = self._controller.read_firmware_info()
+        _ = self._real_controller.state_changed.connect(self._handle_controller_state_changed)
+        firmware_info = self._real_controller.read_firmware_info()
 
         log.success("connected", firmware_info=firmware_info)
         _ = self.update_state()
