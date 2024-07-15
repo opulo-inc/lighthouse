@@ -42,7 +42,7 @@ export type MachineActions = {
     getStatus: () => Promise<MachineState>;
     getFirmwareInfo: () => Promise<string>;
     getDebugInfo: () => Promise<string>;
-    runGCode: (command: string) => Promise<string>;
+    sendGCode: (command: string) => Promise<string>;
     home: (axes?: { x?: boolean; y?: boolean; z?: boolean }) => Promise<void>;
     move: (axes: { x?: number; y?: number; z?: number; a?: number; b?: number }) => Promise<void>;
     finishMoves: () => Promise<void>;
@@ -84,7 +84,7 @@ export const machineStore = create<MachineStore>(({ get, set }) => {
         connect: async (port) => {
             set({ connected: false, error: null });
             try {
-                await connectionCall("machine.connect", [port]);
+                await connectionCall("gcodeio.connect", [port]);
                 return true;
             } catch (err) {
                 if (err instanceof CallError) {
@@ -98,7 +98,7 @@ export const machineStore = create<MachineStore>(({ get, set }) => {
         getStatus: async () => await connectionCall<MachineState>("machine.status"),
         getFirmwareInfo: async () => await connectionCall("machine.firmware_info"),
         getDebugInfo: async () => await connectionCall("machine.debug_info"),
-        runGCode: async (command) => await connectionCall("machine.gcode", [command]),
+        sendGCode: async (command) => await connectionCall("gcodeio.send", [command]),
         home: async (axes = {}) => await connectionCall("machine.home", axes),
         move: async (axes = {}) => await connectionCall("machine.move", axes),
         finishMoves: async () => await connectionCall("machine.finish_moves"),
