@@ -13,7 +13,7 @@ from glimmer.rpc.base import BaseRPCService
 
 
 @service(name="project")
-class ProjectService(BaseRPCService):
+class ProjectRPC(BaseRPCService):
     def __init__(self, project_subsys: ProjectSubsystem):
         super().__init__()
         self.project_subsys = project_subsys

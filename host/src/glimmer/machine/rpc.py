@@ -12,7 +12,7 @@ from glimmer.rpc.base import BaseRPCService
 
 
 @service(name="machine")
-class MachineService(BaseRPCService):
+class MachineRPC(BaseRPCService):
     def __init__(self, machine: MachineSubsystem):
         super().__init__()
         self.machine = machine

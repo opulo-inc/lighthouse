@@ -10,7 +10,7 @@ from .base import BaseRPCService
 
 
 @service(name="host")
-class HostService(BaseRPCService):
+class HostRPC(BaseRPCService):
     @method()
     def system_info(self):
         return system_info()

@@ -10,7 +10,7 @@ from glimmer.settings.subsystem import Settings, SettingsSubsystem
 
 
 @service(name="settings")
-class SettingsService(BaseRPCService):
+class SettingsRPC(BaseRPCService):
     def __init__(self, subsystem: SettingsSubsystem):
         super().__init__()
         self.subsystem = subsystem

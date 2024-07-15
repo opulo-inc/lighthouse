@@ -82,7 +82,7 @@ class RPCServerSubsystem(AbstractSubsystem):
             name="rpc-server",
         )
 
-    def register_services(self, services: list[BaseRPCService]):
+    def register(self, *services: BaseRPCService):
         self._services.extend(services)
 
         for service in services:

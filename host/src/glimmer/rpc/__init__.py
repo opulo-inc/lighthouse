@@ -3,12 +3,12 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .base import AbstractRPCServerContext, BaseRPCService
-from .host import HostService
+from .host import HostRPC
 from .subsystem import RPCServerSubsystem
 
 __all__ = [
     "AbstractRPCServerContext",
     "BaseRPCService",
-    "HostService",
+    "HostRPC",
     "RPCServerSubsystem",
 ]

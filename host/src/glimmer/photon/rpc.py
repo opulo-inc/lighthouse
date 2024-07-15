@@ -15,7 +15,7 @@ from .protocol import Photon, PhotonState
 
 
 @service(name="photon")
-class PhotonService(BaseRPCService):
+class PhotonRPC(BaseRPCService):
     """RPC access to low-level Photon feeder protocol methods"""
 
     def __init__(self, subsystem: PhotonSubsystem):
