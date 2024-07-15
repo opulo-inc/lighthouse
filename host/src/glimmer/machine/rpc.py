@@ -5,12 +5,10 @@
 
 from decimal import Decimal
 
-from glimmer.app.registry import REGISTRY
 from glimmer.common.jsonrpc import Request, abort, method, service
 from glimmer.machine.subsystem import MachineState, MachineSubsystem
 from glimmer.rpc.base import BaseRPCService
 from glimmer.services.dispatcher import defer
-from glimmer.services.gcodeio.service import GCodeIOSubsystem
 
 
 @service(name="machine")
@@ -37,22 +35,12 @@ class MachineRPC(BaseRPCService):
         return self.machine.update_state()
 
     @method()
-    async def connect(self, port: str):
-        # TODO: Move this elsewhere!!
-        gcodeio = REGISTRY.get(GCodeIOSubsystem)
-        await defer(gcodeio.connect, port=port)
-
-    @method()
     async def firmware_info(self):
         return await defer(self.controller.read_firmware_info)
 
     @method()
     async def debug_info(self):
         return await defer(self.controller.read_debug_info)
-
-    @method()
-    async def gcode(self, command: str) -> str:
-        return await defer(self.controller.gcode, command)
 
     @method()
     async def home(self, *, x: bool = False, y: bool = False, z: bool = False):

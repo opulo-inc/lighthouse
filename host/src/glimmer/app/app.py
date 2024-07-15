@@ -18,6 +18,7 @@ from glimmer.rpc import RPCServerSubsystem
 from glimmer.rpc.host import HostRPC
 from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
+from glimmer.services.gcodeio.rpc import GCodeIORPC
 from glimmer.settings.rpc import SettingsRPC
 from glimmer.settings.subsystem import SettingsSubsystem
 
@@ -94,6 +95,7 @@ class App:
         self.subsystems.rpc.register(
             HostRPC(),
             SettingsRPC(subsystem=self.subsystems.settings),
+            GCodeIORPC(subsystem=self.subsystems.gcodeio),
             MachineRPC(machine=self.subsystems.machine),
             PhotonRPC(subsystem=self.subsystems.photon),
             ProjectRPC(project_subsys=self.subsystems.project),

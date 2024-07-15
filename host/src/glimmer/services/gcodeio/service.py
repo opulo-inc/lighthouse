@@ -79,3 +79,9 @@ class GCodeIOSubsystem(SimpleSubsystem):
         if did_disconnect:
             log.success("disconnected")
             _ = events.disconnected.send(self)
+
+    def send(self, command: str) -> str:
+        if self.gcodeio is None:
+            msg = "Not connected"
+            raise RuntimeError(msg)
+        return self.gcodeio.send(command).result()

@@ -11,6 +11,7 @@
         "dist/": true
     },
     "cSpell.words": [
+        "gcodeio",
         "mobo"
     ],
     "debug.console.closeOnEnd": true,
