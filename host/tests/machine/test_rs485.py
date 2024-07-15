@@ -4,7 +4,7 @@
 
 import pytest
 
-from glimmer.photon.protocol.rs485 import (
+from glimmer.services.photon.protocol.rs485 import (
     RS485,
     RS485ReadError,
     RS485TimeoutError,

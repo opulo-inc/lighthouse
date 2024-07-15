@@ -10,13 +10,13 @@ from glimmer.common import logging
 from glimmer.common.system_info import system_info
 from glimmer.machine.rpc import MachineRPC
 from glimmer.machine.subsystem import MachineSubsystem
-from glimmer.photon.rpc import PhotonRPC
-from glimmer.photon.subsystem import PhotonSubsystem
 from glimmer.project.rpc import ProjectRPC
 from glimmer.project.subsystem import ProjectSubsystem
 from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio.rpc import GCodeIORPC
+from glimmer.services.photon.rpc import PhotonRPC
+from glimmer.services.photon.subsystem import PhotonSubsystem
 from glimmer.services.rpc import RPCServerSubsystem
 from glimmer.services.rpc.host import HostRPC
 from glimmer.services.settings.rpc import SettingsRPC

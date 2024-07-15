@@ -6,11 +6,11 @@ from collections.abc import Mapping
 
 from glimmer.common.jsonrpc import abort, method, service
 from glimmer.common.jsonrpc.messages import Request
-from glimmer.photon.subsystem import PhotonSubsystem
 from glimmer.services.dispatcher import defer
 from glimmer.services.rpc import BaseRPCService
 
 from .protocol import PhotonState
+from .subsystem import PhotonSubsystem
 
 
 @service(name="photon")
