@@ -5,7 +5,7 @@
 from typing import override
 
 from glimmer.common.jsonrpc import method, service
-from glimmer.rpc.base import BaseRPCService
+from glimmer.services.rpc.base import BaseRPCService
 from glimmer.settings.subsystem import Settings, SettingsSubsystem
 
 

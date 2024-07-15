@@ -5,9 +5,9 @@
 import pydantic
 
 from glimmer.common.jsonrpc import Request, method, service
-from glimmer.rpc.base import BaseRPCService
 from glimmer.services.dispatcher import defer
 from glimmer.services.gcodeio.service import GCodeIOSubsystem
+from glimmer.services.rpc.base import BaseRPCService
 
 from . import events
 

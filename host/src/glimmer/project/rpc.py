@@ -9,7 +9,7 @@ from ulid import ULID
 from glimmer.common.jsonrpc import Request, method, service
 from glimmer.project.project import DiscriminatedProjectItem, Project, ProjectItem
 from glimmer.project.subsystem import ProjectSubsystem
-from glimmer.rpc.base import BaseRPCService
+from glimmer.services.rpc.base import BaseRPCService
 
 
 @service(name="project")

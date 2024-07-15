@@ -14,11 +14,11 @@ from glimmer.photon.rpc import PhotonRPC
 from glimmer.photon.subsystem import PhotonSubsystem
 from glimmer.project.rpc import ProjectRPC
 from glimmer.project.subsystem import ProjectSubsystem
-from glimmer.rpc import RPCServerSubsystem
-from glimmer.rpc.host import HostRPC
 from glimmer.services.dispatcher import DispatcherSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio.rpc import GCodeIORPC
+from glimmer.services.rpc import RPCServerSubsystem
+from glimmer.services.rpc.host import HostRPC
 from glimmer.settings.rpc import SettingsRPC
 from glimmer.settings.subsystem import SettingsSubsystem
 
