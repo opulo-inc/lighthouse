@@ -44,7 +44,7 @@ class DispatcherSubsystem(AbstractSubsystem):
         _ = self._dispatcher.defer(self._on_start)
 
     def _on_start(self):
-        log.success("thread started, ready for action!")
+        log.info("thread started")
 
     @override
     def stop(self):

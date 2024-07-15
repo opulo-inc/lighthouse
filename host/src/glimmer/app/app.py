@@ -21,6 +21,8 @@ from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.settings.rpc import SettingsRPC
 from glimmer.settings.subsystem import SettingsSubsystem
 
+log = logging.bind(prefix="app")
+
 
 @dataclasses.dataclass
 class Subsystems:
@@ -72,11 +74,11 @@ class App:
         )
 
     def setup(self):
-        logging.info("glimmer is setting everything up...")
+        log.info("hang tight, setting up subsystems...")
 
         sysinfo = system_info()
 
-        logging.debug(
+        log.debug(
             "system information:",
             hostname=sysinfo.hostname,
             platform=sysinfo.platform,
@@ -87,7 +89,7 @@ class App:
 
         for ss in self.subsystems:
             ss.setup()
-            logging.debug(f"{ss.name()} setup")
+            log.debug(f"{ss.name()} setup")
 
         self.subsystems.rpc.register(
             HostRPC(),
@@ -98,13 +100,13 @@ class App:
         )
 
     def start(self):
-        logging.info("glimmer is starting...")
+        log.info("starting all subsystems...")
 
         for ss in self.subsystems:
             ss.start()
-            logging.debug(f"{ss.name()} started")
+            log.debug(f"{ss.name()} started")
 
-        logging.success("glimmer is ready!")
+        log.success("glimmer is ready!")
 
     def run(self):
         while True:
@@ -115,10 +117,10 @@ class App:
             time.sleep(5)
 
     def stop(self):
-        logging.info("glimmer is stopping...")
+        log.info("stopping all subsystems...")
 
         for ss in self.subsystems:
             ss.stop()
-            logging.debug(f"{ss.name()} stopped")
+            log.debug(f"{ss.name()} stopped")
 
-        logging.success("all subsystems shutdown successfully")
+        log.success("all subsystems shutdown successfully")
