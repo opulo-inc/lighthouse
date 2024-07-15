@@ -15,9 +15,8 @@ import pydantic
 from blinker import Signal
 
 from glimmer.common import logging
-from glimmer.machine import rs485
 
-from . import packets
+from . import packets, rs485
 
 
 class PhotonError(RuntimeError):
