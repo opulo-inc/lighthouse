@@ -59,7 +59,7 @@ class App:
         self.subsystems = Subsystems(
             settings=SettingsSubsystem(),
             machine=machine,
-            photon=PhotonSubsystem(machine),
+            photon=PhotonSubsystem(),
             project=ProjectSubsystem(),
             rpc=RPCServerSubsystem(),
         )

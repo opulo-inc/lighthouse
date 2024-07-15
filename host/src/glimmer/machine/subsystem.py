@@ -12,10 +12,10 @@ from glimmer.common import logging
 from glimmer.common.subsystem import AbstractSubsystem
 from glimmer.common.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
 from glimmer.common.threading.looping import LoopingThread
-from glimmer.common.threading.promise import Promise
 from glimmer.machine.controller import AbstractController, ControllerState, LumenController
 from glimmer.machine.gcodeio import GCodeIO
 from glimmer.services.gcodeio import GCodeIOSubsystem
+from glimmer.services.gcodeio import events as gcodeio_events
 
 log = logging.bind(prefix="machine")
 
@@ -45,6 +45,9 @@ class MachineSubsystem(AbstractSubsystem):
         self.state = MachineState()
         self.state_changed = Signal()
         self.on_connected = Signal()
+
+        _ = gcodeio_events.connected.connect(self._handle_gcodeio_connected)
+        _ = gcodeio_events.disconnected.connect(receiver=self._handle_gcodeio_disconnected)
 
     @property
     def connected(self):
@@ -76,9 +79,6 @@ class MachineSubsystem(AbstractSubsystem):
 
         return self.state
 
-    def _handle_controller_state_changed(self, sender, state):
-        _ = self.update_state()
-
     @override
     def setup(self):
         self._dispatcher = SequentialDispatcher()
@@ -107,31 +107,23 @@ class MachineSubsystem(AbstractSubsystem):
     def error(self):
         return self._dispatcher_thread.promise.error
 
-    def connect(
-        self,
-        *,
-        port_name: str,
-    ) -> Promise:
-        return self._dispatcher.defer(self._connect, port_name)
-
-    def _connect(self, port_name: str):
-        # Note: locking is not needed here, since SequentialDispatcher ensures
-        # that this is never called concurrently.
-
-        gcodeio = _gcodeio()
-
-        gcodeio.connect(port_name=port_name)
-
-        if not gcodeio.connected or not gcodeio.gcodeio:
+    def _handle_gcodeio_connected(self, sender: GCodeIOSubsystem, *, port: str):
+        io = sender.gcodeio
+        if not io:
             return
 
-        self._controller = LumenController(gcodeio.gcodeio)
+        # TODO: What if we already have a controller object?
+        self._controller = LumenController(io)
         self._controller_proxy = DeferredObjectProxy(target=self._controller, dispatcher=self._dispatcher)
 
         _ = self._controller.state_changed.connect(self._handle_controller_state_changed)
-        _ = self._controller.read_firmware_info()
+        firmware_info = self._controller.read_firmware_info()
 
-        log.success("connected")
-
+        log.success("connected", firmware_info=firmware_info)
         _ = self.update_state()
-        _ = self.on_connected.send()
+
+    def _handle_gcodeio_disconnected(self):
+        _ = self.update_state()
+
+    def _handle_controller_state_changed(self, sender, state):
+        _ = self.update_state()
