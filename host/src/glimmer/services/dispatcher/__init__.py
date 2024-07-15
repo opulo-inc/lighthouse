@@ -6,6 +6,7 @@
 from collections.abc import Callable
 from typing import cast, override
 
+from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.subsystem import AbstractSubsystem
 from glimmer.common.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
@@ -64,3 +65,8 @@ class DispatcherSubsystem(AbstractSubsystem):
     @override
     def error(self):
         return self._thread.promise.error
+
+
+def defer[**P, R](fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+    dispatcher = REGISTRY.get(DispatcherSubsystem)
+    return dispatcher.defer(fn, *fn_args, **fn_kwargs)
