@@ -19,8 +19,8 @@ from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio.rpc import GCodeIORPC
 from glimmer.services.rpc import RPCServerSubsystem
 from glimmer.services.rpc.host import HostRPC
-from glimmer.settings.rpc import SettingsRPC
-from glimmer.settings.subsystem import SettingsSubsystem
+from glimmer.services.settings.rpc import SettingsRPC
+from glimmer.services.settings.subsystem import SettingsSubsystem
 
 log = logging.bind(prefix="app")
 

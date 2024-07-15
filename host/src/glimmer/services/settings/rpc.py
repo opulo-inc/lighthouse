@@ -6,7 +6,8 @@ from typing import override
 
 from glimmer.common.jsonrpc import method, service
 from glimmer.services.rpc.base import BaseRPCService
-from glimmer.settings.subsystem import Settings, SettingsSubsystem
+
+from .subsystem import Settings, SettingsSubsystem
 
 
 @service(name="settings")
