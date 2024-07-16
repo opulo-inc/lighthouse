@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pydantic
 
-from glimmer.project.dimensions import Location3D
+from glimmer.subsystems.project.dimensions import Location3D
 
 
 class MachineSettings(pydantic.BaseModel):

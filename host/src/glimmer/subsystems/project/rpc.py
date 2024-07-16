@@ -5,12 +5,11 @@
 import pydantic
 from ulid import ULID
 
-from glimmer.common.jsonrpc import Request, method, service
-from glimmer.common.jsonrpc.messages import ErrorCodes
-from glimmer.common.jsonrpc.router import abort
-from glimmer.project.project import DiscriminatedProjectItem, Project, ProjectItem
-from glimmer.project.subsystem import ProjectSubsystem
+from glimmer.common.jsonrpc import ErrorCodes, Request, abort, method, service
 from glimmer.subsystems.rpc import notify
+
+from .project import DiscriminatedProjectItem, Project, ProjectItem
+from .subsystem import ProjectSubsystem
 
 
 @service(name="project")

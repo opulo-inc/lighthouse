@@ -7,11 +7,11 @@ from typing import Any
 
 from blinker import Signal
 
-import glimmer.project.subsystem
 import glimmer.subsystems.dispatcher
 import glimmer.subsystems.gcodeio
 import glimmer.subsystems.machine
 import glimmer.subsystems.photon
+import glimmer.subsystems.project
 import glimmer.subsystems.rpc
 import glimmer.subsystems.settings
 from glimmer.common import logging
@@ -26,7 +26,7 @@ _SUBSYSTEMS = [
     glimmer.subsystems.gcodeio,
     glimmer.subsystems.machine,
     glimmer.subsystems.photon,
-    glimmer.project,
+    glimmer.subsystems.project,
 ]
 
 log = logging.bind(prefix="app")

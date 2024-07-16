@@ -2,9 +2,9 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.project.demo import make_example_project
-from glimmer.project.project import Project, ProjectActions
-from glimmer.project.registry import Registry
+from .demo import make_example_project
+from .project import Project, ProjectActions
+from .registry import Registry
 
 
 class ProjectSubsystem:
