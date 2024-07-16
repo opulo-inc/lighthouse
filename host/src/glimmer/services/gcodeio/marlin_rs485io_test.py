@@ -6,8 +6,8 @@ import pytest
 
 from glimmer.services.gcodeio.gcodeio import GCodeIOStub
 
-from .rs485 import (
-    RS485,
+from .marlin_rs485io import MarlinRS485IO
+from .rs485io import (
     RS485ReadError,
     RS485TimeoutError,
     RS485UnexpectedPacketError,
@@ -15,9 +15,15 @@ from .rs485 import (
 )
 
 
-def test_rs485():
+@pytest.fixture()
+def session_and_rs485():
     session = GCodeIOStub()
-    rs485 = RS485(session)
+    rs485 = MarlinRS485IO(session)
+    return session, rs485
+
+
+def test_rs485(session_and_rs485):
+    session, rs485 = session_and_rs485
 
     session.responses.append("rs485-reply: 01020304")
 
@@ -27,9 +33,8 @@ def test_rs485():
     assert session.requests[0] == "M485 00FF00FF"
 
 
-def test_rs485_empty_reply():
-    session = GCodeIOStub()
-    rs485 = RS485(session)
+def test_rs485_empty_reply(session_and_rs485):
+    session, rs485 = session_and_rs485
 
     session.responses.append("")
 
@@ -37,9 +42,8 @@ def test_rs485_empty_reply():
         _ = rs485.transaction(packet=bytes([0x0, 0xFF, 0x0, 0xFF]))
 
 
-def test_rs485_invalid_reply():
-    session = GCodeIOStub()
-    rs485 = RS485(session)
+def test_rs485_invalid_reply(session_and_rs485):
+    session, rs485 = session_and_rs485
 
     session.responses.append("rs485-reply: lolwhat")
 
@@ -47,9 +51,8 @@ def test_rs485_invalid_reply():
         _ = rs485.transaction(packet=bytes([0x0, 0xFF, 0x0, 0xFF]))
 
 
-def test_rs485_timeout():
-    session = GCodeIOStub()
-    rs485 = RS485(session)
+def test_rs485_timeout(session_and_rs485):
+    session, rs485 = session_and_rs485
 
     session.responses.append("rs485-reply: TIMEOUT")
 
@@ -57,9 +60,8 @@ def test_rs485_timeout():
         _ = rs485.transaction(packet=bytes([0x0, 0xFF, 0x0, 0xFF]))
 
 
-def test_rs485_unexpected_packet():
-    session = GCodeIOStub()
-    rs485 = RS485(session)
+def test_rs485_unexpected_packet(session_and_rs485):
+    session, rs485 = session_and_rs485
 
     session.responses.append("rs485-unexpected-packet: 01020304")
 
@@ -67,9 +69,8 @@ def test_rs485_unexpected_packet():
         _ = rs485.transaction(packet=bytes([0x0, 0xFF, 0x0, 0xFF]))
 
 
-def test_rs485_write_error():
-    session = GCodeIOStub()
-    rs485 = RS485(session)
+def test_rs485_write_error(session_and_rs485):
+    session, rs485 = session_and_rs485
 
     session.responses.append("Error:RS485: Write failed interrupted")
 
@@ -77,9 +78,8 @@ def test_rs485_write_error():
         _ = rs485.transaction(packet=bytes([0x0, 0xFF, 0x0, 0xFF]))
 
 
-def test_rs485_invalid_request():
-    session = GCodeIOStub()
-    rs485 = RS485(session)
+def test_rs485_invalid_request(session_and_rs485):
+    session, rs485 = session_and_rs485
 
     session.responses.append("Error:String must contain an even number of bytes.")
 

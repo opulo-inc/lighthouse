@@ -4,15 +4,15 @@
 
 import pytest
 
+from glimmer.services.gcodeio.rs485io import RS485Error, RS485IOStub, RS485ReadError, RS485TimeoutError
+
 from . import Photon
 from .packets import Command, GetFeederUUIDCommand, Response, ResponseStatus
 from .photon import PhotonFeederError, PhotonNoReplyError, PhotonProtocolError
-from .rs485 import RS485Error, RS485ReadError, RS485TimeoutError
-from .rs485_stub import RS485Stub
 
 
 def test_photon_get_uuid():
-    rs485 = RS485Stub()
+    rs485 = RS485IOStub()
     photon = Photon(rs485)
 
     # From real device
@@ -30,7 +30,7 @@ def test_photon_get_uuid():
 
 
 def test_photon_get_uuid_no_reply():
-    rs485 = RS485Stub()
+    rs485 = RS485IOStub()
     photon = Photon(rs485)
 
     rs485.responses.append(RS485TimeoutError())
@@ -41,7 +41,7 @@ def test_photon_get_uuid_no_reply():
 
 
 def test_photon_errors():
-    rs485 = RS485Stub()
+    rs485 = RS485IOStub()
     photon = Photon(rs485)
 
     rs485.responses.append(RS485TimeoutError())

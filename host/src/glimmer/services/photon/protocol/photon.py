@@ -15,8 +15,9 @@ import pydantic
 from blinker import Signal
 
 from glimmer.common import logging
+from glimmer.services.gcodeio.rs485io import AbstractRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
 
-from . import packets, rs485
+from . import packets
 
 
 class PhotonError(RuntimeError):
@@ -65,7 +66,7 @@ class Photon:
     state: PhotonState
     state_changed: Signal
 
-    def __init__(self, io: rs485.AbstractRS485):
+    def __init__(self, io: AbstractRS485IO):
         super().__init__()
         self.io = io
         self.state = PhotonState()
@@ -87,11 +88,11 @@ class Photon:
 
         try:
             response_data = self.io.transaction(packet=request_data)
-        except rs485.RS485TimeoutError as err:
+        except RS485TimeoutError as err:
             raise PhotonNoReplyError(*err.args) from err
-        except rs485.RS485ReadError as err:
+        except RS485ReadError as err:
             raise PhotonProtocolError(*err.args) from err
-        except rs485.RS485Error as err:
+        except RS485Error as err:
             raise PhotonProtocolError(*err.args) from err
 
         try:

@@ -7,15 +7,16 @@
 
 import pytest
 
+from glimmer.services.gcodeio.marlin_rs485io import MarlinRS485IO
+
 from . import Photon, PhotonFeederError, PhotonNoReplyError
-from .rs485 import RS485
 
 
 @pytest.fixture()
 def photon(simulator, simulator_gcodeio):
     simulator.reset()
 
-    rs485 = RS485(simulator_gcodeio)
+    rs485 = MarlinRS485IO(simulator_gcodeio)
     return Photon(rs485)
 
 

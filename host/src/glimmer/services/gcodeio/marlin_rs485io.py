@@ -9,20 +9,22 @@ See:
 - https://github.com/MarlinFirmware/Marlin/pull/25680
 """
 
-import abc
 from typing import override
 
 from glimmer.common import logging
 from glimmer.services.gcodeio.gcodeio import AbstractGCodeIO
 
+from .rs485io import (
+    AbstractRS485IO,
+    RS485Error,
+    RS485ReadError,
+    RS485TimeoutError,
+    RS485UnexpectedPacketError,
+    RS485WriteError,
+)
 
-class AbstractRS485(abc.ABC):
-    @abc.abstractmethod
-    def transaction(self, *, packet: bytes) -> bytes:
-        raise NotImplementedError
 
-
-class RS485(AbstractRS485):
+class MarlinRS485IO(AbstractRS485IO):
     def __init__(self, io: AbstractGCodeIO):
         super().__init__()
         self.io = io
@@ -39,31 +41,6 @@ class RS485(AbstractRS485):
 
         msg = "No reply"
         raise RS485ReadError(msg)
-
-
-class RS485Error(OSError):
-    pass
-
-
-class RS485WriteError(RS485Error):
-    reason: str
-
-    def __init__(self, reason):
-        self.reason = reason
-        msg = f"Write error: {reason}"
-        super().__init__(msg)
-
-
-class RS485ReadError(RS485Error):
-    pass
-
-
-class RS485TimeoutError(RS485ReadError):
-    pass
-
-
-class RS485UnexpectedPacketError(RS485ReadError):
-    pass
 
 
 def _decode_response(line: str) -> bytes:

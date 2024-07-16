@@ -7,15 +7,15 @@ from blinker import Signal
 from glimmer.common import logging
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio import events as gcodeio_events
+from glimmer.services.gcodeio.marlin_rs485io import MarlinRS485IO
 
 from .protocol import Photon, PhotonState
-from .protocol.rs485 import RS485, AbstractRS485
 
 log = logging.bind(prefix="photon")
 
 
 class PhotonSubsystem:
-    _rs485: AbstractRS485 | None = None
+    _rs485io: MarlinRS485IO | None = None
     _photon: Photon | None = None
 
     state: PhotonState
@@ -46,8 +46,8 @@ class PhotonSubsystem:
             return
 
         # TODO: Handle cleaning up any existing Photon object
-        self._rs485 = RS485(io)
-        self._photon = Photon(self._rs485)
+        self._rs485io = MarlinRS485IO(io)
+        self._photon = Photon(self._rs485io)
 
         _ = self._photon.state_changed.connect(self._handle_photon_state_changed)
         log.success("connected")
