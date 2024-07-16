@@ -59,3 +59,13 @@ class PhotonSubsystem(SimpleSubsystem):
 
     def _handle_photon_state_changed(self, sender, state):
         _ = self.update_state()
+
+
+def setup_subsystem(context):
+    from .rpc import PhotonRPC
+
+    subsystem = PhotonSubsystem()
+    context.register_subsystem(PhotonSubsystem, subsystem)
+    context.register_rpc(PhotonRPC(subsystem))
+
+    return subsystem

@@ -84,3 +84,12 @@ class GCodeIOSubsystem(SimpleSubsystem):
             msg = "Not connected"
             raise RuntimeError(msg)
         return self.gcodeio.send(command).result()
+
+
+def setup_subsystem(context):
+    from .rpc import GCodeIORPC
+
+    subsystem = GCodeIOSubsystem()
+    context.register_subsystem(GCodeIOSubsystem, subsystem)
+    context.register_rpc(GCodeIORPC(subsystem))
+    return subsystem

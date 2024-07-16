@@ -2,42 +2,48 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import dataclasses
 import time
 
+from blinker import Signal
+
+import glimmer.project.subsystem
+import glimmer.services.dispatcher
+import glimmer.services.gcodeio.service
+import glimmer.services.machine.subsystem
+import glimmer.services.photon.subsystem
+import glimmer.services.rpc.subsystem
+import glimmer.services.settings.subsystem
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
+from glimmer.common.subsystem import AbstractSubsystem
 from glimmer.common.system_info import system_info
-from glimmer.project.rpc import ProjectRPC
-from glimmer.project.subsystem import ProjectSubsystem
-from glimmer.services.dispatcher import DispatcherSubsystem
-from glimmer.services.gcodeio import GCodeIOSubsystem
-from glimmer.services.gcodeio.rpc import GCodeIORPC
-from glimmer.services.machine.rpc import MachineRPC
-from glimmer.services.machine.subsystem import MachineSubsystem
-from glimmer.services.photon.rpc import PhotonRPC
-from glimmer.services.photon.subsystem import PhotonSubsystem
-from glimmer.services.rpc import RPCServerSubsystem
-from glimmer.services.rpc.host import HostRPC
-from glimmer.services.settings.rpc import SettingsRPC
-from glimmer.services.settings.subsystem import SettingsSubsystem
+
+_SUBSYSTEMS = [
+    glimmer.services.dispatcher,
+    glimmer.services.settings.subsystem,
+    glimmer.services.rpc.subsystem,
+    glimmer.services.gcodeio.service,
+    glimmer.services.machine.subsystem,
+    glimmer.services.photon.subsystem,
+    glimmer.project.subsystem,
+]
 
 log = logging.bind(prefix="app")
 
 
-@dataclasses.dataclass
-class Subsystems:
-    dispatcher: DispatcherSubsystem
-    gcodeio: GCodeIOSubsystem
-    settings: SettingsSubsystem
-    machine: MachineSubsystem
-    photon: PhotonSubsystem
-    project: ProjectSubsystem
-    rpc: RPCServerSubsystem
+class SubsystemContext:
+    def __init__(self, registry) -> None:
+        super().__init__()
+        self.registry = registry
+        self.on_start = Signal()
+        self.on_stop = Signal()
+        self.rpcs = []
 
-    def __iter__(self):
-        for f in dataclasses.fields(self):
-            yield getattr(self, f.name)
+    def register_subsystem(self, key, service):
+        self.registry.register_value(key, service)
+
+    def register_rpc(self, rpc):
+        self.rpcs.append(rpc)
 
 
 class App:
@@ -52,31 +58,13 @@ class App:
     - Managing all background threads
     """
 
-    subsystems: Subsystems
+    subsystems: list[AbstractSubsystem]
 
     def __init__(self):
         super().__init__()
-
-        dispatcher_ss = DispatcherSubsystem()
-        REGISTRY.register_value(DispatcherSubsystem, dispatcher_ss)
-        gcode_ss = GCodeIOSubsystem()
-        REGISTRY.register_value(GCodeIOSubsystem, gcode_ss)
-
-        machine = MachineSubsystem()
-
-        self.subsystems = Subsystems(
-            dispatcher=dispatcher_ss,
-            gcodeio=gcode_ss,
-            settings=SettingsSubsystem(),
-            machine=machine,
-            photon=PhotonSubsystem(),
-            project=ProjectSubsystem(),
-            rpc=RPCServerSubsystem(),
-        )
+        self.subsystems = []
 
     def setup(self):
-        log.info("hang tight, setting up subsystems...")
-
         sysinfo = system_info()
 
         log.debug(
@@ -88,18 +76,19 @@ class App:
             memory=sysinfo.memory,
         )
 
+        log.info("hang tight, setting up subsystems...")
+        context = SubsystemContext(REGISTRY)
+
+        self.subsystems = []
+        for mod in _SUBSYSTEMS:
+            self.subsystems.append(mod.setup_subsystem(context))
+
         for ss in self.subsystems:
             ss.setup()
             log.debug(f"{ss.name()} setup")
 
-        self.subsystems.rpc.register(
-            HostRPC(),
-            SettingsRPC(subsystem=self.subsystems.settings),
-            GCodeIORPC(subsystem=self.subsystems.gcodeio),
-            MachineRPC(machine=self.subsystems.machine),
-            PhotonRPC(subsystem=self.subsystems.photon),
-            ProjectRPC(project_subsys=self.subsystems.project),
-        )
+        rpc_ss = REGISTRY.get(glimmer.services.rpc.subsystem.RPCServerSubsystem)
+        rpc_ss.register(*context.rpcs)
 
     def start(self):
         log.info("starting all subsystems...")

@@ -20,3 +20,13 @@ class SettingsSubsystem(SimpleSubsystem):
     @override
     def setup(self):
         self.settings = Settings()
+
+
+def setup_subsystem(context):
+    from .rpc import SettingsRPC
+
+    subsystem = SettingsSubsystem()
+    context.register_subsystem(SettingsSubsystem, subsystem)
+    context.register_rpc(SettingsRPC(subsystem))
+
+    return subsystem

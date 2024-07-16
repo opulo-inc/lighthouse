@@ -70,3 +70,9 @@ class DispatcherSubsystem(AbstractSubsystem):
 def defer[**P, R](fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
     dispatcher = REGISTRY.get(DispatcherSubsystem)
     return dispatcher.defer(fn, *fn_args, **fn_kwargs)
+
+
+def setup_subsystem(context):
+    subsystem = DispatcherSubsystem()
+    context.register_subsystem(DispatcherSubsystem, subsystem)
+    return subsystem

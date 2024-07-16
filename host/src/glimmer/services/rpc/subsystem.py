@@ -146,3 +146,9 @@ class RPCServerSubsystem(AbstractSubsystem):
 
     async def _notify_heartbeat(self):
         self.notify(Request(method="event.heartbeat", params=dict(ts=time.monotonic())))
+
+
+def setup_subsystem(context):
+    subsystem = RPCServerSubsystem()
+    context.registry.register_value(RPCServerSubsystem, subsystem)
+    return subsystem

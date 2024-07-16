@@ -78,3 +78,12 @@ class MachineSubsystem(SimpleSubsystem):
 
     def _handle_controller_state_changed(self, sender, state):
         _ = self.update_state()
+
+
+def setup_subsystem(context):
+    from .rpc import MachineRPC
+
+    subsystem = MachineSubsystem()
+    context.register_subsystem(MachineSubsystem, subsystem)
+    context.register_rpc(MachineRPC(subsystem))
+    return subsystem
