@@ -119,6 +119,7 @@ class Ref[T: RegistryTrackedMixin]:
     def get(self, default: T | None = None) -> T | None:
         if not self.ulid:
             return None
+
         registry = _REGISTRY_CTX.get()
         return registry.resolve(self.ulid, default)
 
@@ -157,13 +158,18 @@ class Ref[T: RegistryTrackedMixin]:
             yield "None"
             return
 
-        resolved = self.get()
-        class_name = "Invalid" if resolved is None else resolved.__class__.__name__
+        class_name = "Invalid"
+        resolved = None
+        try:
+            resolved = self.get()
+            class_name = "Invalid" if resolved is None else resolved.__class__.__name__
+        except LookupError:
+            class_name = "NO REGISTRY"
 
         addr = f"{class_name}@…{str(self.ulid)[-6:]}"
 
         if not resolved:
-            yield addr, "Invalid"
+            yield addr, "Null"
             return
 
         yield addr, resolved.__ref_repr__()
