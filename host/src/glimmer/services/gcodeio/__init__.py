@@ -3,6 +3,41 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from . import events
-from .service import GCodeIOSubsystem
+from .gcode import Command, encode, parse, parse_position_report
+from .gcodeio import AbstractGCodeIO, CommandError, FatalError, GCodeIOError, GCodeIOStub
+from .marlin_rs485io import MarlinRS485IO
+from .rs485io import (
+    AbstractRS485IO,
+    RS485Error,
+    RS485IOStub,
+    RS485ReadError,
+    RS485TimeoutError,
+    RS485UnexpectedPacketError,
+    RS485WriteError,
+)
+from .serialio import AbstractSerialTextIO
+from .service import GCodeIOSubsystem, setup_subsystem
 
-__all__ = ["GCodeIOSubsystem", "events"]
+__all__ = [
+    "AbstractGCodeIO",
+    "AbstractRS485IO",
+    "AbstractSerialTextIO",
+    "Command",
+    "CommandError",
+    "encode",
+    "events",
+    "FatalError",
+    "GCodeIOError",
+    "GCodeIOStub",
+    "GCodeIOSubsystem",
+    "MarlinRS485IO",
+    "parse_position_report",
+    "parse",
+    "RS485Error",
+    "RS485IOStub",
+    "RS485ReadError",
+    "RS485TimeoutError",
+    "RS485UnexpectedPacketError",
+    "RS485WriteError",
+    "setup_subsystem",
+]

@@ -9,7 +9,7 @@ from blinker import Signal
 
 import glimmer.project.subsystem
 import glimmer.services.dispatcher
-import glimmer.services.gcodeio.service
+import glimmer.services.gcodeio
 import glimmer.services.machine.subsystem
 import glimmer.services.photon.subsystem
 import glimmer.services.rpc.subsystem
@@ -22,7 +22,7 @@ _SUBSYSTEMS = [
     glimmer.services.dispatcher,
     glimmer.services.settings.subsystem,
     glimmer.services.rpc.subsystem,
-    glimmer.services.gcodeio.service,
+    glimmer.services.gcodeio,
     glimmer.services.machine.subsystem,
     glimmer.services.photon.subsystem,
     glimmer.project.subsystem,

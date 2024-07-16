@@ -4,8 +4,7 @@
 
 import pytest
 
-from glimmer.services.gcodeio.gcodeio import GCodeIOStub
-
+from .gcodeio import GCodeIOStub
 from .marlin_rs485io import MarlinRS485IO
 from .rs485io import (
     RS485ReadError,

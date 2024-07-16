@@ -6,10 +6,10 @@ import pydantic
 
 from glimmer.common.jsonrpc import Request, method, service
 from glimmer.services.dispatcher import defer
-from glimmer.services.gcodeio.service import GCodeIOSubsystem
 from glimmer.services.rpc import notify
 
 from . import events
+from .service import GCodeIOSubsystem
 
 
 class GCodeIOState(pydantic.BaseModel):

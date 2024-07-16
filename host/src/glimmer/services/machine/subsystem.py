@@ -7,8 +7,7 @@ from blinker import Signal
 
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
-from glimmer.services.gcodeio import GCodeIOSubsystem
-from glimmer.services.gcodeio import events as gcodeio_events
+from glimmer.services import gcodeio
 
 from .controller import AbstractController, ControllerState, LumenController
 
@@ -22,7 +21,7 @@ class MachineState(pydantic.BaseModel):
 
 
 def _gcodeio():
-    return REGISTRY.get(GCodeIOSubsystem)
+    return REGISTRY.get(gcodeio.GCodeIOSubsystem)
 
 
 class MachineSubsystem:
@@ -38,8 +37,8 @@ class MachineSubsystem:
         self.state_changed = Signal()
         self.on_connected = Signal()
 
-        _ = gcodeio_events.connected.connect(self._handle_gcodeio_connected)
-        _ = gcodeio_events.disconnected.connect(receiver=self._handle_gcodeio_disconnected)
+        _ = gcodeio.events.connected.connect(self._handle_gcodeio_connected)
+        _ = gcodeio.events.disconnected.connect(receiver=self._handle_gcodeio_disconnected)
 
     @property
     def connected(self):
@@ -58,7 +57,7 @@ class MachineSubsystem:
 
         return self.state
 
-    def _handle_gcodeio_connected(self, sender: GCodeIOSubsystem, *, port: str):
+    def _handle_gcodeio_connected(self, sender: gcodeio.GCodeIOSubsystem, *, port: str):
         io = sender.gcodeio
         if not io:
             return

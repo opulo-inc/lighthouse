@@ -15,7 +15,7 @@ import pydantic
 from blinker import Signal
 
 from glimmer.common import logging
-from glimmer.services.gcodeio.rs485io import AbstractRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
+from glimmer.services.gcodeio import AbstractRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
 
 from . import packets
 

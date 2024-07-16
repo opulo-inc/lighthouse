@@ -12,8 +12,8 @@ See:
 from typing import override
 
 from glimmer.common import logging
-from glimmer.services.gcodeio.gcodeio import AbstractGCodeIO
 
+from .gcodeio import AbstractGCodeIO
 from .rs485io import (
     AbstractRS485IO,
     RS485Error,
