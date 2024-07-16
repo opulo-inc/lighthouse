@@ -16,16 +16,21 @@ def main():
         app.run()
 
     except KeyboardInterrupt:
-        print(" Interrupted\n")
-        try:
-            app.stop()
-        except Exception:  # noqa: BLE001
-            logging.exception("unexpected, unhandled error while stopping app")
+        print("\nInterrupted\n")
+        _attempt_stop(app)
 
     except Exception:  # noqa: BLE001
         logging.exception("unexpected, unhandled error while running app")
+        _attempt_stop(app)
 
     logging.flush()
+
+
+def _attempt_stop(app):
+    try:
+        app.stop()
+    except Exception:  # noqa: BLE001
+        logging.exception("unexpected, unhandled error while stopping app")
 
 
 if __name__ == "__main__":

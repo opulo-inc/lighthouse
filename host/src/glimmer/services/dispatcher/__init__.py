@@ -44,6 +44,8 @@ class DispatcherSubsystem:
 
         _ = self._dispatcher.defer(_on_start)
 
+        return self._thread
+
     def stop(self):
         self._thread.stop()
 
@@ -57,7 +59,12 @@ def setup_subsystem(context):
     subsystem = DispatcherSubsystem()
 
     context.register_subsystem(DispatcherSubsystem, subsystem)
-    context.on_start.connect(lambda *_: subsystem.start(), weak=False)
+
+    def handle_start(*_):
+        thread = subsystem.start()
+        context.register_thread(thread)
+
+    context.on_start.connect(handle_start, weak=False)
     context.on_stop.connect(lambda *_: subsystem.stop(), weak=False)
 
     return subsystem

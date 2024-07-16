@@ -38,12 +38,16 @@ class SubsystemContext:
         self.on_start = Signal()
         self.on_stop = Signal()
         self.rpcs = []
+        self.threads = []
 
     def register_subsystem(self, key, service):
         self.registry.register_value(key, service)
 
     def register_rpc(self, rpc):
         self.rpcs.append(rpc)
+
+    def register_thread(self, thread):
+        self.threads.append(thread)
 
 
 class App:
@@ -83,23 +87,26 @@ class App:
         for mod in _SUBSYSTEMS:
             self.subsystems.append(mod.setup_subsystem(self.subsystem_context))
 
-        # TODO: Make this an event??
+        # TODO: It might make sense to make this an event instead
         rpc_ss = REGISTRY.get(glimmer.services.rpc.subsystem.RPCServerSubsystem)
         rpc_ss.register(*self.subsystem_context.rpcs)
 
     def start(self):
         log.info("starting all subsystems...")
-
         _ = self.subsystem_context.on_start.send(self.subsystem_context)
 
+    def run(self):
         log.success("ready!")
 
-    def run(self):
         while True:
-            # TODO: Handle exceptions from subsystems here
-            # for ss in self.subsystems:
-            #     if ss.stopped and ss.error:
-            #         raise ss.error
+            # TODO: It might be worth considering a few alternatives here:
+            # - Create a new event (on_status/on_check/whatever) and allow subsystems to communicate errors that way
+            # - Create a new thread subsystem that watches critical threads for errors and triggers an event or something
+            # - Since all of these use Glimmer's BaseThread, we could piggyback on that, however, it might not make
+            #   sense to bail for *every* thread that throws an exception.
+            for thread in self.subsystem_context.threads:
+                if thread.promise.error:
+                    thread.promise.result()
 
             time.sleep(5)
 

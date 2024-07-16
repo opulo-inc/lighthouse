@@ -89,7 +89,7 @@ class RPCServerSubsystem:
 
     def start(self):
         if self._http_thread.is_alive:
-            return
+            return self._http_thread
 
         self._http_thread.start()
 
@@ -103,6 +103,8 @@ class RPCServerSubsystem:
             _ = call_periodically(HEARTBEAT_INTERVAL, self._notify_heartbeat)
 
         self._http_thread.run_in_loop(spawn_heartbeat())
+
+        return self._http_thread
 
     def stop(self):
         if self._http_thread.stopped:
@@ -134,7 +136,12 @@ def setup_subsystem(context):
     subsystem = RPCServerSubsystem()
 
     context.registry.register_value(RPCServerSubsystem, subsystem)
-    context.on_start.connect(lambda *_: subsystem.start(), weak=False)
+
+    def handle_start(*_):
+        thread = subsystem.start()
+        context.register_thread(thread)
+
+    context.on_start.connect(handle_start, weak=False)
     context.on_stop.connect(lambda *_: subsystem.stop(), weak=False)
 
     return subsystem
