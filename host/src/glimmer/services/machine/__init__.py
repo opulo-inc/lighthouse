@@ -5,3 +5,10 @@
 """
 Code related to communicating with the machine
 """
+
+from .subsystem import MachineSubsystem, setup_subsystem
+
+__all__ = [
+    "MachineSubsystem",
+    "setup_subsystem",
+]

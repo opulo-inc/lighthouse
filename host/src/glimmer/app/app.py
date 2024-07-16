@@ -10,22 +10,23 @@ from blinker import Signal
 import glimmer.project.subsystem
 import glimmer.services.dispatcher
 import glimmer.services.gcodeio
-import glimmer.services.machine.subsystem
-import glimmer.services.photon.subsystem
-import glimmer.services.rpc.subsystem
-import glimmer.services.settings.subsystem
-from glimmer.app.registry import REGISTRY
+import glimmer.services.machine
+import glimmer.services.photon
+import glimmer.services.rpc
+import glimmer.services.settings
 from glimmer.common import logging
 from glimmer.common.system_info import system_info
 
+from .registry import REGISTRY
+
 _SUBSYSTEMS = [
     glimmer.services.dispatcher,
-    glimmer.services.settings.subsystem,
-    glimmer.services.rpc.subsystem,
+    glimmer.services.settings,
+    glimmer.services.rpc,
     glimmer.services.gcodeio,
-    glimmer.services.machine.subsystem,
-    glimmer.services.photon.subsystem,
-    glimmer.project.subsystem,
+    glimmer.services.machine,
+    glimmer.services.photon,
+    glimmer.project,
 ]
 
 log = logging.bind(prefix="app")
