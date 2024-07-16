@@ -5,7 +5,6 @@
 from . import events
 from .gcode import Command, encode, parse, parse_position_report
 from .gcodeio import AbstractGCodeIO, CommandError, FatalError, GCodeIOError, GCodeIOStub
-from .marlin_rs485io import MarlinRS485IO
 from .rs485io import (
     AbstractRS485IO,
     RS485Error,
@@ -30,7 +29,6 @@ __all__ = [
     "GCodeIOError",
     "GCodeIOStub",
     "GCodeIOSubsystem",
-    "MarlinRS485IO",
     "parse_position_report",
     "parse",
     "RS485Error",

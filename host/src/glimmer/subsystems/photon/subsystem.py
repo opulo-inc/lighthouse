@@ -13,7 +13,6 @@ log = logging.bind(prefix="photon")
 
 
 class PhotonSubsystem:
-    _rs485io: gcodeio.MarlinRS485IO | None = None
     _photon: Photon | None = None
 
     state: PhotonState
@@ -39,13 +38,12 @@ class PhotonSubsystem:
         return self.state
 
     def _handle_gcodeio_connected(self, sender: gcodeio.GCodeIOSubsystem, *, port: str):
-        io = sender.gcodeio
+        io = sender.rs485io
         if not io:
             return
 
         # TODO: Handle cleaning up any existing Photon object
-        self._rs485io = gcodeio.MarlinRS485IO(io)
-        self._photon = Photon(self._rs485io)
+        self._photon = Photon(io)
 
         _ = self._photon.state_changed.connect(self._handle_photon_state_changed)
         log.success("connected")

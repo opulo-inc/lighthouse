@@ -3,6 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import logging
+from glimmer.subsystems.gcodeio._marlin_rs485io import MarlinRS485IO
+from glimmer.subsystems.gcodeio.rs485io import AbstractRS485IO
 
 from . import _pyserial_serialio, events
 from ._serial_gcodeio import SerialGCodeIO
@@ -15,6 +17,7 @@ log = logging.bind(prefix="gcodeio")
 class GCodeIOSubsystem:
     _serial: AbstractSerialTextIO | None = None
     _gcodeio: SerialGCodeIO | None = None
+    _rs485io: MarlinRS485IO | None = None
 
     def __init__(self):
         super().__init__()
@@ -30,6 +33,16 @@ class GCodeIOSubsystem:
     @property
     def gcodeio(self) -> AbstractGCodeIO | None:
         return self._gcodeio
+
+    @property
+    def rs485io(self) -> AbstractRS485IO | None:
+        if self._gcodeio is None:
+            return None
+
+        if self._rs485io is None:
+            self._rs485io = MarlinRS485IO(self._gcodeio)
+
+        return self._rs485io
 
     def connect(
         self,

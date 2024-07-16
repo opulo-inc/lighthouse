@@ -4,8 +4,8 @@
 
 import pytest
 
+from ._marlin_rs485io import MarlinRS485IO
 from .gcodeio import GCodeIOStub
-from .marlin_rs485io import MarlinRS485IO
 from .rs485io import (
     RS485ReadError,
     RS485TimeoutError,
