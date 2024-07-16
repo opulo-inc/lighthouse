@@ -16,7 +16,7 @@ from .rs485io import (
     RS485WriteError,
 )
 from .serialio import AbstractSerialTextIO
-from .service import GCodeIOSubsystem, setup_subsystem
+from .subsystem import GCodeIOSubsystem, setup_subsystem
 
 __all__ = [
     "AbstractGCodeIO",
