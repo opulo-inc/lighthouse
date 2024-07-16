@@ -4,7 +4,7 @@
 
 import pytest
 
-from glimmer.services.gcodeio.gcodeio_stub import GCodeIOStub
+from glimmer.services.gcodeio.gcodeio import GCodeIOStub
 
 from .rs485 import (
     RS485,

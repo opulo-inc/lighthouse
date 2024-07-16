@@ -12,7 +12,8 @@ import pytest
 from glimmer.common.threading import promise
 from glimmer.common.timeout import Timeout
 
-from . import gcodeio
+from ._serial_gcodeio import SerialGCodeIO
+from .gcodeio import CommandError, FatalError
 from .serialio import AbstractSerialTextIO
 
 
@@ -71,7 +72,7 @@ class SerialIOStub(AbstractSerialTextIO):
 @pytest.fixture()
 def session():
     io = SerialIOStub()
-    ses = gcodeio.GCodeIO(io)
+    ses = SerialGCodeIO(io=io)
 
     ses.start()
 
@@ -144,7 +145,7 @@ def test_invalid_command(session):
     session.io.responses.put('echo:Unknown command: "blah blah"')
     session.io.responses.put("ok")
 
-    with pytest.raises(gcodeio.CommandError, match="Unknown command"):
+    with pytest.raises(CommandError, match="Unknown command"):
         print(p1.result())
 
     assert not session.stopped
@@ -157,7 +158,7 @@ def test_command_error(session):
     session.io.responses.put("Error:G2/G3 bad parameters")
     session.io.responses.put("ok")
 
-    with pytest.raises(gcodeio.CommandError, match="bad parameters"):
+    with pytest.raises(CommandError, match="bad parameters"):
         print(p1.result())
 
     assert not session.stopped
@@ -172,7 +173,7 @@ def test_fatal_error(session):
         p1.result()
 
     assert session.stopped
-    assert isinstance(session.error, gcodeio.FatalError)
+    assert isinstance(session.error, FatalError)
 
 
 def test_serial_error(session):
@@ -207,7 +208,7 @@ def test_fatal_error_cleanup(session):
     # Only one request should've actually been sent.
     assert len(session.io.requests) == 1
     assert session.stopped
-    assert isinstance(session.error, gcodeio.FatalError)
+    assert isinstance(session.error, FatalError)
     assert "kill" in session.error.args[0]
 
     # Trying to send a command now should immediately cancel the promise.
@@ -243,5 +244,5 @@ def test_reply_timeout(session):
         p1.result()
 
     assert session.stopped
-    assert isinstance(session.error, gcodeio.FatalError)
+    assert isinstance(session.error, FatalError)
     assert "timeout" in session.error.args[0]

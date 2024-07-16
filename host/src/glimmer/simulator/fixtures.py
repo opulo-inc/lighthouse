@@ -8,8 +8,7 @@ import pty
 import pytest
 
 from glimmer.common.threading.base import BaseThread
-from glimmer.services.gcodeio import serialio
-from glimmer.services.gcodeio.gcodeio import GCodeIO
+from glimmer.services.gcodeio import _pyserial_serialio, _serial_gcodeio
 from glimmer.simulator import LumenSimulator
 
 
@@ -42,8 +41,8 @@ def simulator(virtual_serial_port):
 @pytest.fixture(scope="module")
 def simulator_gcodeio(virtual_serial_port, simulator):
     _, client_port_name = virtual_serial_port
-    client_port = serialio.open(client_port_name)
-    session = GCodeIO(client_port)
+    client_port = _pyserial_serialio.open(client_port_name)
+    session = _serial_gcodeio.SerialGCodeIO(client_port)
 
     session.start()
     try:

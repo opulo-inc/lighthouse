@@ -4,15 +4,17 @@
 
 from glimmer.common import logging
 
-from . import events, serialio
-from .gcodeio import GCodeIO
+from . import _pyserial_serialio, events
+from ._serial_gcodeio import SerialGCodeIO
+from .gcodeio import AbstractGCodeIO
+from .serialio import AbstractSerialTextIO
 
 log = logging.bind(prefix="gcodeio")
 
 
 class GCodeIOSubsystem:
-    _serial: serialio.AbstractSerialTextIO | None = None
-    _gcodeio: GCodeIO | None = None
+    _serial: AbstractSerialTextIO | None = None
+    _gcodeio: SerialGCodeIO | None = None
 
     def __init__(self):
         super().__init__()
@@ -26,7 +28,7 @@ class GCodeIOSubsystem:
         return self._serial and self._serial.name
 
     @property
-    def gcodeio(self) -> GCodeIO | None:
+    def gcodeio(self) -> AbstractGCodeIO | None:
         return self._gcodeio
 
     def connect(
@@ -46,8 +48,8 @@ class GCodeIOSubsystem:
 
         log.info(f"connecting to {port}...")
 
-        self._serial = serialio.open(port)
-        self._gcodeio = GCodeIO(self._serial)
+        self._serial = _pyserial_serialio.open(port)
+        self._gcodeio = SerialGCodeIO(self._serial)
         self._gcodeio.start()
 
         log.success("connected")

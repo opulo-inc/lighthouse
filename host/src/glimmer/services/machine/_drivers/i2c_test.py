@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.services.gcodeio.gcodeio_stub import GCodeIOStub
+from glimmer.services.gcodeio.gcodeio import GCodeIOStub
 
 from .i2c import I2C
 

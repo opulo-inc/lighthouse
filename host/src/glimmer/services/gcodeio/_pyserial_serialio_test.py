@@ -7,12 +7,12 @@ from typing import cast
 
 from serial import Serial
 
-from . import serialio
+from ._pyserial_serialio import SerialTextIO
 
 
 def test_serialtextio():
     binaryio = io.BytesIO()
-    dev = serialio.SerialTextIO(
+    dev = SerialTextIO(
         cast(Serial, binaryio),
     )
 
