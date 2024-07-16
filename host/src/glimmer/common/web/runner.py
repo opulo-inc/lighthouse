@@ -5,8 +5,7 @@
 import asyncio
 
 from aiohttp import web
-
-from glimmer.common import logging
+from loglady import Logger
 
 
 class WebAppRunner:
@@ -16,13 +15,13 @@ class WebAppRunner:
     separate thread.
     """
 
-    def __init__(self, app: web.Application, *, host="0.0.0.0", port=8080, name=None, idle=None):
+    def __init__(self, app: web.Application, *, host="0.0.0.0", port=8080, idle=None, log: Logger | None = None):
         super().__init__()
         self.app = app
         self.host = host
         self.port = port
         self.idle = idle
-        self.name = name if name else repr(app)
+        self.log = log
         self.ready = asyncio.Event()
 
     async def __call__(self):
@@ -33,7 +32,8 @@ class WebAppRunner:
             site = web.TCPSite(runner, self.host, self.port)
             await site.start()
 
-            logging.info(f"serving {self.name} on {site.name}")
+            if self.log:
+                self.log.info(f"serving on {site.name}")
 
             self.ready.set()
 
@@ -44,7 +44,8 @@ class WebAppRunner:
                     await self.idle()
 
         except (asyncio.CancelledError, web.GracefulExit):
-            logging.debug("serving task cancelled")
+            if self.log:
+                self.log.debug("serving task cancelled")
 
         finally:
             await runner.cleanup()
