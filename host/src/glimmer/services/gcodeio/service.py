@@ -79,7 +79,7 @@ class GCodeIOSubsystem:
 
 
 def setup_subsystem(context):
-    from ._rpc import GCodeIORPC
+    from .rpc import GCodeIORPC
 
     subsystem = GCodeIOSubsystem()
     context.register_subsystem(GCodeIOSubsystem, subsystem)

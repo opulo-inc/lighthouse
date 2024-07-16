@@ -61,7 +61,7 @@ class PhotonSubsystem:
 
 
 def setup_subsystem(context):
-    from ._rpc import PhotonRPC
+    from .rpc import PhotonRPC
 
     subsystem = PhotonSubsystem()
     context.register_subsystem(PhotonSubsystem, subsystem)
