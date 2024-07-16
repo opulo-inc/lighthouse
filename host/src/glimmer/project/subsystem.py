@@ -22,7 +22,7 @@ class ProjectSubsystem:
 
 
 def setup_subsystem(context):
-    from .rpc import ProjectRPC
+    from ._rpc import ProjectRPC
 
     subsystem = ProjectSubsystem()
     context.register_subsystem(ProjectSubsystem, subsystem)

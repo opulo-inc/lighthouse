@@ -80,7 +80,7 @@ class MachineSubsystem:
 
 
 def setup_subsystem(context):
-    from .rpc import MachineRPC
+    from ._rpc import MachineRPC
 
     subsystem = MachineSubsystem()
     context.register_subsystem(MachineSubsystem, subsystem)
