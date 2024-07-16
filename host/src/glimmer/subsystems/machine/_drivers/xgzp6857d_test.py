@@ -5,12 +5,13 @@
 
 import pytest
 
-from .i2c_stub import I2CStub
+from glimmer.subsystems.gcodeio import I2CIOStub
+
 from .xgzp6857d import XGZP6857D, PressureRange
 
 
 def test_read_pressure():
-    i2c = I2CStub()
+    i2c = I2CIOStub()
     sensor = XGZP6857D(i2c)
 
     i2c.responses.extend(
@@ -44,7 +45,7 @@ def test_read_pressure():
 
 
 def test_read_pressure_negative():
-    i2c = I2CStub()
+    i2c = I2CIOStub()
     sensor = XGZP6857D(i2c)
 
     i2c.responses.extend(
@@ -60,7 +61,7 @@ def test_read_pressure_negative():
 
 
 def test_read_converted():
-    i2c = I2CStub()
+    i2c = I2CIOStub()
     sensor = XGZP6857D(i2c, PressureRange.K_1_TO_2_KPA)
 
     # High value should be approximately 2,048 Pa

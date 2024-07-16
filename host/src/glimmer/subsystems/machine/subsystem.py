@@ -58,12 +58,13 @@ class MachineSubsystem:
         return self.state
 
     def _handle_gcodeio_connected(self, sender: gcodeio.GCodeIOSubsystem, *, port: str):
-        io = sender.gcodeio
-        if not io:
+        gcodeio = sender.gcodeio
+        i2cio = sender.i2cio
+        if not gcodeio or not i2cio:
             return
 
         # TODO: What if we already have a controller object?
-        self.controller = LumenController(io)
+        self.controller = LumenController(gcodeio, i2cio)
 
         _ = self.controller.state_changed.connect(self._handle_controller_state_changed)
         firmware_info = self.controller.read_firmware_info()

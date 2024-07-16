@@ -2,12 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""
-Helpers for communicating with RS485 devices via Marlin's G-code implementation.
-
-See:
-- https://github.com/MarlinFirmware/Marlin/pull/25680
-"""
+"""RS485 I/O"""
 
 import abc
 from typing import override
@@ -45,7 +40,7 @@ class RS485IOStub(AbstractRS485IO):
                 return resp
 
 
-class RS485Error(OSError):
+class RS485Error(IOError):
     pass
 
 

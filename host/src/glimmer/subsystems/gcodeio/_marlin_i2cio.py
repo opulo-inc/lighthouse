@@ -2,36 +2,23 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""
-Helpers for communicating with i2c devices via Marlin's G-code implementation.
+
+"""I2CIO implementation using Marlin-flavored GCode.
 
 See:
 - https://marlinfw.org/docs/gcode/M260.html
 - https://marlinfw.org/docs/gcode/M261.html
 """
 
-import abc
 import re
 from typing import override
 
-from glimmer.subsystems.gcodeio import AbstractGCodeIO, gcode
+from . import gcode
+from .gcodeio import AbstractGCodeIO
+from .i2cio import AbstractI2CIO, I2CError
 
 
-class AbstractI2C(abc.ABC):
-    @abc.abstractmethod
-    def send(self, *, addr: int, data: bytes):
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def receive(self, *, addr: int, count: int) -> bytes:
-        raise NotImplementedError
-
-    def transaction(self, *, addr: int, request_data: bytes, response_size: int) -> bytes:
-        self.send(addr=addr, data=request_data)
-        return self.receive(addr=addr, count=response_size)
-
-
-class I2C(AbstractI2C):
+class MarlinI2CIO(AbstractI2CIO):
     def __init__(self, io: AbstractGCodeIO):
         super().__init__()
         self.io = io
@@ -47,10 +34,6 @@ class I2C(AbstractI2C):
         cmd = gcode.encode(m=261, a=addr, b=count, s=1)
         resp = self.io.send(cmd).result()
         return _decode_response(resp)
-
-
-class I2CError(OSError):
-    pass
 
 
 def _encode_send(addr: int, data: bytes):

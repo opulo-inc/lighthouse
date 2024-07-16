@@ -3,12 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from .i2c_stub import I2CStub
+from glimmer.subsystems.gcodeio import I2CIOStub
+
 from .pca9545a import PCA9545A
 
 
 def test_select_channel():
-    i2c = I2CStub()
+    i2c = I2CIOStub()
     mux = PCA9545A(i2c)
 
     mux.select_channel(0)
@@ -22,7 +23,7 @@ def test_select_channel():
 
 
 def test_select_channels():
-    i2c = I2CStub()
+    i2c = I2CIOStub()
     mux = PCA9545A(i2c)
 
     mux.select_channels(ch0=True, ch1=True, ch2=True, ch3=True)

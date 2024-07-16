@@ -23,9 +23,8 @@ from typing import Literal, override
 import pydantic
 from blinker import Signal
 
-from glimmer.subsystems.gcodeio import AbstractGCodeIO, gcode
+from glimmer.subsystems.gcodeio import AbstractGCodeIO, AbstractI2CIO, gcode
 
-from ._drivers.i2c import I2C
 from ._drivers.pca9545a import PCA9545A
 from ._drivers.xgzp6857d import XGZP6857D
 
@@ -132,12 +131,12 @@ class AbstractController(abc.ABC):
 
 
 class LumenController(AbstractController):
-    def __init__(self, io: AbstractGCodeIO):
+    def __init__(self, gcodeio: AbstractGCodeIO, i2cio: AbstractI2CIO):
         super().__init__()
-        self._io = io
-        self._i2c = I2C(io)
-        self._pressure_sensor = XGZP6857D(self._i2c)
-        self._sensor_mux = PCA9545A(self._i2c)
+        self._gcodeio = gcodeio
+        self._i2cio = i2cio
+        self._pressure_sensor = XGZP6857D(self._i2cio)
+        self._sensor_mux = PCA9545A(self._i2cio)
         self.__reset_state()
 
     def __reset_state(self):
@@ -157,7 +156,7 @@ class LumenController(AbstractController):
 
     @override
     def gcode(self, command: str) -> str:
-        return self._io.send(command).result()
+        return self._gcodeio.send(command).result()
 
     @override
     def reset(self):

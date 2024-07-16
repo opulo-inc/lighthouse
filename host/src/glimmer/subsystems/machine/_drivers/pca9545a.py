@@ -7,7 +7,7 @@
 See https://www.nxp.com/docs/en/data-sheet/PCA9545A_45B_45C.pdf
 """
 
-from .i2c import AbstractI2C
+from glimmer.subsystems.gcodeio import AbstractI2CIO
 
 
 class PCA9545A:
@@ -20,7 +20,7 @@ class PCA9545A:
     # A1 high, A0 high
     ADDRESS_0X73 = 0x73
 
-    def __init__(self, i2c: AbstractI2C, addr: int = ADDRESS_0X70):
+    def __init__(self, i2c: AbstractI2CIO, addr: int = ADDRESS_0X70):
         super().__init__()
         self.i2c = i2c
         self.addr = addr

@@ -13,9 +13,9 @@ from .controller import LumenController
 
 
 @pytest.fixture()
-def controller(simulator, simulator_gcodeio):
+def controller(simulator, simulator_gcodeio, simulator_i2cio):
     simulator.reset()
-    return LumenController(simulator_gcodeio)
+    return LumenController(simulator_gcodeio, simulator_i2cio)
 
 
 def test_get_firmware_info(controller):

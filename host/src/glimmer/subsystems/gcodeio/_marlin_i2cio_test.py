@@ -4,12 +4,12 @@
 
 from glimmer.subsystems.gcodeio import GCodeIOStub
 
-from .i2c import I2C
+from ._marlin_i2cio import MarlinI2CIO
 
 
 def test_i2c():
     session = GCodeIOStub()
-    i2c = I2C(session)
+    i2c = MarlinI2CIO(session)
 
     # Five empty responses: one for the address, three for the data bytes, one for the send
     session.responses.extend(["", "", "", "", ""])

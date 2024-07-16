@@ -5,6 +5,7 @@
 from . import events
 from .gcode import Command, encode, parse, parse_position_report
 from .gcodeio import AbstractGCodeIO, CommandError, FatalError, GCodeIOError, GCodeIOStub
+from .i2cio import AbstractI2CIO, I2CError, I2CIOStub
 from .rs485io import (
     AbstractRS485IO,
     RS485Error,
@@ -19,6 +20,7 @@ from .subsystem import GCodeIOSubsystem, setup_subsystem
 
 __all__ = [
     "AbstractGCodeIO",
+    "AbstractI2CIO",
     "AbstractRS485IO",
     "AbstractSerialTextIO",
     "Command",
@@ -29,6 +31,8 @@ __all__ = [
     "GCodeIOError",
     "GCodeIOStub",
     "GCodeIOSubsystem",
+    "I2CError",
+    "I2CIOStub",
     "parse_position_report",
     "parse",
     "RS485Error",
