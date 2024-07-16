@@ -2,13 +2,10 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .base import AbstractRPCServerContext, BaseRPCService
-from .host import HostRPC
-from .subsystem import RPCServerSubsystem
+from .subsystem import RPCServerSubsystem, notify, setup_subsystem
 
 __all__ = [
-    "AbstractRPCServerContext",
-    "BaseRPCService",
-    "HostRPC",
+    "notify",
     "RPCServerSubsystem",
+    "setup_subsystem",
 ]

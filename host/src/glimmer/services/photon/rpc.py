@@ -7,14 +7,14 @@ from collections.abc import Mapping
 from glimmer.common.jsonrpc import abort, method, service
 from glimmer.common.jsonrpc.messages import Request
 from glimmer.services.dispatcher import defer
-from glimmer.services.rpc import BaseRPCService
+from glimmer.services.rpc import notify
 
 from .protocol import PhotonState
 from .subsystem import PhotonSubsystem
 
 
 @service(name="photon")
-class PhotonRPC(BaseRPCService):
+class PhotonRPC:
     """RPC access to low-level Photon feeder protocol methods"""
 
     def __init__(self, subsystem: PhotonSubsystem):
@@ -28,7 +28,7 @@ class PhotonRPC(BaseRPCService):
 
     def _update_state(self):
         state = self._subsystem.state
-        self.server.notify(Request(method="event.photon.state", params=[state]))
+        notify(Request(method="event.photon.state", params=[state]))
         return state
 
     @property

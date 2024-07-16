@@ -3,10 +3,11 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import time
-from typing import override
+from typing import Any
 
 from aiohttp import web
 
+from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.aio.periodic import call_periodically
 from glimmer.common.aio.runner_thread import RunnerThread
@@ -14,42 +15,21 @@ from glimmer.common.jsonrpc import JSONRPCHandler, Request, Router
 from glimmer.common.web.runner import WebAppRunner
 from glimmer.common.web.websocket import ConnectionManager
 
-from .base import AbstractRPCServerContext, BaseRPCService
-
 HEARTBEAT_INTERVAL = 30
 log = logging.bind(prefix="rpc")
 
 
-class RPCServerContext(AbstractRPCServerContext):
-    def __init__(self, ss: "RPCServerSubsystem"):
-        super().__init__()
-        self._ss = ss
-
-    @property
-    @override
-    def router(self) -> Router:
-        return self._ss.router
-
-    @override
-    def notify(self, req: Request) -> None:
-        return self._ss.notify(req)
-
-
 class RPCServerSubsystem:
     router: Router
-    context: RPCServerContext
     _manager: ConnectionManager[JSONRPCHandler]
     _http_app: web.Application
     _http_runner: WebAppRunner
     _http_thread: RunnerThread
-    _services: list[BaseRPCService]
 
     def __init__(self):
         super().__init__()
         self.router = Router()
-        self.context = RPCServerContext(self)
         self._manager = ConnectionManager()
-        self._services = []
         self._http_app = web.Application()
         _ = self._http_app.add_routes(
             [
@@ -59,8 +39,6 @@ class RPCServerSubsystem:
         self._http_runner = WebAppRunner(self._http_app, log=log)
 
         async def _http_thread_fn():
-            for service in self._services:
-                await service.setup()
             await self._http_runner()
 
         self._http_thread = RunnerThread(
@@ -75,15 +53,12 @@ class RPCServerSubsystem:
         )
         return await conn.handle()
 
-    def register(self, *services: BaseRPCService):
+    def register(self, *services: Any):
         if self._http_thread.is_alive:
             log.warning("registered services after serving thread has started")
 
-        self._services.extend(services)
-
         for service in services:
             self.router.register_instance(service)
-            service.server = self.context
 
         log.debug(f"available methods: {", ".join(self.router.methods.keys())}")
 
@@ -132,10 +107,19 @@ class RPCServerSubsystem:
         self.notify(Request(method="event.heartbeat", params=dict(ts=time.monotonic())))
 
 
+def notify(req: Request):
+    # TODO: This could be more decoupled by having it invoke a Signal and having the RPC server listen to that
+    # event, but this is also fine.
+    REGISTRY.get(RPCServerSubsystem).notify(req)
+
+
 def setup_subsystem(context):
+    from .host import HostRPC
+
     subsystem = RPCServerSubsystem()
 
-    context.registry.register_value(RPCServerSubsystem, subsystem)
+    context.register_subsystem(RPCServerSubsystem, subsystem)
+    context.register_rpc(HostRPC(subsystem))
 
     def handle_start(*_):
         thread = subsystem.start()

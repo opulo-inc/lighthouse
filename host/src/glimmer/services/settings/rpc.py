@@ -2,16 +2,13 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import override
-
 from glimmer.common.jsonrpc import method, service
-from glimmer.services.rpc.base import BaseRPCService
 
 from .subsystem import Settings, SettingsSubsystem
 
 
 @service(name="settings")
-class SettingsRPC(BaseRPCService):
+class SettingsRPC:
     def __init__(self, subsystem: SettingsSubsystem):
         super().__init__()
         self.subsystem = subsystem
@@ -19,10 +16,6 @@ class SettingsRPC(BaseRPCService):
     @property
     def settings(self):
         return self.subsystem.settings
-
-    @override
-    async def setup(self) -> None:
-        pass
 
     @method()
     async def get(self):

@@ -7,20 +7,20 @@ from decimal import Decimal
 
 from glimmer.common.jsonrpc import Request, abort, method, service
 from glimmer.services.dispatcher import defer
-from glimmer.services.rpc.base import BaseRPCService
+from glimmer.services.rpc import notify
 
 from .subsystem import MachineState, MachineSubsystem
 
 
 @service(name="machine")
-class MachineRPC(BaseRPCService):
+class MachineRPC:
     def __init__(self, machine: MachineSubsystem):
         super().__init__()
         self.machine = machine
         _ = machine.state_changed.connect(self._on_machine_state_updated)
 
     def _on_machine_state_updated(self, machine, state):
-        self.server.notify(Request(method="event.machine.state", params=[state]))
+        notify(Request(method="event.machine.state", params=[state]))
 
     def _ensure_controller(self):
         if self.machine.controller is None:

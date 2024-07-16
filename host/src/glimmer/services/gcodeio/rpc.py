@@ -7,7 +7,7 @@ import pydantic
 from glimmer.common.jsonrpc import Request, method, service
 from glimmer.services.dispatcher import defer
 from glimmer.services.gcodeio.service import GCodeIOSubsystem
-from glimmer.services.rpc.base import BaseRPCService
+from glimmer.services.rpc import notify
 
 from . import events
 
@@ -18,7 +18,7 @@ class GCodeIOState(pydantic.BaseModel):
 
 
 @service(name="gcodeio")
-class GCodeIORPC(BaseRPCService):
+class GCodeIORPC:
     def __init__(self, subsystem: GCodeIOSubsystem):
         super().__init__()
         self.subsystem = subsystem
@@ -36,7 +36,7 @@ class GCodeIORPC(BaseRPCService):
             connected=self.subsystem.connected,
             port=self.subsystem.port,
         )
-        self.server.notify(Request(method="event.gcodeio.state", params=[state]))
+        notify(Request(method="event.gcodeio.state", params=[state]))
         return state
 
     @method()

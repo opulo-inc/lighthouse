@@ -6,11 +6,13 @@
 from glimmer.common.jsonrpc import method, service
 from glimmer.common.system_info import system_info
 
-from .base import BaseRPCService
-
 
 @service(name="host")
-class HostRPC(BaseRPCService):
+class HostRPC:
+    def __init__(self, rpc_server):
+        super().__init__()
+        self.rpc_server = rpc_server
+
     @method()
     def system_info(self):
         return system_info()
@@ -18,5 +20,5 @@ class HostRPC(BaseRPCService):
     @method()
     def methods(self):
         """Returns a list of available RPC methods."""
-        router = self.server.router
+        router = self.rpc_server.router
         return {k: v.schema() for k, v in router.methods.items()}
