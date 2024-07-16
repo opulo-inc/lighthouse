@@ -5,7 +5,7 @@
 from blinker import Signal
 
 from glimmer.common import logging
-from glimmer.services import gcodeio
+from glimmer.subsystems import gcodeio
 
 from .protocol import Photon, PhotonState
 

@@ -8,8 +8,8 @@ import pty
 import pytest
 
 from glimmer.common.threading.base import BaseThread
-from glimmer.services.gcodeio import _pyserial_serialio, _serial_gcodeio
 from glimmer.simulator import LumenSimulator
+from glimmer.subsystems.gcodeio import _pyserial_serialio, _serial_gcodeio
 
 
 @pytest.fixture(scope="module")

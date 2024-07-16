@@ -7,7 +7,7 @@ from blinker import Signal
 
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
-from glimmer.services import gcodeio
+from glimmer.subsystems import gcodeio
 
 from .controller import AbstractController, ControllerState, LumenController
 

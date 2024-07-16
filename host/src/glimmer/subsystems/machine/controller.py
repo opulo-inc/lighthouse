@@ -23,7 +23,7 @@ from typing import Literal, override
 import pydantic
 from blinker import Signal
 
-from glimmer.services.gcodeio import AbstractGCodeIO, gcode
+from glimmer.subsystems.gcodeio import AbstractGCodeIO, gcode
 
 from ._drivers.i2c import I2C
 from ._drivers.pca9545a import PCA9545A

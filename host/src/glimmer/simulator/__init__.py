@@ -15,8 +15,8 @@ from decimal import Decimal
 from typing import Literal
 
 from glimmer.common import logging
-from glimmer.services.gcodeio import gcode
-from glimmer.services.photon.protocol import packets
+from glimmer.subsystems.gcodeio import gcode
+from glimmer.subsystems.photon.protocol import packets
 
 type LightRGBA = tuple[int, int, int, int]
 

@@ -14,7 +14,7 @@ import abc
 import re
 from typing import override
 
-from glimmer.services.gcodeio import AbstractGCodeIO, gcode
+from glimmer.subsystems.gcodeio import AbstractGCodeIO, gcode
 
 
 class AbstractI2C(abc.ABC):

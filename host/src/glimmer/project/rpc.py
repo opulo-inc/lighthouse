@@ -10,7 +10,7 @@ from glimmer.common.jsonrpc.messages import ErrorCodes
 from glimmer.common.jsonrpc.router import abort
 from glimmer.project.project import DiscriminatedProjectItem, Project, ProjectItem
 from glimmer.project.subsystem import ProjectSubsystem
-from glimmer.services.rpc import notify
+from glimmer.subsystems.rpc import notify
 
 
 @service(name="project")

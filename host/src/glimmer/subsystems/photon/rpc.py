@@ -6,8 +6,8 @@ from collections.abc import Mapping
 
 from glimmer.common.jsonrpc import abort, method, service
 from glimmer.common.jsonrpc.messages import Request
-from glimmer.services.dispatcher import defer
-from glimmer.services.rpc import notify
+from glimmer.subsystems.dispatcher import defer
+from glimmer.subsystems.rpc import notify
 
 from .protocol import PhotonState
 from .subsystem import PhotonSubsystem

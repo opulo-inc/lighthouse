@@ -5,8 +5,8 @@
 import pydantic
 
 from glimmer.common.jsonrpc import Request, method, service
-from glimmer.services.dispatcher import defer
-from glimmer.services.rpc import notify
+from glimmer.subsystems.dispatcher import defer
+from glimmer.subsystems.rpc import notify
 
 from . import events
 from .service import GCodeIOSubsystem

@@ -6,8 +6,8 @@
 from decimal import Decimal
 
 from glimmer.common.jsonrpc import Request, abort, method, service
-from glimmer.services.dispatcher import defer
-from glimmer.services.rpc import notify
+from glimmer.subsystems.dispatcher import defer
+from glimmer.subsystems.rpc import notify
 
 from .subsystem import MachineState, MachineSubsystem
 

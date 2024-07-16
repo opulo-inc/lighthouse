@@ -8,24 +8,24 @@ from typing import Any
 from blinker import Signal
 
 import glimmer.project.subsystem
-import glimmer.services.dispatcher
-import glimmer.services.gcodeio
-import glimmer.services.machine
-import glimmer.services.photon
-import glimmer.services.rpc
-import glimmer.services.settings
+import glimmer.subsystems.dispatcher
+import glimmer.subsystems.gcodeio
+import glimmer.subsystems.machine
+import glimmer.subsystems.photon
+import glimmer.subsystems.rpc
+import glimmer.subsystems.settings
 from glimmer.common import logging
 from glimmer.common.system_info import system_info
 
 from .registry import REGISTRY
 
 _SUBSYSTEMS = [
-    glimmer.services.dispatcher,
-    glimmer.services.settings,
-    glimmer.services.rpc,
-    glimmer.services.gcodeio,
-    glimmer.services.machine,
-    glimmer.services.photon,
+    glimmer.subsystems.dispatcher,
+    glimmer.subsystems.settings,
+    glimmer.subsystems.rpc,
+    glimmer.subsystems.gcodeio,
+    glimmer.subsystems.machine,
+    glimmer.subsystems.photon,
     glimmer.project,
 ]
 
@@ -89,7 +89,7 @@ class App:
             self.subsystems.append(mod.setup_subsystem(self.subsystem_context))
 
         # TODO: It might make sense to make this an event instead
-        rpc_ss = REGISTRY.get(glimmer.services.rpc.subsystem.RPCServerSubsystem)
+        rpc_ss = REGISTRY.get(glimmer.subsystems.rpc.subsystem.RPCServerSubsystem)
         rpc_ss.register(*self.subsystem_context.rpcs)
 
     def start(self):

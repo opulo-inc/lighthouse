@@ -7,7 +7,7 @@
 
 import pytest
 
-from glimmer.services.gcodeio import MarlinRS485IO
+from glimmer.subsystems.gcodeio import MarlinRS485IO
 
 from . import Photon, PhotonFeederError, PhotonNoReplyError
 
