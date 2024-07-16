@@ -4,7 +4,6 @@
 
 import pydantic
 
-from glimmer.common.subsystem import SimpleSubsystem
 from glimmer.services.machine.settings import MachineSettings
 
 
@@ -12,7 +11,7 @@ class Settings(pydantic.BaseModel):
     machine: MachineSettings = MachineSettings()
 
 
-class SettingsSubsystem(SimpleSubsystem):
+class SettingsSubsystem:
     settings: Settings
 
     def __init__(self):

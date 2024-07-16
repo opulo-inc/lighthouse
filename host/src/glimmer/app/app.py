@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import time
+from typing import Any
 
 from blinker import Signal
 
@@ -15,7 +16,6 @@ import glimmer.services.rpc.subsystem
 import glimmer.services.settings.subsystem
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
-from glimmer.common.subsystem import AbstractSubsystem
 from glimmer.common.system_info import system_info
 
 _SUBSYSTEMS = [
@@ -58,7 +58,7 @@ class App:
     - Managing all background threads
     """
 
-    subsystems: list[AbstractSubsystem]
+    subsystems: list[Any]
 
     def __init__(self):
         super().__init__()

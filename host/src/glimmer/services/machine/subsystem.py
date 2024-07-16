@@ -7,7 +7,6 @@ from blinker import Signal
 
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
-from glimmer.common.subsystem import SimpleSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio import events as gcodeio_events
 
@@ -26,7 +25,7 @@ def _gcodeio():
     return REGISTRY.get(GCodeIOSubsystem)
 
 
-class MachineSubsystem(SimpleSubsystem):
+class MachineSubsystem:
     controller: AbstractController | None = None
 
     state: MachineState

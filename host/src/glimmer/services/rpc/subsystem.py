@@ -11,7 +11,6 @@ from glimmer.common import logging
 from glimmer.common.aio.periodic import call_periodically
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.jsonrpc import JSONRPCHandler, Request, Router
-from glimmer.common.subsystem import AbstractSubsystem
 from glimmer.common.web.runner import WebAppRunner
 from glimmer.common.web.websocket import ConnectionManager
 
@@ -36,7 +35,7 @@ class RPCServerContext(AbstractRPCServerContext):
         return self._ss.notify(req)
 
 
-class RPCServerSubsystem(AbstractSubsystem):
+class RPCServerSubsystem:
     router: Router
     context: RPCServerContext
     _manager: ConnectionManager[JSONRPCHandler]
@@ -76,10 +75,6 @@ class RPCServerSubsystem(AbstractSubsystem):
         )
         return await conn.handle()
 
-    @override
-    def setup(self):
-        pass
-
     def register(self, *services: BaseRPCService):
         if self._http_thread.is_alive:
             log.warning("registered services after serving thread has started")
@@ -92,7 +87,6 @@ class RPCServerSubsystem(AbstractSubsystem):
 
         log.debug(f"available methods: {", ".join(self.router.methods.keys())}")
 
-    @override
     def start(self):
         if self._http_thread.is_alive:
             return
@@ -100,7 +94,8 @@ class RPCServerSubsystem(AbstractSubsystem):
         self._http_thread.start()
 
         async def wait_for_ready():
-            return await self._http_runner.ready.wait()
+            _ = await self._http_runner.ready.wait()
+            log.debug("serving thread started")
 
         self._http_thread.run_in_loop(wait_for_ready())
 
@@ -109,9 +104,6 @@ class RPCServerSubsystem(AbstractSubsystem):
 
         self._http_thread.run_in_loop(spawn_heartbeat())
 
-        log.debug("serving thread started")
-
-    @override
     def stop(self):
         if self._http_thread.stopped:
             return
@@ -119,21 +111,6 @@ class RPCServerSubsystem(AbstractSubsystem):
         self._http_thread.run_in_loop(self._manager.close_all())
         self._http_thread.stop()
         log.debug("serving thread stopped")
-
-    @property
-    @override
-    def started(self) -> bool:
-        return self._http_thread.is_alive
-
-    @property
-    @override
-    def stopped(self) -> bool:
-        return self._http_thread.stopped
-
-    @property
-    @override
-    def error(self) -> Exception | None:
-        return self._http_thread.promise.error
 
     def notify(self, req: Request):
         if not self._http_thread.is_alive:

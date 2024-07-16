@@ -5,7 +5,6 @@
 from blinker import Signal
 
 from glimmer.common import logging
-from glimmer.common.subsystem import SimpleSubsystem
 from glimmer.services.gcodeio import GCodeIOSubsystem
 from glimmer.services.gcodeio import events as gcodeio_events
 
@@ -15,7 +14,7 @@ from .protocol.rs485 import RS485, AbstractRS485
 log = logging.bind(prefix="photon")
 
 
-class PhotonSubsystem(SimpleSubsystem):
+class PhotonSubsystem:
     _rs485: AbstractRS485 | None = None
     _photon: Photon | None = None
 

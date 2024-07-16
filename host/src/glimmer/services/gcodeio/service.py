@@ -3,7 +3,6 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import logging
-from glimmer.common.subsystem import SimpleSubsystem
 
 from . import events, serialio
 from .gcodeio import GCodeIO
@@ -11,7 +10,7 @@ from .gcodeio import GCodeIO
 log = logging.bind(prefix="gcodeio")
 
 
-class GCodeIOSubsystem(SimpleSubsystem):
+class GCodeIOSubsystem:
     _serial: serialio.AbstractSerialTextIO | None = None
     _gcodeio: GCodeIO | None = None
 

@@ -4,11 +4,10 @@
 
 
 from collections.abc import Callable
-from typing import cast, override
+from typing import cast
 
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
-from glimmer.common.subsystem import AbstractSubsystem
 from glimmer.common.threading.deferred import DeferredObjectProxy, SequentialDispatcher, create_dispatcher_thread
 from glimmer.common.threading.looping import LoopingThread
 from glimmer.common.threading.promise import Promise
@@ -16,7 +15,7 @@ from glimmer.common.threading.promise import Promise
 log = logging.bind(prefix="dispatcher")
 
 
-class DispatcherSubsystem(AbstractSubsystem):
+class DispatcherSubsystem:
     _dispatcher: SequentialDispatcher
     _thread: LoopingThread
 
@@ -35,36 +34,18 @@ class DispatcherSubsystem(AbstractSubsystem):
     def proxy[T](self, target: T) -> T:
         return cast(T, DeferredObjectProxy(target, self._dispatcher))
 
-    @override
-    def setup(self):
-        pass
-
-    @override
     def start(self):
         self._thread.start()
-        _ = self._dispatcher.defer(self._on_start)
 
-    def _on_start(self):
-        log.info("thread started")
+        # Run this on the dispatcher's thread, since it'll confirm that the thread is working as expected and allow
+        # allow loglady to output a nice thread identifier for it, both of which are helpful when debugging.
+        def _on_start():
+            log.debug("thread started")
 
-    @override
+        _ = self._dispatcher.defer(_on_start)
+
     def stop(self):
         self._thread.stop()
-
-    @property
-    @override
-    def started(self):
-        return self._thread.is_alive
-
-    @property
-    @override
-    def stopped(self):
-        return self._thread.stopped
-
-    @property
-    @override
-    def error(self):
-        return self._thread.promise.error
 
 
 def defer[**P, R](fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
