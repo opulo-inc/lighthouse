@@ -18,6 +18,7 @@ from glimmer.common.web.websocket import ConnectionManager
 from .base import AbstractRPCServerContext, BaseRPCService
 
 HEARTBEAT_INTERVAL = 30
+log = logging.bind(prefix="rpc")
 
 
 class RPCServerContext(AbstractRPCServerContext):
@@ -41,7 +42,7 @@ class RPCServerSubsystem(AbstractSubsystem):
     _manager: ConnectionManager[JSONRPCHandler]
     _http_app: web.Application
     _http_runner: WebAppRunner
-    _http_thread: RunnerThread | None = None
+    _http_thread: RunnerThread
     _services: list[BaseRPCService]
 
     def __init__(self):
@@ -50,27 +51,13 @@ class RPCServerSubsystem(AbstractSubsystem):
         self.context = RPCServerContext(self)
         self._manager = ConnectionManager()
         self._services = []
-
-    async def _handle_connection(self, request: web.Request):
-        conn = self._manager.create(
-            request=request,
-            handler=JSONRPCHandler(self.router),
-        )
-        return await conn.handle()
-
-    @override
-    def setup(self):
         self._http_app = web.Application()
         _ = self._http_app.add_routes(
             [
                 web.get("/rpc", self._handle_connection),
             ]
         )
-
-        self._http_runner = WebAppRunner(
-            self._http_app,
-            name="RPC",
-        )
+        self._http_runner = WebAppRunner(self._http_app, log=log)
 
         async def _http_thread_fn():
             for service in self._services:
@@ -82,18 +69,33 @@ class RPCServerSubsystem(AbstractSubsystem):
             name="rpc-server",
         )
 
+    async def _handle_connection(self, request: web.Request):
+        conn = self._manager.create(
+            request=request,
+            handler=JSONRPCHandler(self.router),
+        )
+        return await conn.handle()
+
+    @override
+    def setup(self):
+        pass
+
     def register(self, *services: BaseRPCService):
+        if self._http_thread.is_alive:
+            log.warning("registered services after serving thread has started")
+
         self._services.extend(services)
 
         for service in services:
             self.router.register_instance(service)
             service.server = self.context
 
-        logging.debug(f"available RPC methods: {", ".join(self.router.methods.keys())}")
+        log.debug(f"available methods: {", ".join(self.router.methods.keys())}")
 
     @override
     def start(self):
-        assert self._http_thread is not None
+        if self._http_thread.is_alive:
+            return
 
         self._http_thread.start()
 
@@ -107,31 +109,34 @@ class RPCServerSubsystem(AbstractSubsystem):
 
         self._http_thread.run_in_loop(spawn_heartbeat())
 
+        log.debug("serving thread started")
+
     @override
     def stop(self):
-        if self._http_thread and not self._http_thread.stopped:
-            self._http_thread.run_in_loop(self._manager.close_all())
-            self._http_thread.stop()
+        if self._http_thread.stopped:
+            return
+
+        self._http_thread.run_in_loop(self._manager.close_all())
+        self._http_thread.stop()
+        log.debug("serving thread stopped")
 
     @property
     @override
     def started(self) -> bool:
-        return self._http_thread is not None and self._http_thread.is_alive
+        return self._http_thread.is_alive
 
     @property
     @override
     def stopped(self) -> bool:
-        return self._http_thread is not None and self._http_thread.stopped
+        return self._http_thread.stopped
 
     @property
     @override
     def error(self) -> Exception | None:
-        if not self._http_thread:
-            return None
         return self._http_thread.promise.error
 
     def notify(self, req: Request):
-        if not self._http_thread:
+        if not self._http_thread.is_alive:
             msg = "RPC subsystem is not running."
             raise RuntimeError(msg)
 
@@ -150,5 +155,9 @@ class RPCServerSubsystem(AbstractSubsystem):
 
 def setup_subsystem(context):
     subsystem = RPCServerSubsystem()
+
     context.registry.register_value(RPCServerSubsystem, subsystem)
+    context.on_start.connect(lambda *_: subsystem.start(), weak=False)
+    context.on_stop.connect(lambda *_: subsystem.stop(), weak=False)
+
     return subsystem

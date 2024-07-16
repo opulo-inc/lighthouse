@@ -2,8 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import override
-
 from glimmer.common import logging
 from glimmer.common.subsystem import SimpleSubsystem
 
@@ -31,11 +29,6 @@ class GCodeIOSubsystem(SimpleSubsystem):
     @property
     def gcodeio(self) -> GCodeIO | None:
         return self._gcodeio
-
-    @override
-    def stop(self):
-        super().stop()
-        self.disconnect()
 
     def connect(
         self,
@@ -92,4 +85,6 @@ def setup_subsystem(context):
     subsystem = GCodeIOSubsystem()
     context.register_subsystem(GCodeIOSubsystem, subsystem)
     context.register_rpc(GCodeIORPC(subsystem))
+    context.on_stop.connect(lambda *_: subsystem.disconnect(), weak=False)
+
     return subsystem

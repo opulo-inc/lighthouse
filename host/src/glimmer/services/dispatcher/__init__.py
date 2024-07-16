@@ -74,5 +74,9 @@ def defer[**P, R](fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -
 
 def setup_subsystem(context):
     subsystem = DispatcherSubsystem()
+
     context.register_subsystem(DispatcherSubsystem, subsystem)
+    context.on_start.connect(lambda *_: subsystem.start(), weak=False)
+    context.on_stop.connect(lambda *_: subsystem.stop(), weak=False)
+
     return subsystem

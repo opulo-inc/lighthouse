@@ -63,6 +63,7 @@ class App:
     def __init__(self):
         super().__init__()
         self.subsystems = []
+        self.subsystem_context = SubsystemContext(REGISTRY)
 
     def setup(self):
         sysinfo = system_info()
@@ -77,27 +78,24 @@ class App:
         )
 
         log.info("hang tight, setting up subsystems...")
-        context = SubsystemContext(REGISTRY)
 
         self.subsystems = []
         for mod in _SUBSYSTEMS:
-            self.subsystems.append(mod.setup_subsystem(context))
+            self.subsystems.append(mod.setup_subsystem(self.subsystem_context))
 
         for ss in self.subsystems:
             ss.setup()
             log.debug(f"{ss.name()} setup")
 
         rpc_ss = REGISTRY.get(glimmer.services.rpc.subsystem.RPCServerSubsystem)
-        rpc_ss.register(*context.rpcs)
+        rpc_ss.register(*self.subsystem_context.rpcs)
 
     def start(self):
         log.info("starting all subsystems...")
 
-        for ss in self.subsystems:
-            ss.start()
-            log.debug(f"{ss.name()} started")
+        _ = self.subsystem_context.on_start.send(self.subsystem_context)
 
-        log.success("glimmer is ready!")
+        log.success("ready!")
 
     def run(self):
         while True:
@@ -110,8 +108,6 @@ class App:
     def stop(self):
         log.info("stopping all subsystems...")
 
-        for ss in self.subsystems:
-            ss.stop()
-            log.debug(f"{ss.name()} stopped")
+        _ = self.subsystem_context.on_stop.send(self.subsystem_context)
 
         log.success("all subsystems shutdown successfully")

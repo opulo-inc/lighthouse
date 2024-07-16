@@ -86,4 +86,5 @@ def setup_subsystem(context):
     subsystem = MachineSubsystem()
     context.register_subsystem(MachineSubsystem, subsystem)
     context.register_rpc(MachineRPC(subsystem))
+
     return subsystem

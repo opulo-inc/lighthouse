@@ -2,8 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import override
-
 import pydantic
 
 from glimmer.common.subsystem import SimpleSubsystem
@@ -17,8 +15,8 @@ class Settings(pydantic.BaseModel):
 class SettingsSubsystem(SimpleSubsystem):
     settings: Settings
 
-    @override
-    def setup(self):
+    def __init__(self):
+        super().__init__()
         self.settings = Settings()
 
 
