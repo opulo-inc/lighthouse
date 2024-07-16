@@ -83,10 +83,7 @@ class App:
         for mod in _SUBSYSTEMS:
             self.subsystems.append(mod.setup_subsystem(self.subsystem_context))
 
-        for ss in self.subsystems:
-            ss.setup()
-            log.debug(f"{ss.name()} setup")
-
+        # TODO: Make this an event??
         rpc_ss = REGISTRY.get(glimmer.services.rpc.subsystem.RPCServerSubsystem)
         rpc_ss.register(*self.subsystem_context.rpcs)
 
@@ -99,9 +96,10 @@ class App:
 
     def run(self):
         while True:
-            for ss in self.subsystems:
-                if ss.stopped and ss.error:
-                    raise ss.error
+            # TODO: Handle exceptions from subsystems here
+            # for ss in self.subsystems:
+            #     if ss.stopped and ss.error:
+            #         raise ss.error
 
             time.sleep(5)
 
