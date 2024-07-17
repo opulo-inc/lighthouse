@@ -114,7 +114,7 @@ def notify(req: Request):
 
 
 def setup_subsystem(context):
-    from .host import HostRPC
+    from .host_rpc import HostRPC
 
     subsystem = RPCServerSubsystem()
 
