@@ -5,5 +5,5 @@
 
 from blinker import signal
 
-connected = signal("gcodeio.connected")
-disconnected = signal("gcodeio.disconnected")
+on_connected = signal("gcodeio.connected")
+on_disconnected = signal("gcodeio.disconnected")

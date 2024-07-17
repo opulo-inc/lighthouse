@@ -80,7 +80,7 @@ class GCodeIOSubsystem:
 
         log.success("connected")
 
-        _ = events.connected.send(self, port=port)
+        _ = events.on_connected.send(self, port=port)
 
     def disconnect(self):
         did_disconnect = False
@@ -97,7 +97,7 @@ class GCodeIOSubsystem:
 
         if did_disconnect:
             log.success("disconnected")
-            _ = events.disconnected.send(self)
+            _ = events.on_disconnected.send(self)
 
     def send(self, command: str) -> str:
         if self.gcodeio is None:
