@@ -7,22 +7,22 @@
 import { setByPath } from "@glimmer/common/object";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { machineStore, makeExampleState, type MachineState } from "@glimmer/stores/machine";
+import { makeExampleState, motionStore, type MotionState } from "@glimmer/stores/motion";
 import "./machine-control-axes";
 
 export default {
     example: {
         setup({ stub, notify }) {
-            const modify = (fn: (state: MachineState) => MachineState) => {
-                let newState: MachineState = { ...machineStore.get() };
+            const modify = (fn: (state: MotionState) => MotionState) => {
+                let newState: MotionState = { ...motionStore.get() };
                 newState = fn(newState);
                 notify({
-                    method: "event.machine.state",
+                    method: "event.motion.state",
                     params: [newState],
                 });
             };
 
-            stub("machine.move", (axes: Record<string, string>) => {
+            stub("motion.move", (axes: Record<string, string>) => {
                 console.log(axes);
                 modify((state) => {
                     for (const [axis, position] of Object.entries(axes)) {
@@ -31,7 +31,7 @@ export default {
                     return state;
                 });
             });
-            stub("machine.home", (axes: Record<string, true>) => {
+            stub("motion.home", (axes: Record<string, true>) => {
                 modify((state) => {
                     for (const [axis] of Object.keys(axes)) {
                         setByPath(state, `controller.axes.${axis}.position`, "0");
@@ -40,7 +40,7 @@ export default {
                 });
             });
 
-            machineStore.set(makeExampleState());
+            motionStore.set(makeExampleState());
         },
         render() {
             return html`<gl-machine-control-axes></gl-machine-control-axes>`;

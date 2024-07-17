@@ -7,7 +7,7 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, state } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores/machine";
+import { motionStore } from "@glimmer/stores/motion";
 import { serialize } from "@shoelace-style/shoelace";
 import styles from "./machine-control-connection.styles";
 
@@ -26,7 +26,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
     _machineState = useSelector(
         this,
-        machineStore.select(({ ready, error, controller }) => ({
+        motionStore.select(({ ready, error, controller }) => ({
             ready,
             error,
             firmwareInfo: controller?.firmware_info ?? "",
@@ -82,7 +82,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
     protected async _handleConnect(e: Event) {
         e.preventDefault();
-        const { ready: connected, connect } = machineStore.get();
+        const { ready: connected, connect } = motionStore.get();
 
         if (connected) {
             return;
@@ -102,7 +102,7 @@ export class GlMachineControlConnection extends GlimmerElement {
     protected async _handleFirmwareInfoRefresh(e: Event) {
         this._loadingFirmwareInfo = true;
         try {
-            await machineStore.get().getFirmwareInfo();
+            await motionStore.get().getFirmwareInfo();
         } finally {
             this._loadingFirmwareInfo = false;
         }

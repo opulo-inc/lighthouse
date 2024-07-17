@@ -9,7 +9,7 @@ import { element, html } from "@glimmer/lit";
 import styles from "./machine-control.styles";
 
 import { useSelector } from "@glimmer/common/yrsa";
-import { machineStore } from "@glimmer/stores/machine";
+import { motionStore } from "@glimmer/stores/motion";
 import "./machine-control-axes";
 import "./machine-control-connection";
 import "./machine-control-lights";
@@ -21,7 +21,7 @@ export class GlMachineControl extends GlimmerElement {
 
     private _connected = useSelector(
         this,
-        machineStore.select(({ ready: connected }) => connected),
+        motionStore.select(({ ready: connected }) => connected),
     );
 
     override render() {

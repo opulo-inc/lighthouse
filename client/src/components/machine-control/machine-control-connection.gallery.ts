@@ -6,16 +6,16 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { machineStore, type MachineState } from "@glimmer/stores/machine";
+import { motionStore, type MotionState } from "@glimmer/stores/motion";
 import "./machine-control-connection";
 
 export default {
     "not connected": {
         setup({ stub, notify }) {
-            machineStore.set({ ready: false, error: null });
+            motionStore.set({ ready: false, error: null });
 
             stub<Record<string, string>>("machine.connect", ({ port }) => {
-                const newState: MachineState = { ...machineStore.get() };
+                const newState: MotionState = { ...motionStore.get() };
                 // newState.port = port || "/dev/example";
                 newState.ready = true;
                 notify({
@@ -31,7 +31,7 @@ export default {
     },
     connected: {
         setup() {
-            machineStore.set({
+            motionStore.set({
                 ready: false,
                 // port: "/dev/example",
                 error: null,
@@ -43,7 +43,7 @@ export default {
     },
     error: {
         setup() {
-            machineStore.set({
+            motionStore.set({
                 ready: false,
                 // port: "/dev/example",
                 error: "Example error",

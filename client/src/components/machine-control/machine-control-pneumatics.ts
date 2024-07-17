@@ -8,7 +8,7 @@ import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, type GlSwitch } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores/machine";
+import { motionStore } from "@glimmer/stores/motion";
 import styles from "./machine-control-pneumatics.styles";
 
 @element
@@ -17,7 +17,7 @@ export class GlMachineControlPneumatics extends GlimmerElement {
 
     private _pneumatics = useSelector(
         this,
-        machineStore.select(({ controller }) => ({
+        motionStore.select(({ controller }) => ({
             pumps: controller?.pumps,
             valves: controller?.valves,
             pressures: controller?.pressures,
@@ -70,7 +70,7 @@ export class GlMachineControlPneumatics extends GlimmerElement {
     protected async _handleToggle(e: Event) {
         const toggle = e.target as GlSwitch;
 
-        const { enablePump, enableValve, disablePump, disableValve } = machineStore.get();
+        const { enablePump, enableValve, disablePump, disableValve } = motionStore.get();
 
         const [which, kind] = toggle.name.split(".") as [string, string];
         const state = toggle.checked;
@@ -92,6 +92,6 @@ export class GlMachineControlPneumatics extends GlimmerElement {
     }
 
     protected async _handleRefresh(which: string) {
-        await machineStore.get().getPressure(which);
+        await motionStore.get().getPressure(which);
     }
 }

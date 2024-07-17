@@ -6,7 +6,7 @@
 
 import { create } from "@glimmer/common/yrsa";
 import { connectionCall, subscribeOnConnect } from "./connection";
-import { selectConnected as selectMachineConnected } from "./machine";
+import { selectReady as selectMachineReady } from "./motion";
 
 export interface FeederState {
     address: number;
@@ -21,7 +21,7 @@ export interface FeederState {
 type ScanResult = Record<number, string>;
 
 export type PhotonState = {
-    connected: boolean;
+    ready: boolean;
     scanning: boolean;
     selectedAddr: number | null;
     feeders: Record<number, FeederState>;
@@ -56,13 +56,13 @@ export const photonStore = create<PhotonStore>(({ get, set }) => {
     );
 
     // React to changes in the machine's connection state and reflect it here.
-    selectMachineConnected.subscribe((connected) => {
-        set({ connected });
+    selectMachineReady.subscribe((ready) => {
+        set({ ready });
         void get().getStatus();
     });
 
     return {
-        connected: false,
+        ready: false,
         scanning: false,
         selectedAddr: null,
         feeders: {},
@@ -111,7 +111,7 @@ export function makeExampleState(): PhotonState {
     }
 
     return {
-        connected: true,
+        ready: true,
         scanning: false,
         selectedAddr: null,
         feeders: feeders,

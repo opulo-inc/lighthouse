@@ -7,13 +7,13 @@
 import { setByPath } from "@glimmer/common/object";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { machineStore, makeExampleState, type MachineState } from "@glimmer/stores/machine";
+import { makeExampleState, motionStore, type MotionState } from "@glimmer/stores/motion";
 import "./machine-control-pneumatics";
 
 export default {
     example: {
         setup({ stub, notify }) {
-            machineStore.set(makeExampleState());
+            motionStore.set(makeExampleState());
 
             stub("machine.enable_pump", (args) => {
                 console.log("enable_pump", args);
@@ -32,7 +32,7 @@ export default {
                 return {};
             });
             stub<Record<string, string>>("machine.pressure", ({ which }) => {
-                const newState: MachineState = { ...machineStore.get() };
+                const newState: MotionState = { ...motionStore.get() };
                 setByPath(newState, `controller.pressures.${which}`, Math.round(Math.random() * 5000));
                 notify({
                     method: "event.machine.state",

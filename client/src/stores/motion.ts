@@ -30,16 +30,16 @@ export type LightRGBA = [number, number, number, number];
 
 export type PositionReport = Record<string, number>;
 
-export type MachineState = {
+export type MotionState = {
     ready: boolean;
     controller: ControllerState | null;
     // TODO: This isn't part of the server-sent state, so it should maybe? probably? go somewhere else?
     error: string | null;
 };
 
-export type MachineActions = {
+export type MotionActions = {
     connect: (port: string) => Promise<boolean>;
-    getStatus: () => Promise<MachineState>;
+    getStatus: () => Promise<MotionState>;
     getFirmwareInfo: () => Promise<string>;
     getDebugInfo: () => Promise<string>;
     sendGCode: (command: string) => Promise<string>;
@@ -57,11 +57,11 @@ export type MachineActions = {
     setLight: (which: string, color: LightRGBA) => Promise<void>;
 };
 
-export type MachineStore = MachineState & MachineActions;
+export type MotionStore = MotionState & MotionActions;
 
-export const machineStore = create<MachineStore>(({ get, set }) => {
+export const motionStore = create<MotionStore>(({ get, set }) => {
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
-    subscribeOnConnect<[MachineState]>(
+    subscribeOnConnect<[MotionState]>(
         "event.machine.state",
         ([state]) => {
             set(state);
@@ -95,21 +95,22 @@ export const machineStore = create<MachineStore>(({ get, set }) => {
                 }
             }
         },
-        getStatus: async () => await connectionCall<MachineState>("machine.status"),
-        getFirmwareInfo: async () => await connectionCall("machine.firmware_info"),
-        getDebugInfo: async () => await connectionCall("machine.debug_info"),
+        getStatus: async () => await connectionCall<MotionState>("motion.status"),
+        getFirmwareInfo: async () => await connectionCall("motion.firmware_info"),
+        getDebugInfo: async () => await connectionCall("motion.debug_info"),
+        // TODO: Remove this, move it to its own store
         sendGCode: async (command) => await connectionCall("gcodeio.send", [command]),
-        home: async (axes = {}) => await connectionCall("machine.home", axes),
-        move: async (axes = {}) => await connectionCall("machine.move", axes),
-        finishMoves: async () => await connectionCall("machine.finish_moves"),
-        getPosition: async () => await connectionCall("machine.position"),
-        enableMovement: async () => await connectionCall("machine.enable_movement"),
-        disableMovement: async () => await connectionCall("machine.disable_movement"),
-        enablePump: async (which) => await connectionCall("machine.enable_pump", [which]),
-        disablePump: async (which) => await connectionCall("machine.disable_pump", [which]),
-        enableValve: async (which) => await connectionCall("machine.enable_valve", [which]),
-        disableValve: async (which) => await connectionCall("machine.disable_valve", [which]),
-        getPressure: async (which) => await connectionCall("machine.pressure", [which]),
+        home: async (axes = {}) => await connectionCall("motion.home", axes),
+        move: async (axes = {}) => await connectionCall("motion.move", axes),
+        finishMoves: async () => await connectionCall("motion.finish_moves"),
+        getPosition: async () => await connectionCall("motion.position"),
+        enableMovement: async () => await connectionCall("motion.enable_movement"),
+        disableMovement: async () => await connectionCall("motion.disable_movement"),
+        enablePump: async (which) => await connectionCall("motion.enable_pump", [which]),
+        disablePump: async (which) => await connectionCall("motion.disable_pump", [which]),
+        enableValve: async (which) => await connectionCall("motion.enable_valve", [which]),
+        disableValve: async (which) => await connectionCall("motion.disable_valve", [which]),
+        getPressure: async (which) => await connectionCall("motion.pressure", [which]),
         setLight: async (which, color = [255, 255, 255, 255]) =>
             await connectionCall("machine.set_light", [which, color]),
     };
@@ -117,9 +118,9 @@ export const machineStore = create<MachineStore>(({ get, set }) => {
 
 /* Helpers */
 
-export const selectConnected = machineStore.select(({ ready: connected }) => connected);
+export const selectReady = motionStore.select(({ ready }) => ready);
 
-export function makeExampleState(): MachineState {
+export function makeExampleState(): MotionState {
     return {
         ready: true,
         error: null,

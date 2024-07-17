@@ -9,7 +9,7 @@ import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, type GlRange } from "@glimmer/elements";
 import { SlColorPicker, formControlsStyles } from "@glimmer/elements/shoelace";
 import { element, html, nothing } from "@glimmer/lit";
-import { machineStore, type LightRGBA } from "@glimmer/stores/machine";
+import { motionStore, type LightRGBA } from "@glimmer/stores/motion";
 import styles from "./machine-control-lights.styles";
 
 @element
@@ -18,7 +18,7 @@ export class GlMachineControlLights extends GlimmerElement {
 
     private _lights = useSelector(
         this,
-        machineStore.select(({ controller }) => controller?.lights ?? {}),
+        motionStore.select(({ controller }) => controller?.lights ?? {}),
     );
 
     override render() {
@@ -90,7 +90,7 @@ export class GlMachineControlLights extends GlimmerElement {
     private async _handleLightControlChange(which: string) {
         const { brightness, color } = this._getLightControlValues(which);
         // TODO: this should be rate-limited
-        await machineStore.get().setLight(which, [...color, brightness]);
+        await motionStore.get().setLight(which, [...color, brightness]);
     }
 }
 

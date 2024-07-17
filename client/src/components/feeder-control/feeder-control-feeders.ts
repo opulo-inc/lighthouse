@@ -17,9 +17,9 @@ export class GlFeederControlFeeders extends GlimmerElement {
     private _photon = useStore(this, photonStore);
 
     override render() {
-        const { feeders, connected, scanning } = this._photon.get();
+        const { feeders, ready, scanning } = this._photon.get();
 
-        if (!connected) {
+        if (!ready) {
             return html`<gl-panel>
                 <div slot="header">Feeders</div>
                 Machine not connected or Photon not available.

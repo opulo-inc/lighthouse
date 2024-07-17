@@ -18,13 +18,13 @@ import "./feeder-control-floor-programmer";
 export class GlFeederControl extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _connected = useSelector(
+    private _ready = useSelector(
         this,
-        photonStore.select(({ connected }) => connected),
+        photonStore.select(({ ready }) => ready),
     );
 
     override render() {
-        if (!this._connected.get()) {
+        if (!this._ready.get()) {
             return html`<div>Machine not connected</div>`;
         }
 

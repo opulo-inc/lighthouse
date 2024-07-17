@@ -6,7 +6,7 @@
 
 import { GlimmerElement, type GlConsoleOutput } from "@glimmer/elements";
 import { element, html, query } from "@glimmer/lit";
-import { machineStore } from "@glimmer/stores/machine";
+import { motionStore } from "@glimmer/stores/motion";
 import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import styles from "./gcode-console.styles";
 
@@ -35,7 +35,7 @@ export class GlGcodeConsole extends GlimmerElement {
 
         let result: string;
         try {
-            const { sendGCode } = machineStore.get();
+            const { sendGCode } = motionStore.get();
             result = await sendGCode(gcode);
         } catch (err) {
             if (err instanceof Error) {
