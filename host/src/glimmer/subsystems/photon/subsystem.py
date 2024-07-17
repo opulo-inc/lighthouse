@@ -45,7 +45,7 @@ class PhotonSubsystem:
         log.success("connected")
         _ = self.update_state()
 
-    def _handle_gcodeio_disconnected(self):
+    def _handle_gcodeio_disconnected(self, sender):
         _ = self.update_state()
 
     def _handle_photon_state_changed(self, sender, state):
