@@ -15,19 +15,16 @@ export default {
         setup({ stub, notify }) {
             motionStore.set(makeExampleState());
 
-            stub<{ which: string; color: [number, number, number, number] }>(
-                "machine.set_light",
-                ({ which, color }) => {
-                    const newState: MotionState = { ...motionStore.get() };
-                    setByPath(newState, `controller.lights.${which}`, color);
-                    notify({
-                        method: "event.machine.state",
-                        params: [newState],
-                    });
-                    console.log(which, color);
-                    return {};
-                },
-            );
+            stub<{ which: string; color: [number, number, number, number] }>("motion.set_light", ({ which, color }) => {
+                const newState: MotionState = { ...motionStore.get() };
+                setByPath(newState, `controller.lights.${which}`, color);
+                notify({
+                    method: "event.motion.state",
+                    params: [newState],
+                });
+                console.log(which, color);
+                return {};
+            });
         },
         render() {
             return html`<gl-machine-control-lights></gl-machine-control-lights>`;

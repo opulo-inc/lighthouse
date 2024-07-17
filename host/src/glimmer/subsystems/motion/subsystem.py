@@ -3,7 +3,6 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import pydantic
-from blinker import Signal
 
 from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
@@ -11,6 +10,7 @@ from glimmer.subsystems import gcodeio
 
 from ._lumen_controller import LumenController
 from .controller import AbstractMotionController, MotionControllerState
+from .events import on_state_changed
 
 log = logging.bind(prefix="motion")
 
@@ -26,14 +26,11 @@ def _gcodeio():
 
 class MotionSubsystem:
     controller: AbstractMotionController | None = None
-
     state: MotionState
-    on_state_changed: Signal
 
     def __init__(self):
         super().__init__()
         self.state = MotionState()
-        self.on_state_changed = Signal()
 
         _ = gcodeio.events.on_connected.connect(self._handle_gcodeio_connected)
         _ = gcodeio.events.on_disconnected.connect(receiver=self._handle_gcodeio_disconnected)
@@ -42,8 +39,7 @@ class MotionSubsystem:
         self.state.ready = _gcodeio().connected and self.controller is not None
         self.state.controller = self.controller.state if self.controller else None
 
-        _ = self.on_state_changed.send(self, state=self.state)
-
+        _ = on_state_changed.send(self, state=self.state)
         return self.state
 
     def _handle_gcodeio_connected(self, sender: gcodeio.GCodeIOSubsystem, *, port: str):

@@ -15,27 +15,27 @@ export default {
         setup({ stub, notify }) {
             motionStore.set(makeExampleState());
 
-            stub("machine.enable_pump", (args) => {
+            stub("motion.enable_pump", (args) => {
                 console.log("enable_pump", args);
                 return {};
             });
-            stub("machine.disable_pump", (args) => {
+            stub("motion.disable_pump", (args) => {
                 console.log("disable_pump", args);
                 return {};
             });
-            stub("machine.enable_valve", (args) => {
+            stub("motion.enable_valve", (args) => {
                 console.log("enable_valve", args);
                 return {};
             });
-            stub("machine.disable_valve", (args) => {
+            stub("motion.disable_valve", (args) => {
                 console.log("disable_valve", args);
                 return {};
             });
-            stub<Record<string, string>>("machine.pressure", ({ which }) => {
+            stub<Record<string, string>>("motion.pressure", ({ which }) => {
                 const newState: MotionState = { ...motionStore.get() };
                 setByPath(newState, `controller.pressures.${which}`, Math.round(Math.random() * 5000));
                 notify({
-                    method: "event.machine.state",
+                    method: "event.motion.state",
                     params: [newState],
                 });
                 return {};

@@ -14,12 +14,12 @@ export default {
         setup({ stub, notify }) {
             motionStore.set({ ready: false, error: null });
 
-            stub<Record<string, string>>("machine.connect", ({ port }) => {
+            stub<Record<string, string>>("gcodeio.connect", ({ port }) => {
                 const newState: MotionState = { ...motionStore.get() };
                 // newState.port = port || "/dev/example";
                 newState.ready = true;
                 notify({
-                    method: "event.machine.state",
+                    method: "event.motion.state",
                     params: [newState],
                 });
                 return {};

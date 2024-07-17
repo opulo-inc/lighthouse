@@ -62,7 +62,7 @@ export type MotionStore = MotionState & MotionActions;
 export const motionStore = create<MotionStore>(({ get, set }) => {
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[MotionState]>(
-        "event.machine.state",
+        "event.motion.state",
         ([state]) => {
             set(state);
         },
@@ -78,7 +78,7 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
         controller: null,
 
         // Actions
-        // Note: many of the RPC methods will cause the server to send an event.machine.state notification
+        // Note: many of the RPC methods will cause the server to send an event.motion.state notification
         // so there's typically no need to call set() after call(), since the event listener above will call set().
 
         connect: async (port) => {
@@ -112,7 +112,7 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
         disableValve: async (which) => await connectionCall("motion.disable_valve", [which]),
         getPressure: async (which) => await connectionCall("motion.pressure", [which]),
         setLight: async (which, color = [255, 255, 255, 255]) =>
-            await connectionCall("machine.set_light", [which, color]),
+            await connectionCall("motion.set_light", [which, color]),
     };
 });
 
