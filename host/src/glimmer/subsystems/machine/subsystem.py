@@ -27,12 +27,12 @@ class MachineSubsystem:
     controller: AbstractController | None = None
 
     state: MachineState
-    state_changed: Signal
+    on_state_changed: Signal
 
     def __init__(self):
         super().__init__()
         self.state = MachineState()
-        self.state_changed = Signal()
+        self.on_state_changed = Signal()
 
         _ = gcodeio.events.on_connected.connect(self._handle_gcodeio_connected)
         _ = gcodeio.events.on_disconnected.connect(receiver=self._handle_gcodeio_disconnected)
@@ -49,7 +49,7 @@ class MachineSubsystem:
         self.state.ready = _gcodeio().connected and self.controller is not None
         self.state.controller = self.controller.state if self.controller else None
 
-        _ = self.state_changed.send(self, state=self.state)
+        _ = self.on_state_changed.send(self, state=self.state)
 
         return self.state
 

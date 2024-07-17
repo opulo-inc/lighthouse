@@ -42,8 +42,8 @@ class ProjectActions:
         self.project = project
         self.registry = registry
 
-        self.item_updated = Signal()
-        self.item_removed = Signal()
+        self.on_item_updated = Signal()
+        self.on_item_removed = Signal()
 
     def _collection_for(self, item: ProjectItem):
         match item:
@@ -76,7 +76,7 @@ class ProjectActions:
     def update_item(self, item: ProjectItem):
         collection = self._collection_for(item)
         collection[item.ulid] = cast(Any, item)
-        _ = self.item_updated.send(self, defn=item)
+        _ = self.on_item_updated.send(self, defn=item)
 
     def remove_item(self, item_ulid: str | ULID):
         ulid = ensure_ulid(item_ulid)
@@ -92,4 +92,4 @@ class ProjectActions:
 
         Registry.current().remove(ulid)
 
-        _ = self.item_removed.send(self, ulid=ulid)
+        _ = self.on_item_removed.send(self, ulid=ulid)

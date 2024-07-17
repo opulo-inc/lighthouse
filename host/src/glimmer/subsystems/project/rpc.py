@@ -17,8 +17,8 @@ class ProjectRPC:
     def __init__(self, project_subsys: ProjectSubsystem):
         super().__init__()
         self.project_subsys = project_subsys
-        _ = self._actions.item_updated.connect(self._handle_item_updated)
-        _ = self._actions.item_removed.connect(self._handle_item_removed)
+        _ = self._actions.on_item_updated.connect(self._handle_item_updated)
+        _ = self._actions.on_item_removed.connect(self._handle_item_removed)
 
     def _handle_item_updated(self, sender, *, defn):
         notify(Request(method="event.project.item_updated", params=[defn]))
