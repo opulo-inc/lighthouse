@@ -4,6 +4,7 @@
 
 import time
 from typing import Any
+from xmlrpc.client import boolean
 
 from aiohttp import web
 
@@ -25,6 +26,7 @@ class RPCServerSubsystem:
     _http_app: web.Application
     _http_runner: WebAppRunner
     _http_thread: RunnerThread
+    _shutting_down: bool = False
 
     def __init__(self):
         super().__init__()
@@ -85,11 +87,21 @@ class RPCServerSubsystem:
         if self._http_thread.stopped:
             return
 
+        self._shutting_down = True
         self._http_thread.run_in_loop(self._manager.close_all())
         self._http_thread.stop()
         log.debug("serving thread stopped")
 
     def notify(self, req: Request):
+        # There's two separate error cases to handle here:
+        # If the subsystem is shutting down because it's been asked to,
+        # such as when the application terminates, just ignore the request.
+        if self._shutting_down:
+            return
+
+        # However, if the subsystem is *not* shutting down but the thread isn't
+        # running due to either a fatal error or not yet being started, then
+        # raise an error.
         if not self._http_thread.is_alive:
             msg = "RPC subsystem is not running."
             raise RuntimeError(msg)
