@@ -31,10 +31,10 @@ export type LightRGBA = [number, number, number, number];
 export type PositionReport = Record<string, number>;
 
 export type MachineState = {
-    connected: boolean;
-    port: string | null;
-    error: string | null;
+    ready: boolean;
     controller: ControllerState | null;
+    // TODO: This isn't part of the server-sent state, so it should maybe? probably? go somewhere else?
+    error: string | null;
 };
 
 export type MachineActions = {
@@ -72,7 +72,7 @@ export const machineStore = create<MachineStore>(({ get, set }) => {
     );
 
     return {
-        connected: false,
+        ready: false,
         port: null,
         error: null,
         controller: null,
@@ -82,13 +82,13 @@ export const machineStore = create<MachineStore>(({ get, set }) => {
         // so there's typically no need to call set() after call(), since the event listener above will call set().
 
         connect: async (port) => {
-            set({ connected: false, error: null });
+            set({ ready: false, error: null });
             try {
                 await connectionCall("gcodeio.connect", [port]);
                 return true;
             } catch (err) {
                 if (err instanceof CallError) {
-                    set({ connected: false, error: err.message });
+                    set({ ready: false, error: err.message });
                     return false;
                 } else {
                     throw err;
@@ -117,13 +117,12 @@ export const machineStore = create<MachineStore>(({ get, set }) => {
 
 /* Helpers */
 
-export const selectConnected = machineStore.select(({ connected }) => connected);
+export const selectConnected = machineStore.select(({ ready: connected }) => connected);
 
 export function makeExampleState(): MachineState {
     return {
-        connected: true,
+        ready: true,
         error: null,
-        port: "example",
         controller: {
             axes: {
                 x: { position: "100", reported_position: "0", homed: false, kind: "linear" },

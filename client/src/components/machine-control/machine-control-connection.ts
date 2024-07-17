@@ -26,20 +26,21 @@ export class GlMachineControlConnection extends GlimmerElement {
 
     _machineState = useSelector(
         this,
-        machineStore.select(({ connected, error, port, controller }) => ({
-            connected,
+        machineStore.select(({ ready, error, controller }) => ({
+            ready,
             error,
-            port,
             firmwareInfo: controller?.firmware_info ?? "",
         })),
     );
 
     override render() {
-        const { connected, port, error, firmwareInfo } = this._machineState.get();
+        const { ready: connected, error, firmwareInfo } = this._machineState.get();
 
         if (connected === undefined) {
             return nothing;
         }
+
+        const port = "TODO: Wire this back up!!";
 
         const errorTmpl = error ? html`<gl-message variant="danger">${error}</gl-message>` : nothing;
         const infoTmpl = connected
@@ -81,7 +82,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
     protected async _handleConnect(e: Event) {
         e.preventDefault();
-        const { connected, connect } = machineStore.get();
+        const { ready: connected, connect } = machineStore.get();
 
         if (connected) {
             return;

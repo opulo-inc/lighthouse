@@ -12,12 +12,12 @@ import "./machine-control-connection";
 export default {
     "not connected": {
         setup({ stub, notify }) {
-            machineStore.set({ connected: false, port: null, error: null });
+            machineStore.set({ ready: false, error: null });
 
             stub<Record<string, string>>("machine.connect", ({ port }) => {
                 const newState: MachineState = { ...machineStore.get() };
-                newState.port = port || "/dev/example";
-                newState.connected = true;
+                // newState.port = port || "/dev/example";
+                newState.ready = true;
                 notify({
                     method: "event.machine.state",
                     params: [newState],
@@ -32,8 +32,8 @@ export default {
     connected: {
         setup() {
             machineStore.set({
-                connected: false,
-                port: "/dev/example",
+                ready: false,
+                // port: "/dev/example",
                 error: null,
             });
         },
@@ -44,8 +44,8 @@ export default {
     error: {
         setup() {
             machineStore.set({
-                connected: false,
-                port: "/dev/example",
+                ready: false,
+                // port: "/dev/example",
                 error: "Example error",
             });
         },
