@@ -23,7 +23,7 @@ class GCodeIORPC:
         super().__init__()
         self.subsystem = subsystem
         _ = events.on_connected.connect(self._handle_connected)
-        _ = events.on_disconnected.connect(self._handle_connected)
+        _ = events.on_disconnected.connect(self._handle_disconnected)
 
     def _handle_connected(self, sender, *, port):
         _ = self._update_state()
