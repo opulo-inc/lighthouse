@@ -41,8 +41,8 @@ class SubsystemContext:
         self.rpcs = []
         self.threads = []
 
-    def register_subsystem(self, key, service):
-        self.registry.register_value(key, service)
+    def register_subsystem(self, key, subsystem):
+        self.registry.register_value(key, subsystem)
 
     def register_rpc(self, rpc):
         self.rpcs.append(rpc)
