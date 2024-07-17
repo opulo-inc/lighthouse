@@ -64,18 +64,18 @@ class Photon:
     """Handles communication with Photon feeders over RS-485"""
 
     state: PhotonState
-    state_changed: Signal
+    on_state_changed: Signal
 
     def __init__(self, io: AbstractRS485IO):
         super().__init__()
         self.io = io
         self.state = PhotonState()
-        self.state_changed = Signal()
+        self.on_state_changed = Signal()
         self._packet_id = 0
         self._log = logging.bind(prefix="photon")
 
-    def notify_state_change(self):
-        _ = self.state_changed.send(self, state=self.state)
+    def notify_state_changed(self):
+        _ = self.on_state_changed.send(self, state=self.state)
 
     def _feeder(self, addr: int | str):
         return self.state.feeders[str(addr)]
@@ -126,7 +126,7 @@ class Photon:
             self._log.info(f"no feeder at 0x{addr:02x}")
             feeder.present = False
             feeder.uuid = None
-            self.notify_state_change()
+            self.notify_state_changed()
             return None
 
         uuid = resp.uuid.hex()
@@ -134,7 +134,7 @@ class Photon:
 
         feeder.present = True
         feeder.uuid = uuid
-        self.notify_state_change()
+        self.notify_state_changed()
 
         return uuid
 
@@ -164,7 +164,7 @@ class Photon:
 
         feeder = self._feeder(addr)
         feeder.protocol_version = resp.version
-        self.notify_state_change()
+        self.notify_state_changed()
 
         return resp.version
 
@@ -184,7 +184,7 @@ class Photon:
 
         feeder = self._feeder(addr)
         feeder.initialized = True
-        self.notify_state_change()
+        self.notify_state_changed()
 
     def identify(self, uuid: str):
         _ = self.send(
@@ -218,7 +218,7 @@ class Photon:
         feeder.reset()
         feeder.present = True
         feeder.uuid = uuid
-        self.notify_state_change()
+        self.notify_state_changed()
 
         return resp.from_addr
 
@@ -251,7 +251,7 @@ class Photon:
         feeder.reset()
         feeder.present = True
         feeder.uuid = uuid
-        self.notify_state_change()
+        self.notify_state_changed()
 
         self._log.success("programmed feeder floor 0x{addr:02x} from feeder {uuid}")
 
@@ -272,7 +272,7 @@ class Photon:
         feeder = self._feeder(addr)
         feeder.feeding = True
         feeder.distance_fed += distance
-        self.notify_state_change()
+        self.notify_state_changed()
 
         return resp.expected_time
 
@@ -290,6 +290,6 @@ class Photon:
 
         feeder = self._feeder(addr)
         feeder.feeding = False
-        self.notify_state_change()
+        self.notify_state_changed()
 
         return True

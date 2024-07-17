@@ -15,8 +15,7 @@ log = logging.bind(prefix="machine")
 
 
 class MachineState(pydantic.BaseModel):
-    connected: bool = False
-    port: str | None = None
+    ready: bool = False
     controller: ControllerState | None = None
 
 
@@ -29,16 +28,14 @@ class MachineSubsystem:
 
     state: MachineState
     state_changed: Signal
-    on_connected: Signal
 
     def __init__(self):
         super().__init__()
         self.state = MachineState()
         self.state_changed = Signal()
-        self.on_connected = Signal()
 
-        _ = gcodeio.events.connected.connect(self._handle_gcodeio_connected)
-        _ = gcodeio.events.disconnected.connect(receiver=self._handle_gcodeio_disconnected)
+        _ = gcodeio.events.on_connected.connect(self._handle_gcodeio_connected)
+        _ = gcodeio.events.on_disconnected.connect(receiver=self._handle_gcodeio_disconnected)
 
     @property
     def connected(self):
@@ -49,8 +46,7 @@ class MachineSubsystem:
         return _gcodeio().port
 
     def update_state(self):
-        self.state.connected = self.connected
-        self.state.port = self.port
+        self.state.ready = _gcodeio().connected and self.controller is not None
         self.state.controller = self.controller.state if self.controller else None
 
         _ = self.state_changed.send(self, state=self.state)
@@ -66,7 +62,7 @@ class MachineSubsystem:
         # TODO: What if we already have a controller object?
         self.controller = LumenController(gcodeio, i2cio)
 
-        _ = self.controller.state_changed.connect(self._handle_controller_state_changed)
+        _ = self.controller.on_state_changed.connect(receiver=self._handle_controller_state_changed)
         firmware_info = self.controller.read_firmware_info()
 
         log.success("connected", firmware_info=firmware_info)

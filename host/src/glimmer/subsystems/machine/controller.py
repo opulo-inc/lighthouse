@@ -51,15 +51,15 @@ class ControllerState(pydantic.BaseModel):
 
 class AbstractController(abc.ABC):
     state: ControllerState
-    state_changed: Signal
+    on_state_changed: Signal
 
     def __init__(self):
         super().__init__()
         self.state = ControllerState()
-        self.state_changed = Signal()
+        self.on_state_changed = Signal()
 
-    def notify_state_change(self):
-        _ = self.state_changed.send(self, state=self.state)
+    def notify_state_changed(self):
+        _ = self.on_state_changed.send(self, state=self.state)
 
     @abc.abstractmethod
     def gcode(self, command: str) -> str:
@@ -160,7 +160,7 @@ class LumenController(AbstractController):
 
     @override
     def reset(self):
-        with self.state_changed.muted():
+        with self.on_state_changed.muted():
             self.__reset_state()
 
             # Set host keepalive
@@ -183,13 +183,13 @@ class LumenController(AbstractController):
             # Enable steppers
             self.enable_movement()
 
-        self.notify_state_change()
+        self.notify_state_changed()
 
     @override
     def read_firmware_info(self) -> str:
         res = self.gcode(gcode.encode(m=115))
         self.state.firmware_info = res
-        self.notify_state_change()
+        self.notify_state_changed()
         return res
 
     def _read_trinamic_info(self) -> str:
@@ -199,7 +199,7 @@ class LumenController(AbstractController):
     def read_debug_info(self) -> str:
         trinamic_info = self._read_trinamic_info()
         self.state.debug_info = trinamic_info
-        self.notify_state_change()
+        self.notify_state_changed()
         return trinamic_info
 
     @override
@@ -224,7 +224,7 @@ class LumenController(AbstractController):
         for k, v in axes.items():
             axis = self.state.axes[k]
             axis.position = v
-        self.notify_state_change()
+        self.notify_state_changed()
 
         _ = self.gcode(gcode.encode(g=0, **axes))
 
@@ -242,7 +242,7 @@ class LumenController(AbstractController):
                 axis.position = getattr(report, name)
                 axis.reported_position = getattr(report, name)
 
-        self.notify_state_change()
+        self.notify_state_changed()
 
         return report
 
@@ -250,13 +250,13 @@ class LumenController(AbstractController):
     def enable_movement(self) -> None:
         _ = self.gcode(gcode.encode(m=17))
         self.state.movement_enabled = True
-        self.notify_state_change()
+        self.notify_state_changed()
 
     @override
     def disable_movement(self) -> None:
         _ = self.gcode(gcode.encode(m=18))
         self.state.movement_enabled = False
-        self.notify_state_change()
+        self.notify_state_changed()
 
     @override
     def set_light(self, which: str, color: LightRGBA = (255, 255, 255, 255)) -> None:
@@ -266,35 +266,35 @@ class LumenController(AbstractController):
         _ = self.gcode(gcode.encode(m=150, p=a, r=r, u=g, b=b, s=s))
 
         self.state.lights[which] = color
-        self.notify_state_change()
+        self.notify_state_changed()
 
     @override
     def enable_pump(self, which: str) -> None:
         pump_idx = 0 if which == "left" else 2
         _ = self.gcode(gcode.encode(m=106, p=pump_idx, s=255))
         self.state.pumps[which] = True
-        self.notify_state_change()
+        self.notify_state_changed()
 
     @override
     def disable_pump(self, which: str) -> None:
         pump_idx = 0 if which == "left" else 2
         _ = self.gcode(gcode.encode(m=107, p=pump_idx))
         self.state.pumps[which] = False
-        self.notify_state_change()
+        self.notify_state_changed()
 
     @override
     def enable_valve(self, which: str) -> None:
         solenoid_idx = 1 if which == "left" else 3
         _ = self.gcode(gcode.encode(m=106, p=solenoid_idx, s=255))
         self.state.valves[which] = True
-        self.notify_state_change()
+        self.notify_state_changed()
 
     @override
     def disable_valve(self, which: str) -> None:
         solenoid_idx = 1 if which == "left" else 3
         _ = self.gcode(gcode.encode(m=107, p=solenoid_idx))
         self.state.valves[which] = False
-        self.notify_state_change()
+        self.notify_state_changed()
 
     @override
     def read_pressure(self, which: str) -> float:
@@ -304,5 +304,5 @@ class LumenController(AbstractController):
         pressure = self._pressure_sensor.read_pressure()
 
         self.state.pressures[which] = pressure
-        self.notify_state_change()
+        self.notify_state_changed()
         return pressure

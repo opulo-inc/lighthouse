@@ -9,6 +9,7 @@ from glimmer.common.jsonrpc import Request, abort, method, service
 from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc import notify
 
+from .events import on_state_changed
 from .subsystem import MachineState, MachineSubsystem
 
 
@@ -17,19 +18,16 @@ class MachineRPC:
     def __init__(self, machine: MachineSubsystem):
         super().__init__()
         self.machine = machine
-        _ = machine.state_changed.connect(self._on_machine_state_updated)
+        _ = on_state_changed.connect(self._handle_machine_state_changed)
 
-    def _on_machine_state_updated(self, machine, state):
+    def _handle_machine_state_changed(self, machine, state):
         notify(Request(method="event.machine.state", params=[state]))
-
-    def _ensure_controller(self):
-        if self.machine.controller is None:
-            return abort("machine not connected", code=1)
-        return self.machine.controller
 
     @property
     def controller(self):
-        return self._ensure_controller()
+        if self.machine.controller is None:
+            return abort("machine not connected", code=1)
+        return self.machine.controller
 
     @method()
     async def status(self) -> MachineState:

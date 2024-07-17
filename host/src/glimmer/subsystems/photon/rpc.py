@@ -9,6 +9,7 @@ from glimmer.common.jsonrpc.messages import Request
 from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc import notify
 
+from .events import on_state_changed
 from .protocol import PhotonState
 from .subsystem import PhotonSubsystem
 
@@ -19,9 +20,8 @@ class PhotonRPC:
 
     def __init__(self, subsystem: PhotonSubsystem):
         super().__init__()
-        self._state_subscription = None
         self._subsystem = subsystem
-        _ = self._subsystem.state_changed.connect(self._handle_photon_state_changed)
+        _ = on_state_changed.connect(self._handle_photon_state_changed)
 
     def _handle_photon_state_changed(self, sender, state):
         _ = self._update_state()

@@ -2,11 +2,10 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from blinker import Signal
-
 from glimmer.common import logging
 from glimmer.subsystems import gcodeio
 
+from .events import on_state_changed
 from .protocol import Photon, PhotonState
 
 log = logging.bind(prefix="photon")
@@ -14,17 +13,14 @@ log = logging.bind(prefix="photon")
 
 class PhotonSubsystem:
     _photon: Photon | None = None
-
     state: PhotonState
-    state_changed: Signal
 
     def __init__(self):
         super().__init__()
         self.state = PhotonState()
-        self.state_changed = Signal()
 
-        _ = gcodeio.events.connected.connect(self._handle_gcodeio_connected)
-        _ = gcodeio.events.disconnected.connect(receiver=self._handle_gcodeio_disconnected)
+        _ = gcodeio.events.on_connected.connect(self._handle_gcodeio_connected)
+        _ = gcodeio.events.on_disconnected.connect(receiver=self._handle_gcodeio_disconnected)
 
     @property
     def photon(self):
@@ -34,7 +30,7 @@ class PhotonSubsystem:
         if not self._photon:
             return self.state
         self.state = self._photon.state
-        _ = self.state_changed.send(self, state=self.state)
+        _ = on_state_changed.send(self, state=self.state)
         return self.state
 
     def _handle_gcodeio_connected(self, sender: gcodeio.GCodeIOSubsystem, *, port: str):
@@ -45,7 +41,7 @@ class PhotonSubsystem:
         # TODO: Handle cleaning up any existing Photon object
         self._photon = Photon(io)
 
-        _ = self._photon.state_changed.connect(self._handle_photon_state_changed)
+        _ = self._photon.on_state_changed.connect(self._handle_photon_state_changed)
         log.success("connected")
         _ = self.update_state()
 
