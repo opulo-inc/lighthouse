@@ -3,12 +3,12 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Code related to communicating with the machine
+The motion subsystem handles low-level movement for the machine
 """
 
-from .subsystem import MachineSubsystem, setup_subsystem
+from .subsystem import MotionSubsystem, setup_subsystem
 
 __all__ = [
-    "MachineSubsystem",
+    "MotionSubsystem",
     "setup_subsystem",
 ]

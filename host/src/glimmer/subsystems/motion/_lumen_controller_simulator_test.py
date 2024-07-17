@@ -9,7 +9,7 @@ from decimal import Decimal
 
 import pytest
 
-from .controller import LumenController
+from ._lumen_controller import LumenController
 
 
 @pytest.fixture()

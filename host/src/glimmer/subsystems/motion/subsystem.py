@@ -9,41 +9,34 @@ from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.subsystems import gcodeio
 
-from .controller import AbstractController, ControllerState, LumenController
+from ._lumen_controller import LumenController
+from .controller import AbstractMotionController, MotionControllerState
 
-log = logging.bind(prefix="machine")
+log = logging.bind(prefix="motion")
 
 
-class MachineState(pydantic.BaseModel):
+class MotionState(pydantic.BaseModel):
     ready: bool = False
-    controller: ControllerState | None = None
+    controller: MotionControllerState | None = None
 
 
 def _gcodeio():
     return REGISTRY.get(gcodeio.GCodeIOSubsystem)
 
 
-class MachineSubsystem:
-    controller: AbstractController | None = None
+class MotionSubsystem:
+    controller: AbstractMotionController | None = None
 
-    state: MachineState
+    state: MotionState
     on_state_changed: Signal
 
     def __init__(self):
         super().__init__()
-        self.state = MachineState()
+        self.state = MotionState()
         self.on_state_changed = Signal()
 
         _ = gcodeio.events.on_connected.connect(self._handle_gcodeio_connected)
         _ = gcodeio.events.on_disconnected.connect(receiver=self._handle_gcodeio_disconnected)
-
-    @property
-    def connected(self):
-        return _gcodeio().connected
-
-    @property
-    def port(self) -> str | None:
-        return _gcodeio().port
 
     def update_state(self):
         self.state.ready = _gcodeio().connected and self.controller is not None
@@ -76,10 +69,10 @@ class MachineSubsystem:
 
 
 def setup_subsystem(context):
-    from .rpc import MachineRPC
+    from .rpc import MotionRPC
 
-    subsystem = MachineSubsystem()
-    context.register_subsystem(MachineSubsystem, subsystem)
-    context.register_rpc(MachineRPC(subsystem))
+    subsystem = MotionSubsystem()
+    context.register_subsystem(MotionSubsystem, subsystem)
+    context.register_rpc(MotionRPC(subsystem))
 
     return subsystem

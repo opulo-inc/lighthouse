@@ -5,4 +5,4 @@
 
 from blinker import signal
 
-on_state_changed = signal("machine.state_changed")
+on_state_changed = signal("motion.state_changed")

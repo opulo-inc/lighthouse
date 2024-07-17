@@ -9,7 +9,7 @@ from blinker import Signal
 
 import glimmer.subsystems.dispatcher
 import glimmer.subsystems.gcodeio
-import glimmer.subsystems.machine
+import glimmer.subsystems.motion
 import glimmer.subsystems.photon
 import glimmer.subsystems.project
 import glimmer.subsystems.rpc
@@ -24,7 +24,7 @@ _SUBSYSTEMS = [
     glimmer.subsystems.settings,
     glimmer.subsystems.rpc,
     glimmer.subsystems.gcodeio,
-    glimmer.subsystems.machine,
+    glimmer.subsystems.motion,
     glimmer.subsystems.photon,
     glimmer.subsystems.project,
 ]
@@ -58,8 +58,7 @@ class App:
     is responsible for:
     - Configuring any application-wide settings, such as logging and data persistence
     - Starting the RPC server
-    - Starting the machine manager
-    - Starting the machine vision manager
+    - Starting all other subsystems, including motion, vision, and persistence
     - Managing all background threads
     """
 

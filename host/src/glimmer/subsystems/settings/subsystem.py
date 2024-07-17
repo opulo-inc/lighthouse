@@ -4,11 +4,9 @@
 
 import pydantic
 
-from glimmer.subsystems.machine.settings import MachineSettings
-
 
 class Settings(pydantic.BaseModel):
-    machine: MachineSettings = MachineSettings()
+    pass
 
 
 class SettingsSubsystem:

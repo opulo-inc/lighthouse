@@ -10,28 +10,28 @@ from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc import notify
 
 from .events import on_state_changed
-from .subsystem import MachineState, MachineSubsystem
+from .subsystem import MotionState, MotionSubsystem
 
 
-@service(name="machine")
-class MachineRPC:
-    def __init__(self, machine: MachineSubsystem):
+@service(name="motion")
+class MotionRPC:
+    def __init__(self, subsystem: MotionSubsystem):
         super().__init__()
-        self.machine = machine
-        _ = on_state_changed.connect(self._handle_machine_state_changed)
+        self.subsystem = subsystem
+        _ = on_state_changed.connect(self._handle_motion_state_changed)
 
-    def _handle_machine_state_changed(self, machine, state):
-        notify(Request(method="event.machine.state", params=[state]))
+    def _handle_motion_state_changed(self, sender, state):
+        notify(Request(method="event.motion.state", params=[state]))
 
     @property
     def controller(self):
-        if self.machine.controller is None:
-            return abort("machine not connected", code=1)
-        return self.machine.controller
+        if self.subsystem.controller is None:
+            return abort("motion unavailable, not connected to controller", code=1)
+        return self.subsystem.controller
 
     @method()
-    async def status(self) -> MachineState:
-        return self.machine.update_state()
+    async def status(self) -> MotionState:
+        return self.subsystem.update_state()
 
     @method()
     async def firmware_info(self):
