@@ -4,7 +4,7 @@
 
 from collections.abc import Mapping
 
-from glimmer.common.jsonrpc import abort, method, service
+from glimmer.common.jsonrpc import abort, group, method
 from glimmer.common.jsonrpc.messages import Request
 from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc import notify
@@ -14,7 +14,7 @@ from .protocol import PhotonState
 from .subsystem import PhotonSubsystem
 
 
-@service(name="photon")
+@group("photon")
 class PhotonRPC:
     """RPC access to low-level Photon feeder protocol methods"""
 

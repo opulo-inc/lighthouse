@@ -53,12 +53,12 @@ class RPCServerSubsystem:
         )
         return await conn.handle()
 
-    def register(self, *services: Any):
+    def register(self, *groups: Any):
         if self._http_thread.is_alive:
-            log.warning("registered services after serving thread has started")
+            log.warning("registered RPC groups after serving thread has started")
 
-        for service in services:
-            self.router.register_instance(service)
+        for group in groups:
+            self.router.register_group(group)
 
         log.debug(f"available methods: {", ".join(self.router.methods.keys())}")
 

@@ -5,7 +5,7 @@
 
 from decimal import Decimal
 
-from glimmer.common.jsonrpc import Request, abort, method, service
+from glimmer.common.jsonrpc import Request, abort, group, method
 from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc import notify
 
@@ -13,7 +13,7 @@ from .events import on_state_changed
 from .subsystem import MotionState, MotionSubsystem
 
 
-@service(name="motion")
+@group("motion")
 class MotionRPC:
     def __init__(self, subsystem: MotionSubsystem):
         super().__init__()

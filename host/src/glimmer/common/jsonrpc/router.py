@@ -18,8 +18,8 @@ from typing import Any
 import pydantic
 
 from ._method import Method, MethodFnType, MethodValidationError
+from .group import group_methods, group_name
 from .messages import ErrorCodes, Request, Response, ResultType, ValueType
-from .service import service_methods, service_name
 
 current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
 
@@ -47,11 +47,11 @@ class Router:
 
         self._methods[name] = Method(fn, name=name)
 
-    def register_instance(self, inst: Any) -> None:
-        svc_name = service_name(inst)
+    def register_group(self, group: Any) -> None:
+        prefix = group_name(group)
 
-        for method_name, method_fn in service_methods(inst):
-            full_name = f"{svc_name}.{method_name}"
+        for method_name, method_fn in group_methods(group):
+            full_name = f"{prefix}.{method_name}"
             self.register_function(method_fn, name=full_name)
 
     @property

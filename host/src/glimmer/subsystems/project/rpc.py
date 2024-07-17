@@ -5,14 +5,14 @@
 import pydantic
 from ulid import ULID
 
-from glimmer.common.jsonrpc import ErrorCodes, Request, abort, method, service
+from glimmer.common.jsonrpc import ErrorCodes, Request, abort, group, method
 from glimmer.subsystems.rpc import notify
 
 from .project import DiscriminatedProjectItem, Project, ProjectItem
 from .subsystem import ProjectSubsystem
 
 
-@service(name="project")
+@group("project")
 class ProjectRPC:
     def __init__(self, project_subsys: ProjectSubsystem):
         super().__init__()

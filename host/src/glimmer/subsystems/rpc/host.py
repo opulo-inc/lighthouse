@@ -3,11 +3,11 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.common.jsonrpc import method, service
+from glimmer.common.jsonrpc import group, method
 from glimmer.common.system_info import system_info
 
 
-@service(name="host")
+@group("host")
 class HostRPC:
     def __init__(self, rpc_server):
         super().__init__()

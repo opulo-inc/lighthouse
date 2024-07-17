@@ -14,17 +14,17 @@ from typing import Any
 from ._method import MethodFnType
 
 
-def service(name: str | None = None):
-    def _service[T: type](cls: T) -> T:
+def group(name: str | None = None):
+    def _group_decorator[T: type](cls: T) -> T:
         nonlocal name
         if name is None:
             name = cls.__name__.lower()
 
-        cls._rpc_service_name = name
+        cls._rpc_group_name = name
 
         return cls
 
-    return _service
+    return _group_decorator
 
 
 def method(name: str | None = None):
@@ -44,17 +44,17 @@ def method(name: str | None = None):
     return _method
 
 
-def service_name(svc: Any) -> str:
-    service_name = getattr(svc, "_rpc_service_name", None)
-    if service_name is None:
-        msg = f"Class {service.__class__} must be decorated with @service"
+def group_name(group: Any) -> str:
+    group_name = getattr(group, "_rpc_group_name", None)
+    if group_name is None:
+        msg = f"Class {group.__class__} must be decorated with @group"
         raise TypeError(msg)
-    return service_name
+    return group_name
 
 
-def service_methods(service: Any):
+def group_methods(group: Any):
     # Use getmembers_static to avoid invoking property()s
-    for fn_name, fn in inspect.getmembers_static(service, predicate=inspect.isfunction):
+    for fn_name, fn in inspect.getmembers_static(group, predicate=inspect.isfunction):
         if fn_name.startswith("_"):
             continue
 
@@ -64,6 +64,6 @@ def service_methods(service: Any):
             continue
 
         # Get the bound instance function instead of the class's unbound function.
-        inst_fn = getattr(service, fn_name)
+        inst_fn = getattr(group, fn_name)
 
         yield (method_name, inst_fn)
