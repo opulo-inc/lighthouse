@@ -2,19 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import pydantic
-
 from glimmer.common.jsonrpc import Request, group, method
 from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc import notify
 
 from . import events
-from .subsystem import GCodeIOSubsystem
-
-
-class GCodeIOState(pydantic.BaseModel):
-    connected: bool = False
-    port: str | None = None
+from .subsystem import GCodeIOState, GCodeIOSubsystem
 
 
 @group("gcodeio")
@@ -22,30 +15,23 @@ class GCodeIORPC:
     def __init__(self, subsystem: GCodeIOSubsystem):
         super().__init__()
         self.subsystem = subsystem
-        _ = events.on_connected.connect(self._handle_connected)
-        _ = events.on_disconnected.connect(self._handle_disconnected)
+        _ = events.on_state_changed.connect(self._handle_state_changed)
 
-    def _handle_connected(self, sender, *, port):
-        _ = self._update_state()
+    def _handle_state_changed(self, sender, *, state):
+        _ = self._notify_state(state)
 
-    def _handle_disconnected(self, sender):
-        _ = self._update_state()
-
-    def _update_state(self):
-        state = GCodeIOState(
-            connected=self.subsystem.connected,
-            port=self.subsystem.port,
-        )
+    def _notify_state(self, state):
         notify(Request(method="event.gcodeio.state", params=[state]))
         return state
 
     @method()
     async def status(self) -> GCodeIOState:
-        return self._update_state()
+        return self._notify_state(self.subsystem.state)
 
     @method()
     async def connect(self, port: str):
-        await defer(self.subsystem.connect, port=port)
+        # TODO: This should probably go away, and just use settings to change the port?
+        return await defer(self.subsystem.connect, port=port)
 
     @method()
     async def send(self, command: str) -> str:

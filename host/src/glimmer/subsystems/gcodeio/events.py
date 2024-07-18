@@ -7,3 +7,4 @@ from blinker import signal
 
 on_connected = signal("gcodeio.connected")
 on_disconnected = signal("gcodeio.disconnected")
+on_state_changed = signal("gcodeio.state_changed")

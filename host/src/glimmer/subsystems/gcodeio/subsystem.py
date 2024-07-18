@@ -2,7 +2,13 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from typing import Any, Literal
+
+import pydantic
+from serial import SerialException
+
 from glimmer.common import logging
+from glimmer.subsystems.settings import use_settings_section
 
 from . import _pyserial_serialio, events
 from ._marlin_i2cio import MarlinI2CIO
@@ -16,22 +22,36 @@ from .serialio import AbstractSerialTextIO
 log = logging.bind(prefix="gcodeio")
 
 
+class GCodeIOState(pydantic.BaseModel):
+    connected: bool = False
+    port: str | None = None
+    error: str | None = None
+
+
 class GCodeIOSubsystem:
     _serial: AbstractSerialTextIO | None = None
     _gcodeio: SerialGCodeIO | None = None
     _rs485io: MarlinRS485IO | None = None
     _i2cio: MarlinI2CIO | None = None
+    state: GCodeIOState
 
     def __init__(self):
         super().__init__()
+        self.state = GCodeIOState()
+        use_settings_section("gcodeio", self._handle_settings)
+
+    def update_state(self, *, reason: Literal["connected", "disconnected", "error"] | None):
+        self.state.connected = self.connected
+
+        _ = events.on_state_changed.send(self, state=self.state)
+        if reason == "connected":
+            _ = events.on_connected.send(self, port=self.state.port)
+        elif reason == "disconnected":
+            _ = events.on_disconnected.send(self)
 
     @property
     def connected(self):
         return self._gcodeio is not None and not self._gcodeio.stopped
-
-    @property
-    def port(self) -> str | None:
-        return self._serial and self._serial.name
 
     @property
     def gcodeio(self) -> AbstractGCodeIO | None:
@@ -39,23 +59,21 @@ class GCodeIOSubsystem:
 
     @property
     def rs485io(self) -> AbstractRS485IO | None:
-        if self._gcodeio is None:
-            return None
-
-        if self._rs485io is None:
-            self._rs485io = MarlinRS485IO(self._gcodeio)
-
         return self._rs485io
 
     @property
     def i2cio(self) -> AbstractI2CIO | None:
-        if self._gcodeio is None:
-            return None
-
-        if self._i2cio is None:
-            self._i2cio = MarlinI2CIO(self._gcodeio)
-
         return self._i2cio
+
+    def _handle_settings(self, section: dict[str, Any]):
+        port = section.get("port", self.state.port)
+
+        if port == self.state.port:
+            return
+
+        log.info("Settings changed, reconnecting", old_port=self.state.port, new_port=port)
+        self.disconnect()
+        _ = self.connect(port=port)
 
     def connect(
         self,
@@ -67,20 +85,31 @@ class GCodeIOSubsystem:
 
             if self._gcodeio.io.name == port:
                 logging.info(f"already connected to {port}, doing nothing")
-                return
+                return True
 
-            msg = "already connected!"
-            raise ValueError(msg)
+            self.disconnect()
 
         log.info(f"connecting to {port}...")
+        self.state.port = port
+        self.state.error = None
 
-        self._serial = _pyserial_serialio.open(port)
-        self._gcodeio = SerialGCodeIO(self._serial)
-        self._gcodeio.start()
+        try:
+            self._serial = _pyserial_serialio.open(port)
+            self._gcodeio = SerialGCodeIO(self._serial)
+            self._gcodeio.start()
+            self._i2cio = MarlinI2CIO(self._gcodeio)
+            self._rs485io = MarlinRS485IO(self._gcodeio)
 
-        log.success("connected")
+        except (SerialException, OSError, RuntimeError) as error:
+            log.error(f"could not connect to {port}", error=error)
+            self.state.error = str(error)
+            self.update_state(reason="error")
+            return False
 
-        _ = events.on_connected.send(self, port=port)
+        log.success(f"connected to {port}")
+        self.update_state(reason="connected")
+
+        return True
 
     def disconnect(self):
         did_disconnect = False
@@ -97,7 +126,7 @@ class GCodeIOSubsystem:
 
         if did_disconnect:
             log.success("disconnected")
-            _ = events.on_disconnected.send(self)
+            self.update_state(reason="disconnected")
 
     def send(self, command: str) -> str:
         if self.gcodeio is None:

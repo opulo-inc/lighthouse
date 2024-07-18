@@ -123,6 +123,8 @@ ignore = [
     "C408",   # unnecessary-collection-call
     "UP012",  # unnecessary-encode-utf8
     "RET504", # unnecessary-assign
+    #-----
+    "TRY400", # error-instead-of-exception, as we use loglody this doesn't apply
     # PyLint too aggressive about too many args, statements, branches, and
     # returns
     "PLR0904", # too-many-public-methods
