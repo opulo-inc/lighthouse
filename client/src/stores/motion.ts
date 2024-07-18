@@ -4,7 +4,6 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { CallError } from "@glimmer/common/jsonrpc";
 import { create } from "@glimmer/common/yrsa";
 import { connectionCall, subscribeOnConnect } from "./connection";
 
@@ -33,16 +32,12 @@ export type PositionReport = Record<string, number>;
 export type MotionState = {
     ready: boolean;
     controller: ControllerState | null;
-    // TODO: This isn't part of the server-sent state, so it should maybe? probably? go somewhere else?
-    error: string | null;
 };
 
 export type MotionActions = {
-    connect: (port: string) => Promise<boolean>;
     getStatus: () => Promise<MotionState>;
     getFirmwareInfo: () => Promise<string>;
     getDebugInfo: () => Promise<string>;
-    sendGCode: (command: string) => Promise<string>;
     home: (axes?: { x?: boolean; y?: boolean; z?: boolean }) => Promise<void>;
     move: (axes: { x?: number; y?: number; z?: number; a?: number; b?: number }) => Promise<void>;
     finishMoves: () => Promise<void>;
@@ -73,33 +68,14 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
 
     return {
         ready: false,
-        port: null,
-        error: null,
         controller: null,
 
         // Actions
         // Note: many of the RPC methods will cause the server to send an event.motion.state notification
         // so there's typically no need to call set() after call(), since the event listener above will call set().
-
-        connect: async (port) => {
-            set({ ready: false, error: null });
-            try {
-                await connectionCall("gcodeio.connect", [port]);
-                return true;
-            } catch (err) {
-                if (err instanceof CallError) {
-                    set({ ready: false, error: err.message });
-                    return false;
-                } else {
-                    throw err;
-                }
-            }
-        },
         getStatus: async () => await connectionCall<MotionState>("motion.status"),
         getFirmwareInfo: async () => await connectionCall("motion.firmware_info"),
         getDebugInfo: async () => await connectionCall("motion.debug_info"),
-        // TODO: Remove this, move it to its own store
-        sendGCode: async (command) => await connectionCall("gcodeio.send", [command]),
         home: async (axes = {}) => await connectionCall("motion.home", axes),
         move: async (axes = {}) => await connectionCall("motion.move", axes),
         finishMoves: async () => await connectionCall("motion.finish_moves"),
@@ -123,7 +99,6 @@ export const selectReady = motionStore.select(({ ready }) => ready);
 export function makeExampleState(): MotionState {
     return {
         ready: true,
-        error: null,
         controller: {
             axes: {
                 x: { position: "100", reported_position: "0", homed: false, kind: "linear" },

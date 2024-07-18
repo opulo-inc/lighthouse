@@ -4,9 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useSelector } from "@glimmer/common/yrsa";
+import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, state } from "@glimmer/lit";
+import { gcodeioStore } from "@glimmer/stores/gcodeio";
 import { motionStore } from "@glimmer/stores/motion";
 import { serialize } from "@shoelace-style/shoelace";
 import styles from "./machine-control-connection.styles";
@@ -24,23 +25,20 @@ export class GlMachineControlConnection extends GlimmerElement {
     @query("#connect")
     private _connectForm!: HTMLFormElement;
 
-    _machineState = useSelector(
+    _firmwareInfo = useSelector(
         this,
-        motionStore.select(({ ready, error, controller }) => ({
-            ready,
-            error,
-            firmwareInfo: controller?.firmware_info ?? "",
-        })),
+        motionStore.select(({ controller }) => controller?.firmware_info ?? ""),
     );
 
+    _gcodeio = useStore(this, gcodeioStore);
+
     override render() {
-        const { ready: connected, error, firmwareInfo } = this._machineState.get();
+        const { connected, port, error } = this._gcodeio.get();
+        const firmwareInfo = this._firmwareInfo.get();
 
         if (connected === undefined) {
             return nothing;
         }
-
-        const port = "TODO: Wire this back up!!";
 
         const errorTmpl = error ? html`<gl-message variant="danger">${error}</gl-message>` : nothing;
         const infoTmpl = connected
@@ -82,7 +80,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
     protected async _handleConnect(e: Event) {
         e.preventDefault();
-        const { ready: connected, connect } = motionStore.get();
+        const { connected, connect } = gcodeioStore.get();
 
         if (connected) {
             return;

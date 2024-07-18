@@ -6,21 +6,24 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { motionStore, type MotionState } from "@glimmer/stores/motion";
+import { gcodeioStore } from "@glimmer/stores/gcodeio";
+import { motionStore } from "@glimmer/stores/motion";
 import "./machine-control-connection";
 
 export default {
     "not connected": {
         setup({ stub, notify }) {
-            motionStore.set({ ready: false, error: null });
+            gcodeioStore.set({ connected: false, error: null, port: null });
+            motionStore.set({ ready: false });
 
             stub<Record<string, string>>("gcodeio.connect", ({ port }) => {
-                const newState: MotionState = { ...motionStore.get() };
-                // newState.port = port || "/dev/example";
-                newState.ready = true;
+                notify({
+                    method: "event.gcodeio.state",
+                    params: [{ connected: true, error: null, port: port || "" }],
+                });
                 notify({
                     method: "event.motion.state",
-                    params: [newState],
+                    params: [{ ...motionStore.get(), ready: true }],
                 });
                 return {};
             });
@@ -31,11 +34,8 @@ export default {
     },
     connected: {
         setup() {
-            motionStore.set({
-                ready: false,
-                // port: "/dev/example",
-                error: null,
-            });
+            gcodeioStore.set({ connected: true, error: null, port: "/dev/example" });
+            motionStore.set({ ready: true });
         },
         render() {
             return html`<gl-machine-control-connection></gl-machine-control-connection>`;
@@ -43,11 +43,8 @@ export default {
     },
     error: {
         setup() {
-            motionStore.set({
-                ready: false,
-                // port: "/dev/example",
-                error: "Example error",
-            });
+            gcodeioStore.set({ connected: false, error: "Example error", port: "/dev/example" });
+            motionStore.set({ ready: false });
         },
         render() {
             return html`<gl-machine-control-connection></gl-machine-control-connection>`;
