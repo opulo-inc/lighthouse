@@ -99,11 +99,10 @@ class RPCServerSubsystem:
             return
 
         # However, if the subsystem is *not* shutting down but the thread isn't
-        # running due to either a fatal error or not yet being started, then
-        # raise an error.
-        if not self._http_thread.is_alive:
-            msg = "RPC subsystem is not running."
-            raise RuntimeError(msg)
+        # running due to a fatal error then raise an error.
+        if self._http_thread.promise.rejected:
+            msg = "Attempted notification after RPC thread failed"
+            raise RuntimeError(msg) from self._http_thread.promise.error
 
         # Note: although send() is non-blocking, it's not threadsafe, and rather than
         # creating a bunch of tasks for each send call, we create one task to handle
