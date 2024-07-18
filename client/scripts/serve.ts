@@ -4,7 +4,7 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-import { bundle } from "./bundle.js";
+import { bundle } from "./bundle.ts";
 
 let { options, context } = await bundle(false, { outfile: "www/glimmer.js" });
 

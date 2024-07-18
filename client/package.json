@@ -38,6 +38,7 @@
         "stylelint-config-clean-order": "^6.1.0",
         "stylelint-config-standard": "^36.0.1",
         "stylelint-declaration-block-no-ignored-properties": "^2.8.0",
+        "tsx": "^4.16.2",
         "typescript": "^5.5.3",
         "typescript-eslint": "^8.0.0-alpha.30"
     },
@@ -60,9 +61,9 @@
         "lint:styles:fix": "stylelint --fix \"src/**/*.styles.ts\"",
         "lint": "npm run lint:eslint && npm run lint:types && npm run lint:prettier && npm run lint:styles",
         "format": "prettier src scripts --write",
-        "serve": "node scripts/serve.js",
-        "build:no-check": "node scripts/build.js",
-        "build": "npm run lint:types && node scripts/build.js",
+        "serve": "tsx scripts/serve.ts",
+        "build:no-check": "tsx scripts/build.ts",
+        "build": "npm run lint:types && npm run build:no-check",
         "clean": "rm -rf dist && rm -rf www/dist"
     },
     "repository": {

@@ -4,12 +4,11 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-import esbuild from "esbuild";
-import { CSSMinifyPlugin } from "./esbuild-plugins/css-minify.js";
-import { GlimmerGalleryPlugin } from "./esbuild-plugins/glimmer-gallery.js";
+import esbuild, { type BuildOptions } from "esbuild";
+import { GlimmerGalleryPlugin } from "./esbuild-plugins/glimmer-gallery.ts";
 
 export async function bundle(minify = false, options = {}) {
-    options = {
+    const mergedOptions: BuildOptions = {
         entryPoints: ["src/main.ts"],
         outfile: "dist/glimmer.js",
         bundle: true,
@@ -22,8 +21,8 @@ export async function bundle(minify = false, options = {}) {
             ".js": "ts",
             ".css": "text",
         },
-        plugins: [CSSMinifyPlugin, GlimmerGalleryPlugin],
+        plugins: [GlimmerGalleryPlugin],
         ...options,
     };
-    return { options: options, context: await esbuild.context(options) };
+    return { options: mergedOptions, context: await esbuild.context(options) };
 }

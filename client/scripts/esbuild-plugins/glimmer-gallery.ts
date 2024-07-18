@@ -4,13 +4,14 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-import path from "node:path";
+import type { Plugin, PluginBuild } from "esbuild";
 import { globby } from "globby";
+import path from "node:path";
 
 // Discovers and automatically wires up .gallery.ts modules
-export const GlimmerGalleryPlugin = {
+export const GlimmerGalleryPlugin: Plugin = {
     name: "GlimmerGalleryPlugin",
-    setup(build) {
+    setup(build: PluginBuild) {
         build.onResolve({ filter: /gallery-entries\.generated/ }, (args) => ({
             path: args.path,
             namespace: "gallery",
@@ -18,8 +19,8 @@ export const GlimmerGalleryPlugin = {
         }));
 
         build.onLoad({ filter: /.*/, namespace: "gallery" }, async (args) => {
-            const imports = [];
-            const items = [];
+            const imports: string[] = [];
+            const items: string[] = [];
 
             const paths = Array.from(await globby("./src/**/*.gallery.ts")).sort();
 
