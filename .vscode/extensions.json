@@ -8,6 +8,7 @@
         "dbaeumer.vscode-eslint",
         "runem.lit-plugin",
         "csstools.postcss",
-        "esbenp.prettier-vscode"
+        "esbenp.prettier-vscode",
+        "vunguyentuan.vscode-css-variables",
     ]
 }

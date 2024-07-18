@@ -61,10 +61,11 @@
         "lint:styles:fix": "stylelint --fix \"src/**/*.styles.ts\"",
         "lint": "npm run lint:eslint && npm run lint:types && npm run lint:prettier && npm run lint:styles",
         "format": "prettier src scripts --write",
-        "serve": "tsx scripts/serve.ts",
+        "build:design-tokens": "tsx scripts/build-design-tokens.ts",
         "build:no-check": "tsx scripts/build.ts",
         "build": "npm run lint:types && npm run build:no-check",
-        "clean": "rm -rf dist && rm -rf www/dist"
+        "clean": "rm -rf dist && rm -rf www/dist",
+        "serve": "tsx scripts/serve.ts"
     },
     "repository": {
         "type": "git",

@@ -100,4 +100,7 @@
         "typescript"
     ],
     "stylelint.enable": false,
+    "cssVariables.lookupFiles": [
+        "client/dist/design-tokens.css",
+    ],
 }
