@@ -20,13 +20,13 @@ from glimmer.common.system_info import system_info
 from .registry import REGISTRY
 
 _SUBSYSTEMS = [
-    glimmer.subsystems.dispatcher,
     glimmer.subsystems.settings,
+    glimmer.subsystems.dispatcher,
+    glimmer.subsystems.project,
     glimmer.subsystems.rpc,
     glimmer.subsystems.gcodeio,
     glimmer.subsystems.motion,
     glimmer.subsystems.photon,
-    glimmer.subsystems.project,
 ]
 
 log = logging.bind(prefix="app")
@@ -37,6 +37,7 @@ class SubsystemContext:
         super().__init__()
         self.registry = registry
         self.on_start = Signal()
+        self.on_started = Signal()
         self.on_stop = Signal()
         self.rpcs = []
         self.threads = []
@@ -94,6 +95,7 @@ class App:
     def start(self):
         log.info("starting all subsystems...")
         _ = self.subsystem_context.on_start.send(self.subsystem_context)
+        _ = self.subsystem_context.on_started.send(self.subsystem_context)
 
     def run(self):
         log.success("ready!")
