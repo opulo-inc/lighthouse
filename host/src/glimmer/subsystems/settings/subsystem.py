@@ -26,6 +26,14 @@ def _load_from_file(path: Path):
     return Settings(sections={})
 
 
+def _save_to_file(settings: Settings, path: Path):
+    encoded = settings.model_dump_json()
+    _ = path.write_text(encoded)
+
+
+_SETTINGS_JSON_PATH = Path("./settings.json")
+
+
 class SettingsSubsystem:
     settings: Settings
 
@@ -34,11 +42,20 @@ class SettingsSubsystem:
         self.settings = Settings(sections={})
 
     def load(self):
-        self.settings = _load_from_file(Path("./settings.json"))
+        self.settings = _load_from_file(_SETTINGS_JSON_PATH)
+        _ = on_settings_changed.send(self, settings=self.settings)
+
+    def update(self, settings: Settings):
+        # Merge sections so it's possible to submit a partial collection of settings.
+        for k, v in settings.sections.items():
+            self.settings.sections[k] = v
+
+        self.save()
+
         _ = on_settings_changed.send(self, settings=self.settings)
 
     def save(self):
-        raise NotImplementedError
+        _save_to_file(self.settings, _SETTINGS_JSON_PATH)
 
 
 def setup_subsystem(context):

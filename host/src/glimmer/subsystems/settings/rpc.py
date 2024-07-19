@@ -4,6 +4,7 @@
 
 from glimmer.common.jsonrpc import group, method
 from glimmer.common.jsonrpc.messages import Request
+from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc.subsystem import notify
 
 from .events import on_settings_changed
@@ -21,7 +22,7 @@ class SettingsRPC:
         _ = self._notify_state(settings)
 
     def _notify_state(self, state):
-        notify(Request(method="event.settings.state", params=[state]))
+        notify(Request.create_notification_with_model("event.settings.state", state))
         return state
 
     @property
@@ -34,4 +35,4 @@ class SettingsRPC:
 
     @method()
     async def set(self, settings: Settings):
-        raise NotImplementedError
+        return await defer(self.subsystem.update, settings)
