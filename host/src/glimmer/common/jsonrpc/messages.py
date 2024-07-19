@@ -70,7 +70,7 @@ class Request(_Base):
 
         It's sugar for Request(method="method_name", params=[model.model_dump()])
         """
-        return cls(method=method, params=[data.model_dump()])
+        return cls(method=method, params=[data.model_dump(mode="json", serialize_as_any=True)])
 
 
 class ErrorCodes(enum.IntEnum):
