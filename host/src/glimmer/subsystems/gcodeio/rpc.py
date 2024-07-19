@@ -21,7 +21,7 @@ class GCodeIORPC:
         _ = self._notify_state(state)
 
     def _notify_state(self, state):
-        notify(Request(method="event.gcodeio.state", params=[state]))
+        notify(Request.create_notification_with_model("event.gcodeio.state", state))
         return state
 
     @method()

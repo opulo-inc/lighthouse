@@ -21,7 +21,7 @@ class ProjectRPC:
         _ = self._actions.on_item_removed.connect(self._handle_item_removed)
 
     def _handle_item_updated(self, sender, *, defn):
-        notify(Request(method="event.project.item_updated", params=[defn]))
+        notify(Request.create_notification_with_model("event.project.item_updated", defn))
 
     def _handle_item_removed(self, sender, *, ulid: ULID):
         notify(Request(method="event.project.item_removed", params=[str(ulid)]))

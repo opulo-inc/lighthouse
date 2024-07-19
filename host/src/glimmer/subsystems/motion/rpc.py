@@ -21,7 +21,7 @@ class MotionRPC:
         _ = on_state_changed.connect(self._handle_motion_state_changed)
 
     def _handle_motion_state_changed(self, sender, state):
-        notify(Request(method="event.motion.state", params=[state]))
+        notify(Request.create_notification_with_model("event.motion.state", state))
 
     @property
     def controller(self):

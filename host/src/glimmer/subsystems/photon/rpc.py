@@ -28,7 +28,7 @@ class PhotonRPC:
 
     def _update_state(self):
         state = self._subsystem.state
-        notify(Request(method="event.photon.state", params=[state]))
+        notify(Request.create_notification_with_model("event.photon.state", state))
         return state
 
     @property
