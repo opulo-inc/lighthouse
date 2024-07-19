@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 
 import pydantic
 
-from .messages import RequestParamsType, Response, ResultType
+from .messages import ParamsType, Response, ResultType
 
 type MethodFnReturnType = Response | ResultType
 type _AsyncMethodFnType = Callable[..., Awaitable[MethodFnReturnType]]
@@ -46,7 +46,7 @@ class Method:
         schema.pop("type")
         return schema
 
-    def validate(self, params: RequestParamsType) -> inspect.BoundArguments:
+    def validate(self, params: ParamsType) -> inspect.BoundArguments:
         args = ()
         kwargs = {}
 

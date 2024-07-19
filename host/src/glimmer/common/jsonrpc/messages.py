@@ -11,17 +11,18 @@ See:
 
 import enum
 from collections.abc import Mapping, Sequence
-from typing import Generic, Self, final
+from typing import Any, Self, final
 
 import pydantic
 from typing_extensions import TypeVar
 
-type ValueType = Mapping[str, "ValueType"] | Sequence["ValueType"] | str | int | float | bool | None
-type ArrayType = Sequence[ValueType]
-type ObjectType = Mapping[str, "ValueType"]
-type RequestParamsType = Sequence[ValueType] | ArrayType | ObjectType | None
-type ResultType = pydantic.BaseModel | ArrayType | ObjectType | ValueType | None
-type IDType = int | str | None
+ArrayType = Sequence[Any]
+ObjectType = Mapping[str, Any]
+ParamsType = ArrayType | ObjectType | None
+ResultType = ArrayType | ObjectType | Any | None
+ErrorDataType = ArrayType | ObjectType | Any | None
+IDType = int | str | None
+
 ValidationError = pydantic.ValidationError
 
 
@@ -51,7 +52,7 @@ class Request(_Base):
     jsonrpc: str = "2.0"
     method: str
     id: IDType = None
-    params: pydantic.SerializeAsAny[RequestParamsType] = None
+    params: ParamsType = None
 
     @property
     def is_notification(self):
@@ -64,13 +65,30 @@ class Request(_Base):
             raise ValueError(msg)
         return self
 
-    @classmethod
-    def create_notification_with_model(cls, method: str, data: pydantic.BaseModel):
-        """Helper for creating a notification with a pydantic model instance as the data.
 
-        It's sugar for Request(method="method_name", params=[model.model_dump()])
-        """
-        return cls(method=method, params=[data.model_dump(mode="json", serialize_as_any=True)])
+def Notification(method: str, params: pydantic.BaseModel | ParamsType | None):  # noqa: N802
+    """Create a notification
+
+    Note: in the JSON-RPC spec, Notifications are just a special case of request. This class is really just for
+    convenience. This class presents a simpler constructor and allows using pydantic Models for `params` where
+    Request` does not. While we may be able to hack that into Request, it can lead to some gross edge cases during
+    deserialization, so, better to keep them separate.
+
+    Also note that this is slightly tricker than Response, since unlike Response.result, params can either be named or
+    positional. To that end, this is limited to dealing with a *single* positional BaseModel parameter.
+
+    & yes, this is a factory function pretending to be a class, that's because pydantic makes overriding __init__
+    weird.
+    """
+
+    if isinstance(params, pydantic.BaseModel):
+        params = [params.model_dump(mode="json", serialize_as_any=True)]
+
+    return Request(
+        id=None,
+        method=method,
+        params=params,
+    )
 
 
 class ErrorCodes(enum.IntEnum):
@@ -84,16 +102,16 @@ class ErrorCodes(enum.IntEnum):
 class Error(_Base):
     code: int
     message: str | None = None
-    data: ValueType | None = None
+    data: ErrorDataType = None
 
 
 _ResultTypeT = TypeVar("_ResultTypeT", bound=ResultType)
 
 
-class Response(_Base, Generic[_ResultTypeT]):
+class Response(_Base):
     jsonrpc: str = "2.0"
     id: IDType
-    result: _ResultTypeT | Unset = unset
+    result: ResultType | Unset = unset
     error: Error | Unset = unset
 
     @property
@@ -127,7 +145,7 @@ class Response(_Base, Generic[_ResultTypeT]):
         id: int | str | None,  # noqa: A002
         code: int,
         message: str = "",
-        data: ValueType = None,
+        data: ErrorDataType = None,
     ):
         return Response(
             id=id,
@@ -138,7 +156,7 @@ class Response(_Base, Generic[_ResultTypeT]):
     def create_parse_error(
         cls,
         message: str = "",
-        data: ValueType = None,
+        data: ErrorDataType = None,
     ):
         return cls.create_error(
             id=None,
@@ -152,7 +170,7 @@ class Response(_Base, Generic[_ResultTypeT]):
         cls,
         id: IDType,  # noqa: A002
         message: str = "",
-        data: ValueType = None,
+        data: ErrorDataType = None,
     ):
         return cls.create_error(
             id=id,

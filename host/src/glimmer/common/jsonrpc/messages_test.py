@@ -5,7 +5,7 @@
 import pydantic
 import pytest
 
-from . import Error, ErrorCodes, Request, Response, ValidationError, unset
+from .messages import Error, ErrorCodes, Notification, Request, Response, ValidationError, unset
 
 
 def test_request():
@@ -73,12 +73,12 @@ def test_request_decode():
         _ = Request.decode('{"jsonrpc":"1","id":123,"method":"hello"}')
 
 
-def test_create_notification_with_model():
+def test_notification():
     class NotificationData(pydantic.BaseModel):
         a: int
 
-    req = Request.create_notification_with_model("notification", NotificationData(a=1))
-    assert req.params == [dict(a=1)]
+    notif = Notification("notification", NotificationData(a=1))
+    assert notif.params == [dict(a=1)]
 
 
 def test_response():

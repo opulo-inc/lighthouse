@@ -19,7 +19,7 @@ import pydantic
 
 from ._method import Method, MethodFnType, MethodValidationError
 from .group import group_methods, group_name
-from .messages import ErrorCodes, Request, Response, ResultType, ValueType
+from .messages import ErrorCodes, ErrorDataType, Request, Response, ResultType
 
 current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
 
@@ -86,7 +86,7 @@ class Router:
 class RPCError(Exception):
     """Generic exception that can be raised by RPC methods to indicate an error with additional details."""
 
-    def __init__(self, msg: str, *, code: int = ErrorCodes.INTERNAL_ERROR, data: ValueType | None = None) -> None:
+    def __init__(self, msg: str, *, code: int = ErrorCodes.INTERNAL_ERROR, data: ErrorDataType = None) -> None:
         super().__init__(msg)
         self.message = msg
         self.code = code
@@ -97,8 +97,8 @@ def abort(
     msg,
     *,
     code: int = ErrorCodes.INTERNAL_ERROR,
-    data: ValueType | None = None,
-    **kwargs: ValueType,
+    data: ErrorDataType = None,
+    **kwargs,
 ):
     """Helper for raising an RPCError, similar to Flask.abort."""
     __tracebackhide__ = True
@@ -117,39 +117,42 @@ def _make_response(req: Request, result: ResultType | Response | BaseException) 
     if req.is_notification:
         return None
 
+    response = None
+
     match result:
         case TypeError():
-            result = Response.create_invalid_params(
+            response = Response.create_invalid_params(
                 req,
                 f"{result}",
             )
         case MethodValidationError():
             if result.__cause__:
                 result = result.__cause__
-            result = Response.create_invalid_params(req, f"{result}")
+            response = Response.create_invalid_params(req, f"{result}")
         case RPCError():
-            result = Response.create_error(
+            response = Response.create_error(
                 id=req.id,
                 code=result.code,
                 message=result.message,
                 data=result.data,
             )
         case BaseException():
-            result = Response.create_internal_error(
+            response = Response.create_internal_error(
                 req,
                 f"{type(result).__name__}: {result}",
             )
         case Response():
-            result.id = req.id
+            response = result
+            response.id = req.id
         case pydantic.BaseModel():
-            result = Response[type(result)](
+            response = Response(
                 id=req.id,
                 result=result,
             )
         case _:
-            result = Response(
+            response = Response(
                 id=req.id,
                 result=result,
             )
 
-    return result
+    return response
