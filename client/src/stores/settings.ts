@@ -13,8 +13,11 @@ export interface Location3d {
     z: string;
 }
 
-export type MachineSettings = {
-    serial_port: string;
+export type GCodeIOSettings = {
+    port: string | null;
+};
+
+export type MotionSettings = {
     velocity: number;
     acceleration: number;
     limits: Location3d;
@@ -24,20 +27,26 @@ export type MachineSettings = {
 };
 
 export type SettingsState = {
-    machine: MachineSettings;
+    sections: {
+        gcodeio: GCodeIOSettings;
+        motion: MotionSettings;
+    };
 };
 
 export type SettingsActions = {
     getSettings: () => Promise<SettingsState>;
+    setSettings: (settings: SettingsState) => Promise<void>;
 };
 
 export type SettingsStore = SettingsState & SettingsActions;
 
-export const settingsState = create<SettingsStore>(({ get, set }) => {
+export const settingsStore = create<SettingsStore>(({ get, set }) => {
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[SettingsState]>(
         "event.settings.state",
         ([state]) => {
+            // TODO: Temporary patch until we get motion settings on the host side.
+            state.sections = { ...get().sections, ...state.sections };
             set(state);
         },
         () => {
@@ -46,16 +55,22 @@ export const settingsState = create<SettingsStore>(({ get, set }) => {
     );
 
     return {
-        machine: {
-            serial_port: "",
-            velocity: 100,
-            acceleration: 500,
-            limits: { x: "100", y: "100", z: "60" },
-            park_location: { x: "0", y: "0", z: "0" },
-            homing_fiducial_location: { x: "0", y: "0", z: "0" },
-            nozzle_offset: { x: "0", y: "0", z: "0" },
+        sections: {
+            gcodeio: {
+                port: null,
+            },
+            motion: {
+                serial_port: "",
+                velocity: 100,
+                acceleration: 500,
+                limits: { x: "100", y: "100", z: "60" },
+                park_location: { x: "0", y: "0", z: "0" },
+                homing_fiducial_location: { x: "0", y: "0", z: "0" },
+                nozzle_offset: { x: "0", y: "0", z: "0" },
+            },
         },
         /* Actions */
         getSettings: async () => await connectionCall<SettingsState>("settings.get"),
+        setSettings: async (settings) => await connectionCall<void>("settings.set", [settings]),
     };
 });
