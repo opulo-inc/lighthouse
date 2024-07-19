@@ -109,6 +109,8 @@ class GCodeIOSubsystem:
         log.success(f"connected to {port}")
         self.update_state(reason="connected")
 
+        # TODO: How do we handle errors *after* the connection starts?
+
         return True
 
     def disconnect(self):
