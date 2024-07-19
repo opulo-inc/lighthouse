@@ -6,9 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pydantic
-from blinker import Signal
 
-on_settings_changed = Signal("settings.changed")
+from .events import on_settings_changed
 
 
 class Settings(pydantic.BaseModel):
