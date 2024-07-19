@@ -110,3 +110,14 @@ def test_validate_coercion():
 
     assert isinstance(v.arguments["value"], decimal.Decimal)
     assert v.arguments["value"] == decimal.Decimal("123.456")
+
+
+def test_validate_single_dict_param():
+    def hello_dict(incoming: dict):
+        return incoming
+
+    m = Method(hello_dict)
+    v = m.validate([dict(a=1)])
+
+    assert isinstance(v.arguments["incoming"], dict)
+    assert v.arguments["incoming"] == dict(a=1)

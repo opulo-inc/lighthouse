@@ -19,7 +19,7 @@ from typing_extensions import TypeVar
 type ValueType = Mapping[str, "ValueType"] | Sequence["ValueType"] | str | int | float | bool | None
 type ArrayType = Sequence[ValueType]
 type ObjectType = Mapping[str, "ValueType"]
-type RequestParamsType = Sequence[pydantic.BaseModel] | ArrayType | ObjectType | None
+type RequestParamsType = Sequence[ValueType] | ArrayType | ObjectType | None
 type ResultType = pydantic.BaseModel | ArrayType | ObjectType | ValueType | None
 type IDType = int | str | None
 ValidationError = pydantic.ValidationError
@@ -63,6 +63,14 @@ class Request(_Base):
             msg = "jsonrpc field must be '2.0'"
             raise ValueError(msg)
         return self
+
+    @classmethod
+    def create_notification_with_model(cls, method: str, data: pydantic.BaseModel):
+        """Helper for creating a notification with a pydantic model instance as the data.
+
+        It's sugar for Request(method="method_name", params=[model.model_dump()])
+        """
+        return cls(method=method, params=[data.model_dump()])
 
 
 class ErrorCodes(enum.IntEnum):

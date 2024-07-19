@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import pydantic
 import pytest
 
 from . import Error, ErrorCodes, Request, Response, ValidationError, unset
@@ -59,6 +60,10 @@ def test_request_decode():
     req = Request.decode('{"jsonrpc":"2.0","id":123,"method":"hello","params":{"a":1,"2":"two","three":null}}')
     assert req.params == {"a": 1, "2": "two", "three": None}
 
+    # Single dict as positional parameter
+    req = Request.decode('{"jsonrpc":"2.0","id":123,"method":"hello","params":[{"a":1}]}')
+    assert req.params == [{"a": 1}]
+
     # Notification
     req = Request.decode('{"jsonrpc":"2.0","method":"hello"}')
     assert req.is_notification
@@ -66,6 +71,14 @@ def test_request_decode():
     # Invalid JSON-RPC field
     with pytest.raises(ValidationError, match="jsonrpc field must be"):
         _ = Request.decode('{"jsonrpc":"1","id":123,"method":"hello"}')
+
+
+def test_create_notification_with_model():
+    class NotificationData(pydantic.BaseModel):
+        a: int
+
+    req = Request.create_notification_with_model("notification", NotificationData(a=1))
+    assert req.params == [dict(a=1)]
 
 
 def test_response():

@@ -55,6 +55,10 @@ def make_router() -> Router:
         req = current_request.get()
         return req is not None and req.id == id_should_be
 
+    @router.register()
+    async def reflects_dict(value: dict):
+        return value
+
     return router
 
 
@@ -185,3 +189,12 @@ async def test_dispatch_current_request():
     resp = await router.dispatch(Request(method="check_current_request", id=42, params=[42]))
     assert resp is not None
     assert resp.result is True
+
+
+@pytest.mark.asyncio()
+async def test_dispatch_reflects_dict():
+    router = make_router()
+
+    resp = await router.dispatch(Request(method="reflects_dict", id=42, params=[dict(a=1)]))
+    assert resp is not None
+    assert resp.result == dict(a=1)
