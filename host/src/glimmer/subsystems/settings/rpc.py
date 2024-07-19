@@ -2,8 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.jsonrpc import group, method
-from glimmer.common.jsonrpc.messages import Request
+from glimmer.common.jsonrpc import Notification, group, method
 from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc.subsystem import notify
 
@@ -22,7 +21,7 @@ class SettingsRPC:
         _ = self._notify_state(settings)
 
     def _notify_state(self, state):
-        notify(Request.create_notification_with_model("event.settings.state", state))
+        notify(Notification("event.settings.state", state))
         return state
 
     @property

@@ -4,8 +4,7 @@
 
 from collections.abc import Mapping
 
-from glimmer.common.jsonrpc import abort, group, method
-from glimmer.common.jsonrpc.messages import Request
+from glimmer.common.jsonrpc import Notification, abort, group, method
 from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc import notify
 
@@ -28,7 +27,7 @@ class PhotonRPC:
 
     def _update_state(self):
         state = self._subsystem.state
-        notify(Request.create_notification_with_model("event.photon.state", state))
+        notify(Notification("event.photon.state", state))
         return state
 
     @property

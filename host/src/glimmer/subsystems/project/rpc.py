@@ -5,7 +5,7 @@
 import pydantic
 from ulid import ULID
 
-from glimmer.common.jsonrpc import ErrorCodes, Request, abort, group, method
+from glimmer.common.jsonrpc import ErrorCodes, Notification, abort, group, method
 from glimmer.subsystems.rpc import notify
 
 from .project import DiscriminatedProjectItem, Project, ProjectItem
@@ -21,10 +21,10 @@ class ProjectRPC:
         _ = self._actions.on_item_removed.connect(self._handle_item_removed)
 
     def _handle_item_updated(self, sender, *, defn):
-        notify(Request.create_notification_with_model("event.project.item_updated", defn))
+        notify(Notification("event.project.item_updated", defn))
 
     def _handle_item_removed(self, sender, *, ulid: ULID):
-        notify(Request(method="event.project.item_removed", params=[str(ulid)]))
+        notify(Notification("event.project.item_removed", [str(ulid)]))
 
     @property
     def _project(self):

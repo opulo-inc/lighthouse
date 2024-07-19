@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.jsonrpc import Request, group, method
+from glimmer.common.jsonrpc import Notification, group, method
 from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc import notify
 
@@ -21,7 +21,7 @@ class GCodeIORPC:
         _ = self._notify_state(state)
 
     def _notify_state(self, state):
-        notify(Request.create_notification_with_model("event.gcodeio.state", state))
+        notify(Notification("event.gcodeio.state", state))
         return state
 
     @method()
