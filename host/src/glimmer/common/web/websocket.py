@@ -250,7 +250,10 @@ class Connection[T: AbstractHandler]:
             log.debug("cancelled")
             raise
 
-        except (RuntimeError, ConnectionResetError):
+        except ConnectionResetError:
+            log.debug("remote connection closed")
+
+        except RuntimeError:
             log.exception("unexpected error")
 
     async def _stop_sender(self):
