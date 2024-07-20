@@ -45,17 +45,14 @@ class SettingsSubsystem:
         self.settings = _load_from_file(_SETTINGS_JSON_PATH)
         _ = on_settings_changed.send(self, settings=self.settings)
 
-    def update(self, settings: Settings):
+    def save(self, settings: Settings):
         # Merge sections so it's possible to submit a partial collection of settings.
         for k, v in settings.sections.items():
             self.settings.sections[k] = v
 
-        self.save()
+        _save_to_file(self.settings, _SETTINGS_JSON_PATH)
 
         _ = on_settings_changed.send(self, settings=self.settings)
-
-    def save(self):
-        _save_to_file(self.settings, _SETTINGS_JSON_PATH)
 
 
 def setup_subsystem(context):

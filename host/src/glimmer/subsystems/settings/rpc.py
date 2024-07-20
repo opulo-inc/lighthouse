@@ -34,4 +34,4 @@ class SettingsRPC:
 
     @method()
     async def set(self, settings: Settings):
-        return await defer(self.subsystem.update, settings)
+        return await defer(self.subsystem.save, settings)
