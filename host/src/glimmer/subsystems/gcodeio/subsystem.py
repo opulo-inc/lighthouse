@@ -2,12 +2,13 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import Any, Literal
+from typing import Any
 
 import pydantic
 from serial import SerialException
 
 from glimmer.common import logging
+from glimmer.common.threading.promise import Promise
 from glimmer.subsystems.settings import use_settings_section
 
 from . import _pyserial_serialio, events
@@ -40,13 +41,17 @@ class GCodeIOSubsystem:
         self.state = GCodeIOState()
         use_settings_section("gcodeio", self._handle_settings)
 
-    def update_state(self, *, reason: Literal["connected", "disconnected", "error"] | None):
+    def update_state(self):
+        did_connect = self.state.connected is False and self.connected is True
+        did_disconnect = self.state.connected is True and self.connected is False
+
         self.state.connected = self.connected
 
         _ = events.on_state_changed.send(self, state=self.state)
-        if reason == "connected":
+
+        if did_connect:
             _ = events.on_connected.send(self, port=self.state.port)
-        elif reason == "disconnected":
+        if did_disconnect:
             _ = events.on_disconnected.send(self)
 
     @property
@@ -75,6 +80,15 @@ class GCodeIOSubsystem:
         self.disconnect()
         _ = self.connect(port=port)
 
+    def _handle_gcodeio_result(self, promise: Promise):
+        # If this was invoked from a stale gcodeio instance, ignore it.
+        if self._gcodeio is None or promise is not self._gcodeio.promise:
+            return
+
+        if promise.rejected:
+            self.state.error = str(promise.error)
+        self.update_state()
+
     def connect(
         self,
         *,
@@ -96,39 +110,39 @@ class GCodeIOSubsystem:
         try:
             self._serial = _pyserial_serialio.open(port)
             self._gcodeio = SerialGCodeIO(self._serial)
+            self._gcodeio.promise.add_settled_callback(self._handle_gcodeio_result)
             self._gcodeio.start()
-            self._i2cio = MarlinI2CIO(self._gcodeio)
-            self._rs485io = MarlinRS485IO(self._gcodeio)
 
         except (SerialException, OSError, RuntimeError) as error:
             log.error(f"could not connect to {port}", error=error)
             self.state.error = str(error)
-            self.update_state(reason="error")
+            self.update_state()
             return False
 
-        log.success(f"connected to {port}")
-        self.update_state(reason="connected")
+        self._i2cio = MarlinI2CIO(self._gcodeio)
+        self._rs485io = MarlinRS485IO(self._gcodeio)
 
-        # TODO: How do we handle errors *after* the connection starts?
+        log.success(f"connected to {port}")
+        self.update_state()
 
         return True
 
     def disconnect(self):
         did_disconnect = False
 
-        if self._serial:
-            self._serial.close()
-            self._serial = None
-            did_disconnect = True
-
         if self._gcodeio:
             self._gcodeio.stop()
             self._gcodeio = None
             did_disconnect = True
 
+        if self._serial:
+            self._serial.close()
+            self._serial = None
+            did_disconnect = True
+
         if did_disconnect:
             log.success("disconnected")
-            self.update_state(reason="disconnected")
+            self.update_state()
 
     def send(self, command: str) -> str:
         if self.gcodeio is None:
