@@ -1,0 +1,1 @@
+{"sections":{"gcodeio":{"port":"/dev/ttys010"},"motion":{"velocity":"100","acceleration":"500","limits":{"x":"100","y":"100","z":"60"},"park_location":{"x":"0","y":"0","z":"0"},"homing_fiducial_location":{"x":"0","y":"0","z":"0"},"nozzle_offset":{"x":"0","y":"0","z":"0"}}}}

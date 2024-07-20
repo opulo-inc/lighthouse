@@ -73,11 +73,10 @@ class GCodeIOSubsystem:
     def _handle_settings(self, section: dict[str, Any]):
         port = section.get("port", self.state.port)
 
-        if port == self.state.port:
+        if self.connected and port == self.state.port:
             return
 
-        log.info("Settings changed, reconnecting", old_port=self.state.port, new_port=port)
-        self.disconnect()
+        log.debug("Port setting changed", old=self.state.port, new=port)
         _ = self.connect(port=port)
 
     def _handle_gcodeio_result(self, promise: Promise):
@@ -133,6 +132,8 @@ class GCodeIOSubsystem:
         if self._gcodeio:
             self._gcodeio.stop()
             self._gcodeio = None
+            self._i2cio = None
+            self._rs485io = None
             did_disconnect = True
 
         if self._serial:
