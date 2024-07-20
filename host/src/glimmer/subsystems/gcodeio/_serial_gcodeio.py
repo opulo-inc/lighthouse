@@ -52,10 +52,12 @@ class SerialGCodeIO(AbstractGCodeIO):
         super().__init__()
 
         self.io = io
+        self.promise = Promise()
 
         self._log = logging.bind(prefix="gcode")
         self._reply_timeout = Timeout.ensure_timeout(reply_timeout)
         self._request_count = 0
+        self._stopping = False
 
         self._send_queue = SimpleQueue[tuple[str, Promise] | None]()
         self._reader_thread = LoopingThread(fn=self._reader)
@@ -80,6 +82,7 @@ class SerialGCodeIO(AbstractGCodeIO):
 
     def stop(self):
         """Stop the session and its background threads."""
+        self._stopping = True
         self._shutdown_threads()
         self._reader_thread.stop()
         self._writer_thread.stop()
@@ -87,15 +90,12 @@ class SerialGCodeIO(AbstractGCodeIO):
     @property
     def stopped(self):
         """True if the session has been stopped."""
-        return self._writer_thread.stopped or self._reader_thread.stopped
+        return self.promise.settled
 
     @property
     def error(self) -> Exception | None:
         """The error that caused the session to stop, if the session stopped due to an error."""
-        for p in (self._writer_thread.promise, self._reader_thread.promise):
-            if p.rejected:
-                return p.error
-        return None
+        return self.promise.error
 
     @override
     def send(self, cmd: str) -> Promise[str]:
@@ -116,7 +116,7 @@ class SerialGCodeIO(AbstractGCodeIO):
         promise = Promise()
 
         # Don't queue new commands if the session has been stopped
-        if self.stopped:
+        if self.stopped or self._stopping:
             _ = promise.cancel("session closed")
         else:
             self._send_queue.put((cmd, promise))
@@ -287,12 +287,17 @@ class SerialGCodeIO(AbstractGCodeIO):
 
     def _on_either_thread_exit(self, p: Promise, which: str):
         # This is called when either of the background threads exit.
-        if p.rejected:
-            self._log.error(f"{which} raised fatal error", err=p.value)
-        elif p.cancelled:
+        if self._stopping or p.cancelled:
             self._log.info(f"{which} closed due to stop()")
+            _ = self.promise.cancel()
+        elif p.rejected:
+            self._log.error(f"{which} raised fatal error", err=p.value)
+            if not self.promise.settled:
+                self.promise.reject(p.value)
         else:
             self._log.info(f"{which} closed due to deus ex machina, i guess?", result=p.value)
+            if not self.promise.settled:
+                self.promise.resolve(p.value)
 
         # Shutdown the other thread, if needed.
         self._shutdown_threads()
