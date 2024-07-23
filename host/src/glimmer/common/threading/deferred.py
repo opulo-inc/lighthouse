@@ -7,7 +7,10 @@ import inspect
 import queue
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
+from contextvars import ContextVar
 from typing import Any, cast, override
+
+from glimmer.common.contextvars import use_contextvars
 
 from .looping import LoopingThread
 from .promise import Promise
@@ -68,6 +71,11 @@ class AbstractDispatcher(ABC):
         thread in a loop."""
         raise NotImplementedError()
 
+    @abstractmethod
+    def is_empty(self) -> bool:
+        """Returns True if there is no outstanding calls to dispatch."""
+        raise NotImplementedError()
+
     def wrap[**P, R](self, target: Callable[P, R]) -> "DeferredFnWrapper[P, R]":
         """Wraps the given function so that whenever its called, the call
         will get deferred to this dispatcher."""
@@ -79,6 +87,9 @@ class AbstractDispatcher(ABC):
         """Wraps the given object so that any instance methods are deferred."""
         proxy = DeferredObjectProxy(target, self)
         return cast(T, proxy)
+
+
+_current_dispatcher = ContextVar[Any]("_current_dispatcher", default=None)
 
 
 class SequentialDispatcher(AbstractDispatcher):
@@ -96,18 +107,31 @@ class SequentialDispatcher(AbstractDispatcher):
         self._queue = queue.SimpleQueue()
 
     @override
+    def is_empty(self):
+        return self._queue.empty()
+
+    @override
     def dispatch_one(self):
         try:
-            call = self._queue.get(block=True, timeout=1.0)
-            call()
+            call = self._queue.get(block=True, timeout=1)
+            with use_contextvars({_current_dispatcher: self}):
+                call()
         except queue.Empty:
             return
 
     @override
     def defer[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
         call = _DeferredCall(fn, fn_args, fn_kwargs)
-        self._queue.put(call)
-        return call.promise
+        promise = call.promise
+
+        # If defer() is called from within the same thread that's currently executing a deferred call,
+        # result() will deadlock. In that case, the call is immediately invoked instead of being deferred.
+        if _current_dispatcher.get() is self:
+            call()
+        else:
+            self._queue.put(call)
+
+        return promise
 
 
 class _DeferredCall:
@@ -136,10 +160,23 @@ class _DeferredCall:
 
 def create_dispatcher_thread(dispatcher: AbstractDispatcher, *, name: str):
     """Convenience method to make a simple WorkerThread for a given Dispatcher."""
-    return LoopingThread(
+    thread = LoopingThread(
         dispatcher.dispatch_one,
         name=name,
     )
+
+    # When the thread is stopped, queue a dummy call to wake up the thread if it's waiting on queue.get() and allow it
+    # to exit faster.
+    def wakeup():
+        pass
+
+    def on_settled(p: Promise):
+        if p.cancelled:
+            _ = dispatcher.defer(wakeup)
+
+    thread.promise.add_settled_callback(on_settled)
+
+    return thread
 
 
 class DeferredFnWrapper[**P, R]:

@@ -4,6 +4,8 @@
 
 import pytest
 
+from glimmer.common.threading.promise import Promise
+
 from .deferred import SequentialDispatcher, promise_for
 
 
@@ -64,6 +66,49 @@ def test_with_exception():
 
     with pytest.raises(RuntimeError, match="oh, no!"):
         assert p.result()
+
+
+def test_recursive_call():
+    # This test checks that calling defer() from within a call that's already
+    # running inside of defer() doesn't deadlock.
+
+    disp = SequentialDispatcher()
+
+    def fn_inner():
+        return "okay"
+
+    def fn_outer():
+        return disp.defer(fn_inner).result()
+
+    p = disp.defer(fn_outer)
+
+    disp.dispatch_one()
+
+    assert p.result() == "okay"
+
+
+def test_non_recursive_call():
+    # This test checks that the code that prevents recursive calls on a single
+    # dispatcher does not prevent concurrent calls between two dispatchers.
+
+    disp1 = SequentialDispatcher()
+    disp2 = SequentialDispatcher()
+
+    def fn_inner():
+        return "okay"
+
+    def fn_outer():
+        return disp2.defer(fn_inner)
+
+    outer_p = disp1.defer(fn_outer)
+    disp1.dispatch_one()
+
+    inner_p = outer_p.result()
+    assert isinstance(inner_p, Promise)
+    assert not inner_p.settled
+
+    disp2.dispatch_one()
+    assert inner_p.result() == "okay"
 
 
 def test_wrap():
