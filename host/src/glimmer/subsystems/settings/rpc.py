@@ -2,36 +2,27 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from glimmer.common.fura import IServiceContext
 from glimmer.common.jsonrpc import Notification, group, method
-from glimmer.subsystems.dispatcher import defer
 from glimmer.subsystems.rpc.subsystem import notify
 
-from .events import on_settings_changed
-from .subsystem import Settings, SettingsSubsystem
+from .subsystem import Settings
 
 
 @group("settings")
 class SettingsRPC:
-    def __init__(self, subsystem: SettingsSubsystem):
+    def __init__(self, context: IServiceContext):
         super().__init__()
-        self.subsystem = subsystem
-        _ = on_settings_changed.connect(self._handle_settings_changed)
+        self.context = context
+        context.listen("settings.on_changed", self._handle_settings_changed)
 
-    def _handle_settings_changed(self, sender, *, settings):
-        _ = self._notify_state(settings)
-
-    def _notify_state(self, state):
+    def _handle_settings_changed(self, state):
         notify(Notification("event.settings.state", state))
-        return state
-
-    @property
-    def settings(self):
-        return self.subsystem.settings
 
     @method()
     async def get(self):
-        return self._notify_state(self.settings)
+        return await self.context.execute_command("settings.get")
 
     @method()
     async def set(self, settings: Settings):
-        return await defer(self.subsystem.save, settings)
+        return await self.context.execute_command("settings.set", settings)

@@ -2,7 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from . import events
 from .gcode import Command, encode, parse, parse_position_report
 from .gcodeio import AbstractGCodeIO, CommandError, FatalError, GCodeIOError, GCodeIOStub
 from .i2cio import AbstractI2CIO, I2CError, I2CIOStub
@@ -26,7 +25,6 @@ __all__ = [
     "Command",
     "CommandError",
     "encode",
-    "events",
     "FatalError",
     "GCodeIOError",
     "GCodeIOStub",

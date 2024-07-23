@@ -4,79 +4,66 @@
 
 from collections.abc import Mapping
 
-from glimmer.common.jsonrpc import Notification, abort, group, method
-from glimmer.subsystems.dispatcher import defer
+from glimmer.common.fura import IServiceContext
+from glimmer.common.jsonrpc import Notification, group, method
 from glimmer.subsystems.rpc import notify
 
-from .events import on_state_changed
 from .protocol import PhotonState
-from .subsystem import PhotonSubsystem
 
 
 @group("photon")
 class PhotonRPC:
     """RPC access to low-level Photon feeder protocol methods"""
 
-    def __init__(self, subsystem: PhotonSubsystem):
+    def __init__(self, context: IServiceContext):
         super().__init__()
-        self._subsystem = subsystem
-        _ = on_state_changed.connect(self._handle_photon_state_changed)
+        self.context = context
+        context.listen("photon.on_state_changed", self._handle_state_changed)
 
-    def _handle_photon_state_changed(self, sender, state):
-        _ = self._update_state()
-
-    def _update_state(self):
-        state = self._subsystem.state
+    def _handle_state_changed(self, state):
         notify(Notification("event.photon.state", state))
-        return state
-
-    @property
-    def photon(self):
-        if not self._subsystem.photon:
-            return abort(msg="Machine not connected or Photon unavailable", code=1)
-        return self._subsystem.photon
 
     @method()
-    async def status(self) -> PhotonState | None:
-        return self._update_state()
+    async def status(self) -> PhotonState:
+        return await self.context.execute_command("photon.get_state")
 
     @method()
     async def get_uuid(self, addr: int) -> str | None:
-        return await defer(self.photon.get_uuid, addr)
+        return await self.context.execute_command("photon.get_uuid", addr)
 
     @method()
     async def scan(self, start: int = 1, end: int = 50) -> Mapping[str, str]:
-        result = await defer(self.photon.scan, start, end)
+        result = await self.context.execute_command("photon.scan", start, end)
         return {str(k): v for k, v in result.items()}
 
     @method()
     async def get_protocol_version(self, addr: int) -> int | None:
-        return await defer(self.photon.get_protocol_version, addr)
+        return await self.context.execute_command("photon.get_protocol_version", addr)
 
     @method()
     async def initialize(self, addr: int, uuid: str) -> None:
-        return await defer(self.photon.initialize, addr, uuid)
+        return await self.context.execute_command("photon.initialize", addr, uuid)
 
     @method()
     async def identify(self, uuid: str) -> None:
-        return await defer(self.photon.identify, uuid)
+        return await self.context.execute_command("photon.identify", uuid)
 
     @method()
     async def get_address(self, uuid: str) -> int | None:
-        return await defer(self.photon.get_address, uuid)
+        return await self.context.execute_command("photon.get_address", uuid)
 
     @method()
     async def find_uninitialized(self) -> str | None:
-        return await defer(self.photon.find_uninitialized)
+        return await self.context.execute_command("photon.find_uninitialized")
 
     @method()
     async def program_floor_address(self, uuid: str, addr: int) -> None:
-        return await defer(self.photon.program_floor_address, uuid, addr)
+        return await self.context.execute_command("photon.program_floor_address", uuid, addr)
 
     @method()
     async def feed(self, addr: int, distance: int) -> int:
-        return await defer(self.photon.feed, addr, distance)
+        return await self.context.execute_command("photon.feed", addr, distance)
 
     @method()
     async def feed_status(self, addr: int) -> bool:
-        return await defer(self.photon.feed_status, addr)
+        return await self.context.execute_command("photon.feed_status", addr)

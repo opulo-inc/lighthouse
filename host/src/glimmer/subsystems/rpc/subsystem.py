@@ -7,10 +7,10 @@ from typing import Any
 
 from aiohttp import web
 
-from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.aio.periodic import call_periodically
 from glimmer.common.aio.runner_thread import RunnerThread
+from glimmer.common.fura import IServiceContext
 from glimmer.common.jsonrpc import JSONRPCHandler, Request, Router
 from glimmer.common.web.runner import WebAppRunner
 from glimmer.common.web.websocket import ConnectionManager
@@ -61,8 +61,6 @@ class RPCServerSubsystem:
         for group in groups:
             self.router.register_group(group)
 
-        log.debug(f"available methods: {", ".join(self.router.methods.keys())}")
-
     def start(self):
         if self._http_thread.is_alive:
             return self._http_thread
@@ -72,6 +70,7 @@ class RPCServerSubsystem:
         async def wait_for_ready():
             _ = await self._http_runner.ready.wait()
             log.debug("serving thread started")
+            log.debug(f"available methods: {", ".join(self.router.methods.keys())}")
 
         self._http_thread.run_in_loop(wait_for_ready())
 
@@ -118,24 +117,31 @@ class RPCServerSubsystem:
 
 
 def notify(req: Request):
+    from glimmer.app.registry import REGISTRY
+
     # TODO: This could be more decoupled by having it invoke a Signal and having the RPC server listen to that
     # event, but this is also fine.
     REGISTRY.get(RPCServerSubsystem).notify(req)
 
 
-def setup_subsystem(context):
+def setup_subsystem(context: IServiceContext):
     from .host_rpc import HostRPC
 
     subsystem = RPCServerSubsystem()
 
-    context.register_subsystem(RPCServerSubsystem, subsystem)
-    context.register_rpc(HostRPC(subsystem))
+    # TODO: Rethink how RPCs are registered/handled, since we shouldn't be sending non-json-able data through fura.
+    subsystem.register(HostRPC(subsystem))
 
-    def handle_start(*_):
-        thread = subsystem.start()
-        context.register_thread(thread)
+    def handle_start():
+        _ = subsystem.start()
 
-    context.on_start.connect(handle_start, weak=False)
-    context.on_stop.connect(lambda *_: subsystem.stop(), weak=False)
+    def handle_stop():
+        subsystem.stop()
+
+    # TODO: Handle thread errors.
+    # Does it make sense to have the ThreadManager or some sort of central long-running task thing handle this?
+
+    context.listen("on_start", handle_start)
+    context.listen("on_stop", handle_stop)
 
     return subsystem

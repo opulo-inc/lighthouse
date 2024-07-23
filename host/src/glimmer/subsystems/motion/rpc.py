@@ -5,41 +5,34 @@
 
 from decimal import Decimal
 
-from glimmer.common.jsonrpc import Notification, abort, group, method
-from glimmer.subsystems.dispatcher import defer
+from glimmer.common.fura import IServiceContext
+from glimmer.common.jsonrpc import Notification, group, method
 from glimmer.subsystems.rpc import notify
 
-from .events import on_state_changed
-from .subsystem import MotionState, MotionSubsystem
+from .subsystem import MotionState
 
 
 @group("motion")
 class MotionRPC:
-    def __init__(self, subsystem: MotionSubsystem):
+    def __init__(self, context: IServiceContext):
         super().__init__()
-        self.subsystem = subsystem
-        _ = on_state_changed.connect(self._handle_motion_state_changed)
+        self.context = context
+        context.listen("motion.on_state_changed", self._handle_motion_state_changed)
 
-    def _handle_motion_state_changed(self, sender, state):
+    def _handle_motion_state_changed(self, state):
         notify(Notification("event.motion.state", state))
-
-    @property
-    def controller(self):
-        if self.subsystem.controller is None:
-            return abort("motion unavailable, not connected to controller", code=1)
-        return self.subsystem.controller
 
     @method()
     async def status(self) -> MotionState:
-        return self.subsystem.update_state()
+        return await self.context.execute_command("motion.get_state")
 
     @method()
-    async def firmware_info(self):
-        return await defer(self.controller.read_firmware_info)
+    async def firmware_info(self) -> str | None:
+        return await self.context.execute_command("motion.read_firmware_info")
 
     @method()
-    async def debug_info(self):
-        return await defer(self.controller.read_debug_info)
+    async def debug_info(self) -> str | None:
+        return await self.context.execute_command("motion.read_debug_info")
 
     @method()
     async def home(self, *, x: bool = False, y: bool = False, z: bool = False):
@@ -47,17 +40,17 @@ class MotionRPC:
         if not axes:
             return None
 
-        return await defer(self.controller.home, *axes)
+        return await self.context.execute_command("motion.home", *axes)
 
     @method()
     async def move(
         self,
         *,
-        x: float | None = None,
-        y: float | None = None,
-        z: float | None = None,
-        a: float | None = None,
-        b: float | None = None,
+        x: str | float | None = None,
+        y: str | float | None = None,
+        z: str | float | None = None,
+        a: str | float | None = None,
+        b: str | float | None = None,
     ):
         axes: dict[str, Decimal] = {}
 
@@ -70,45 +63,45 @@ class MotionRPC:
         if not axes:
             return None
 
-        return await defer(self.controller.move, **axes)
+        return await self.context.execute_command("motion.move", **axes)
 
     @method()
     async def finish_moves(self):
-        return await defer(self.controller.finish_moves)
+        return await self.context.execute_command("motion.finish_moves")
 
     @method()
     async def position(self):
-        result = await defer(self.controller.read_position)
+        result = await self.context.execute_command("motion.read_position")
         return {k: float(v) for k, v in result.__dict__.items()}
 
     @method()
     async def enable_movement(self):
-        return await defer(self.controller.enable_movement)
+        return await self.context.execute_command("motion.enable_movement")
 
     @method()
     async def disable_movement(self):
-        return await defer(self.controller.disable_movement)
+        return await self.context.execute_command("motion.disable_movement")
 
     @method()
     async def set_light(self, which: str, color: tuple[int, int, int, int]):
-        return await defer(self.controller.set_light, which=which, color=color)
+        return await self.context.execute_command("motion.set_light", which, color)
 
     @method()
     async def enable_pump(self, which: str):
-        return await defer(self.controller.enable_pump, which)
+        return await self.context.execute_command("motion.enable_pump", which)
 
     @method()
     async def disable_pump(self, which: str):
-        return await defer(self.controller.disable_pump, which)
+        return await self.context.execute_command("motion.disable_pump", which)
 
     @method()
     async def enable_valve(self, which: str):
-        return await defer(self.controller.enable_valve, which)
+        return await self.context.execute_command("motion.enable_valve", which)
 
     @method()
     async def disable_valve(self, which: str):
-        return await defer(self.controller.disable_valve, which)
+        return await self.context.execute_command("motion.disable_valve", which)
 
     @method()
     async def pressure(self, which: str) -> float:
-        return await defer(self.controller.read_pressure, which)
+        return await self.context.execute_command("motion.read_pressure", which)

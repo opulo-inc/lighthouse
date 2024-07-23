@@ -8,10 +8,12 @@ import pydantic
 from serial import SerialException
 
 from glimmer.common import logging
+from glimmer.common.fura import IServiceContext
 from glimmer.common.threading.promise import Promise
+from glimmer.subsystems.rpc.subsystem import RPCServerSubsystem
 from glimmer.subsystems.settings import use_settings_section
 
-from . import _pyserial_serialio, events
+from . import _pyserial_serialio
 from ._marlin_i2cio import MarlinI2CIO
 from ._marlin_rs485io import MarlinRS485IO
 from ._serial_gcodeio import SerialGCodeIO
@@ -36,10 +38,10 @@ class GCodeIOSubsystem:
     _i2cio: MarlinI2CIO | None = None
     state: GCodeIOState
 
-    def __init__(self):
+    def __init__(self, context: IServiceContext):
         super().__init__()
+        self.context = context
         self.state = GCodeIOState()
-        use_settings_section("gcodeio", self._handle_settings)
 
     def update_state(self):
         did_connect = self.state.connected is False and self.connected is True
@@ -47,12 +49,13 @@ class GCodeIOSubsystem:
 
         self.state.connected = self.connected
 
-        _ = events.on_state_changed.send(self, state=self.state)
+        self.context.fire_event("gcodeio.on_state_changed", self.state)
 
         if did_connect:
-            _ = events.on_connected.send(self, port=self.state.port)
+            self.context.fire_event("gcodeio.on_connected", port=self.state.port)
         if did_disconnect:
-            _ = events.on_disconnected.send(self)
+            log.info("disconnected")
+            self.context.fire_event("gcodeio.on_disconnected")
 
     @property
     def connected(self):
@@ -70,7 +73,7 @@ class GCodeIOSubsystem:
     def i2cio(self) -> AbstractI2CIO | None:
         return self._i2cio
 
-    def _handle_settings(self, section: dict[str, Any]):
+    def handle_settings_changed(self, section: dict[str, Any]):
         port = section.get("port", self.state.port)
 
         if self.connected and port == self.state.port:
@@ -152,12 +155,21 @@ class GCodeIOSubsystem:
         return self.gcodeio.send(command).result()
 
 
-def setup_subsystem(context):
+def setup_subsystem(context: IServiceContext):
+    from glimmer.app.registry import REGISTRY
+
     from .rpc import GCodeIORPC
 
-    subsystem = GCodeIOSubsystem()
-    context.register_subsystem(GCodeIOSubsystem, subsystem)
-    context.register_rpc(GCodeIORPC(subsystem))
-    context.on_stop.connect(lambda *_: subsystem.disconnect(), weak=False)
+    subsystem = GCodeIOSubsystem(context)
+
+    context.listen("on_stop", lambda: subsystem.disconnect())
+    context.listen(*use_settings_section("gcodeio", subsystem.handle_settings_changed))
+
+    context.register_command("gcodeio.get_state", lambda: subsystem.state)
+    context.register_command("gcodeio.connect", subsystem.connect)
+    context.register_command("gcodeio.send", subsystem.send)
+
+    # TODO: This should change once I figure out how RPCs should work.
+    REGISTRY.get(RPCServerSubsystem).register(GCodeIORPC(context))
 
     return subsystem
