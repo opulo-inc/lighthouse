@@ -4,6 +4,7 @@
 
 import threading
 from collections.abc import Callable, Iterable, Mapping
+from types import MappingProxyType
 from typing import Any, override
 
 from .promise import InvalidStateError, Promise
@@ -169,9 +170,13 @@ class BaseThread:
         )
 
 
-def active_threads() -> list[BaseThread]:
-    """Returns the list of currently active managed threads.
+def active_threads() -> MappingProxyType[int, BaseThread]:
+    """Returns the set of currently active managed threads.
 
     Does not include threads that have never been started, have been stopped,
-    or threads created directly using builtin threading.Thread()."""
-    return list(_active_threads.values())
+    or threads created directly using builtin threading.Thread().
+
+    Always returns a copy, not the live value, so it is safe to treat this
+    as immutable.
+    """
+    return MappingProxyType({} | _active_threads)

@@ -17,13 +17,13 @@ def shutdown_managed_threads(*, timeout: float = 5, show_warnings=True):
     Managed threads are only threads that inherit from .base.BaseThread, it
     doesn't include threads created through other means.
     """
-    alive = list(active_threads())
+    alive = active_threads()
 
     if alive and show_warnings:
         warn(f"{len(alive)} managed threads remain at shutdown", stacklevel=2)
-        dump_thread_tracebacks({thread.id for thread in alive})
+        dump_thread_tracebacks({k: v.name for k, v in alive.items()})
 
-    for thread in alive:
+    for thread in alive.values():
         if thread.daemonic:
             continue
 
@@ -39,12 +39,14 @@ def shutdown_managed_threads(*, timeout: float = 5, show_warnings=True):
                 raise_exception_in_thread(ident, SystemExit)
 
 
-def dump_thread_tracebacks(ids):
+def dump_thread_tracebacks(ids_and_names: dict[int, str]):
     for thread_id, frame in sys._current_frames().items():  # type: ignore[reportPrivateUsage]
-        if thread_id not in ids:
+        if thread_id not in ids_and_names:
             continue
 
-        print(f"\nThread {thread_id}:", file=sys.stderr)
+        name = ids_and_names[thread_id]
+
+        print(f"\nThread {name} ({thread_id}):", file=sys.stderr)
         traceback.print_stack(frame, limit=2, file=sys.stderr)
         print("\n\n")
 
