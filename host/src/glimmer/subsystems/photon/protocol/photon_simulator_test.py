@@ -7,13 +7,16 @@
 
 import pytest
 
+from glimmer.simulator import LumenSimulator
+from glimmer.simulator.__main__ import PhotonFeederState
+from glimmer.subsystems.gcodeio import AbstractGCodeIO
 from glimmer.subsystems.gcodeio._marlin_rs485io import MarlinRS485IO
 
 from . import Photon, PhotonFeederError, PhotonNoReplyError
 
 
 @pytest.fixture()
-def photon(simulator, simulator_gcodeio):
+def photon(simulator: LumenSimulator, simulator_gcodeio: AbstractGCodeIO):
     simulator.reset()
 
     rs485 = MarlinRS485IO(simulator_gcodeio)
@@ -21,12 +24,13 @@ def photon(simulator, simulator_gcodeio):
 
 
 @pytest.fixture()
-def feeders(simulator):
+def feeders(simulator: LumenSimulator) -> list[PhotonFeederState]:
     return simulator.photon.feeders
 
 
-def test_get_feeder_uuid(photon, feeders):
+def test_get_feeder_uuid(photon: Photon, feeders: list[PhotonFeederState]):
     uuid = photon.get_uuid(1)
+    assert uuid is not None
     assert uuid.endswith("01")
 
     feeders[2].present = False
@@ -34,7 +38,7 @@ def test_get_feeder_uuid(photon, feeders):
     assert uuid is None
 
 
-def test_scan(photon, feeders):
+def test_scan(photon: Photon, feeders: list[PhotonFeederState]):
     for n in range(0, 51, 2):
         feeders[n].present = False
 
@@ -46,7 +50,7 @@ def test_scan(photon, feeders):
     assert found[1].endswith("01")
 
 
-def test_get_protocol_version(photon, feeders):
+def test_get_protocol_version(photon: Photon, feeders: list[PhotonFeederState]):
     version = photon.get_protocol_version(1)
     assert version == 1
 
@@ -55,8 +59,9 @@ def test_get_protocol_version(photon, feeders):
     assert version is None
 
 
-def test_initialize(photon, feeders):
+def test_initialize(photon: Photon, feeders: list[PhotonFeederState]):
     uuid = photon.get_uuid(1)
+    assert uuid is not None
     photon.initialize(1, uuid)
     assert feeders[1].initialized
 
@@ -65,8 +70,10 @@ def test_initialize(photon, feeders):
         photon.initialize(2, uuid)
 
 
-def test_move(photon, feeders):
-    photon.initialize(1, photon.get_uuid(1))
+def test_move(photon: Photon, feeders: list[PhotonFeederState]):
+    uuid = photon.get_uuid(1)
+    assert uuid is not None
+    photon.initialize(1, uuid)
 
     result = photon.feed(1, 100)
 
@@ -85,7 +92,7 @@ def test_move(photon, feeders):
     assert feeders[1].distance_fed == -100
 
 
-def test_move_error(photon, feeders):
+def test_move_error(photon: Photon, feeders: list[PhotonFeederState]):
     # Uninitialized feeder
     with pytest.raises(PhotonFeederError, match="UNINITIALIZED_FEEDER"):
         _ = photon.feed(1, 100)
@@ -97,7 +104,7 @@ def test_move_error(photon, feeders):
         _ = photon.feed(1, 100)
 
 
-def test_program_floor(photon, simulator, feeders):
+def test_program_floor(photon: Photon, simulator: LumenSimulator, feeders: list[PhotonFeederState]):
     # Default state simulates a fully bootstraped machine, so there should be *no* uninitialized feeders hanging out.
     target_uuid = photon.find_uninitialized()
     assert target_uuid is None
@@ -108,6 +115,7 @@ def test_program_floor(photon, simulator, feeders):
     assert not feeders[42].present
 
     target_uuid = photon.find_uninitialized()
+    assert target_uuid is not None
     assert target_uuid.startswith("0ddba11")
 
     photon.program_floor_address(target_uuid, 42)

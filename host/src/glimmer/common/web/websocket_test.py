@@ -41,7 +41,7 @@ class StubApp:
     def __init__(self, handler):
         super().__init__()
         self.manager = ConnectionManager()
-        self.handler = handler
+        self.handler: StubHandler = handler
         self.app = web.Application()
         _ = self.app.add_routes(
             [
@@ -54,9 +54,12 @@ class StubApp:
         return await conn.handle()
 
 
+type SetupWs = Callable[..., Coroutine[Any, Any, tuple[StubApp, test_utils.TestClient, ClientWebSocketResponse]]]
+
+
 @pytest_asyncio.fixture()  # type: ignore
-async def setup_ws(aiohttp_client):
-    async def _(on_msg_fn):
+async def setup_ws(aiohttp_client) -> SetupWs:
+    async def _setup(on_msg_fn):
         handler = StubHandler(on_msg_fn)
         app = StubApp(handler)
         client: test_utils.TestClient = await aiohttp_client(app.app)
@@ -64,10 +67,7 @@ async def setup_ws(aiohttp_client):
 
         return app, client, ws
 
-    return _
-
-
-type SetupWs = Callable[..., Coroutine[Any, Any, tuple[StubApp, test_utils.TestClient, ClientWebSocketResponse]]]
+    return _setup
 
 
 @pytest.mark.asyncio()
@@ -112,7 +112,7 @@ async def test_exception_in_msg_handler(setup_ws: SetupWs):
     assert len(app.handler.errors) == 1
     assert isinstance(app.handler.errors[0], RuntimeError)
 
-    await asyncio.create_task(app.handler.closed.wait())
+    _ = await asyncio.create_task(app.handler.closed.wait())
 
 
 @pytest.mark.asyncio()

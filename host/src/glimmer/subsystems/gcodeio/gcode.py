@@ -138,7 +138,7 @@ def parse(line: str):
     return Command(cmd=cmd, params=params, message=message, comment=comment)
 
 
-def _parse_standard_params(raw_params):
+def _parse_standard_params(raw_params: str):
     """Parses standard G-code parameters like X3.14 Y-0.0034"""
     parts = raw_params.split(" ")
     params = {}
@@ -150,7 +150,7 @@ def _parse_standard_params(raw_params):
     return params
 
 
-def _parse_extended_params(raw_params):
+def _parse_extended_params(raw_params: str):
     """Parses extended G-code parameters like THING=123"""
     parts = raw_params.split(" ")
     params = {}
