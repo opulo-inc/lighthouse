@@ -41,16 +41,20 @@ export type SettingsActions = {
 export type SettingsStore = SettingsState & SettingsActions;
 
 export const settingsStore = create<SettingsStore>(({ get, set }) => {
+    const patchSettings = (state: SettingsState) => {
+        // TODO: Temporary patch until we get motion settings on the host side.
+        state.sections = { ...get().sections, ...state.sections };
+        set(state);
+    };
+
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[SettingsState]>(
-        "event.settings.state",
+        "settings.on_changed",
         ([state]) => {
-            // TODO: Temporary patch until we get motion settings on the host side.
-            state.sections = { ...get().sections, ...state.sections };
-            set(state);
+            patchSettings(state);
         },
-        () => {
-            void get().getSettings();
+        async () => {
+            await get().getSettings();
         },
     );
 
@@ -70,7 +74,10 @@ export const settingsStore = create<SettingsStore>(({ get, set }) => {
             },
         },
         /* Actions */
-        getSettings: async () => await connectionCall<SettingsState>("settings.get"),
+        getSettings: async (): Promise<SettingsState> => {
+            patchSettings(await connectionCall<SettingsState>("settings.get"));
+            return get();
+        },
         setSettings: async (settings) => await connectionCall<void>("settings.set", [settings]),
     };
 });

@@ -92,6 +92,6 @@ export class GlMachineControlPneumatics extends GlimmerElement {
     }
 
     protected async _handleRefresh(which: string) {
-        await motionStore.get().getPressure(which);
+        await motionStore.get().readPressure(which);
     }
 }

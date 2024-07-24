@@ -67,7 +67,7 @@ export const hostStore = create<HostStore>(({ get, set }) => {
         return systemInfo;
     };
     const getMethods = async () => {
-        const methods = await connectionCall<Methods>("host.methods", []);
+        const methods = await connectionCall<Methods>("rpc.methods", []);
         set({ methods });
         return methods;
     };

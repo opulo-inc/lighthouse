@@ -31,11 +31,11 @@ export default {
                 console.log("disable_valve", args);
                 return {};
             });
-            stub<Record<string, string>>("motion.pressure", ({ which }) => {
+            stub<Record<string, string>>("motion.read_pressure", ({ which }) => {
                 const newState: MotionState = { ...motionStore.get() };
                 setByPath(newState, `controller.pressures.${which}`, Math.round(Math.random() * 5000));
                 notify({
-                    method: "event.motion.state",
+                    method: "motion.on_state_changed",
                     params: [newState],
                 });
                 return {};

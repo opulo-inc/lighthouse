@@ -141,10 +141,10 @@ export const workbenchStore = create<WorkbenchState & WorkbenchActions>(({ set }
         partDefns: {},
         fiducialDefns: {},
         deleteBoard: async (board) => {
-            await projectStore.get().deleteItem(board.ulid);
+            await projectStore.get().removeItem(board.ulid);
         },
         saveBoard: async (board) => {
-            await projectStore.get().saveItem(board);
+            await projectStore.get().updateItem(board);
             return true;
         },
     };

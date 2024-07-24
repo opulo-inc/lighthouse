@@ -33,7 +33,7 @@ export default {
             await connection.call("example", [1, 2, 3]);
             await connection.call("causes-error", { oh: "no" }).catch(() => {});
             connection.notify({
-                method: "event.heartbeat",
+                method: "rpc.heartbeat",
                 params: { ts: 1234 },
             });
         },

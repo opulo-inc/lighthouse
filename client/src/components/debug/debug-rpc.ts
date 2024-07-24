@@ -37,7 +37,7 @@ export class GlDebugRpc extends GlimmerElement {
                 this._entries.pushEnd({ request: r });
                 this.requestUpdate();
             }),
-            conn.subscribe<{ ts: number }>("event.heartbeat", ({ ts }) => {
+            conn.subscribe<{ ts: number }>("rpc.heartbeat", ({ ts }) => {
                 this._lastHeartbeat = ts;
             }),
         );

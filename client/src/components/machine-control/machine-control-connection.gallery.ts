@@ -18,11 +18,11 @@ export default {
 
             stub<Record<string, string>>("gcodeio.connect", ({ port }) => {
                 notify({
-                    method: "event.gcodeio.state",
+                    method: "gcodeio.on_state_changed",
                     params: [{ connected: true, error: null, port: port || "" }],
                 });
                 notify({
-                    method: "event.motion.state",
+                    method: "motion.on_state_changed",
                     params: [{ ...motionStore.get(), ready: true }],
                 });
                 return {};

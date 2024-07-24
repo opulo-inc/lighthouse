@@ -17,7 +17,7 @@ export default {
                 let newState: MotionState = { ...motionStore.get() };
                 newState = fn(newState);
                 notify({
-                    method: "event.motion.state",
+                    method: "motion.on_state_changed",
                     params: [newState],
                 });
             };

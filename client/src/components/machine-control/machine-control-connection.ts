@@ -100,7 +100,7 @@ export class GlMachineControlConnection extends GlimmerElement {
     protected async _handleFirmwareInfoRefresh(e: Event) {
         this._loadingFirmwareInfo = true;
         try {
-            await motionStore.get().getFirmwareInfo();
+            await motionStore.get().readFirmwareInfo();
         } finally {
             this._loadingFirmwareInfo = false;
         }

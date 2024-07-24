@@ -35,34 +35,34 @@ export type MotionState = {
 };
 
 export type MotionActions = {
-    getStatus: () => Promise<MotionState>;
-    getFirmwareInfo: () => Promise<string>;
-    getDebugInfo: () => Promise<string>;
+    getState: () => Promise<MotionState>;
+    readFirmwareInfo: () => Promise<string>;
+    readDebugInfo: () => Promise<string>;
     home: (axes?: { x?: boolean; y?: boolean; z?: boolean }) => Promise<void>;
     move: (axes: { x?: number; y?: number; z?: number; a?: number; b?: number }) => Promise<void>;
     finishMoves: () => Promise<void>;
-    getPosition: () => Promise<PositionReport>;
+    readPosition: () => Promise<PositionReport>;
     enableMovement: () => Promise<void>;
     disableMovement: () => Promise<void>;
     enablePump: (which: string) => Promise<void>;
     disablePump: (which: string) => Promise<void>;
     enableValve: (which: string) => Promise<void>;
     disableValve: (which: string) => Promise<void>;
-    getPressure: (which: string) => Promise<number>;
+    readPressure: (which: string) => Promise<number>;
     setLight: (which: string, color: LightRGBA) => Promise<void>;
 };
 
 export type MotionStore = MotionState & MotionActions;
 
 export const motionStore = create<MotionStore>(({ get, set }) => {
-    // When the client connects to the host successfully, set up our RPC event listener and request the status.
+    // When the client connects to the host successfully, set up our RPC event listener and request the state.
     subscribeOnConnect<[MotionState]>(
-        "event.motion.state",
+        "motion.on_state_changed",
         ([state]) => {
             set(state);
         },
-        () => {
-            void get().getStatus();
+        async () => {
+            await get().getState();
         },
     );
 
@@ -71,22 +71,25 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
         controller: null,
 
         // Actions
-        // Note: many of the RPC methods will cause the server to send an event.motion.state notification
+        // Note: many of the RPC methods will cause the server to send a `motion.on_stage_changed` notification
         // so there's typically no need to call set() after call(), since the event listener above will call set().
-        getStatus: async () => await connectionCall<MotionState>("motion.status"),
-        getFirmwareInfo: async () => await connectionCall("motion.firmware_info"),
-        getDebugInfo: async () => await connectionCall("motion.debug_info"),
-        home: async (axes = {}) => await connectionCall("motion.home", axes),
-        move: async (axes = {}) => await connectionCall("motion.move", axes),
+        getState: async (): Promise<MotionState> => {
+            set(await connectionCall<MotionState>("motion.get_state"));
+            return get();
+        },
+        readFirmwareInfo: async () => await connectionCall("motion.read_firmware_info"),
+        readDebugInfo: async () => await connectionCall("motion.read_debug_info"),
+        home: async (axes = {}) => await connectionCall("motion.home", Object.keys(axes)),
+        move: async (axes = {}) => await connectionCall("motion.move", [axes]),
         finishMoves: async () => await connectionCall("motion.finish_moves"),
-        getPosition: async () => await connectionCall("motion.position"),
+        readPosition: async () => await connectionCall("motion.read_position"),
         enableMovement: async () => await connectionCall("motion.enable_movement"),
         disableMovement: async () => await connectionCall("motion.disable_movement"),
         enablePump: async (which) => await connectionCall("motion.enable_pump", [which]),
         disablePump: async (which) => await connectionCall("motion.disable_pump", [which]),
         enableValve: async (which) => await connectionCall("motion.enable_valve", [which]),
         disableValve: async (which) => await connectionCall("motion.disable_valve", [which]),
-        getPressure: async (which) => await connectionCall("motion.pressure", [which]),
+        readPressure: async (which) => await connectionCall("motion.read_pressure", [which]),
         setLight: async (which, color = [255, 255, 255, 255]) =>
             await connectionCall("motion.set_light", [which, color]),
     };

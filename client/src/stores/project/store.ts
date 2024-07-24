@@ -31,17 +31,17 @@ export type ProjectState = {
 };
 
 export type ProjectActions = {
-    getStatus: () => Promise<ProjectState>;
+    getState: () => Promise<ProjectState>;
     resolveItem: <T extends ProjectItem>(ulid: string) => T | null;
-    saveItem: (item: ProjectItem) => Promise<void>;
-    deleteItem: (itemOrUlid: ProjectItem | string) => Promise<void>;
+    updateItem: (item: ProjectItem) => Promise<void>;
+    removeItem: (itemOrUlid: ProjectItem | string) => Promise<void>;
 };
 
 export type ProjectStore = ProjectState & ProjectActions;
 
 export const projectStore = create<ProjectStore>(({ get, set }) => {
-    onConnect(() => void get().getStatus());
-    subscribeOnConnect<[ProjectItem]>("event.project.item_updated", ([item]) => {
+    onConnect(() => void get().getState());
+    subscribeOnConnect<[ProjectItem]>("project.on_item_updated", ([item]) => {
         const state = get();
         const collections = projectCollections(state);
         const { name, collection } = findCollectionForItem(collections, item);
@@ -55,7 +55,7 @@ export const projectStore = create<ProjectStore>(({ get, set }) => {
         // be noticed by shallowEqual. We may consider replacing this with something like Immer in the future.
         set({ [name]: { ...collection, [item.ulid]: item } });
     });
-    subscribeOnConnect<[string]>("event.project.item_removed", ([ulid]) => {
+    subscribeOnConnect<[string]>("project.on_item_removed", ([ulid]) => {
         const state = get();
         const collections = projectCollections(state);
         const { name, collection } = findCollectionForKey(collections, ulid);
@@ -81,8 +81,8 @@ export const projectStore = create<ProjectStore>(({ get, set }) => {
 
         // Actions
 
-        getStatus: async () => {
-            set(await connectionCall("project.status"));
+        getState: async (): Promise<ProjectState> => {
+            set(await connectionCall("project.get_state"));
             return get();
         },
         resolveItem: <T extends ProjectItem>(ulid: string): T | null => {
@@ -91,8 +91,8 @@ export const projectStore = create<ProjectStore>(({ get, set }) => {
             const item = findItemByKey<ProjectItem>(collections, ulid);
             return item as T;
         },
-        saveItem: async (item) => await connectionCall("project.update_item", { item }),
-        deleteItem: async (itemOrUlid) => {
+        updateItem: async (item) => await connectionCall("project.update_item", { item }),
+        removeItem: async (itemOrUlid) => {
             if (!isString(itemOrUlid)) {
                 itemOrUlid = itemOrUlid.ulid;
             }

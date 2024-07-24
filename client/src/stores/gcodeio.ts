@@ -16,21 +16,21 @@ export type GCodeIOState = {
 
 export type GCodeIOActions = {
     connect: (port: string) => Promise<boolean>;
-    getStatus: () => Promise<GCodeIOState>;
+    getState: () => Promise<GCodeIOState>;
     send: (command: string) => Promise<string>;
 };
 
 export type GCodeIOStore = GCodeIOState & GCodeIOActions;
 
 export const gcodeioStore = create<GCodeIOStore>(({ get, set }) => {
-    // When the client connects to the host successfully, set up our RPC event listener and request the status.
+    // When the client connects to the host successfully, set up our RPC event listener and request the state.
     subscribeOnConnect<[GCodeIOState]>(
-        "event.gcodeio.state",
+        "gcodeio.on_state_changed",
         ([state]) => {
             set(state);
         },
-        () => {
-            void get().getStatus();
+        async () => {
+            await get().getState();
         },
     );
 
@@ -41,7 +41,7 @@ export const gcodeioStore = create<GCodeIOStore>(({ get, set }) => {
         connect: async (port) => {
             set({ connected: false, error: null });
             try {
-                await connectionCall("gcodeio.connect", [port]);
+                await connectionCall("gcodeio.connect", { port });
                 return true;
             } catch (err) {
                 if (err instanceof CallError) {
@@ -52,7 +52,10 @@ export const gcodeioStore = create<GCodeIOStore>(({ get, set }) => {
                 }
             }
         },
-        getStatus: async () => await connectionCall<GCodeIOState>("gcodeio.status"),
+        getState: async (): Promise<GCodeIOState> => {
+            set(await connectionCall<GCodeIOState>("gcodeio.get_state"));
+            return get();
+        },
         send: async (command) => await connectionCall("gcodeio.send", [command]),
     };
 });

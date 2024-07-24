@@ -28,7 +28,7 @@ export type PhotonState = {
 };
 
 export type PhotonActions = {
-    getStatus: () => Promise<PhotonState>;
+    getState: () => Promise<PhotonState>;
     scan: (startAddr: number, endAddr: number) => Promise<ScanResult>;
     identify: (uuid: string) => Promise<void>;
     getUuid: (addr: number) => Promise<string | null>;
@@ -44,21 +44,22 @@ export type PhotonActions = {
 export type PhotonStore = PhotonState & PhotonActions;
 
 export const photonStore = create<PhotonStore>(({ get, set }) => {
-    // When the client connects to the host successfully, set up our RPC event listener and request the status.
+    // When the client connects to the host successfully, set up our RPC event listener and request the state.
     subscribeOnConnect<[PhotonState]>(
-        "event.photon.state",
+        "photon.on_state_changed",
         ([state]) => {
             set(state);
         },
-        () => {
-            void get().getStatus();
+        async () => {
+            await get().getState();
         },
     );
 
     // React to changes in the machine's connection state and reflect it here.
-    selectMachineReady.subscribe((ready) => {
+    selectMachineReady.subscribe(async (ready) => {
         set({ ready });
-        void get().getStatus();
+        // TODO: Is this actually needed? shouldn't on_state_changed fire?
+        await get().getState();
     });
 
     return {
@@ -69,7 +70,10 @@ export const photonStore = create<PhotonStore>(({ get, set }) => {
 
         // Actions
 
-        getStatus: async () => await connectionCall<PhotonState>("photon.status"),
+        getState: async (): Promise<PhotonState> => {
+            set(await connectionCall<PhotonState>("photon.get_state"));
+            return get();
+        },
         scan: async (startAddr, endAddr) => {
             set({ scanning: true });
             try {

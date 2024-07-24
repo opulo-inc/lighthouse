@@ -19,7 +19,7 @@ export default {
                 const newState: MotionState = { ...motionStore.get() };
                 setByPath(newState, `controller.lights.${which}`, color);
                 notify({
-                    method: "event.motion.state",
+                    method: "motion.on_state_changed",
                     params: [newState],
                 });
                 console.log(which, color);

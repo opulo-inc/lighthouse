@@ -40,10 +40,10 @@ export const workbenchStore = create<WorkbenchState & WorkbenchActions>(({ set }
         fiducialDefns: {},
         scriptDefns: {},
         deleteFiducial: async (fiducial) => {
-            await projectStore.get().deleteItem(fiducial.ulid);
+            await projectStore.get().removeItem(fiducial.ulid);
         },
         saveFiducial: async (fiducial) => {
-            await projectStore.get().saveItem(fiducial);
+            await projectStore.get().updateItem(fiducial);
             return true;
         },
     };
