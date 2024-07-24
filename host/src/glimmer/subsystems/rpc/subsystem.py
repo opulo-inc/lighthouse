@@ -2,16 +2,19 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import functools
 import time
-from typing import Any
 
 from aiohttp import web
 
 from glimmer.common import logging
 from glimmer.common.aio.periodic import call_periodically
 from glimmer.common.aio.runner_thread import RunnerThread
-from glimmer.common.fura import IServiceContext
+from glimmer.common.fura import Fura, IServiceContext
+from glimmer.common.fura.types import IRuntimeContext
 from glimmer.common.jsonrpc import JSONRPCHandler, Request, Router
+from glimmer.common.jsonrpc.messages import Notification
+from glimmer.common.system_info import system_info
 from glimmer.common.web.runner import WebAppRunner
 from glimmer.common.web.websocket import ConnectionManager
 
@@ -47,19 +50,15 @@ class RPCServerSubsystem:
             name="rpc-server",
         )
 
+    def get_methods(self):
+        return {k: v.schema() for k, v in self.router.methods.items()}
+
     async def _handle_connection(self, request: web.Request):
         conn = self._manager.create(
             request=request,
             handler=JSONRPCHandler(self.router),
         )
         return await conn.handle()
-
-    def register(self, *groups: Any):
-        if self._http_thread.is_alive:
-            log.warning("registered RPC groups after serving thread has started")
-
-        for group in groups:
-            self.router.register_group(group)
 
     def start(self):
         if self._http_thread.is_alive:
@@ -105,10 +104,10 @@ class RPCServerSubsystem:
 
         # Note: although send() is non-blocking, it's not threadsafe, and rather than
         # creating a bunch of tasks for each send call, we create one task to handle
-        # calling send on everything.
-        _ = self._http_thread.run_in_loop_future(self._notify(req))
+        # calling send on every open connection.
+        _ = self._http_thread.run_in_loop_future(self._deliver_notification(req))
 
-    async def _notify(self, req: Request):
+    async def _deliver_notification(self, req: Request):
         for conn in self._manager.connections:
             conn.handler.send(req)
 
@@ -116,32 +115,49 @@ class RPCServerSubsystem:
         self.notify(Request(method="event.heartbeat", params=dict(ts=time.monotonic())))
 
 
-def notify(req: Request):
-    from glimmer.app.registry import REGISTRY
+def _setup_fura_proxies(fura: Fura, context: IServiceContext, subsystem: RPCServerSubsystem):
+    # This all handles proxying between Fura and the RPC system. It maps RPC requests to Fura commands and Fura events
+    # to RPC notifications.
+    commands = fura.registered_commands()
+    _proxy_fura_commands(commands, context, subsystem.router)
+    fura.add_event_sink(_proxy_fura_events(subsystem.notify))
 
-    # TODO: This could be more decoupled by having it invoke a Signal and having the RPC server listen to that
-    # event, but this is also fine.
-    REGISTRY.get(RPCServerSubsystem).notify(req)
+
+def _proxy_fura_commands(commands, context: IRuntimeContext, router: Router):
+    for name, func in commands.items():
+        proxy = _make_fura_command_rpc_proxy(context, name, func)
+        router.register_function(proxy, name)
 
 
-def setup_subsystem(context: IServiceContext):
-    from .host_rpc import HostRPC
+def _make_fura_command_rpc_proxy(context: IRuntimeContext, command_name: str, command_fn):
+    @functools.wraps(command_fn)
+    async def proxy(*args, **kwargs):
+        return await context.execute_command(command_name, *args, **kwargs)
 
+    return proxy
+
+
+def _proxy_fura_events(notify):
+    def handler(name, *args, **kwargs):
+        notify(Notification(name, kwargs if kwargs else args))
+
+    return handler
+
+
+def setup_subsystem(fura: Fura, context: IServiceContext):
     subsystem = RPCServerSubsystem()
 
-    # TODO: Rethink how RPCs are registered/handled, since we shouldn't be sending non-json-able data through fura.
-    subsystem.register(HostRPC(subsystem))
+    context.register_command("host.system_info", lambda: system_info())
+    context.register_command("rpc.methods", subsystem.get_methods)
 
     def handle_start():
+        # Note: this is done during the start event so that all other subsystems have been setup.
+        _setup_fura_proxies(fura, context, subsystem)
         _ = subsystem.start()
 
-    def handle_stop():
-        subsystem.stop()
-
+    context.listen("on_start", handle_start)
+    context.listen("on_stop", lambda: subsystem.stop())
     # TODO: Handle thread errors.
     # Does it make sense to have the ThreadManager or some sort of central long-running task thing handle this?
-
-    context.listen("on_start", handle_start)
-    context.listen("on_stop", handle_stop)
 
     return subsystem
