@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import decimal
+from typing import Any
 
 import pytest
 
@@ -67,6 +68,13 @@ def test_missing_annotations():
         _ = Method(missing_types)
 
 
+def test_explict_any():
+    def explicit_any(a: Any):
+        return a
+
+    _ = Method(explicit_any)
+
+
 async def hello(name: str, *, place: str | None = None):
     return name, place
 
@@ -121,3 +129,60 @@ def test_validate_single_dict_param():
 
     assert isinstance(v.arguments["incoming"], dict)
     assert v.arguments["incoming"] == dict(a=1)
+
+
+@pytest.mark.asyncio()
+async def test_lambda_nullary():
+    nullary_fn = lambda: "hello"  # noqa: E731
+
+    m = Method(nullary_fn)
+
+    assert m.name == "<lambda>"
+    assert m.param_style == Method.POSITIONAL_OR_NAMED  # This is the correct type for nullary functions
+
+    v = m.validate([])
+    assert await m.call(v) == "hello"
+
+
+@pytest.mark.asyncio()
+async def test_positional_lambda():
+    pos_fn = lambda a, b, /: a + b  # noqa: E731
+
+    m = Method(pos_fn)
+    assert m.param_style == Method.POSITIONAL
+
+    v = m.validate([1, 2])
+    assert await m.call(v) == 3
+
+
+@pytest.mark.asyncio()
+async def test_named_lambda():
+    pos_fn = lambda *, a, b: a + b  # noqa: E731
+
+    m = Method(pos_fn)
+    assert m.param_style == Method.NAMED
+
+    v = m.validate(dict(a=1, b=2))
+    assert await m.call(v) == 3
+
+
+@pytest.mark.asyncio()
+async def test_args_lambda():
+    pos_fn = lambda *args: sum(args)  # noqa: E731
+
+    m = Method(pos_fn)
+    assert m.param_style == Method.POSITIONAL
+
+    v = m.validate([1, 2, 3])
+    assert await m.call(v) == 6
+
+
+@pytest.mark.asyncio()
+async def test_kwargs_lambda():
+    pos_fn = lambda **kwargs: sum(kwargs.values())  # noqa: E731
+
+    m = Method(pos_fn)
+    assert m.param_style == Method.NAMED
+
+    v = m.validate(dict(a=1, b=2, c=3))
+    assert await m.call(v) == 6

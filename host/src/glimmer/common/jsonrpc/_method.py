@@ -142,14 +142,21 @@ def _check_param_style(fn: MethodFnType, sig: inspect.Signature):
 
 def _model_from_signature(name: str, fn: MethodFnType, sig: inspect.Signature) -> type[pydantic.BaseModel]:
     fields = {}
+    # Note: this is actually the best way to check, since types.LambdaType is the same as types.FunctionType
+    is_lambda = fn.__name__ == "<lambda>"
 
     for param_name, param in sig.parameters.items():
-        if param.annotation == param.empty:
+        annotation = param.annotation
+
+        if is_lambda:
+            annotation = typing.Any
+
+        if annotation == param.empty:
             msg = f"Missing type annotation for parameter {param_name} of method {fn.__name__}(). Use jsonrpc.ValueType to accept any valid JSON."
             raise InvalidMethodError(msg)
 
         default = param.default if param.default is not param.empty else ...
-        fields[param_name] = (param.annotation, default)
+        fields[param_name] = (annotation, default)
 
     try:
         model = pydantic.create_model(
