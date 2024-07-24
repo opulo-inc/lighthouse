@@ -112,7 +112,7 @@ class RPCServerSubsystem:
             conn.handler.send(req)
 
     async def _notify_heartbeat(self):
-        self.notify(Request(method="event.heartbeat", params=dict(ts=time.monotonic())))
+        self.notify(Request(method="rpc.heartbeat", params=dict(ts=time.monotonic())))
 
 
 def _setup_fura_proxies(fura: Fura, context: IServiceContext, subsystem: RPCServerSubsystem):

@@ -42,19 +42,19 @@ class ProjectSubsystem:
                 item = pydantic.TypeAdapter(DiscriminatedProjectItem).validate_python(item)
 
             result = self.actions.update_item(cast(ProjectItem, item))
-            self.context.fire_event("project.item_updated", item)
+            self.context.fire_event("project.on_item_updated", item)
             return result
 
     def remove_item(self, ulid: str):
         with self.registry:
             self.actions.remove_item(ulid)
-            self.context.fire_event("project.item_removed", ulid)
+            self.context.fire_event("project.on_item_removed", ulid)
 
 
 def setup_subsystem(context: IServiceContext):
     subsystem = ProjectSubsystem(context)
 
-    context.register_command("project.get_project", lambda: subsystem.project)
+    context.register_command("project.get_state", lambda: subsystem.project)
     context.register_command(
         "project.get_defns",
         lambda: Project(
