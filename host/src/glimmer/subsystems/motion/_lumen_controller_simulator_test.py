@@ -9,23 +9,25 @@ from decimal import Decimal
 
 import pytest
 
+from glimmer.subsystems.motion.controller import AbstractMotionController
+
 from ._lumen_controller import LumenController
 
 
 @pytest.fixture()
-def controller(simulator, simulator_gcodeio, simulator_i2cio):
+def controller(simulator, simulator_gcodeio, simulator_i2cio) -> AbstractMotionController:
     simulator.reset()
     return LumenController(simulator_gcodeio, simulator_i2cio)
 
 
-def test_get_firmware_info(controller):
+def test_get_firmware_info(controller: AbstractMotionController):
     fw_info = controller.read_firmware_info()
 
     assert "Marlin" in fw_info
     assert fw_info == controller.state.firmware_info
 
 
-def test_reset(simulator, controller) -> None:
+def test_reset(simulator, controller: AbstractMotionController) -> None:
     sim_state = simulator.state
     sim_state.top_leds = (1, 2, 3, 4)
     sim_state.bottom_leds = (4, 5, 6, 7)
@@ -46,7 +48,7 @@ def test_reset(simulator, controller) -> None:
     assert sim_state.steppers_enabled
 
 
-def test_move(simulator, controller):
+def test_move(simulator, controller: AbstractMotionController):
     controller.home(*controller.state.axes)
 
     for axis in controller.state.axes.values():
@@ -64,7 +66,7 @@ def test_move(simulator, controller):
     assert simulator.state.z_axis == 0
 
 
-def test_report_position(simulator, controller):
+def test_report_position(simulator, controller: AbstractMotionController):
     simulator.state.x_axis = Decimal("1.23")
     simulator.state.y_axis = Decimal("3.145")
     simulator.state.z_axis = Decimal("4.2")
@@ -73,14 +75,14 @@ def test_report_position(simulator, controller):
 
     report = controller.read_position()
 
-    assert controller.state.axes["x"].position == report.x == Decimal("1.23")
-    assert controller.state.axes["y"].position == report.y == Decimal("3.145")
-    assert controller.state.axes["z"].position == report.z == Decimal("4.2")
-    assert controller.state.axes["a"].position == report.a == Decimal("3.3")
-    assert controller.state.axes["b"].position == report.b == Decimal("178.01")
+    assert controller.state.axes["x"].position == report["x"] == Decimal("1.23")
+    assert controller.state.axes["y"].position == report["y"] == Decimal("3.145")
+    assert controller.state.axes["z"].position == report["z"] == Decimal("4.2")
+    assert controller.state.axes["a"].position == report["a"] == Decimal("3.3")
+    assert controller.state.axes["b"].position == report["b"] == Decimal("178.01")
 
 
-def test_peripherals(simulator, controller):
+def test_peripherals(simulator, controller: AbstractMotionController):
     controller.set_light("top", (255, 127, 0, 255))
     controller.set_light("bottom", (0, 127, 255, 255))
     controller.enable_pump("left")
@@ -124,7 +126,7 @@ def test_peripherals(simulator, controller):
     assert simulator.state.right_valve is False
 
 
-def test_pressure(simulator, controller):
+def test_pressure(simulator, controller: AbstractMotionController):
     assert controller.state.pressures["left"] == 0
     assert controller.state.pressures["right"] == 0
 
