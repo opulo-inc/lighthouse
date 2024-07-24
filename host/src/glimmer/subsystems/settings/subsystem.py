@@ -7,10 +7,8 @@ from typing import Any
 
 import pydantic
 
-from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
-from glimmer.subsystems.rpc.subsystem import RPCServerSubsystem
 
 log = logging.bind(prefix="settings")
 
@@ -67,17 +65,12 @@ class SettingsSubsystem:
 
 
 def setup_subsystem(context: IServiceContext):
-    from .rpc import SettingsRPC
-
     subsystem = SettingsSubsystem(context)
 
     context.listen("on_started", lambda: subsystem.load())
 
     context.register_command("settings.get", lambda: subsystem.settings)
     context.register_command("settings.set", lambda settings: subsystem.save(settings))
-
-    # TODO: This should change once I figure out how RPCs should work.
-    REGISTRY.get(RPCServerSubsystem).register(SettingsRPC(context))
 
     return subsystem
 

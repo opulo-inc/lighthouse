@@ -6,9 +6,7 @@ from typing import cast
 
 import pydantic
 
-from glimmer.app.registry import REGISTRY
 from glimmer.common.fura import IServiceContext
-from glimmer.subsystems.rpc.subsystem import RPCServerSubsystem
 
 from .demo import make_example_project
 from .project import DiscriminatedProjectItem, Project, ProjectActions, ProjectItem
@@ -54,11 +52,9 @@ class ProjectSubsystem:
 
 
 def setup_subsystem(context: IServiceContext):
-    from .rpc import ProjectRPC
-
     subsystem = ProjectSubsystem(context)
 
-    context.register_command("project.get", lambda: subsystem.project)
+    context.register_command("project.get_project", lambda: subsystem.project)
     context.register_command(
         "project.get_defns",
         lambda: Project(
@@ -71,8 +67,5 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("project.find_item", lambda ulid: subsystem.find_item(ulid))
     context.register_command("project.update_item", lambda item: subsystem.update_item(item))
     context.register_command("project.remove_item", lambda ulid: subsystem.update_item(ulid))
-
-    # TODO: This should change once I figure out how RPCs should work.
-    REGISTRY.get(RPCServerSubsystem).register(ProjectRPC(context))
 
     return subsystem

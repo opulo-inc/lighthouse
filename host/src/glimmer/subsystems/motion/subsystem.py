@@ -9,7 +9,6 @@ from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.common.threading.promise import CancelledError
 from glimmer.subsystems import gcodeio
-from glimmer.subsystems.rpc.subsystem import RPCServerSubsystem
 
 from ._lumen_controller import LumenController
 from .controller import AbstractMotionController, MotionControllerState
@@ -80,10 +79,6 @@ class MotionSubsystem:
 
 
 def setup_subsystem(context: IServiceContext):
-    from glimmer.app.registry import REGISTRY
-
-    from .rpc import MotionRPC
-
     subsystem = MotionSubsystem(context)
 
     context.listen("gcodeio.on_connected", subsystem.handle_gcodeio_connected)
@@ -106,8 +101,5 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("motion.enable_valve", lambda which: subsystem.ensure_controller().enable_valve(which))
     context.register_command("motion.disable_valve", lambda which: subsystem.ensure_controller().disable_valve(which))
     context.register_command("motion.read_pressure", lambda which: subsystem.ensure_controller().read_pressure(which))
-
-    # TODO: This should change once I figure out how RPCs should work.
-    REGISTRY.get(RPCServerSubsystem).register(MotionRPC(context))
 
     return subsystem

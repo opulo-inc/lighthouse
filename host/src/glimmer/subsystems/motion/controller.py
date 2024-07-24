@@ -14,7 +14,6 @@ sensors - basically, hiding GCode or whatever transport from the higher layers.
 
 import abc
 from decimal import Decimal
-from types import SimpleNamespace
 from typing import Literal
 
 import pydantic
@@ -86,7 +85,7 @@ class AbstractMotionController(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def read_position(self) -> SimpleNamespace:
+    def read_position(self) -> dict[str, Decimal]:
         raise NotImplementedError
 
     @abc.abstractmethod

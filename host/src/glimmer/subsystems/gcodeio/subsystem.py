@@ -10,7 +10,6 @@ from serial import SerialException
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.common.threading.promise import Promise
-from glimmer.subsystems.rpc.subsystem import RPCServerSubsystem
 from glimmer.subsystems.settings import use_settings_section
 
 from . import _pyserial_serialio
@@ -156,10 +155,6 @@ class GCodeIOSubsystem:
 
 
 def setup_subsystem(context: IServiceContext):
-    from glimmer.app.registry import REGISTRY
-
-    from .rpc import GCodeIORPC
-
     subsystem = GCodeIOSubsystem(context)
 
     context.listen("on_stop", lambda: subsystem.disconnect())
@@ -168,8 +163,5 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("gcodeio.get_state", lambda: subsystem.state)
     context.register_command("gcodeio.connect", subsystem.connect)
     context.register_command("gcodeio.send", subsystem.send)
-
-    # TODO: This should change once I figure out how RPCs should work.
-    REGISTRY.get(RPCServerSubsystem).register(GCodeIORPC(context))
 
     return subsystem

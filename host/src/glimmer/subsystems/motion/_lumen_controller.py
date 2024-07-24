@@ -5,7 +5,6 @@
 """MotionController implementation for the Lumen control board."""
 
 from decimal import Decimal
-from types import SimpleNamespace
 from typing import override
 
 from glimmer.subsystems.gcodeio import AbstractGCodeIO, AbstractI2CIO, gcode
@@ -118,7 +117,7 @@ class LumenController(AbstractMotionController):
         _ = self.gcode(gcode.encode(m=400))
 
     @override
-    def read_position(self) -> SimpleNamespace:
+    def read_position(self) -> dict[str, Decimal]:
         result = self.gcode(gcode.encode(m=114))
         report = gcode.parse_position_report(result)
 
@@ -129,7 +128,7 @@ class LumenController(AbstractMotionController):
 
         self.notify_state_changed()
 
-        return report
+        return {k: Decimal(v) for k, v in report.__dict__.items()}
 
     @override
     def enable_movement(self) -> None:

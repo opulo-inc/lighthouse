@@ -6,7 +6,6 @@ from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.subsystems import gcodeio
-from glimmer.subsystems.rpc.subsystem import RPCServerSubsystem
 
 from .protocol import Photon, PhotonState
 
@@ -62,10 +61,6 @@ class PhotonSubsystem:
 
 
 def setup_subsystem(context: IServiceContext):
-    from glimmer.app.registry import REGISTRY
-
-    from .rpc import PhotonRPC
-
     subsystem = PhotonSubsystem(context)
 
     context.listen("gcodeio.on_connected", subsystem.handle_gcodeio_connected)
@@ -86,8 +81,5 @@ def setup_subsystem(context: IServiceContext):
     )
     context.register_command("photon.feed", lambda addr, distance: subsystem.ensure_photon().feed(addr, distance))
     context.register_command("photon.feed_status", lambda addr: subsystem.ensure_photon().feed_status(addr))
-
-    # TODO: This should change once I figure out how RPCs should work.
-    REGISTRY.get(RPCServerSubsystem).register(PhotonRPC(context))
 
     return subsystem

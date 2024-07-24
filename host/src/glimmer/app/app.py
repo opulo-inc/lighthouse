@@ -48,9 +48,7 @@ class App:
 
         log.info("hang tight, setting up subsystems...")
 
-        rpc_ss = glimmer.subsystems.rpc.setup_subsystem(self.fura.create_service_context("rpc"))
-        # TODO: Don't use the registry for subsystems when they no longer need to talk to each other directly
-        REGISTRY.register_value(rpc_ss.__class__, rpc_ss)
+        _ = glimmer.subsystems.rpc.setup_subsystem(self.fura, self.fura.create_service_context("rpc"))
 
         # TODO: GCodeIO, Motion, and Photon all share a single context. Idk if this is where I want to leave it, but
         # it does make using gcodeio directly a bit easier from within motion-related stuff.
