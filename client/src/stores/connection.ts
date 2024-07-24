@@ -104,13 +104,13 @@ export function connectionCall<T>(...args: Parameters<IConnection["call"]>) {
  * that the listener can easily set up further subscriptions to RPC notifications. Additionally, the listener can
  * return a Disposable that will be automatically cleaned up whenever re-connection happens.
  */
-export function onConnect(listener: (connection: IConnection) => IDisposable | void) {
+export function onConnect(listener: (connection: IConnection) => Promise<IDisposable | void> | IDisposable | void) {
     let disposable: IDisposable | null = null;
 
-    return selectConnected.subscribe((state, previous) => {
+    return selectConnected.subscribe(async (state, previous) => {
         if (state && !previous) {
             disposable?.dispose();
-            disposable = listener(getConnection()) ?? null;
+            disposable = (await listener(getConnection())) ?? null;
         }
     });
 }
@@ -123,11 +123,11 @@ export function onConnect(listener: (connection: IConnection) => IDisposable | v
 export function subscribeOnConnect<T>(
     name: string,
     callback: NotificationCallback<T>,
-    onConnectCallback?: (connection: IConnection) => void,
+    onConnectCallback?: (connection: IConnection) => Promise<void> | void,
 ) {
-    return onConnect((connection) => {
+    return onConnect(async (connection) => {
         const dispose = connection.subscribe(name, callback);
-        onConnectCallback?.(connection);
+        await onConnectCallback?.(connection);
         return dispose;
     });
 }
