@@ -4,5 +4,5 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-import "@glimmer/app";
-import "@glimmer/gallery";
+export { GlApp } from "@glimmer/app";
+export { GlGallery } from "@glimmer/gallery";

@@ -24,5 +24,5 @@ export async function bundle(minify = false, options = {}) {
         plugins: [GlimmerGalleryPlugin],
         ...options,
     };
-    return { options: mergedOptions, context: await esbuild.context(options) };
+    return { options: mergedOptions, context: await esbuild.context(mergedOptions) };
 }
