@@ -32,6 +32,7 @@ P.S.: *Fura* comes from old norse for "pine tree", as naming it Yggdrasil felt t
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from types import MappingProxyType
 from typing import Literal
 
 from glimmer.common import logging
@@ -50,8 +51,11 @@ class Fura:
         self._services = []
         self._threads = _ThreadManager()
 
+        self._event_sinks = []
         self._event_bus = _EventBus(lambda: [service.handle_event for service in self._services])
         self._threads.add(self._event_bus.thread)
+
+        self.add_event_sink(self._event_bus.queue)
 
     def create_service_context(self, name) -> IServiceContext:
         # TODO: Should this live here? what if we want different kinds of contexts? different kinds of services (threaded/non-threaded)?
@@ -60,6 +64,9 @@ class Fura:
         service = _Service(dispatcher)
 
         self._services.append(service)
+
+        # TODO: If this is done after start() is called, then this thread is never started. Should we warn/error/support
+        # that?
         thread = create_dispatcher_thread(dispatcher, name=name)
         self._threads.add(thread)
 
@@ -78,7 +85,8 @@ class Fura:
         self._threads.stop_all()
 
     def fire_event(self, name, *args, **kwargs):
-        self._event_bus.queue(name, *args, **kwargs)
+        for sink in self._event_sinks:
+            sink(name, *args, **kwargs)
 
     def execute_command(self, name, *args, **kwargs) -> Promise:
         for service in self._services:
@@ -90,6 +98,17 @@ class Fura:
         # TODO: Use custom exception
         promise.reject(RuntimeError(f"No command named {name} registered"))
         return promise
+
+    def registered_commands(self):
+        commands = {}
+
+        for service in self._services:
+            commands = commands | service.registered_commands()
+
+        return MappingProxyType(commands)
+
+    def add_event_sink(self, callback: Callable[..., None]):
+        self._event_sinks.append(callback)
 
 
 class _ThreadManager:
@@ -116,9 +135,9 @@ class _ThreadManager:
 class _EventBus:
     def __init__(self, get_handlers: Callable[[], Sequence]):
         super().__init__()
+        self._get_handlers = get_handlers
         self._dispatcher = SequentialDispatcher()
         self.thread = create_dispatcher_thread(self._dispatcher, name="event-bus")
-        self._get_handlers = get_handlers
 
     def queue(self, name, *args, **kwargs):
         _ = self._dispatcher.defer(self._deliver, name, *args, **kwargs)
@@ -153,16 +172,19 @@ class _Service:
             raise KeyError(msg)
         self._command_handlers[name] = handler
 
+    def registered_commands(self):
+        return MappingProxyType(self._command_handlers)
+
     def handle_event(self, name, *args, **kwargs):
         handlers = self._event_handlers.get(name, None)
-        if handlers is None:
+
+        if not handlers:
             return None
 
         promises = []
 
         for handler in handlers:
             promise = self._dispatcher.defer(handler, *args, **kwargs)
-
             promises.append(promise)
 
         all_promises = Promise.all(*promises)
