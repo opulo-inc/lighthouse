@@ -16,7 +16,7 @@ def main():
         app.run()
 
     except KeyboardInterrupt:
-        print("\nInterrupted\n")
+        logging.info("interrupted")
         _attempt_stop(app)
 
     except Exception:  # noqa: BLE001
