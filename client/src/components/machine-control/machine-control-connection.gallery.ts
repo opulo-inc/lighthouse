@@ -6,19 +6,19 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { gcodeioStore } from "@glimmer/stores/gcodeio";
+import { machineioStore } from "@glimmer/stores/machineio";
 import { motionStore } from "@glimmer/stores/motion";
 import "./machine-control-connection";
 
 export default {
     "not connected": {
         setup({ stub, notify }) {
-            gcodeioStore.set({ connected: false, error: null, port: null });
+            machineioStore.set({ connected: false, error: null, port: null });
             motionStore.set({ ready: false });
 
-            stub<Record<string, string>>("gcodeio.connect", ({ port }) => {
+            stub<Record<string, string>>("machineio.connect", ({ port }) => {
                 notify({
-                    method: "gcodeio.on_state_changed",
+                    method: "machineio.on_state_changed",
                     params: [{ connected: true, error: null, port: port || "" }],
                 });
                 notify({
@@ -34,7 +34,7 @@ export default {
     },
     connected: {
         setup() {
-            gcodeioStore.set({ connected: true, error: null, port: "/dev/example" });
+            machineioStore.set({ connected: true, error: null, port: "/dev/example" });
             motionStore.set({ ready: true });
         },
         render() {
@@ -43,7 +43,7 @@ export default {
     },
     error: {
         setup() {
-            gcodeioStore.set({ connected: false, error: "Example error", port: "/dev/example" });
+            machineioStore.set({ connected: false, error: "Example error", port: "/dev/example" });
             motionStore.set({ ready: false });
         },
         render() {

@@ -7,7 +7,7 @@
 import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, state } from "@glimmer/lit";
-import { gcodeioStore } from "@glimmer/stores/gcodeio";
+import { machineioStore } from "@glimmer/stores/machineio";
 import { motionStore } from "@glimmer/stores/motion";
 import { serialize } from "@shoelace-style/shoelace";
 import styles from "./machine-control-connection.styles";
@@ -30,10 +30,10 @@ export class GlMachineControlConnection extends GlimmerElement {
         motionStore.select(({ controller }) => controller?.firmware_info ?? ""),
     );
 
-    _gcodeio = useStore(this, gcodeioStore);
+    _machineio = useStore(this, machineioStore);
 
     override render() {
-        const { connected, port, error } = this._gcodeio.get();
+        const { connected, port, error } = this._machineio.get();
         const firmwareInfo = this._firmwareInfo.get();
 
         if (connected === undefined) {
@@ -80,7 +80,7 @@ export class GlMachineControlConnection extends GlimmerElement {
 
     protected async _handleConnect(e: Event) {
         e.preventDefault();
-        const { connected, connect } = gcodeioStore.get();
+        const { connected, connect } = machineioStore.get();
 
         if (connected) {
             return;

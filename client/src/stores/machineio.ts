@@ -8,24 +8,24 @@ import { CallError } from "@glimmer/common/jsonrpc";
 import { create } from "@glimmer/common/yrsa";
 import { connectionCall, subscribeOnConnect } from "./connection";
 
-export type GCodeIOState = {
+export type MachineIOState = {
     connected: boolean;
     port: string | null;
     error: string | null;
 };
 
-export type GCodeIOActions = {
+export type MachineIOActions = {
     connect: (port: string) => Promise<boolean>;
-    getState: () => Promise<GCodeIOState>;
+    getState: () => Promise<MachineIOState>;
     send: (command: string) => Promise<string>;
 };
 
-export type GCodeIOStore = GCodeIOState & GCodeIOActions;
+export type MachineIOStore = MachineIOState & MachineIOActions;
 
-export const gcodeioStore = create<GCodeIOStore>(({ get, set }) => {
+export const machineioStore = create<MachineIOStore>(({ get, set }) => {
     // When the client connects to the host successfully, set up our RPC event listener and request the state.
-    subscribeOnConnect<[GCodeIOState]>(
-        "gcodeio.on_state_changed",
+    subscribeOnConnect<[MachineIOState]>(
+        "machineio.on_state_changed",
         ([state]) => {
             set(state);
         },
@@ -41,7 +41,7 @@ export const gcodeioStore = create<GCodeIOStore>(({ get, set }) => {
         connect: async (port) => {
             set({ connected: false, error: null });
             try {
-                await connectionCall("gcodeio.connect", { port });
+                await connectionCall("machineio.connect", { port });
                 return true;
             } catch (err) {
                 if (err instanceof CallError) {
@@ -52,19 +52,19 @@ export const gcodeioStore = create<GCodeIOStore>(({ get, set }) => {
                 }
             }
         },
-        getState: async (): Promise<GCodeIOState> => {
-            set(await connectionCall<GCodeIOState>("gcodeio.get_state"));
+        getState: async (): Promise<MachineIOState> => {
+            set(await connectionCall<MachineIOState>("machineio.get_state"));
             return get();
         },
-        send: async (command) => await connectionCall("gcodeio.send", [command]),
+        send: async (command) => await connectionCall<string>("machineio.send", [command]),
     };
 });
 
 /* Helpers */
 
-export const selectCollected = gcodeioStore.select(({ connected }) => connected);
+export const selectCollected = machineioStore.select(({ connected }) => connected);
 
-export function makeExampleState(): GCodeIOState {
+export function makeExampleState(): MachineIOState {
     return {
         connected: true,
         port: "/dev/example",

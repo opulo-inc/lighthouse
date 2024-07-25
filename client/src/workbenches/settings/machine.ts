@@ -17,20 +17,23 @@ export class GlSettingsWorkbenchMachine extends GlimmerElement {
 
     private _settings = useSelector(
         this,
-        settingsStore.select(({ sections: { motion, gcodeio } }) => ({
+        settingsStore.select(({ sections: { motion, machineio } }) => ({
             motion,
-            gcodeio,
+            machineio,
         })),
     );
 
     override render() {
-        const { motion, gcodeio } = this._settings.get();
+        const { motion, machineio } = this._settings.get();
 
         return html`
             <form @submit=${this._handleSubmit}>
                 <gl-stack padding="3">
                     <h3>Connection</h3>
-                    <gl-text-field name="gcodeio.port" label="Serial port" value=${gcodeio.port ?? ""}></gl-text-field>
+                    <gl-text-field
+                        name="machineio.port"
+                        label="Serial port"
+                        value=${machineio.port ?? ""}></gl-text-field>
                     <gl-button type="submit">Save</gl-button>
 
                     <h3>Motion</h3>

@@ -13,7 +13,7 @@ export interface Location3d {
     z: string;
 }
 
-export type GCodeIOSettings = {
+export type MachineIOSettings = {
     port: string | null;
 };
 
@@ -28,7 +28,7 @@ export type MotionSettings = {
 
 export type SettingsState = {
     sections: {
-        gcodeio: GCodeIOSettings;
+        machineio: MachineIOSettings;
         motion: MotionSettings;
     };
 };
@@ -60,7 +60,7 @@ export const settingsStore = create<SettingsStore>(({ get, set }) => {
 
     return {
         sections: {
-            gcodeio: {
+            machineio: {
                 port: null,
             },
             motion: {

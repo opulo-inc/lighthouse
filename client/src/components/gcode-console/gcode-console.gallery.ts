@@ -12,7 +12,7 @@ export default {
     example: {
         setup({ disposables, connection }) {
             disposables.add(
-                connection.stub("gcodeio.send", () => {
+                connection.stub("machineio.send", () => {
                     return {
                         result: "ok",
                     };
