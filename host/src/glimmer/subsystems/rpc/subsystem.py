@@ -159,5 +159,3 @@ def setup_subsystem(fura: Fura, context: IServiceContext):
     context.listen("on_stop", lambda: subsystem.stop())
     # TODO: Handle thread errors.
     # Does it make sense to have the ThreadManager or some sort of central long-running task thing handle this?
-
-    return subsystem

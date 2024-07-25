@@ -72,8 +72,6 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("settings.get", lambda: subsystem.settings)
     context.register_command("settings.set", lambda settings: subsystem.save(settings))
 
-    return subsystem
-
 
 def use_settings_section(section_name: str, callback):
     def handle_settings_changed(settings):

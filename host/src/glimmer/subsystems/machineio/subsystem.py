@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import Any
+from typing import Any, Protocol
 
 import pydantic
 from serial import SerialException
@@ -21,61 +21,58 @@ from .i2cio import AbstractI2CIO
 from .rs485io import AbstractRS485IO
 from .serialio import AbstractSerialTextIO
 
-log = logging.bind(prefix="gcodeio")
+log = logging.bind(prefix="machineio")
 
 
-class GCodeIOState(pydantic.BaseModel):
+class _MachineIOState(pydantic.BaseModel):
     connected: bool = False
     port: str | None = None
     error: str | None = None
 
 
-class GCodeIOSubsystem:
-    _serial: AbstractSerialTextIO | None = None
+class _MachineIOSubsystem:
+    _serialio: AbstractSerialTextIO | None = None
     _gcodeio: SerialGCodeIO | None = None
     _rs485io: MarlinRS485IO | None = None
     _i2cio: MarlinI2CIO | None = None
-    state: GCodeIOState
+    state: _MachineIOState
 
     def __init__(self, context: IServiceContext):
         super().__init__()
         self.context = context
-        self.state = GCodeIOState()
+        self.state = _MachineIOState()
 
     def update_state(self):
-        did_connect = self.state.connected is False and self.connected is True
-        did_disconnect = self.state.connected is True and self.connected is False
+        is_connected = self.is_connected()
+        did_connect = self.state.connected is False and is_connected is True
+        did_disconnect = self.state.connected is True and is_connected is False
 
-        self.state.connected = self.connected
+        self.state.connected = is_connected
 
-        self.context.fire_event("gcodeio.on_state_changed", self.state)
+        self.context.fire_event("machineio.on_state_changed", self.state)
 
         if did_connect:
-            self.context.fire_event("gcodeio.on_connected", port=self.state.port)
+            self.context.fire_event("machineio.on_connected", port=self.state.port)
         if did_disconnect:
             log.info("disconnected")
-            self.context.fire_event("gcodeio.on_disconnected")
+            self.context.fire_event("machineio.on_disconnected")
 
-    @property
-    def connected(self):
+    def is_connected(self):
         return self._gcodeio is not None and not self._gcodeio.stopped
 
-    @property
     def gcodeio(self) -> AbstractGCodeIO | None:
         return self._gcodeio
 
-    @property
     def rs485io(self) -> AbstractRS485IO | None:
         return self._rs485io
 
-    @property
     def i2cio(self) -> AbstractI2CIO | None:
         return self._i2cio
 
     def handle_settings_changed(self, section: dict[str, Any]):
         port = section.get("port", self.state.port)
 
-        if self.connected and port == self.state.port:
+        if self.is_connected() and port == self.state.port:
             return
 
         log.debug("Port setting changed", old=self.state.port, new=port)
@@ -95,10 +92,10 @@ class GCodeIOSubsystem:
         *,
         port: str,
     ):
-        if self.connected:
-            assert self._gcodeio is not None
+        if self.is_connected():
+            assert self._serialio is not None
 
-            if self._gcodeio.io.name == port:
+            if self._serialio.name == port:
                 logging.info(f"already connected to {port}, doing nothing")
                 return True
 
@@ -109,8 +106,8 @@ class GCodeIOSubsystem:
         self.state.error = None
 
         try:
-            self._serial = _pyserial_serialio.open(port)
-            self._gcodeio = SerialGCodeIO(self._serial)
+            self._serialio = _pyserial_serialio.open(port)
+            self._gcodeio = SerialGCodeIO(self._serialio)
             self._gcodeio.promise.add_settled_callback(self._handle_gcodeio_result)
             self._gcodeio.start()
 
@@ -138,9 +135,9 @@ class GCodeIOSubsystem:
             self._rs485io = None
             did_disconnect = True
 
-        if self._serial:
-            self._serial.close()
-            self._serial = None
+        if self._serialio:
+            self._serialio.close()
+            self._serialio = None
             did_disconnect = True
 
         if did_disconnect:
@@ -148,20 +145,28 @@ class GCodeIOSubsystem:
             self.update_state()
 
     def send(self, command: str) -> str:
-        if self.gcodeio is None:
+        gcodeio = self.gcodeio()
+        if gcodeio is None:
             msg = "Not connected"
             raise RuntimeError(msg)
-        return self.gcodeio.send(command).result()
+        return gcodeio.send(command).result()
 
 
-def setup_subsystem(context: IServiceContext):
-    subsystem = GCodeIOSubsystem(context)
+class MachineIO(Protocol):
+    def is_connected(self) -> bool: ...
+    def gcodeio(self) -> AbstractGCodeIO | None: ...
+    def i2cio(self) -> AbstractI2CIO | None: ...
+    def rs485io(self) -> AbstractRS485IO | None: ...
+
+
+def setup_subsystem(context: IServiceContext) -> MachineIO:
+    subsystem = _MachineIOSubsystem(context)
 
     context.listen("on_stop", lambda: subsystem.disconnect())
-    context.listen(*use_settings_section("gcodeio", subsystem.handle_settings_changed))
+    context.listen(*use_settings_section("machineio", subsystem.handle_settings_changed))
 
-    context.register_command("gcodeio.get_state", lambda: subsystem.state)
-    context.register_command("gcodeio.connect", subsystem.connect)
-    context.register_command("gcodeio.send", subsystem.send)
+    context.register_command("machineio.get_state", lambda: subsystem.state)
+    context.register_command("machineio.connect", subsystem.connect)
+    context.register_command("machineio.send", subsystem.send)
 
     return subsystem

@@ -6,11 +6,10 @@ from decimal import Decimal
 
 import pydantic
 
-from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.common.threading.promise import CancelledError
-from glimmer.subsystems import gcodeio
+from glimmer.subsystems.machineio.subsystem import MachineIO
 
 from ._lumen_controller import LumenController
 from .controller import AbstractMotionController, MotionControllerState
@@ -23,31 +22,28 @@ class MotionState(pydantic.BaseModel):
     controller: MotionControllerState | None = None
 
 
-def _gcodeio():
-    return REGISTRY.get(gcodeio.GCodeIOSubsystem)
-
-
 class MotionSubsystem:
     controller: AbstractMotionController | None = None
     state: MotionState
 
-    def __init__(self, context: IServiceContext):
+    def __init__(self, context: IServiceContext, machineio: MachineIO):
         super().__init__()
+        self.machineio = machineio
         self.context = context
         self.state = MotionState()
 
     def update_state(self):
-        self.state.ready = _gcodeio().connected and self.controller is not None
+        self.state.ready = self.machineio.is_connected() and self.controller is not None
         self.state.controller = self.controller.state if self.controller else None
 
         self.context.fire_event("motion.on_state_changed", self.state)
         return self.state
 
-    def handle_gcodeio_connected(self, *, port: str):
-        gcodeio = _gcodeio().gcodeio
-        i2cio = _gcodeio().i2cio
+    def handle_machineio_connected(self, *, port: str):
+        gcodeio = self.machineio.gcodeio()
+        i2cio = self.machineio.i2cio()
         if not gcodeio or not i2cio:
-            log.error("gcodeio.on_connected fired but no gcodeio is not available?")
+            log.error("machine.on_connected fired but gcodeio is not available?")
             return
 
         # TODO: What if we already have a controller object?
@@ -65,7 +61,7 @@ class MotionSubsystem:
 
         _ = self.update_state()
 
-    def handle_gcodeio_disconnected(self):
+    def handle_machineio_disconnected(self):
         log.info("disconnected")
         _ = self.update_state()
 
@@ -80,11 +76,11 @@ class MotionSubsystem:
         return self.controller
 
 
-def setup_subsystem(context: IServiceContext):
-    subsystem = MotionSubsystem(context)
+def setup_subsystem(context: IServiceContext, machineio: MachineIO):
+    subsystem = MotionSubsystem(context, machineio)
 
-    context.listen("gcodeio.on_connected", subsystem.handle_gcodeio_connected)
-    context.listen("gcodeio.on_disconnected", subsystem.handle_gcodeio_disconnected)
+    context.listen("machineio.on_connected", subsystem.handle_machineio_connected)
+    context.listen("machineio.on_disconnected", subsystem.handle_machineio_disconnected)
 
     context.register_command("motion.get_state", subsystem.update_state)
     context.register_command("motion.read_firmware_info", lambda: subsystem.ensure_controller().read_firmware_info())
@@ -107,5 +103,3 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("motion.enable_valve", lambda which: subsystem.ensure_controller().enable_valve(which))
     context.register_command("motion.disable_valve", lambda which: subsystem.ensure_controller().disable_valve(which))
     context.register_command("motion.read_pressure", lambda which: subsystem.ensure_controller().read_pressure(which))
-
-    return subsystem

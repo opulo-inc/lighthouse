@@ -5,7 +5,7 @@
 
 import pytest
 
-from glimmer.subsystems.gcodeio import I2CIOStub
+from glimmer.subsystems.machineio import I2CIOStub
 
 from .xgzp6857d import XGZP6857D, PressureRange
 

@@ -67,5 +67,3 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("project.find_item", lambda ulid: subsystem.find_item(ulid))
     context.register_command("project.update_item", lambda item: subsystem.update_item(item))
     context.register_command("project.remove_item", lambda ulid: subsystem.update_item(ulid))
-
-    return subsystem

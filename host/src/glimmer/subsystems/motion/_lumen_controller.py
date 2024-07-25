@@ -7,7 +7,7 @@
 from decimal import Decimal
 from typing import override
 
-from glimmer.subsystems.gcodeio import AbstractGCodeIO, AbstractI2CIO, gcode
+from glimmer.subsystems.machineio import AbstractGCodeIO, AbstractI2CIO, gcode
 
 from ._drivers.pca9545a import PCA9545A
 from ._drivers.xgzp6857d import XGZP6857D

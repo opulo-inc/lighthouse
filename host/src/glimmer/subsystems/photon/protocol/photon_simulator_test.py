@@ -9,8 +9,8 @@ import pytest
 
 from glimmer.simulator import LumenSimulator
 from glimmer.simulator.__main__ import PhotonFeederState
-from glimmer.subsystems.gcodeio import AbstractGCodeIO
-from glimmer.subsystems.gcodeio._marlin_rs485io import MarlinRS485IO
+from glimmer.subsystems.machineio import AbstractGCodeIO
+from glimmer.subsystems.machineio._marlin_rs485io import MarlinRS485IO
 
 from . import Photon, PhotonFeederError, PhotonNoReplyError
 

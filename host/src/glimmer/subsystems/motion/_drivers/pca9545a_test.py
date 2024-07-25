@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.subsystems.gcodeio import I2CIOStub
+from glimmer.subsystems.machineio import I2CIOStub
 
 from .pca9545a import PCA9545A
 

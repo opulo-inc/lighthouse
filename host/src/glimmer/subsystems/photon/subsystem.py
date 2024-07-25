@@ -2,50 +2,42 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.app.registry import REGISTRY
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
-from glimmer.subsystems import gcodeio
+from glimmer.subsystems.machineio.subsystem import MachineIO
 
 from .protocol import Photon, PhotonState
 
 log = logging.bind(prefix="photon")
 
 
-class PhotonSubsystem:
-    _photon: Photon | None = None
-    state: PhotonState
-
-    def __init__(self, context: IServiceContext):
+class _PhotonSubsystem:
+    def __init__(self, context: IServiceContext, machineio: MachineIO):
         super().__init__()
+        self.photon: Photon | None = None
         self.state = PhotonState()
-        self._context = context
-
-    @property
-    def photon(self):
-        return self._photon
+        self.machineio = machineio
+        self.context = context
 
     def update_state(self):
-        if not self._photon:
-            return self.state
-        self.state = self._photon.state
-        self._context.fire_event("photon.on_state_changed", self.state)
-        return self.state
+        if not self.photon:
+            return
+        self.state = self.photon.state
+        self.context.fire_event("photon.on_state_changed", self.state)
 
-    def handle_gcodeio_connected(self, port: str):
-        # TODO: This is gross, figure out a better way
-        io = REGISTRY.get(gcodeio.GCodeIOSubsystem).rs485io
-        if not io:
+    def handle_machineio_connected(self, port: str):
+        rs485io = self.machineio.rs485io()
+        if not rs485io:
             return
 
         # TODO: Handle cleaning up any existing Photon object
-        self._photon = Photon(io)
+        self.photon = Photon(rs485io)
 
-        _ = self._photon.on_state_changed.connect(self._handle_photon_state_changed)
+        _ = self.photon.on_state_changed.connect(self._handle_photon_state_changed)
         log.success("connected")
-        _ = self.update_state()
+        self.update_state()
 
-    def handle_gcodeio_disconnected(self):
+    def handle_machineio_disconnected(self):
         log.info("disconnected")
         _ = self.update_state()
 
@@ -60,13 +52,13 @@ class PhotonSubsystem:
         return self.photon
 
 
-def setup_subsystem(context: IServiceContext):
-    subsystem = PhotonSubsystem(context)
+def setup_subsystem(context: IServiceContext, machineio: MachineIO):
+    subsystem = _PhotonSubsystem(context, machineio)
 
-    context.listen("gcodeio.on_connected", subsystem.handle_gcodeio_connected)
-    context.listen("gcodeio.on_disconnected", subsystem.handle_gcodeio_disconnected)
+    context.listen("machineio.on_connected", subsystem.handle_machineio_connected)
+    context.listen("machineio.on_disconnected", subsystem.handle_machineio_disconnected)
 
-    context.register_command("photon.get_state", subsystem.update_state)
+    context.register_command("photon.get_state", lambda: subsystem.state)
     context.register_command("photon.get_uuid", lambda addr: subsystem.ensure_photon().get_uuid(addr))
     context.register_command("photon.scan", lambda start, end: subsystem.ensure_photon().scan(start, end))
     context.register_command(
@@ -81,5 +73,3 @@ def setup_subsystem(context: IServiceContext):
     )
     context.register_command("photon.feed", lambda addr, distance: subsystem.ensure_photon().feed(addr, distance))
     context.register_command("photon.feed_status", lambda addr: subsystem.ensure_photon().feed_status(addr))
-
-    return subsystem

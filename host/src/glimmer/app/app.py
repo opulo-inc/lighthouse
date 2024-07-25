@@ -4,7 +4,7 @@
 
 import time
 
-import glimmer.subsystems.gcodeio
+import glimmer.subsystems.machineio
 import glimmer.subsystems.motion
 import glimmer.subsystems.photon
 import glimmer.subsystems.project
@@ -13,8 +13,6 @@ import glimmer.subsystems.settings
 from glimmer.common import logging
 from glimmer.common.fura import Fura
 from glimmer.common.system_info import system_info
-
-from .registry import REGISTRY
 
 log = logging.bind(prefix="app")
 
@@ -48,18 +46,19 @@ class App:
 
         log.info("hang tight, setting up subsystems...")
 
-        _ = glimmer.subsystems.rpc.setup_subsystem(self.fura, self.fura.create_service_context("rpc"))
+        glimmer.subsystems.rpc.setup_subsystem(self.fura, self.fura.create_service_context("rpc"))
 
-        # TODO: GCodeIO, Motion, and Photon all share a single context. Idk if this is where I want to leave it, but
-        # it does make using gcodeio directly a bit easier from within motion-related stuff.
-        gcodeio_context = self.fura.create_service_context("gcodeio")
-        gcodeio_ss = glimmer.subsystems.gcodeio.setup_subsystem(gcodeio_context)
-        REGISTRY.register_value(gcodeio_ss.__class__, gcodeio_ss)
-        _ = glimmer.subsystems.motion.setup_subsystem(gcodeio_context)
-        _ = glimmer.subsystems.photon.setup_subsystem(gcodeio_context)
+        # TODO: MachineIO, Motion, and Photon all share a single context. Idk if this is where I want to leave it, but
+        # it does make using gcodeio/i2cio/etc. directly a bit easier from within motion-related stuff.
+        machine_context = self.fura.create_service_context("machine")
+        machineio = glimmer.subsystems.machineio.setup_subsystem(machine_context)
+        glimmer.subsystems.motion.setup_subsystem(machine_context, machineio)
+        glimmer.subsystems.photon.setup_subsystem(machine_context, machineio)
 
-        _ = glimmer.subsystems.project.setup_subsystem(self.fura.create_service_context("settings"))
-        _ = glimmer.subsystems.settings.setup_subsystem(self.fura.create_service_context("settings"))
+        # TODO: Project and settings share a single context, this might be where I want to keep it but I'm not sure yet.
+        persistence_context = self.fura.create_service_context("persistence")
+        glimmer.subsystems.project.setup_subsystem(persistence_context)
+        glimmer.subsystems.settings.setup_subsystem(persistence_context)
 
     def start(self):
         log.info("starting all subsystems...")

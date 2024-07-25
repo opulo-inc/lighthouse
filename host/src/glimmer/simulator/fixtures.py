@@ -9,7 +9,7 @@ import pytest
 
 from glimmer.common.threading.base import BaseThread
 from glimmer.simulator import LumenSimulator
-from glimmer.subsystems.gcodeio import _marlin_i2cio, _pyserial_serialio, _serial_gcodeio
+from glimmer.subsystems.machineio import _marlin_i2cio, _pyserial_serialio, _serial_gcodeio
 
 
 @pytest.fixture(scope="module")
