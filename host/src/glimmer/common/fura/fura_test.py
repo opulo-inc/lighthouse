@@ -6,7 +6,9 @@ import threading
 
 from glimmer.common.threading.promise import Promise
 
-from .fura import Fura, IServiceContext
+from .fura import Fura
+from .threaded import create_threaded_service
+from .types import IServiceContext
 
 
 def setup_greet_service(context: IServiceContext):
@@ -28,10 +30,10 @@ def setup_simple_service(context: IServiceContext, flag: threading.Event):
 def test_simple():
     fura = Fura()
 
-    greet_context = fura.create_service_context("greet")
+    greet_context = create_threaded_service(fura, "greet")
     setup_greet_service(greet_context)
 
-    simple_context = fura.create_service_context("simple")
+    simple_context = create_threaded_service(fura, "simple")
     on_ready_called = threading.Event()
     setup_simple_service(simple_context, on_ready_called)
     fura.start()
@@ -68,7 +70,7 @@ def test_call_into_same_thread():
     fura = Fura()
     on_event_called = threading.Event()
 
-    setup_call_into_same_thread(fura.create_service_context("call_into_same"), on_event_called)
+    setup_call_into_same_thread(create_threaded_service(fura, "call_into_same"), on_event_called)
 
     fura.start()
 

@@ -4,6 +4,7 @@
 
 import functools
 import time
+from typing import Any
 
 from aiohttp import web
 
@@ -11,7 +12,7 @@ from glimmer.common import logging
 from glimmer.common.aio.periodic import call_periodically
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.fura import Fura, IServiceContext
-from glimmer.common.fura.types import IRuntimeContext
+from glimmer.common.fura.types import IEventMiddleware
 from glimmer.common.jsonrpc import JSONRPCHandler, Request, Router
 from glimmer.common.jsonrpc.messages import Notification
 from glimmer.common.system_info import system_info
@@ -115,21 +116,21 @@ class RPCServerSubsystem:
         self.notify(Request(method="rpc.heartbeat", params=dict(ts=time.monotonic())))
 
 
-def _setup_fura_proxies(fura: Fura, context: IServiceContext, subsystem: RPCServerSubsystem):
-    # This all handles proxying between Fura and the RPC system. It maps RPC requests to Fura commands and Fura events
+def _setup_fura_relay(fura: Fura, context: IServiceContext, subsystem: RPCServerSubsystem):
+    # This all handles relaying between Fura and the RPC system. It maps RPC requests to Fura commands and Fura events
     # to RPC notifications.
     commands = fura.registered_commands()
-    _proxy_fura_commands(commands, context, subsystem.router)
-    fura.add_event_sink(_proxy_fura_events(subsystem.notify))
+    _relay_fura_commands(commands, context, subsystem.router)
+    fura.add_event_middleware(_relay_fura_events(subsystem.notify))
 
 
-def _proxy_fura_commands(commands, context: IRuntimeContext, router: Router):
+def _relay_fura_commands(commands, context: IServiceContext, router: Router):
     for name, func in commands.items():
         proxy = _make_fura_command_rpc_proxy(context, name, func)
         router.register_function(proxy, name)
 
 
-def _make_fura_command_rpc_proxy(context: IRuntimeContext, command_name: str, command_fn):
+def _make_fura_command_rpc_proxy(context: IServiceContext, command_name: str, command_fn):
     @functools.wraps(command_fn)
     async def proxy(*args, **kwargs):
         return await context.execute_command(command_name, *args, **kwargs)
@@ -137,11 +138,12 @@ def _make_fura_command_rpc_proxy(context: IRuntimeContext, command_name: str, co
     return proxy
 
 
-def _proxy_fura_events(notify):
-    def handler(name, *args, **kwargs):
+def _relay_fura_events(notify) -> IEventMiddleware:
+    def relay_middleware(name: str, args: tuple[Any], kwargs: dict[str, Any]):
         notify(Notification(name, kwargs if kwargs else args))
+        return name, args, kwargs
 
-    return handler
+    return relay_middleware
 
 
 def setup_subsystem(fura: Fura, context: IServiceContext):
@@ -152,7 +154,7 @@ def setup_subsystem(fura: Fura, context: IServiceContext):
 
     def handle_start():
         # Note: this is done during the start event so that all other subsystems have been setup.
-        _setup_fura_proxies(fura, context, subsystem)
+        _setup_fura_relay(fura, context, subsystem)
         _ = subsystem.start()
 
     context.listen("on_start", handle_start)
