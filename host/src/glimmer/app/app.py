@@ -74,11 +74,8 @@ class App:
             # TODO: It might be worth considering a few alternatives here:
             # - Create a new event (on_status/on_check/whatever) and allow subsystems to communicate errors that way
             # - Create a new thread subsystem that watches critical threads for errors and triggers an event or something
-            # - Since all of these use Glimmer's BaseThread, we could piggyback on that, however, it might not make
-            #   sense to bail for *every* thread that throws an exception.
-            # for thread in self.subsystem_context.threads:
-            #     if thread.promise.error:
-            #         thread.promise.result()
+            if err := self.fura.check_for_errors():
+                raise err
 
             time.sleep(5)
 
