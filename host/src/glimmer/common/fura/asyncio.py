@@ -14,12 +14,12 @@ from __future__ import annotations
 from collections.abc import Callable, Coroutine
 from inspect import iscoroutinefunction
 from types import SimpleNamespace
-from typing import Protocol, override
+from typing import Any, Protocol, override
 
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.threading.promise import Promise
 
-from .core import HandlerRegistry, run_command_handler_with_executor, run_event_handlers_with_executor
+from .core import HandlerRegistry, HandlerRegistryExecutor
 from .fura import Fura
 from .types import (
     IServiceContext,
@@ -44,6 +44,7 @@ class AsyncIOServiceHost(IServiceHost):
         self.registry = HandlerRegistry()
         self.get_callbacks = get_callbacks
         self.thread = thread
+        self._executor = HandlerRegistryExecutor(self.registry, self._execute)
 
     @override
     def start(self):
@@ -81,7 +82,7 @@ class AsyncIOServiceHost(IServiceHost):
     def has_error(self):
         return self.thread.promise.error
 
-    def call_soon(self, coro):
+    def call_soon(self, coro: Coroutine) -> Promise:
         if self.thread.loop.is_closed():
             p = Promise()
             _ = p.cancel("event loop closed")
@@ -90,7 +91,7 @@ class AsyncIOServiceHost(IServiceHost):
         fut = self.thread.run_in_loop_future(coro)
         return Promise.from_future(fut)
 
-    def _executor(self, handler, *args, **kwargs) -> Promise:
+    def _execute(self, handler: Callable[..., Any], *args, **kwargs) -> Promise:
         if iscoroutinefunction(handler):
             return self.call_soon(handler(*args, **kwargs))
 
@@ -99,27 +100,11 @@ class AsyncIOServiceHost(IServiceHost):
 
     @override
     def handle_event(self, name: str, *args, **kwargs):
-        handlers = self.registry.get_event_handlers(name)
-
-        return run_event_handlers_with_executor(
-            event_name=name,
-            event_args=args,
-            event_kwargs=kwargs,
-            handlers=handlers,
-            executor=self._executor,
-        )
+        return self._executor.handle_event(name, *args, **kwargs)
 
     @override
     def handle_command(self, name, *args, **kwargs):
-        handler = self.registry.get_command_handler(name)
-
-        return run_command_handler_with_executor(
-            command_name=name,
-            command_args=args,
-            command_kwargs=kwargs,
-            handler=handler,
-            executor=self._executor,
-        )
+        return self._executor.handle_command(name, *args, **kwargs)
 
     @override
     def list_commands(self):

@@ -111,6 +111,25 @@ class HandlerRegistry(IHandlerRegistry):
         return MappingProxyType(self._command_handlers)
 
 
+class HandlerRegistryExecutor:
+    def __init__(self, registry, executor):
+        super().__init__()
+        self.registry = registry
+        self.executor = executor
+
+    def handle_event(self, name: str, *args, **kwargs) -> Promise | None:
+        handlers = self.registry.get_event_handlers(name)
+        return run_event_handlers_with_executor(
+            event_name=name, event_args=args, event_kwargs=kwargs, handlers=handlers, executor=self.executor
+        )
+
+    def handle_command(self, name: str, *args, **kwargs) -> Promise | None:
+        handler = self.registry.get_command_handler(name)
+        return run_command_handler_with_executor(
+            command_name=name, command_args=args, command_kwargs=kwargs, handler=handler, executor=self.executor
+        )
+
+
 def run_event_handlers_with_executor(
     *,
     event_name: str,
