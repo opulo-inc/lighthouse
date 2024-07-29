@@ -72,12 +72,8 @@ class SyncServiceHost(IServiceHost):
 
 
 def _execute_sync(handler, *args, **kwargs) -> Promise:
-    p = Promise()
-    try:
-        p.resolve(handler(*args, **kwargs))
-    except BaseException as err:  # noqa: BLE001
-        p.reject(err)
-    return p
+    _, call = Promise.from_callable(handler, *args, **kwargs)
+    return call()
 
 
 def create_sync_service(fura: Fura, name: str) -> IServiceContext:
