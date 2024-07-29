@@ -46,7 +46,7 @@ class App:
 
         log.info("hang tight, setting up subsystems...")
 
-        glimmer.subsystems.rpc.setup_subsystem(self.fura, create_threaded_service(self.fura, "rpc"))
+        glimmer.subsystems.rpc.setup_subsystem(self.fura)
 
         # TODO: MachineIO, Motion, and Photon all share a single context. Idk if this is where I want to leave it, but
         # it does make using gcodeio/i2cio/etc. directly a bit easier from within motion-related stuff.
