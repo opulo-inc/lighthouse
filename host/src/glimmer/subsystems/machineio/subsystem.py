@@ -75,6 +75,11 @@ class _MachineIOSubsystem:
         if self.is_connected() and port == self.state.port:
             return
 
+        if port is None:
+            if self.is_connected():
+                self.disconnect()
+            return
+
         log.debug("Port setting changed", old=self.state.port, new=port)
         _ = self.connect(port=port)
 

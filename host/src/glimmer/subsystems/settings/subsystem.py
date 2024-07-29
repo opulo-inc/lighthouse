@@ -50,7 +50,7 @@ class SettingsSubsystem:
 
     def load(self):
         self.settings = _load_from_file(_SETTINGS_JSON_PATH)
-        log.success("settings loaded", path=str(_SETTINGS_JSON_PATH))
+        log.success("loaded", path=str(_SETTINGS_JSON_PATH))
         self._notify_state_changed()
 
     def save(self, settings: Settings):
@@ -60,7 +60,7 @@ class SettingsSubsystem:
 
         _save_to_file(self.settings, _SETTINGS_JSON_PATH)
 
-        log.success("settings saved", path=str(_SETTINGS_JSON_PATH))
+        log.success("saved", path=str(_SETTINGS_JSON_PATH))
         self._notify_state_changed()
 
 
