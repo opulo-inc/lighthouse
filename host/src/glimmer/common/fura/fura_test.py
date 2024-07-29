@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import threading
+import time
 
 import pytest
 
@@ -39,8 +40,6 @@ def setup_test_service(context: IServiceContext):
 def test_basics(factory):
     fura = Fura()
 
-    print(factory)
-
     setup_greet_service(factory(fura, "greet"))
     run_called = setup_test_service(factory(fura, "test"))
     fura.start()
@@ -53,6 +52,50 @@ def test_basics(factory):
     # Test firing an event and invoking a command in an event handler
     fura.fire_event("on_ready")
     assert run_called.wait()
+
+    fura.stop()
+
+
+def setup_error_service(context: IServiceContext):
+    handler_called = threading.Event()
+
+    def handle_command_error():
+        msg = "command error"
+        raise RuntimeError(msg)
+
+    def handle_event_error():
+        msg = "event error"
+        handler_called.set()
+        raise RuntimeError(msg)
+
+    context.register_command("command_error", handle_command_error)
+    context.listen("event_error", handle_event_error)
+
+    return handler_called
+
+
+@pytest.mark.parametrize("factory", [create_threaded_service, create_sync_service])
+def test_error_handling(factory, capsys):
+    fura = Fura()
+
+    handler_called = setup_error_service(factory(fura, "error"))
+
+    fura.start()
+
+    # An exception while executing a command shouldn't cause a service-ending exception
+    with pytest.raises(RuntimeError, match="command error"):
+        fura.execute_command("command_error").result()
+
+    assert fura.check_for_errors() is None
+
+    # Likewise, an exception from an event handler shouldn't immediately end the service, but should
+    # log the error
+    fura.fire_event("event_error")
+
+    assert handler_called.wait()
+    time.sleep(0)
+    assert fura.check_for_errors() is None
+    assert "Exception while invoking callbacks" in capsys.readouterr().out
 
     fura.stop()
 

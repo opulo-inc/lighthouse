@@ -50,7 +50,9 @@ from .types import (
     IHandlerRegistry,
 )
 
-log = logging.bind(prefix="fura")
+
+def logger():
+    return logging.bind(prefix="fura")
 
 
 def apply_event_middlewares(
@@ -131,7 +133,7 @@ def run_event_handlers_with_executor(
     # TODO: This provides *some* feedback when event handlers error, but should we do more?
     def handle_event_handler_error(p: Promise):
         if p.rejected:
-            log.error("Exception in event handler", event_name=event_name, exc=p.error)
+            logger().error("Exception in event handler", event_name=event_name, exc=p.error)
 
     all_promises.add_settled_callback(handle_event_handler_error)
 

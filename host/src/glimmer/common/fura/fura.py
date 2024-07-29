@@ -6,18 +6,15 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-from glimmer.common import logging
 from glimmer.common.threading.promise import Promise
 
 from .core import apply_command_middlewares, apply_event_middlewares
+from .errors import CommandNotFoundError, ServiceStartError, ServiceStopError
 from .types import (
-    CommandNotFoundError,
     ICommandMiddleware,
     IEventMiddleware,
     IServiceHost,
 )
-
-log = logging.bind(prefix="fura")
 
 
 class Fura:
@@ -32,11 +29,19 @@ class Fura:
 
     def start(self):
         for service in self._services:
-            service.start()
+            if not service.start():
+                raise ServiceStartError(service)
 
     def stop(self):
         for service in self._services:
-            service.stop()
+            if not service.stop():
+                raise ServiceStopError(service)
+
+    def check_for_errors(self):
+        for service in self._services:
+            if service.has_error:
+                return service.has_error
+        return None
 
     def add_event_middleware(self, middleware: IEventMiddleware):
         self._event_middleware.append(middleware)

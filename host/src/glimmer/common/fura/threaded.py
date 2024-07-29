@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from typing import override
 
-from glimmer.common import logging
 from glimmer.common.threading.base import BaseThread
 from glimmer.common.threading.deferred import AbstractDispatcher, SequentialDispatcher, create_dispatcher_thread
 
@@ -16,8 +15,6 @@ from .types import (
     IServiceHost,
     SimpleServiceContext,
 )
-
-log = logging.bind(prefix="fura")
 
 
 class ThreadedServiceHost(IServiceHost):
@@ -31,11 +28,29 @@ class ThreadedServiceHost(IServiceHost):
 
     @override
     def start(self):
-        self.thread.start()
+        if not self.thread.is_alive:
+            self.thread.start()
+        return True
 
     @override
     def stop(self):
         self.thread.stop()
+        return True
+
+    @property
+    @override
+    def is_running(self):
+        return self.thread.is_alive
+
+    @property
+    @override
+    def is_stopped(self):
+        return self.thread.stopped
+
+    @property
+    @override
+    def has_error(self):
+        return self.thread.promise.error
 
     @override
     def handle_event(self, name: str, *args, **kwargs):

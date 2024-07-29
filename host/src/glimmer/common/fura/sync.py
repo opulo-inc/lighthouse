@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from typing import override
 
-from glimmer.common import logging
 from glimmer.common.threading.promise import Promise
 
 from .core import HandlerRegistry, run_command_handler_with_executor, run_event_handlers_with_executor
@@ -15,8 +14,6 @@ from .types import (
     IServiceHost,
     SimpleServiceContext,
 )
-
-log = logging.bind(prefix="fura")
 
 
 class SyncServiceHost(IServiceHost):
@@ -33,11 +30,26 @@ class SyncServiceHost(IServiceHost):
 
     @override
     def start(self):
-        pass
+        return True
 
     @override
     def stop(self):
-        pass
+        return True
+
+    @property
+    @override
+    def is_running(self):
+        return True
+
+    @property
+    @override
+    def is_stopped(self):
+        return False
+
+    @property
+    @override
+    def has_error(self):
+        return None
 
     @override
     def handle_event(self, name: str, *args, **kwargs):

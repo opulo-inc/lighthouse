@@ -30,6 +30,7 @@ P.S.: *Fura* comes from old norse for "pine tree", as naming it Yggdrasil felt t
 
 # TODO: Figure out how to handle service errors/status?
 
+from .errors import CommandNotFoundError, FuraError, ServiceStartError, ServiceStopError
 from .fura import Fura
 from .sync import create_sync_service
 from .threaded import create_threaded_service
@@ -37,9 +38,13 @@ from .types import CommandHandler, EventHandler, IServiceContext
 
 __all__ = [
     "CommandHandler",
+    "CommandNotFoundError",
     "create_sync_service",
     "create_threaded_service",
     "EventHandler",
     "Fura",
+    "FuraError",
     "IServiceContext",
+    "ServiceStartError",
+    "ServiceStopError",
 ]
