@@ -28,14 +28,18 @@ Fura takes inspiration from several existing systems:
 P.S.: *Fura* comes from old norse for "pine tree", as naming it Yggdrasil felt too on the nose and a little overdone.
 """
 
+# TODO: Figure out how to handle service errors/status?
+
 from .fura import Fura
+from .sync import create_sync_service
 from .threaded import create_threaded_service
 from .types import CommandHandler, EventHandler, IServiceContext
 
 __all__ = [
-    "Fura",
     "CommandHandler",
-    "EventHandler",
-    "IServiceContext",
+    "create_sync_service",
     "create_threaded_service",
+    "EventHandler",
+    "Fura",
+    "IServiceContext",
 ]
