@@ -8,7 +8,7 @@ from typing import Any, Protocol
 
 from glimmer.common.threading.promise import Promise
 
-type EventHandler = Callable[..., None]
+type EventHandler = Callable[..., Any]
 type CommandHandler = Callable[..., Any]
 type HandlerExecutor = Callable[..., Promise]
 
