@@ -6,7 +6,7 @@ import asyncio
 import enum
 import threading
 from collections.abc import Callable, Generator
-from typing import Any, override
+from typing import Any, Self, override
 
 from glimmer.common import logging
 
@@ -205,6 +205,26 @@ class Promise[T: Any]:
     @override
     def __repr__(self):
         return f"<{self.__class__.__name__} #{id(self):x} state={self._state.name} value={self._value!r}>"
+
+    @classmethod
+    def from_callable(cls, fn: Callable[..., Any], *args, **kwargs) -> tuple[Self, Callable[[], Self]]:
+        """Wraps a function (callable) so that it returns a promise.
+
+        Given a callable and arguments, returns a new promise and a new callable.
+        When the new callable is invoked, the original callable is invoked and
+        the promise is resolved or rejected with that result.
+        """
+        p = cls()
+
+        def _call_and_settle() -> Self:
+            try:
+                result = fn(*args, **kwargs)
+                p.resolve(result)
+            except Exception as e:  # noqa: BLE001
+                p.reject(e)
+            return p
+
+        return p, _call_and_settle
 
     @classmethod
     def all_settled(cls, *promises):

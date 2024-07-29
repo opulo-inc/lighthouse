@@ -292,3 +292,23 @@ def test_race():
 
     assert pn.fulfilled
     assert pn.value == 42
+
+
+def test_from_callable():
+    def returns_value(val: str):
+        return val
+
+    def raises_error(val: str):
+        raise RuntimeError(val)
+
+    p1, wrapped1 = Promise.from_callable(returns_value, "hello")
+    assert p1.pending
+    assert wrapped1() is p1
+    assert p1.result() == "hello"
+
+    p2, wrapped2 = Promise.from_callable(raises_error, "oh no")
+    assert p2.pending
+    assert wrapped2() is p2
+    assert p2.rejected
+    assert p2.error
+    assert p2.error.args[0] == "oh no"
