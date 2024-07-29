@@ -6,7 +6,7 @@ import functools
 import inspect
 import queue
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable
 from contextvars import ContextVar
 from typing import Any, cast, override
 
@@ -121,41 +121,16 @@ class SequentialDispatcher(AbstractDispatcher):
 
     @override
     def defer[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
-        call = _DeferredCall(fn, fn_args, fn_kwargs)
-        promise = call.promise
+        promise, call = Promise.from_callable(fn, *fn_args, **fn_kwargs)
 
         # If defer() is called from within the same thread that's currently executing a deferred call,
         # result() will deadlock. In that case, the call is immediately invoked instead of being deferred.
         if _current_dispatcher.get() is self:
-            call()
+            _ = call()
         else:
             self._queue.put(call)
 
         return promise
-
-
-class _DeferredCall:
-    __slots__ = ("fn", "fn_args", "fn_kwargs", "promise")
-
-    def __init__(self, fn: Callable[..., Any], fn_args, fn_kwargs):
-        super().__init__()
-        self.fn: Callable[..., Any] = fn
-        self.fn_args: Sequence[Any] = fn_args
-        self.fn_kwargs: Mapping[str, Any] = fn_kwargs
-        self.promise: Promise = Promise()
-
-    def __call__(self):
-        try:
-            result = self.fn(*self.fn_args, **self.fn_kwargs)
-            self.promise.resolve(result)
-        except Exception as e:  # noqa: BLE001
-            self.promise.reject(e)
-
-        # Release all references
-        self.fn = None  # type: ignore
-        self.fn_args = None  # type: ignore
-        self.fn_kwargs = None  # type: ignore
-        self.promise = None  # type: ignore
 
 
 def create_dispatcher_thread(dispatcher: AbstractDispatcher, *, name: str):
