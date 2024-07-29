@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import asyncio
+import concurrent.futures
 import enum
 import threading
 from collections.abc import Callable, Generator
@@ -20,6 +21,9 @@ References:
 - https://github.com/klahnakoski/mo-threads/blob/dev/mo_threads/signals.py
 - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise
 """
+
+
+type _FutureLike = asyncio.Future | concurrent.futures.Future
 
 
 class _PromiseState(enum.Enum):
@@ -205,6 +209,30 @@ class Promise[T: Any]:
     @override
     def __repr__(self):
         return f"<{self.__class__.__name__} #{id(self):x} state={self._state.name} value={self._value!r}>"
+
+    @classmethod
+    def from_future(cls, src: _FutureLike) -> Self:
+        dst = cls()
+
+        def handle_done(src: _FutureLike):
+            if dst.cancelled:
+                return
+
+            if src.cancelled():
+                _ = dst.cancel()
+            elif src.exception():
+                dst.reject(src.exception())
+            else:
+                dst.resolve(src.result())
+
+        # shortcut: if the future is already done, invoke handle_done synchronously, since add_done_callback() will
+        # actually schedule the handle_done with call_soon()
+        if src.done():
+            handle_done(src)
+            return dst
+
+        src.add_done_callback(handle_done)
+        return dst
 
     @classmethod
     def from_callable(cls, fn: Callable[..., Any], *args, **kwargs) -> tuple[Self, Callable[[], Self]]:
