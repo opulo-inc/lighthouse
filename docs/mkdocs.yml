@@ -25,6 +25,7 @@ nav:
     - "Tech reports":
           - "Vignettes overview": tech-reports/vignettes-overview.md
           - "Camera capture": tech-reports/camera-capture.md
+          - "Camera evaluations": tech-reports/camera-evaluations.md
           - "Video streaming": tech-reports/video-streaming.md
           - "Camera control": tech-reports/camera-control.md
           - "Machine vision": tech-reports/machine-vision.md
