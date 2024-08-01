@@ -102,6 +102,7 @@ class _MachineIOSubsystem:
 
             if self._serialio.name == port:
                 logging.info(f"already connected to {port}, doing nothing")
+                self.update_state()
                 return True
 
             self.disconnect()
@@ -127,6 +128,9 @@ class _MachineIOSubsystem:
 
         log.success(f"connected to {port}")
         self.update_state()
+
+        # Save port to settings
+        _ = self.context.execute_command("settings.set_section", "machineio", dict(port=port))
 
         return True
 
