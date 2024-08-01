@@ -7,34 +7,29 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, query } from "@glimmer/lit";
-import { settingsStore, type SettingsState } from "@glimmer/stores/settings";
+import { settingsStore } from "@glimmer/stores/settings";
 import { getFormData } from "../base";
 import styles from "./machine.styles";
+
+import "./machine-connection";
 
 @element
 export class GlSettingsWorkbenchMachine extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _settings = useSelector(
+    private _motionSettings = useSelector(
         this,
-        settingsStore.select(({ sections: { motion, machineio } }) => ({
-            motion,
-            machineio,
-        })),
+        settingsStore.select(({ sections: { motion } }) => motion),
     );
 
     override render() {
-        const { motion, machineio } = this._settings.get();
+        const motion = this._motionSettings.get();
 
         return html`
             <form @submit=${this._handleSubmit}>
                 <gl-stack padding="3">
                     <h3>Connection</h3>
-                    <gl-text-field
-                        name="machineio.port"
-                        label="Serial port"
-                        value=${machineio.port ?? ""}></gl-text-field>
-                    <gl-button type="submit">Save</gl-button>
+                    <gl-settings-workbench-machine-connection></gl-settings-workbench-machine-connection>
 
                     <h3>Motion</h3>
                     <gl-field-group>
@@ -81,13 +76,9 @@ export class GlSettingsWorkbenchMachine extends GlimmerElement {
 
     private _handleSubmit(e: SubmitEvent) {
         e.preventDefault();
-        const data = getFormData(this._form);
+        const data = getFormData(this._form)["motion"] as Record<string, unknown>;
         console.log(data);
-
-        void settingsStore.get().setSettings({
-            // TODO: Should probably avoid doing this kind of type crime lol
-            sections: data as SettingsState["sections"],
-        });
+        void settingsStore.get().setSection("motion", data);
     }
 }
 
