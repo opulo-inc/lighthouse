@@ -26,35 +26,42 @@ export type MotionSettings = {
     nozzle_offset: Location3d;
 };
 
+export type SettingsSection = Record<string, unknown>;
+
+export type SettingsSections = {
+    machineio: MachineIOSettings;
+    motion: MotionSettings;
+    [key: string]: SettingsSection;
+};
+
 export type SettingsState = {
-    sections: {
-        machineio: MachineIOSettings;
-        motion: MotionSettings;
-    };
+    sections: SettingsSections;
 };
 
 export type SettingsActions = {
-    getSettings: () => Promise<SettingsState>;
-    setSettings: (settings: SettingsState) => Promise<void>;
+    getAllSections: () => Promise<SettingsSections>;
+    getSection: <T = SettingsSection>(name: string) => Promise<T>;
+    setSection: (name: string, section: SettingsSection) => Promise<SettingsSection>;
 };
 
 export type SettingsStore = SettingsState & SettingsActions;
 
 export const settingsStore = create<SettingsStore>(({ get, set }) => {
-    const patchSettings = (state: SettingsState) => {
-        // TODO: Temporary patch until we get motion settings on the host side.
-        state.sections = { ...get().sections, ...state.sections };
-        set(state);
+    const mergeSections = (sections: SettingsSections) => {
+        // TODO: This may not be needed once the server side has all the defaults for the settings.
+        const dst = { ...get().sections, ...sections };
+        set({ sections: dst });
+        return dst;
     };
 
     // When the client connects to the host successfully, set up our RPC event listener and request the status.
     subscribeOnConnect<[SettingsState]>(
         "settings.on_changed",
         ([state]) => {
-            patchSettings(state);
+            mergeSections(state.sections);
         },
         async () => {
-            await get().getSettings();
+            await get().getAllSections();
         },
     );
 
@@ -74,10 +81,12 @@ export const settingsStore = create<SettingsStore>(({ get, set }) => {
             },
         },
         /* Actions */
-        getSettings: async (): Promise<SettingsState> => {
-            patchSettings(await connectionCall<SettingsState>("settings.get"));
-            return get();
+        getAllSections: async (): Promise<SettingsSections> => {
+            return mergeSections(await connectionCall<SettingsSections>("settings.get"));
         },
-        setSettings: async (settings) => await connectionCall<void>("settings.set", [settings]),
+        getSection: async <T = SettingsSection>(section: string) =>
+            await connectionCall<T>("settings.get_section", [section]),
+        setSection: async (name, section) =>
+            await connectionCall<SettingsSection>("settings.set_section", { name, section }),
     };
 });
