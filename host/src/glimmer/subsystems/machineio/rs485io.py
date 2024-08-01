@@ -28,7 +28,6 @@ class RS485IOStub(AbstractRS485IO):
     @override
     def transaction(self, *, packet: bytes) -> bytes:
         self.requests.append(packet)
-        print(packet, self.responses)
         resp = self.responses.pop(0)
 
         match resp:
