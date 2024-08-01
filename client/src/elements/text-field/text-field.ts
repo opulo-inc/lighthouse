@@ -238,28 +238,30 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
                 <div part="prefix" aria-hidden=${hasPrefix ? "false" : "true"}>
                     <slot name="prefix"></slot>
                 </div>
-                <input
-                    id="input"
-                    type=${this.type}
-                    ?autofocus=${this.autofocus}
-                    autocomplete=${ifDefined(this.autocomplete)}
-                    aria-label=${ifDefined(this.label)}
-                    ?disabled=${this.disabled}
-                    max=${ifDefined(this.max)}
-                    maxlength=${ifDefined(this.maxLength)}
-                    min=${ifDefined(this.min)}
-                    minlength=${ifDefined(this.minLength)}
-                    name=${ifDefined(this.name)}
-                    pattern=${ifDefined(this.pattern)}
-                    placeholder=${ifDefined(this.placeholder)}
-                    ?readonly=${this.readonly}
-                    ?required=${this.required}
-                    step=${ifDefined(this.step)}
-                    .value="${live(this.value)}"
-                    @blur=${this._handleBlur}
-                    @change=${this._handleChange}
-                    @input=${this._handleInput}
-                    @keydown=${this._handleKeyDown} />
+                <div part="input-container">
+                    <input
+                        id="input"
+                        type=${this.type}
+                        ?autofocus=${this.autofocus}
+                        autocomplete=${ifDefined(this.autocomplete)}
+                        aria-label=${ifDefined(this.label)}
+                        ?disabled=${this.disabled}
+                        max=${ifDefined(this.max)}
+                        maxlength=${ifDefined(this.maxLength)}
+                        min=${ifDefined(this.min)}
+                        minlength=${ifDefined(this.minLength)}
+                        name=${ifDefined(this.name)}
+                        pattern=${ifDefined(this.pattern)}
+                        placeholder=${ifDefined(this.placeholder)}
+                        ?readonly=${this.readonly}
+                        ?required=${this.required}
+                        step=${ifDefined(this.step)}
+                        .value="${live(this.value)}"
+                        @blur=${this._handleBlur}
+                        @change=${this._handleChange}
+                        @input=${this._handleInput}
+                        @keydown=${this._handleKeyDown} />
+                </div>
                 <div part="suffix" aria-hidden=${hasSuffix ? "false" : "true"}>
                     <!-- <gl-icon part="validation-marker">check</gl-icon> -->
                     <slot name="suffix">${this.suffix}</slot>

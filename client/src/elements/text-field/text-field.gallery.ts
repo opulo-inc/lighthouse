@@ -33,6 +33,12 @@ export default {
                         <gl-button action variant="danger" icon="cancel"></gl-button>
                         <gl-button action disabled icon="cancel"></gl-button>
                     </gl-text-field>
+                    <gl-text-field
+                        name="port"
+                        label="Actions"
+                        value="with actions and very long text, which causes ellipsis to appear, with actions and very long text, which causes ellipsis to appear, with actions and very long text, which causes ellipsis to appear">
+                        <gl-button action variant="primary" icon="settings"></gl-button>
+                    </gl-text-field>
                     <gl-text-field name="port" label="Toggles" value="with toggles">
                         <gl-button name="case" toggle checked icon="match_case"></gl-button>
                         <gl-button name="regex" toggle icon="regular_expression"></gl-button>
@@ -65,6 +71,13 @@ export default {
                         <gl-button action variant="secondary" icon="edit"></gl-button>
                         <gl-button action variant="danger" icon="cancel"></gl-button>
                         <gl-button action disabled icon="cancel"></gl-button>
+                    </gl-text-field>
+                    <gl-text-field
+                        quiet
+                        name="port"
+                        label="Actions"
+                        value="with actions and very long text, which causes ellipsis to appear, with actions and very long text, which causes ellipsis to appear, with actions and very long text, which causes ellipsis to appear">
+                        <gl-button action variant="primary" icon="settings"></gl-button>
                     </gl-text-field>
                     <gl-text-field quiet name="port" label="Toggles" value="with toggles">
                         <gl-button name="case" toggle checked icon="match_case"></gl-button>

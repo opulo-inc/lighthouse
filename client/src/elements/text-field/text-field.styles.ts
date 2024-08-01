@@ -51,9 +51,11 @@ export default css`
 
     [part="control"] {
         cursor: var(--cursor);
+        overflow: hidden;
 
         display: flex;
         gap: var(--gap);
+        width: 100%;
 
         height: var(--height);
         padding: var(--padding);
@@ -70,6 +72,7 @@ export default css`
     [part="suffix"],
     [part="addons"] {
         display: flex;
+        flex: 0;
         align-items: center;
     }
 
@@ -85,13 +88,19 @@ export default css`
         background: var(--error-msg-bg);
     }
 
+    [part="input-container"] {
+        overflow: hidden;
+        flex: 1;
+    }
+
     input {
         all: unset;
 
         overflow-x: hidden;
 
         box-sizing: border-box;
-        width: 100%;
+        width: auto;
+        max-width: 100%;
 
         font: inherit;
         font-size: inherit;
