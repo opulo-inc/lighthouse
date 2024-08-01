@@ -2,26 +2,35 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
+
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import pydantic
 
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
+from glimmer.common.threading.promise import Promise
+
+_SETTINGS_JSON_PATH = Path("./settings.json")
 
 log = logging.bind(prefix="settings")
 
 
+type SettingsSection = dict[str, Any]
+
+
 class Settings(pydantic.BaseModel):
-    sections: dict[str, dict[str, Any]]
+    sections: dict[str, SettingsSection]
 
 
-def _load_from_string(string: str):
+def _load_from_string(string: str) -> Settings:
     return Settings.model_validate_json(string)
 
 
-def _load_from_file(path: Path):
+def _load_from_file(path: Path) -> Settings:
     if path.exists():
         contents = path.read_text()
         return _load_from_string(contents)
@@ -32,9 +41,6 @@ def _load_from_file(path: Path):
 def _save_to_file(settings: Settings, path: Path):
     encoded = settings.model_dump_json()
     _ = path.write_text(encoded)
-
-
-_SETTINGS_JSON_PATH = Path("./settings.json")
 
 
 class SettingsSubsystem:
@@ -48,10 +54,10 @@ class SettingsSubsystem:
     def _notify_state_changed(self):
         self.context.fire_event("settings.on_changed", self.settings)
 
-    def get_section(self, name: str):
+    def get_section(self, name: str) -> SettingsSection:
         return self.settings.sections.get(name, {})
 
-    def set_section(self, name: str, section: dict[str, Any], *, merge: bool = True):
+    def set_section(self, name: str, section: SettingsSection, *, merge: bool = True) -> SettingsSection:
         if not merge:
             dst = section
         else:
@@ -86,9 +92,23 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("settings.set_section", subsystem.set_section)
 
 
-def use_settings_section(section_name: str, callback):
-    def handle_settings_changed(settings):
-        section = settings.sections.get(section_name, {})
-        callback(section)
+def use_settings_section(context: IServiceContext, name: str) -> tuple[UseSectionListener, UseSectionSetter]:
+    def listen(callback):
+        def handle_settings_changed(settings):
+            section = settings.sections.get(name, {})
+            callback(section)
 
-    return "settings.on_changed", handle_settings_changed
+        context.listen("settings.on_changed", handle_settings_changed)
+
+    def set_section(section: SettingsSection):
+        return context.execute_command("settings.set_section", name, section)
+
+    return listen, set_section
+
+
+class UseSectionListener(Protocol):
+    def __call__(self, callback: Callable[[SettingsSection], None]) -> None: ...
+
+
+class UseSectionSetter(Protocol):
+    def __call__(self, section: SettingsSection) -> Promise[SettingsSection]: ...
