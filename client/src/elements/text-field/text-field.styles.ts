@@ -51,12 +51,12 @@ export default css`
 
     [part="control"] {
         cursor: var(--cursor);
-        overflow: hidden;
 
+        overflow: hidden;
         display: flex;
         gap: var(--gap);
-        width: 100%;
 
+        width: 100%;
         height: var(--height);
         padding: var(--padding);
 
