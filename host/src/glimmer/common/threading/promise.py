@@ -54,14 +54,27 @@ class Promise[T: Any]:
     This class is intentionally threadsafe.
     """
 
-    __slots__ = ["_state", "_value", "_cond", "_callbacks", "__weakref__"]
+    __slots__ = [
+        "_was_observed",
+        "_track_unhandled_rejection",
+        "_state",
+        "_value",
+        "_cond",
+        "_callbacks",
+        "__weakref__",
+    ]
 
     def __init__(self):
         super().__init__()
+        self._was_observed = False
+        self._track_unhandled_rejection = False
         self._state: _PromiseState = _PromiseState.PENDING
         self._value: Any = None
         self._cond = threading.Condition()
         self._callbacks: list[Callable[[Promise], None]] = []
+
+    def trace_unhandled_rejection(self):
+        self._track_unhandled_rejection = True
 
     @property
     def pending(self) -> bool:
@@ -93,6 +106,9 @@ class Promise[T: Any]:
             self._settle(_PromiseState.REJECTED, value)
         self._call_done_callbacks()
 
+        if self._track_unhandled_rejection and not self._was_observed:
+            logging.exception("Unhandled promise rejection", error=self._value)
+
     def cancel(self, reason: str | None = None) -> bool:
         """Cancels the promise.
 
@@ -123,6 +139,8 @@ class Promise[T: Any]:
 
         Raises TimeoutError if the result is not ready within the given timeout.
         """
+        self._was_observed = True
+
         with self._cond:
             if not self.settled:
                 notified: bool = self._cond.wait(timeout=timeout)
@@ -149,6 +167,7 @@ class Promise[T: Any]:
         return None
 
     def add_settled_callback(self, fn: Callable[["Promise"], None]):
+        self._was_observed = True
         with self._cond:
             if self.settled:
                 self._call_single_callback(fn)
