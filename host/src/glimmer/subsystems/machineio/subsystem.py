@@ -11,6 +11,7 @@ from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.common.threading.promise import Promise
 from glimmer.subsystems.settings import use_settings_section
+from glimmer.subsystems.settings.subsystem import UseSectionSetter
 
 from . import _pyserial_serialio
 from ._marlin_i2cio import MarlinI2CIO
@@ -37,9 +38,10 @@ class _MachineIOSubsystem:
     _i2cio: MarlinI2CIO | None = None
     state: _MachineIOState
 
-    def __init__(self, context: IServiceContext):
+    def __init__(self, context: IServiceContext, save_settings: UseSectionSetter):
         super().__init__()
         self.context = context
+        self.save_settings = save_settings
         self.state = _MachineIOState()
 
     def update_state(self):
@@ -70,17 +72,14 @@ class _MachineIOSubsystem:
         return self._i2cio
 
     def handle_settings_changed(self, section: dict[str, Any]):
+        # Note: basically only reacts to the initial settings change, as subsequent calls to connect() will update the
+        # settings with the port specified.
         port = section.get("port", self.state.port)
 
-        if self.is_connected() and port == self.state.port:
+        if port == self.state.port:
             return
 
-        if port is None:
-            if self.is_connected():
-                self.disconnect()
-            return
-
-        log.debug("Port setting changed", old=self.state.port, new=port)
+        log.debug("connecting from port setting", port=port)
         _ = self.connect(port=port)
 
     def _handle_gcodeio_result(self, promise: Promise):
@@ -95,8 +94,14 @@ class _MachineIOSubsystem:
     def connect(
         self,
         *,
-        port: str,
+        port: str | None,
     ):
+        if port is None:
+            if self.is_connected():
+                self.disconnect()
+            self.update_state()
+            return False
+
         if self.is_connected():
             assert self._serialio is not None
 
@@ -130,7 +135,7 @@ class _MachineIOSubsystem:
         self.update_state()
 
         # Save port to settings
-        _ = self.context.execute_command("settings.set_section", "machineio", dict(port=port))
+        _ = self.save_settings(dict(port=port))
 
         return True
 
@@ -169,10 +174,12 @@ class MachineIO(Protocol):
 
 
 def setup_subsystem(context: IServiceContext) -> MachineIO:
-    subsystem = _MachineIOSubsystem(context)
+    listen_settings, save_settings = use_settings_section(context, "machineio")
+
+    subsystem = _MachineIOSubsystem(context, save_settings)
 
     context.listen("on_stop", lambda: subsystem.disconnect())
-    context.listen(*use_settings_section("machineio", subsystem.handle_settings_changed))
+    listen_settings(subsystem.handle_settings_changed)
 
     context.register_command("machineio.get_state", lambda: subsystem.state)
     context.register_command("machineio.connect", subsystem.connect)
