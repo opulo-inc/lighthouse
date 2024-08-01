@@ -2,33 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-
-"""Global event and service bus, the beating heart of Glimmer.
-
-Fura wrangles the complexity of having multiple, concurrent "processes" (in the computer science sense) that can
-communicate with each other via message passing.
-
-More concretely, Fura manages a set of *Services*. Each service runs in its own thread and services can communicate
-with each other and the outside world via *events* and *commands*. Events and commands are similar, but distinct:
-
-- Events are *one-to-many*, *unidirectional* messages. Multiple listeners can be attached to an event and these
-  listeners are invoked asynchronously and possibly concurrently.
-- Commands allow a service can "call" another service which can then return some value back to the original caller-
-  basically asking the other thread to invoke some function.
-
-Fura can be seen as an internal "RPC", so much so that it's possible to implement an actual RPC service that bridges
-some network protocol (like JSON-RPC) to Fura events and commands.
-
-Fura takes inspiration from several existing systems:
-
-- [VSCode's Extension API], especially the `registerCommand` and `executeCommand` patterns. VSCode runs extensions in
-  a seprate thread and they all communicate via message passing, which is exactly what Fura does.
-- [Home Assistant's Events], as the `hass` application uses a big event bus for _all_ communication between its plethora
-  of plugins and integrations **and** uses the same event bus for sending data to the Home Assistant frontend via RPC.
-
-P.S.: *Fura* comes from old norse for "pine tree", as naming it Yggdrasil felt too on the nose and a little overdone.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -145,17 +118,11 @@ def run_event_handlers_with_executor(
 
     for handler in handlers:
         promise = executor(handler, *event_args, **event_kwargs)
+        # TODO: This provides *some* feedback when event handlers error, but should we do more?
+        promise.trace_unhandled_rejection()
         promises.append(promise)
 
     all_promises = Promise.all(*promises)
-
-    # TODO: This provides *some* feedback when event handlers error, but should we do more?
-    def handle_event_handler_error(p: Promise):
-        if p.rejected:
-            logger().error("Exception in event handler", event_name=event_name, exc=p.error)
-
-    all_promises.add_settled_callback(handle_event_handler_error)
-
     return all_promises
 
 
