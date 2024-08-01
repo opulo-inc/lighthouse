@@ -73,6 +73,7 @@ class Fura:
         for service in self._services:
             promise = service.handle_command(name, *args, **kwargs)
             if promise is not None:
+                promise.trace_unhandled_rejection()
                 return promise
 
         promise = Promise()
