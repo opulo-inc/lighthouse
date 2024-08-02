@@ -6,5 +6,4 @@
 
 export { GlMachineControl } from "./machine-control";
 export { GlMachineControlAxes } from "./machine-control-axes";
-export { GlMachineControlConnection } from "./machine-control-connection";
 export { GlMachineControlPneumatics } from "./machine-control-pneumatics";

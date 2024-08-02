@@ -4,14 +4,13 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
+import { motionStore } from "@glimmer/stores/motion";
 import styles from "./machine-control.styles";
 
-import { useSelector } from "@glimmer/common/yrsa";
-import { motionStore } from "@glimmer/stores/motion";
 import "./machine-control-axes";
-import "./machine-control-connection";
 import "./machine-control-lights";
 import "./machine-control-pneumatics";
 
@@ -26,11 +25,10 @@ export class GlMachineControl extends GlimmerElement {
 
     override render() {
         if (!this._connected.get()) {
-            return html`<gl-stack><gl-machine-control-connection></gl-machine-control-connection></gl-stack>`;
+            return html`<gl-message>Not connected</gl-message>`;
         }
 
         return html`<gl-stack>
-            <gl-machine-control-connection></gl-machine-control-connection>
             <gl-machine-control-axes></gl-machine-control-axes>
             <gl-machine-control-pneumatics></gl-machine-control-pneumatics>
             <gl-machine-control-lights></gl-machine-control-lights>
