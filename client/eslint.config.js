@@ -63,6 +63,13 @@ export default tseslint.config(
         },
     },
     {
+        /* Overrides for gallery files */
+        files: ["src/**/*.gallery.ts"],
+        rules: {
+            "@typescript-eslint/no-non-null-assertion": "off",
+        },
+    },
+    {
         files: ["**/*.js"],
         extends: [tseslint.configs.disableTypeChecked],
     },
