@@ -55,6 +55,7 @@ export default css`
         overflow: hidden;
         display: flex;
         gap: var(--gap);
+        align-items: center;
 
         width: 100%;
         height: var(--height);
