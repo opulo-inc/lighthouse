@@ -1,0 +1,526 @@
+# Changelog
+
+[TOC]
+
+## Pre-release sprints
+
+### August 2nd, 2024
+
+If last sprint was the re-forging of the client architecture, this sprint is the same for the host. The newly minted `Fura` is the host's event bus and service manager, which now takes care of wrangling the subsystems and facilitating communication between them.
+
+Fura takes inspiration from VSCode's extension API and Home Assistant's event bus. Moving the existing subsystems on top of Fura allowed us to simplify and improve the existing subsystems as Fura handles common patterns, lifecycle, and communication. Fura's design also led to the entire RPC subsystem being re-written to *relay* events and commands through Fura instead of requiring every subsystem to define a class for RPC methods, removing a bunch of glue code!
+
+With a clear and concise service, event, and command bus we've opened the door for higher-level workflows like, y'know, picking and placing. 🙂
+
+#### Host
+
+Fura:
+
+* Added `glimmer.common.fura`, a centralized service manager and event bus.
+* Moved all subsystems from the ad-hoc patterns based on `Registry` and `blinker` to Fura.
+
+RPC:
+
+* Re-implemented the RPC subsystem to relay commands and events from Fura through `JSON-RPC` over websockets, removing the need to explicitly define RPC methods via `@service` and `@method`.
+* Removed all of the RPC `@service` classes from subsystems, as they're no longer needed!
+* Allow JSON-RPC's `Method` to work with lambda functions, making it easier to automatically expose Fura commands.
+
+MachineIO:
+
+* Renamed the `gcodeio` subsystem to `machineio`.
+* Made the `motion` and `photon` subsystems run within the same Fura service context as `machineio`, making it where these systems can more easily interact with each other as they all live in one thread now.
+* Simplified the way that the `photon` and `motion` subsystems get access to `gcodeio`, `i2cio`, and `rs485io`.
+* Made `machineio` save its `port` to settings whenever it successfully connects, removing the need for separately updating the settings.
+* Fixed an issue where the controller simulator test would fail due to using old types for `read_position`.
+* Fix bug where a port setting of "None" would cause weird behavior on startup.
+
+Settings:
+
+* Reworked `settings` subsystem's commands to work on one section at a time, instead of forcing clients to deal with plucking out the section they need.
+* Reworked the `use_settings_section()` helper so that it returns both an event and a setter, making it easier for subsystems to consume settings.
+
+Common:
+
+* Added `Promise.from_callable()` and `Promise.from_future()` helpers.
+* Added `Promise.trace_unhandled_rejection` to make it easier to report unhandled errors.
+* Prevent deadlocks caused by calling `SequentialDispatcher.defer()` recursively, that is, within the context of a currently running `defer()`ed call.
+* Removed `_DeferredCall` in favor of `Promise.from_callable()`.
+* Added `use_contextvars` and `use_contextvars_decorator` helpers.
+* When reporting lingering managed threads during shutdown, we now show the thread name instead of just the thread's native ID.
+* Use `logging.info()` instead of `print()` when reacting to a `KeyboardInterrupt`, which fixes some wonkiness with the console output when terminating Glimmer.
+
+Tooling:
+
+* Updated `pyright` and `pytest` and fix type issues identified by pyright.
+
+#### Client
+
+* Updated stores to work with new RPC changes, mostly just updating the names of methods to match their host equivalents, including renaming `gcodeioStore` to `machineioStore`.
+* Updated `settingsStore` to match new host implementation.
+* Added new `<gl-settings-workbench-machine-connection>` element to handle configuring the machine's serial port and reporting connection status & issues.
+* Fixed an issue with the `bundle` script that silently prevented the final `glimmer.js` file from being produced.
+* Allow `subscribeOnConnect`'s callback to be `async`.
+* Fixed an issue where a `<gl-text-field>` with long `value` would cause add-ons like toggles and badges to overflow.
+
+#### Docs
+
+* Moved camera evaluations to their own page
+
+
+### July 20th, 2024
+
+This sprint is the beginning of my journey to implement *Settings*. Not surprisingly, this first step towards the host having persistence and state necessitated improving the overall architecture of the host. Therefore, most of the changes here are focused on moving the host architecture closer to its final state. Unfortunately, that side quest meant that the main quest didn't make as much progress, but we did make **some** progress.
+
+The main highlights of this sprint are the new subsystems on the host side and the new state manager on the client side. These improvements to the core architecture of the app will pay dividends as we work towards more and more complex features.
+
+#### Client
+
+Settings:
+
+- Added initial `settingsStore` and workbench, along with skeleton components for machine and camera settings.
+
+Yrsa:
+
+- Implemented a new state manager, named `Yrsa`, to replace our previous barebones `Store` implementation. More details and further readings are [in the source](https://github.com/opulo-inc/lumen-control/blob/main/client/src/common/yrsa/index.ts). I also migrated all existing stores to Yrsa and removed the old implementation.
+
+Bugfixes and improvements:
+
+- Added `onConnect()`, `subscribeOnConnect()`, and `connectionCall` helpers for downstream users of `connectionStore`.
+- Cleaned up initial creation of connection in `<GlApp>` and `<GlGallery>`.
+- Added `<gl-field-group label>` attribute, which allows a single label for a group of controls.
+- Fix RPC error when trying to call `photon.status` before the machine is connected.
+- Re-worked the `<gl-feeder-floor-programmer>` to use a store rather than tracking complex state within the component.
+- Fixed `<gl-feeder-control-feeder>`'s gallery.
+
+Refactoring and cleanup:
+
+- Moved `glimmer/base` to `glimmer/common`.
+- Removed now unused `common/value-notifier.ts` and `common/observable.ts`.
+- Removed unused `core/glimmer.ts` and `Glimmer` class.
+- Removed unused `stores/root.ts`.
+- Removed unused `stores/index.ts`.
+- Split `stores/project.ts` into multiple files under `stores/project/`.
+- Renamed `stores/machine.ts` to `stores/motion.ts` to match host.
+- Added new `gcodeioStore` to match with the host-side `GCodeIOSubsystem`. Moved `motionStore`'s `connect` and `gcode_command` methods into the new store.
+- Moved `src/components/app` to `src/app`, this makes `src/app` and `src/gallery` the two main entrypoints.
+- Moved gallery styles from `gallery.ts` to separate `gallery.styles.ts`.
+
+Tooling:
+
+- Updated all dependencies.
+- Ported all `scripts/` to TypeScript via `tsx`.
+- Organized `tsconfig.json` to match the order in the reference docs.
+- Revert `tsconfig.json` target to `es2022`, since `web-test-runner` doesn't seem to like `esnext`.
+- Removed unused `scripts/esbuild-plugins/css-minify.ts`.
+- Removed unused `typescript-lit-html-plugin`
+- Wired up VSCode completion for design token CSS variables using `scripts/build-design-tokens.ts`.
+- Reworked `stylelint` setup to be more useful and less obstructive:
+  - Only runs against `*.styles.ts` files.
+  - Swapped `stylelint-recess-order` with `stylelint-clean-order`, which better accommodates modern rules.
+  - Added `stylelint-declaration-block-no-ignored-properties` plugin to detect conflicting rules.
+  - Disabled VSCode's stylelint extension, since it unfortunately can't handle `.styles.ts` files correctly.
+  - Switch config from `json` to `js` and added some expanatory comments.
+
+#### Host
+
+Architecture improvements:
+
+- Large refactor of subsystems, including how they're constructed, how they interact with each other, and how they expose RPCs.
+- The `App` now manages a `Registry` of all subsystems, this registry can be used by subservices to discover and talk to one another.
+- Subsystems are now constructed and configured via `setup_subsystem` hooks and global events like `on_start` and `on_stop`.
+- Subsystems expose global events (`blinker.Signal`s) for other subsystems to subscribe and react to.
+- All subsystems now live in `glimmer/subsystems`.
+
+Subsystems:
+
+- Dispatcher:
+  - Added `DispatcherSubsystem` to maintain a single dispatcher for dispatch RPCs into subsystems.
+  - Added global `defer()` helper that passes calls to `DispatcherSubsystem`.
+  - Remove use of `DeferredProxy` in other subsystems, since `defer()` can be used to push that logic out into the RPC handlers, which is an overall simpler approach.
+- GCodeIO:
+  - Moved all connection and gcode-sending logic out of the machine subsystem into a new `GCodeIOSubsystem`, which now has the `connect` and `send` methods.
+  - Created `on_connected` and `on_disconnected` events and reworked other subsystems to use them.
+  - Split `SerialGCodeIO` from `gcodeio.py` and into separate `_serial_gcodeio.py`.
+  - Split `SerialTextIO` from `serialio.py` and into separate `_pyserial_serialio.py`.
+  - Moved I2C functionality into the gcodeio subsystem and split `MarlinI2CIO` from `i2cio.py` into separate `_marlin_i2cio.py`.
+  - Moved RS485 functionality into the gcodeio subsystem and split `MarlinRS485IO` from `rs485io.py` into separate `_marlin_rs485io.py`
+  - Move i2c io into gcodeio subsystem
+  - Add SerialGCodeIO.promise for tracking the on-going status of the connection
+  - Use gcodeio.promise to watch for connection errors during operation
+- Photon
+  - Moved all photon-related logic out of the machine subsystem and in to a new `PhotonSubsystem`.
+- Motion
+  - Renamed machine subsystem to motion.
+  - Moved `pca9545a`, and `xgzp6857d` drivers in to a `_drivers` submodule.
+  - Split `LumenController` from `controller.py` and into separate `_lumen_controller.py`.
+- RPC:
+  - Added global `notify()` helper.
+  - Removed now unused `BaseRPCService` and `RPCServerContext`.
+  - Renamed all RPC `*Service` classes to `*RPC`, avoiding overloaded "service" terminology.
+- Settings:
+  - Initial, basic implemeation. Can save and load from a `.json` file and notify other subsystems when settings change.
+
+
+Refactoring and cleanup:
+
+- Moved test files from `tests/**/*.py` into the source tree, so now tests live next to the file they're testing. This matches the client.
+- Moved `glimmer.machine.simulator` to `glimmer.simulator`.
+
+Bugfixes & improvements:
+
+- Allow passing a `Logger` instance into `WebAppRunner`.
+- Gracefully handle `LookupError`s during `__rich_repr__` for `Registry` items.
+- Fixed an issue where calling `notify()` during shutdown would raise an exception that prevented a clean exit.
+-  Fixed an issue where `jsonrpc.Request` with a single dictionary parameter would be deserialized incorrectly.
+- Fixed an issue where `jsonrpc` incorrectly treated `ConnectionResetError` as fatal, since it happens normally during shutdown.
+- Added a `Notification()` helper for `jsonrpc`.
+- Removed the brittle, complex types in `jsonrpc`. While this change makes the JSON-RPC implementation less "sound", it is significantly less annoying to work. `jsonrpc` also has plenty of tests.
+- Renamed `jsonrpc`'s `@service` decorator to `@group`, avoiding the use of the overloaded "service" term
+
+Tooling:
+
+- Updated `pyright` and `ruff` and fixed a few minor issues they identified.
+
+#### Other
+
+- Investigated and added [a writeup](tech-reports/camera-evaluations.md#elp-usbfhd01-arducam-5mp-ov5648) on new ELP and Arducam cameras.
+
+
+### July 5th, 2024
+
+Major:
+- Common workbench functionality in `@glimmer/workbenches/base`
+  - `EditorPlugin` & `EditorState`: Common `Store` functionality for managing editor state
+  - `EditorController`: Common `LitElement` helpers for interacting with an editor
+  - `EditorGroupPlugin`: Common `Store` functionality for managing the state of editor groups
+  - `EditorGroupController`: Common `LitElement` helpers for interacting with groups of editors
+  - Render helpers `renderTable()`, `renderSaveButton()`, `renderCancelButton()`
+  - Event helper `makeItemActionHandler()`
+  - Layout helper `<gl-workbench-layout>`
+  - Replaced over use of custom `Event`s with store actions provided by the plugins
+- Progress on workbenches
+  - Finished up basic Boards workbench, including editing part and fiducial entries
+  - Added basic workbench for editing Fiducial definitions
+  - Added basic workbench for editing Vision scripts
+  - Began work on "Project" workbench, but deferring for now.
+  - Moved all workbenches into `@glimmer/workbenches`
+- Improvements to state management
+  - Changed `Store`'s constructor from `constructor(initial: Partial<T>)` to `constructor(initial: T)` which makes sure that stores always have a valid state, simplifying practical use as `store.state.property` can be used instead of `store.state?.property`
+  - Added `Store.attachStore()` and `detachStore()` to allow a store to depend on another
+  - Added `checkChangedKeys()` helper
+  - Added `dispose()` to both `Store` and `ValueNotifier` to automatically clean up their resources
+  - Added tests for `Store`
+  - Reworked `@useStore` to allow Store instances on `LitElement`s to be changed instead of only one-time assignment
+  - Removed `lit/external-state.ts` as it's now unused
+  - Various small improvements to `observable`, `value-notifier`, and `store`
+  - Updated all existing `Store`s to work with new changes
+
+Added:
+- Added helpers `asSet`, `SetLike`, `hasAny`, `asMap`, and `MapLike`
+- Added scroll shadows to `<gl-miniscroll>`, used in `<gl-dynamic-tabs>`
+- Added `--button-click` event for `<gl-button>` to simplify event delegation
+- Added `checked-icon` for `<gl-button toggle>` to allow changing the icon when the button is active
+- Added styling for scrollbars
+
+Improvements & misc:
+- Pulled common filler text used in test & gallery into `@glimmer/common/testing`
+- Tweaked `<gl-dialog>` animations
+- Changed Stylelint config to allow CSS variables to start with `_`, used to denote local/private variables
+- Relaxed Eslint's `prefer-const` rule to allow for destructuring like `let [ismodified, isconst] = ...`
+- Reworked `ProjectStore` to avoid using private `_state` from `Store`
+- Added some technical terms to the spelling dictionary
+- Various fixes to formatting and typos
+
+
+### June 20th, 2024
+
+#### Host
+
+- Added `BaseRPCService.setup()` to allow RPC services to setup `ContextVars` for async tasks.
+- Wired up `Project` "item updated" events to the RPC service.
+- Use a discriminated union for the `Project`'s item models, allowing them to be deserialized to the correct class.
+
+#### Client
+
+Major:
+
+- Reorganized existing functionality (connect to machine, gcode console, axes control, etc.) into a single "Debug" workbench.
+- First, rough pass at the "Parts" workbench, which lets the user manage part definitions within the project.
+- First, rough pass at the "Boards" workbench, which lets the user manage board definitions within in the project.
+- Started building common "Workbench" functionality and patterns.
+
+Added:
+- Added `<gl-dynamic-tabs>`, which is designed to handle tabs that are created and changed based on user interaction, like those in a text editor.
+- Added `<gl-dialog>`, which is a modal dialog for alerts, confirmations, etc.
+- Added `<gl-field-group>`, which handles displaying multiple form fields together and displaying validation errors for the whole group.
+- Added `<gl-theme>`, which applies our design tokens as css variables.
+- Reduced dependency on Shoelace, replacing the following elements with new elements:
+  - `<sl-copy>` with `<gl-copy-to-clipboard>`
+  - `<sl-alert>` with `<gl-message>`
+  - `<sl-card>` with `<gl-panel>`
+  - `<sl-switch>` with `<gl-switch>`
+  - `<sl-range>` with `<gl-range>`
+  - `<sl-tab`>, `<sl-tab-group>`, & `<sl-tab-panel>`, as we no longer use tabbed navigation.
+- Implemented a variant of the Invokers proposal, giving buttons (& similar elements) the ability to invoke an action on another element, such as opening a dialog or toggling a submenu.
+- Added the `findTarget()`, `iterateRoots()`, and `getRootElement()` to help elements find other elements across shadow DOM boundaries, especially useful for Invokers.
+- Added the `spreadEvents` Lit directive, which makes mapping multiple events a little easier.
+- Added `unflatten()` to help with processing form data.
+- Added `isMap()` and `asMap()` helpers.
+
+Improvements & misc:
+- Reorganized the project structure a little:
+  - Moved `src/base/lit` to `src/lit`
+  - Moved `src/base` to `src/common`
+  - Moved `src/core` to `src/stores`
+  - Moved `src/ui/elements` to `src/elements`
+  - Moved `src/ui/gallery` to `src/gallery`
+  - Moved `src/ui/design-tokens` to `src/design-tokens`
+  - Moved `src/ui/components` to `src/components`
+  - Moved `src/ui/glimmer-element` to `src/elements/base`
+  - Moved events out of element/component class files into their own `{component}.events.ts` files.
+- Split up `design-token` css and galleries into logical modules
+- Gallery automatically discovers `*.gallery.ts` files, removing the need to manually register new galleries.
+- Pulled common field functionality into `renderFieldLabel()` and `renderFieldError()` helpers.
+- Minor fixes/improvements to the gallery, `<gl-icon>`, `<gl-debug-rpc>`, `<gl-stack>`, `<gl-text-field>`, `<gl-combobox>`, `<gl-debug-show-object>`, `<gl-sidenav>`, `<gl-popover>`, `<gl-dropdown>`, `<gl-menu>`, `<gl-miniscroll>`, `<gl-button>`, `Selectable`, `RouteController`, `KeyboardNavigation`, `FormAssociated` ...
+- Removed styles for targeting now unused Shoelace elements.
+- Cleaned up references to Shoelace design tokens.
+- Cleaned up unused/underused code.
+- Cleaned up imports.
+- Fixed various stylelint issue, largely just related to the order of properties.
+- Fixed up our VSCode snippets.
+- Added dependency on `ulid` for generating ULIDs for new items on the client.
+- Upgraded dependencies, including upgrading to Node 22.3, TypeScript 5.2.2 and eslint 9.
+
+### June 7th, 2024
+
+#### Host
+
+- Added dependency on `python-ulid` for data model primary keys.
+- Initial, incomplete pass at `datamodel` for the high-level `Project` container, including stub models for boards, parts, and fiducials and `ProjectActions` to encapsulate modifications to the `Project`'s data.
+- Added example `Project` data in `datamodel/demo.py`.
+- Initial, incomplete wiring of `Project` to the client via `ProjectSubsystem` and `ProjectRPCService`.
+
+#### Client
+
+- Lit
+  - Improvements to keyboard focus, including events as well as scrolling focused items into view automatically, such as items in `<gl-menu>`.
+- Elements
+  - Improvements to `<gl-popover>`, such as automatically anchoring to the parent element, overlay transitions to avoid layout thrashing.
+  - Improvements to `<gl-menu>`, such as improved sub menu behavior.
+  - Added `<gl-dropdown-menu>`, combining `<gl-button>` with a `<gl-menu>`.
+  - Improvements to `<gl-button-group>`, including the `align` attribute and fixing a bug where it always thought it was a dropdown.
+  - Some minor tweaks to table styling.
+  - Some minor tweaks to shell elements (`<gl-shell>`, `<gl-title-bar>`, `<gl-activity-bar>`, etc.), including pulling out common design tokens, style modifications, and fixing some issues with overflow and scrolling.
+- Core
+  - Added `projectStore`, providing initial, incomplete wiring to host-side project data.
+- Components
+  - Added the shell elements (`<gl-shell>`, `<gl-title-bar>`, `<gl-activity-bar>`, etc.) to `<gl-app>`, as well as wired up basic routing.
+  - Added rudimentary `<project-*>` elements to display project data on the client. Very incomplete, very much not representative of the final UI or UX.
+
+### May 27th, 2024
+
+#### Host
+
+- Improvements to Photon protocol implemention, including feeder floor programming support in both the protocol library and simulator
+- Fixed an instance where tests would occasionally warn about cancelled tasks
+
+#### Client
+
+Meta:
+
+- Added list of recommended extensions for VSCode
+- Moved some items in `elements` to `components`, seperating baseline building-block elements and glimmer-specific application components.
+- Added `stylelint` configuration and linting
+- Added dependency on `@lit-labs/observer`, required by `<gl-miniscroll>`
+- Added dependency on `@floating-ui/dom`, required for `<gl-popover>`
+- Various bits of cleanup and reorganization
+
+Base:
+
+- Added `eventSpy` test helper
+
+Lit:
+
+- Added shortcuts `@element`, `@attribute`, `@booleanAttribute`, and more
+- Added validity reporting to `form-associated`
+- Added `SlotPresenceController`
+- Added `KeyboardNavigationController`
+- Improved `selectable` to work with keyboard navigation, add `selectionCallback`, and prevent clicks on disabled and inert items
+
+Core:
+
+- Wired up feeder floor programming RPC methods
+
+Elements:
+
+- Added `design-tokens`, global style properties for controlling the overall visual appearance. Exposed a subset of these properties to both TypeScript and CSS, and a gallery page for viewing the tokens
+- Removed most usage of Shoelace design tokens, instead relying on our design tokens
+- Added a set of semantic and primitive color design tokens derived from Tailwind
+- Added `<gl-text-field>`, a customized text field supporting inline toggle and action buttons, along with comprehensive gallery and tests
+- Added `<gl-button>`, a customized button with Glimmer-specific functionality such as loading states, toggle states, semantic and functional variants, grouping with `<gl-button-group>`, popovers, and integration with `<gl-text-field>` and `<gl-icon>`
+- Replaced usage of `<sl-input>` and `<sl-button>` with `<gl-text-field>` and `<gl-button>` respectively
+- Exposed more flexbox options through `<gl-stack>`'s attributes, including `reverse`, `wrap`, `justify-content`, `align-content`, `align-items`, `align-self`, `grow`, and `shrink`.
+- Reworked how `Padding` and `Spacing` helper attributes work
+- Added `<gl-icon spin>` so that any icon can be animated as spinning, removing our dependency on `<sl-spinner>`
+- Added `<gl-badge>`, a customized text "badge" that integrates well with `<gl-text-input>` and removed usage of `<sl-badge>`
+- Added `<gl-sidenav-divider>` and `<gl-sidenav-header>`
+- Added `<gl-miniscroll>`, a utility element that provides scroll controls instead of a scrollbar
+- Initial, incomplete pass at UI shell, including `<gl-shell>`, `<gl-activity-bar>`, `<gl-status-bar>`, and `<gl-title-bar>`
+- Initial pass at `<gl-combobox>`, a form element for selection and autocomplete
+- Initial pass at `<gl-popover>`, used for dropdown menus, combobox selection, and any elements that need to "float" above the UI
+- Some improvements to `<gl-menu>` and `<gl-menu-item>`, though still incomplete.
+
+Components:
+
+- Further implemented feeder controls, including:
+  - `<gl-feeder-control>` as a container
+  - `<gl-feeder-controls-feeders>` for discovering and picking feeders
+  - `<gl-feeder-control-feeder>` for controling a specific feeder
+  - `<gl-feeder-control-floor-programmer>` for programming feeder floor addresses
+
+
+### May 10th, 2024
+
+#### Host
+
+- Added `RS485` implementation and tests, working from vignette code and Marlin.
+- Added `Photon` protocol implementation and tests, working from vignette code and Photon firmware.
+- Added `Photon` support to the simulator, along with extended commands `REMOVE_FEEDER`, `ADD_FEEDER`, `REMOVE_ALL_FEEDERS` and `ADD_ALL_FEEDERS`.
+- Added full simulator-based integration tests for `Photon`.
+- Added basic RPC service for `Photon`, along with `PhotonState` and `FeederState`.
+- Reworked `Controller`'s light control methods from separate `enable_light`/`disable_light` to a single `set_light` method.
+- Moved pytest fixtures for the simulator into `conftest.py` so they can be used by multiple test files.
+- Changed the JSONRPC `@method` decorator to more strictly type check the decoratored method's return value. This helps avoid some inscrutable errors when returning a type that can't be serialized to JSON.
+- Updated `pydantic` dependency to `2.7.1`.
+
+#### Client
+
+Meta:
+
+- Switched to package alias imports instead of nested relative imports, for example, `@glimmer/base/thing` instead of `../../base/thing`.
+- Silenced Lit's devmode warning when running tests, since we *want* Lit in devmode during tests.
+- Added test groups so we can run only specific tests, for example, `npm run test -- --group value-notifier`.
+- Added workaround for issue with running test concurrently.
+- Be more consistent about test suite names.
+- Added dependency on `@ctrl/tinycolor` for parsing and manipulating colors, which is also used by Shoelace.
+- Remove unneeded `event-typing` helpers, since it's easier and better practice to subclass `Event` than use `CustomEvent`.
+- Added `copyright`, `component`, `component-styles`, and `component-gallery` VSCode snippets to help with creating new files.
+
+Base:
+
+- Added `RecordNotifier`, which is used to provide change notifications on plain objects (`Record`s).
+- Added `@observableRecord` as sugar for having a property that's backed by `RecordNotifier`.
+- Added `Store` which builds on `RecordNotifier` to provide a basic reactive *store* base class.
+- Added `mouse` testing helper for simulating user-initiated mouse interactions.
+
+Lit:
+
+- Made `@externalState()` work without specifying a specific property on the target state object.
+- Renamed `@externalState()`'s `changed` argument to `changedKey` for clarity and consistency with Lit.
+- Added `query.ts` helpers for access to the functionality in Lit's `@query`, `@queryAll`, `@queryAssignedElements`, etc. decorators without having to actually use the decorators.
+- Added `AnchorLike` mixin and `AnchorProxyController` to provide common properties and behavior for custom elements that act like `<a>` tags.
+- Added `SelectionController`, `HasSingleSelection`, `HasMultiSelection`, and `HasSingleOrMultiSelection` to provide common behavior for custom elements that have selectable children.
+
+Core:
+
+- Re-organized `core` into a set of `Store`s (`HostStore`, `MachineStore`, etc.) to simplify state management.
+- Remove now unused `@glimmerState` decorator.
+- Reworked light control RPC methods from `enableLight()`/`disableLight()` to `setLight()`, matching the host.
+- Added `PhotonStore`.
+
+Elements:
+
+- Reworked all elements that use Glimmer's state to use the new `Store`s.
+- Added helpers for elements that have a `spacing` or `padding` attribute, for example, `<gl-stack spacing="xs">`.
+- Hoisted external state out of `<gl-connecting-to-host>`, simplifying it.
+- Added incomplete `<gl-menu>`, which will eventually be used for selection menus.
+- Added `<gl-sidenav>`, a nestable, collapsable, vertically stacked navigation component.
+- Changed the element gallery to use `<gl-sidenav>` instead of `<sl-tree>`.
+- Added `<gl-machine-control-lights>` for controlling the camera lights.
+- Started on `<gl-feeder-control>` for interacting with feeders, very incomplete at this point.
+
+### April 26th, 2024
+
+#### Host
+
+Signals:
+- Added dependency on Blinker for Signals/events
+- Added signals for `MachineState` and `ControllerState` change
+
+RPC:
+- Added support for JSON-RPC notifications via `notify`
+- Added `RPCServerContext` with `notify()` so RPC methods can send notifications
+- Added `event.heartbeat` notification
+- Added `event.machine.state` notification
+
+I2C & pressure sensors:
+- Added `I2C` class for I2C communication over Marlin
+- Added `XGZP` pressure sensor driver
+- Added `PCA` I2C mux driver
+- Added `machine.pressure` RPC
+- Added I2C, PCA, and XGZP support in the simulator, along with the `SIMULATE_PRESSURE` command
+
+#### Client
+
+Meta:
+
+- Moved tests alongside their files, e.g.: `jsonrpc/connection.ts`'s test is now at `jsonrpc/connection.test.ts`
+- Moved each element into its own folder with seperate styles. Element folders contain:
+  - `{element}.ts`: element class definition
+  - `{element}.styles.ts`: element styles
+  - `{element}.gallery.ts`: element gallery configuration
+  - `{element}.test.ts`: element tests
+  - `index.ts`: exports the element class
+- Tooling configuration changes
+  - Changed formatter line length to 120 characters
+  - Support package-relative imports
+- Cleaned up deeply nested relative imports to use package-relative imports, e.g., `../../base/string` becomes `base/string`.
+
+JSON-RPC:
+
+- Added support for notifications via `Connection.subscribe()`
+- Added the `ConnectionStub` helper to make testing easier
+- Made `call`, `subscribe`, and `stub` generic on the result type, eliminating typecasts in calling code
+- Refactored into multiple files
+
+Base:
+
+- Added `Set` operations, some `String` helpers, and `Object` helpers
+- Added rudimentary `ValueNotifier` and `@observable` for attaching events to object properties
+
+Lit:
+
+- Added `HasElementInternals`, `IsFormAssociated`, and `HasSubForm` mixins for custom form control elements
+- Added `@watch` and `IsWatchable` for quick callbacks property changes
+- Added `@externalState` for binding Lit reactive properties to external state
+- Added `RouteController` for encapsulating the pattern of swapping out an element's content based on a "route" and `LocationHashSource` to tie it to the window's URL
+- Added typed `LitElement` mixins for better TypeScript integration when using mixins
+- Added `aliases` to make importing Lit stuff easier
+
+Core:
+
+- Added element gallery (`/gallery.html`) for testing/demoing elements
+- Added `host` and `machine` RPC clients
+- Added base `GlimmerElement` class and styles which serves as the base class for all of our custom elements
+- Added `@glimmerState` for reacting to changes to `Glimmer`'s state
+- Added type helpers for `CustomEvent`/`GlEvent`
+
+Shoelace:
+
+- Added `<gl-icon>` support for buttons and inputs
+- Added common styles for form controls
+- Added common styles for tab groups
+
+Elements:
+
+- `<gl-icon>` which provides Material Symbols
+- `<gl-list>`, `<gl-stack>`, `<gl-center>`, `<gl-columns>` for layout
+- `<gl-debug-show-object>` for debugging
+- `<gl-debug-rpc>` to show RPCs
+- `<gl-connecting-to-host>` to cover the screen until the client connects to the host
+- `<gl-console-output>` for debugging
+- `<gl-gcode-console>` for directly interacting with the controller
+- `<gl-machine-control>` as a host for all machine controls
+- `<gl-machine-control-connection>` for connecting to the controller
+- `<gl-machine-control-axes>` for controlling the machine's axes
+- `<gl-machine-control-pneumatics>` for controlling the machine's pneumatics

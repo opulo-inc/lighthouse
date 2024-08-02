@@ -22,6 +22,7 @@ markdown_extensions:
           toc_depth: 2-3
 nav:
     - "Home": index.md
+    - "Changelog": changelog.md
     - "Tech reports":
           - "Vignettes overview": tech-reports/vignettes-overview.md
           - "Camera capture": tech-reports/camera-capture.md
