@@ -21,6 +21,7 @@ const galleryDefs: Record<string, Record<string, GalleryEntries>> = {
     "Design tokens": {},
     Elements: {},
     Components: {},
+    Workbench: {},
     Other: {},
 };
 
@@ -28,6 +29,7 @@ const rawGroupMap: Record<string, string> = {
     "design-tokens": "Design tokens",
     elements: "Elements",
     components: "Components",
+    workbenches: "Workbench",
 };
 
 for (const entry of generatedEntries) {
