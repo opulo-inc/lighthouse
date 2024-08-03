@@ -64,26 +64,21 @@ class App:
         log.info("starting all subsystems...")
         self.fura.start()
         self.fura.fire_event("on_start")
-        # TODO: Wait for completion?
         self.fura.fire_event("on_started")
 
     def run(self):
         log.success("ready!")
 
         while True:
-            # TODO: It might be worth considering a few alternatives here:
-            # - Create a new event (on_status/on_check/whatever) and allow subsystems to communicate errors that way
-            # - Create a new thread subsystem that watches critical threads for errors and triggers an event or something
             if err := self.fura.check_for_errors():
                 raise err
 
-            time.sleep(5)
+            time.sleep(3)
 
     def stop(self):
         log.info("stopping all subsystems...")
 
         self.fura.fire_event("on_stop")
         self.fura.stop()
-        # TODO: Wait for completion
 
         log.success("all subsystems shutdown successfully")
