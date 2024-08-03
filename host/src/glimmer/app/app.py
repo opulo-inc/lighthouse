@@ -4,6 +4,8 @@
 
 import time
 
+from loglady.threading import thread_emoji
+
 import glimmer.subsystems.machineio
 import glimmer.subsystems.motion
 import glimmer.subsystems.photon
@@ -13,6 +15,7 @@ import glimmer.subsystems.settings
 from glimmer.common import logging
 from glimmer.common.fura import Fura, create_threaded_service
 from glimmer.common.system_info import system_info
+from glimmer.common.threading.base import active_threads
 
 log = logging.bind(prefix="app")
 
@@ -65,6 +68,11 @@ class App:
         self.fura.start()
         self.fura.fire_event("on_start")
         self.fura.fire_event("on_started")
+
+        log.debug("subsystem threads:")
+        for thread in active_threads().values():
+            emoji = thread_emoji(thread.id)
+            log.debug(f"{emoji} - {thread.name} - {thread.id}")
 
     def run(self):
         log.success("ready!")
