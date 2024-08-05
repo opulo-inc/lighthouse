@@ -25,25 +25,48 @@ class PickAndPlaceService:
         self.context = context
 
     def calibrate(self):
+        # TODO: implementation
+        # - What are we calibrating? X/Y, Nozzle runout?
+        # - Calibration loop:
+        #   - Move to measurement point
+        #   - Take measurement
+        #   - Check measurement, if within tolerance, break
+        #   - Adjust
+        # - If too many attempts, return error
         pass
 
     def move(self):
+        # TODO: implementation
+        # - Adjust destination coordinates based on calibration data
+        # - Issue move command
+        # - Wait for move to finish?
         pass
 
     def measure(self):
+        # TODO: implementation
+        # - What are we measuring?
+        # - How should it be measured?
+        # - What results are we expecting?
         pass
 
     def feed(self):
+        # TODO: implementation
         pass
 
     def pick(self):
+        # TODO: implementation
+        # - Are we picking a *part* or just picking from a *location*?
         pass
 
     def place(self):
+        # TODO: implementation
+        # - Are we placing on a *placement* or just placing on a *location*?
         pass
 
     def discard(self):
+        # TODO: implementation
         pass
 
     def change_nozzle(self):
+        # TODO: implementation
         pass
