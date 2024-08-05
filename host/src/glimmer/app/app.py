@@ -51,14 +51,17 @@ class App:
 
         glimmer.subsystems.rpc.setup_subsystem(self.fura)
 
-        # TODO: MachineIO, Motion, and Photon all share a single context. Idk if this is where I want to leave it, but
-        # it does make using gcodeio/i2cio/etc. directly a bit easier from within motion-related stuff.
+        # NOTE: MachineIO, Motion, and Photon all share a single context ("machine)", and therefore a single thread.
+        # While they could live in separate threads and communicate strictly though commands, sharing a single
+        # thread makes using gcodeio/i2cio/etc. directly a bit easier.
         machine_context = create_threaded_service(self.fura, "machine")
         machineio = glimmer.subsystems.machineio.setup_subsystem(machine_context)
         glimmer.subsystems.motion.setup_subsystem(machine_context, machineio)
         glimmer.subsystems.photon.setup_subsystem(machine_context, machineio)
 
-        # TODO: Project and settings share a single context, this might be where I want to keep it but I'm not sure yet.
+        # NOTE: Project and settings share a single context ("persistence"), and therefore a single thread.
+        # This isn't as strictly necessary as the "machine" context, but it does make sense that everything
+        # that touches disk I/O lives together.
         persistence_context = create_threaded_service(self.fura, "persistence")
         glimmer.subsystems.project.setup_subsystem(persistence_context)
         glimmer.subsystems.settings.setup_subsystem(persistence_context)
