@@ -14,7 +14,7 @@ from aiohttp import web
 from glimmer.common import logging
 from glimmer.common.aio.periodic import call_periodically
 from glimmer.common.fura import Fura, IServiceContext
-from glimmer.common.fura.asyncio import create_asyncio_service
+from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.common.fura.types import IEventMiddleware
 from glimmer.common.jsonrpc import JSONRPCHandler, Request, Router
 from glimmer.common.jsonrpc._method import MethodFnType
@@ -27,8 +27,7 @@ HEARTBEAT_INTERVAL = 30
 log = logging.bind(prefix="rpc")
 
 
-def setup_subsystem(fura: Fura):
-    context = create_asyncio_service(fura, "rpc")
+def setup_subsystem(fura: Fura, context: IAsyncIOServiceContext):
     service = _RPCService()
 
     context.async_run = service.run

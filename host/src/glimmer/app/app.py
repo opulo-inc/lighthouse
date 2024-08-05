@@ -14,6 +14,7 @@ import glimmer.subsystems.rpc
 import glimmer.subsystems.settings
 from glimmer.common import logging
 from glimmer.common.fura import Fura, create_threaded_service
+from glimmer.common.fura.asyncio import create_asyncio_service
 from glimmer.common.system_info import system_info
 from glimmer.common.threading.base import active_threads
 
@@ -49,8 +50,6 @@ class App:
 
         log.info("hang tight, setting up subsystems...")
 
-        glimmer.subsystems.rpc.setup_subsystem(self.fura)
-
         # NOTE: MachineIO, Motion, and Photon all share a single context ("machine)", and therefore a single thread.
         # While they could live in separate threads and communicate strictly though commands, sharing a single
         # thread makes using gcodeio/i2cio/etc. directly a bit easier.
@@ -65,6 +64,12 @@ class App:
         persistence_context = create_threaded_service(self.fura, "persistence")
         glimmer.subsystems.project.setup_subsystem(persistence_context)
         glimmer.subsystems.settings.setup_subsystem(persistence_context)
+
+        # NOTE: The RPC service is currently the only one that uses asyncio, since it uses aiohttp's
+        # websockets. The RPC service also needs the Fura instance so it can introspect available commands
+        # and tap into events to relay between the client and host.
+        rpc_context = create_asyncio_service(self.fura, "rpc")
+        glimmer.subsystems.rpc.setup_subsystem(self.fura, rpc_context)
 
     def start(self):
         log.info("starting all subsystems...")
