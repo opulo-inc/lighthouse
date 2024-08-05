@@ -9,6 +9,7 @@ from loglady.threading import thread_emoji
 import glimmer.subsystems.machineio
 import glimmer.subsystems.motion
 import glimmer.subsystems.photon
+import glimmer.subsystems.pnp
 import glimmer.subsystems.project
 import glimmer.subsystems.rpc
 import glimmer.subsystems.settings
@@ -64,6 +65,10 @@ class App:
         persistence_context = create_threaded_service(self.fura, "persistence")
         glimmer.subsystems.project.setup_subsystem(persistence_context)
         glimmer.subsystems.settings.setup_subsystem(persistence_context)
+
+        # Pick and Place service
+        pnp_context = create_threaded_service(self.fura, "pnp")
+        glimmer.subsystems.pnp.setup_subsystem(pnp_context)
 
         # NOTE: The RPC service is currently the only one that uses asyncio, since it uses aiohttp's
         # websockets. The RPC service also needs the Fura instance so it can introspect available commands
