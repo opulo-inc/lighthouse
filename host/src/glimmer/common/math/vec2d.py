@@ -54,7 +54,7 @@ class Vec2D:
         return self.__class__(x, y)
 
     def scale(self, other: Self) -> Self:
-        return self.__class__(self.x * other.x, self.y * other.y)
+        return self.__class__(self._x * other._x, self._y * other._y)
 
     @override
     def __eq__(self, other: object) -> bool:
@@ -69,10 +69,10 @@ class Vec2D:
         return self.__class__(-self._x, -self._y)
 
     def __add__(self, other: Self) -> Self:
-        return self.__class__(self.x + other.y, self.y + other.y)
+        return self.__class__(self._x + other._x, self._y + other._y)
 
     def __sub__(self, other: Self) -> Self:
-        return self.__class__(self.x - other.y, self.y - other.y)
+        return self.__class__(self._x - other._x, self._y - other._y)
 
     def __len__(self) -> int:
         return 2
