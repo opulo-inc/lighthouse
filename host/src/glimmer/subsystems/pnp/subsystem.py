@@ -35,9 +35,10 @@ class PickAndPlaceService:
         # - If too many attempts, return error
         pass
 
-    def move(self):
+    def move(self, dest):
         # TODO: implementation
         # - Adjust destination coordinates based on calibration data
+        # - Handle safe Z?
         # - Issue move command
         # - Wait for move to finish?
         pass
