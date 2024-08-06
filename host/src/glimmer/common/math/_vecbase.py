@@ -5,31 +5,37 @@
 
 from collections.abc import Iterator, Sequence
 from decimal import Decimal
-from typing import Any, Self, override
+from typing import Any, Self, get_args, override
 
 import pydantic
 import pydantic_core
 
+from glimmer.common.typing import IntrospectGenericBases
+
 from ._internal import D, DecimalLike
 
 
-class VecBase:
+class VecBase[N](IntrospectGenericBases):
     __slots__ = ("_elements",)
-    __num_elements__ = 0
     _elements: Sequence[Decimal]
-
-    def __class_getitem__(cls, num_elements):
-        name = f"{cls.__name__}{num_elements}"
-        return type(name, (VecBase,), {"__num_elements__": num_elements})
 
     def __init__(self, *elements: DecimalLike):
         super().__init__()
 
-        if len(elements) != self.__num_elements__:
-            msg = f"{self.__class__.__name__} takes {self.__num_elements__} arguments"
+        if len(elements) != self.dimensions():
+            msg = f"{self.__class__.__name__} takes {self.dimensions()} arguments"
             raise TypeError(msg)
 
-        self._elements: Sequence[Decimal] = tuple(D(e) for e in elements)
+        self._elements = tuple(D(e) for e in elements)
+
+    @classmethod
+    def dimensions(cls) -> int:
+        literal = cls.__generic_bases__[VecBase][0]
+        return get_args(literal)[0]
+
+    @classmethod
+    def zero(cls):
+        return cls(*[0] * cls.dimensions())
 
     def magnitude(self) -> Decimal:
         return self.squared_magnitude().sqrt()
@@ -56,6 +62,12 @@ class VecBase:
             return NotImplemented
 
         return self._elements == other._elements
+
+    def __lt__(self, other: Self) -> bool:
+        return tuple(self) < tuple(other._elements)
+
+    def __gt__(self, other: Self) -> bool:
+        return tuple(self) > tuple(other._elements)
 
     def __pos__(self) -> Self:
         return self.__class__(*self)
@@ -99,7 +111,7 @@ class VecBase:
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
         py_schema = pydantic_core.core_schema.tuple_schema(
-            items_schema=[pydantic_core.core_schema.decimal_schema()] * cls.__num_elements__
+            items_schema=[pydantic_core.core_schema.decimal_schema()] * cls.dimensions()
         )
         return pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(*v),

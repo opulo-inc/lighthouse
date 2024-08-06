@@ -3,6 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from pydantic import TypeAdapter
+
 from ._internal import D
 from .vec3d import Vec3D
 
@@ -21,3 +23,16 @@ def test_basics():
 
     assert len(v) == 3
     assert list(v) == [1, 2, 3]
+
+
+def test_pydantic():
+    v = Vec3D(1, 2, 3)
+    adapter = TypeAdapter(Vec3D)
+
+    assert adapter.validate_python((1, 2, 3)) == v
+    assert adapter.validate_python((1.0, 2.0, 3.0)) == v
+    assert adapter.validate_python(("1", "2", "3")) == v
+    assert adapter.validate_json('["1","2","3"]') == v
+    assert adapter.validate_json("[1,2,3]") == v
+
+    assert adapter.dump_json(v) == b'["1","2","3"]'

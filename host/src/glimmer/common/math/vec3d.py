@@ -4,11 +4,13 @@
 
 
 from decimal import Decimal
+from typing import Literal
 
 from ._vecbase import VecBase
+from .vec2d import Vec2D
 
 
-class Vec3D(VecBase[3]):
+class Vec3D(VecBase[Literal[3]]):
     @property
     def x(self) -> Decimal:
         return self[0]
@@ -20,3 +22,7 @@ class Vec3D(VecBase[3]):
     @property
     def z(self) -> Decimal:
         return self[2]
+
+    @property
+    def xy(self) -> Vec2D:
+        return Vec2D(self.x, self.y)

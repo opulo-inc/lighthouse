@@ -5,13 +5,13 @@
 
 from decimal import Decimal
 from math import atan2
-from typing import Self
+from typing import Literal, Self
 
 from ._vecbase import VecBase
 from .angle import Angle
 
 
-class Vec2D(VecBase[2]):
+class Vec2D(VecBase[Literal[2]]):
     @property
     def x(self) -> Decimal:
         return self[0]
