@@ -1,0 +1,93 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+import pytest
+
+from ._internal import D
+from .vec2d import Vec2D
+
+TWO_PLACES = D("1.00")
+
+
+def test_construct():
+    v = Vec2D(1, 2)
+    assert v.x == 1
+    assert v.y == 2
+
+    v = Vec2D("1", "2")
+    assert v.x == 1
+    assert v.y == 2
+
+    v = Vec2D("1.2", "2.3")
+    assert v.x == D("1.20")
+    assert v.y == D("2.30")
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "mag"),
+    [
+        (0, 0, 0),
+        (1, 0, 1),
+        (0, 1, 1),
+        (-1, 0, 1),
+        (0, -1, 1),
+        (2, 0, 2),
+    ],
+)
+def test_magnitude(x, y, mag):
+    v = Vec2D(x, y)
+    assert v.magnitude() == D(mag)
+
+
+@pytest.mark.parametrize(
+    ("x1", "y1", "x2", "y2"),
+    [
+        # Left -> Up
+        (1, 0, 0, 1),
+        # Up -> Right
+        (0, 1, -1, 0),
+        # Right -> Down
+        (-1, 0, 0, -1),
+        # Down -> Left,
+        (0, -1, 1, 0),
+    ],
+)
+def test_normal(x1, y1, x2, y2):
+    a = Vec2D(x1, y1)
+    b = Vec2D(x2, y2)
+    assert a.normal() == b
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "degs"),
+    [
+        (1, 0, 0),
+        (0, 1, 90),
+        (-1, 0, 180),
+        (0, -1, -90),
+    ],
+)
+def test_angle(x, y, degs):
+    v = Vec2D(x, y)
+    a = v.angle()
+    assert round(a.degrees) == degs
+
+
+def test_scale():
+    a = Vec2D(1, 1)
+    b = Vec2D(0.5, 2)
+    c = a.scale(b)
+
+    assert c.x == 0.5
+    assert c.y == 2
+
+
+def teset_operations():
+    assert Vec2D(0, 0) == Vec2D(0, 0)
+    assert Vec2D(0, 1) != Vec2D(0, 0)
+    assert Vec2D(1, 0) != Vec2D(0, 0)
+    assert -Vec2D(1, 1) == Vec2D(-1, -1)
+    assert Vec2D(1, 2) + Vec2D(3, 4) == Vec2D(4, 6)
+    assert Vec2D(1, 2) - Vec2D(3, 4) == Vec2D(-2, -2)
+    assert tuple(Vec2D(1, 2)) == (1, 2)

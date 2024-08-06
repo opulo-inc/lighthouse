@@ -1,0 +1,152 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from ._internal import D
+from .bbox2d import BBox2D
+from .vec2d import Vec2D
+
+TWO_PLACES = D("1.00")
+
+
+def test_construct():
+    bb = BBox2D(0, 1, 2, 3)
+    assert bb.x == 0
+    assert bb.y == 1
+    assert bb.w == 2
+    assert bb.h == 3
+
+    bb = BBox2D("0", "1", "2", "3")
+    assert bb.x == 0
+    assert bb.y == 1
+    assert bb.w == 2
+    assert bb.h == 3
+
+
+def test_from_corners():
+    bb = BBox2D.from_corners(-1, -1, 1, 1)
+    assert bb.x == -1
+    assert bb.y == -1
+    assert bb.w == 2
+    assert bb.h == 2
+
+    bb = BBox2D.from_corners(1, 1, -1, -1)
+    assert bb.x == -1
+    assert bb.y == -1
+    assert bb.w == 2
+    assert bb.h == 2
+
+
+def test_from_points():
+    bb = BBox2D.from_points(Vec2D(-1, -1), Vec2D(0, 0), Vec2D(1, 1), Vec2D(0.5, 0.5))
+    assert bb.x == -1
+    assert bb.y == -1
+    assert bb.w == 2
+    assert bb.h == 2
+
+
+def test_combine():
+    bb_q1 = BBox2D.from_corners(0, 0, 1, 1)
+    bb_q2 = BBox2D.from_corners(0, 0, -1, 1)
+    bb_q3 = BBox2D.from_corners(0, 0, -1, -1)
+    bb_q4 = BBox2D.from_corners(0, 0, 1, -1)
+
+    assert BBox2D.combine(bb_q1) == bb_q1
+    assert BBox2D.combine(bb_q2) == bb_q2
+    assert BBox2D.combine(bb_q3) == bb_q3
+    assert BBox2D.combine(bb_q4) == bb_q4
+    assert BBox2D.combine(bb_q1, bb_q2) == BBox2D.from_corners(-1, 1, 1, 0)
+    assert BBox2D.combine(bb_q2, bb_q3) == BBox2D.from_corners(-1, 1, 0, -1)
+    assert BBox2D.combine(bb_q3, bb_q4) == BBox2D.from_corners(-1, -1, 1, 0)
+    assert BBox2D.combine(bb_q4, bb_q1) == BBox2D.from_corners(0, 1, 1, -1)
+
+
+def test_props():
+    bb = BBox2D.from_corners(-1, -1, 1, 1)
+    assert bb.x == bb.x1 == -1
+    assert bb.y == bb.y1 == -1
+    assert bb.x2 == 1
+    assert bb.y2 == 1
+    assert bb.start == bb.bottom_left == Vec2D(-1, -1)
+    assert bb.end == bb.top_right == Vec2D(1, 1)
+    assert bb.bottom_right == Vec2D(1, -1)
+    assert bb.top_left == Vec2D(-1, 1)
+    assert bb.center == Vec2D(0, 0)
+    assert bb.is_valid()
+
+    assert not BBox2D(0, 0, 0, 0).is_valid()
+    assert not BBox2D(0, 0, 1, 0).is_valid()
+    assert not BBox2D(0, 0, 0, 1).is_valid()
+
+
+def test_grow():
+    bb = BBox2D.from_corners(-1, -1, 1, 1)
+
+    bb2 = bb.grow(1)
+    assert bb2 == BBox2D.from_corners(-2, -2, 2, 2)
+
+    bb3 = bb.grow(1, 2)
+    assert bb3 == BBox2D.from_corners(-2, -3, 2, 3)
+
+
+def test_contains_point():
+    bb = BBox2D.from_corners(-1, -1, 1, 1)
+
+    assert bb.contains_point(Vec2D(0, 0))
+    assert bb.contains_point(Vec2D(1, 0))
+    assert bb.contains_point(Vec2D(-1, 0))
+    assert bb.contains_point(Vec2D(0, 1))
+    assert bb.contains_point(Vec2D(0, -1))
+
+    assert not bb.contains_point(Vec2D(1.1, 0))
+    assert not bb.contains_point(Vec2D(-1.1, 0))
+    assert not bb.contains_point(Vec2D(0, 1.1))
+    assert not bb.contains_point(Vec2D(0, -1.1))
+
+
+def test_contains_bbox():
+    bb = BBox2D.from_corners(-1, -1, 1, 1)
+
+    assert bb.contains_bbox(BBox2D.from_corners(0, 0, 1, 1))
+    assert bb.contains_bbox(BBox2D.from_corners(0, 0, -1, 1))
+    assert bb.contains_bbox(BBox2D.from_corners(0, 0, -1, -1))
+    assert bb.contains_bbox(BBox2D.from_corners(0, 0, 1, -1))
+
+    assert not bb.contains_bbox(BBox2D.from_corners(0, 0, 2, 2))
+    assert not bb.contains_bbox(BBox2D.from_corners(-3, -3, 0, 0))
+
+
+def test_constrain_point():
+    bb = BBox2D.from_corners(-1, -1, 1, 1)
+
+    assert bb.constrain_point(Vec2D(0, 0)) == Vec2D(0, 0)
+    assert bb.constrain_point(Vec2D(1, 0)) == Vec2D(1, 0)
+    assert bb.constrain_point(Vec2D(-1, 0)) == Vec2D(-1, 0)
+    assert bb.constrain_point(Vec2D(0, 1)) == Vec2D(0, 1)
+    assert bb.constrain_point(Vec2D(0, -1)) == Vec2D(0, -1)
+
+    assert bb.constrain_point(Vec2D(2, 0)) == Vec2D(1, 0)
+    assert bb.constrain_point(Vec2D(-2, 0)) == Vec2D(-1, 0)
+    assert bb.constrain_point(Vec2D(0, 2)) == Vec2D(0, 1)
+    assert bb.constrain_point(Vec2D(0, -2)) == Vec2D(0, -1)
+
+    assert bb.constrain_point(Vec2D(2, 2)) == Vec2D(1, 1)
+    assert bb.constrain_point(Vec2D(-2, 2)) == Vec2D(-1, 1)
+    assert bb.constrain_point(Vec2D(-2, -2)) == Vec2D(-1, -1)
+    assert bb.constrain_point(Vec2D(2, -2)) == Vec2D(1, -1)
+
+
+def test_operations():
+    assert BBox2D(0, 0, 1, 1) == BBox2D(0, 0, 1, 1)
+    assert BBox2D(0, 0, 1, 1) != BBox2D(0, 0, 1, 2)
+    assert BBox2D(0, 0, 1, 1) != BBox2D(0, 0, 2, 1)
+    assert BBox2D(0, 0, 1, 1) != BBox2D(1, 0, 1, 1)
+    assert BBox2D(0, 0, 1, 1) != BBox2D(0, 1, 1, 1)
+
+    assert BBox2D(0, 0, 1, 1) + BBox2D(1, 1, 1, 1) == BBox2D(0, 0, 2, 2)
+
+    assert len(BBox2D(0, 0, 1, 1)) == 4
+    assert tuple(BBox2D(1, 2, 3, 4)) == (1, 2, 3, 4)
+
+    assert Vec2D(0, 0) in BBox2D(-1, -1, 1, 1)
+    assert Vec2D(5, 5) not in BBox2D(-1, -1, 1, 1)
