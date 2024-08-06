@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from pydantic import TypeAdapter
+
 from ._internal import D
 from .bbox2d import BBox2D
 from .vec2d import Vec2D
@@ -150,3 +152,16 @@ def test_operations():
 
     assert Vec2D(0, 0) in BBox2D(-1, -1, 1, 1)
     assert Vec2D(5, 5) not in BBox2D(-1, -1, 1, 1)
+
+
+def test_pydantic():
+    bb = BBox2D(1, 2, 3, 4)
+    adapter = TypeAdapter(BBox2D)
+
+    assert adapter.validate_python((1, 2, 3, 4)) == bb
+    assert adapter.validate_python((1.0, 2.0, 3.0, 4.0)) == bb
+    assert adapter.validate_python(("1", "2", "3", "4")) == bb
+    assert adapter.validate_json('["1","2","3","4"]') == bb
+    assert adapter.validate_json("[1,2,3,4]") == bb
+
+    assert adapter.dump_json(bb) == b'["1","2","3","4"]'

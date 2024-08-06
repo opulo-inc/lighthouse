@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import pytest
+from pydantic import TypeAdapter
 
 from ._internal import D
 from .vec2d import Vec2D
@@ -91,3 +92,16 @@ def teset_operations():
     assert Vec2D(1, 2) + Vec2D(3, 4) == Vec2D(4, 6)
     assert Vec2D(1, 2) - Vec2D(3, 4) == Vec2D(-2, -2)
     assert tuple(Vec2D(1, 2)) == (1, 2)
+
+
+def test_pydantic():
+    v = Vec2D(1, 2)
+    adapter = TypeAdapter(Vec2D)
+
+    assert adapter.validate_python((1, 2)) == v
+    assert adapter.validate_python((1.0, 2.0)) == v
+    assert adapter.validate_python(("1", "2")) == v
+    assert adapter.validate_json('["1","2"]') == v
+    assert adapter.validate_json("[1,2]") == v
+
+    assert adapter.dump_json(v) == b'["1","2"]'

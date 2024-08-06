@@ -5,6 +5,7 @@
 import math
 
 import pytest
+from pydantic import TypeAdapter
 
 from ._internal import D
 from .angle import Angle
@@ -109,3 +110,16 @@ def test_operations():
     assert not Angle(0) > Angle(1)
     assert Angle(1) > Angle(0)
     assert not Angle(1) < Angle(0)
+
+
+def test_pydantic():
+    a = Angle(3)
+    adapter = TypeAdapter(a)
+
+    assert adapter.validate_python(3) == a
+    assert adapter.validate_python(3.0) == a
+    assert adapter.validate_python("3") == a
+    assert adapter.validate_json('"3"') == a
+    assert adapter.validate_json("3") == a
+
+    assert adapter.dump_json(a) == b'"3"'
