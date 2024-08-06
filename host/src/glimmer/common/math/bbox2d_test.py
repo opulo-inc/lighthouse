@@ -12,63 +12,47 @@ TWO_PLACES = D("1.00")
 
 
 def test_construct():
-    bb = BBox2D(0, 1, 2, 3)
-    assert bb.x == 0
-    assert bb.y == 1
-    assert bb.w == 2
-    assert bb.h == 3
-
-    bb = BBox2D("0", "1", "2", "3")
-    assert bb.x == 0
-    assert bb.y == 1
-    assert bb.w == 2
-    assert bb.h == 3
-
-
-def test_from_corners():
-    bb = BBox2D.from_corners(-1, -1, 1, 1)
-    assert bb.x == -1
-    assert bb.y == -1
-    assert bb.w == 2
-    assert bb.h == 2
-
-    bb = BBox2D.from_corners(1, 1, -1, -1)
-    assert bb.x == -1
-    assert bb.y == -1
-    assert bb.w == 2
-    assert bb.h == 2
+    bb = BBox2D(Vec2D(0, 1), Vec2D(2, 3))
+    assert bb.x1 == bb.start.x == 0
+    assert bb.y1 == bb.start.y == 1
+    assert bb.x2 == bb.end.x == 2
+    assert bb.y2 == bb.end.y == 3
 
 
 def test_from_points():
     bb = BBox2D.from_points(Vec2D(-1, -1), Vec2D(0, 0), Vec2D(1, 1), Vec2D(0.5, 0.5))
-    assert bb.x == -1
-    assert bb.y == -1
+    assert bb.x1 == -1
+    assert bb.y1 == -1
+    assert bb.x2 == 1
+    assert bb.y2 == 1
     assert bb.w == 2
     assert bb.h == 2
 
 
 def test_combine():
-    bb_q1 = BBox2D.from_corners(0, 0, 1, 1)
-    bb_q2 = BBox2D.from_corners(0, 0, -1, 1)
-    bb_q3 = BBox2D.from_corners(0, 0, -1, -1)
-    bb_q4 = BBox2D.from_corners(0, 0, 1, -1)
+    bb_q1 = BBox2D(Vec2D(0, 0), Vec2D(1, 1))
+    bb_q2 = BBox2D(Vec2D(0, 0), Vec2D(-1, 1))
+    bb_q3 = BBox2D(Vec2D(0, 0), Vec2D(-1, -1))
+    bb_q4 = BBox2D(Vec2D(0, 0), Vec2D(1, -1))
+
+    print(bb_q2, BBox2D.combine(bb_q2))
 
     assert BBox2D.combine(bb_q1) == bb_q1
     assert BBox2D.combine(bb_q2) == bb_q2
     assert BBox2D.combine(bb_q3) == bb_q3
     assert BBox2D.combine(bb_q4) == bb_q4
-    assert BBox2D.combine(bb_q1, bb_q2) == BBox2D.from_corners(-1, 1, 1, 0)
-    assert BBox2D.combine(bb_q2, bb_q3) == BBox2D.from_corners(-1, 1, 0, -1)
-    assert BBox2D.combine(bb_q3, bb_q4) == BBox2D.from_corners(-1, -1, 1, 0)
-    assert BBox2D.combine(bb_q4, bb_q1) == BBox2D.from_corners(0, 1, 1, -1)
+    assert BBox2D.combine(bb_q1, bb_q2) == BBox2D(Vec2D(-1, 1), Vec2D(1, 0))
+    assert BBox2D.combine(bb_q2, bb_q3) == BBox2D(Vec2D(-1, 1), Vec2D(0, -1))
+    assert BBox2D.combine(bb_q3, bb_q4) == BBox2D(Vec2D(-1, -1), Vec2D(1, 0))
+    assert BBox2D.combine(bb_q4, bb_q1) == BBox2D(Vec2D(0, 1), Vec2D(1, -1))
 
 
 def test_props():
-    bb = BBox2D.from_corners(-1, -1, 1, 1)
-    assert bb.x == bb.x1 == -1
-    assert bb.y == bb.y1 == -1
-    assert bb.x2 == 1
-    assert bb.y2 == 1
+    bb = BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
+    assert bb.start.x == bb.x1 == -1
+    assert bb.start.y == bb.y1 == -1
+    assert bb.end.x == bb.x2 == 1
+    assert bb.end.y == bb.y2 == 1
     assert bb.start == bb.bottom_left == Vec2D(-1, -1)
     assert bb.end == bb.top_right == Vec2D(1, 1)
     assert bb.bottom_right == Vec2D(1, -1)
@@ -76,23 +60,23 @@ def test_props():
     assert bb.center == Vec2D(0, 0)
     assert bb.is_valid()
 
-    assert not BBox2D(0, 0, 0, 0).is_valid()
-    assert not BBox2D(0, 0, 1, 0).is_valid()
-    assert not BBox2D(0, 0, 0, 1).is_valid()
+    assert not BBox2D(Vec2D(0, 0), Vec2D(0, 0)).is_valid()
+    assert not BBox2D(Vec2D(0, 0), Vec2D(1, 0)).is_valid()
+    assert not BBox2D(Vec2D(0, 0), Vec2D(0, 1)).is_valid()
 
 
 def test_grow():
-    bb = BBox2D.from_corners(-1, -1, 1, 1)
+    bb = BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
 
-    bb2 = bb.grow(1)
-    assert bb2 == BBox2D.from_corners(-2, -2, 2, 2)
+    bb2 = bb.grow(1, 1)
+    assert bb2 == BBox2D(Vec2D(-2, -2), Vec2D(2, 2))
 
     bb3 = bb.grow(1, 2)
-    assert bb3 == BBox2D.from_corners(-2, -3, 2, 3)
+    assert bb3 == BBox2D(Vec2D(-2, -3), Vec2D(2, 3))
 
 
 def test_contains_point():
-    bb = BBox2D.from_corners(-1, -1, 1, 1)
+    bb = BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
 
     assert bb.contains_point(Vec2D(0, 0))
     assert bb.contains_point(Vec2D(1, 0))
@@ -107,19 +91,19 @@ def test_contains_point():
 
 
 def test_contains_bbox():
-    bb = BBox2D.from_corners(-1, -1, 1, 1)
+    bb = BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
 
-    assert bb.contains_bbox(BBox2D.from_corners(0, 0, 1, 1))
-    assert bb.contains_bbox(BBox2D.from_corners(0, 0, -1, 1))
-    assert bb.contains_bbox(BBox2D.from_corners(0, 0, -1, -1))
-    assert bb.contains_bbox(BBox2D.from_corners(0, 0, 1, -1))
+    assert bb.contains_bbox(BBox2D(Vec2D(0, 0), Vec2D(1, 1)))
+    assert bb.contains_bbox(BBox2D(Vec2D(0, 0), Vec2D(-1, 1)))
+    assert bb.contains_bbox(BBox2D(Vec2D(0, 0), Vec2D(-1, -1)))
+    assert bb.contains_bbox(BBox2D(Vec2D(0, 0), Vec2D(1, -1)))
 
-    assert not bb.contains_bbox(BBox2D.from_corners(0, 0, 2, 2))
-    assert not bb.contains_bbox(BBox2D.from_corners(-3, -3, 0, 0))
+    assert not bb.contains_bbox(BBox2D(Vec2D(0, 0), Vec2D(2, 2)))
+    assert not bb.contains_bbox(BBox2D(Vec2D(-3, -3), Vec2D(0, 0)))
 
 
 def test_constrain_point():
-    bb = BBox2D.from_corners(-1, -1, 1, 1)
+    bb = BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
 
     assert bb.constrain_point(Vec2D(0, 0)) == Vec2D(0, 0)
     assert bb.constrain_point(Vec2D(1, 0)) == Vec2D(1, 0)
@@ -139,29 +123,29 @@ def test_constrain_point():
 
 
 def test_operations():
-    assert BBox2D(0, 0, 1, 1) == BBox2D(0, 0, 1, 1)
-    assert BBox2D(0, 0, 1, 1) != BBox2D(0, 0, 1, 2)
-    assert BBox2D(0, 0, 1, 1) != BBox2D(0, 0, 2, 1)
-    assert BBox2D(0, 0, 1, 1) != BBox2D(1, 0, 1, 1)
-    assert BBox2D(0, 0, 1, 1) != BBox2D(0, 1, 1, 1)
+    assert BBox2D(Vec2D(0, 0), Vec2D(1, 1)) == BBox2D(Vec2D(0, 0), Vec2D(1, 1))
+    assert BBox2D(Vec2D(0, 0), Vec2D(1, 1)) != BBox2D(Vec2D(0, 0), Vec2D(1, 2))
+    assert BBox2D(Vec2D(0, 0), Vec2D(1, 1)) != BBox2D(Vec2D(0, 0), Vec2D(2, 1))
+    assert BBox2D(Vec2D(0, 0), Vec2D(1, 1)) != BBox2D(Vec2D(1, 0), Vec2D(1, 1))
+    assert BBox2D(Vec2D(0, 0), Vec2D(1, 1)) != BBox2D(Vec2D(0, 1), Vec2D(1, 1))
 
-    assert BBox2D(0, 0, 1, 1) + BBox2D(1, 1, 1, 1) == BBox2D(0, 0, 2, 2)
+    assert BBox2D(Vec2D(0, 0), Vec2D(1, 1)) + BBox2D(Vec2D(1, 1), Vec2D(2, 2)) == BBox2D(Vec2D(0, 0), Vec2D(2, 2))
 
-    assert len(BBox2D(0, 0, 1, 1)) == 4
-    assert tuple(BBox2D(1, 2, 3, 4)) == (1, 2, 3, 4)
+    assert len(BBox2D(Vec2D(0, 0), Vec2D(1, 1))) == 2
+    assert tuple(BBox2D(Vec2D(1, 2), Vec2D(3, 4))) == (Vec2D(1, 2), Vec2D(3, 4))
 
-    assert Vec2D(0, 0) in BBox2D(-1, -1, 1, 1)
-    assert Vec2D(5, 5) not in BBox2D(-1, -1, 1, 1)
+    assert Vec2D(0, 0) in BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
+    assert Vec2D(5, 5) not in BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
 
 
 def test_pydantic():
-    bb = BBox2D(1, 2, 3, 4)
+    bb = BBox2D(Vec2D(1, 2), Vec2D(3, 4))
     adapter = TypeAdapter(BBox2D)
 
-    assert adapter.validate_python((1, 2, 3, 4)) == bb
-    assert adapter.validate_python((1.0, 2.0, 3.0, 4.0)) == bb
-    assert adapter.validate_python(("1", "2", "3", "4")) == bb
-    assert adapter.validate_json('["1","2","3","4"]') == bb
-    assert adapter.validate_json("[1,2,3,4]") == bb
+    assert adapter.validate_python(((1, 2), (3, 4))) == bb
+    assert adapter.validate_python(((1.0, 2.0), (3.0, 4.0))) == bb
+    assert adapter.validate_python((("1", "2"), ("3", "4"))) == bb
+    assert adapter.validate_json('[["1","2"],["3","4"]]') == bb
+    assert adapter.validate_json("[[1,2],[3,4]]") == bb
 
-    assert adapter.dump_json(bb) == b'["1","2","3","4"]'
+    assert adapter.dump_json(bb) == b'[["1","2"],["3","4"]]'
