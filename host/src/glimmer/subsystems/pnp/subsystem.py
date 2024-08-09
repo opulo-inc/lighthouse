@@ -4,7 +4,8 @@
 
 
 from glimmer.common.fura import IServiceContext
-from glimmer.subsystems.pnp.core import ActionMoveTo, MotionParams, MoveError, generate_move
+
+from ._move import ActionMoveTo, MotionParams, MoveError, generate_move
 
 
 def setup_subsystem(context: IServiceContext):

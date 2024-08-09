@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from glimmer.common.math import BBox3D, Vec2D, Vec3D
 
-from .core import (
+from ._move import (
     ActionMoveTo,
     MotionParams,
     MoveError,
