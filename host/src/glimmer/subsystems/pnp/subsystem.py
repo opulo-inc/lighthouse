@@ -10,6 +10,8 @@ from glimmer.subsystems.pnp.core import ActionMoveTo, MotionParams, MoveError, g
 def setup_subsystem(context: IServiceContext):
     _ = PickAndPlaceService(context)
 
+    # TODO: Figure out how to wire up machine homed event to set motion_params.state.is_homed
+
     context.register_command("pnp.calibrate", lambda: None)
     context.register_command("pnp.move", lambda: None)
     context.register_command("pnp.measure", lambda: None)
@@ -27,8 +29,6 @@ class PickAndPlaceService:
         self.motion_params = MotionParams()
 
     def move(self, destination, *, apply_calibration=True, safe_z=True):
-        # TODO: Check that the machine is homed
-
         for action in generate_move(
             destination, motion_params=self.motion_params, apply_calibration=apply_calibration, safe_z=safe_z
         ):
