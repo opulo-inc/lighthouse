@@ -54,9 +54,7 @@ def test_generate_move_no_cal_no_safe_z():
 
     assert len(actions) == 1
     assert actions[0] == ActionMoveTo(
-        x=Decimal(50),
-        y=Decimal(50),
-        z=Decimal(10),
+        dict(x=Decimal(50), y=Decimal(50), z=Decimal(10)),
         velocity=params.config.velocity,
         acceleration=params.config.acceleration,
     )
@@ -71,20 +69,19 @@ def test_generate_move_defaults():
     assert len(actions) == 3
     # First move to safe Z
     assert actions[0] == ActionMoveTo(
-        z=params.config.safe_z,
+        dict(z=params.config.safe_z),
         velocity=params.config.velocity,
         acceleration=params.config.acceleration,
     )
     # Then move the XY gantry to the *adjusted* position
     assert actions[1] == ActionMoveTo(
-        x=Decimal(49),
-        y=Decimal(51),
+        dict(x=Decimal(49), y=Decimal(51)),
         velocity=params.config.velocity,
         acceleration=params.config.acceleration,
     )
     # Then move Z down
     assert actions[2] == ActionMoveTo(
-        z=Decimal(10),
+        dict(z=Decimal(10)),
         velocity=params.config.velocity,
         acceleration=params.config.acceleration,
     )
@@ -99,20 +96,19 @@ def test_generate_move_no_cal():
     assert len(actions) == 3
     # First move to safe Z
     assert actions[0] == ActionMoveTo(
-        z=params.config.safe_z,
+        dict(z=params.config.safe_z),
         velocity=params.config.velocity,
         acceleration=params.config.acceleration,
     )
     # Then move the XY gantry
     assert actions[1] == ActionMoveTo(
-        x=Decimal(50),
-        y=Decimal(50),
+        dict(x=Decimal(50), y=Decimal(50)),
         velocity=params.config.velocity,
         acceleration=params.config.acceleration,
     )
     # Then move Z down
     assert actions[2] == ActionMoveTo(
-        z=Decimal(10),
+        dict(z=Decimal(10)),
         velocity=params.config.velocity,
         acceleration=params.config.acceleration,
     )

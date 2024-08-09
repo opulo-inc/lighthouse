@@ -62,29 +62,26 @@ def generate_move(
 
     if safe_z:
         yield ActionMoveTo(
-            z=motion_params.config.safe_z,
+            axes=dict(z=motion_params.config.safe_z),
             velocity=velocity,
             acceleration=acceleration,
         )
 
         yield ActionMoveTo(
-            x=destination.x,
-            y=destination.y,
+            axes=dict(x=destination.x, y=destination.y),
             velocity=velocity,
             acceleration=acceleration,
         )
 
         yield ActionMoveTo(
-            z=destination.z,
+            axes=dict(z=destination.z),
             velocity=velocity,
             acceleration=acceleration,
         )
 
     else:
         yield ActionMoveTo(
-            x=destination.x,
-            y=destination.y,
-            z=destination.z,
+            axes=dict(x=destination.x, y=destination.y, z=destination.z),
             velocity=velocity,
             acceleration=acceleration,
         )
@@ -92,11 +89,9 @@ def generate_move(
 
 @dataclass()
 class ActionMoveTo:
+    axes: dict[str, Decimal]
     velocity: Decimal
     acceleration: Decimal
-    x: Decimal | None = None
-    y: Decimal | None = None
-    z: Decimal | None = None
 
 
 class MoveError(Exception):

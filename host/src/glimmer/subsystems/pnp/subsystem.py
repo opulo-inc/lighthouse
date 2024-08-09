@@ -4,6 +4,7 @@
 
 
 from glimmer.common.fura import IServiceContext
+from glimmer.subsystems.pnp.core import ActionMoveTo, MotionParams, MoveError, generate_move
 
 
 def setup_subsystem(context: IServiceContext):
@@ -23,14 +24,20 @@ class PickAndPlaceService:
     def __init__(self, context: IServiceContext):
         super().__init__()
         self.context = context
+        self.motion_params = MotionParams()
 
-    def move(self, dest):
-        # TODO: implementation
-        # - Adjust destination coordinates based on calibration data
-        # - Handle safe Z?
-        # - Issue move command
-        # - Wait for move to finish?
-        pass
+    def move(self, destination, *, apply_calibration=True, safe_z=True):
+        # TODO: Check that the machine is homed
+
+        for action in generate_move(
+            destination, motion_params=self.motion_params, apply_calibration=apply_calibration, safe_z=safe_z
+        ):
+            match action:
+                case ActionMoveTo():
+                    # TODO: Handle velocity and acceleration
+                    self.context.execute_command("motion.move", axes=action.axes).result()
+                case MoveError():
+                    raise action
 
     def calibrate(self):
         # TODO: implementation
