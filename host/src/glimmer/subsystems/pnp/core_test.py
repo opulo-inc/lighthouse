@@ -2,39 +2,127 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.math import BBox2D, Vec2D
+from decimal import Decimal
 
-from .core import apply_position_calibration
+from glimmer.common.math import BBox3D, Vec2D, Vec3D
+
+from .core import (
+    ActionMoveTo,
+    MotionParams,
+    MoveError,
+    apply_destination_axis_limits,
+    apply_destination_xy_calibration,
+    generate_move,
+)
 
 
-def test_apply_position_calibration():
+def test_apply_destination_xy_calibration():
     nominal_ref = Vec2D(100, 100)
     measured_ref = Vec2D(101, 99)
-    limits = BBox2D(Vec2D(0, 0), Vec2D(200, 200))
 
     # Passing in the ref position should return the measured ref location
-    result = apply_position_calibration(
-        nominal_reference_location=nominal_ref,
-        measured_reference_location=measured_ref,
-        axes_limits=limits,
-        location=Vec2D(100, 100),
+    result = apply_destination_xy_calibration(
+        Vec3D(100, 100, 50),
+        ref_location=nominal_ref,
+        measured_location=measured_ref,
     )
-    assert result == Vec2D(101, 99)
+    assert result == Vec3D(101, 99, 50)
 
-    # Passing in something outside of the limits should clip into the coordinate space.
-    result = apply_position_calibration(
-        nominal_reference_location=nominal_ref,
-        measured_reference_location=measured_ref,
-        axes_limits=limits,
-        location=Vec2D(-1, -1),
-    )
-    assert result == Vec2D(0, 0)
 
-    # Passing in something *close* to the limits should clip but also still apply the offset.
-    result = apply_position_calibration(
-        nominal_reference_location=nominal_ref,
-        measured_reference_location=measured_ref,
+def test_apply_destination_axis_limits():
+    limits = BBox3D(Vec3D(0, 0, 0), Vec3D(100, 100, 100))
+
+    # Passing a dest inside the limits should return them unmodified
+    result = apply_destination_axis_limits(
+        Vec3D(50, 50, 50),
         axes_limits=limits,
-        location=Vec2D(0, -1),
     )
-    assert result == Vec2D(1, 0)
+    assert result == Vec3D(50, 50, 50)
+
+    # Passing a dest outside of the limits should clip into the coordinate space.
+    result = apply_destination_axis_limits(
+        Vec3D(-1, -1, -1),
+        axes_limits=limits,
+    )
+    assert result == Vec3D(0, 0, 0)
+
+
+def test_generate_move_no_cal_no_safe_z():
+    params = MotionParams()
+
+    actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=False, safe_z=False))
+
+    assert len(actions) == 1
+    assert actions[0] == ActionMoveTo(
+        x=Decimal(50),
+        y=Decimal(50),
+        z=Decimal(10),
+        velocity=params.config.velocity,
+        acceleration=params.config.acceleration,
+    )
+
+
+def test_generate_move_defaults():
+    params = MotionParams()
+    params.measurements.measured_homing_fiducial_location = Vec2D(49, 51)
+
+    actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params))
+
+    assert len(actions) == 3
+    # First move to safe Z
+    assert actions[0] == ActionMoveTo(
+        z=params.config.safe_z,
+        velocity=params.config.velocity,
+        acceleration=params.config.acceleration,
+    )
+    # Then move the XY gantry to the *adjusted* position
+    assert actions[1] == ActionMoveTo(
+        x=Decimal(49),
+        y=Decimal(51),
+        velocity=params.config.velocity,
+        acceleration=params.config.acceleration,
+    )
+    # Then move Z down
+    assert actions[2] == ActionMoveTo(
+        z=Decimal(10),
+        velocity=params.config.velocity,
+        acceleration=params.config.acceleration,
+    )
+
+
+def test_generate_move_no_cal():
+    params = MotionParams()
+    params.measurements.measured_homing_fiducial_location = Vec2D(49, 51)
+
+    actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=False))
+
+    assert len(actions) == 3
+    # First move to safe Z
+    assert actions[0] == ActionMoveTo(
+        z=params.config.safe_z,
+        velocity=params.config.velocity,
+        acceleration=params.config.acceleration,
+    )
+    # Then move the XY gantry
+    assert actions[1] == ActionMoveTo(
+        x=Decimal(50),
+        y=Decimal(50),
+        velocity=params.config.velocity,
+        acceleration=params.config.acceleration,
+    )
+    # Then move Z down
+    assert actions[2] == ActionMoveTo(
+        z=Decimal(10),
+        velocity=params.config.velocity,
+        acceleration=params.config.acceleration,
+    )
+
+
+def test_generate_move_cal_error():
+    params = MotionParams()
+    params.measurements.measured_homing_fiducial_location = None
+
+    actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=True))
+
+    assert len(actions) == 1
+    assert isinstance(actions[0], MoveError)

@@ -7,7 +7,7 @@ from glimmer.common.fura import IServiceContext
 
 
 def setup_subsystem(context: IServiceContext):
-    subsystem = PickAndPlaceService(context)
+    _ = PickAndPlaceService(context)
 
     context.register_command("pnp.calibrate", lambda: None)
     context.register_command("pnp.move", lambda: None)
@@ -24,6 +24,14 @@ class PickAndPlaceService:
         super().__init__()
         self.context = context
 
+    def move(self, dest):
+        # TODO: implementation
+        # - Adjust destination coordinates based on calibration data
+        # - Handle safe Z?
+        # - Issue move command
+        # - Wait for move to finish?
+        pass
+
     def calibrate(self):
         # TODO: implementation
         # - What are we calibrating? X/Y, Nozzle runout?
@@ -33,14 +41,6 @@ class PickAndPlaceService:
         #   - Check measurement, if within tolerance, break
         #   - Adjust
         # - If too many attempts, return error
-        pass
-
-    def move(self, dest):
-        # TODO: implementation
-        # - Adjust destination coordinates based on calibration data
-        # - Handle safe Z?
-        # - Issue move command
-        # - Wait for move to finish?
         pass
 
     def measure(self):
