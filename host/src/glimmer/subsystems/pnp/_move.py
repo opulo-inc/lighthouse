@@ -67,11 +67,7 @@ def generate_move(
     acceleration = motion_params.config.acceleration
 
     if safe_z:
-        yield ActionMoveTo(
-            axes=dict(z=motion_params.config.safe_z),
-            velocity=velocity,
-            acceleration=acceleration,
-        )
+        yield from generate_move_to_safe_z(motion_params.config)
 
         yield ActionMoveTo(
             axes=dict(x=destination.x, y=destination.y),
@@ -91,6 +87,14 @@ def generate_move(
             velocity=velocity,
             acceleration=acceleration,
         )
+
+
+def generate_move_to_safe_z(config: MotionConfig):
+    yield ActionMoveTo(
+        axes=dict(z=config.safe_z),
+        velocity=config.velocity,
+        acceleration=config.acceleration,
+    )
 
 
 @dataclass()
