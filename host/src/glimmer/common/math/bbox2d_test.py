@@ -35,8 +35,6 @@ def test_combine():
     bb_q3 = BBox2D(Vec2D(0, 0), Vec2D(-1, -1))
     bb_q4 = BBox2D(Vec2D(0, 0), Vec2D(1, -1))
 
-    print(bb_q2, BBox2D.combine(bb_q2))
-
     assert BBox2D.combine(bb_q1) == bb_q1
     assert BBox2D.combine(bb_q2) == bb_q2
     assert BBox2D.combine(bb_q3) == bb_q3

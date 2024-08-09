@@ -11,8 +11,6 @@ from .vec2d import Vec2D
 
 
 class BBox2D(BBoxBase[Vec2D]):
-    __VecT__ = Vec2D
-
     @property
     def w(self) -> Decimal:
         return self.x2 - self.x1
@@ -52,6 +50,3 @@ class BBox2D(BBoxBase[Vec2D]):
     @property
     def bottom_left(self) -> Vec2D:
         return Vec2D(self.x1, self.y1)
-
-
-print(BBox2D.__generic_bases__)

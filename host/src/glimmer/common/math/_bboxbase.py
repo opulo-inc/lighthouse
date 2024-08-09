@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
 
 import itertools
 from decimal import Decimal
@@ -177,8 +178,8 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
 
 def _start_end_from_points[VecT](vec_t, *points: VecBase) -> tuple[VecT, VecT]:
     dims = vec_t.dimensions()
-    start = [POS_INF] * dims
-    end = [NEG_INF] * dims
+    start: list[Decimal] = [POS_INF] * dims
+    end: list[Decimal] = [NEG_INF] * dims
 
     for p in points:
         for d in range(dims):
