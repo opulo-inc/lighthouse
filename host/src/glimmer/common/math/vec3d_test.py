@@ -3,6 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from turtle import Vec2D
+
 from pydantic import TypeAdapter
 
 from ._internal import D
@@ -23,6 +25,13 @@ def test_basics():
 
     assert len(v) == 3
     assert list(v) == [1, 2, 3]
+
+
+def test_ops_with_vec2():
+    v = Vec3D(1, 2, 3)
+
+    assert v + Vec2D(1, 2) == Vec3D(2, 4, 3)
+    assert v - Vec2D(1, 2) == Vec3D(0, 0, 3)
 
 
 def test_pydantic():

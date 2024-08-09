@@ -4,12 +4,14 @@
 
 from .angle import Angle
 from .bbox2d import BBox2D
+from .bbox3d import BBox3D
 from .vec2d import Vec2D
 from .vec3d import Vec3D
 
 __all__ = [
     "Angle",
     "BBox2D",
+    "BBox3D",
     "Vec2D",
     "Vec3D",
 ]

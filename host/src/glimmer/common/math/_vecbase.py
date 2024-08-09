@@ -2,9 +2,11 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from decimal import Decimal
+from itertools import zip_longest
 from typing import Any, Self, get_args, override
 
 import pydantic
@@ -75,12 +77,12 @@ class VecBase[N](IntrospectGenericBases):
     def __neg__(self) -> Self:
         return self.__class__(*(-e for e in self))
 
-    def __add__(self, other: Self) -> Self:
-        result = (an + bn for an, bn in zip(self, other, strict=True))
+    def __add__(self, other: Iterable[DecimalLike]) -> Self:
+        result = (an + D(bn) for an, bn in zip_longest(self, other, fillvalue=0))
         return self.__class__(*result)
 
-    def __sub__(self, other: Self) -> Self:
-        result = (an - bn for an, bn in zip(self, other, strict=True))
+    def __sub__(self, other: Iterable[DecimalLike]) -> Self:
+        result = (an - D(bn) for an, bn in zip_longest(self, other, fillvalue=0))
         return self.__class__(*result)
 
     @override
