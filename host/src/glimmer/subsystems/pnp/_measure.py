@@ -6,51 +6,117 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any, Protocol
 
 import pydantic
 
-from glimmer.common.math import Vec2D, Vec3D
+from glimmer.common.math import Vec2D
 
-from ._move import ActionMoveTo, MotionParams, MoveError, generate_move, generate_move_to_safe_z
+#
+# Global types that need to be defined at the top of the file.
+#
 
 
-def generate_measure(
-    measure_location: Vec2D, attempts: int, motion_params: MotionParams
-) -> Generator[ActionMoveTo | MoveError | ActionRunVisionScript | MeasureError | MeasureResult, VisionResult, None]:
-    yield from generate_move_to_safe_z(motion_params.config)
+class MeasureResult(pydantic.BaseModel):
+    """Base class for all measurement results"""
 
-    dest3d = Vec3D(measure_location.x, measure_location.y, motion_params.config.safe_z)
 
-    for _ in range(attempts):
-        yield from generate_move(
-            destination=dest3d,
-            motion_params=motion_params,
-            safe_z=False,
+#
+# Specialized measurement generators
+#
+
+
+def generate_measure_fiducial(fiducial_location: Vec2D, attempts: int) -> GenerateMeasureReturn[FiducialMeasureResult]:
+    yield from generate_measure_generic(fiducial_location, attempts=attempts, measure_fn=_fiducial_measure_fn)
+
+
+class FiducialMeasureResult(MeasureResult):
+    center: Vec2D
+    diameter: Decimal
+
+
+def _fiducial_measure_fn(attempt: int, last_result: VisionResult | None):
+    result: VisionResult = yield RunVisionScript(script="fiducial.py")
+    if result.is_valid:
+        center: tuple[str, str] = result.data["center"]
+        diameter: str = result.data["diameter"]
+        return FiducialMeasureResult(
+            center=Vec2D(*center),
+            diameter=Decimal(diameter),
         )
+    return result
 
-        result: VisionResult = yield ActionRunVisionScript(script="TODO")
 
-        if result.is_valid:
-            yield MeasureResult()
+#
+# Generic measurement generator
+#
+
+
+def generate_measure_generic[ResultT: MeasureResult](
+    measure_location: Vec2D, measure_fn: MeasureFn[ResultT], attempts: int
+) -> GenerateMeasureReturn[ResultT]:
+    yield MoveToSafeZ()
+    yield MoveToXY(measure_location)
+
+    last_result = None
+    for n in range(attempts):
+        last_result = yield from measure_fn(attempt=n, last_result=last_result)
+
+        if isinstance(last_result, MeasureResult):
+            yield last_result
             return
 
     msg = f"Couldn't obtain valid measurement after {attempts} attempts"
     yield MeasureError(msg)
 
 
+type GenerateMeasureReturn[ResultT: MeasureResult] = Generator[Actions | MeasureError | ResultT, VisionResult, None]
+
+
+class MeasureFn[Result: MeasureResult](Protocol):
+    def __call__(
+        self, *, attempt: int, last_result: VisionResult | None
+    ) -> Generator[
+        Actions | MeasureError,
+        VisionResult,
+        VisionResult | Result,
+    ]: ...
+
+
+#
+# Errors that can be yielded/raised from generate_
+#
+
+
+class MeasureError(Exception):
+    pass
+
+
+#
+# Actions that can be yielded from generate_*
+#
+
+
 @dataclass
-class ActionRunVisionScript:
+class MoveToSafeZ:
+    pass
+
+
+@dataclass
+class MoveToXY:
+    destination: Vec2D
+
+
+@dataclass
+class RunVisionScript:
     script: str
+
+
+type Actions = MoveToSafeZ | MoveToXY | RunVisionScript
 
 
 # TODO: This should likely be defined over in the vision service, but it gets to hang out here for now.
 class VisionResult(pydantic.BaseModel):
     is_valid: bool
-
-
-class MeasureResult(pydantic.BaseModel):
-    pass
-
-
-class MeasureError(Exception):
-    pass
+    data: dict[str, Any]
