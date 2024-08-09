@@ -23,13 +23,14 @@ class MotionConfig(pydantic.BaseModel):
     homing_fiducial_location: Vec2D = Vec2D(50, 50)
 
 
-class MotionMeasurements(pydantic.BaseModel):
+class MotionState(pydantic.BaseModel):
+    is_homed: bool = False
     measured_homing_fiducial_location: Vec2D | None = None
 
 
 class MotionParams(pydantic.BaseModel):
     config: MotionConfig = MotionConfig()
-    measurements: MotionMeasurements = MotionMeasurements()
+    state: MotionState = MotionState()
 
 
 def generate_move(
@@ -42,11 +43,16 @@ def generate_move(
     """
     Generates a list of actions to perform to carry out the requested move, accounting for calibration and safe Z.
     """
+
+    if not motion_params.state.is_homed:
+        yield MoveError("Machine has not been homed")
+        return
+
     if apply_calibration:
         result = apply_destination_xy_calibration(
             destination,
             ref_location=motion_params.config.homing_fiducial_location,
-            measured_location=motion_params.measurements.measured_homing_fiducial_location,
+            measured_location=motion_params.state.measured_homing_fiducial_location,
         )
 
         if isinstance(result, MoveError):

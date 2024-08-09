@@ -49,6 +49,7 @@ def test_apply_destination_axis_limits():
 
 def test_generate_move_no_cal_no_safe_z():
     params = MotionParams()
+    params.state.is_homed = True
 
     actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=False, safe_z=False))
 
@@ -62,7 +63,8 @@ def test_generate_move_no_cal_no_safe_z():
 
 def test_generate_move_defaults():
     params = MotionParams()
-    params.measurements.measured_homing_fiducial_location = Vec2D(49, 51)
+    params.state.is_homed = True
+    params.state.measured_homing_fiducial_location = Vec2D(49, 51)
 
     actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params))
 
@@ -89,7 +91,8 @@ def test_generate_move_defaults():
 
 def test_generate_move_no_cal():
     params = MotionParams()
-    params.measurements.measured_homing_fiducial_location = Vec2D(49, 51)
+    params.state.is_homed = True
+    params.state.measured_homing_fiducial_location = Vec2D(49, 51)
 
     actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=False))
 
@@ -114,9 +117,20 @@ def test_generate_move_no_cal():
     )
 
 
+def test_generate_move_home_error():
+    params = MotionParams()
+    params.state.is_homed = False
+
+    actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=True))
+
+    assert len(actions) == 1
+    assert isinstance(actions[0], MoveError)
+
+
 def test_generate_move_cal_error():
     params = MotionParams()
-    params.measurements.measured_homing_fiducial_location = None
+    params.state.is_homed = True
+    params.state.measured_homing_fiducial_location = None
 
     actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=True))
 
