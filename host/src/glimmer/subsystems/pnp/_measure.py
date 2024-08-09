@@ -56,7 +56,6 @@ def _fiducial_measure_fn(attempt: int, last_result: VisionResult | None):
 def generate_measure_generic[ResultT: MeasureResult](
     measure_location: Vec2D, measure_fn: MeasureFn[ResultT], attempts: int
 ) -> GenerateMeasureReturn[ResultT]:
-    yield MoveToSafeZ()
     yield MoveToXY(measure_location)
 
     last_result = None
@@ -99,11 +98,6 @@ class MeasureError(Exception):
 
 
 @dataclass
-class MoveToSafeZ:
-    pass
-
-
-@dataclass
 class MoveToXY:
     destination: Vec2D
 
@@ -113,7 +107,7 @@ class RunVisionScript:
     script: str
 
 
-type Actions = MoveToSafeZ | MoveToXY | RunVisionScript
+type Actions = MoveToXY | RunVisionScript
 
 
 # TODO: This should likely be defined over in the vision service, but it gets to hang out here for now.

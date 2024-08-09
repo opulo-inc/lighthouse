@@ -11,7 +11,6 @@ from glimmer.common.math import Vec2D
 from ._measure import (
     FiducialMeasureResult,
     MeasureResult,
-    MoveToSafeZ,
     MoveToXY,
     RunVisionScript,
     VisionResult,
@@ -30,16 +29,12 @@ def test_generate_measure_generic():
 
     gen = generate_measure_generic(Vec2D(25, 25), attempts=3, measure_fn=test_measure_fn)
 
-    # First action should be moving to safe Z
-    action = next(gen)
-    assert isinstance(action, MoveToSafeZ)
-
-    # Second should be moving to the measurement location
+    # First should be moving to the measurement location
     action = next(gen)
     assert isinstance(action, MoveToXY)
     assert action.destination == Vec2D(25, 25)
 
-    # Third should request a vision script run
+    # Next should request a vision script run
     action = next(gen)
     assert isinstance(action, RunVisionScript)
     assert action.script == "test.py"
