@@ -7,9 +7,11 @@ from decimal import Decimal
 from glimmer.common.math import BBox3D, Vec2D, Vec3D
 
 from ._move import (
-    ActionMoveTo,
+    ApplyVelocityAndAcceleration,
     MotionParams,
     MoveError,
+    MoveTo,
+    MoveToSafeZ,
     apply_destination_axis_limits,
     apply_destination_xy_calibration,
     generate_move,
@@ -53,11 +55,13 @@ def test_generate_move_no_cal_no_safe_z():
 
     actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=False, safe_z=False))
 
-    assert len(actions) == 1
-    assert actions[0] == ActionMoveTo(
+    assert len(actions) == 2
+    assert actions[0] == ApplyVelocityAndAcceleration(
+        params.config.velocity,
+        params.config.acceleration,
+    )
+    assert actions[1] == MoveTo(
         dict(x=Decimal(50), y=Decimal(50), z=Decimal(10)),
-        velocity=params.config.velocity,
-        acceleration=params.config.acceleration,
     )
 
 
@@ -68,24 +72,25 @@ def test_generate_move_defaults():
 
     actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params))
 
-    assert len(actions) == 3
-    # First move to safe Z
-    assert actions[0] == ActionMoveTo(
-        dict(z=params.config.safe_z),
-        velocity=params.config.velocity,
-        acceleration=params.config.acceleration,
+    assert len(actions) == 4
+
+    # First action is applying motion parameters
+    assert actions[0] == ApplyVelocityAndAcceleration(
+        params.config.velocity,
+        params.config.acceleration,
     )
+
+    # Then move to safe Z
+    assert actions[1] == MoveToSafeZ(params.config.safe_z)
+
     # Then move the XY gantry to the *adjusted* position
-    assert actions[1] == ActionMoveTo(
+    assert actions[2] == MoveTo(
         dict(x=Decimal(49), y=Decimal(51)),
-        velocity=params.config.velocity,
-        acceleration=params.config.acceleration,
     )
-    # Then move Z down
-    assert actions[2] == ActionMoveTo(
+
+    # Finally, move Z down
+    assert actions[3] == MoveTo(
         dict(z=Decimal(10)),
-        velocity=params.config.velocity,
-        acceleration=params.config.acceleration,
     )
 
 
@@ -96,24 +101,25 @@ def test_generate_move_no_cal():
 
     actions = list(generate_move(Vec3D(50, 50, 10), motion_params=params, apply_calibration=False))
 
-    assert len(actions) == 3
-    # First move to safe Z
-    assert actions[0] == ActionMoveTo(
-        dict(z=params.config.safe_z),
-        velocity=params.config.velocity,
-        acceleration=params.config.acceleration,
+    assert len(actions) == 4
+
+    # First action is applying motion parameters
+    assert actions[0] == ApplyVelocityAndAcceleration(
+        params.config.velocity,
+        params.config.acceleration,
     )
-    # Then move the XY gantry
-    assert actions[1] == ActionMoveTo(
+
+    # Then move to safe Z
+    assert actions[1] == MoveToSafeZ(params.config.safe_z)
+
+    # Then move the XY gantry to the specified position **without** adjusting for calibration
+    assert actions[2] == MoveTo(
         dict(x=Decimal(50), y=Decimal(50)),
-        velocity=params.config.velocity,
-        acceleration=params.config.acceleration,
     )
-    # Then move Z down
-    assert actions[2] == ActionMoveTo(
+
+    # Finally, move Z down
+    assert actions[3] == MoveTo(
         dict(z=Decimal(10)),
-        velocity=params.config.velocity,
-        acceleration=params.config.acceleration,
     )
 
 

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -39,7 +40,7 @@ def generate_move(
     motion_params: MotionParams,
     apply_calibration: bool = True,
     safe_z: bool = True,
-):
+) -> Generator[Actions | MoveError, None, None]:
     """
     Generates a list of actions to perform to carry out the requested move, accounting for calibration and safe Z.
     """
@@ -65,43 +66,50 @@ def generate_move(
 
     velocity = motion_params.config.velocity
     acceleration = motion_params.config.acceleration
+    yield ApplyVelocityAndAcceleration(velocity, acceleration)
 
     if safe_z:
-        yield from generate_move_to_safe_z(motion_params.config)
+        yield MoveToSafeZ(motion_params.config.safe_z)
 
-        yield ActionMoveTo(
+        yield MoveTo(
             axes=dict(x=destination.x, y=destination.y),
-            velocity=velocity,
-            acceleration=acceleration,
         )
 
-        yield ActionMoveTo(
+        yield MoveTo(
             axes=dict(z=destination.z),
-            velocity=velocity,
-            acceleration=acceleration,
         )
 
     else:
-        yield ActionMoveTo(
+        yield MoveTo(
             axes=dict(x=destination.x, y=destination.y, z=destination.z),
-            velocity=velocity,
-            acceleration=acceleration,
         )
 
 
-def generate_move_to_safe_z(config: MotionConfig):
-    yield ActionMoveTo(
-        axes=dict(z=config.safe_z),
-        velocity=config.velocity,
-        acceleration=config.acceleration,
-    )
+def generate_move_to_safe_z(*, motion_params: MotionParams):
+    if not motion_params.state.is_homed:
+        yield MoveError("Machine has not been homed")
+        return
+
+    yield MoveToSafeZ(motion_params.config.safe_z)
+
+
+@dataclass
+class ApplyVelocityAndAcceleration:
+    velocity: Decimal
+    acceleration: Decimal
+
+
+@dataclass
+class MoveToSafeZ:
+    safe_z: Decimal
 
 
 @dataclass()
-class ActionMoveTo:
+class MoveTo:
     axes: dict[str, Decimal]
-    velocity: Decimal
-    acceleration: Decimal
+
+
+type Actions = ApplyVelocityAndAcceleration | MoveToSafeZ | MoveTo
 
 
 class MoveError(Exception):
