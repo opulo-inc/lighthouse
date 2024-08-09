@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pydantic
 
-from glimmer.common.math import BBox2D, Vec2D
+from glimmer.common.math import BBox2D, Vec2D, Vec3D
 
 
 def apply_position_calibration(
@@ -31,7 +31,7 @@ class MotionParameters(pydantic.BaseModel):
     velocity: Decimal
     acceleration: Decimal
 
-    park_location: Vec2D
+    park_location: Vec3D
     homing_fiducial_location: Vec2D
 
 

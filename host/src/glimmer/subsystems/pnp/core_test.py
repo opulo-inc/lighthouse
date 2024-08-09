@@ -10,7 +10,7 @@ from .core import apply_position_calibration
 def test_apply_position_calibration():
     nominal_ref = Vec2D(100, 100)
     measured_ref = Vec2D(101, 99)
-    limits = BBox2D(0, 0, 200, 200)
+    limits = BBox2D(Vec2D(0, 0), Vec2D(200, 200))
 
     # Passing in the ref position should return the measured ref location
     result = apply_position_calibration(
