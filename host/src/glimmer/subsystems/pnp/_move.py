@@ -4,13 +4,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
-from dataclasses import dataclass
 from decimal import Decimal
+from typing import Literal, Protocol
 
 import pydantic
 
 from glimmer.common.math import BBox3D, Vec2D, Vec3D
+from glimmer.common.result import Err, Ok, Result, is_err
 
 
 class MotionConfig(pydantic.BaseModel):
@@ -28,88 +28,68 @@ class MotionState(pydantic.BaseModel):
     is_homed: bool = False
     measured_homing_fiducial_location: Vec2D | None = None
 
+    def check_homed(self) -> Result[Literal[True], MoveError]:
+        if self.is_homed:
+            return Ok(value=True)
+        return Err(MoveError("Machine has not been homed"))
+
+    def check_measured_homing_fiducial(self) -> Result[Vec2D, MoveError]:
+        if self.measured_homing_fiducial_location is not None:
+            return Ok(self.measured_homing_fiducial_location)
+        return Err(MoveError("Homing fiducial not yet measured"))
+
 
 class MotionParams(pydantic.BaseModel):
     config: MotionConfig = MotionConfig()
     state: MotionState = MotionState()
 
 
-def generate_move(
-    destination: Vec3D,
+class IMoveActions(Protocol):
+    def apply_velocity_and_acceleration(self, velocity: Decimal, acceleration: Decimal) -> None: ...
+    def move_to_safe_z(self, safe_z: Decimal) -> None: ...
+    def move_to(self, **axes: Decimal) -> None: ...
+
+
+def perform_move(
+    actions: IMoveActions,
+    params: MotionParams,
     *,
-    motion_params: MotionParams,
+    destination: Vec3D,
     apply_calibration: bool = True,
     safe_z: bool = True,
-) -> Generator[Actions | MoveError, None, None]:
+) -> Result[Literal[True], MoveError]:
     """
-    Generates a list of actions to perform to carry out the requested move, accounting for calibration and safe Z.
+    Carries out the requested move accounting for X/Y calibration and safe Z.
     """
 
-    if not motion_params.state.is_homed:
-        yield MoveError("Machine has not been homed")
-        return
+    if not (err := params.state.check_homed()):
+        return err
 
     if apply_calibration:
+        if is_err(location_or_err := params.state.check_measured_homing_fiducial()):
+            return location_or_err
+
         result = apply_destination_xy_calibration(
             destination,
-            ref_location=motion_params.config.homing_fiducial_location,
-            measured_location=motion_params.state.measured_homing_fiducial_location,
+            ref_location=params.config.homing_fiducial_location,
+            measured_location=location_or_err.unwrap(),
         )
-
-        if isinstance(result, MoveError):
-            yield result
-            return
-
         destination = result
 
-    destination = apply_destination_axis_limits(destination, axes_limits=motion_params.config.axes_limits)
+    destination = apply_destination_axis_limits(destination, axes_limits=params.config.axes_limits)
 
-    velocity = motion_params.config.velocity
-    acceleration = motion_params.config.acceleration
-    yield ApplyVelocityAndAcceleration(velocity, acceleration)
+    velocity = params.config.velocity
+    acceleration = params.config.acceleration
+    actions.apply_velocity_and_acceleration(velocity, acceleration)
 
     if safe_z:
-        yield MoveToSafeZ(motion_params.config.safe_z)
-
-        yield MoveTo(
-            axes=dict(x=destination.x, y=destination.y),
-        )
-
-        yield MoveTo(
-            axes=dict(z=destination.z),
-        )
-
+        actions.move_to_safe_z(params.config.safe_z)
+        actions.move_to(x=destination.x, y=destination.y)
+        actions.move_to(z=destination.z)
     else:
-        yield MoveTo(
-            axes=dict(x=destination.x, y=destination.y, z=destination.z),
-        )
+        actions.move_to(x=destination.x, y=destination.y, z=destination.z)
 
-
-def generate_move_to_safe_z(*, motion_params: MotionParams):
-    if not motion_params.state.is_homed:
-        yield MoveError("Machine has not been homed")
-        return
-
-    yield MoveToSafeZ(motion_params.config.safe_z)
-
-
-@dataclass
-class ApplyVelocityAndAcceleration:
-    velocity: Decimal
-    acceleration: Decimal
-
-
-@dataclass
-class MoveToSafeZ:
-    safe_z: Decimal
-
-
-@dataclass()
-class MoveTo:
-    axes: dict[str, Decimal]
-
-
-type Actions = ApplyVelocityAndAcceleration | MoveToSafeZ | MoveTo
+    return Ok(value=True)
 
 
 class MoveError(Exception):
@@ -120,12 +100,8 @@ def apply_destination_xy_calibration(
     destination: Vec3D,
     *,
     ref_location: Vec2D,
-    measured_location: Vec2D | None,
-) -> Vec3D | MoveError:
-    if measured_location is None:
-        msg = "Homing fiducial not yet measured"
-        return MoveError(msg)
-
+    measured_location: Vec2D,
+) -> Vec3D:
     offset = measured_location - ref_location
     adjusted = destination + offset
     return adjusted
