@@ -8,9 +8,11 @@ from decimal import Decimal
 from typing import override
 
 from glimmer.common.fura import IServiceContext
+from glimmer.common.math import Vec3D
+from glimmer.common.result import Err
 from glimmer.common.threading import Promise
 
-from . import _move
+from . import _measure, _move
 
 
 def setup_subsystem(context: IServiceContext):
@@ -34,6 +36,7 @@ class PickAndPlaceService:
         self.context = context
         self.motion_params = _move.MotionParams()
         self.move_actions = MoveActions(self.context.execute_command)
+        self.measure_action = MeasureActions(self.context.execute_command, self.move)
 
     def move(self, destination, *, apply_calibration=True, safe_z=True):
         result = _move.perform_move(
@@ -103,3 +106,19 @@ class MoveActions(_move.IMoveActions):
     @override
     def move_to(self, **axes: Decimal) -> None:
         self._execute_command("motion.move", axes=axes).result()
+
+
+class MeasureActions(_measure.IMeasureActions):
+    def __init__(self, execute_command: Callable[..., Promise], move):
+        super().__init__()
+        self._execute_command = execute_command
+        self._move = move
+
+    @override
+    def move_to(self, destination: Vec3D):
+        return self._move(destination)
+
+    @override
+    def run_vision_script(self, script: str):
+        # TODO: This is not implemented at all. :)
+        return Err(_measure.VisionError("not implemented"))
