@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from decimal import Decimal
 from typing import Any, Protocol, override
 
@@ -20,8 +21,8 @@ from ._move import IMover, MoveError
 
 
 class VisionResult(pydantic.BaseModel):
-    is_valid: bool
-    data: dict[str, Any]
+    is_valid: bool = True
+    data: dict[str, Any] = pydantic.Field(default_factory=dict)
 
 
 class VisionError(Exception):
@@ -56,12 +57,37 @@ class IMeasureActions(Protocol):
 
 
 class IMeasurer(Protocol):
-    actions: IMeasureActions
     mover: IMover
 
     def perform_measurement[MeasurementT: Measurement](
         self, *, fn: MeasureFn[MeasurementT], location: Vec3D | Vec2D, attempts: int = 1
     ) -> Result[MeasurementT, Errors]: ...
+
+    def perform_vision(self, *, script: str) -> Result[VisionResult, VisionError]: ...
+
+
+class MeasurerStub(IMeasurer):
+    mover: IMover
+
+    def __init__(self, mover: IMover) -> None:
+        super().__init__()
+        self.mover = mover
+        self.perform_measurement_result: Callable[..., Result[Any, Errors]] = lambda *_, **__: Err(
+            MeasurementError("stub not configured")
+        )
+        self.perform_vision_result: Callable[..., Result[VisionResult, VisionError]] = lambda *_, **__: Err(
+            VisionError("stub not configured")
+        )
+
+    @override
+    def perform_measurement[MeasurementT: Measurement](
+        self, *, fn: MeasureFn[MeasurementT], location: Vec3D | Vec2D, attempts: int = 1
+    ) -> Result[MeasurementT, Errors]:
+        return self.perform_measurement_result(fn=fn, location=location, attempts=attempts)
+
+    @override
+    def perform_vision(self, *, script: str) -> Result[VisionResult, VisionError]:
+        return self.perform_vision_result(script=script)
 
 
 class Measurer(IMeasurer):
@@ -101,6 +127,10 @@ class Measurer(IMeasurer):
 
         return result
 
+    @override
+    def perform_vision(self, *, script: str) -> Result[VisionResult, VisionError]:
+        return self.actions.run_vision_script(script=script)
+
 
 #
 # Fiducial measurement
@@ -120,7 +150,7 @@ class FiducialMeasurement(Measurement):
 
 
 def _measure_fiducial(measurer: IMeasurer) -> Result[FiducialMeasurement, Errors]:
-    if is_err(result := measurer.actions.run_vision_script(script="fiducial.py")):
+    if is_err(result := measurer.perform_vision(script="fiducial.py")):
         return result
 
     data = result.unwrap().data
