@@ -112,13 +112,13 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
                 return False
         return True
 
-    def constrain_point(self, other: VecT) -> VecT:
+    def constrain_point[PointT: VecBase](self, other: PointT) -> PointT:
         result = []
 
-        for v, low, high in zip(other, self._start, self._end, strict=True):
+        for v, low, high in zip(other, self._start, self._end, strict=False):
             result.append(min(max(v, low), high))
 
-        return self.__v(*result)
+        return other.__class__(*result)
 
     @override
     def __eq__(self, other: object) -> bool:

@@ -6,6 +6,7 @@ from pydantic import TypeAdapter
 
 from ._internal import D
 from .bbox3d import BBox3D
+from .vec2d import Vec2D
 from .vec3d import Vec3D
 
 TWO_PLACES = D("1.00")
@@ -140,6 +141,16 @@ def test_constrain_point():
     assert bb.constrain_point(Vec3D(-2, 2, -2)) == Vec3D(-1, 1, -1)
     assert bb.constrain_point(Vec3D(-2, -2, 2)) == Vec3D(-1, -1, 1)
     assert bb.constrain_point(Vec3D(2, -2, -2)) == Vec3D(1, -1, -1)
+
+
+def test_constrain_point_2d():
+    bb = BBox3D(Vec3D(-1, -1, -1), Vec3D(1, 1, 1))
+
+    assert bb.constrain_point(Vec2D(0, 0)) == Vec2D(0, 0)
+    assert bb.constrain_point(Vec2D(1, 0)) == Vec2D(1, 0)
+    assert bb.constrain_point(Vec2D(0, 1)) == Vec2D(0, 1)
+    assert bb.constrain_point(Vec2D(1, 1)) == Vec2D(1, 1)
+    assert bb.constrain_point(Vec2D(2, 2)) == Vec2D(1, 1)
 
 
 def test_operations():
