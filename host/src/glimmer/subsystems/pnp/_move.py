@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from decimal import Decimal
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol, override
 
 import pydantic
 
@@ -56,7 +57,42 @@ class MoveError(Exception):
 type MoveResult[T] = Result[T, MoveError]
 
 
-class Mover:
+class IMover(Protocol):
+    def perform_move(self, *, destination: Vec3D, safe_z: bool = True) -> MoveResult[Vec3D]: ...
+    def perform_uncalibrated_move(self, *, destination: Vec3D, safe_z: bool = True) -> MoveResult[Vec3D]: ...
+    def perform_home(self) -> MoveResult[None]: ...
+    def perform_home_if_needed(self) -> MoveResult[bool]: ...
+
+
+class MoverStub(IMover):
+    def __init__(self):
+        super().__init__()
+        self.calls = []
+        self.perform_move_result: Callable[..., MoveResult[Any]] = lambda x: Ok(x)
+        self.perform_home_result: Callable[..., MoveResult[Any]] = lambda x: Ok(x)
+
+    @override
+    def perform_move(self, *, destination: Vec3D, safe_z: bool = True):
+        self.calls.append(("perform_move", destination, safe_z))
+        return self.perform_move_result(destination)
+
+    @override
+    def perform_uncalibrated_move(self, *, destination: Vec3D, safe_z: bool = True):
+        self.calls.append(("perform_uncalibrated_move", destination, safe_z))
+        return self.perform_move_result(destination)
+
+    @override
+    def perform_home(self):
+        self.calls.append(("perform_home",))
+        return self.perform_home_result(None)
+
+    @override
+    def perform_home_if_needed(self):
+        self.calls.append(("perform_home_if_needed",))
+        return self.perform_home_result(True)  # noqa: FBT003
+
+
+class Mover(IMover):
     actions: IMoverActions
     config: MoverConfig
     state: MoverState
@@ -67,12 +103,13 @@ class Mover:
         self.config = config if config is not None else MoverConfig()
         self.state = MoverState()
 
+    @override
     def perform_move(
         self,
         *,
         destination: Vec3D,
         safe_z: bool = True,
-    ) -> MoveResult[Vec3D]:
+    ):
         """
         Carries out the requested move accounting for X/Y calibration and safe Z.
         """
@@ -92,7 +129,8 @@ class Mover:
 
         return self.perform_uncalibrated_move(destination=destination, safe_z=safe_z)
 
-    def perform_uncalibrated_move(self, *, destination: Vec3D, safe_z: bool = True) -> MoveResult[Vec3D]:
+    @override
+    def perform_uncalibrated_move(self, *, destination: Vec3D, safe_z: bool = True):
         """
         Like `perform_move()`, but doesn't require or apply xy calibration.
         """
@@ -118,7 +156,8 @@ class Mover:
 
         return Ok(destination)
 
-    def perform_home(self) -> MoveResult[None]:
+    @override
+    def perform_home(self):
         actions = self.actions
 
         # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
@@ -133,7 +172,8 @@ class Mover:
 
         return Ok()
 
-    def perform_home_if_needed(self) -> MoveResult[bool]:
+    @override
+    def perform_home_if_needed(self):
         if self.state.is_homed:
             return Ok(value=False)
 

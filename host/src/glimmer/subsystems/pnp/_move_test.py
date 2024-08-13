@@ -50,7 +50,7 @@ def test_apply_destination_axis_limits():
     assert result == Vec3D(0, 0, 0)
 
 
-class Actions(IMoverActions):
+class MoverActionsStub(IMoverActions):
     def __init__(self):
         super().__init__()
         self.moves = []
@@ -88,7 +88,7 @@ class Actions(IMoverActions):
 
 
 def test_perform_uncalibrated_move_no_safe_z():
-    actions = Actions()
+    actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = True
 
@@ -109,7 +109,7 @@ def test_perform_uncalibrated_move_no_safe_z():
 
 
 def test_perform_uncalibrated_move():
-    actions = Actions()
+    actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = True
     mover.state.measured_homing_fiducial_location = Vec2D(49, 51)
@@ -138,7 +138,7 @@ def test_perform_uncalibrated_move():
 
 
 def test_perform_move():
-    actions = Actions()
+    actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = True
     mover.state.measured_homing_fiducial_location = Vec2D(49, 51)
@@ -170,7 +170,7 @@ def test_perform_move():
 
 
 def test_perform_move_not_homed():
-    actions = Actions()
+    actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = False
     mover.state.measured_homing_fiducial_location = Vec2D(1, 1)
@@ -184,7 +184,7 @@ def test_perform_move_not_homed():
 
 
 def test_form_move_not_calibrated():
-    actions = Actions()
+    actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = True
     mover.state.measured_homing_fiducial_location = None
