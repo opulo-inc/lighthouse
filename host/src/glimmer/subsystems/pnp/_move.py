@@ -71,11 +71,30 @@ class Mover:
         self,
         *,
         destination: Vec3D,
-        apply_calibration: bool = True,
         safe_z: bool = True,
     ) -> MoveResult[Vec3D]:
         """
         Carries out the requested move accounting for X/Y calibration and safe Z.
+        """
+        config = self.config
+        state = self.state
+
+        if is_err(location_or_err := state.check_measured_homing_fiducial()):
+            return location_or_err
+        measured_fid_location = location_or_err.unwrap()
+
+        result = apply_destination_xy_calibration(
+            destination,
+            ref_location=config.homing_fiducial_location,
+            measured_location=measured_fid_location,
+        )
+        destination = result
+
+        return self.perform_uncalibrated_move(destination=destination, safe_z=safe_z)
+
+    def perform_uncalibrated_move(self, *, destination: Vec3D, safe_z: bool = True) -> MoveResult[Vec3D]:
+        """
+        Like `perform_move()`, but doesn't require or apply xy calibration.
         """
         actions = self.actions
         config = self.config
@@ -83,18 +102,6 @@ class Mover:
 
         if is_err(err := state.check_homed()):
             return err
-
-        if apply_calibration:
-            if is_err(location_or_err := state.check_measured_homing_fiducial()):
-                return location_or_err
-            measured_location = location_or_err.unwrap()
-
-            result = apply_destination_xy_calibration(
-                destination,
-                ref_location=config.homing_fiducial_location,
-                measured_location=measured_location,
-            )
-            destination = result
 
         destination = apply_destination_axis_limits(destination, axes_limits=config.axes_limits)
 
@@ -111,15 +118,6 @@ class Mover:
 
         return Ok(destination)
 
-    def perform_home_if_needed(self) -> MoveResult[bool]:
-        if self.state.is_homed:
-            return Ok(value=False)
-
-        if is_err(err := self.perform_home()):
-            return err
-
-        return Ok(value=True)
-
     def perform_home(self) -> MoveResult[None]:
         actions = self.actions
 
@@ -134,6 +132,15 @@ class Mover:
         self.state.is_homed = True
 
         return Ok()
+
+    def perform_home_if_needed(self) -> MoveResult[bool]:
+        if self.state.is_homed:
+            return Ok(value=False)
+
+        if is_err(err := self.perform_home()):
+            return err
+
+        return Ok(value=True)
 
 
 def apply_destination_xy_calibration(

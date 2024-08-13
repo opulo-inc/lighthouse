@@ -87,12 +87,12 @@ class Actions(IMoverActions):
         self.moves.append("home_z")
 
 
-def test_move_no_cal_no_safe_z():
+def test_perform_uncalibrated_move_no_safe_z():
     actions = Actions()
     mover = Mover(actions)
     mover.state.is_homed = True
 
-    result = mover.perform_move(destination=Vec3D(50, 50, 10), apply_calibration=False, safe_z=False)
+    result = mover.perform_uncalibrated_move(destination=Vec3D(50, 50, 10), safe_z=False)
 
     assert is_ok(result)
 
@@ -108,7 +108,36 @@ def test_move_no_cal_no_safe_z():
     )
 
 
-def test_move_defaults():
+def test_perform_uncalibrated_move():
+    actions = Actions()
+    mover = Mover(actions)
+    mover.state.is_homed = True
+    mover.state.measured_homing_fiducial_location = Vec2D(49, 51)
+
+    result = mover.perform_uncalibrated_move(destination=Vec3D(50, 50, 10))
+
+    assert is_ok(result)
+
+    assert len(actions.moves) == 3
+
+    # First move to safe Z
+    assert actions.moves[0] == ("move_to_safe_z", mover.config.safe_z)
+
+    # Then move the XY gantry to the specified position **without** adjusting for calibration
+    assert actions.moves[1] == (
+        "move_to_xy",
+        Decimal(50),
+        Decimal(50),
+    )
+
+    # Finally, move Z down
+    assert actions.moves[2] == (
+        "move_to_z",
+        Decimal(10),
+    )
+
+
+def test_perform_move():
     actions = Actions()
     mover = Mover(actions)
     mover.state.is_homed = True
@@ -140,41 +169,13 @@ def test_move_defaults():
     )
 
 
-def test_move_no_cal():
-    actions = Actions()
-    mover = Mover(actions)
-    mover.state.is_homed = True
-    mover.state.measured_homing_fiducial_location = Vec2D(49, 51)
-
-    result = mover.perform_move(destination=Vec3D(50, 50, 10), apply_calibration=False)
-
-    assert is_ok(result)
-
-    assert len(actions.moves) == 3
-
-    # First move to safe Z
-    assert actions.moves[0] == ("move_to_safe_z", mover.config.safe_z)
-
-    # Then move the XY gantry to the specified position **without** adjusting for calibration
-    assert actions.moves[1] == (
-        "move_to_xy",
-        Decimal(50),
-        Decimal(50),
-    )
-
-    # Finally, move Z down
-    assert actions.moves[2] == (
-        "move_to_z",
-        Decimal(10),
-    )
-
-
-def test_move_home_error():
+def test_perform_move_not_homed():
     actions = Actions()
     mover = Mover(actions)
     mover.state.is_homed = False
+    mover.state.measured_homing_fiducial_location = Vec2D(1, 1)
 
-    result = mover.perform_move(destination=Vec3D(50, 50, 10), apply_calibration=True)
+    result = mover.perform_move(destination=Vec3D(50, 50, 10))
 
     assert is_err(result)
 
@@ -182,13 +183,13 @@ def test_move_home_error():
         result.unwrap()
 
 
-def test_move_cal_error():
+def test_form_move_not_calibrated():
     actions = Actions()
     mover = Mover(actions)
     mover.state.is_homed = True
     mover.state.measured_homing_fiducial_location = None
 
-    result = mover.perform_move(destination=Vec3D(50, 50, 10), apply_calibration=True)
+    result = mover.perform_move(destination=Vec3D(50, 50, 10))
 
     assert is_err(result)
 
