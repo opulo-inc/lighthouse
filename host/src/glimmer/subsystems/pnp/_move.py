@@ -58,8 +58,11 @@ type MoveResult[T] = Result[T, MoveError]
 
 
 class IMover(Protocol):
-    def perform_move(self, *, destination: Vec3D, safe_z: bool = True) -> MoveResult[Vec3D]: ...
-    def perform_uncalibrated_move(self, *, destination: Vec3D, safe_z: bool = True) -> MoveResult[Vec3D]: ...
+    config: MoverConfig
+    state: MoverState
+
+    def perform_move(self, *, destination: Vec3D | Vec2D, safe_z: bool = True) -> MoveResult[Vec3D]: ...
+    def perform_uncalibrated_move(self, *, destination: Vec3D | Vec2D, safe_z: bool = True) -> MoveResult[Vec3D]: ...
     def perform_home(self) -> MoveResult[None]: ...
     def perform_home_if_needed(self) -> MoveResult[bool]: ...
 
@@ -67,17 +70,19 @@ class IMover(Protocol):
 class MoverStub(IMover):
     def __init__(self):
         super().__init__()
+        self.config = MoverConfig()
+        self.state = MoverState()
         self.calls = []
         self.perform_move_result: Callable[..., MoveResult[Any]] = lambda x: Ok(x)
         self.perform_home_result: Callable[..., MoveResult[Any]] = lambda x: Ok(x)
 
     @override
-    def perform_move(self, *, destination: Vec3D, safe_z: bool = True):
+    def perform_move(self, *, destination: Vec3D | Vec2D, safe_z: bool = True):
         self.calls.append(("perform_move", destination, safe_z))
         return self.perform_move_result(destination)
 
     @override
-    def perform_uncalibrated_move(self, *, destination: Vec3D, safe_z: bool = True):
+    def perform_uncalibrated_move(self, *, destination: Vec3D | Vec2D, safe_z: bool = True):
         self.calls.append(("perform_uncalibrated_move", destination, safe_z))
         return self.perform_move_result(destination)
 
@@ -107,7 +112,7 @@ class Mover(IMover):
     def perform_move(
         self,
         *,
-        destination: Vec3D,
+        destination: Vec3D | Vec2D,
         safe_z: bool = True,
     ):
         """
@@ -120,6 +125,9 @@ class Mover(IMover):
             return location_or_err
         measured_fid_location = location_or_err.unwrap()
 
+        # TODO: Should this preserve the current Z?
+        destination = as_vec3d(destination, config.safe_z)
+
         result = apply_destination_xy_calibration(
             destination,
             ref_location=config.homing_fiducial_location,
@@ -130,7 +138,7 @@ class Mover(IMover):
         return self.perform_uncalibrated_move(destination=destination, safe_z=safe_z)
 
     @override
-    def perform_uncalibrated_move(self, *, destination: Vec3D, safe_z: bool = True):
+    def perform_uncalibrated_move(self, *, destination: Vec3D | Vec2D, safe_z: bool = True):
         """
         Like `perform_move()`, but doesn't require or apply xy calibration.
         """
@@ -141,11 +149,14 @@ class Mover(IMover):
         if is_err(err := state.check_homed()):
             return err
 
-        destination = apply_destination_axis_limits(destination, axes_limits=config.axes_limits)
-
         velocity = config.velocity
         acceleration = config.acceleration
         actions.apply_velocity_and_acceleration(velocity, acceleration)
+
+        # TODO: Should this preserve the current Z?
+        destination = as_vec3d(destination, config.safe_z)
+
+        destination = apply_destination_axis_limits(destination, axes_limits=config.axes_limits)
 
         if safe_z:
             actions.move_to_safe_z(config.safe_z)
@@ -154,7 +165,9 @@ class Mover(IMover):
         else:
             actions.move_to_xyz(destination.x, destination.y, destination.z)
 
-        return Ok(destination)
+        result = destination
+
+        return Ok(result)
 
     @override
     def perform_home(self):
@@ -194,5 +207,11 @@ def apply_destination_xy_calibration(
     return adjusted
 
 
-def apply_destination_axis_limits(destination: Vec3D, *, axes_limits: BBox3D):
+def apply_destination_axis_limits(destination: Vec3D, *, axes_limits: BBox3D) -> Vec3D:
     return axes_limits.constrain_point(destination)
+
+
+def as_vec3d(value: Vec2D | Vec3D, z: Decimal):
+    if isinstance(value, Vec3D):
+        return value
+    return Vec3D(value.x, value.y, z)
