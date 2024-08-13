@@ -64,6 +64,10 @@ class Ok[ValueT](Result[ValueT, _Unbound]):
     def __bool__(self):
         return True
 
+    @override
+    def __repr__(self):
+        return f"<Ok {self._value!r}>"
+
 
 @final
 class Err[ErrorT](Result[_Unbound, ErrorT]):
@@ -87,6 +91,10 @@ class Err[ErrorT](Result[_Unbound, ErrorT]):
     @override
     def __bool__(self):
         return False
+
+    @override
+    def __repr__(self):
+        return f"<Err {self._value!r}>"
 
 
 class ResultIsError(Exception):
