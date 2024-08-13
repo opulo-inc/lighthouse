@@ -13,7 +13,7 @@ from glimmer.common.math import BBox3D, Vec2D, Vec3D
 from glimmer.common.result import Err, Ok, Result, is_err
 
 
-class MotionConfig(pydantic.BaseModel):
+class MoverConfig(pydantic.BaseModel):
     axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(100, 100, 100))
     safe_z: Decimal = Decimal(50)
 
@@ -24,7 +24,7 @@ class MotionConfig(pydantic.BaseModel):
     homing_fiducial_location: Vec2D = Vec2D(50, 50)
 
 
-class MotionState(pydantic.BaseModel):
+class MoverState(pydantic.BaseModel):
     is_homed: bool = False
     measured_homing_fiducial_location: Vec2D | None = None
 
@@ -39,61 +39,101 @@ class MotionState(pydantic.BaseModel):
         return Err(MoveError("Homing fiducial not yet measured"))
 
 
-class MotionParams(pydantic.BaseModel):
-    config: MotionConfig = MotionConfig()
-    state: MotionState = MotionState()
-
-
-class IMoveActions(Protocol):
+class IMoverActions(Protocol):
     def apply_velocity_and_acceleration(self, velocity: Decimal, acceleration: Decimal) -> None: ...
     def move_to_safe_z(self, safe_z: Decimal) -> None: ...
-    def move_to(self, **axes: Decimal) -> None: ...
-
-
-def perform_move(
-    actions: IMoveActions,
-    params: MotionParams,
-    *,
-    destination: Vec3D,
-    apply_calibration: bool = True,
-    safe_z: bool = True,
-) -> Result[Literal[True], MoveError]:
-    """
-    Carries out the requested move accounting for X/Y calibration and safe Z.
-    """
-
-    if not (err := params.state.check_homed()):
-        return err
-
-    if apply_calibration:
-        if is_err(location_or_err := params.state.check_measured_homing_fiducial()):
-            return location_or_err
-
-        result = apply_destination_xy_calibration(
-            destination,
-            ref_location=params.config.homing_fiducial_location,
-            measured_location=location_or_err.unwrap(),
-        )
-        destination = result
-
-    destination = apply_destination_axis_limits(destination, axes_limits=params.config.axes_limits)
-
-    velocity = params.config.velocity
-    acceleration = params.config.acceleration
-    actions.apply_velocity_and_acceleration(velocity, acceleration)
-
-    if safe_z:
-        actions.move_to_safe_z(params.config.safe_z)
-        actions.move_to(x=destination.x, y=destination.y)
-        actions.move_to(z=destination.z)
-    else:
-        actions.move_to(x=destination.x, y=destination.y, z=destination.z)
-
-    return Ok(value=True)
+    def move_to_xy(self, x: Decimal, y: Decimal) -> None: ...
+    def move_to_z(self, z: Decimal) -> None: ...
+    def move_to_xyz(self, x: Decimal, y: Decimal, z: Decimal) -> None: ...
+    def home_xy(self) -> None: ...
+    def home_z(self) -> None: ...
 
 
 class MoveError(Exception):
     pass
+
+
+type MoveResult[T] = Result[T, MoveError]
+
+
+class Mover:
+    actions: IMoverActions
+    config: MoverConfig
+    state: MoverState
+
+    def __init__(self, actions: IMoverActions, config: MoverConfig | None = None):
+        super().__init__()
+        self.actions = actions
+        self.config = config if config is not None else MoverConfig()
+        self.state = MoverState()
+
+    def perform_move(
+        self,
+        *,
+        destination: Vec3D,
+        apply_calibration: bool = True,
+        safe_z: bool = True,
+    ) -> MoveResult[Vec3D]:
+        """
+        Carries out the requested move accounting for X/Y calibration and safe Z.
+        """
+        actions = self.actions
+        config = self.config
+        state = self.state
+
+        if is_err(err := state.check_homed()):
+            return err
+
+        if apply_calibration:
+            if is_err(location_or_err := state.check_measured_homing_fiducial()):
+                return location_or_err
+            measured_location = location_or_err.unwrap()
+
+            result = apply_destination_xy_calibration(
+                destination,
+                ref_location=config.homing_fiducial_location,
+                measured_location=measured_location,
+            )
+            destination = result
+
+        destination = apply_destination_axis_limits(destination, axes_limits=config.axes_limits)
+
+        velocity = config.velocity
+        acceleration = config.acceleration
+        actions.apply_velocity_and_acceleration(velocity, acceleration)
+
+        if safe_z:
+            actions.move_to_safe_z(config.safe_z)
+            actions.move_to_xy(destination.x, destination.y)
+            actions.move_to_z(destination.z)
+        else:
+            actions.move_to_xyz(destination.x, destination.y, destination.z)
+
+        return Ok(destination)
+
+    def perform_home_if_needed(self) -> MoveResult[bool]:
+        if self.state.is_homed:
+            return Ok(value=False)
+
+        if is_err(err := self.perform_home()):
+            return err
+
+        return Ok(value=True)
+
+    def perform_home(self) -> MoveResult[None]:
+        actions = self.actions
+
+        # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
+        # safe Z zone. Figure out how to handle this.
+
+        # TODO: Handle homing errors
+        actions.home_xy()
+        actions.home_z()
+        actions.move_to_safe_z(self.config.safe_z)
+
+        self.state.is_homed = True
+
+        return Ok()
 
 
 def apply_destination_xy_calibration(
