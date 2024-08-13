@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, Literal, Protocol
+from typing import Any, Protocol, override
 
 import pydantic
 
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.result import Err, Ok, Result, is_err, is_ok
-from glimmer.subsystems.pnp._move import MoveError
+
+from ._move import IMover, MoveError
 
 #
 # TODO: These should maybe be defined over in the vision service, but it gets to hang out here for now.
@@ -35,7 +36,7 @@ class VisionError(Exception):
 class MeasureFn[MeasurementT: Measurement](Protocol):
     """A function that uses `actions` to perform measurements"""
 
-    def __call__(self, *, actions: IMeasureActions) -> Result[MeasurementT, Errors]: ...
+    def __call__(self, *, measurer: IMeasurer) -> Result[MeasurementT, Errors]: ...
 
 
 class Measurement(pydantic.BaseModel):
@@ -51,36 +52,54 @@ type Errors = MeasurementError | MoveError | VisionError
 
 
 class IMeasureActions(Protocol):
-    def move_to(self, destination: Vec3D) -> Result[Literal[True], MoveError]: ...
     def run_vision_script(self, script: str) -> Result[VisionResult, VisionError]: ...
 
 
-def perform_measure[MeasurementT: Measurement](
-    *, actions: IMeasureActions, measure_location: Vec3D, measure_fn: MeasureFn[MeasurementT], attempts: int
-) -> Result[MeasurementT, Errors]:
-    """
-    Carries out a measurement at the provided location using the measure function.
+class IMeasurer(Protocol):
+    actions: IMeasureActions
+    mover: IMover
 
-    Handles moving to the initial location and then running the measurement function, and can also re-attempt
-    the measurement if needed.
-    """
-    if is_err(err := actions.move_to(measure_location)):
-        return err
+    def perform_measurement[MeasurementT: Measurement](
+        self, *, fn: MeasureFn[MeasurementT], location: Vec3D | Vec2D, attempts: int = 1
+    ) -> Result[MeasurementT, Errors]: ...
 
-    result = None
 
-    # TODO: Does it make sense to even do the retry logic here? Should that live elsewhere?
+class Measurer(IMeasurer):
+    actions: IMeasureActions
+    mover: IMover
 
-    for _ in range(attempts):
-        result = measure_fn(actions=actions)
+    def __init__(self, actions: IMeasureActions, mover: IMover):
+        super().__init__()
+        self.actions = actions
+        self.mover = mover
 
-        if is_ok(result) or isinstance(result.unwrap_err(), MoveError):
-            return result
+    @override
+    def perform_measurement[MeasurementT: Measurement](
+        self, *, fn: MeasureFn[MeasurementT], location: Vec3D | Vec2D, attempts: int = 1
+    ) -> Result[MeasurementT, Errors]:
+        """
+        Carries out a measurement at the provided location using the measure function.
 
-    if result is None:
-        return Err(MeasurementError(f"Couldn't obtain valid measurement after {attempts} attempts"))
+        Handles moving to the initial location and then running the measurement function, and can also re-attempt
+        the measurement if needed.
+        """
+        if is_err(err := self.mover.perform_move(destination=location, safe_z=True)):
+            return err
 
-    return result
+        result = None
+
+        # TODO: Does it make sense to do the retry logic here? Should that live elsewhere?
+
+        for _ in range(attempts):
+            result = fn(measurer=self)
+
+            if is_ok(result) or isinstance(result.unwrap_err(), MoveError):
+                return result
+
+        if result is None:
+            return Err(MeasurementError(f"Couldn't obtain valid measurement after {attempts} attempts"))
+
+        return result
 
 
 #
@@ -88,13 +107,11 @@ def perform_measure[MeasurementT: Measurement](
 #
 
 
-def perform_measure_fiducial(
-    actions: IMeasureActions, fiducial_location: Vec3D, attempts: int
+def perform_fiducial_measurement(
+    measurer: IMeasurer, fiducial_location: Vec2D, attempts: int
 ) -> Result[FiducialMeasurement, Errors]:
     """Measures a fiducial and returns its diameter and its center in workspace coordinates."""
-    return perform_measure(
-        actions=actions, measure_location=fiducial_location, attempts=attempts, measure_fn=_measure_fiducial
-    )
+    return measurer.perform_measurement(fn=_measure_fiducial, location=fiducial_location, attempts=attempts)
 
 
 class FiducialMeasurement(Measurement):
@@ -102,8 +119,8 @@ class FiducialMeasurement(Measurement):
     diameter: Decimal
 
 
-def _measure_fiducial(actions: IMeasureActions) -> Result[FiducialMeasurement, Errors]:
-    if is_err(result := actions.run_vision_script(script="fiducial.py")):
+def _measure_fiducial(measurer: IMeasurer) -> Result[FiducialMeasurement, Errors]:
+    if is_err(result := measurer.actions.run_vision_script(script="fiducial.py")):
         return result
 
     data = result.unwrap().data

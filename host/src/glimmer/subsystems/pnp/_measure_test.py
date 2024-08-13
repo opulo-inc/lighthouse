@@ -4,38 +4,29 @@
 
 import threading
 from decimal import Decimal
-from typing import Literal, override
+from typing import override
 
 import pytest
 
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.result import Err, Ok, Result, is_err, is_ok
-from glimmer.subsystems.pnp._measure import VisionError
-from glimmer.subsystems.pnp._move import MoveError
 
 from ._measure import (
     IMeasureActions,
     Measurement,
     MeasurementError,
+    Measurer,
+    VisionError,
     VisionResult,
-    perform_measure,
-    perform_measure_fiducial,
+    perform_fiducial_measurement,
 )
+from ._move import MoveError, MoverStub
 
 
-class Actions(IMeasureActions):
+class ActionsStub(IMeasureActions):
     def __init__(self):
         super().__init__()
-        self.allow_move = True
-        self.moves = []
         self.vision_result: VisionResult | None = None
-
-    @override
-    def move_to(self, destination: Vec3D) -> Result[Literal[True], MoveError]:
-        if self.allow_move:
-            self.moves.append(("move_to_xy", destination))
-            return Ok(value=True)
-        return Err(MoveError("can't move to location"))
 
     @override
     def run_vision_script(self, script: str) -> Result[VisionResult, VisionError]:
@@ -49,28 +40,30 @@ class SimpleMeasurement(Measurement):
 
 
 def test_perform_measure_success():
-    actions = Actions()
+    mover = MoverStub()
+    actions = ActionsStub()
+    measurer = Measurer(actions, mover)
 
-    def success_measure_fn(actions):
+    def success_measure_fn(measurer):
         return Ok(SimpleMeasurement(location=Vec2D(1, 2)))
 
-    result = perform_measure(
-        actions=actions, measure_location=Vec3D(25, 50, 0), measure_fn=success_measure_fn, attempts=1
-    )
+    result = measurer.perform_measurement(fn=success_measure_fn, location=Vec3D(25, 50, 0))
 
     assert is_ok(result)
     assert result.unwrap().location == Vec2D(1, 2)
 
-    assert actions.moves == [("move_to_xy", Vec3D(25, 50, 0))]
+    assert mover.calls == [("perform_move", Vec3D(25, 50, 0), True)]
 
 
 def test_perform_measure_err():
-    actions = Actions()
+    mover = MoverStub()
+    actions = ActionsStub()
+    measurer = Measurer(actions, mover)
 
-    def err_measure_fn(actions):
+    def err_measure_fn(measurer):
         return Err(MeasurementError("nope"))
 
-    result = perform_measure(actions=actions, measure_location=Vec3D(25, 50, 0), measure_fn=err_measure_fn, attempts=1)
+    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0))
 
     assert is_err(result)
 
@@ -79,37 +72,42 @@ def test_perform_measure_err():
 
 
 def test_perform_measure_err_reattempt():
-    actions = Actions()
+    mover = MoverStub()
+    actions = ActionsStub()
+    measurer = Measurer(actions, mover)
     flag = threading.Event()
 
-    def err_measure_fn(actions):
+    def err_measure_fn(measurer):
         if not flag.is_set():
             flag.set()
             return Err(MeasurementError("not yet"))
         return Ok(SimpleMeasurement(location=Vec2D(1, 2)))
 
-    result = perform_measure(actions=actions, measure_location=Vec3D(25, 50, 0), measure_fn=err_measure_fn, attempts=2)
+    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=2)
 
     assert is_ok(result)
     assert result.unwrap().location == Vec2D(1, 2)
 
 
 def test_perform_measure_move_fatal_err():
-    # Checks that an error with the initial call to actions.move_xy() will result in the measurement function never being called.
+    # Checks that an error with the initial call to mover.perform_move() will result in the measurement function never being called.
 
-    actions = Actions()
-    actions.allow_move = False
+    mover = MoverStub()
+    actions = ActionsStub()
+    measurer = Measurer(actions, mover)
+
+    mover.perform_move_result = lambda _: Err(MoveError("oops"))
     counter = [0]
 
-    def err_measure_fn(actions):
+    def err_measure_fn(measurer):
         counter[0] += 1
         return Err(MeasurementError("yikes!"))
 
-    result = perform_measure(actions=actions, measure_location=Vec3D(25, 50, 0), measure_fn=err_measure_fn, attempts=3)
+    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=2)
 
     assert is_err(result)
 
-    with pytest.raises(MoveError, match="move"):
+    with pytest.raises(MoveError, match="oops"):
         result.unwrap()
 
     assert counter[0] == 0
@@ -118,14 +116,17 @@ def test_perform_measure_move_fatal_err():
 def test_perform_measure_inner_fatal_err():
     # Checks that any MoveError returned by the measurement function itself will return immediately and not retry.
 
-    actions = Actions()
+    mover = MoverStub()
+    actions = ActionsStub()
+    measurer = Measurer(actions, mover)
+
     counter = [0]
 
-    def err_measure_fn(actions):
+    def err_measure_fn(measurer):
         counter[0] += 1
         return Err(MoveError("yikes!"))
 
-    result = perform_measure(actions=actions, measure_location=Vec3D(25, 50, 0), measure_fn=err_measure_fn, attempts=3)
+    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=3)
 
     assert is_err(result)
 
@@ -137,8 +138,7 @@ def test_perform_measure_inner_fatal_err():
 
 def test_perform_measure_fiducial():
     # TODO: This is pretty simplistic right now!!
-
-    actions = Actions()
+    actions = ActionsStub()
     actions.vision_result = VisionResult(
         is_valid=True,
         data=dict(
@@ -147,7 +147,10 @@ def test_perform_measure_fiducial():
         ),
     )
 
-    result = perform_measure_fiducial(actions=actions, fiducial_location=Vec3D(25, 50, 0), attempts=3)
+    mover = MoverStub()
+    measurer = Measurer(actions, mover)
+
+    result = perform_fiducial_measurement(measurer=measurer, fiducial_location=Vec3D(25, 50, 0), attempts=3)
 
     assert is_ok(result)
 
