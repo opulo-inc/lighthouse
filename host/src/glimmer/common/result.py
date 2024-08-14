@@ -112,3 +112,10 @@ def is_ok[OkT](result: Result[OkT, _Unbound]) -> TypeIs[Ok[OkT]]:
 
 def is_err[ErrT](result: Result[_Unbound, ErrT]) -> TypeIs[Err[ErrT]]:
     return result.is_err()
+
+
+def any_err[ErrT](*results: Result[_Unbound, ErrT]) -> Err[ErrT] | None:
+    for result in results:
+        if is_err(result):
+            return result
+    return None
