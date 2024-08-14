@@ -150,7 +150,7 @@ def test_perform_measure_fiducial():
     mover = MoverStub()
     measurer = Measurer(actions, mover)
 
-    result = perform_fiducial_measurement(measurer=measurer, fiducial_location=Vec3D(25, 50, 0), attempts=3)
+    result = perform_fiducial_measurement(measurer=measurer, fiducial_location=Vec2D(25, 50), attempts=3)
 
     assert is_ok(result)
 

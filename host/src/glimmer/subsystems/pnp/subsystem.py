@@ -8,11 +8,11 @@ from decimal import Decimal
 from typing import override
 
 from glimmer.common.fura import IServiceContext
-from glimmer.common.math import Vec3D
+from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.result import Err
 from glimmer.common.threading import Promise
 
-from . import _measure, _move
+from . import _calibrate, _measure, _move
 
 
 def setup_subsystem(context: IServiceContext):
@@ -34,17 +34,35 @@ class PickAndPlaceService:
     def __init__(self, context: IServiceContext):
         super().__init__()
         self.context = context
-        self.motion_params = _move.MotionParams()
-        self.move_actions = MoveActions(self.context.execute_command)
-        self.measure_action = MeasureActions(self.context.execute_command, self.move)
+        self.mover = _move.Mover(
+            actions=MoveActions(self.context.execute_command),
+            config=_move.MoverConfig(),
+        )
+        self.measurer = _measure.Measurer(
+            mover=self.mover,
+            actions=MeasureActions(self.context.execute_command),
+        )
+        self.calibrator = _calibrate.Calibrator(
+            mover=self.mover,
+            measurer=self.measurer,
+        )
 
-    def move(self, destination, *, apply_calibration=True, safe_z=True):
-        result = _move.perform_move(
-            self.move_actions,
-            self.motion_params,
-            destination=destination,
-            apply_calibration=apply_calibration,
-            safe_z=safe_z,
+    def move(self, destination: Vec3D, *, apply_calibration=True, safe_z=True):
+        result = self.mover.perform_move(destination=destination, safe_z=safe_z)
+        return result.unwrap()
+
+    def measure(self):
+        # TODO: implementation
+        # - What are we measuring?
+        # - How should it be measured?
+        # - What results are we expecting?
+        pass
+
+    def measure_fiducial(self, location: Vec2D):
+        result = _measure.perform_fiducial_measurement(
+            self.measurer,
+            fiducial_location=location,
+            attempts=3,
         )
         return result.unwrap()
 
@@ -59,12 +77,9 @@ class PickAndPlaceService:
         # - If too many attempts, return error
         pass
 
-    def measure(self):
-        # TODO: implementation
-        # - What are we measuring?
-        # - How should it be measured?
-        # - What results are we expecting?
-        pass
+    def calibrate_xy(self):
+        result = self.calibrator.perform_xy_calibration()
+        return result.unwrap()
 
     def feed(self):
         # TODO: implementation
@@ -89,7 +104,7 @@ class PickAndPlaceService:
         pass
 
 
-class MoveActions(_move.IMoveActions):
+class MoveActions(_move.IMoverActions):
     def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
         self._execute_command = execute_command
@@ -104,19 +119,30 @@ class MoveActions(_move.IMoveActions):
         self._execute_command("motion.move", axes=dict(z=safe_z)).result()
 
     @override
-    def move_to(self, **axes: Decimal) -> None:
-        self._execute_command("motion.move", axes=axes).result()
+    def move_to_xy(self, x: Decimal, y: Decimal) -> None:
+        self._execute_command("motion.move", axes=dict(x=x, y=y)).result()
+
+    @override
+    def move_to_z(self, z: Decimal) -> None:
+        self._execute_command("motion.move", axes=dict(z=z)).result()
+
+    @override
+    def move_to_xyz(self, x: Decimal, y: Decimal, z: Decimal) -> None:
+        self._execute_command("motion.move", axes=dict(x=x, y=y, z=z)).result()
+
+    @override
+    def home_xy(self) -> None:
+        self._execute_command("motion.home", axes=("x", "y")).result()
+
+    @override
+    def home_z(self) -> None:
+        self._execute_command("motion.home", axes=("z")).result()
 
 
 class MeasureActions(_measure.IMeasureActions):
-    def __init__(self, execute_command: Callable[..., Promise], move):
+    def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
         self._execute_command = execute_command
-        self._move = move
-
-    @override
-    def move_to(self, destination: Vec3D):
-        return self._move(destination)
 
     @override
     def run_vision_script(self, script: str):
