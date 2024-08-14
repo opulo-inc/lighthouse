@@ -22,8 +22,7 @@ def test_perform_xy_calibration():
         FiducialMeasurement(center=Vec2D(49, 51), diameter=Decimal(1)),
     )
 
-    result = calibrator.perform_xy_calibration()
+    result = calibrator.perform_xy_calibration(Vec2D(50, 50))
 
     assert is_ok(result)
-
-    assert mover.state.measured_homing_fiducial_location == Vec2D(49, 51)
+    assert result.unwrap() == Vec2D(-1, 1)

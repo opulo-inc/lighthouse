@@ -52,19 +52,10 @@ class PickAndPlaceService:
         return result.unwrap()
 
     def measure(self):
-        # TODO: implementation
-        # - What are we measuring?
-        # - How should it be measured?
-        # - What results are we expecting?
         pass
 
     def measure_fiducial(self, location: Vec2D):
-        result = _measure.perform_fiducial_measurement(
-            self.measurer,
-            fiducial_location=location,
-            attempts=3,
-        )
-        return result.unwrap()
+        pass
 
     def calibrate(self):
         # TODO: implementation
@@ -78,8 +69,7 @@ class PickAndPlaceService:
         pass
 
     def calibrate_xy(self):
-        result = self.calibrator.perform_xy_calibration()
-        return result.unwrap()
+        pass
 
     def feed(self):
         # TODO: implementation

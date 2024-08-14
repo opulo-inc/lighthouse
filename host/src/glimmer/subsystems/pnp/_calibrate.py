@@ -4,34 +4,41 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Protocol, override
 
+from glimmer.common.math import Vec2D
 from glimmer.common.result import Ok, Result, is_err
 
-from ._measure import IMeasurer, perform_fiducial_measurement
-from ._move import IMover
+from ._measure import IMeasurer, MeasurementError, VisionError, perform_fiducial_measurement
+from ._move import IMover, MoveError
 
 
-class Calibrator:
+class ICalibrator(Protocol):
+    def perform_xy_calibration(
+        self, homing_fiducial_location: Vec2D
+    ) -> Result[Vec2D, MeasurementError | MoveError | VisionError]: ...
+    def perform_nozzle_calibration(self): ...
+
+
+class Calibrator(ICalibrator):
     def __init__(self, mover: IMover, measurer: IMeasurer):
         super().__init__()
         self.mover = mover
         self.measurer = measurer
 
-    def perform_xy_calibration(self) -> Result[Any, Any]:
+    @override
+    def perform_xy_calibration(self, homing_fiducial_location: Vec2D):
         if is_err(err := self.mover.perform_home_if_needed()):
             return err
 
-        ref_location = self.mover.config.homing_fiducial_location
-
         err = self.mover.perform_uncalibrated_move(
-            destination=ref_location,
+            destination=homing_fiducial_location,
         )
 
         if is_err(err):
             return err
 
-        result = perform_fiducial_measurement(self.measurer, ref_location, attempts=3)
+        result = perform_fiducial_measurement(self.measurer, homing_fiducial_location, attempts=3)
         if is_err(result):
             return result
 
@@ -41,10 +48,10 @@ class Calibrator:
         # move to adjusted fiducial location
         # measure again, check tolerance
 
-        # TODO: Should this just set the overall offset?
-        self.mover.state.measured_homing_fiducial_location = measurement.center
+        offset = measurement.center - homing_fiducial_location
+        self.mover.state.xy_offset = offset
 
-        return Ok()
+        return Ok(offset)
 
-    def perform_nozzle_calibration(self):
-        pass
+    @override
+    def perform_nozzle_calibration(self): ...

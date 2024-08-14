@@ -15,21 +15,7 @@ from ._move import (
     MoveError,
     Mover,
     apply_destination_axis_limits,
-    apply_destination_xy_calibration,
 )
-
-
-def test_apply_destination_xy_calibration():
-    nominal_ref = Vec2D(100, 100)
-    measured_ref = Vec2D(101, 99)
-
-    # Passing in the ref position should return the measured ref location
-    result = apply_destination_xy_calibration(
-        Vec3D(100, 100, 50),
-        ref_location=nominal_ref,
-        measured_location=measured_ref,
-    )
-    assert result == Vec3D(101, 99, 50)
 
 
 def test_apply_destination_axis_limits():
@@ -112,7 +98,7 @@ def test_perform_uncalibrated_move():
     actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = True
-    mover.state.measured_homing_fiducial_location = Vec2D(49, 51)
+    mover.state.xy_offset = Vec2D(-1, 1)
 
     result = mover.perform_uncalibrated_move(destination=Vec3D(50, 50, 10))
 
@@ -141,7 +127,7 @@ def test_perform_move():
     actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = True
-    mover.state.measured_homing_fiducial_location = Vec2D(49, 51)
+    mover.state.xy_offset = Vec2D(-1, 1)
 
     result = mover.perform_move(destination=Vec3D(50, 50, 10))
 
@@ -173,7 +159,7 @@ def test_perform_move_not_homed():
     actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = False
-    mover.state.measured_homing_fiducial_location = Vec2D(1, 1)
+    mover.state.xy_offset = Vec2D(1, 1)
 
     result = mover.perform_move(destination=Vec3D(50, 50, 10))
 
@@ -183,15 +169,15 @@ def test_perform_move_not_homed():
         result.unwrap()
 
 
-def test_form_move_not_calibrated():
+def test_perform_move_not_calibrated():
     actions = MoverActionsStub()
     mover = Mover(actions)
     mover.state.is_homed = True
-    mover.state.measured_homing_fiducial_location = None
+    mover.state.xy_offset = None
 
     result = mover.perform_move(destination=Vec3D(50, 50, 10))
 
     assert is_err(result)
 
-    with pytest.raises(MoveError, match="fiducial"):
+    with pytest.raises(MoveError, match="offset"):
         result.unwrap()

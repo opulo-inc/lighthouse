@@ -22,22 +22,21 @@ class MoverConfig(pydantic.BaseModel):
     acceleration: Decimal = Decimal(1000)
 
     park_location: Vec2D = Vec2D(0, 0)
-    homing_fiducial_location: Vec2D = Vec2D(50, 50)
 
 
 class MoverState(pydantic.BaseModel):
     is_homed: bool = False
-    measured_homing_fiducial_location: Vec2D | None = None
+    xy_offset: Vec2D | None = None
 
     def check_homed(self) -> Result[Literal[True], MoveError]:
         if self.is_homed:
             return Ok(value=True)
         return Err(MoveError("Machine has not been homed"))
 
-    def check_measured_homing_fiducial(self) -> Result[Vec2D, MoveError]:
-        if self.measured_homing_fiducial_location is not None:
-            return Ok(self.measured_homing_fiducial_location)
-        return Err(MoveError("Homing fiducial not yet measured"))
+    def check_xy_offset(self) -> Result[Vec2D, MoveError]:
+        if self.xy_offset is not None:
+            return Ok(self.xy_offset)
+        return Err(MoveError("X/Y offset not measured"))
 
 
 class IMoverActions(Protocol):
@@ -121,19 +120,13 @@ class Mover(IMover):
         config = self.config
         state = self.state
 
-        if is_err(location_or_err := state.check_measured_homing_fiducial()):
-            return location_or_err
-        measured_fid_location = location_or_err.unwrap()
+        if is_err(offset := state.check_xy_offset()):
+            return offset
+
+        destination = destination + offset.unwrap()
 
         # TODO: Should this preserve the current Z?
         destination = as_vec3d(destination, config.safe_z)
-
-        result = apply_destination_xy_calibration(
-            destination,
-            ref_location=config.homing_fiducial_location,
-            measured_location=measured_fid_location,
-        )
-        destination = result
 
         return self.perform_uncalibrated_move(destination=destination, safe_z=safe_z)
 
@@ -194,17 +187,6 @@ class Mover(IMover):
             return err
 
         return Ok(value=True)
-
-
-def apply_destination_xy_calibration(
-    destination: Vec3D,
-    *,
-    ref_location: Vec2D,
-    measured_location: Vec2D,
-) -> Vec3D:
-    offset = measured_location - ref_location
-    adjusted = destination + offset
-    return adjusted
 
 
 def apply_destination_axis_limits(destination: Vec3D, *, axes_limits: BBox3D) -> Vec3D:
