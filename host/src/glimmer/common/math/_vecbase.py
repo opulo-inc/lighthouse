@@ -115,8 +115,14 @@ class VecBase[N](IntrospectGenericBases):
         py_schema = pydantic_core.core_schema.tuple_schema(
             items_schema=[pydantic_core.core_schema.decimal_schema()] * cls.dimensions()
         )
-        return pydantic_core.core_schema.with_info_after_validator_function(
+
+        schema = pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(*v),
             schema=py_schema,
             serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(function=lambda v: tuple(v)),
         )
+
+        # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+        cls.__pydantic_serializer__ = pydantic_core.SchemaSerializer(schema)
+
+        return schema

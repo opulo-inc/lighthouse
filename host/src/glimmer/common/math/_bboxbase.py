@@ -162,7 +162,7 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
             [pydantic_core.core_schema.decimal_schema()] * cls.dimensions()
         )
 
-        return pydantic_core.core_schema.with_info_after_validator_function(
+        schema = pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(*v),
             schema=pydantic_core.core_schema.tuple_schema(
                 [
@@ -174,6 +174,11 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
                 function=lambda v: (tuple(v.start), tuple(v.end))
             ),
         )
+
+        # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+        cls.__pydantic_serializer__ = pydantic_core.SchemaSerializer(schema)
+
+        return schema
 
 
 def _start_end_from_points[VecT](vec_t, *points: VecBase) -> tuple[VecT, VecT]:

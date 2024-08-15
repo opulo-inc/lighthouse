@@ -2,6 +2,9 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from typing import Any
+
+import pydantic
 import pytest
 from pydantic import TypeAdapter
 
@@ -84,7 +87,7 @@ def test_scale():
     assert c.y == 2
 
 
-def teset_operations():
+def test_operations():
     assert Vec2D(0, 0) == Vec2D(0, 0)
     assert Vec2D(0, 1) != Vec2D(0, 0)
     assert Vec2D(1, 0) != Vec2D(0, 0)
@@ -105,3 +108,12 @@ def test_pydantic():
     assert adapter.validate_json("[1,2]") == v
 
     assert adapter.dump_json(v) == b'["1","2"]'
+
+
+def test_pydantic_as_any_field():
+    class HasVec2D(pydantic.BaseModel):
+        vec: Any = Vec2D(1, 2)
+
+    val = HasVec2D()
+
+    assert val.model_dump_json() == '{"vec":["1","2"]}'
