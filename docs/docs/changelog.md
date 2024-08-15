@@ -4,6 +4,74 @@
 
 ## Pre-release sprints
 
+### August 15th, 2024
+
+This sprint brings us an initial look at the high-level pick and place functionality. The new `pnp` subsystem composes the services exposed via Fura to provide **high-level** actions needed to execute the pick and place workflow- actions like "measure", "pick" and "place" now have a definition and an (incomplete) implementation. This is exciting, as it's now possible to see the machine do things like *calibrated* movement, moving the camera and nozzle over the same spot, and even picking something at a specific location.
+
+New in this sprint is the introduction of the `Result` types `Ok` and `Err`, inspired by [Railway Oriented Programming]. The key thing I wanted to solve with this is to make errors *explicit* and handle them gracefully. Python has no way of saying "this function will throw these kinds of errors", so we use the `Result` type to communicate that instead, which informs callers on what sort of errors to expect and deal with:
+
+```
+
+def might_fail_but_no_idea_how() -> int:
+  if random:
+    throw BetYouDidntExpectThatError()
+  return 665
+
+# vs
+
+def might_fail_in_known_ways() -> Result[int, RuntimeError]:
+  if random:
+    throw RuntimeError("now you can see this coming")
+  return 665
+
+```
+
+This is especially useful when implementing these high-level pick and place workflows, since explicit errors make it easier for us to write *robust* code that handles all error cases.
+
+[Railway Oriented Programming]: https://blog.logrocket.com/what-is-railway-oriented-programming/
+
+Looking towards the next sprint, it might be time to start implementing the camera and vision subsystems so that we can start testing out the full calibration and pick and place workflows on real hardware. Or maybe just implementing a useful simulation for them. 😎
+
+#### Host
+
+Common:
+
+- Added the `glimmer.common.result` module along with `Result`, `Ok`, and `Err` types. These are helpful for explicitly communicating, typing, and handling errors.
+- Added the `glimmer.common.math` package with specialized `Vec2D`, `Vec3D`, `BBox2D`, `BBox3D`, and `Angle` classes that use `Decimal` as the underlying numeric type.
+- Added the `glimmer.common.typing` module and `IntrospectGenericBases` helper, which is used to aid metaprogramming via generic type arguments, which is used by the math classes.
+
+
+Pick and place subsystem:
+
+- Initial work on the pick and place subsystem, covering bits of functionality for high-level actions including moving around, homing, calibrating the xy offset, picking, placing, and discarding.
+
+App:
+
+- Made it so the app lists out subsystem thread names and icons after startup.
+- Added a note about which subsystems share contexts.
+- Hoisted the `rpc` subsystem's call to `create_asyncio_service` into `App.setup()`.
+
+Tooling:
+
+- Updated `ruff` to `0.6.0` and fixed some new lint issues.
+- Updated dependencies `aiohttp`, `pydantic`, `pyright`, `pytest-asyncio`, `pytest`, and `python-ulid`.
+- Removed `settings.json` and added it to `.gitignore`.
+
+
+#### Client
+
+- Modified the gallery so it shows workbench elements in their own section.
+- Relaxed the `@typescript-eslint/no-non-null-assertion` lint rule in gallery files.
+- Added `machine-connection.gallery.ts`, based on `machine-control-connection.gallery.ts`.
+- Removed `machine-control-connection`, since it's now handled by the Settings workbench.
+- Fixed text not being vertically aligned correctly in `<gl-text-field>`.
+
+
+#### Docs
+
+- Added a report on the the ZCGD cameras.
+
+
 ### August 2nd, 2024
 
 If last sprint was the re-forging of the client architecture, this sprint is the same for the host. The newly minted `Fura` is the host's event bus and service manager, which now takes care of wrangling the subsystems and facilitating communication between them.
