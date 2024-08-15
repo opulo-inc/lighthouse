@@ -35,7 +35,13 @@ class Calibrator(ICalibrator):
         if is_err(err):
             return err
 
-        result = perform_fiducial_measurement(self.measurer, homing_fiducial_location, attempts=3)
+        result = perform_fiducial_measurement(
+            measurer=self.measurer,
+            fiducial_location=homing_fiducial_location,
+            attempts=3,
+            move_fn=self.mover.perform_uncalibrated_move,
+        )
+
         if is_err(result):
             return result
 

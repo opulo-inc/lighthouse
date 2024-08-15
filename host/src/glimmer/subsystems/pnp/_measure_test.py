@@ -42,12 +42,12 @@ class SimpleMeasurement(Measurement):
 def test_perform_measure_success():
     mover = MoverStub()
     actions = ActionsStub()
-    measurer = Measurer(actions, mover)
+    measurer = Measurer(actions)
 
     def success_measure_fn(measurer):
         return Ok(SimpleMeasurement(location=Vec2D(1, 2)))
 
-    result = measurer.perform_measurement(fn=success_measure_fn, location=Vec3D(25, 50, 0))
+    result = measurer.perform_measurement(fn=success_measure_fn, location=Vec3D(25, 50, 0), move_fn=mover.perform_move)
 
     assert is_ok(result)
     assert result.unwrap().location == Vec2D(1, 2)
@@ -58,12 +58,12 @@ def test_perform_measure_success():
 def test_perform_measure_err():
     mover = MoverStub()
     actions = ActionsStub()
-    measurer = Measurer(actions, mover)
+    measurer = Measurer(actions)
 
     def err_measure_fn(measurer):
         return Err(MeasurementError("nope"))
 
-    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0))
+    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0), move_fn=mover.perform_move)
 
     assert is_err(result)
 
@@ -74,7 +74,7 @@ def test_perform_measure_err():
 def test_perform_measure_err_reattempt():
     mover = MoverStub()
     actions = ActionsStub()
-    measurer = Measurer(actions, mover)
+    measurer = Measurer(actions)
     flag = threading.Event()
 
     def err_measure_fn(measurer):
@@ -83,7 +83,9 @@ def test_perform_measure_err_reattempt():
             return Err(MeasurementError("not yet"))
         return Ok(SimpleMeasurement(location=Vec2D(1, 2)))
 
-    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=2)
+    result = measurer.perform_measurement(
+        fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=2, move_fn=mover.perform_move
+    )
 
     assert is_ok(result)
     assert result.unwrap().location == Vec2D(1, 2)
@@ -94,7 +96,7 @@ def test_perform_measure_move_fatal_err():
 
     mover = MoverStub()
     actions = ActionsStub()
-    measurer = Measurer(actions, mover)
+    measurer = Measurer(actions)
 
     mover.perform_move_result = lambda _: Err(MoveError("oops"))
     counter = [0]
@@ -103,7 +105,9 @@ def test_perform_measure_move_fatal_err():
         counter[0] += 1
         return Err(MeasurementError("yikes!"))
 
-    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=2)
+    result = measurer.perform_measurement(
+        fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=2, move_fn=mover.perform_move
+    )
 
     assert is_err(result)
 
@@ -118,7 +122,7 @@ def test_perform_measure_inner_fatal_err():
 
     mover = MoverStub()
     actions = ActionsStub()
-    measurer = Measurer(actions, mover)
+    measurer = Measurer(actions)
 
     counter = [0]
 
@@ -126,7 +130,9 @@ def test_perform_measure_inner_fatal_err():
         counter[0] += 1
         return Err(MoveError("yikes!"))
 
-    result = measurer.perform_measurement(fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=3)
+    result = measurer.perform_measurement(
+        fn=err_measure_fn, location=Vec3D(25, 50, 0), attempts=3, move_fn=mover.perform_move
+    )
 
     assert is_err(result)
 
@@ -148,9 +154,11 @@ def test_perform_measure_fiducial():
     )
 
     mover = MoverStub()
-    measurer = Measurer(actions, mover)
+    measurer = Measurer(actions)
 
-    result = perform_fiducial_measurement(measurer=measurer, fiducial_location=Vec2D(25, 50), attempts=3)
+    result = perform_fiducial_measurement(
+        measurer=measurer, fiducial_location=Vec2D(25, 50), attempts=3, move_fn=mover.perform_move
+    )
 
     assert is_ok(result)
 

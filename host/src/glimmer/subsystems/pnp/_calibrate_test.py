@@ -15,7 +15,7 @@ from ._move import MoverStub
 
 def test_perform_xy_calibration():
     mover = MoverStub()
-    measurer = MeasurerStub(mover)
+    measurer = MeasurerStub()
     calibrator = Calibrator(mover, measurer)
 
     measurer.perform_measurement_result = lambda *_, **__: Ok(

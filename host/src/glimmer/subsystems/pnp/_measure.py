@@ -13,7 +13,7 @@ import pydantic
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.result import Err, Ok, Result, is_err, is_ok
 
-from ._move import IMover, MoveError
+from ._move import MoveError, MoveResult
 
 #
 # TODO: These should maybe be defined over in the vision service, but it gets to hang out here for now.
@@ -32,6 +32,10 @@ class VisionError(Exception):
 #
 # Types
 #
+
+
+class MoveFn(Protocol):
+    def __call__(self, *, destination: Vec2D | Vec3D, safe_z: bool) -> MoveResult: ...
 
 
 class MeasureFn[MeasurementT: Measurement](Protocol):
@@ -57,21 +61,21 @@ class IMeasureActions(Protocol):
 
 
 class IMeasurer(Protocol):
-    mover: IMover
-
     def perform_measurement[MeasurementT: Measurement](
-        self, *, fn: MeasureFn[MeasurementT], location: Vec3D | Vec2D, attempts: int = 1
+        self,
+        *,
+        fn: MeasureFn[MeasurementT],
+        location: Vec3D | Vec2D,
+        attempts: int = 1,
+        move_fn: MoveFn | None = None,
     ) -> Result[MeasurementT, Errors]: ...
 
     def perform_vision(self, *, script: str) -> Result[VisionResult, VisionError]: ...
 
 
 class MeasurerStub(IMeasurer):
-    mover: IMover
-
-    def __init__(self, mover: IMover) -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self.mover = mover
         self.perform_measurement_result: Callable[..., Result[Any, Errors]] = lambda *_, **__: Err(
             MeasurementError("stub not configured")
         )
@@ -81,9 +85,14 @@ class MeasurerStub(IMeasurer):
 
     @override
     def perform_measurement[MeasurementT: Measurement](
-        self, *, fn: MeasureFn[MeasurementT], location: Vec3D | Vec2D, attempts: int = 1
+        self,
+        *,
+        fn: MeasureFn[MeasurementT],
+        location: Vec3D | Vec2D,
+        attempts: int = 1,
+        move_fn: MoveFn | None = None,
     ) -> Result[MeasurementT, Errors]:
-        return self.perform_measurement_result(fn=fn, location=location, attempts=attempts)
+        return self.perform_measurement_result(fn=fn, location=location, attempts=attempts, move_fn=move_fn)
 
     @override
     def perform_vision(self, *, script: str) -> Result[VisionResult, VisionError]:
@@ -92,16 +101,19 @@ class MeasurerStub(IMeasurer):
 
 class Measurer(IMeasurer):
     actions: IMeasureActions
-    mover: IMover
 
-    def __init__(self, actions: IMeasureActions, mover: IMover):
+    def __init__(self, actions: IMeasureActions):
         super().__init__()
         self.actions = actions
-        self.mover = mover
 
     @override
     def perform_measurement[MeasurementT: Measurement](
-        self, *, fn: MeasureFn[MeasurementT], location: Vec3D | Vec2D, attempts: int = 1
+        self,
+        *,
+        fn: MeasureFn[MeasurementT],
+        location: Vec3D | Vec2D,
+        attempts: int = 1,
+        move_fn: MoveFn | None = None,
     ) -> Result[MeasurementT, Errors]:
         """
         Carries out a measurement at the provided location using the measure function.
@@ -109,13 +121,14 @@ class Measurer(IMeasurer):
         Handles moving to the initial location and then running the measurement function, and can also re-attempt
         the measurement if needed.
         """
-        if is_err(err := self.mover.perform_move(destination=location, safe_z=True)):
+
+        # TODO: Does it make sense to put the move function here? I suppose if this handles retries, then yes.
+        if move_fn and is_err(err := move_fn(destination=location, safe_z=True)):
             return err
 
         result = None
 
         # TODO: Does it make sense to do the retry logic here? Should that live elsewhere?
-
         for _ in range(attempts):
             result = fn(measurer=self)
 
@@ -138,10 +151,12 @@ class Measurer(IMeasurer):
 
 
 def perform_fiducial_measurement(
-    measurer: IMeasurer, fiducial_location: Vec2D, attempts: int
+    *, measurer: IMeasurer, fiducial_location: Vec2D, attempts: int = 1, move_fn: MoveFn | None = None
 ) -> Result[FiducialMeasurement, Errors]:
     """Measures a fiducial and returns its diameter and its center in workspace coordinates."""
-    return measurer.perform_measurement(fn=_measure_fiducial, location=fiducial_location, attempts=attempts)
+    return measurer.perform_measurement(
+        fn=_measure_fiducial, location=fiducial_location, attempts=attempts, move_fn=move_fn
+    )
 
 
 class FiducialMeasurement(Measurement):
