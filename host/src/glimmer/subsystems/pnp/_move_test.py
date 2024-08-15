@@ -7,7 +7,7 @@ from typing import override
 
 import pytest
 
-from glimmer.common.math import BBox3D, Vec2D, Vec3D
+from glimmer.common.math import Angle, BBox3D, Vec2D, Vec3D
 from glimmer.common.result import is_err, is_ok
 
 from ._move import (
@@ -63,6 +63,14 @@ class MoverActionsStub(IMoverActions):
     @override
     def move_to_xyz(self, x: Decimal, y: Decimal, z: Decimal) -> None:
         self.moves.append(("move_to_xyz", x, y, z))
+
+    @override
+    def rotate_to_a(self, angle: Angle) -> None:
+        self.moves.append(("rotate_to_a", angle))
+
+    @override
+    def rotate_to_b(self, angle: Angle) -> None:
+        self.moves.append(("rotate_to_b", angle))
 
     @override
     def home_xy(self) -> None:
@@ -181,3 +189,27 @@ def test_perform_move_not_calibrated():
 
     with pytest.raises(MoveError, match="offset"):
         result.unwrap()
+
+
+def test_perform_rotate():
+    actions = MoverActionsStub()
+    mover = Mover(actions)
+
+    result = mover.perform_rotation(a=Angle.from_degrees(90))
+
+    assert is_ok(result)
+    assert actions.moves[-1] == ("rotate_to_a", Angle.from_degrees(90))
+
+    result = mover.perform_rotation(b=Angle.from_degrees(90))
+
+    assert is_ok(result)
+    assert actions.moves[-1] == ("rotate_to_b", Angle.from_degrees(90))
+
+    result = mover.perform_rotation(
+        a=Angle.from_degrees(-90),
+        b=Angle.from_degrees(-90),
+    )
+
+    assert is_ok(result)
+    assert actions.moves[-2] == ("rotate_to_a", Angle.from_degrees(-90))
+    assert actions.moves[-1] == ("rotate_to_b", Angle.from_degrees(-90))

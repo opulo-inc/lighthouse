@@ -10,7 +10,7 @@ from typing import Any, Literal, Protocol, override
 
 import pydantic
 
-from glimmer.common.math import BBox3D, Vec2D, Vec3D
+from glimmer.common.math import Angle, BBox3D, Vec2D, Vec3D
 from glimmer.common.result import Err, Ok, Result, is_err
 
 
@@ -45,6 +45,8 @@ class IMoverActions(Protocol):
     def move_to_xy(self, x: Decimal, y: Decimal) -> None: ...
     def move_to_z(self, z: Decimal) -> None: ...
     def move_to_xyz(self, x: Decimal, y: Decimal, z: Decimal) -> None: ...
+    def rotate_to_a(self, angle: Angle) -> None: ...
+    def rotate_to_b(self, angle: Angle) -> None: ...
     def home_xy(self) -> None: ...
     def home_z(self) -> None: ...
 
@@ -64,6 +66,7 @@ class IMover(Protocol):
     def perform_uncalibrated_move(self, *, destination: Vec3D | Vec2D, safe_z: bool = True) -> MoveResult[Vec3D]: ...
     def perform_home(self) -> MoveResult[None]: ...
     def perform_home_if_needed(self) -> MoveResult[bool]: ...
+    def perform_rotation(self, a: Angle | None = None, b: Angle | None = None) -> MoveResult[None]: ...
 
 
 class MoverStub(IMover):
@@ -74,6 +77,7 @@ class MoverStub(IMover):
         self.calls = []
         self.perform_move_result: Callable[..., MoveResult[Any]] = lambda x: Ok(x)
         self.perform_home_result: Callable[..., MoveResult[Any]] = lambda x: Ok(x)
+        self.perform_rotation_result: Callable[..., MoveResult[Any]] = lambda a, b: Ok()
 
     @override
     def perform_move(self, *, destination: Vec3D | Vec2D, safe_z: bool = True):
@@ -94,6 +98,11 @@ class MoverStub(IMover):
     def perform_home_if_needed(self):
         self.calls.append(("perform_home_if_needed",))
         return self.perform_home_result(True)  # noqa: FBT003
+
+    @override
+    def perform_rotation(self, a: Angle | None = None, b: Angle | None = None) -> MoveResult[None]:
+        self.calls.append(("perform_rotation", a, b))
+        return self.perform_rotation_result(a, b)
 
 
 class Mover(IMover):
@@ -161,6 +170,15 @@ class Mover(IMover):
         result = destination
 
         return Ok(result)
+
+    @override
+    def perform_rotation(self, a: Angle | None = None, b: Angle | None = None) -> MoveResult[None]:
+        if a is not None:
+            self.actions.rotate_to_a(a)
+        if b is not None:
+            self.actions.rotate_to_b(b)
+
+        return Ok()
 
     @override
     def perform_home(self):

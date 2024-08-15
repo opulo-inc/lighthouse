@@ -9,6 +9,7 @@ from typing import override
 
 from glimmer.common.fura import IServiceContext
 from glimmer.common.math import Vec2D, Vec3D
+from glimmer.common.math.angle import Angle
 from glimmer.common.result import Err
 from glimmer.common.threading import Promise
 
@@ -119,6 +120,14 @@ class MoveActions(_move.IMoverActions):
     @override
     def move_to_xyz(self, x: Decimal, y: Decimal, z: Decimal) -> None:
         self._execute_command("motion.move", axes=dict(x=x, y=y, z=z)).result()
+
+    @override
+    def rotate_to_a(self, angle: Angle) -> None:
+        self._execute_command("motion.move", axes=dict(a=angle.degrees)).result()
+
+    @override
+    def rotate_to_b(self, angle: Angle) -> None:
+        self._execute_command("motion.move", axes=dict(b=angle.degrees)).result()
 
     @override
     def home_xy(self) -> None:
