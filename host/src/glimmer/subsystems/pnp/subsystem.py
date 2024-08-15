@@ -7,6 +7,7 @@ from collections.abc import Callable
 from decimal import Decimal
 from typing import override
 
+from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
@@ -16,6 +17,8 @@ from glimmer.subsystems.pnp._pneumatics import IPneumatics, PneumaticsError
 from glimmer.subsystems.pnp._pnp import PickAndPlace
 
 from . import _calibrate, _measure, _move
+
+log = logging.bind(prefix="pnp")
 
 
 def setup_subsystem(context: IServiceContext):
@@ -33,6 +36,8 @@ def setup_subsystem(context: IServiceContext):
     context.listen("machineio.on_connected", pnp_svc.handle_machineio_connected)
     context.listen("machineio.on_disconnected", pnp_svc.handle_machineio_disconnected)
 
+    log.success("service created", pnp_config=pnp_svc.pnp.config, mover_config=pnp_svc.mover.config)
+
 
 class PickAndPlaceService:
     def __init__(self, context: IServiceContext):
@@ -44,7 +49,6 @@ class PickAndPlaceService:
         )
         self.pneumatics = Pneumatics(self.context.execute_command)
         self.measurer = _measure.Measurer(
-            mover=self.mover,
             actions=MeasureActions(self.context.execute_command),
         )
         self.calibrator = _calibrate.Calibrator(
@@ -128,11 +132,11 @@ class MoveActions(_move.IMoverActions):
 
     @override
     def home_xy(self) -> None:
-        self._execute_command("motion.home", axes=("x", "y")).result()
+        self._execute_command("motion.home", "x", "y").result()
 
     @override
     def home_z(self) -> None:
-        self._execute_command("motion.home", axes=("z")).result()
+        self._execute_command("motion.home", "z").result()
 
 
 class Pneumatics(IPneumatics):
