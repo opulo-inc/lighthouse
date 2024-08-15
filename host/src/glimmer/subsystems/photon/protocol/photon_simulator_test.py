@@ -15,7 +15,7 @@ from glimmer.subsystems.machineio._marlin_rs485io import MarlinRS485IO
 from . import Photon, PhotonFeederError, PhotonNoReplyError
 
 
-@pytest.fixture()
+@pytest.fixture
 def photon(simulator: LumenSimulator, simulator_gcodeio: AbstractGCodeIO):
     simulator.reset()
 
@@ -23,7 +23,7 @@ def photon(simulator: LumenSimulator, simulator_gcodeio: AbstractGCodeIO):
     return Photon(rs485)
 
 
-@pytest.fixture()
+@pytest.fixture
 def feeders(simulator: LumenSimulator) -> list[PhotonFeederState]:
     return simulator.photon.feeders
 

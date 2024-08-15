@@ -131,7 +131,7 @@ def test_validate_single_dict_param():
     assert v.arguments["incoming"] == dict(a=1)
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_lambda_nullary():
     nullary_fn = lambda: "hello"  # noqa: E731
 
@@ -144,7 +144,7 @@ async def test_lambda_nullary():
     assert await m.call(v) == "hello"
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_positional_lambda():
     pos_fn = lambda a, b, /: a + b  # noqa: E731
 
@@ -155,7 +155,7 @@ async def test_positional_lambda():
     assert await m.call(v) == 3
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_named_lambda():
     pos_fn = lambda *, a, b: a + b  # noqa: E731
 
@@ -166,7 +166,7 @@ async def test_named_lambda():
     assert await m.call(v) == 3
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_args_lambda():
     pos_fn = lambda *args: sum(args)  # noqa: E731
 
@@ -177,7 +177,7 @@ async def test_args_lambda():
     assert await m.call(v) == 6
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_kwargs_lambda():
     pos_fn = lambda **kwargs: sum(kwargs.values())  # noqa: E731
 

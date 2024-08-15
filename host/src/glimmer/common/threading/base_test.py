@@ -54,7 +54,7 @@ def test_contextmgr():
     assert t.result() == 42
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_await():
     def task(arg):
         return arg

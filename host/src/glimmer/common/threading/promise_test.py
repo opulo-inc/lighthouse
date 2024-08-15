@@ -114,7 +114,7 @@ def test_settled_callbacks(method):
     cb2.assert_called_once_with(p)
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_await_resolve():
     p = Promise()
 
@@ -123,7 +123,7 @@ async def test_await_resolve():
     assert (await p) == 42
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_await_reject():
     p = Promise()
 
@@ -135,7 +135,7 @@ async def test_await_reject():
     assert e.match("oh, no!")
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_await_cancelled():
     p = Promise()
 
@@ -147,7 +147,7 @@ async def test_await_cancelled():
     assert e.match("oh, no!")
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_chain_future():
     loop = asyncio.get_running_loop()
 

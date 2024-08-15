@@ -69,12 +69,12 @@ class SerialIOStub(AbstractSerialTextIO):
             _ = self.write_event.wait()
 
 
-@pytest.fixture()
+@pytest.fixture
 def serialio():
     return SerialIOStub()
 
 
-@pytest.fixture()
+@pytest.fixture
 def session(serialio: SerialIOStub):
     ses = SerialGCodeIO(io=serialio)
     ses.start()

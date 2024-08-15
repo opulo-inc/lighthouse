@@ -12,7 +12,7 @@ from aiohttp import web
 from .runner import WebAppRunner
 
 
-@pytest.fixture()
+@pytest.fixture
 def patched_loop(event_loop: asyncio.AbstractEventLoop) -> asyncio.AbstractEventLoop:
     # Borrowed from https://github.com/aio-libs/aiohttp/blob/0e91eb0bd94298e501084f245df44cc1772c49e5/tests/test_run_app.py#L62-L63
     server = mock.Mock()

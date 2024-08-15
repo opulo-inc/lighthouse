@@ -14,7 +14,7 @@ from glimmer.subsystems.motion.controller import AbstractMotionController
 from ._lumen_controller import LumenController
 
 
-@pytest.fixture()
+@pytest.fixture
 def controller(simulator, simulator_gcodeio, simulator_i2cio) -> AbstractMotionController:
     simulator.reset()
     return LumenController(simulator_gcodeio, simulator_i2cio)

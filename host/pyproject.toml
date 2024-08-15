@@ -40,7 +40,7 @@ dependencies = [
     "pytest>=8.3.2",
     "python-ulid>=2.7.0",
     "rich>=13.7.1",
-    "ruff>=0.5.6",
+    "ruff>=0.6.0",
     "v4l2py>=3.0.0",
     "loglady @ git+https://github.com/theacodes/loglady.git",
 ]

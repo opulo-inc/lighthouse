@@ -70,7 +70,7 @@ async def setup_ws(aiohttp_client) -> SetupWs:
     return _setup
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_basic_echo(setup_ws: SetupWs):
     app, _, ws = await setup_ws(lambda self, msg: self.send_str(msg))
 
@@ -81,7 +81,7 @@ async def test_basic_echo(setup_ws: SetupWs):
     assert app.handler.received_msgs == ["abc"]
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_send_queue(setup_ws: SetupWs):
     async def on_msg(handler, msg):
         for n in range(100):
@@ -98,7 +98,7 @@ async def test_send_queue(setup_ws: SetupWs):
     _ = await ws.close()
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_exception_in_msg_handler(setup_ws: SetupWs):
     asyncio.get_event_loop().set_debug(True)
 
@@ -115,7 +115,7 @@ async def test_exception_in_msg_handler(setup_ws: SetupWs):
     _ = await asyncio.create_task(app.handler.closed.wait())
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_concurrent_msgs(setup_ws: SetupWs):
     # Checks that messages are handled concurrently- that is, each call to
     # handler.on_message is scheduled in its own task. This works by having the

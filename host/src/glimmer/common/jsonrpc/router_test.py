@@ -62,7 +62,7 @@ def make_router() -> Router:
     return router
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_dispatch_basics():
     router = make_router()
 
@@ -106,7 +106,7 @@ async def test_dispatch_basics():
     assert resp is None
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_dispatch_invalid_arguments():
     router = make_router()
 
@@ -152,7 +152,7 @@ async def test_dispatch_invalid_arguments():
     assert resp is None
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_dispatch_not_found():
     router = make_router()
 
@@ -166,7 +166,7 @@ async def test_dispatch_not_found():
     assert resp is None
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_dispatch_exception():
     router = make_router()
 
@@ -182,7 +182,7 @@ async def test_dispatch_exception():
     assert resp is None
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_dispatch_current_request():
     router = make_router()
 
@@ -191,7 +191,7 @@ async def test_dispatch_current_request():
     assert resp.result is True
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_dispatch_reflects_dict():
     router = make_router()
 

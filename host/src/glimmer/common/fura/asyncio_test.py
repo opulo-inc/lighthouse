@@ -26,7 +26,7 @@ def setup_asyncio_service(context: IAsyncIOServiceContext):
     context.listen("test_event", test_event)
 
     async def run():
-        while True:
+        while True:  # noqa: ASYNC110
             await asyncio.sleep(0)
 
     context.async_run = run

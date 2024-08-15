@@ -72,7 +72,7 @@ class Process:
     def returncode(self):
         return self._process.returncode if self._process is not None else None
 
-    async def stop(self, timeout=5):
+    async def stop(self, timeout=5):  # noqa: ASYNC109
         """
         Attempts to gracefully shut down the process before forcibly killing it.
         """

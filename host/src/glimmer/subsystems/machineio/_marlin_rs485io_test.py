@@ -16,7 +16,7 @@ from .rs485io import (
 type SessionAndRS485 = tuple[GCodeIOStub, MarlinRS485IO]
 
 
-@pytest.fixture()
+@pytest.fixture
 def session_and_rs485() -> SessionAndRS485:
     session = GCodeIOStub()
     rs485 = MarlinRS485IO(session)
