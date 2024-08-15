@@ -7,6 +7,7 @@ from __future__ import annotations
 import pydantic
 
 from glimmer.common.math import Vec2D, Vec3D
+from glimmer.common.math.angle import Angle
 from glimmer.common.result import Err, Ok, Result, any_err, is_err, is_ok
 
 from ._calibrate import ICalibrator
@@ -93,6 +94,18 @@ class PickAndPlace:
 
         return self.move(dest, safe_z=safe_z)
 
+    def rotate_nozzle(self, which: int, angle: Angle):
+        if is_err(err := self._check_nozzle_index(which)):
+            return err
+
+        # TODO: I don't like this.
+        if which == 0:
+            result = self.mover.perform_rotation(a=angle)
+        else:
+            result = self.mover.perform_rotation(b=angle)
+
+        return result
+
     def calibrate_home(self):
         if is_err(err := self._check_connected()):
             return err
@@ -124,12 +137,15 @@ class PickAndPlace:
 
         return result
 
-    def pick(self, location: Vec3D, nozzle: int):
+    def pick(self, nozzle: int, location: Vec3D):
         if is_err(err := self._check_nozzle_index(nozzle)):
             return err
 
         if self.state.nozzle_has_part[nozzle]:
             return Err(InvalidStateError(f"Nozzle {nozzle} already has a part"))
+
+        if is_err(err := self.rotate_nozzle(nozzle, Angle.from_degrees(0))):
+            return err
 
         if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
             return err
@@ -143,12 +159,15 @@ class PickAndPlace:
 
         return Ok()
 
-    def place(self, location: Vec3D, nozzle: int):
+    def place(self, nozzle: int, location: Vec3D, rotation: Angle):
         if is_err(err := self._check_nozzle_index(nozzle)):
             return err
 
         if not self.state.nozzle_has_part[nozzle]:
             return Err(InvalidStateError(f"Nozzle {nozzle} does not have a part"))
+
+        if is_err(err := self.rotate_nozzle(nozzle, Angle.from_degrees(0))):
+            return err
 
         if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
             return err
