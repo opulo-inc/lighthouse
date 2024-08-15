@@ -10,25 +10,28 @@ from typing import override
 from glimmer.common.fura import IServiceContext
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
-from glimmer.common.result import Err
+from glimmer.common.result import Err, Ok, Result
 from glimmer.common.threading import Promise
+from glimmer.subsystems.pnp._pneumatics import IPneumatics, PneumaticsError
+from glimmer.subsystems.pnp._pnp import PickAndPlace
 
 from . import _calibrate, _measure, _move
 
 
 def setup_subsystem(context: IServiceContext):
-    _ = PickAndPlaceService(context)
+    pnp_svc = PickAndPlaceService(context)
 
-    # TODO: Figure out how to wire up machine homed event to set motion_params.state.is_homed
+    context.register_command("pnp.move", pnp_svc.move)
+    context.register_command("pnp.move_camera", pnp_svc.move_camera)
+    context.register_command("pnp.move_nozzle", pnp_svc.move_nozzle)
+    context.register_command("pnp.calibrate_home", pnp_svc.calibrate_home)
+    context.register_command("pnp.calibrate_xy", pnp_svc.calibrate_xy)
+    context.register_command("pnp.pick", pnp_svc.pick)
+    context.register_command("pnp.place", pnp_svc.place)
+    context.register_command("pnp.discard", pnp_svc.discard)
 
-    context.register_command("pnp.calibrate", lambda: None)
-    context.register_command("pnp.move", lambda: None)
-    context.register_command("pnp.measure", lambda: None)
-    context.register_command("pnp.feed", lambda: None)
-    context.register_command("pnp.pick", lambda: None)
-    context.register_command("pnp.place", lambda: None)
-    context.register_command("pnp.discard", lambda: None)
-    context.register_command("pnp.change_nozzle", lambda: None)
+    context.listen("machineio.on_connected", pnp_svc.handle_machineio_connected)
+    context.listen("machineio.on_disconnected", pnp_svc.handle_machineio_disconnected)
 
 
 class PickAndPlaceService:
@@ -39,6 +42,7 @@ class PickAndPlaceService:
             actions=MoveActions(self.context.execute_command),
             config=_move.MoverConfig(),
         )
+        self.pneumatics = Pneumatics(self.context.execute_command)
         self.measurer = _measure.Measurer(
             mover=self.mover,
             actions=MeasureActions(self.context.execute_command),
@@ -47,52 +51,45 @@ class PickAndPlaceService:
             mover=self.mover,
             measurer=self.measurer,
         )
+        self.pnp = PickAndPlace(
+            mover=self.mover,
+            pneumatics=self.pneumatics,
+            measurer=self.measurer,
+            calibrator=self.calibrator,
+        )
 
-    def move(self, destination: Vec3D, *, apply_calibration=True, safe_z=True):
-        result = self.mover.perform_move(destination=destination, safe_z=safe_z)
-        return result.unwrap()
+    def handle_machineio_connected(self, *, port: str):
+        self.pnp.handle_machine_connected()
 
-    def measure(self):
-        pass
+    def handle_machineio_disconnected(self):
+        self.pnp.handle_machine_disconnected()
 
-    def measure_fiducial(self, location: Vec2D):
-        pass
+    def move(self, *, destination: Vec3D, safe_z: bool = True):
+        return self.pnp.move(destination, safe_z=safe_z).unwrap()
 
-    def calibrate(self):
-        # TODO: implementation
-        # - What are we calibrating? X/Y, Nozzle runout?
-        # - Calibration loop:
-        #   - Move to measurement point
-        #   - Take measurement
-        #   - Check measurement, if within tolerance, break
-        #   - Adjust
-        # - If too many attempts, return error
-        pass
+    def move_camera(self, *, destination: Vec2D):
+        return self.pnp.move_camera(destination).unwrap()
+
+    def move_nozzle(self, *, nozzle: int, destination: Vec3D, safe_z: bool = True):
+        return self.pnp.move_nozzle(nozzle, destination, safe_z=safe_z).unwrap()
+
+    def rotate_nozzle(self, *, nozzle: int, angle: Angle):
+        return self.pnp.rotate_nozzle(nozzle, angle).unwrap()
+
+    def calibrate_home(self):
+        return self.pnp.calibrate_home().unwrap()
 
     def calibrate_xy(self):
-        pass
+        return self.pnp.calibrate_xy().unwrap()
 
-    def feed(self):
-        # TODO: implementation
-        pass
+    def pick(self, *, nozzle: int, location: Vec3D):
+        return self.pnp.pick(nozzle, location).unwrap()
 
-    def pick(self):
-        # TODO: implementation
-        # - Are we picking a *part* or just picking from a *location*?
-        pass
+    def place(self, *, nozzle: int, location: Vec3D, rotation: Angle):
+        return self.pnp.place(nozzle, location, rotation).unwrap()
 
-    def place(self):
-        # TODO: implementation
-        # - Are we placing on a *placement* or just placing on a *location*?
-        pass
-
-    def discard(self):
-        # TODO: implementation
-        pass
-
-    def change_nozzle(self):
-        # TODO: implementation
-        pass
+    def discard(self, *, nozzle: int):
+        return self.pnp.discard(nozzle).unwrap()
 
 
 class MoveActions(_move.IMoverActions):
@@ -138,6 +135,24 @@ class MoveActions(_move.IMoverActions):
         self._execute_command("motion.home", axes=("z")).result()
 
 
+class Pneumatics(IPneumatics):
+    def __init__(self, execute_command: Callable[..., Promise]) -> None:
+        super().__init__()
+        self._execute_command = execute_command
+
+    @override
+    def enable_vacuum(self, nozzle: int) -> Result[None, PneumaticsError]:
+        self._execute_command("motion.enable_pump", nozzle).result()
+        self._execute_command("motion.enable_valve", nozzle).result()
+        return Ok()
+
+    @override
+    def disable_vacuum(self, nozzle: int) -> Result[None, PneumaticsError]:
+        self._execute_command("motion.disable_pump", nozzle).result()
+        self._execute_command("motion.disable_valve", nozzle).result()
+        return Ok()
+
+
 class MeasureActions(_measure.IMeasureActions):
     def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
@@ -146,4 +161,9 @@ class MeasureActions(_measure.IMeasureActions):
     @override
     def run_vision_script(self, script: str):
         # TODO: This is not implemented at all. :)
+
+        if script == "fiducial.py":
+            result = _measure.VisionResult(is_valid=True, data=dict(center=("50", "50"), diameter=1))
+            return Ok(result)
+
         return Err(_measure.VisionError("not implemented"))

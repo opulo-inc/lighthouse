@@ -89,20 +89,20 @@ class PickAndPlace:
 
         return Ok(result.unwrap().xy)
 
-    def move_nozzle(self, which: int, destination: Vec3D, *, safe_z: bool = True):
-        if is_err(err := self._check_nozzle_index(which)):
+    def move_nozzle(self, nozzle: int, destination: Vec3D, *, safe_z: bool = True):
+        if is_err(err := self._check_nozzle_index(nozzle)):
             return err
 
-        dest = destination + self.config.nozzle_offsets[which]
+        dest = destination + self.config.nozzle_offsets[nozzle]
 
         return self.move(dest, safe_z=safe_z)
 
-    def rotate_nozzle(self, which: int, angle: Angle):
-        if is_err(err := self._check_nozzle_index(which)):
+    def rotate_nozzle(self, nozzle: int, angle: Angle):
+        if is_err(err := self._check_nozzle_index(nozzle)):
             return err
 
         # TODO: I don't like this.
-        if which == 0:
+        if nozzle == 0:
             result = self.mover.perform_rotation(a=angle)
         else:
             result = self.mover.perform_rotation(b=angle)
@@ -169,7 +169,7 @@ class PickAndPlace:
         if not self.state.nozzle_has_part[nozzle]:
             return Err(InvalidStateError(f"Nozzle {nozzle} does not have a part"))
 
-        if is_err(err := self.rotate_nozzle(nozzle, Angle.from_degrees(0))):
+        if is_err(err := self.rotate_nozzle(nozzle, rotation)):
             return err
 
         if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
