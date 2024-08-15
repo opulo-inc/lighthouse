@@ -24,7 +24,7 @@ class PickAndPlaceState(pydantic.BaseModel):
 
 
 class PickAndPlaceConfig(pydantic.BaseModel):
-    homing_fiducial_location: Vec2D = Vec2D(50, 50)
+    homing_fiducial_location: Vec2D = Vec2D("218.198", "187.419")
     discard_location: Vec3D = Vec3D(0, 0, 0)
     nozzle_offsets: list[Vec2D] = pydantic.Field(default_factory=lambda: [Vec2D("-22.811", "-73.162"), Vec2D(0, 0)])
 
@@ -93,7 +93,7 @@ class PickAndPlace:
         if is_err(err := self._check_nozzle_index(nozzle)):
             return err
 
-        dest = destination + self.config.nozzle_offsets[nozzle]
+        dest = destination - self.config.nozzle_offsets[nozzle]
 
         return self.move(dest, safe_z=safe_z)
 

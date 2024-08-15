@@ -168,7 +168,7 @@ class MeasureActions(_measure.IMeasureActions):
         # TODO: This is not implemented at all. :)
 
         if script == "fiducial.py":
-            result = _measure.VisionResult(is_valid=True, data=dict(center=("50", "50"), diameter=1))
+            result = _measure.VisionResult(is_valid=True, data=dict(center=(["218.198", "187.419"]), diameter=1))
             return Ok(result)
 
         return Err(_measure.VisionError("not implemented"))
