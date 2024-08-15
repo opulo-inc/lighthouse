@@ -92,12 +92,12 @@ class VecBase[N](IntrospectGenericBases):
 
     @override
     def __repr__(self):
-        els = (f"{e!r}" for e in self)
+        els = (str(e) for e in self)
         return f"{self.__class__.__name__}({", ".join(els)})"
 
     def __rich_repr__(self):
         yield self.__class__.__name__
-        yield from self
+        yield from (str(e) for e in self)
 
     def __getitem__(self, index: int) -> Decimal:
         return self._elements[index]
