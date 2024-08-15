@@ -8,6 +8,7 @@ from decimal import Decimal
 from glimmer.common.math import Vec2D
 from glimmer.common.math.vec3d import Vec3D
 from glimmer.common.result import Ok, is_ok
+from glimmer.subsystems.pnp._pneumatics import PneumaticsStub
 
 from ._calibrate import Calibrator
 from ._measure import FiducialMeasurement, MeasurerStub
@@ -19,7 +20,8 @@ def test_pnp_bootstrap():
     mover = MoverStub()
     measurer = MeasurerStub(mover)
     calibrator = Calibrator(mover, measurer)
-    pnp = PickAndPlace(mover, measurer, calibrator)
+    pneumatics = PneumaticsStub()
+    pnp = PickAndPlace(mover=mover, pneumatics=pneumatics, measurer=measurer, calibrator=calibrator)
     pnp.config.homing_fiducial_location = Vec2D(50, 50)
 
     # Connect

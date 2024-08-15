@@ -13,6 +13,7 @@ from glimmer.common.result import Err, Ok, Result, any_err, is_err, is_ok
 from ._calibrate import ICalibrator
 from ._measure import IMeasurer
 from ._move import IMover, MoveError
+from ._pneumatics import IPneumatics
 
 
 class PickAndPlaceState(pydantic.BaseModel):
@@ -32,14 +33,16 @@ class PickAndPlace:
     config: PickAndPlaceConfig
     state: PickAndPlaceState
     mover: IMover
+    pneumatics: IPneumatics
     measurer: IMeasurer
     calibrator: ICalibrator
 
-    def __init__(self, mover: IMover, measurer: IMeasurer, calibrator: ICalibrator):
+    def __init__(self, *, mover: IMover, pneumatics: IPneumatics, measurer: IMeasurer, calibrator: ICalibrator):
         super().__init__()
         self.config = PickAndPlaceConfig()
         self.state = PickAndPlaceState()
         self.mover = mover
+        self.pneumatics = pneumatics
         self.measurer = measurer
         self.calibrator = calibrator
 
@@ -150,8 +153,8 @@ class PickAndPlace:
         if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
             return err
 
-        # TODO: Pneumatics
-        # self.pneumatics.enable_pump_and_valve(which)
+        if is_err(err := self.pneumatics.enable_vacuum(nozzle)):
+            return err
 
         # TODO: Should this lift the nozzle?
 
@@ -172,8 +175,8 @@ class PickAndPlace:
         if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
             return err
 
-        # TODO: Pneumatics
-        # self.pneumatics.disable_pump_and_valve(which)
+        if is_err(err := self.pneumatics.disable_vacuum(nozzle)):
+            return err
 
         # TODO: Should this lift the nozzle?
 
@@ -188,6 +191,9 @@ class PickAndPlace:
         location = self.config.discard_location
 
         if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
+            return err
+
+        if is_err(err := self.pneumatics.disable_vacuum(nozzle)):
             return err
 
         self.state.nozzle_has_part[nozzle] = False
