@@ -18,13 +18,13 @@ class PickAndPlaceState(pydantic.BaseModel):
     is_connected: bool = False
     is_homed: bool = False
     is_xy_calibrated: bool = False
-
-    has_part: bool = False
+    nozzle_has_part: list[bool] = pydantic.Field(default_factory=lambda: [False, False])
 
 
 class PickAndPlaceConfig(pydantic.BaseModel):
     homing_fiducial_location: Vec2D = Vec2D(0, 0)
-    nozzle_offsets: tuple[Vec2D, Vec2D] = (Vec2D(0, 0), Vec2D(0, 0))
+    discard_location: Vec3D = Vec3D(0, 0, 0)
+    nozzle_offsets: list[Vec2D] = pydantic.Field(default_factory=lambda: [Vec2D(0, 0), Vec2D(0, 0)])
 
 
 class PickAndPlace:
@@ -50,6 +50,12 @@ class PickAndPlace:
     def _check_xy_calibrated(self):
         if not self.state.is_xy_calibrated:
             return Err(InvalidStateError("X/Y not calibrated"))
+        return Ok()
+
+    def _check_nozzle_index(self, index: int):
+        num_nozzles = len(self.config.nozzle_offsets)
+        if index >= num_nozzles:
+            return Err(InvalidActionError(f"nozzle {index} must be less than {num_nozzles}"))
         return Ok()
 
     def handle_machine_connected(self):
@@ -80,15 +86,15 @@ class PickAndPlace:
         return Ok(result.unwrap().xy)
 
     def move_nozzle(self, which: int, destination: Vec3D, *, safe_z: bool = True):
-        if which >= len(self.config.nozzle_offsets):
-            return Err(PickAndPlaceError(f"Invalid nozzle {which}"))
+        if is_err(err := self._check_nozzle_index(which)):
+            return err
 
         dest = destination + self.config.nozzle_offsets[which]
 
         return self.move(dest, safe_z=safe_z)
 
     def calibrate_home(self):
-        if (err := any_err(self._check_connected())) is not None:
+        if is_err(err := self._check_connected()):
             return err
 
         result = self.mover.perform_home()
@@ -99,7 +105,7 @@ class PickAndPlace:
         return result
 
     def calibrate_xy(self):
-        if (err := any_err(self._check_connected())) is not None:
+        if is_err(err := self._check_connected()):
             return err
 
         if is_err(err := self.mover.perform_home_if_needed()):
@@ -118,10 +124,65 @@ class PickAndPlace:
 
         return result
 
+    def pick(self, location: Vec3D, nozzle: int):
+        if is_err(err := self._check_nozzle_index(nozzle)):
+            return err
+
+        if self.state.nozzle_has_part[nozzle]:
+            return Err(InvalidStateError(f"Nozzle {nozzle} already has a part"))
+
+        if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
+            return err
+
+        # TODO: Pneumatics
+        # self.pneumatics.enable_pump_and_valve(which)
+
+        # TODO: Should this lift the nozzle?
+
+        self.state.nozzle_has_part[nozzle] = True
+
+        return Ok()
+
+    def place(self, location: Vec3D, nozzle: int):
+        if is_err(err := self._check_nozzle_index(nozzle)):
+            return err
+
+        if not self.state.nozzle_has_part[nozzle]:
+            return Err(InvalidStateError(f"Nozzle {nozzle} does not have a part"))
+
+        if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
+            return err
+
+        # TODO: Pneumatics
+        # self.pneumatics.disable_pump_and_valve(which)
+
+        # TODO: Should this lift the nozzle?
+
+        self.state.nozzle_has_part[nozzle] = False
+
+        return Ok()
+
+    def discard(self, nozzle: int):
+        if is_err(err := self._check_nozzle_index(nozzle)):
+            return err
+
+        location = self.config.discard_location
+
+        if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
+            return err
+
+        self.state.nozzle_has_part[nozzle] = False
+
+        return Ok()
+
 
 class PickAndPlaceError(Exception):
     pass
 
 
 class InvalidStateError(PickAndPlaceError):
+    pass
+
+
+class InvalidActionError(PickAndPlaceError):
     pass
