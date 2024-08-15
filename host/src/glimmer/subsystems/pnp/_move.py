@@ -15,10 +15,10 @@ from glimmer.common.result import Err, Ok, Result, is_err
 
 
 class MoverConfig(pydantic.BaseModel):
-    axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(100, 100, 100))
-    safe_z: Decimal = Decimal(50)
+    axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
+    safe_z: Decimal = Decimal(31.5)
 
-    velocity: Decimal = Decimal(100)
+    velocity: Decimal = Decimal(200)
     acceleration: Decimal = Decimal(1000)
 
     park_location: Vec2D = Vec2D(0, 0)
