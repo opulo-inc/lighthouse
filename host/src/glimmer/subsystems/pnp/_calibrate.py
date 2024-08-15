@@ -28,9 +28,6 @@ class Calibrator(ICalibrator):
 
     @override
     def perform_xy_calibration(self, homing_fiducial_location: Vec2D):
-        if is_err(err := self.mover.perform_home_if_needed()):
-            return err
-
         err = self.mover.perform_uncalibrated_move(
             destination=homing_fiducial_location,
         )
