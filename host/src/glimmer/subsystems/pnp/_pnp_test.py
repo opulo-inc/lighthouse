@@ -18,7 +18,7 @@ from ._pnp import PickAndPlace
 
 def test_pnp_bootstrap():
     mover = MoverStub()
-    measurer = MeasurerStub(mover)
+    measurer = MeasurerStub()
     calibrator = Calibrator(mover, measurer)
     pneumatics = PneumaticsStub()
     pnp = PickAndPlace(mover=mover, pneumatics=pneumatics, measurer=measurer, calibrator=calibrator)
