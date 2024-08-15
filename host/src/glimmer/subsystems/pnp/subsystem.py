@@ -27,6 +27,7 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("pnp.move", pnp_svc.move)
     context.register_command("pnp.move_camera", pnp_svc.move_camera)
     context.register_command("pnp.move_nozzle", pnp_svc.move_nozzle)
+    context.register_command("pnp.rotate_nozzle", pnp_svc.rotate_nozzle)
     context.register_command("pnp.calibrate_home", pnp_svc.calibrate_home)
     context.register_command("pnp.calibrate_xy", pnp_svc.calibrate_xy)
     context.register_command("pnp.pick", pnp_svc.pick)
