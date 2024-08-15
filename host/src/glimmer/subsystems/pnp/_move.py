@@ -126,16 +126,12 @@ class Mover(IMover):
         """
         Carries out the requested move accounting for X/Y calibration and safe Z.
         """
-        config = self.config
         state = self.state
 
         if is_err(offset := state.check_xy_offset()):
             return offset
 
         destination = destination + offset.unwrap()
-
-        # TODO: Should this preserve the current Z?
-        destination = as_vec3d(destination, config.safe_z)
 
         return self.perform_uncalibrated_move(destination=destination, safe_z=safe_z)
 
