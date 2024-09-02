@@ -43,6 +43,8 @@ dependencies = [
     "ruff>=0.6.0",
     "v4l2py>=3.0.0",
     "loglady @ git+https://github.com/theacodes/loglady.git",
+    # TODO: this should probably be a dependency only for the simulator?
+    "skia-python>=87.6",
 ]
 
 [tool.hatch.envs.default.scripts]
