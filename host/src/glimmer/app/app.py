@@ -13,6 +13,7 @@ import glimmer.subsystems.pnp
 import glimmer.subsystems.project
 import glimmer.subsystems.rpc
 import glimmer.subsystems.settings
+import glimmer.subsystems.vision
 from glimmer.common import logging
 from glimmer.common.fura import Fura, create_threaded_service
 from glimmer.common.fura.asyncio import create_asyncio_service
@@ -70,8 +71,11 @@ class App:
         pnp_context = create_threaded_service(self.fura, "pnp")
         glimmer.subsystems.pnp.setup_subsystem(pnp_context)
 
-        # NOTE: The RPC service is currently the only one that uses asyncio, since it uses aiohttp's
-        # websockets. The RPC service also needs the Fura instance so it can introspect available commands
+        # NOTE: The Vision and RPC services is currently the only ones that uses asyncio, since both use aiohttp.
+        vision_context = create_asyncio_service(self.fura, "vision")
+        glimmer.subsystems.vision.setup_subsystem(vision_context)
+
+        # NOTE: The RPC service also needs the Fura instance so it can introspect available commands
         # and tap into events to relay between the client and host.
         rpc_context = create_asyncio_service(self.fura, "rpc")
         glimmer.subsystems.rpc.setup_subsystem(self.fura, rpc_context)
