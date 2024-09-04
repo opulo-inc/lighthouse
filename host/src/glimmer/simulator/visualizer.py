@@ -45,9 +45,9 @@ def _set_camera(ctx: CanvasRenderingContext2D, workspace_size: Coord2D, cx: floa
     ctx.set_camera(cx, cy, w, h)
 
 
-def _draw_grid(ctx: CanvasRenderingContext2D, w, h, step):
+def _draw_grid(ctx: CanvasRenderingContext2D, w, h, *, step, color):
     ctx.line_width = 0.5
-    ctx.stroke_style = config.colors.grid
+    ctx.stroke_style = color
     ctx.set_line_dash([1, 4])
 
     ctx.begin_path()
@@ -60,13 +60,13 @@ def _draw_grid(ctx: CanvasRenderingContext2D, w, h, step):
     ctx.stroke()
 
 
-def _draw_fiducial(ctx: CanvasRenderingContext2D, x, y, *, radius, clearance):
-    ctx.fill_style = config.colors.black_soldermask_no_copper
+def _draw_fiducial(ctx: CanvasRenderingContext2D, x, y, *, radius, clearance, copper_color, mask_color):
+    ctx.fill_style = mask_color
     ctx.begin_path()
     ctx.circle(x, y, clearance)
     ctx.fill()
 
-    ctx.fill_style = config.colors.enig
+    ctx.fill_style = copper_color
     ctx.begin_path()
     ctx.circle(x, y, radius)
     ctx.fill()
@@ -79,7 +79,7 @@ def _render_workspace(ctx: CanvasRenderingContext2D, cfg: Config):
     w, h = cfg.workspace_size
     ctx.fill_style = cfg.colors.workspace
     ctx.fill_rect(0, 0, w, h)
-    _draw_grid(ctx, w, h, 50)
+    _draw_grid(ctx, w, h, step=50, color=cfg.colors.grid)
 
     ctx.restore()
 
@@ -140,17 +140,73 @@ def _render_datum_board(ctx: CanvasRenderingContext2D, cfg: Config):
     ctx.stroke()
 
     # Inner fiducial
-    _draw_fiducial(ctx, 0, 0, radius=0.5, clearance=1.0)
+    _draw_fiducial(
+        ctx,
+        0,
+        0,
+        radius=0.5,
+        clearance=1.0,
+        copper_color=cfg.colors.enig,
+        mask_color=cfg.colors.black_soldermask_no_copper,
+    )
 
     # Corner fiducials
-    _draw_fiducial(ctx, -10, 5, radius=0.5, clearance=1.5)
-    _draw_fiducial(ctx, 10, 5, radius=0.5, clearance=1.5)
-    _draw_fiducial(ctx, -10, -10, radius=0.5, clearance=1.5)
-    _draw_fiducial(ctx, 10, -10, radius=0.5, clearance=1.5)
+    _draw_fiducial(
+        ctx,
+        -10,
+        5,
+        radius=0.5,
+        clearance=1.5,
+        copper_color=cfg.colors.enig,
+        mask_color=cfg.colors.black_soldermask_no_copper,
+    )
+    _draw_fiducial(
+        ctx,
+        10,
+        5,
+        radius=0.5,
+        clearance=1.5,
+        copper_color=cfg.colors.enig,
+        mask_color=cfg.colors.black_soldermask_no_copper,
+    )
+    _draw_fiducial(
+        ctx,
+        -10,
+        -10,
+        radius=0.5,
+        clearance=1.5,
+        copper_color=cfg.colors.enig,
+        mask_color=cfg.colors.black_soldermask_no_copper,
+    )
+    _draw_fiducial(
+        ctx,
+        10,
+        -10,
+        radius=0.5,
+        clearance=1.5,
+        copper_color=cfg.colors.enig,
+        mask_color=cfg.colors.black_soldermask_no_copper,
+    )
 
     # Outer fiducials
-    _draw_fiducial(ctx, -35, -20, radius=0.5, clearance=1.5)
-    _draw_fiducial(ctx, 35, -20, radius=0.5, clearance=1.5)
+    _draw_fiducial(
+        ctx,
+        -35,
+        -20,
+        radius=0.5,
+        clearance=1.5,
+        copper_color=cfg.colors.enig,
+        mask_color=cfg.colors.black_soldermask_no_copper,
+    )
+    _draw_fiducial(
+        ctx,
+        35,
+        -20,
+        radius=0.5,
+        clearance=1.5,
+        copper_color=cfg.colors.enig,
+        mask_color=cfg.colors.black_soldermask_no_copper,
+    )
 
     # Reference circles
     ctx.begin_path()
@@ -198,39 +254,38 @@ class Visualizer:
         super().__init__()
         self.config = config
 
-    def render_overview(self, state: LumenSimulatorState):
+    def render_overview(self, state: LumenSimulatorState, canvas_size=(1280, 720)):
         x, y = (x / 2 for x in self.config.workspace_size)
         w, h = self.config.workspace_size
         camera = (x, y, w, h)
 
-        canvas, ctx = _setup_canvas_and_ctx(config, (2048, 2048), camera)
+        canvas, ctx = _setup_canvas_and_ctx(self.config, canvas_size, camera)
 
         _render_workspace(ctx, self.config)
         _render_datum_board(ctx, self.config)
         _render_top_camera_frame(ctx, self.config, state)
 
-        canvas.save("overview.png")
+        return canvas
 
-    def render_top_camera(self, state: LumenSimulatorState):
+    def render_top_camera(self, state: LumenSimulatorState, canvas_size=(1280, 720)):
         x, y = (float(state.x_axis), float(state.y_axis))
         w, h = self.config.top_camera_size
         camera = (x, y, w, h)
 
-        canvas, ctx = _setup_canvas_and_ctx(config, (2048, 2048), camera)
+        canvas, ctx = _setup_canvas_and_ctx(self.config, canvas_size, camera)
 
         _render_workspace(ctx, self.config)
         _render_datum_board(ctx, self.config)
         _render_top_camera_frame(ctx, self.config, state)
 
-        canvas.save("top-camera.png")
+        return canvas
 
     def render_bottom_camera(self):
         pass
 
 
 if __name__ == "__main__":
-    config = Config()
-    v = Visualizer(config)
+    v = Visualizer(Config())
     state = LumenSimulatorState()
-    v.render_overview(state)
-    v.render_top_camera(state)
+    v.render_overview(state).save("overview.png")
+    v.render_top_camera(state).save("top_camera.png")
