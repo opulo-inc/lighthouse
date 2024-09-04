@@ -441,6 +441,12 @@ class Canvas:
     def get_context(self):
         return CanvasRenderingContext2D(self)
 
+    def as_image(self) -> skia.Image:
+        return self.skia_surface.makeImageSnapshot()
+
+    def as_jpeg(self, quality: int = 80) -> memoryview:
+        data = self.as_image().encodeToData(encodedImageFormat=skia.kJPEG, quality=quality)
+        return data.data()
+
     def save(self, filename: str):
-        image = self.skia_surface.makeImageSnapshot()
-        image.save(filename, skia.kPNG)
+        return self.as_image().save(filename, skia.kPNG)
