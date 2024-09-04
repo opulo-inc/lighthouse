@@ -15,17 +15,27 @@ class WebAppRunner:
     separate thread.
     """
 
-    def __init__(self, app: web.Application, *, host="0.0.0.0", port=8080, idle=None, log: Logger | None = None):
+    def __init__(
+        self,
+        app: web.Application,
+        *,
+        host="0.0.0.0",
+        port=8080,
+        idle=None,
+        log: Logger | None = None,
+        shutdown_timeout=0.5,
+    ):
         super().__init__()
         self.app = app
         self.host = host
         self.port = port
         self.idle = idle
         self.log = log
+        self.shutdown_timeout = shutdown_timeout
         self.ready = asyncio.Event()
 
     async def __call__(self):
-        runner = web.AppRunner(self.app, handle_signals=False, shutdown_timeout=60)
+        runner = web.AppRunner(self.app, handle_signals=False, shutdown_timeout=self.shutdown_timeout)
         await runner.setup()
 
         try:
