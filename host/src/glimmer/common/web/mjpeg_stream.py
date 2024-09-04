@@ -49,8 +49,13 @@ class MJPEGStreamManager:
         self._connections: set[MJPEGStreamHandler] = set()
         self._next_id = 0
 
-    async def send_frame(self, frame):
-        self.frame = frame
+    async def send_frame(self, frame: bytes | memoryview):
+        """Sends a new frame to all connections.
+
+        Note: this must be called within the asyncio event loop, and the frame's data must stay valid until the next
+        call to send_frame().
+        """
+        self.frame = memoryview(frame)
         self.frame_counter += 1
 
         for conn in self._connections:
@@ -59,7 +64,12 @@ class MJPEGStreamManager:
     async def handle_request(self, req: web.Request):
         self._next_id += 1
 
-        handler = MJPEGStreamHandler(connection_id=self._next_id, request=req)
+        handler = MJPEGStreamHandler(
+            connection_id=self._next_id,
+            request=req,
+            initial_frame=self.frame,
+            initial_frame_number=self.frame_counter,
+        )
         self._connections.add(handler)
 
         try:
@@ -73,7 +83,13 @@ class MJPEGStreamHandler:
 
     headers = CIMultiDict({"Content-Type": "image/jpeg"})
 
-    def __init__(self, connection_id: int, request: web.Request):
+    def __init__(
+        self,
+        connection_id: int,
+        request: web.Request,
+        initial_frame: bytes | memoryview | None = None,
+        initial_frame_number: int = 0,
+    ):
         super().__init__()
         self.id = connection_id
         self.request: web.Request = request
@@ -81,8 +97,8 @@ class MJPEGStreamHandler:
         self.response = None
 
         self._event = asyncio.Event()
-        self._frame = None
-        self._frame_num = None
+        self._frame = initial_frame
+        self._frame_num = initial_frame_number
 
         log_color = color.hsvf_to_hex(self.id / 16)
         self._log = logging.bind(prefix=f"[{log_color}]{self.id}[/]")
@@ -114,17 +130,16 @@ class MJPEGStreamHandler:
         self._log.info(f"streaming to {self.peer} started")
 
         try:
-            with MultipartWriter("image/jpeg", boundary=self.boundary) as writer:
-                # Send initial frame.
-                await self._send_frame(writer)
+            # Send initial frame.
+            await self._send_frame()
 
-                while True:
-                    # TODO: Try to send at least 1 frame per second, even if the event doesn't get set.
-                    with contextlib.suppress(TimeoutError):
-                        _ = await asyncio.wait_for(self._event.wait(), timeout=1)
-                        self._event.clear()
+            while True:
+                # Note: Try to send at least 1 frame per second, even if the event doesn't get set.
+                with contextlib.suppress(TimeoutError):
+                    _ = await asyncio.wait_for(self._event.wait(), timeout=1)
+                    self._event.clear()
 
-                    await self._send_frame(writer)
+                await self._send_frame()
 
         except asyncio.CancelledError:
             self._log.debug("cancelled")
@@ -139,17 +154,21 @@ class MJPEGStreamHandler:
 
         return resp
 
-    async def _send_frame(self, writer, count=2):
+    async def _send_frame(self, count=2):
         frame = self._frame
 
-        if not frame:
+        if not frame or self.response is None:
             return
 
-        # frame_num = self._frame_num
-        # self._log.debug(f"frame {frame_num} @ {id(frame):x}", icon="🡲")
+        frame_num = self._frame_num
+        self._log.debug(f"frame {frame_num} @{id(frame):x}+{len(frame)}, marker: {bytes(frame[:4])!r}", icon="🡲")
 
         # Chrome has a silly bug that sometimes requires the frame to
         # be sent twice lol
+
         for _ in range(count):
-            writer.append(frame, headers=self.headers)
-            await writer.write(self.response, close_boundary=False)
+            with MultipartWriter("image/jpeg", boundary=self.boundary) as writer:
+                _ = writer.append(memoryview(frame), headers=self.headers)
+                await writer.write(self.response, close_boundary=False)
+
+        await self.response.drain()
