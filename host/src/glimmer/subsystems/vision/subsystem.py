@@ -10,7 +10,7 @@ from pathlib import Path
 from glimmer.common import logging
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.common.threading.looping import LoopingThread
-from glimmer.common.web.mjpeg_stream import create_mjpeg_streamer
+from glimmer.common.web.mjpeg import create_mjpeg_streamer
 
 log = logging.bind(prefix="vision")
 
