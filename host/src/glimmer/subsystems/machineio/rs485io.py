@@ -5,6 +5,7 @@
 """RS485 I/O"""
 
 import abc
+from collections.abc import ByteString
 from typing import override
 
 
@@ -17,8 +18,8 @@ class AbstractRS485IO(abc.ABC):
 class RS485IOStub(AbstractRS485IO):
     """Stub implementation of RS485IO for testing"""
 
-    requests: list[bytes]
-    responses: list[str | bytes | Exception]
+    requests: list[ByteString]
+    responses: list[str | ByteString | Exception]
 
     def __init__(self):
         super().__init__()
@@ -26,7 +27,7 @@ class RS485IOStub(AbstractRS485IO):
         self.responses = []
 
     @override
-    def transaction(self, *, packet: bytes) -> bytes:
+    def transaction(self, *, packet: ByteString) -> bytes:
         self.requests.append(packet)
         resp = self.responses.pop(0)
 
@@ -35,8 +36,8 @@ class RS485IOStub(AbstractRS485IO):
                 raise resp
             case str():
                 return bytes.fromhex(resp)
-            case bytes() | bytearray() | memoryview():
-                return resp
+            case memoryview() | bytes() | bytearray():
+                return bytes(resp)
 
 
 class RS485Error(IOError):

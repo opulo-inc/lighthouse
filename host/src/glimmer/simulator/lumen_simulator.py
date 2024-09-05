@@ -9,6 +9,7 @@ Lumen motherboard simulator used for testing and such.
 import os
 import selectors
 import time
+from collections.abc import ByteString
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
@@ -366,7 +367,7 @@ class LumenSimulator:
 
         self._reply(ok=True)
 
-    def dispatch_i2c(self, addr: int, data: bytes):
+    def dispatch_i2c(self, addr: int, data: ByteString):
         match addr:
             # i2c MUX
             case 0x70:

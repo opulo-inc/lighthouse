@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import functools
 import uuid
+from collections.abc import ByteString
 from pathlib import Path
 
 from aiohttp import MultipartWriter, web
@@ -74,7 +75,7 @@ class MultiMJPEGStreams:
         for thread, _ in self._instances.values():
             thread.stop()
 
-    def send_frame(self, name: str, frame: bytes | memoryview, *, copy: bool = False):
+    def send_frame(self, name: str, frame: ByteString, *, copy: bool = False):
         if copy:
             frame_copy = bytearray()
             frame_copy[:] = frame
@@ -107,7 +108,7 @@ class MJPEGStreamManager:
             web.get("/snapshot", self.handle_snapshot),
         ]
 
-    async def send_frame(self, frame: bytes | memoryview | None) -> None:
+    async def send_frame(self, frame: ByteString | None) -> None:
         """Sends a new frame to all connections.
 
         Frame is expected to be a `bytes` or `memoryview` containing an encoded JPEG.
@@ -193,7 +194,7 @@ class MJPEGStreamHandler:
         *,
         request: web.Request,
         connection_id: int,
-        initial_frame: bytes | memoryview | None = None,
+        initial_frame: ByteString | None = None,
         initial_frame_number: int = 0,
         log: Logger,
         log_frames: bool = False,

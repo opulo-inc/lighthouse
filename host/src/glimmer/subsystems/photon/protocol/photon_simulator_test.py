@@ -7,8 +7,8 @@
 
 import pytest
 
-from glimmer.simulator import LumenSimulator
-from glimmer.simulator.__main__ import PhotonFeederState
+from glimmer.simulator.lumen_simulator import LumenSimulator
+from glimmer.simulator.photon_simulator import PhotonFeederState
 from glimmer.subsystems.machineio import AbstractGCodeIO
 from glimmer.subsystems.machineio._marlin_rs485io import MarlinRS485IO
 

@@ -10,6 +10,7 @@ References:
 
 import dataclasses
 import enum
+from collections.abc import ByteString
 from typing import override
 
 from glimmer.common.struct import Packet, Struct
@@ -72,7 +73,8 @@ class Command(Header):
             self.command_id = self.COMMAND_ID
 
     @classmethod
-    def decode(cls, data: bytes):
+    def decode(cls, data: ByteString):
+        data = bytes(data)
         command = Command.unpack(data, validate_crc=False)
 
         for cmdcls in [
