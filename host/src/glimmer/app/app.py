@@ -6,6 +6,7 @@ import time
 
 from loglady.threading import thread_emoji
 
+import glimmer.subsystems.cameraio
 import glimmer.subsystems.machineio
 import glimmer.subsystems.motion
 import glimmer.subsystems.photon
@@ -13,7 +14,6 @@ import glimmer.subsystems.pnp
 import glimmer.subsystems.project
 import glimmer.subsystems.rpc
 import glimmer.subsystems.settings
-import glimmer.subsystems.vision
 from glimmer.common import logging
 from glimmer.common.fura import Fura, create_threaded_service
 from glimmer.common.fura.asyncio import create_asyncio_service
@@ -71,9 +71,9 @@ class App:
         pnp_context = create_threaded_service(self.fura, "pnp")
         glimmer.subsystems.pnp.setup_subsystem(pnp_context)
 
-        # NOTE: The Vision and RPC services is currently the only ones that uses asyncio, since both use aiohttp.
-        vision_context = create_asyncio_service(self.fura, "vision")
-        glimmer.subsystems.vision.setup_subsystem(vision_context)
+        # NOTE: The Camera and RPC services is currently the only ones that uses asyncio, since both use aiohttp.
+        cameraio_context = create_asyncio_service(self.fura, "cameraio")
+        glimmer.subsystems.cameraio.setup_subsystem(cameraio_context)
 
         # NOTE: The RPC service also needs the Fura instance so it can introspect available commands
         # and tap into events to relay between the client and host.
