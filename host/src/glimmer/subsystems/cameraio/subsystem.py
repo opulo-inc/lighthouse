@@ -5,11 +5,13 @@
 from __future__ import annotations
 
 import asyncio
+from time import time, time_ns
 
 import pydantic
 
 from glimmer.common import logging
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
+from glimmer.simulator import canvas2d
 
 from ._http_camera import HTTPCamera, HTTPCameraConfig
 from ._internal_feed import InternalFeed, InternalFeedConfig
@@ -46,6 +48,15 @@ class _CameraIOSubsystem:
     async def run(self):
         while True:
             await asyncio.sleep(1)
+
+            canvas = canvas2d.Canvas(640, 480)
+            ctx = canvas.get_context()
+            ctx.fill_style = (0, 1, 1, 1)
+            ctx.fill_rect(0, 0, 640, 480)
+            ctx.fill_style = (0, 0, 0, 1)
+            ctx.fill_text(f"time: {time_ns()}", 100, 240)
+            jpeg = canvas.as_jpeg()
+            await self.vision_feed.send_frame(bytes(jpeg))
 
     async def start(self):
         _ = await self.top_camera.start()
