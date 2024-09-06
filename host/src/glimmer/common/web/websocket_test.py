@@ -72,7 +72,10 @@ async def setup_ws(aiohttp_client) -> SetupWs:
 
 @pytest.mark.asyncio
 async def test_basic_echo(setup_ws: SetupWs):
-    app, _, ws = await setup_ws(lambda self, msg: self.send_str(msg))
+    async def on_msg(handler, msg):
+        handler.send_str(msg)
+
+    app, _, ws = await setup_ws(on_msg)
 
     _ = await ws.send_str("abc")
     resp = await ws.receive_str()

@@ -29,22 +29,23 @@ path = "src/glimmer/__about__.py"
 
 [tool.hatch.envs.default]
 dependencies = [
-    "aiohttp>=3.10.0",
-    "blinker>=1.7.0",
-    "coverage[toml]>=7.6.0",
-    "pydantic>=2.8.2",
-    "pyright>=v1.1.379",
-    "pyserial>=3.5",
-    "pytest-aiohttp>=1.0.5",
-    "pytest-asyncio>=0.23.8",
-    "pytest>=8.3.2",
-    "python-ulid>=2.7.0",
-    "rich>=13.7.1",
-    "ruff>=0.6.4",
-    "v4l2py>=3.0.0",
+    "aiohttp==3.10.5",
+    "blinker==1.8.2",
+    "coverage[toml]==7.6.1",
+    "pydantic==2.9.0",
+    "pyright==v1.1.379",
+    "pyserial==3.5",
+    "pytest-aiohttp==1.0.5",
+    "pytest-asyncio==0.24.0",
+    "pytest==8.3.2",
+    "python-ulid==2.7.0",
+    "rich==13.8.0",
+    "ruff==0.6.4",
+    "v4l2py==3.0.0",
     "loglady @ git+https://github.com/theacodes/loglady.git",
-    # TODO: this should probably be a dependency only for the simulator?
-    "skia-python>=87.6",
+    # TODO: this should maybe be a dependency only for the simulator if we only use it there,
+    # but we may end up using it in the main application.
+    "skia-python==87.6",
 ]
 
 [tool.hatch.envs.default.scripts]
