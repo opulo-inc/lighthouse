@@ -15,7 +15,7 @@ from glimmer.simulator import canvas2d
 
 from ._http_camera import HTTPCamera, HTTPCameraConfig
 from ._internal_feed import InternalFeed, InternalFeedConfig
-from .types import CameraState
+from .types import CameraState, ICamera
 
 log = logging.bind(prefix="cameraio")
 
@@ -27,10 +27,9 @@ class CameraIOState(pydantic.BaseModel):
 
 
 class _CameraIOSubsystem:
-    # TODO: Handle state updates & propagation
-
-    def __init__(self):
+    def __init__(self, context: IAsyncIOServiceContext):
         super().__init__()
+        self.context = context
         self.state = CameraIOState()
         self.top_camera = HTTPCamera(
             config=HTTPCameraConfig(
@@ -44,6 +43,14 @@ class _CameraIOSubsystem:
                 port=9010,
             )
         )
+        self.cameras: list[ICamera] = [self.top_camera, self.vision_feed]
+
+    def update_state(self):
+        self.state.top = self.top_camera.state
+        # self.state.bottom = self.bottom_camera.state
+        self.state.vision = self.vision_feed.state
+
+        self.context.fire_event("cameraio.on_state_changed", self.state)
 
     async def run(self):
         while True:
@@ -59,16 +66,17 @@ class _CameraIOSubsystem:
             await self.vision_feed.send_frame(bytes(jpeg))
 
     async def start(self):
-        _ = await self.top_camera.start()
-        _ = await self.vision_feed.start()
+        for camera in self.cameras:
+            _ = camera.on_state_changed.connect(lambda *_: self.update_state())
+            _ = await camera.start()
 
     async def stop(self):
-        _ = await self.top_camera.stop()
-        _ = await self.vision_feed.stop()
+        for camera in self.cameras:
+            _ = await camera.stop()
 
 
 def setup_subsystem(context: IAsyncIOServiceContext):
-    subsystem = _CameraIOSubsystem()
+    subsystem = _CameraIOSubsystem(context)
 
     context.async_run = subsystem.run
     context.async_start = subsystem.start
