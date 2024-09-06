@@ -18,6 +18,12 @@ class CameraState(pydantic.BaseModel):
     snapshot_url: str | None = None
     stream_url: str | None = None
 
+    def reset(self):
+        self.connected = False
+        self.error = None
+        self.snapshot_url = None
+        self.stream_url = None
+
 
 class BaseCameraConfig(pydantic.BaseModel):
     name: str
@@ -32,6 +38,6 @@ class SnapshotError(CameraError):
 
 
 class ICamera(Protocol):
-    async def start(self) -> CameraState: ...
-    async def stop(self) -> CameraState: ...
+    async def start(self) -> Result[None, CameraError]: ...
+    async def stop(self) -> Result[None, CameraError]: ...
     async def snapshot(self) -> Result[bytes, CameraError]: ...

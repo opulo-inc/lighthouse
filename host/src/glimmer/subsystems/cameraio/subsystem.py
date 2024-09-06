@@ -63,7 +63,6 @@ class _CameraIOSubsystem:
         _ = await self.vision_feed.start()
 
     async def stop(self):
-        log.info("shutting down cameraio")
         _ = await self.top_camera.stop()
         _ = await self.vision_feed.stop()
 

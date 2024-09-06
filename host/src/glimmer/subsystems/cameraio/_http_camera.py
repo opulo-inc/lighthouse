@@ -7,10 +7,11 @@ from __future__ import annotations
 from typing import override
 
 import aiohttp
+import blinker
 
 from glimmer.common.result import Err, Ok, Result
 
-from .types import BaseCameraConfig, CameraState, ICamera, SnapshotError
+from .types import BaseCameraConfig, CameraError, CameraState, ICamera, SnapshotError
 
 
 class HTTPCameraConfig(BaseCameraConfig):
@@ -22,29 +23,33 @@ class HTTPCamera(ICamera):
         super().__init__()
         self.config = config
         self.state = CameraState(name=self.config.name)
+        self.on_state_changed = blinker.Signal()
         self._session = None
 
     @override
-    async def start(self) -> CameraState:
-        self.state.connected = False
-        self.state.error = None
+    async def start(self) -> Result[None, CameraError]:
+        self.state.reset()
+        _ = self.on_state_changed.send(self.state)
 
         self._session = aiohttp.ClientSession()
 
         self.state.snapshot_url = f"{self.config.url}/snapshot"
         self.state.stream_url = f"{self.config.url}/stream"
         self.state.connected = True
+        _ = self.on_state_changed.send(self.state)
 
-        return self.state
+        return Ok()
 
     @override
-    async def stop(self) -> CameraState:
+    async def stop(self) -> Result[None, CameraError]:
         if self._session is not None:
             await self._session.close()
             self._session = None
 
-        self.state = CameraState(name=self.config.name, connected=False)
-        return self.state
+        self.state.reset()
+        _ = self.on_state_changed.send(self.state)
+
+        return Ok()
 
     @override
     async def snapshot(self) -> Result[bytes, SnapshotError]:
