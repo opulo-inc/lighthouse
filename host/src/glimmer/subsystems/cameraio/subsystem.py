@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import ByteString
-from typing import Literal
 
 import aiohttp
 import pydantic
@@ -30,11 +29,8 @@ class CameraState(pydantic.BaseModel):
     stream_url: str | None = None
 
 
-class CameraConfig(pydantic.BaseModel):
+class BaseCameraConfig(pydantic.BaseModel):
     name: str
-    driver: Literal["ustreamer"] | Literal["stub"] | Literal["external"] | None = None
-    device: str | None = None
-    port: int | None = None
 
 
 class CameraError(Exception):
@@ -45,31 +41,25 @@ class SnapshotError(CameraError):
     pass
 
 
-class _ExternalCamera:
-    def __init__(self, config: CameraConfig):
+class HTTPCameraConfig(BaseCameraConfig):
+    url: str
+
+
+class HTTPCamera:
+    def __init__(self, config: HTTPCameraConfig):
         super().__init__()
         self.config = config
         self.state = CameraState(name=self.config.name)
         self._session = None
 
-    @property
-    def base_url(self) -> str:
-        assert self.config.device is not None
-        return self.config.device
-
     async def start(self) -> CameraState:
-        cfg = self.config
         self.state.connected = False
         self.state.error = None
 
-        if not cfg.device:
-            self.state.error = "No URL specified in config.device"
-            return self.state
-
         self._session = aiohttp.ClientSession()
 
-        self.state.snapshot_url = f"{self.base_url}/snapshot"
-        self.state.stream_url = f"{self.base_url}/stream"
+        self.state.snapshot_url = f"{self.config.url}/snapshot"
+        self.state.stream_url = f"{self.config.url}/stream"
         self.state.connected = True
 
         return self.state
@@ -93,8 +83,12 @@ class _ExternalCamera:
             return Ok(await resp.read())
 
 
-class _InternalCamera:
-    def __init__(self, config: CameraConfig):
+class InternalFeedConfig(BaseCameraConfig):
+    port: int
+
+
+class InternalFeed:
+    def __init__(self, config: InternalFeedConfig):
         super().__init__()
         self.config = config
         self.state = CameraState(name=self.config.name)
@@ -102,21 +96,20 @@ class _InternalCamera:
         self._manager = None
 
     async def start(self) -> CameraState:
-        cfg = self.config
         self.state.connected = False
         self.state.error = None
 
-        if not cfg.port:
-            self.state.error = "No port specified in config"
-            return self.state
-
-        log = logging.bind(prefix=f"cameraio:{cfg.name}")
+        log = logging.bind(prefix=f"cameraio:{self.config.name}")
         self._manager = MJPEGStreamManager(log=log)
         app = web.Application()
         _ = app.add_routes(self._manager.routes())
-        runner = WebAppRunner(app, log=log, port=cfg.port)
-        self._thread = RunnerThread(runner, name=f"cameraio:{cfg.name}")
+        runner = WebAppRunner(app, log=log, port=self.config.port)
+        self._thread = RunnerThread(runner, name=f"cameraio:{self.config.name}")
         self._thread.start()
+
+        # TODO: Handle errors, like the port already being taken.
+        self.state.stream_url = f"http://0.0.0.0:{self.config.port}/stream"
+        self.state.snapshot_url = f"http://0.0.0.0:{self.config.port}/snapshot"
 
         return self.state
 
@@ -142,6 +135,28 @@ class _InternalCamera:
         self._thread.run_in_loop(self._manager.send_frame(frame))
 
 
+class UStreamerCameraConfig(BaseCameraConfig):
+    pass
+
+
+class UStreamerCamera:
+    def __init__(self, config: UStreamerCameraConfig):
+        super().__init__()
+        self.config = config
+        self.state = CameraState(name=self.config.name)
+
+    async def start(self) -> CameraState:
+        # TODO: Implementation
+        # TODO: Figure out how to handle errors like ustreamer crashing/failing after startup?
+        return self.state
+
+    async def stop(self) -> CameraState:
+        return self.state
+
+    async def snapshot(self) -> Result[bytes, SnapshotError]:
+        raise NotImplementedError
+
+
 class CameraIOState(pydantic.BaseModel):
     top: CameraState = CameraState(name="top")
     bottom: CameraState = CameraState(name="bottom")
@@ -149,17 +164,23 @@ class CameraIOState(pydantic.BaseModel):
 
 
 class _CameraIOSubsystem:
+    # TODO: Handle state updates & propagation
+
     def __init__(self):
         super().__init__()
         self.state = CameraIOState()
-        self.top_camera = _ExternalCamera(
-            config=CameraConfig(
+        self.top_camera = HTTPCamera(
+            config=HTTPCameraConfig(
                 name="top",
-                driver="external",
-                device="http://localhost:9010",
+                url="http://localhost:9010",
             )
         )
-        self.vision_feed = _InternalCamera(config=CameraConfig(name="vision", driver="external", port=9010))
+        self.vision_feed = InternalFeed(
+            config=InternalFeedConfig(
+                name="vision",
+                port=9010,
+            )
+        )
 
     async def run(self):
         while True:
