@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import asyncio
-from time import time, time_ns
+from time import time_ns
 
 import pydantic
 
