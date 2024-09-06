@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Sequence
+from types import SimpleNamespace
 from typing import Literal
 
 import skia
@@ -51,6 +52,7 @@ class CanvasRenderingContext2D:
         self._state = _Canvas2DState()
         self._state_stack = []
         self._path: skia.Path | None = None
+        self._font: skia.Font | None = None
 
     # Internals
 
@@ -77,6 +79,23 @@ class CanvasRenderingContext2D:
             paint.setPathEffect(skia.DashPathEffect.Make(self._state.line_dash, self._state.line_dash_offset))
 
         return paint
+
+    def _make_font(self, value) -> skia.Font:
+        style_settings = _parse_css_font(value)
+        weight = dict(
+            normal=skia.FontStyle.Weight.kNormal_Weight,
+            bold=skia.FontStyle.Weight.kBold_Weight,
+        ).get(style_settings.weight, skia.FontStyle.Weight.kNormal_Weight)
+        slant = dict(
+            normal=skia.FontStyle.Slant.kUpright_Slant,
+            italic=skia.FontStyle.Slant.kItalic_Slant,
+            oblique=skia.FontStyle.Slant.kOblique_Slant,
+        ).get(style_settings.style, skia.FontStyle.Slant.kUpright_Slant)
+
+        font_style = skia.FontStyle(weight, skia.FontStyle.Width.kNormal_Width, slant)
+        typeface = skia.Typeface.MakeFromName(style_settings.family, font_style)
+        font = skia.Font(typeface, style_settings.size)
+        return font
 
     # Drawing rectangles
 
@@ -112,9 +131,10 @@ class CanvasRenderingContext2D:
 
         See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/fillText
         """
-        # TODO: Font
-        font = skia.Font(None, 0.5)
-        self.skia_canvas.drawString(text, x, y, font, self._make_fill_paint())
+        if not self._font:
+            self.font = "16px Arial"
+        assert self._font
+        self.skia_canvas.drawString(text, x, y, self._font, self._make_fill_paint())
 
     def stroke_text(self, text: str, x: float, y: float):
         raise NotImplementedError
@@ -158,7 +178,8 @@ class CanvasRenderingContext2D:
 
     @font.setter
     def font(self, value: str):
-        raise NotImplementedError()
+        self._state.font = value
+        self._font = self._make_font(value)
 
     # Fill and stroke styles
 
@@ -450,3 +471,50 @@ class Canvas:
 
     def save(self, filename: str):
         return self.as_image().save(filename, skia.kPNG)
+
+
+def _parse_css_font(value: str):
+    """Extremely limited implementation of parsing css font style rules.
+    Supported formats:
+    - `10px Arial`                         font-size font-family
+    - `10px Times New Roman`               font-size font-family
+    - `10px "Times New Roman"`             font-size font-family
+    - `bold 10px Arial`                    font-weight font-size font-family
+    - `italic 10px Arial`                  font-style font-size font-family
+    - `italic bold 10px Arial`             font-style font-weight font-size font-family
+
+    See:
+    - https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/font
+    - https://developer.mozilla.org/en-US/docs/Web/CSS/font
+    """
+    parts = value.split(" ")
+
+    font_style = "normal"
+    font_weight = "normal"
+    font_size = None
+    font_family = None
+
+    for index, part in enumerate(parts):
+        match part:
+            case "italic" | "oblique" | "normal":
+                font_style = part
+                continue
+            case "light" | "bold":
+                font_weight = part
+                continue
+            case str():
+                if part.endswith("px"):
+                    font_size = part
+                    font_family = " ".join(parts[index + 1 :])
+                break
+
+    if font_size:
+        try:
+            font_size = float(font_size[:-2])
+        except ValueError:
+            font_size = 16
+
+    if font_size is None:
+        font_size = 16
+
+    return SimpleNamespace(style=font_style, weight=font_weight, family=font_family, size=font_size)
