@@ -75,7 +75,7 @@ def setup_error_service(context: IServiceContext):
 
 
 @pytest.mark.parametrize("factory", [create_threaded_service, create_sync_service])
-def test_error_handling(factory, capsys):
+def test_error_handling(factory, loglady_capture):
     fura = Fura()
 
     handler_called = setup_error_service(factory(fura, "error"))
@@ -95,7 +95,9 @@ def test_error_handling(factory, capsys):
     assert handler_called.wait()
     time.sleep(0)
     assert fura.check_for_errors() is None
-    assert "Exception while invoking callbacks" in capsys.readouterr().out
+
+    assert len(loglady_capture) == 1
+    assert loglady_capture[0]["msg"] == "Exception while invoking callbacks"
 
     fura.stop()
 
