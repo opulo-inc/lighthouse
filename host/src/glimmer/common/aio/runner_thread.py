@@ -71,7 +71,9 @@ class RunnerThread(BaseThread):
         try:
             super().stop(timeout=timeout)
         finally:
-            self.loop, self._main_task = (None, None)  # type: ignore
+            # Release references
+            del self.loop
+            del self._main_task
 
     def run_in_loop(self, coro: Coroutine):
         return self.run_in_loop_future(coro).result()
