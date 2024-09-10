@@ -179,7 +179,7 @@ export const IsFormAssociated = <T extends MixinBase>(superClass: T) => {
          * For example, when the user presses an input[type=reset] button.
          * Custom element should clear whatever value set by the user.
          */
-        formResetCallback?(): void;
+        formResetCallback?(): void | Promise<void>;
 
         /**
          * Called when the browser is trying to restore element's state.

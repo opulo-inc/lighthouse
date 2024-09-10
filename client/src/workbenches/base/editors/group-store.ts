@@ -72,7 +72,7 @@ export const editorGroupStoreCreator =
             },
             getCurrentEditor: () => {
                 const { editors, currentEditor } = get();
-                return currentEditor ? editors[currentEditor] ?? null : null;
+                return currentEditor ? (editors[currentEditor] ?? null) : null;
             },
             setCurrentEditor: (id) => {
                 set({ currentEditor: id });

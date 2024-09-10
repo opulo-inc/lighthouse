@@ -51,7 +51,7 @@ export function createEditorStore<T>(): IStore<EditorStoreState<T>> {
  * a new item and the editor will be marked as modified.
  */
 export function makeEditorForItem<T>(getId: (item: T) => string, makeItem: () => T) {
-    return (item?: T | null | undefined) => {
+    return (item?: T | null) => {
         const itemOrNewItem = item ?? makeItem();
         return {
             id: getId(itemOrNewItem),

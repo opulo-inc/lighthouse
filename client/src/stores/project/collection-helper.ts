@@ -27,5 +27,5 @@ export function findCollectionForItem<T>(collections: NamedCollections<T>, item:
 }
 export function findItemByKey<T>(collections: NamedCollections<T>, key: string): T | null {
     const { collection } = findCollectionForKey(collections, key);
-    return collection ? (collection[key] as T) ?? null : null;
+    return collection ? ((collection[key] as T) ?? null) : null;
 }

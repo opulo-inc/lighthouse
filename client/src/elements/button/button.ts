@@ -192,7 +192,7 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
             this.icon = "keyboard_arrow_down";
         }
 
-        const iconName = this.checked ? this.checkedIcon ?? this.icon : this.icon;
+        const iconName = this.checked ? (this.checkedIcon ?? this.icon) : this.icon;
         const icon = iconName ? html`<gl-icon>${iconName}</gl-icon>` : nothing;
         const trailingIcon = this.trailingIcon ? html`<gl-icon>${this.trailingIcon}</gl-icon>` : nothing;
         const iconOnly = (icon || trailingIcon) && !this._slots.has();
