@@ -123,6 +123,7 @@ def run_event_handlers_with_executor(
         promises.append(promise)
 
     all_promises = Promise.all(*promises)
+    all_promises.trace_unhandled_rejection()
     return all_promises
 
 
