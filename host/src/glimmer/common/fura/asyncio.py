@@ -83,7 +83,7 @@ class AsyncIOServiceHost(IServiceHost):
         return self.thread.promise.error
 
     def call_soon(self, coro: Coroutine) -> Promise:
-        if self.thread.loop.is_closed():
+        if not self.thread.is_alive or self.thread.loop.is_closed():
             p = Promise()
             _ = p.cancel("event loop closed")
             return p
