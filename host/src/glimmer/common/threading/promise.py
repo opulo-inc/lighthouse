@@ -33,6 +33,19 @@ class _PromiseState(enum.Enum):
     CANCELLED = 3
 
 
+_raise_on_callback_errors = False
+
+
+def enable_raise_on_callback_errors():
+    global _raise_on_callback_errors  # noqa: PLW0603
+    _raise_on_callback_errors = True
+
+
+def disable_raise_on_callback_errors():
+    global _raise_on_callback_errors  # noqa: PLW0603
+    _raise_on_callback_errors = False
+
+
 class Promise[T: Any]:
     """Represents the eventual result (or failure) of an asynchronous task.
 
@@ -107,7 +120,7 @@ class Promise[T: Any]:
         self._call_done_callbacks()
 
         if self._track_unhandled_rejection and not self._was_observed:
-            logging.exception("Unhandled promise rejection", error=self._value)
+            logging.exception("unhandled promise rejection", error=self._value)
 
     def cancel(self, reason: str | None = None) -> bool:
         """Cancels the promise.
@@ -177,8 +190,10 @@ class Promise[T: Any]:
     def _call_single_callback(self, fn: Callable[["Promise"], None]):
         try:
             fn(self)
-        except Exception:  # noqa: BLE001
-            logging.exception("Exception while invoking callbacks")
+        except Exception:
+            logging.exception("exception while invoking callback", fn=fn)
+            if _raise_on_callback_errors:
+                raise
 
     def _call_done_callbacks(self):
         if not self._callbacks:
@@ -333,8 +348,10 @@ class Promise[T: Any]:
 
             if p.rejected:
                 r.reject(p.value)
+                return
             if p.cancelled:
                 _ = r.cancel(p.value)
+                return
 
             remaining.discard(p)
 

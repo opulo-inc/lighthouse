@@ -7,7 +7,20 @@ from unittest import mock
 
 import pytest
 
-from .promise import CancelledError, InvalidStateError, Promise
+from .promise import (
+    CancelledError,
+    InvalidStateError,
+    Promise,
+    disable_raise_on_callback_errors,
+    enable_raise_on_callback_errors,
+)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _setup_callback_errors():  # type: ignore
+    enable_raise_on_callback_errors()
+    yield
+    disable_raise_on_callback_errors()
 
 
 def test_initial_state():
@@ -100,18 +113,14 @@ def test_reject():
 def test_settled_callbacks(method):
     p = Promise()
     cb1 = mock.Mock()
-    cb2 = mock.Mock(side_effect=RuntimeError())
 
     p.add_settled_callback(cb1)
-    p.add_settled_callback(cb2)
 
     assert not cb1.called
-    assert not cb2.called
 
     getattr(p, method)(42)
 
     cb1.assert_called_once_with(p)
-    cb2.assert_called_once_with(p)
 
 
 @pytest.mark.asyncio
@@ -263,6 +272,25 @@ def test_all():
     err = ValueError()
     p2.reject(err)
     p3.reject(RuntimeError())
+
+    assert pn.rejected
+    assert pn.value == err
+
+    # Case 3: three promises, first two fulfills but the last one rejects. Result
+    # should be the error for very last one.
+    p1 = Promise()
+    p2 = Promise()
+    p3 = Promise()
+    pn = Promise.all(p1, p2, p3)
+
+    assert not pn.settled
+
+    p1.resolve(42)
+    assert not pn.settled
+    p2.resolve(43)
+    assert not pn.settled
+    err = ValueError()
+    p3.reject(err)
 
     assert pn.rejected
     assert pn.value == err
