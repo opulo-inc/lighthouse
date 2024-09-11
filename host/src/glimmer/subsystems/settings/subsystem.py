@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -12,6 +12,7 @@ import pydantic
 
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
+from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.common.threading.promise import Promise
 
 _SETTINGS_JSON_PATH = Path("./settings.json")
@@ -112,3 +113,23 @@ class UseSectionListener(Protocol):
 
 class UseSectionSetter(Protocol):
     def __call__(self, section: SettingsSection) -> Promise[SettingsSection]: ...
+
+
+def async_use_settings_section(
+    context: IAsyncIOServiceContext, name: str
+) -> tuple[AsyncUseSectionListener, UseSectionSetter]:
+    def listen(callback):
+        async def handle_settings_changed(settings):
+            section = settings.sections.get(name, {})
+            await callback(section)
+
+        context.listen("settings.on_changed", handle_settings_changed)
+
+    def set_section(section: SettingsSection):
+        return context.execute_command("settings.set_section", name, section)
+
+    return listen, set_section
+
+
+class AsyncUseSectionListener(Protocol):
+    def __call__(self, callback: Callable[[SettingsSection], Awaitable[None]]) -> None: ...
