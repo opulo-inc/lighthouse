@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import ByteString
-from typing import override
+from typing import Any, Literal, override
 
 import blinker
 from aiohttp import web
@@ -17,27 +17,35 @@ from glimmer.common.threading.promise import Promise
 from glimmer.common.web.mjpeg import MJPEGStreamManager
 from glimmer.common.web.runner import WebAppRunner
 
-from .types import BaseCameraConfig, CameraError, CameraState, ICamera, SnapshotError
+from .types import (
+    BaseCameraConfig,
+    CameraError,
+    CameraState,
+    ICamera,
+    SnapshotError,
+)
 
 
 class InternalFeedConfig(BaseCameraConfig):
-    port: int
+    driver: Literal["internal"] = "internal"
+    port: int = 9010
 
 
 class InternalFeed(ICamera):
-    def __init__(self, config: InternalFeedConfig):
+    def __init__(self, name: str, config: InternalFeedConfig):
         super().__init__()
+        self.name = name
         self.config = config
-        self.state = CameraState(name=self.config.name)
+        self.state = CameraState(device=self.name)
         self.on_state_changed = blinker.Signal()
 
-        self._log = logging.bind(prefix=f"cameraio:{self.config.name}")
+        self._log = logging.bind(prefix=f"cameraio:{self.name}")
         self._manager = MJPEGStreamManager(log=self._log)
 
         app = web.Application()
         _ = app.add_routes(self._manager.routes())
         runner = WebAppRunner(app, log=self._log, port=self.config.port)
-        self._thread: RunnerThread = RunnerThread(runner, name=f"cameraio:{self.config.name}")
+        self._thread: RunnerThread = RunnerThread(runner, name=f"cameraio:{self.name}")
 
     def _handle_thread_settled(self, promise: Promise):
         self.state.connected = self._thread.is_alive
@@ -46,20 +54,21 @@ class InternalFeed(ICamera):
             self.state.error = str(promise.error)
             self._log.error("serving thread failed", error=promise.error)
 
-        _ = self.on_state_changed.send(self.state)
+        _ = self.on_state_changed.send()
 
     @override
     async def start(self) -> Result[None, CameraError]:
         self.state.connected = False
         self.state.error = None
-        _ = self.on_state_changed.send(self.state)
+        _ = self.on_state_changed.send()
 
         self._thread.promise.add_settled_callback(self._handle_thread_settled)
         self._thread.start()
 
         self.state.stream_url = f"http://0.0.0.0:{self.config.port}/stream"
         self.state.snapshot_url = f"http://0.0.0.0:{self.config.port}/snapshot"
-        _ = self.on_state_changed.send(self.state)
+        self.state.connected = True
+        _ = self.on_state_changed.send()
 
         return Ok()
 
@@ -70,7 +79,7 @@ class InternalFeed(ICamera):
             del self._thread
 
         self.state.reset()
-        _ = self.on_state_changed.send(self.state)
+        _ = self.on_state_changed.send()
 
         return Ok()
 
@@ -82,7 +91,7 @@ class InternalFeed(ICamera):
         return Ok(bytes(self._manager.frame))
 
     async def send_frame(self, frame: ByteString):
-        if not self._thread.is_alive:
+        if not self._thread or not self._thread.is_alive:
             # TODO: We shouldn't error here, but maybe log?
             return
 

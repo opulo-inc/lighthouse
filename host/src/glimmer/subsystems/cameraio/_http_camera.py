@@ -4,25 +4,32 @@
 
 from __future__ import annotations
 
-from typing import override
+from typing import Literal, override
 
 import aiohttp
 import blinker
 
 from glimmer.common.result import Err, Ok, Result
 
-from .types import BaseCameraConfig, CameraError, CameraState, ICamera, SnapshotError
+from .types import (
+    BaseCameraConfig,
+    CameraError,
+    CameraState,
+    ICamera,
+    SnapshotError,
+)
 
 
 class HTTPCameraConfig(BaseCameraConfig):
+    driver: Literal["http"] = "http"
     url: str
 
 
 class HTTPCamera(ICamera):
-    def __init__(self, config: HTTPCameraConfig):
+    def __init__(self, name: str, config: HTTPCameraConfig):
         super().__init__()
         self.config = config
-        self.state = CameraState(name=self.config.name)
+        self.state = CameraState(device=f"{name}@{config.url}")
         self.on_state_changed = blinker.Signal()
         self._session = None
 

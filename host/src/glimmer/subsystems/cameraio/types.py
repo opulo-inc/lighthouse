@@ -4,16 +4,16 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Literal, Protocol, override
 
 import pydantic
 from blinker import Signal
 
-from glimmer.common.result import Result
+from glimmer.common.result import Err, Ok, Result
 
 
 class CameraState(pydantic.BaseModel):
-    name: str
+    device: str | None = None
     connected: bool = False
     error: str | None = None
     snapshot_url: str | None = None
@@ -27,7 +27,27 @@ class CameraState(pydantic.BaseModel):
 
 
 class BaseCameraConfig(pydantic.BaseModel):
-    name: str
+    pass
+
+
+class CameraControlsSettings(pydantic.BaseModel):
+    # See: https://linuxtv.org/downloads/v4l-dvb-apis/userspace-api/v4l/control.html
+    auto_brightness: bool | None = None
+    auto_white_balance: bool | None = None
+    backlight_compensation: int | None = None
+    brightness: int | None = None
+    contrast: int | None = None
+    exposure_dynamtic_framerate: bool | None = None
+    exposure_time_absolute: int | None = None
+    gain: int | None = None
+    gamma: int | None = None
+    hue: int | None = None
+    power_line_frequency: Literal[False] | Literal[50] | Literal[60] | None = None
+    saturation: int | None = None
+    sharpness: int | None = None
+    white_balance_temperature: int | None = None
+
+    other: dict[str, int | bool] = pydantic.Field(default_factory=dict)
 
 
 class CameraError(Exception):
@@ -45,3 +65,22 @@ class ICamera(Protocol):
     async def start(self) -> Result[None, CameraError]: ...
     async def stop(self) -> Result[None, CameraError]: ...
     async def snapshot(self) -> Result[bytes, CameraError]: ...
+
+
+class NullCamera(ICamera):
+    def __init__(self):
+        super().__init__()
+        self.state = CameraState()
+        self.on_state_changed = Signal()
+
+    @override
+    async def start(self) -> Result[None, CameraError]:
+        return Err(CameraError("not configured"))
+
+    @override
+    async def stop(self) -> Result[None, CameraError]:
+        return Ok()
+
+    @override
+    async def snapshot(self) -> Result[bytes, CameraError]:
+        return Err(CameraError("not configured"))

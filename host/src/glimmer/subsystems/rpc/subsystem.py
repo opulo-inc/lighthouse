@@ -37,10 +37,16 @@ def setup_subsystem(fura: Fura, context: IAsyncIOServiceContext):
     context.register_command("host.system_info", lambda: system_info())
     context.register_command("rpc.methods", lambda: service.list_methods_schemas())
 
+    def notify(req: Request) -> None:
+        if not service.running:
+            # Don't try to send notifications if the service has stopped.
+            return
+
+        _ = context.call_soon(service.notify(req))
+
     def handle_start():
         # Note: this is done during the start event so that all other subsystems have been setup and their commands
         # can be discovered.
-        notify = _make_sync_notify(context.call_soon, service.notify)
         _setup_fura_relays(fura=fura, context=context, notify=notify, add_method=service.add_method)
         log.debug(f"rpc relay ready, available methods: {", ".join(service.list_methods_schemas().keys())}")
 
@@ -53,6 +59,8 @@ class _RPCService:
     _app: web.Application
     _runner: WebAppRunner
 
+    running: bool
+
     def __init__(self):
         super().__init__()
         self._router = Router()
@@ -64,6 +72,7 @@ class _RPCService:
             ]
         )
         self._runner = WebAppRunner(self._app, log=log)
+        self.running = False
 
     def add_method(self, fn, name):
         self._router.register_function(fn, name)
@@ -79,7 +88,11 @@ class _RPCService:
         return await conn.handle()
 
     async def run(self):
-        await self._runner()
+        self.running = True
+        try:
+            await self._runner()
+        finally:
+            self.running = False
 
     async def start(self):
         _ = await self._runner.ready.wait()
@@ -129,10 +142,3 @@ def _setup_fura_event_relay(notify: _Notify) -> IEventMiddleware:
         return name, args, kwargs
 
     return relay_middleware
-
-
-def _make_sync_notify(call_soon, async_notify) -> _Notify:
-    def notify(req: Request):
-        _ = call_soon(async_notify(req))
-
-    return notify
