@@ -26,7 +26,7 @@ class CameraState(pydantic.BaseModel):
         self.stream_url = None
 
 
-class BaseCameraConfig(pydantic.BaseModel):
+class BaseDeviceSettings(pydantic.BaseModel):
     pass
 
 

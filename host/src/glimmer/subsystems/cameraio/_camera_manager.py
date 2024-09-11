@@ -5,21 +5,38 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 
 import pydantic
 
 from glimmer.common import logging
 from glimmer.common.result import Err, Ok, Result, is_err, is_ok
 
-from ._http_camera import HTTPCamera, HTTPCameraConfig
-from ._internal_feed import InternalFeed, InternalFeedConfig
-from .types import CameraError, NullCamera
+from ._http_camera import HTTPCamera, HTTPCameraDeviceSettings
+from ._internal_feed import InternalFeed, InternalFeedDeviceSettings
+from .types import CameraControlsSettings, CameraError, NullCamera
 
 log = logging.bind(prefix="cameraio")
 
-_CameraConfig = Annotated[InternalFeedConfig | HTTPCameraConfig, pydantic.Field(discriminator="driver")]
-_camera_config_adapter = pydantic.TypeAdapter(_CameraConfig)
+
+class CameraSettings(pydantic.BaseModel):
+    device: Annotated[InternalFeedDeviceSettings | HTTPCameraDeviceSettings, pydantic.Field(discriminator="driver")]
+    controls: CameraControlsSettings = pydantic.Field(default_factory=CameraControlsSettings)
+
+    @classmethod
+    def load(cls, data: dict[str, Any]) -> Result[Self, pydantic.ValidationError]:
+        try:
+            settings = cls.model_validate(data)
+            return Ok(settings)
+        except pydantic.ValidationError as err:
+            return Err(err)
+
+    def create_camera(self, name: str):
+        match self.device:
+            case InternalFeedDeviceSettings():
+                return InternalFeed(name, self.device)
+            case HTTPCameraDeviceSettings():
+                return HTTPCamera(name, self.device)
 
 
 class CameraManager:
@@ -27,6 +44,7 @@ class CameraManager:
         super().__init__()
         self.name: str = name
         self.camera: NullCamera | InternalFeed | HTTPCamera = NullCamera()
+        self.settings = CameraControlsSettings()
         self._state_changed_callback = state_changed_callback
 
     @property
@@ -41,17 +59,17 @@ class CameraManager:
     ) -> Result[None, CameraError | pydantic.ValidationError]:
         log.info(f"loading settings for {self.name}", settings=settings_dict)
 
-        result = self._create_config_from_settings(settings_dict)
+        result = CameraSettings.load(settings_dict)
         if is_err(result):
-            return await self._handle_config_error(result)
+            return await self._handle_settings_error(result)
 
-        config = result.unwrap()
+        settings = result.unwrap()
 
-        should_create_camera = await self._maybe_stop(config)
+        should_create_camera = await self._maybe_stop(settings)
         if not should_create_camera:
             return Ok()
 
-        self.camera = self._create_camera_from_config(config)
+        self.camera = settings.create_camera(self.name)
 
         result = await self._start_new_camera()
 
@@ -62,7 +80,7 @@ class CameraManager:
 
         return result
 
-    async def _handle_config_error(self, result: Err[pydantic.ValidationError]):
+    async def _handle_settings_error(self, result: Err[pydantic.ValidationError]):
         # If the settings aren't valid, log the error, stop any existing camera, and put the error in the state.
         err = result.unwrap_err()
         log.error(f"error loading settings for {self.name}", error=err)
@@ -74,31 +92,15 @@ class CameraManager:
         self._state_changed_callback()
         return result
 
-    def _create_config_from_settings(
-        self, settings_dict: dict[str, Any]
-    ) -> Result[_CameraConfig, pydantic.ValidationError]:
-        try:
-            config = _camera_config_adapter.validate_python(settings_dict)
-            return Ok(config)
-        except pydantic.ValidationError as err:
-            return Err(err)
-
-    def _create_camera_from_config(self, config: _CameraConfig):
-        match config:
-            case InternalFeedConfig():
-                return InternalFeed(self.name, config)
-            case HTTPCameraConfig():
-                return HTTPCamera(self.name, config)
-
-    async def _maybe_stop(self, new_config) -> bool:
+    async def _maybe_stop(self, new_setings: CameraSettings) -> bool:
         if isinstance(self.camera, NullCamera):
             return True
 
-        if self.camera.config == new_config:
-            log.debug("config hasn't changed, doing nothing")
+        if self.camera.device_settings == new_setings.device:
+            log.debug("device settings haven't changed, doing nothing")
             return False
 
-        log.debug("config changed, stopping...")
+        log.debug("device settings changed, stopping...")
 
         await self._stop_without_result()
 

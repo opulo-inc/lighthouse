@@ -18,7 +18,7 @@ from glimmer.common.web.mjpeg import MJPEGStreamManager
 from glimmer.common.web.runner import WebAppRunner
 
 from .types import (
-    BaseCameraConfig,
+    BaseDeviceSettings,
     CameraError,
     CameraState,
     ICamera,
@@ -26,16 +26,16 @@ from .types import (
 )
 
 
-class InternalFeedConfig(BaseCameraConfig):
+class InternalFeedDeviceSettings(BaseDeviceSettings):
     driver: Literal["internal"] = "internal"
     port: int = 9010
 
 
 class InternalFeed(ICamera):
-    def __init__(self, name: str, config: InternalFeedConfig):
+    def __init__(self, name: str, device_settings: InternalFeedDeviceSettings):
         super().__init__()
         self.name = name
-        self.config = config
+        self.device_settings = device_settings
         self.state = CameraState(device=self.name)
         self.on_state_changed = blinker.Signal()
 
@@ -44,7 +44,7 @@ class InternalFeed(ICamera):
 
         app = web.Application()
         _ = app.add_routes(self._manager.routes())
-        runner = WebAppRunner(app, log=self._log, port=self.config.port)
+        runner = WebAppRunner(app, log=self._log, port=self.device_settings.port)
         self._thread: RunnerThread = RunnerThread(runner, name=f"cameraio:{self.name}")
 
     def _handle_thread_settled(self, promise: Promise):
@@ -65,8 +65,8 @@ class InternalFeed(ICamera):
         self._thread.promise.add_settled_callback(self._handle_thread_settled)
         self._thread.start()
 
-        self.state.stream_url = f"http://0.0.0.0:{self.config.port}/stream"
-        self.state.snapshot_url = f"http://0.0.0.0:{self.config.port}/snapshot"
+        self.state.stream_url = f"http://0.0.0.0:{self.device_settings.port}/stream"
+        self.state.snapshot_url = f"http://0.0.0.0:{self.device_settings.port}/snapshot"
         self.state.connected = True
         _ = self.on_state_changed.send()
 

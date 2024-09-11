@@ -12,7 +12,7 @@ import blinker
 from glimmer.common.result import Err, Ok, Result
 
 from .types import (
-    BaseCameraConfig,
+    BaseDeviceSettings,
     CameraError,
     CameraState,
     ICamera,
@@ -20,16 +20,16 @@ from .types import (
 )
 
 
-class HTTPCameraConfig(BaseCameraConfig):
+class HTTPCameraDeviceSettings(BaseDeviceSettings):
     driver: Literal["http"] = "http"
     url: str
 
 
 class HTTPCamera(ICamera):
-    def __init__(self, name: str, config: HTTPCameraConfig):
+    def __init__(self, name: str, device_settings: HTTPCameraDeviceSettings):
         super().__init__()
-        self.config = config
-        self.state = CameraState(device=f"{name}@{config.url}")
+        self.device_settings = device_settings
+        self.state = CameraState(device=f"{name}@{device_settings.url}")
         self.on_state_changed = blinker.Signal()
         self._session = None
 
@@ -40,8 +40,8 @@ class HTTPCamera(ICamera):
 
         self._session = aiohttp.ClientSession()
 
-        self.state.snapshot_url = f"{self.config.url}/snapshot"
-        self.state.stream_url = f"{self.config.url}/stream"
+        self.state.snapshot_url = f"{self.device_settings.url}/snapshot"
+        self.state.stream_url = f"{self.device_settings.url}/stream"
         self.state.connected = True
         _ = self.on_state_changed.send(self.state)
 

@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from glimmer.common.result import Result
 
-from .types import BaseCameraConfig, CameraState, SnapshotError
+from .types import BaseDeviceSettings, CameraState, SnapshotError
 
 
-class UStreamerCameraConfig(BaseCameraConfig):
+class UStreamerCameraConfig(BaseDeviceSettings):
     pass
 
 
