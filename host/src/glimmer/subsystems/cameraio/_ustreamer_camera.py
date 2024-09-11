@@ -17,7 +17,7 @@ class UStreamerCamera:
     def __init__(self, config: UStreamerCameraConfig):
         super().__init__()
         self.config = config
-        self.state = CameraState(name=self.config.name)
+        self.state = CameraState()
 
     async def start(self) -> CameraState:
         # TODO: Implementation

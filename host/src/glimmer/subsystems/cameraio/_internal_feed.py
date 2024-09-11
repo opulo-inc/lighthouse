@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import ByteString
-from typing import Any, Literal, override
+from typing import Literal, override
 
 import blinker
 from aiohttp import web

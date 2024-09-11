@@ -12,15 +12,13 @@ import pydantic
 
 from glimmer.common import logging
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
-from glimmer.common.math._internal import D
 from glimmer.common.result import Err, Ok, Result, is_err, is_ok
 from glimmer.simulator import canvas2d
-from glimmer.subsystems import settings
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
 
 from ._http_camera import HTTPCamera, HTTPCameraConfig
 from ._internal_feed import InternalFeed, InternalFeedConfig
-from .types import CameraError, CameraState, ICamera, NullCamera, SnapshotError
+from .types import CameraError, CameraState, NullCamera
 
 log = logging.bind(prefix="cameraio")
 

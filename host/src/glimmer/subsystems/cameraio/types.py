@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, Protocol, override
+from typing import Literal, Protocol, override
 
 import pydantic
 from blinker import Signal
