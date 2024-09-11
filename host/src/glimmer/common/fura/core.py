@@ -118,11 +118,10 @@ def run_event_handlers_with_executor(
 
     for handler in handlers:
         promise = executor(handler, *event_args, **event_kwargs)
-        # TODO: This provides *some* feedback when event handlers error, but should we do more?
-        promise.trace_unhandled_rejection()
         promises.append(promise)
 
     all_promises = Promise.all(*promises)
+    # TODO: This provides *some* feedback when event handlers error, but should we do more?
     all_promises.trace_unhandled_rejection()
     return all_promises
 

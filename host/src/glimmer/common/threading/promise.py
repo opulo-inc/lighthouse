@@ -88,6 +88,9 @@ class Promise[T: Any]:
 
     def trace_unhandled_rejection(self):
         self._track_unhandled_rejection = True
+        # Handle case where the promise was already rejected
+        if self.rejected and not self._was_observed:
+            logging.error("unhandled promise rejection", error=self._value)
 
     @property
     def pending(self) -> bool:
