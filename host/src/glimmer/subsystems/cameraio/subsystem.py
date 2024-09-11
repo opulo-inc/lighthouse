@@ -58,11 +58,13 @@ class _CameraIOSubsystem:
         _ = await self.vision_feed.handle_settings_changed(vision_feed_settings)
 
         # TODO: Default config for top/bottom camera?
-        top_camera_settings = section.get("top", {})
-        _ = await self.top_camera.handle_settings_changed(top_camera_settings)
+        top_camera_settings = section.get("top")
+        if top_camera_settings is not None:
+            _ = await self.top_camera.handle_settings_changed(top_camera_settings)
 
-        bottom_camera_settings = section.get("bottom", {})
-        _ = await self.top_camera.handle_settings_changed(bottom_camera_settings)
+        bottom_camera_settings = section.get("bottom")
+        if bottom_camera_settings is not None:
+            _ = await self.top_camera.handle_settings_changed(bottom_camera_settings)
 
         log.info("cameraio settings loaded", state=self.state)
 
