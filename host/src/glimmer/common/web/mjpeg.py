@@ -213,10 +213,6 @@ class MJPEGStreamHandler:
         self._log = log.bind(prefix=f"{log.context.get("prefix", "")} [{log_color}]{self.id}[/]")
         self._log_frames = log_frames
 
-    def dispose(self):
-        # Drop references to resources to avoid garbage collection cycles
-        del self.request, self.response
-
     @functools.cached_property
     def peer(self):
         assert self.request.transport is not None
@@ -260,7 +256,6 @@ class MJPEGStreamHandler:
 
         finally:
             self._log.info("connection closed")
-            self.dispose()
 
         return self.response
 
