@@ -2,10 +2,10 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .mjpeg import MJPEGStreamManager, MultiMJPEGStreams, create_mjpeg_streamer
+from .multi import MJPEGMultiStream
+from .stream import MJPEGStream
 
 __all__ = [
-    "create_mjpeg_streamer",
-    "MJPEGStreamManager",
-    "MultiMJPEGStreams",
+    "MJPEGStream",
+    "MJPEGMultiStream",
 ]

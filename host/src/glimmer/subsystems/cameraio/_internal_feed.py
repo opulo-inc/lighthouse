@@ -12,7 +12,7 @@ from aiohttp import web
 
 from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
-from glimmer.common.mjpeg import MJPEGStreamManager
+from glimmer.common.mjpeg import MJPEGStream
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.threading.promise import Promise
 from glimmer.common.web.runner import WebAppRunner
@@ -40,7 +40,7 @@ class InternalFeed(ICamera):
         self.on_state_changed = blinker.Signal()
 
         self._log = logging.bind(prefix=f"cameraio:{self.name}")
-        self._manager = MJPEGStreamManager(log=self._log)
+        self._manager = MJPEGStream(log=self._log)
 
         app = web.Application()
         _ = app.add_routes(self._manager.routes())

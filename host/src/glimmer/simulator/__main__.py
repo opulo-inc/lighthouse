@@ -10,7 +10,7 @@ import os
 import pty
 
 from glimmer.common import logging
-from glimmer.common.mjpeg import MultiMJPEGStreams
+from glimmer.common.mjpeg import MJPEGMultiStream
 
 from .lumen_simulator import LumenSimulator
 from .visualizer import Config, Visualizer
@@ -22,7 +22,7 @@ def _main():
 
     simulator = LumenSimulator(fd=server_fd)
     visualizer = Visualizer(config=Config())
-    mjpeg_streams = MultiMJPEGStreams()
+    mjpeg_streams = MJPEGMultiStream()
 
     mjpeg_streams.add("overview")
     mjpeg_streams.add("top")
