@@ -15,6 +15,7 @@ from collections.abc import ByteString
 from aiohttp import web
 from loglady import Logger
 
+from . import _ustreamer_compat
 from ._handler import MJPEGStreamHandler
 from ._resources import LOG, NO_SIGNAL_JPEG
 
@@ -24,12 +25,18 @@ class MJPEGStream:
 
     The HTTP API here is modeled after ustreamer in order to be directly compatible with clients that expect ustreamer,
     so we can easily stub out a real ustreamer camera with a "fake" one driven by Python code.
+
+    From within Python code, `send_frame()` can be use to update the image sent to clients.
+
+    For testing purposes, an image can be sent to `/send` via HTTP POST which will internally call `send_frame()`. See
+    `__main__.py` for more details.
     """
 
     def __init__(self, *, log: Logger | None = None):
         super().__init__()
         self.frame_counter = 0
         self.frame = NO_SIGNAL_JPEG
+        self.state_response = _ustreamer_compat.StateResponse()
         self._connections: set[MJPEGStreamHandler] = set()
         self._next_id = 0
         self._log = log if log is not None else LOG
@@ -39,6 +46,8 @@ class MJPEGStream:
             web.get("/", self.handle_root),
             web.get("/stream", self.handle_stream),
             web.get("/snapshot", self.handle_snapshot),
+            web.get("/state", self.handle_state),
+            web.post("/send", self.handle_send),
         ]
 
     async def send_frame(self, frame: ByteString | None) -> None:
@@ -59,6 +68,18 @@ class MJPEGStream:
         for conn in self._connections:
             conn.notify(frame, self.frame_counter)
 
+    async def handle_send(self, req: web.Request):
+        if req.content_type != "image/jpeg":
+            return web.Response(body="must be image/jpeg", status=400)
+
+        frame = await req.read()
+
+        self._log.info(f"frame updated via /send {len(frame)} bytes")
+
+        await self.send_frame(frame)
+
+        return web.Response(body="ok")
+
     async def handle_root(self, req: web.Request):
         return web.Response(
             text="""
@@ -77,24 +98,8 @@ class MJPEGStream:
         )
 
     async def handle_state(self, req: web.Request):
-        # Designed to match uStreamer's format, see
-        # https://github.com/pikvm/ustreamer/blob/79bbafdc98a65bfac6551505c8d20313dfa0b785/src/ustreamer/http/server.c#L455
-        data = {
-            "ok": True,
-            "result": {
-                "instance_id": "",
-                "encoder": {"type": "HW", "quality": 0},
-                # This might be a lie, but it shouldn't matter for our purposes.
-                "source": {
-                    "resolution": {"width": 1280, "height": 720},
-                    "online": True,
-                    "desired_fps": 15,
-                    "captured_fps": 15,
-                },
-                "stream": {"queued_fps": 0, "clients": len(self._connections), "clients_stat": {}},
-            },
-        }
-        return web.json_response(data)
+        self.state_response.result.stream.clients = len(self._connections)
+        return web.json_response(text=self.state_response.model_dump_json(indent=2))
 
     async def handle_snapshot(self, req: web.Request):
         return web.Response(body=self.frame, status=200, content_type="image/jpeg")
