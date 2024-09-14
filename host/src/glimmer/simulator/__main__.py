@@ -10,7 +10,7 @@ import os
 import pty
 
 from glimmer.common import logging
-from glimmer.common.web.mjpeg import MultiMJPEGStreams
+from glimmer.common.mjpeg import MultiMJPEGStreams
 
 from .lumen_simulator import LumenSimulator
 from .visualizer import Config, Visualizer

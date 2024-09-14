@@ -12,9 +12,9 @@ from aiohttp import web
 
 from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
+from glimmer.common.mjpeg import MJPEGStreamManager
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.threading.promise import Promise
-from glimmer.common.web.mjpeg import MJPEGStreamManager
 from glimmer.common.web.runner import WebAppRunner
 
 from .types import (
