@@ -30,6 +30,7 @@ def _main():
     app = web.Application()
 
     stream = MJPEGStream()
+    stream.state_response.result = _ustreamer_compat.StateResult.from_options(options)
     _ = app.add_routes(stream.routes())
 
     runner = WebAppRunner(

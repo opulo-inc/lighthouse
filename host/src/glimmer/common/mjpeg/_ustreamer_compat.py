@@ -25,8 +25,8 @@ class Encoder(BaseModel):
 
 
 class Resolution(BaseModel):
-    height: int = 720
-    width: int = 1280
+    height: int = 640
+    width: int = 480
 
 
 class Source(BaseModel):
@@ -47,6 +47,24 @@ class StateResult(BaseModel):
     instance_id: str = ""
     source: Source = Field(default_factory=Source)
     stream: Stream = Field(default_factory=Stream)
+
+    @classmethod
+    def from_options(cls, options: Options):
+        resolution = options.resolution or DEFAULT_OPTIONS.resolution or "640x480"
+        width, height = resolution.split("x")
+
+        result = cls(
+            encoder=Encoder(
+                quality=options.quality or DEFAULT_OPTIONS.quality or 0,
+                type=options.encoder or DEFAULT_OPTIONS.encoder or "SW",
+            ),
+            instance_id=options.instance_id or DEFAULT_OPTIONS.instance_id or "",
+            source=Source(
+                resolution=Resolution(width=int(width), height=int(height)),
+            ),
+            stream=Stream(),
+        )
+        return result
 
 
 class StateResponse(BaseModel):
