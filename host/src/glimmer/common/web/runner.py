@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import asyncio
+import threading
 
 from aiohttp import web
 from loglady import Logger
@@ -35,11 +36,19 @@ class WebAppRunner:
         self.ready = asyncio.Event()
 
     async def __call__(self):
-        runner = web.AppRunner(self.app, handle_signals=False, shutdown_timeout=self.shutdown_timeout)
+        is_main_thread = threading.current_thread() == threading.main_thread()
+
+        runner = web.AppRunner(
+            self.app,
+            handle_signals=is_main_thread,
+            shutdown_timeout=self.shutdown_timeout,
+        )
+
         await runner.setup()
 
+        site = web.TCPSite(runner, self.host, self.port)
+
         try:
-            site = web.TCPSite(runner, self.host, self.port)
             await site.start()
 
             if self.log:
@@ -53,9 +62,9 @@ class WebAppRunner:
                 else:
                     await self.idle()
 
-        except (asyncio.CancelledError, web.GracefulExit):
+        except (asyncio.CancelledError, web.GracefulExit) as err:
             if self.log:
-                self.log.debug("serving task cancelled")
+                self.log.debug(f"stopping server on {site.name}", reason=err)
 
         finally:
             await runner.cleanup()
