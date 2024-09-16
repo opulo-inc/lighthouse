@@ -7,7 +7,6 @@ from __future__ import annotations
 from collections.abc import ByteString
 from typing import Literal, override
 
-import blinker
 from aiohttp import web
 
 from glimmer.common import logging
@@ -18,10 +17,10 @@ from glimmer.common.threading.promise import Promise
 from glimmer.common.web.runner import WebAppRunner
 
 from .types import (
+    BaseCamera,
     BaseDeviceSettings,
     CameraError,
     CameraState,
-    ICamera,
     SnapshotError,
 )
 
@@ -31,13 +30,12 @@ class InternalFeedDeviceSettings(BaseDeviceSettings):
     port: int = 9010
 
 
-class InternalFeed(ICamera):
+class InternalFeed(BaseCamera):
     def __init__(self, name: str, device_settings: InternalFeedDeviceSettings):
         super().__init__()
         self.name = name
         self.device_settings = device_settings
         self.state = CameraState(device=self.name)
-        self.on_state_changed = blinker.Signal()
 
         self._log = logging.bind(prefix=f"cameraio:{self.name}")
         self._manager = MJPEGStream(log=self._log)
@@ -51,24 +49,25 @@ class InternalFeed(ICamera):
         self.state.connected = self._thread.is_alive
 
         if promise.rejected:
-            self.state.error = str(promise.error)
+            err = str(promise.error)
             self._log.error("serving thread failed", error=promise.error)
+        else:
+            err = None
 
-        _ = self.on_state_changed.send()
+        self.update_state(error=err)
 
     @override
     async def start(self) -> Result[None, CameraError]:
-        self.state.connected = False
-        self.state.error = None
-        _ = self.on_state_changed.send()
+        self.reset_state()
 
         self._thread.promise.add_settled_callback(self._handle_thread_settled)
         self._thread.start()
 
-        self.state.stream_url = f"http://0.0.0.0:{self.device_settings.port}/stream"
-        self.state.snapshot_url = f"http://0.0.0.0:{self.device_settings.port}/snapshot"
-        self.state.connected = True
-        _ = self.on_state_changed.send()
+        self.update_state(
+            connected=True,
+            stream_url=f"http://0.0.0.0:{self.device_settings.port}/stream",
+            snapshot_url=f"http://0.0.0.0:{self.device_settings.port}/snapshot",
+        )
 
         return Ok()
 
@@ -78,8 +77,7 @@ class InternalFeed(ICamera):
             self._thread.stop()
             del self._thread
 
-        self.state.reset()
-        _ = self.on_state_changed.send()
+        self.reset_state()
 
         return Ok()
 

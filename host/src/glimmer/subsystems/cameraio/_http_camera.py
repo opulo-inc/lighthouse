@@ -7,15 +7,14 @@ from __future__ import annotations
 from typing import Literal, override
 
 import aiohttp
-import blinker
 
 from glimmer.common.result import Err, Ok, Result
 
 from .types import (
+    BaseCamera,
     BaseDeviceSettings,
     CameraError,
     CameraState,
-    ICamera,
     SnapshotError,
 )
 
@@ -25,36 +24,34 @@ class HTTPCameraDeviceSettings(BaseDeviceSettings):
     url: str
 
 
-class HTTPCamera(ICamera):
+class HTTPCamera(BaseCamera):
     def __init__(self, name: str, device_settings: HTTPCameraDeviceSettings):
         super().__init__()
         self.device_settings = device_settings
         self.state = CameraState(device=f"{name}@{device_settings.url}")
-        self.on_state_changed = blinker.Signal()
         self._session = None
 
     @override
     async def start(self) -> Result[None, CameraError]:
-        self.state.reset()
-        _ = self.on_state_changed.send(self.state)
+        self.reset_state()
 
         self._session = aiohttp.ClientSession()
 
-        self.state.snapshot_url = f"{self.device_settings.url}/snapshot"
-        self.state.stream_url = f"{self.device_settings.url}/stream"
-        self.state.connected = True
-        _ = self.on_state_changed.send(self.state)
+        self.update_state(
+            connected=True,
+            snapshot_url=f"{self.device_settings.url}/snapshot",
+            stream_url=f"{self.device_settings.url}/stream",
+        )
 
         return Ok()
 
     @override
     async def stop(self) -> Result[None, CameraError]:
+        self.reset_state()
+
         if self._session is not None:
             await self._session.close()
             self._session = None
-
-        self.state.reset()
-        _ = self.on_state_changed.send(self.state)
 
         return Ok()
 

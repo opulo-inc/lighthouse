@@ -67,12 +67,22 @@ class ICamera(Protocol):
     async def snapshot(self) -> Result[bytes, CameraError]: ...
 
 
-class NullCamera(ICamera):
+class BaseCamera(ICamera):
     def __init__(self):
         super().__init__()
         self.state = CameraState()
         self.on_state_changed = Signal()
 
+    def reset_state(self):
+        self.state.reset()
+        _ = self.on_state_changed.send()
+
+    def update_state(self, **kwargs):
+        self.state = self.state.model_copy(update=kwargs)
+        _ = self.on_state_changed.send()
+
+
+class NullCamera(BaseCamera):
     @override
     async def start(self) -> Result[None, CameraError]:
         return Err(CameraError("not configured"))

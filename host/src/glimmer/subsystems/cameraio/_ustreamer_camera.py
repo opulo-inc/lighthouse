@@ -5,19 +5,17 @@
 from __future__ import annotations
 
 import asyncio
-from asyncio import CancelledError
 from pathlib import Path
 from subprocess import SubprocessError
 from typing import Literal, override
 
 import aiohttp
-import blinker
 
 from glimmer.common import logging
 from glimmer.common.aio.process import Process
 from glimmer.common.result import Err, Ok, Result
 
-from .types import BaseDeviceSettings, CameraError, CameraState, ICamera, SnapshotError
+from .types import BaseCamera, BaseDeviceSettings, CameraError, CameraState, SnapshotError
 
 
 class UStreamerCameraDeviceSettings(BaseDeviceSettings):
@@ -58,13 +56,12 @@ class UStreamerCameraDeviceSettings(BaseDeviceSettings):
         return out
 
 
-class UStreamerCamera(ICamera):
+class UStreamerCamera(BaseCamera):
     def __init__(self, name: str, device_settings: UStreamerCameraDeviceSettings):
         super().__init__()
         self.name = name
         self.device_settings = device_settings
-        self.state = CameraState(device=f"ustreamer@{name}")
-        self.on_state_changed = blinker.Signal()
+        self.state = CameraState(device=f"{name}:ustreamer")
         self._log = logging.bind(prefix=f"cameraio:{self.name}")
         self._process = None
         self._run_task = None
@@ -72,8 +69,7 @@ class UStreamerCamera(ICamera):
 
     @override
     async def start(self) -> Result[None, CameraError]:
-        self.state.reset()
-        _ = self.on_state_changed.send()
+        self.reset_state()
 
         command_options = self.device_settings.to_command_line()
 
@@ -87,7 +83,8 @@ class UStreamerCamera(ICamera):
             await self._process.start()
         except (OSError, ValueError, SubprocessError) as err:
             self._log.error("error while starting ustreamer", err=err)
-            self.state.error = str(err)
+            self.update_state(error=str(err))
+
             return Err(CameraError(f"error while starting ustreamer: {err}"))
 
         self._run_task = asyncio.create_task(self._run())
@@ -99,10 +96,11 @@ class UStreamerCamera(ICamera):
 
         self._session = aiohttp.ClientSession()
 
-        self.state.stream_url = f"http://0.0.0.0:{self.device_settings.port}/stream"
-        self.state.snapshot_url = f"http://0.0.0.0:{self.device_settings.port}/snapshot"
-        self.state.connected = True
-        _ = self.on_state_changed.send()
+        self.update_state(
+            connected=True,
+            stream_url=f"http://0.0.0.0:{self.device_settings.port}/stream",
+            snapshot_url="http://0.0.0.0:{self.device_settings.port}/snapshot",
+        )
 
         return Ok()
 
@@ -115,9 +113,6 @@ class UStreamerCamera(ICamera):
             if result != 0:
                 msg = f"ustreamer exited unexpected with code {result}"
                 raise RuntimeError(msg)
-
-        except CancelledError:
-            pass
 
         finally:
             self._run_task = None
@@ -139,12 +134,11 @@ class UStreamerCamera(ICamera):
 
     @override
     async def stop(self) -> Result[None, CameraError]:
+        self.reset_state()
+
         if self._session is not None:
             await self._session.close()
             self._session = None
-
-        self.state.reset()
-        _ = self.on_state_changed.send()
 
         if self._process is not None:
             await self._process.stop()
