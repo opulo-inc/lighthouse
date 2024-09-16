@@ -22,6 +22,7 @@ class Process:
         self.args = args
         self._stdout = stdout
         self._stderr = stderr
+        self._log = logging.bind(prefix="process")
 
     async def start(self):
         assert self._process is None
@@ -41,7 +42,9 @@ class Process:
             stderr=self._stderr,
         )
 
-        logging.info(f"started {self.program} ({self.pid})", **extra_log)
+        self._log = self._log.bind(prefix=f"process@{self.pid}")
+
+        self._log.success(f"started {self.program}", **extra_log)
 
     async def run(self, *, input=None):  # noqa: A002
         if self._process is None:
@@ -53,11 +56,12 @@ class Process:
             self.stderr, self.stdout = await self._process.communicate(input=input)
 
         except asyncio.CancelledError:
-            logging.info(f"{self.program} ({self.pid}) cancelled")
+            self._log.debug("run() task cancelled")
             await self.stop()
-            # TODO: Should this re-raise the cancellederror?
+            raise
 
-        logging.info(f"{self.program} ({self.pid}) complete", returncode={self._process.returncode})
+        finally:
+            self._log.debug(f"process exited with {self._process.returncode}")
 
         return self._process.returncode
 
