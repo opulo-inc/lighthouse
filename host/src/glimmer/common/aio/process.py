@@ -55,6 +55,7 @@ class Process:
         except asyncio.CancelledError:
             logging.info(f"{self.program} ({self.pid}) cancelled")
             await self.stop()
+            # TODO: Should this re-raise the cancellederror?
 
         logging.info(f"{self.program} ({self.pid}) complete", returncode={self._process.returncode})
 
