@@ -13,8 +13,8 @@ from glimmer.common import logging
 from glimmer.common.result import Err, Ok, Result, is_err, is_ok
 
 from ._http_camera import HTTPCamera, HTTPCameraDeviceSettings
-from ._internal_feed import InternalFeed, InternalFeedDeviceSettings
 from ._ustreamer_camera import UStreamerCamera, UStreamerCameraDeviceSettings
+from ._virtual_camera import VirtualCamera, VirtualCameraDeviceSettings
 from .types import CameraControlsSettings, CameraError, NullCamera
 
 log = logging.bind(prefix="cameraio")
@@ -22,7 +22,7 @@ log = logging.bind(prefix="cameraio")
 
 class CameraSettings(pydantic.BaseModel):
     device: Annotated[
-        InternalFeedDeviceSettings | HTTPCameraDeviceSettings | UStreamerCameraDeviceSettings,
+        VirtualCameraDeviceSettings | HTTPCameraDeviceSettings | UStreamerCameraDeviceSettings,
         pydantic.Field(discriminator="driver"),
     ]
     controls: CameraControlsSettings = pydantic.Field(default_factory=CameraControlsSettings)
@@ -37,8 +37,8 @@ class CameraSettings(pydantic.BaseModel):
 
     def create_camera(self, name: str):
         match self.device:
-            case InternalFeedDeviceSettings():
-                return InternalFeed(name, self.device)
+            case VirtualCameraDeviceSettings():
+                return VirtualCamera(name, self.device)
             case HTTPCameraDeviceSettings():
                 return HTTPCamera(name, self.device)
             case UStreamerCameraDeviceSettings():
@@ -49,7 +49,7 @@ class CameraManager:
     def __init__(self, *, name: str, state_changed_callback: Callable[[], None]):
         super().__init__()
         self.name: str = name
-        self.camera: NullCamera | InternalFeed | HTTPCamera | UStreamerCamera = NullCamera()
+        self.camera: NullCamera | VirtualCamera | HTTPCamera | UStreamerCamera = NullCamera()
         self.settings = CameraControlsSettings()
         self._state_changed_callback = state_changed_callback
 

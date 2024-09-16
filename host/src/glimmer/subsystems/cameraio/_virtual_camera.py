@@ -25,13 +25,13 @@ from .types import (
 )
 
 
-class InternalFeedDeviceSettings(BaseDeviceSettings):
-    driver: Literal["internal"] = "internal"
+class VirtualCameraDeviceSettings(BaseDeviceSettings):
+    driver: Literal["virtual"] = "virtual"
     port: int = 9010
 
 
-class InternalFeed(BaseCamera):
-    def __init__(self, name: str, device_settings: InternalFeedDeviceSettings):
+class VirtualCamera(BaseCamera):
+    def __init__(self, name: str, device_settings: VirtualCameraDeviceSettings):
         super().__init__()
         self.name = name
         self.device_settings = device_settings

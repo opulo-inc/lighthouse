@@ -16,7 +16,7 @@ from glimmer.simulator import canvas2d
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
 
 from ._camera_manager import CameraManager
-from ._internal_feed import InternalFeed
+from ._virtual_camera import VirtualCamera
 from .types import CameraState
 
 log = logging.bind(prefix="cameraio")
@@ -51,6 +51,7 @@ class _CameraIOSubsystem:
 
     def _handle_camera_state_changed(self, *_):
         self.update_state()
+        # log.success("camera state changed", state=self.state)
 
     async def handle_settings_changed(self, section: dict[str, Any]):
         # Note: Errors aren't handled here, rather, they're stored in self.state.
@@ -72,7 +73,7 @@ class _CameraIOSubsystem:
         while True:
             await asyncio.sleep(1)
 
-            if not isinstance(self.vision_feed.camera, InternalFeed):
+            if not isinstance(self.vision_feed.camera, VirtualCamera):
                 continue
 
             canvas = canvas2d.Canvas(640, 480)
