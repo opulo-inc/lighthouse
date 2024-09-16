@@ -74,10 +74,10 @@ class UStreamerCamera(BaseCamera):
         command_options = self.device_settings.to_command_line()
 
         # TODO: Logfile config
-        logfile = Path(f"./ustreamer-{self.name}.log")
+        logfile = Path(f"./{self.name}-ustreamer.log")
         logfile.unlink(missing_ok=True)
 
-        self._process = Process("./ustreamer", command_options, stderr=logfile)
+        self._process = Process("./ustreamer", command_options, stdout=logfile, stderr=logfile)
 
         try:
             await self._process.start()
@@ -111,8 +111,10 @@ class UStreamerCamera(BaseCamera):
             result = await self._process.run()
 
             if result != 0:
-                msg = f"ustreamer exited unexpected with code {result}"
+                msg = f"ustreamer process exited unexpectedly with code {result}"
                 raise RuntimeError(msg)
+
+            return result
 
         finally:
             self._run_task = None
@@ -142,6 +144,9 @@ class UStreamerCamera(BaseCamera):
 
         if self._process is not None:
             await self._process.stop()
+
+        if self._run_task is not None:
+            _ = self._run_task.cancel()
 
         return Ok()
 
