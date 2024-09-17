@@ -61,7 +61,6 @@ class AsyncIOServiceHost(IServiceHost):
         if self.thread.stopped:
             return True
 
-        self._is_shutting_down = True
         self.thread.run_in_loop(self.get_callbacks().async_stop())
         self.thread.stop()
 
