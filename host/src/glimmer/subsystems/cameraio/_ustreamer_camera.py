@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 from subprocess import SubprocessError
 from typing import Literal, override
@@ -13,7 +12,7 @@ import aiohttp
 
 from glimmer.common import logging
 from glimmer.common.aio.process import Process
-from glimmer.common.result import Err, Ok, Result
+from glimmer.common.result import Err, Ok, Result, is_err
 
 from .types import BaseCamera, BaseDeviceSettings, CameraError, CameraState, SnapshotError
 
@@ -64,20 +63,52 @@ class UStreamerCamera(BaseCamera):
         self.state = CameraState(device=f"{name}:ustreamer")
         self._log = logging.bind(prefix=f"cameraio:{self.name}")
         self._process = None
-        self._run_task = None
         self._session = None
 
+        # TODO: Logfile config
+        self._ustreamer_log_file = Path(f"./{self.name}-ustreamer.log")
+
     @override
-    async def start(self) -> Result[None, CameraError]:
+    async def run(self) -> Result[None, CameraError]:
+        result = await self._start()
+
+        if is_err(result):
+            return result
+
+        try:
+            assert self._process is not None
+            result = await self._process.run()
+
+            err = CameraError(
+                f"ustreamer process exited unexpectedly with code {result}, see {self._ustreamer_log_file}"
+            )
+            self.update_state(error=str(err))
+            return Err(err)
+
+        finally:
+            self.update_state(connected=False)
+
+            if self._session is not None:
+                await self._session.close()
+                self._session = None
+
+            self._process = None
+
+        return Ok()
+
+    async def _start(self) -> Result[None, CameraError]:
         self.reset_state()
 
         command_options = self.device_settings.to_command_line()
 
-        # TODO: Logfile config
-        logfile = Path(f"./{self.name}-ustreamer.log")
-        logfile.unlink(missing_ok=True)
+        self._ustreamer_log_file.unlink(missing_ok=True)
 
-        self._process = Process("./ustreamer", command_options, stdout=logfile, stderr=logfile)
+        self._process = Process(
+            "./ustreamer",
+            command_options,
+            stdout=self._ustreamer_log_file,
+            stderr=self._ustreamer_log_file,
+        )
 
         try:
             await self._process.start()
@@ -87,66 +118,17 @@ class UStreamerCamera(BaseCamera):
 
             return Err(CameraError(f"error while starting ustreamer: {err}"))
 
-        self._run_task = asyncio.create_task(self._run())
-        self._run_task.add_done_callback(self._handle_run_settled)
-
-        self._log.success(
-            f"streaming {self.device_settings.device} to http://0.0.0.0:{self.device_settings.port} via ustreamer"
-        )
-
         self._session = aiohttp.ClientSession()
 
         self.update_state(
             connected=True,
             stream_url=f"http://0.0.0.0:{self.device_settings.port}/stream",
-            snapshot_url="http://0.0.0.0:{self.device_settings.port}/snapshot",
+            snapshot_url=f"http://0.0.0.0:{self.device_settings.port}/snapshot",
         )
 
-        return Ok()
-
-    async def _run(self):
-        assert self._process is not None
-
-        try:
-            result = await self._process.run()
-
-            if result != 0:
-                msg = f"ustreamer process exited unexpectedly with code {result}"
-                raise RuntimeError(msg)
-
-            return result
-
-        finally:
-            self._run_task = None
-
-    def _handle_run_settled(self, fut: asyncio.Future):
-        self.state.connected = False
-
-        if fut.cancelled():
-            self._log.debug("run() cancelled")
-
-        elif err := fut.exception():
-            self._log.error("run() raised exception", err=err)
-            self.state.error = str(err)
-
-        else:
-            self._log.debug("run() finished", result=fut.result())
-
-        _ = self.on_state_changed.send()
-
-    @override
-    async def stop(self) -> Result[None, CameraError]:
-        self.reset_state()
-
-        if self._session is not None:
-            await self._session.close()
-            self._session = None
-
-        if self._process is not None:
-            await self._process.stop()
-
-        if self._run_task is not None:
-            _ = self._run_task.cancel()
+        self._log.success(
+            f"streaming {self.device_settings.device} to http://0.0.0.0:{self.device_settings.port} via ustreamer"
+        )
 
         return Ok()
 
