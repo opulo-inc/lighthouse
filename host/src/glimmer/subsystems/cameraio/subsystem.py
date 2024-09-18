@@ -11,6 +11,7 @@ from typing import Any
 import pydantic
 
 from glimmer.common import logging
+from glimmer.common.aio.tasks import cancel_and_wait
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.simulator import canvas2d
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
@@ -35,9 +36,14 @@ class _CameraIOSubsystem:
         self.save_settings = save_settings
         self.state = CameraIOState()
 
-        self.vision_feed = CameraManager(name="vision", state_changed_callback=self._handle_camera_state_changed)
-        self.top_camera = CameraManager(name="top", state_changed_callback=self._handle_camera_state_changed)
-        self.bottom_camera = CameraManager(name="bottom", state_changed_callback=self._handle_camera_state_changed)
+        self.vision_feed = CameraManager(name="vision")
+        self.top_camera = CameraManager(name="top")
+        self.bottom_camera = CameraManager(name="bottom")
+
+        for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
+            _ = cam.on_state_changed.connect(self._handle_camera_state_changed)
+
+        self.tasks = set[asyncio.Task]()
 
     def update_state(self):
         if self.top_camera:
@@ -51,27 +57,35 @@ class _CameraIOSubsystem:
 
     def _handle_camera_state_changed(self, *_):
         self.update_state()
-        # log.success("camera state changed", state=self.state)
+        log.success("camera state changed", state=self.state)
 
     async def handle_settings_changed(self, section: dict[str, Any]):
         # Note: Errors aren't handled here, rather, they're stored in self.state.
-        vision_feed_settings = section.get("vision", dict(driver="internal", port=9010))
-        _ = await self.vision_feed.handle_settings_changed(vision_feed_settings)
+        vision_feed_settings = section.get("vision", dict(device=dict(driver="virtual", port=9010)))
+        _ = self.vision_feed.handle_settings_changed(vision_feed_settings)
 
         # TODO: Default settings for top/bottom camera?
         top_camera_settings = section.get("top")
         if top_camera_settings is not None:
-            _ = await self.top_camera.handle_settings_changed(top_camera_settings)
+            _ = self.top_camera.handle_settings_changed(top_camera_settings)
 
         bottom_camera_settings = section.get("bottom")
         if bottom_camera_settings is not None:
-            _ = await self.top_camera.handle_settings_changed(bottom_camera_settings)
+            _ = self.top_camera.handle_settings_changed(bottom_camera_settings)
 
         log.info("cameraio settings loaded", state=self.state)
 
     async def run(self):
+        # TODO: This is debug code to help with testing out this subsystem
+
+        last_state = self.state
+
         while True:
             await asyncio.sleep(1)
+
+            if last_state != self.state:
+                last_state = self.state
+                log.info("cameraio state", state=last_state)
 
             if not isinstance(self.vision_feed.camera, VirtualCamera):
                 continue
@@ -86,12 +100,13 @@ class _CameraIOSubsystem:
             await self.vision_feed.camera.send_frame(bytes(jpeg))
 
     async def start(self):
-        # Note: cameras aren't started until after settings is loaded.
-        pass
+        # Note: cameras aren't actually connected until after settings is loaded.
+
+        for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
+            self.tasks.add(asyncio.create_task(cam.run()))
 
     async def stop(self):
-        for manager in [self.vision_feed, self.top_camera, self.bottom_camera]:
-            _ = await manager.stop()
+        await cancel_and_wait(*self.tasks)
 
 
 def setup_subsystem(context: IAsyncIOServiceContext):
