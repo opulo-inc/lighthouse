@@ -32,17 +32,17 @@ class _PhotonSubsystem:
 
         # TODO: Handle cleaning up any existing Photon object
         self.photon = Photon(rs485io)
+        self.photon.on_state_changed(self._handle_photon_state_changed)
 
-        _ = self.photon.on_state_changed.connect(self._handle_photon_state_changed)
         log.success("connected")
         self.update_state()
 
     def handle_machineio_disconnected(self):
         log.info("disconnected")
-        _ = self.update_state()
+        self.update_state()
 
-    def _handle_photon_state_changed(self, sender, state):
-        _ = self.update_state()
+    def _handle_photon_state_changed(self, state: PhotonState):
+        self.update_state()
 
     def ensure_photon(self):
         # TODO: Figure out how best to communicate this to the RPC client

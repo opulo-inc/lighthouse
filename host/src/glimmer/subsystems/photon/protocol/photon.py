@@ -12,9 +12,9 @@ import struct
 from collections.abc import Mapping
 
 import pydantic
-from blinker import Signal
 
 from glimmer.common import logging
+from glimmer.common.events import Emitter, Event
 from glimmer.subsystems.machineio import AbstractRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
 
 from . import packets
@@ -64,18 +64,19 @@ class Photon:
     """Handles communication with Photon feeders over RS-485"""
 
     state: PhotonState
-    on_state_changed: Signal
+    on_state_changed: Event[PhotonState]
 
     def __init__(self, io: AbstractRS485IO):
         super().__init__()
         self.io = io
         self.state = PhotonState()
-        self.on_state_changed = Signal()
+        self._on_state_changed = Emitter[PhotonState]()
+        self.on_state_changed = self._on_state_changed.event
         self._packet_id = 0
         self._log = logging.bind(prefix="photon")
 
     def notify_state_changed(self):
-        _ = self.on_state_changed.send(self, state=self.state)
+        self._on_state_changed.fire(self.state)
 
     def _feeder(self, addr: int | str):
         return self.state.feeders[str(addr)]

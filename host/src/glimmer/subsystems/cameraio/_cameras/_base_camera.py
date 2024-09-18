@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from blinker import Signal
+from glimmer.common.events import Emitter, Event
 
 from .types import CameraState, ICamera
 
@@ -13,12 +13,13 @@ class BaseCamera(ICamera):
     def __init__(self):
         super().__init__()
         self.state = CameraState()
-        self.on_state_changed = Signal()
+        self._on_state_changed = Emitter[CameraState]()
+        self.on_state_changed: Event[CameraState] = self._on_state_changed.event
 
     def reset_state(self):
         self.state.reset()
-        _ = self.on_state_changed.send()
+        self._on_state_changed.fire(self.state)
 
     def update_state(self, **kwargs):
         self.state = self.state.model_copy(update=kwargs)
-        _ = self.on_state_changed.send()
+        self._on_state_changed.fire(self.state)

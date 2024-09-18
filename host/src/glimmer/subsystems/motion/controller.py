@@ -17,7 +17,8 @@ from decimal import Decimal
 from typing import Literal
 
 import pydantic
-from blinker import Signal
+
+from glimmer.common.events import Emitter, Event
 
 type LightRGBA = tuple[int, int, int, int]
 
@@ -42,15 +43,16 @@ class MotionControllerState(pydantic.BaseModel):
 
 class AbstractMotionController(abc.ABC):
     state: MotionControllerState
-    on_state_changed: Signal
+    on_state_changed: Event[MotionControllerState]
 
     def __init__(self):
         super().__init__()
         self.state = MotionControllerState()
-        self.on_state_changed = Signal()
+        self._on_state_changed = Emitter[MotionControllerState]()
+        self.on_state_changed = self._on_state_changed.event
 
     def notify_state_changed(self):
-        _ = self.on_state_changed.send(self, state=self.state)
+        self._on_state_changed.fire(self.state)
 
     @abc.abstractmethod
     def gcode(self, command: str) -> str:

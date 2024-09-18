@@ -39,7 +39,7 @@ class _CameraIOSubsystem:
         self.bottom_camera = CameraManager(name="bottom")
 
         for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
-            _ = cam.on_state_changed.connect(self._handle_camera_state_changed)
+            cam.on_state_changed(self.update_state)
 
         self.tasks = set[asyncio.Task]()
 
@@ -52,9 +52,6 @@ class _CameraIOSubsystem:
             self.state.vision = self.vision_feed.state
 
         self.context.fire_event("cameraio.on_state_changed", self.state)
-
-    def _handle_camera_state_changed(self, *_):
-        self.update_state()
         log.success("camera state changed", state=self.state)
 
     async def handle_settings_changed(self, section: dict[str, Any]):

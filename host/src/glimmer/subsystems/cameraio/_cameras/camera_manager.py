@@ -6,16 +6,16 @@ from __future__ import annotations
 
 from typing import Any
 
-import blinker
 import pydantic
 
 from glimmer.common import logging
 from glimmer.common.aio.restartable_task import RestartableTask
+from glimmer.common.events import Emitter, Event
 from glimmer.common.result import Err, Ok, Result, is_err
-from glimmer.subsystems.cameraio._cameras.camera_settings import create_camera_from_settings
 
-from . import CameraSettings, NullCamera
-from .types import ICamera
+from .camera_settings import CameraSettings, create_camera_from_settings
+from .null_camera import NullCamera
+from .types import CameraState, ICamera
 
 log = logging.bind(prefix="cameraio")
 
@@ -26,7 +26,8 @@ class CameraManager:
         self.name: str = name
         self.camera: ICamera = NullCamera()
         self.settings = CameraSettings()
-        self.on_state_changed = blinker.Signal()
+        self._on_state_changed = Emitter[CameraState]()
+        self.on_state_changed: Event[CameraState] = self._on_state_changed.event
         self._runner: RestartableTask
         self._log = log.bind(prefix=f"cameraio:{name}:manager")
 
@@ -34,8 +35,8 @@ class CameraManager:
     def state(self):
         return self.camera.state
 
-    def _handle_camera_state_change(self, *args, **kwargs):
-        _ = self.on_state_changed.send()
+    def _handle_camera_state_changed(self, state: CameraState):
+        self._on_state_changed.fire(state)
 
     async def run(self):
         # Created here instead of constructor to bind to the proper event loop
@@ -47,7 +48,7 @@ class CameraManager:
 
         # Create camera from settings
         self.camera = create_camera_from_settings(self.settings, self.name)
-        _ = self.camera.on_state_changed.connect(self._handle_camera_state_change)
+        self.camera.on_state_changed(self._handle_camera_state_changed)
 
         try:
             result = await self.camera.run()
@@ -87,5 +88,5 @@ class CameraManager:
         _ = self._runner.cancel()
         self.camera = NullCamera()
         self.camera.state.error = str(err)
-        self._handle_camera_state_change()
+        self._handle_camera_state_changed(self.camera.state)
         return result

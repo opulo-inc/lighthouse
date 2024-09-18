@@ -7,8 +7,8 @@ from __future__ import annotations
 from typing import Any, Literal, Protocol
 
 import pydantic
-from blinker import Signal
 
+from glimmer.common.events import Event
 from glimmer.common.result import Result
 
 
@@ -60,7 +60,7 @@ class SnapshotError(CameraError):
 
 class ICamera(Protocol):
     state: CameraState
-    on_state_changed: Signal
+    on_state_changed: Event[CameraState]
     device_settings: Any
 
     async def run(self) -> Result[None, CameraError]: ...

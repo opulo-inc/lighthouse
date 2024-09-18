@@ -49,7 +49,7 @@ class MotionSubsystem:
         # TODO: What if we already have a controller object?
         self.controller = LumenController(gcodeio, i2cio)
 
-        _ = self.controller.on_state_changed.connect(receiver=self._handle_controller_state_changed)
+        self.controller.on_state_changed(self._handle_controller_state_changed)
 
         try:
             firmware_info = self.controller.read_firmware_info()
@@ -65,7 +65,7 @@ class MotionSubsystem:
         log.info("disconnected")
         _ = self.update_state()
 
-    def _handle_controller_state_changed(self, sender, state):
+    def _handle_controller_state_changed(self, state: MotionControllerState):
         _ = self.update_state()
 
     def ensure_controller(self):

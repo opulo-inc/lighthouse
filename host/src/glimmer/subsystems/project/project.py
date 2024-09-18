@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal, cast
 
-from blinker import Signal
 from pydantic import Discriminator, Field
 from ulid import ULID
+
+from glimmer.common.events import Emitter, Event
 
 from .base import CURRENT_FORMAT_VERSION, RegistryTrackedModel
 from .board import Board, BoardDefn
@@ -42,8 +43,10 @@ class ProjectActions:
         self.project = project
         self.registry = registry
 
-        self.on_item_updated = Signal()
-        self.on_item_removed = Signal()
+        self._on_item_updated = Emitter[ProjectItem]()
+        self.on_item_updated: Event[ProjectItem] = self._on_item_updated.event
+        self._on_item_removed = Emitter[ULID]()
+        self.on_item_removed: Event[ULID] = self._on_item_removed.event
 
     def _collection_for(self, item: ProjectItem):
         match item:
@@ -76,7 +79,7 @@ class ProjectActions:
     def update_item(self, item: ProjectItem):
         collection = self._collection_for(item)
         collection[item.ulid] = cast(Any, item)
-        _ = self.on_item_updated.send(self, defn=item)
+        self._on_item_updated.fire(item)
 
     def remove_item(self, item_ulid: str | ULID):
         ulid = ensure_ulid(item_ulid)
@@ -92,4 +95,4 @@ class ProjectActions:
 
         Registry.current().remove(ulid)
 
-        _ = self.on_item_removed.send(self, ulid=ulid)
+        self._on_item_removed.fire(ulid)

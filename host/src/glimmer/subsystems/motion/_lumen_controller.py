@@ -44,28 +44,27 @@ class LumenController(AbstractMotionController):
 
     @override
     def reset(self):
-        with self.on_state_changed.muted():
-            self.__reset_state()
+        self.__reset_state()
 
-            # Set host keepalive
-            _ = self.gcode(gcode.encode(m=113, s=2))
-            # Absolute positioning
-            _ = self.gcode(gcode.encode(g=90))
-            # Millimeter units
-            _ = self.gcode(gcode.encode(g=21))
-            # Disable inactivity timeout
-            _ = self.gcode(gcode.encode(m=85, s=0))
+        # Set host keepalive
+        _ = self.gcode(gcode.encode(m=113, s=2))
+        # Absolute positioning
+        _ = self.gcode(gcode.encode(g=90))
+        # Millimeter units
+        _ = self.gcode(gcode.encode(g=21))
+        # Disable inactivity timeout
+        _ = self.gcode(gcode.encode(m=85, s=0))
 
-            # Disable all lights, pumps, and valves
-            for k in self.state.lights:
-                self.set_light(k, (255, 255, 255, 0))
-            for k in self.state.pumps:
-                self.disable_pump(k)
-            for k in self.state.valves:
-                self.disable_valve(k)
+        # Disable all lights, pumps, and valves
+        for k in self.state.lights:
+            self.set_light(k, (255, 255, 255, 0))
+        for k in self.state.pumps:
+            self.disable_pump(k)
+        for k in self.state.valves:
+            self.disable_valve(k)
 
-            # Enable steppers
-            self.enable_movement()
+        # Enable steppers
+        self.enable_movement()
 
         self.notify_state_changed()
 
