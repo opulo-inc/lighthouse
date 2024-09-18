@@ -76,7 +76,7 @@ class CameraManager:
         return await self._runner
 
     async def _run(self, *args, **kwargs):
-        self._log.warning("started", device=self.settings.device)
+        self._log.debug("starting", device=self.settings.device)
 
         # Create camera from settings
         self.camera = self.settings.create_camera(self.name)
@@ -84,14 +84,14 @@ class CameraManager:
 
         try:
             result = await self.camera.run()
-            self._log.warning(msg="camera.run() returned", result=result)
+            self._log.error(msg="camera.run() returned", result=result)
 
         except BaseException as err:
-            self._log.warning(msg="ended via", err=err)
+            self._log.error(msg="ended via", err=err)
             raise
 
         finally:
-            self._log.warning(msg="exiting")
+            self._log.debug(msg="exiting")
 
     def handle_settings_changed(self, settings_dict: dict[str, Any]) -> Result[None, pydantic.ValidationError]:
         self._log.debug(f"loading settings for {self.name}", settings=settings_dict)
