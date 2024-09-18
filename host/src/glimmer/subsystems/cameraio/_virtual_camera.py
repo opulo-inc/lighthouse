@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import ByteString
 from typing import Literal, override
 
@@ -13,7 +14,6 @@ from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.mjpeg import MJPEGStream
 from glimmer.common.result import Err, Ok, Result
-from glimmer.common.threading.promise import Promise
 from glimmer.common.web.runner import WebAppRunner
 
 from .types import (
@@ -45,23 +45,13 @@ class VirtualCamera(BaseCamera):
         runner = WebAppRunner(app, log=self._log, port=self.device_settings.port)
         self._thread: RunnerThread = RunnerThread(runner, name=f"cameraio:{self.name}")
 
-    def _handle_thread_settled(self, promise: Promise):
-        self.state.connected = self._thread.is_alive
-
-        if promise.rejected:
-            err = str(promise.error)
-            self._log.error("serving thread failed", error=promise.error)
-        else:
-            err = None
-
-        self.update_state(error=err)
-
     @override
-    async def start(self) -> Result[None, CameraError]:
+    async def run(self) -> Result[None, CameraError]:
+        thread = self._thread
+
         self.reset_state()
 
-        self._thread.promise.add_settled_callback(self._handle_thread_settled)
-        self._thread.start()
+        thread.start()
 
         self.update_state(
             connected=True,
@@ -69,15 +59,21 @@ class VirtualCamera(BaseCamera):
             snapshot_url=f"http://0.0.0.0:{self.device_settings.port}/snapshot",
         )
 
-        return Ok()
+        try:
+            # Note: shield is needed to prevent the thread's promise from being tainted by CancelledError
+            await asyncio.shield(thread.promise)
 
-    @override
-    async def stop(self) -> Result[None, CameraError]:
-        if self._thread:
-            self._thread.stop()
-            del self._thread
+        finally:
+            self.reset_state()
 
-        self.reset_state()
+            if thread.is_alive:
+                thread.stop()
+
+            if thread.promise.rejected:
+                self._log.error("serving thread failed", error=thread.promise.error)
+                self.update_state(error=str(thread.promise.error))
+            else:
+                self.update_state(error=None)
 
         return Ok()
 
