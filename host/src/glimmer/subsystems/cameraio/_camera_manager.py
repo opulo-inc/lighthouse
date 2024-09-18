@@ -4,27 +4,33 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Annotated, Any, Self
 
+import blinker
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.result import Err, Ok, Result, is_err, is_ok
+from glimmer.common.aio.restartable_task import RestartableTask
+from glimmer.common.result import Err, Ok, Result, is_err
 
 from ._http_camera import HTTPCamera, HTTPCameraDeviceSettings
 from ._ustreamer_camera import UStreamerCamera, UStreamerCameraDeviceSettings
 from ._virtual_camera import VirtualCamera, VirtualCameraDeviceSettings
-from .types import CameraControlsSettings, CameraError, NullCamera
+from .types import CameraControlsSettings, NullCamera, NullCameraDeviceSettings
 
 log = logging.bind(prefix="cameraio")
 
 
 class CameraSettings(pydantic.BaseModel):
     device: Annotated[
-        VirtualCameraDeviceSettings | HTTPCameraDeviceSettings | UStreamerCameraDeviceSettings,
-        pydantic.Field(discriminator="driver"),
-    ]
+        VirtualCameraDeviceSettings
+        | HTTPCameraDeviceSettings
+        | UStreamerCameraDeviceSettings
+        | NullCameraDeviceSettings,
+        pydantic.Field(
+            discriminator="driver",
+        ),
+    ] = pydantic.Field(default_factory=NullCameraDeviceSettings, discriminator="driver")
     controls: CameraControlsSettings = pydantic.Field(default_factory=CameraControlsSettings)
 
     @classmethod
@@ -43,82 +49,76 @@ class CameraSettings(pydantic.BaseModel):
                 return HTTPCamera(name, self.device)
             case UStreamerCameraDeviceSettings():
                 return UStreamerCamera(name, self.device)
+            case NullCameraDeviceSettings():
+                return NullCamera()
 
 
 class CameraManager:
-    def __init__(self, *, name: str, state_changed_callback: Callable[[], None]):
+    def __init__(self, name: str):
         super().__init__()
         self.name: str = name
         self.camera: NullCamera | VirtualCamera | HTTPCamera | UStreamerCamera = NullCamera()
-        self.settings = CameraControlsSettings()
-        self._state_changed_callback = state_changed_callback
+        self.settings = CameraSettings()
+        self.on_state_changed = blinker.Signal()
+        self._runner: RestartableTask
+        self._log = log.bind(prefix=f"cameraio:{name}:manager")
 
     @property
     def state(self):
         return self.camera.state
 
-    async def stop(self) -> Result[None, CameraError]:
-        return await self.camera.stop()
+    def _handle_camera_state_change(self, *args, **kwargs):
+        _ = self.on_state_changed.send()
 
-    async def handle_settings_changed(
-        self, settings_dict: dict[str, Any]
-    ) -> Result[None, CameraError | pydantic.ValidationError]:
-        log.info(f"loading settings for {self.name}", settings=settings_dict)
+    async def run(self):
+        # Created here instead of constructor to bind to the proper event loop
+        self._runner = RestartableTask(self._run)
+        return await self._runner
+
+    async def _run(self, *args, **kwargs):
+        self._log.warning("started", device=self.settings.device)
+
+        # Create camera from settings
+        self.camera = self.settings.create_camera(self.name)
+        _ = self.camera.on_state_changed.connect(self._handle_camera_state_change)
+
+        try:
+            result = await self.camera.run()
+            self._log.warning(msg="camera.run() returned", result=result)
+
+        except BaseException as err:
+            self._log.warning(msg="ended via", err=err)
+            raise
+
+        finally:
+            self._log.warning(msg="exiting")
+
+    def handle_settings_changed(self, settings_dict: dict[str, Any]) -> Result[None, pydantic.ValidationError]:
+        self._log.debug(f"loading settings for {self.name}", settings=settings_dict)
 
         result = CameraSettings.load(settings_dict)
         if is_err(result):
-            return await self._handle_settings_error(result)
+            return self._handle_settings_error(result)
 
         settings = result.unwrap()
 
-        should_create_camera = await self._maybe_stop(settings)
-        if not should_create_camera:
+        if self._runner.is_running() and self.camera.device_settings == settings.device:
+            self._log.debug("device settings haven't changed, doing nothing")
             return Ok()
 
-        self.camera = settings.create_camera(self.name)
+        self._log.debug("applying new device settings", settings_dict=settings_dict, settings=settings)
+        self.settings = settings
+        self._runner.restart(settings=settings)
 
-        result = await self._start_new_camera()
+        return Ok()
 
-        if is_ok(result):
-            log.success(f"started {self.name}")
-        else:
-            log.error(f"failed to start {self.name}", error=result.unwrap_err())
-
-        return result
-
-    async def _handle_settings_error(self, result: Err[pydantic.ValidationError]):
+    def _handle_settings_error(self, result: Err[pydantic.ValidationError]):
         # If the settings aren't valid, log the error, stop any existing camera, and put the error in the state.
         err = result.unwrap_err()
-        log.error(f"error loading settings for {self.name}", error=err)
+        self._log.error(f"error loading settings for {self.name}", error=err)
 
-        await self._stop_without_result()
-
+        _ = self._runner.cancel()
         self.camera = NullCamera()
         self.camera.state.error = str(err)
-        self._state_changed_callback()
+        self._handle_camera_state_change()
         return result
-
-    async def _maybe_stop(self, new_setings: CameraSettings) -> bool:
-        if isinstance(self.camera, NullCamera):
-            return True
-
-        if self.camera.device_settings == new_setings.device:
-            log.debug("device settings haven't changed, doing nothing")
-            return False
-
-        log.debug("device settings changed, stopping...")
-
-        await self._stop_without_result()
-
-        return True
-
-    async def _stop_without_result(self):
-        result = await self.camera.stop()
-        if is_err(result):
-            log.warning("error while stopping camera", error=result.unwrap_err())
-
-    async def _start_new_camera(self) -> Result[None, CameraError]:
-        assert self.camera is not None
-
-        _ = self.camera.on_state_changed.connect(self._state_changed_callback)
-        return await self.camera.start()
