@@ -4,13 +4,12 @@
 
 from __future__ import annotations
 
-from typing import Literal, Protocol, override
+from typing import Any, Literal, Protocol
 
 import pydantic
 from blinker import Signal
 
-from glimmer.common.aio.tasks import sleep_forever
-from glimmer.common.result import Err, Ok, Result
+from glimmer.common.result import Result
 
 
 class CameraState(pydantic.BaseModel):
@@ -62,42 +61,7 @@ class SnapshotError(CameraError):
 class ICamera(Protocol):
     state: CameraState
     on_state_changed: Signal
+    device_settings: Any
 
     async def run(self) -> Result[None, CameraError]: ...
     async def snapshot(self) -> Result[bytes, CameraError]: ...
-
-
-class BaseCamera(ICamera):
-    def __init__(self):
-        super().__init__()
-        self.state = CameraState()
-        self.on_state_changed = Signal()
-
-    def reset_state(self):
-        self.state.reset()
-        _ = self.on_state_changed.send()
-
-    def update_state(self, **kwargs):
-        self.state = self.state.model_copy(update=kwargs)
-        _ = self.on_state_changed.send()
-
-
-class NullCameraDeviceSettings(BaseDeviceSettings):
-    driver: Literal["null"] = "null"
-
-
-class NullCamera(BaseCamera):
-    device_settings: NullCameraDeviceSettings
-
-    def __init__(self):
-        super().__init__()
-        self.device_settings = NullCameraDeviceSettings()
-
-    @override
-    async def run(self) -> Result[None, CameraError]:
-        await sleep_forever()
-        return Ok()
-
-    @override
-    async def snapshot(self) -> Result[bytes, CameraError]:
-        return Err(CameraError("not configured"))

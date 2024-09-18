@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Self
+from typing import Any
 
 import blinker
 import pydantic
@@ -12,52 +12,19 @@ import pydantic
 from glimmer.common import logging
 from glimmer.common.aio.restartable_task import RestartableTask
 from glimmer.common.result import Err, Ok, Result, is_err
+from glimmer.subsystems.cameraio._cameras.camera_settings import create_camera_from_settings
 
-from ._http_camera import HTTPCamera, HTTPCameraDeviceSettings
-from ._ustreamer_camera import UStreamerCamera, UStreamerCameraDeviceSettings
-from ._virtual_camera import VirtualCamera, VirtualCameraDeviceSettings
-from .types import CameraControlsSettings, NullCamera, NullCameraDeviceSettings
+from . import CameraSettings, NullCamera
+from .types import ICamera
 
 log = logging.bind(prefix="cameraio")
-
-
-class CameraSettings(pydantic.BaseModel):
-    device: Annotated[
-        VirtualCameraDeviceSettings
-        | HTTPCameraDeviceSettings
-        | UStreamerCameraDeviceSettings
-        | NullCameraDeviceSettings,
-        pydantic.Field(
-            discriminator="driver",
-        ),
-    ] = pydantic.Field(default_factory=NullCameraDeviceSettings, discriminator="driver")
-    controls: CameraControlsSettings = pydantic.Field(default_factory=CameraControlsSettings)
-
-    @classmethod
-    def load(cls, data: dict[str, Any]) -> Result[Self, pydantic.ValidationError]:
-        try:
-            settings = cls.model_validate(data)
-            return Ok(settings)
-        except pydantic.ValidationError as err:
-            return Err(err)
-
-    def create_camera(self, name: str):
-        match self.device:
-            case VirtualCameraDeviceSettings():
-                return VirtualCamera(name, self.device)
-            case HTTPCameraDeviceSettings():
-                return HTTPCamera(name, self.device)
-            case UStreamerCameraDeviceSettings():
-                return UStreamerCamera(name, self.device)
-            case NullCameraDeviceSettings():
-                return NullCamera()
 
 
 class CameraManager:
     def __init__(self, name: str):
         super().__init__()
         self.name: str = name
-        self.camera: NullCamera | VirtualCamera | HTTPCamera | UStreamerCamera = NullCamera()
+        self.camera: ICamera = NullCamera()
         self.settings = CameraSettings()
         self.on_state_changed = blinker.Signal()
         self._runner: RestartableTask
@@ -79,7 +46,7 @@ class CameraManager:
         self._log.debug("starting", device=self.settings.device)
 
         # Create camera from settings
-        self.camera = self.settings.create_camera(self.name)
+        self.camera = create_camera_from_settings(self.settings, self.name)
         _ = self.camera.on_state_changed.connect(self._handle_camera_state_change)
 
         try:

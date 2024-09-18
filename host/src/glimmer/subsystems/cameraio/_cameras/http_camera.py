@@ -11,8 +11,8 @@ import aiohttp
 from glimmer.common.aio.tasks import sleep_forever
 from glimmer.common.result import Err, Ok, Result
 
+from ._base_camera import BaseCamera
 from .types import (
-    BaseCamera,
     BaseDeviceSettings,
     CameraError,
     CameraState,

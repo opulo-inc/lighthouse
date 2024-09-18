@@ -16,8 +16,8 @@ from glimmer.common.mjpeg import MJPEGStream
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.web.runner import WebAppRunner
 
+from ._base_camera import BaseCamera
 from .types import (
-    BaseCamera,
     BaseDeviceSettings,
     CameraError,
     CameraState,

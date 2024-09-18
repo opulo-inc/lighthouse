@@ -16,9 +16,7 @@ from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.simulator import canvas2d
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
 
-from ._camera_manager import CameraManager
-from ._virtual_camera import VirtualCamera
-from .types import CameraState
+from ._cameras import CameraManager, CameraState, VirtualCamera
 
 log = logging.bind(prefix="cameraio")
 

@@ -14,7 +14,8 @@ from glimmer.common import logging
 from glimmer.common.aio.process import Process
 from glimmer.common.result import Err, Ok, Result, is_err
 
-from .types import BaseCamera, BaseDeviceSettings, CameraError, CameraState, SnapshotError
+from ._base_camera import BaseCamera
+from .types import BaseDeviceSettings, CameraError, CameraState, SnapshotError
 
 
 class UStreamerCameraDeviceSettings(BaseDeviceSettings):
