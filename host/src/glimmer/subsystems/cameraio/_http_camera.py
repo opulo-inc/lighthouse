@@ -8,6 +8,7 @@ from typing import Literal, override
 
 import aiohttp
 
+from glimmer.common.aio.tasks import sleep_forever
 from glimmer.common.result import Err, Ok, Result
 
 from .types import (
@@ -32,7 +33,7 @@ class HTTPCamera(BaseCamera):
         self._session = None
 
     @override
-    async def start(self) -> Result[None, CameraError]:
+    async def run(self) -> Result[None, CameraError]:
         self.reset_state()
 
         self._session = aiohttp.ClientSession()
@@ -43,13 +44,11 @@ class HTTPCamera(BaseCamera):
             stream_url=f"{self.device_settings.url}/stream",
         )
 
-        return Ok()
+        try:
+            await sleep_forever()
 
-    @override
-    async def stop(self) -> Result[None, CameraError]:
-        self.reset_state()
-
-        if self._session is not None:
+        finally:
+            self.reset_state()
             await self._session.close()
             self._session = None
 
