@@ -106,3 +106,9 @@ async def shield_until_complete(fut: asyncio.Future):
         raise cancelled_err from None
 
     return fut.result()
+
+
+async def sleep_forever():
+    """Explicit function for having a task sleep forever (really, until cancelled)."""
+    event = asyncio.Event()
+    _ = await event.wait()
