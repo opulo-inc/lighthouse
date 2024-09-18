@@ -9,6 +9,7 @@ from typing import Literal, Protocol, override
 import pydantic
 from blinker import Signal
 
+from glimmer.common.aio.tasks import sleep_forever
 from glimmer.common.result import Err, Ok, Result
 
 
@@ -62,8 +63,7 @@ class ICamera(Protocol):
     state: CameraState
     on_state_changed: Signal
 
-    async def start(self) -> Result[None, CameraError]: ...
-    async def stop(self) -> Result[None, CameraError]: ...
+    async def run(self) -> Result[None, CameraError]: ...
     async def snapshot(self) -> Result[bytes, CameraError]: ...
 
 
@@ -82,13 +82,20 @@ class BaseCamera(ICamera):
         _ = self.on_state_changed.send()
 
 
+class NullCameraDeviceSettings(BaseDeviceSettings):
+    driver: Literal["null"] = "null"
+
+
 class NullCamera(BaseCamera):
-    @override
-    async def start(self) -> Result[None, CameraError]:
-        return Err(CameraError("not configured"))
+    device_settings: NullCameraDeviceSettings
+
+    def __init__(self):
+        super().__init__()
+        self.device_settings = NullCameraDeviceSettings()
 
     @override
-    async def stop(self) -> Result[None, CameraError]:
+    async def run(self) -> Result[None, CameraError]:
+        await sleep_forever()
         return Ok()
 
     @override
