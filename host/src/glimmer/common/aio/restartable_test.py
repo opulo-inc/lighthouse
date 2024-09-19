@@ -7,7 +7,7 @@ import asyncio
 
 import pytest
 
-from .restartable_task import RestartableTask
+from .restartable import Restartable
 
 
 @pytest.mark.asyncio
@@ -22,36 +22,39 @@ async def test_basics():
         _ = await can_exit.wait()
         return 42
 
-    task = RestartableTask(task_fn)
-    assert not task.is_running()
+    runner = Restartable(task_fn)
+    assert not runner.is_running()
+
+    task = asyncio.create_task(runner())
+    await runner.ready()
 
     # Test first start
-    task.restart(1, 2, three="four")
+    await runner.restart(1, 2, three="four")
     _ = await started.wait()
 
-    assert task.is_running()
+    assert runner.is_running()
     assert call_args == [(1, 2), dict(three="four")]
 
     # Test restarting the task with new arguments
-    original_task = task._run_task  # type: ignore[reportPrivateUsage]
-    assert original_task is not None
+    run_task = runner._run_task  # type: ignore[reportPrivateUsage]
+    assert run_task is not None
 
     started.clear()
-    task.restart(42)
+    await runner.restart(42)
     _ = await started.wait()
 
-    assert original_task.cancelled()
-    assert original_task.done()
-    assert task.is_running()
+    assert run_task.cancelled()
+    assert run_task.done()
+    assert runner.is_running()
     assert call_args == [(42,), dict()]
 
     # Test stopping
     assert task.cancel()
 
     with pytest.raises(asyncio.CancelledError):
-        await task.run()
+        await task
 
-    assert not task.is_running()
+    assert not runner.is_running()
 
 
 @pytest.mark.asyncio
@@ -64,16 +67,20 @@ async def test_exceptions():
         _ = await can_exit.wait()
         raise RuntimeError()
 
-    task = RestartableTask(task_fn)
+    runner = Restartable(task_fn)
+    task = asyncio.create_task(runner())
+    await runner.ready()
 
-    task.restart()
+    await runner.restart()
     _ = await started.wait()
-    assert task.is_running()
+    assert runner.is_running()
 
     can_exit.set()
 
-    with pytest.raises(RuntimeError):
-        await task.run()
+    with pytest.raises(ExceptionGroup) as exc:
+        await task
+
+    assert exc.group_contains(RuntimeError)
 
 
 @pytest.mark.asyncio
@@ -89,19 +96,15 @@ async def test_cancel():
             did_cancel.set()
             raise
 
-    task = RestartableTask(task_fn)
-    wrapped = asyncio.create_task(task.run())
+    runner = Restartable(task_fn)
+    task = asyncio.create_task(runner())
+    await runner.ready()
 
-    task.restart()
+    await runner.restart()
     _ = await started.wait()
-    assert task.is_running()
-    assert not wrapped.done()
+    assert runner.is_running()
+    assert not task.done()
 
-    assert wrapped.cancel()
+    assert task.cancel()
 
     assert await did_cancel.wait()
-
-
-@pytest.mark.asyncio
-async def test_concurrency():
-    pass
