@@ -9,7 +9,7 @@ from typing import Any
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.aio.restartable_task import RestartableTask
+from glimmer.common.aio.restartable import Restartable
 from glimmer.common.events import Emitter, Event
 from glimmer.common.result import Err, Ok, Result, is_err
 
@@ -28,7 +28,7 @@ class CameraManager:
         self.settings = CameraSettings()
         self._on_state_changed = Emitter[CameraState]()
         self.on_state_changed: Event[CameraState] = self._on_state_changed.event
-        self._runner: RestartableTask
+        self._runner: Restartable
         self._log = log.bind(prefix=f"cameraio:{name}:manager")
 
     @property
@@ -40,8 +40,8 @@ class CameraManager:
 
     async def run(self):
         # Created here instead of constructor to bind to the proper event loop
-        self._runner = RestartableTask(self._run)
-        return await self._runner
+        self._runner = Restartable(self._run)
+        return await self._runner()
 
     async def _run(self, *args, **kwargs):
         self._log.debug("starting", device=self.settings.device)
@@ -76,7 +76,8 @@ class CameraManager:
 
         self._log.debug("applying new device settings", settings_dict=settings_dict, settings=settings)
         self.settings = settings
-        self._runner.restart(settings=settings)
+
+        self._runner.restart()
 
         return Ok()
 
@@ -85,7 +86,8 @@ class CameraManager:
         err = result.unwrap_err()
         self._log.error(f"error loading settings for {self.name}", error=err)
 
-        _ = self._runner.cancel()
+        self._runner.stop()
+
         self.camera = NullCamera()
         self.camera.state.error = str(err)
         self._handle_camera_state_changed(self.camera.state)
