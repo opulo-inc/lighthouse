@@ -11,7 +11,6 @@ from typing import Any
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.aio.tasks import cancel_and_wait
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.simulator import canvas2d
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
@@ -41,9 +40,7 @@ class _CameraIOSubsystem:
         for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
             cam.on_state_changed(self.update_state)
 
-        self.tasks = set[asyncio.Task]()
-
-    def update_state(self):
+    def update_state(self, state: CameraState):
         if self.top_camera:
             self.state.top = self.top_camera.state
         if self.bottom_camera:
@@ -52,7 +49,6 @@ class _CameraIOSubsystem:
             self.state.vision = self.vision_feed.state
 
         self.context.fire_event("cameraio.on_state_changed", self.state)
-        log.success("camera state changed", state=self.state)
 
     async def handle_settings_changed(self, section: dict[str, Any]):
         # Note: Errors aren't handled here, rather, they're stored in self.state.
@@ -71,6 +67,13 @@ class _CameraIOSubsystem:
         log.info("cameraio settings loaded", state=self.state)
 
     async def run(self):
+        async with asyncio.TaskGroup() as tg:
+            for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
+                tg.create_task(cam.run())
+
+            tg.create_task(self._debug_task())
+
+    async def _debug_task(self):
         # TODO: This is debug code to help with testing out this subsystem
 
         last_state = self.state
@@ -94,23 +97,12 @@ class _CameraIOSubsystem:
             jpeg = canvas.as_jpeg()
             await self.vision_feed.camera.send_frame(bytes(jpeg))
 
-    async def start(self):
-        # Note: cameras aren't actually connected until after settings is loaded.
-
-        for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
-            self.tasks.add(asyncio.create_task(cam.run()))
-
-    async def stop(self):
-        await cancel_and_wait(*self.tasks)
-
 
 def setup_subsystem(context: IAsyncIOServiceContext):
     listen_settings, save_settings = async_use_settings_section(context, "cameraio")
     subsystem = _CameraIOSubsystem(context, save_settings)
 
     context.async_run = subsystem.run
-    context.async_start = subsystem.start
-    context.async_stop = subsystem.stop
 
     listen_settings(subsystem.handle_settings_changed)
 
