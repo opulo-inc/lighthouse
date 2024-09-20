@@ -7,104 +7,177 @@ import asyncio
 
 import pytest
 
+from glimmer.common.aio.tasks import cancel_and_wait
+
 from .restartable import Restartable
 
 
-@pytest.mark.asyncio
-async def test_basics():
-    started = asyncio.Event()
-    can_exit = asyncio.Event()
-    call_args = []
+class RunFn:
+    def __init__(self):
+        super().__init__()
+        self.call_args = None
+        self.started = asyncio.Event()
+        self.can_exit = asyncio.Event()
+        self.cancelled = asyncio.Event()
+        self.exited = asyncio.Event()
+        self.exception: Exception | None = None
 
-    async def task_fn(*args, **kwargs):
-        call_args[:] = [args, kwargs]
-        started.set()
-        _ = await can_exit.wait()
-        return 42
+    def reset(self):
+        self.call_args = None
+        self.started.clear()
+        self.can_exit.clear()
+        self.cancelled.clear()
+        self.exited.clear()
 
-    runner = Restartable(task_fn)
-    assert not runner.is_running()
+    async def __call__(self, *args, **kwargs):
+        self.call_args = (args, kwargs)
+        self.started.set()
 
-    task = asyncio.create_task(runner())
-    await runner.ready()
-
-    # Test first start
-    await runner.restart(1, 2, three="four")
-    _ = await started.wait()
-
-    assert runner.is_running()
-    assert call_args == [(1, 2), dict(three="four")]
-
-    # Test restarting the task with new arguments
-    run_task = runner._run_task  # type: ignore[reportPrivateUsage]
-    assert run_task is not None
-
-    started.clear()
-    await runner.restart(42)
-    _ = await started.wait()
-
-    assert run_task.cancelled()
-    assert run_task.done()
-    assert runner.is_running()
-    assert call_args == [(42,), dict()]
-
-    # Test stopping
-    assert task.cancel()
-
-    with pytest.raises(asyncio.CancelledError):
-        await task
-
-    assert not runner.is_running()
-
-
-@pytest.mark.asyncio
-async def test_exceptions():
-    started = asyncio.Event()
-    can_exit = asyncio.Event()
-
-    async def task_fn():
-        started.set()
-        _ = await can_exit.wait()
-        raise RuntimeError()
-
-    runner = Restartable(task_fn)
-    task = asyncio.create_task(runner())
-    await runner.ready()
-
-    await runner.restart()
-    _ = await started.wait()
-    assert runner.is_running()
-
-    can_exit.set()
-
-    with pytest.raises(ExceptionGroup) as exc:
-        await task
-
-    assert exc.group_contains(RuntimeError)
-
-
-@pytest.mark.asyncio
-async def test_cancel():
-    started = asyncio.Event()
-    did_cancel = asyncio.Event()
-
-    async def task_fn():
-        started.set()
         try:
-            await asyncio.sleep(100)
+            await self.can_exit.wait()
+
         except asyncio.CancelledError:
-            did_cancel.set()
+            self.cancelled.set()
             raise
 
-    runner = Restartable(task_fn)
+        self.exited.set()
+
+        if self.exception is not None:
+            raise self.exception
+
+        return 42
+
+
+@pytest.mark.asyncio
+async def test_initial_state():
+    fn = RunFn()
+    runner = Restartable(fn)
+
+    assert not runner.is_running()
+
     task = asyncio.create_task(runner())
     await runner.ready()
 
-    await runner.restart()
-    _ = await started.wait()
-    assert runner.is_running()
-    assert not task.done()
+    # No task has been started, so this should be false.
+    assert not runner.is_running()
 
-    assert task.cancel()
+    await cancel_and_wait(task)
 
-    assert await did_cancel.wait()
+
+@pytest.mark.asyncio
+async def test_within_taskgroup():
+    fn = RunFn()
+    runner = Restartable(fn)
+
+    assert not runner.is_running()
+
+    async with asyncio.TaskGroup() as tg:
+        task = tg.create_task(runner())
+
+        await runner.ready()
+
+        # Must be called so the taskgroup can exit, as Restartable is a "forever" task.
+        task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_start_and_normal_return():
+    fn = RunFn()
+    runner = Restartable(fn)
+    task = asyncio.create_task(runner())
+    await runner.ready()
+
+    try:
+        runner.restart(1, 2, three="four")
+        await fn.started.wait()
+
+        assert fn.call_args == ((1, 2), dict(three="four"))
+        assert runner.is_running()
+
+        # Allow normal exit
+        fn.can_exit.set()
+        await fn.exited.wait()
+
+        # The run task shouldn't be running, but the runner should still
+        # be running, as the task can be restarted
+        assert not runner.is_running()
+        assert not task.done()
+
+    finally:
+        await cancel_and_wait(task)
+
+
+@pytest.mark.asyncio
+async def test_start_and_stop():
+    fn = RunFn()
+    runner = Restartable(fn)
+    task = asyncio.create_task(runner())
+    await runner.ready()
+
+    try:
+        runner.restart(1, 2, three="four")
+        await fn.started.wait()
+        assert runner.is_running()
+
+        # Run task is now waiting on can_exit. Call stop() to cause it to be cancelled.
+        runner.stop()
+        await fn.cancelled.wait()
+
+        # The run task shouldn't be running, but the runner should still
+        # be running, as the task can be restarted
+        assert not runner.is_running()
+        assert not task.done()
+
+    finally:
+        await cancel_and_wait(task)
+
+
+@pytest.mark.asyncio
+async def test_start_and_restart():
+    fn = RunFn()
+    runner = Restartable(fn)
+    task = asyncio.create_task(runner())
+    await runner.ready()
+
+    try:
+        runner.restart(1, 2, three="four")
+        await fn.started.wait()
+        assert runner.is_running()
+
+        # Run task is now waiting on can_exit. Calling restart() should cancel it and then re-start it.
+        fn.reset()
+        runner.restart(128)
+
+        # The task should've been restarted with the new arguments
+        await fn.started.wait()
+        assert fn.call_args == ((128,), {})
+        assert runner.is_running()
+
+    finally:
+        await cancel_and_wait(task)
+
+
+@pytest.mark.asyncio
+async def test_start_and_throws_exception():
+    fn = RunFn()
+    runner = Restartable(fn)
+    task = asyncio.create_task(runner())
+    await runner.ready()
+
+    runner.restart(1, 2, three="four")
+    await fn.started.wait()
+
+    # Exit with an exception
+    fn.exception = RuntimeError()
+    fn.can_exit.set()
+    await fn.exited.wait()
+
+    # The run task shouldn't be running, as the exception should terminate it.
+    assert not runner.is_running()
+
+    # The task itself should fail with an exception group containing the thrown
+    # error.
+    with pytest.raises(ExceptionGroup) as err:
+        await task
+
+    assert err.group_contains(RuntimeError)

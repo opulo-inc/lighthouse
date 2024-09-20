@@ -36,32 +36,44 @@ class Restartable:
         self._run_task: asyncio.Task | None = None
         self._started = asyncio.Event()
 
+    # Public methods
+
+    async def ready(self):
+        """Waits for the runner to be ready.
+
+        Assuming the Restartable is spawned via `asyncio.create_task()`, this will wait until the loop has started
+        running this Restartable's task.
+        """
+        await self._started.wait()
+
+    def is_running(self) -> bool:
+        """Returns true is there's a current run task."""
+        return self._run_task is not None and not self._run_task.done()
+
+    def restart(self, *args, **kwargs):
+        """Arranges for the current run task to be stopped (if it's running) and restarted with the given arguments."""
+        assert self._started.is_set()
+        return self._group.create_task(self._restart(*args, **kwargs))
+
+    def stop(self):
+        """Arranges for the current run task to be stopped. It can later be restarted using `restart()`."""
+        assert self._started.is_set()
+        return self._group.create_task(self._stop())
+
     async def __call__(self) -> NoReturn:
         return await self._coro()
+
+    # Internals
 
     async def _coro(self) -> NoReturn:
         async with self._group:
             self._started.set()
             self._group.create_task(self._sentinel())
 
-    def is_running(self) -> bool:
-        return self._run_task is not None and not self._run_task.done()
-
-    async def ready(self):
-        await self._started.wait()
-
-    def restart(self, *args, **kwargs):
-        assert self._started.is_set()
-        return self._group.create_task(self._restart(*args, **kwargs))
-
     async def _restart(self, *args, **kwargs) -> None:
         # TODO: Handle _restart() already running?
         await self._stop()
         self._run_task = self._group.create_task(self._run_fn(*args, **kwargs))
-
-    def stop(self):
-        assert self._started.is_set()
-        return self._group.create_task(self._stop())
 
     async def _stop(self):
         if self._run_task is None:
