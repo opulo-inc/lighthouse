@@ -11,7 +11,7 @@ import pydantic
 from glimmer.common import logging
 from glimmer.common.aio.restartable import Restartable
 from glimmer.common.events import Emitter, Event
-from glimmer.common.result import Err, Ok, Result, is_err
+from glimmer.common.result import Err, Ok, Result
 
 from .camera_settings import CameraSettings, create_camera_from_settings
 from .null_camera import NullCamera
@@ -29,20 +29,46 @@ class CameraManager:
         self._runner: Restartable
         self._log = logging.bind(prefix=f"cameraio:{name}:manager")
 
+    # Public methods
+
     @property
     def state(self):
         return self.camera.state
 
-    def _handle_camera_state_changed(self, state: CameraState):
-        self._on_state_changed.fire(state)
-
-    async def run(self):
+    async def __call__(self):
         # Created here instead of constructor to bind to the proper event loop
         self._runner = Restartable(self._run)
         return await self._runner()
 
-    async def _run(self, *args, **kwargs):
-        self._log.debug("starting", device=self.settings.device)
+    def handle_settings_changed(self, settings_dict: dict[str, Any]) -> Result[bool, pydantic.ValidationError]:
+        self._log.debug(f"loading settings for {self.name}", settings=settings_dict)
+
+        # Load the settings and deal with validation errors.
+        result = CameraSettings.load(settings_dict)
+        if err := result.unwrap_err():
+            self._log.error(f"error loading settings for {self.name}", error=err)
+            self._runner.stop()
+            self._reset_with_err(err)
+            return Err(err)
+
+        # Check if the device settings are different. If so, the Camera needs to be restarted.
+        settings = result.unwrap()
+
+        if self._runner.is_running() and self.camera.device_settings == settings.device:
+            self._log.debug("device settings haven't changed, doing nothing")
+            return Ok(value=False)
+
+        self._log.debug("applying new device settings", settings=settings)
+
+        self._runner.restart(settings)
+
+        return Ok(value=True)
+
+    # Internals
+
+    async def _run(self, settings: CameraSettings):
+        self.settings = settings
+        self._log.debug("starting camera", device=self.settings.device)
 
         # Create camera from settings
         self.camera = create_camera_from_settings(self.settings, self.name)
@@ -53,40 +79,15 @@ class CameraManager:
             self._log.error(msg="camera.run() returned", result=result)
 
         except BaseException as err:
-            self._log.error(msg="ended via", err=err)
+            self._log.error(msg="exiting via", err=err)
             raise
 
-        finally:
-            self._log.debug(msg="exiting")
+        self._log.debug(msg="exiting via return")
 
-    def handle_settings_changed(self, settings_dict: dict[str, Any]) -> Result[None, pydantic.ValidationError]:
-        self._log.debug(f"loading settings for {self.name}", settings=settings_dict)
+    def _handle_camera_state_changed(self, state: CameraState):
+        self._on_state_changed.fire(state)
 
-        result = CameraSettings.load(settings_dict)
-        if is_err(result):
-            return self._handle_settings_error(result)
-
-        settings = result.unwrap()
-
-        if self._runner.is_running() and self.camera.device_settings == settings.device:
-            self._log.debug("device settings haven't changed, doing nothing")
-            return Ok()
-
-        self._log.debug("applying new device settings", settings_dict=settings_dict, settings=settings)
-        self.settings = settings
-
-        self._runner.restart()
-
-        return Ok()
-
-    def _handle_settings_error(self, result: Err[pydantic.ValidationError]):
-        # If the settings aren't valid, log the error, stop any existing camera, and put the error in the state.
-        err = result.unwrap_err()
-        self._log.error(f"error loading settings for {self.name}", error=err)
-
-        self._runner.stop()
-
+    def _reset_with_err(self, err):
         self.camera = NullCamera()
         self.camera.state.error = str(err)
         self._handle_camera_state_changed(self.camera.state)
-        return result
