@@ -69,7 +69,7 @@ class _CameraIOSubsystem:
     async def run(self):
         async with asyncio.TaskGroup() as tg:
             for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
-                tg.create_task(cam.run())
+                tg.create_task(cam())
 
             tg.create_task(self._debug_task())
 
