@@ -17,8 +17,6 @@ from .camera_settings import CameraSettings, create_camera_from_settings
 from .null_camera import NullCamera
 from .types import CameraState, ICamera
 
-log = logging.bind(prefix="cameraio")
-
 
 class CameraManager:
     def __init__(self, name: str):
@@ -29,7 +27,7 @@ class CameraManager:
         self._on_state_changed = Emitter[CameraState]()
         self.on_state_changed: Event[CameraState] = self._on_state_changed.event
         self._runner: Restartable
-        self._log = log.bind(prefix=f"cameraio:{name}:manager")
+        self._log = logging.bind(prefix=f"cameraio:{name}:manager")
 
     @property
     def state(self):
