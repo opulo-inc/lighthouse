@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
 
 import pydantic
 
@@ -73,3 +73,11 @@ class ControlValues(pydantic.BaseModel):
     sharpness: int | None = None
 
     other: dict[str, int | bool | None] = pydantic.Field(default_factory=dict)
+
+
+class V4L2Error(Exception):
+    @classmethod
+    def wrap(cls, msg: str, other: Exception) -> Self:
+        err = cls(f"{msg}: {other}")
+        err.__cause__ = other
+        return err

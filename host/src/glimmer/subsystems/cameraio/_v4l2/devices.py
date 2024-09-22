@@ -7,7 +7,9 @@ from pathlib import Path
 
 import linuxpy.video.device as v4l2
 
-from .types import DeviceInfo, FormatInfo
+from glimmer.common.result import Err, Ok, Result, is_err
+
+from .types import DeviceInfo, FormatInfo, V4L2Error
 
 _V4L_BY_PATH = Path("/dev/v4l/by-path")
 
@@ -18,35 +20,39 @@ def list_devices() -> list[DeviceInfo]:
     device_paths = _V4L_BY_PATH.glob("*")
 
     for path in device_paths:
-        info = get_device_info(path)
+        result = get_device_info(path)
 
-        if info is None:
+        if is_err(result):
             continue
 
-        results.append(info)
+        results.append(result.unwrap())
 
     return results
 
 
-def get_device_info(path: Path) -> DeviceInfo | None:
+def get_device_info(path: Path) -> Result[DeviceInfo, V4L2Error]:
     dev = v4l2.Device(path, read_write=False)
 
-    with dev:
-        if dev.info is None:
-            return None
+    try:
+        with dev:
+            if dev.info is None:
+                return Err(V4L2Error(f"no info available for {path}"))
 
-        if len(dev.info.inputs) == 0:
-            return None
+            if len(dev.info.inputs) == 0:
+                return Err(V4L2Error(f"no inputs for {path}"))
 
-        formats = list(_iter_device_formats(dev))
-        info = DeviceInfo(
-            path=str(path),
-            driver=dev.info.driver,
-            name=dev.info.card,
-            formats=formats,
-        )
+            formats = list(_iter_device_formats(dev))
+            info = DeviceInfo(
+                path=str(path),
+                driver=dev.info.driver,
+                name=dev.info.card,
+                formats=formats,
+            )
 
-    return info
+            return Ok(info)
+
+    except OSError as err:
+        return Err(V4L2Error.wrap(f"couldn't read device info for {path}", err))
 
 
 def _iter_device_formats(dev: v4l2.Device) -> Generator[FormatInfo]:

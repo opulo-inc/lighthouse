@@ -18,49 +18,67 @@ from rich.table import Column, Table
 from rich.text import Text
 
 from glimmer.common import logging
+from glimmer.common.result import Err, Ok, Result, is_err
 
-from .types import ControlInfo, ControlValues
+from .types import ControlInfo, ControlValues, V4L2Error
 
 _log = logging.bind(prefix="v4l2")
 
 
-# TODO: Use Result() types to wrap errors
-
-
-def list_device_controls(path: str) -> list[ControlInfo]:
+def list_device_controls(path: str) -> Result[list[ControlInfo], V4L2Error]:
     result = []
 
     camera = v4l2.Device(path)
 
-    # TODO: Handle device errors
-    with camera:
-        assert camera.controls is not None
-        raw_controls = list(camera.controls.values())
+    try:
+        with camera:
+            assert camera.controls is not None
+            raw_controls = list(camera.controls.values())
 
-        for raw_control in raw_controls:
-            info = _v4l2_control_to_control_info(raw_control)
-            result.append(info)
+            for raw_control in raw_controls:
+                info = _v4l2_control_to_control_info(raw_control)
+                result.append(info)
+    except OSError as err:
+        return Err(V4L2Error.wrap(f"couldn't read controls for {path}", err))
 
-    return result
-
-
-def read_device_controls(path: str) -> ControlValues:
-    controls = list_device_controls(path)
-    return _control_values_from_control_info_map(controls)
+    return Ok(result)
 
 
-def write_device_controls(path: str, values: ControlValues) -> ControlValues:
-    controls = list_device_controls(path)
+def read_device_controls(path: str) -> Result[ControlValues, V4L2Error]:
+    result = list_device_controls(path)
+    if is_err(result):
+        return result
+
+    controls = result.unwrap()
+    values = _control_values_from_control_info_map(controls)
+
+    return Ok(values)
+
+
+def write_device_controls(path: str, values: ControlValues) -> Result[ControlValues, V4L2Error]:
+    """Writes control values to the given device.
+
+    Note: Due to how the underlying v4l2 API works, it's possible that specified values aren't completely applied or
+    are applied differently. To help with this, we read back to the control values and return them, so users of this
+    API can check the values and re-apply if needed.
+    """
+    result = list_device_controls(path)
+    if is_err(result):
+        return result
+
+    controls = result.unwrap()
     v4l2_values = _v4l2_values_from_control_values(controls, values)
 
     camera = v4l2.Device(path)
 
-    # TODO: Handle device errors
-    with camera:
-        writer = _ControlWriter(camera)
+    try:
+        with camera:
+            writer = _ControlWriter(camera)
 
-        for k, v in v4l2_values.items():
-            writer.write(k, v)
+            for k, v in v4l2_values.items():
+                writer.write(k, v)
+    except OSError as err:
+        return Err(V4L2Error.wrap("couldn't set controls for {path}", err))
 
     return read_device_controls(path)
 
@@ -109,7 +127,17 @@ def _control_values_from_control_info_map(controls: list[ControlInfo]) -> Contro
     for control in controls:
         match control.id:
             case v4l2.ControlID.EXPOSURE_AUTO:
-                result.auto_exposure = {0: True, 1: False, 2: False, 3: True, None: None}.get(control.value)
+                match control.value:
+                    case 0:
+                        result.auto_exposure = True
+                    case 1:
+                        result.auto_exposure = False
+                    case 2:
+                        result.auto_exposure = False
+                    case 3:
+                        result.auto_exposure = True
+                    case _:
+                        result.auto_exposure = None
             case v4l2.ControlID.BACKLIGHT_COMPENSATION:
                 result.backlight_compensation = bool(control.value)
             case v4l2.ControlID.BRIGHTNESS:
@@ -127,7 +155,15 @@ def _control_values_from_control_info_map(controls: list[ControlInfo]) -> Contro
             case v4l2.ControlID.HUE:
                 result.hue = control.value
             case v4l2.ControlID.POWER_LINE_FREQUENCY:
-                result.power_line_frequency = {0: False, 1: 50, 2: 60, None: None}.get(control.value)
+                match control.value:
+                    case 0:
+                        result.power_line_frequency = False
+                    case 1:
+                        result.power_line_frequency = 50
+                    case 2:
+                        result.power_line_frequency = 60
+                    case _:
+                        result.power_line_frequency = None
             case v4l2.ControlID.SATURATION:
                 result.saturation = control.value
             case v4l2.ControlID.SHARPNESS:
@@ -261,7 +297,7 @@ def _main():
     devices = list_devices()
 
     for device in devices:
-        controls = list_device_controls(device.path)
+        controls = list_device_controls(device.path).unwrap()
         print()
         _print_control_info_map(controls, title=f"Controls for [bold cyan]{device.name}[/] [dim]({device.path})[/dim]")
 
