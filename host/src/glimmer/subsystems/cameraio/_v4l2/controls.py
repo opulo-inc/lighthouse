@@ -20,12 +20,12 @@ from rich.text import Text
 from glimmer.common import logging
 from glimmer.common.result import Err, Ok, Result, is_err
 
-from .types import ControlInfo, ControlValues, V4L2Error
+from .types import ControlInfo, ControlInfos, ControlValues, V4L2Error
 
 _log = logging.bind(prefix="v4l2")
 
 
-def list_device_controls(path: str) -> Result[list[ControlInfo], V4L2Error]:
+def list_device_controls(path: str) -> Result[ControlInfos, V4L2Error]:
     result = []
 
     camera = v4l2.Device(path)
@@ -33,15 +33,11 @@ def list_device_controls(path: str) -> Result[list[ControlInfo], V4L2Error]:
     try:
         with camera:
             assert camera.controls is not None
-            raw_controls = list(camera.controls.values())
+            result = _v4l2_controls_to_control_infos(camera.controls)
+            return Ok(result)
 
-            for raw_control in raw_controls:
-                info = _v4l2_control_to_control_info(raw_control)
-                result.append(info)
     except OSError as err:
         return Err(V4L2Error.wrap(f"couldn't read controls for {path}", err))
-
-    return Ok(result)
 
 
 def read_device_controls(path: str) -> Result[ControlValues, V4L2Error]:
@@ -50,7 +46,7 @@ def read_device_controls(path: str) -> Result[ControlValues, V4L2Error]:
         return result
 
     controls = result.unwrap()
-    values = _control_values_from_control_info_map(controls)
+    values = _control_infos_to_control_values(controls)
 
     return Ok(values)
 
@@ -88,6 +84,46 @@ def write_device_controls(path: str, values: ControlValues) -> Result[ControlVal
 #
 
 
+def _v4l2_controls_to_control_infos(controls: v4l2.Controls) -> ControlInfos:
+    result = ControlInfos()
+
+    for control in controls.values():
+        control_info = _v4l2_control_to_control_info(control)
+        match control.id:
+            case v4l2.ControlID.EXPOSURE_AUTO:
+                result.auto_exposure = control_info
+            case v4l2.ControlID.BACKLIGHT_COMPENSATION:
+                result.backlight_compensation = control_info
+            case v4l2.ControlID.BRIGHTNESS:
+                result.brightness = control_info
+            case v4l2.ControlID.CONTRAST:
+                result.contrast = control_info
+            case v4l2.ControlID.EXPOSURE_AUTO_PRIORITY:
+                result.exposure_dynamic_framerate = control_info
+            case v4l2.ControlID.EXPOSURE_ABSOLUTE:
+                result.exposure_time_absolute = control_info
+            case v4l2.ControlID.GAIN:
+                result.gain = control_info
+            case v4l2.ControlID.GAMMA:
+                result.gamma = control_info
+            case v4l2.ControlID.HUE:
+                result.hue = control_info
+            case v4l2.ControlID.POWER_LINE_FREQUENCY:
+                result.power_line_frequency = control_info
+            case v4l2.ControlID.SATURATION:
+                result.saturation = control_info
+            case v4l2.ControlID.SHARPNESS:
+                result.sharpness = control_info
+            case v4l2.ControlID.WHITE_BALANCE_TEMPERATURE:
+                result.white_balance_temperature = control_info
+            case v4l2.ControlID.AUTO_WHITE_BALANCE:
+                result.auto_white_balance = control_info
+            case _:
+                result.other[control_info.name] = control.value
+
+    return result
+
+
 def _v4l2_control_to_control_info(control: v4l2.BaseControl) -> ControlInfo:
     # Note: the device must be open in order to read the control values and defaults.
 
@@ -117,70 +153,68 @@ def _v4l2_control_to_control_info(control: v4l2.BaseControl) -> ControlInfo:
     return info
 
 
-def _control_info_list_to_map(controls: list[ControlInfo]):
-    return {c.id: c for c in controls}
-
-
-def _control_values_from_control_info_map(controls: list[ControlInfo]) -> ControlValues:
+def _control_infos_to_control_values(controls: ControlInfos) -> ControlValues:
     result = ControlValues()
 
-    for control in controls:
-        match control.id:
-            case v4l2.ControlID.EXPOSURE_AUTO:
-                match control.value:
-                    case 0:
-                        result.auto_exposure = True
-                    case 1:
-                        result.auto_exposure = False
-                    case 2:
-                        result.auto_exposure = False
-                    case 3:
-                        result.auto_exposure = True
-                    case _:
-                        result.auto_exposure = None
-            case v4l2.ControlID.BACKLIGHT_COMPENSATION:
-                result.backlight_compensation = bool(control.value)
-            case v4l2.ControlID.BRIGHTNESS:
-                result.brightness = control.value
-            case v4l2.ControlID.CONTRAST:
-                result.contrast = control.value
-            case v4l2.ControlID.EXPOSURE_AUTO_PRIORITY:
-                result.exposure_dynamic_framerate = bool(control.value)
-            case v4l2.ControlID.EXPOSURE_ABSOLUTE:
-                result.exposure_time_absolute = control.value
-            case v4l2.ControlID.GAIN:
-                result.gain = control.value
-            case v4l2.ControlID.GAMMA:
-                result.gamma = control.value
-            case v4l2.ControlID.HUE:
-                result.hue = control.value
-            case v4l2.ControlID.POWER_LINE_FREQUENCY:
-                match control.value:
-                    case 0:
-                        result.power_line_frequency = False
-                    case 1:
-                        result.power_line_frequency = 50
-                    case 2:
-                        result.power_line_frequency = 60
-                    case _:
-                        result.power_line_frequency = None
-            case v4l2.ControlID.SATURATION:
-                result.saturation = control.value
-            case v4l2.ControlID.SHARPNESS:
-                result.sharpness = control.value
-            case v4l2.ControlID.WHITE_BALANCE_TEMPERATURE:
-                result.white_balance_temperature = control.value
-            case v4l2.ControlID.AUTO_WHITE_BALANCE:
-                result.auto_white_balance = bool(control.value)
+    if controls.auto_exposure is not None:
+        match controls.auto_exposure.value:
+            case 0:
+                result.auto_exposure = True
+            case 1:
+                result.auto_exposure = False
+            case 2:
+                result.auto_exposure = False
+            case 3:
+                result.auto_exposure = True
             case _:
-                result.other[control.name] = control.value
+                result.auto_exposure = None
+
+    if controls.power_line_frequency is not None:
+        match controls.power_line_frequency.value:
+            case 0:
+                result.power_line_frequency = False
+            case 1:
+                result.power_line_frequency = 50
+            case 2:
+                result.power_line_frequency = 60
+            case _:
+                result.power_line_frequency = None
+
+    if controls.backlight_compensation is not None:
+        result.backlight_compensation = controls.backlight_compensation.value
+    if controls.brightness is not None:
+        result.brightness = controls.brightness.value
+    if controls.contrast is not None:
+        result.contrast = controls.contrast.value
+    if controls.exposure_dynamic_framerate is not None:
+        result.exposure_dynamic_framerate = bool(controls.exposure_dynamic_framerate.value)
+    if controls.exposure_time_absolute is not None:
+        result.exposure_time_absolute = controls.exposure_time_absolute.value
+    if controls.gain is not None:
+        result.gain = controls.gain.value
+    if controls.gamma is not None:
+        result.gamma = controls.gamma.value
+    if controls.hue is not None:
+        result.hue = controls.hue.value
+    if controls.saturation is not None:
+        result.saturation = controls.saturation.value
+    if controls.sharpness is not None:
+        result.sharpness = controls.sharpness.value
+    if controls.white_balance_temperature is not None:
+        result.white_balance_temperature = controls.white_balance_temperature.value
+    if controls.auto_white_balance is not None:
+        result.auto_white_balance = bool(controls.auto_white_balance.value)
+
+    for k, control in controls.other.items():
+        if control.value is None:
+            continue
+        result.other[k] = control.value
 
     return result
 
 
-def _v4l2_values_from_control_values(controls: list[ControlInfo], values: ControlValues) -> dict[str | int, int | None]:
+def _v4l2_values_from_control_values(controls: ControlInfos, values: ControlValues) -> dict[str | int, int | None]:
     # NOTE: The order controls are applied is important here, so don't change the order without some care!!!
-    controls_map = _control_info_list_to_map(controls)
     result: dict[str | int, int | None] = {}
 
     # During testing, the ELP cameras used on Lumen machines before V4 have a very odd behavior is power line frequency
@@ -196,7 +230,7 @@ def _v4l2_values_from_control_values(controls: list[ControlInfo], values: Contro
     # 3 = Auto exposure time, manual iris.
     # For our purposes, modes 0 and 3 are "auto exposure" modes, while modes 1 and 2 are "manual exposure" modes.
     # See: https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/ext-ctrls-camera.html
-    ae_control = controls_map.get(v4l2.ControlID.EXPOSURE_AUTO, None)
+    ae_control = controls.auto_exposure
     if ae_control is not None and ae_control.options is not None:
         supported_ae_modes = set(ae_control.options.keys())
 
@@ -299,10 +333,13 @@ def _main():
     for device in devices:
         controls = list_device_controls(device.path).unwrap()
         print()
-        _print_control_info_map(controls, title=f"Controls for [bold cyan]{device.name}[/] [dim]({device.path})[/dim]")
+        _print_control_infos(
+            controls,
+            title=f"Controls for [bold cyan]{device.name}[/] [dim]({device.path})[/dim]",
+        )
 
 
-def _print_control_info_map(controls: list[ControlInfo], title: str = "Controls"):
+def _print_control_infos(controls: ControlInfos, title: str = "Controls"):
     table = Table(
         "name / description",
         "type",
@@ -317,7 +354,7 @@ def _print_control_info_map(controls: list[ControlInfo], title: str = "Controls"
         leading=1,
     )
 
-    for control in controls:
+    for control in controls.items():
         if control.options:
             options = Text.from_markup("\n".join(f"[dim]{k}:[/] {v}" for k, v in control.options.items()))
         else:

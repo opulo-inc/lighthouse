@@ -4,10 +4,11 @@
 
 from .controls import list_device_controls, read_device_controls, write_device_controls
 from .devices import get_device_info, list_devices
-from .types import ControlInfo, ControlValues, DeviceInfo, FormatInfo
+from .types import ControlInfo, ControlInfos, ControlValues, DeviceInfo, FormatInfo
 
 __all__ = [
     "ControlInfo",
+    "ControlInfos",
     "ControlValues",
     "DeviceInfo",
     "FormatInfo",
