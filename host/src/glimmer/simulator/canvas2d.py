@@ -465,9 +465,9 @@ class Canvas:
     def as_image(self) -> skia.Image:
         return self.skia_surface.makeImageSnapshot()
 
-    def as_jpeg(self, quality: int = 80) -> memoryview:
+    def as_jpeg(self, quality: int = 80) -> bytes:
         data = self.as_image().encodeToData(encodedImageFormat=skia.kJPEG, quality=quality)
-        return data.data()
+        return bytes(data.data())
 
     def save(self, filename: str):
         return self.as_image().save(filename, skia.kPNG)
