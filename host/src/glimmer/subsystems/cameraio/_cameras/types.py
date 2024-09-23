@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Protocol, Self
+from typing import Literal, Protocol, Self
 
 import pydantic
 
@@ -17,8 +17,57 @@ ControlInfo = _v4l2.ControlInfo
 Controls = _v4l2.Controls
 
 
-class BaseDeviceSettings(pydantic.BaseModel):
-    pass
+class ICamera(Protocol):
+    name: str
+    state: CameraState
+    on_state_changed: Event[CameraState]
+    settings: CameraSettings
+
+    async def run(self) -> Result[None, CameraError]: ...
+    async def snapshot(self) -> Result[bytes, CameraError]: ...
+    async def read_controls(self) -> Result[Controls, CameraError]: ...
+    async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]: ...
+
+
+class CameraSettings(pydantic.BaseModel):
+    # Note: these used to be separate models for each type of camera, but it made serialization more complicated with
+    # little gain.
+
+    driver: Literal["null", "http", "virtual", "ustreamer"] = "null"
+
+    # HTTP settings
+    url: str | None = None
+
+    # Ustreamer/virtual settings
+    device: str | None = None
+    port: int | None = None
+
+    resolution: str = "1280x720"
+    format: str = "MJPEG"
+    desired_fps: int = 15
+    min_frame_size: int = 256
+    persistent: bool = True
+    quality: int = 80
+    device_timeout: int = 10
+    device_error_delay: int = 1
+    verbose: bool = False
+
+    controls: ControlValues = pydantic.Field(default_factory=ControlValues)
+
+    @pydantic.model_validator(mode="after")
+    def validate_driver(self):
+        match self.driver:
+            case "null":
+                pass
+            case "http":
+                assert self.url is not None
+            case "virtual":
+                assert self.port is not None
+            case "ustreamer":
+                assert self.device is not None
+                assert self.port is not None
+
+        return self
 
 
 class CameraState(pydantic.BaseModel):
@@ -57,14 +106,3 @@ class ControlError(CameraError):
 
 class ControlsNotSupportedError(ControlError):
     """The camera doesn't support controls"""
-
-
-class ICamera(Protocol):
-    state: CameraState
-    on_state_changed: Event[CameraState]
-    device_settings: Any
-
-    async def run(self) -> Result[None, CameraError]: ...
-    async def snapshot(self) -> Result[bytes, CameraError]: ...
-    async def read_controls(self) -> Result[Controls, CameraError]: ...
-    async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]: ...

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import asyncio
 
-import pydantic
 import pytest
 
 from glimmer.common.aio.tasks import cancel_and_wait
@@ -14,7 +13,7 @@ from glimmer.common.aio.tasks import cancel_and_wait
 from .camera_manager import CameraManager
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraState
+from .types import CameraSettings, CameraState
 
 
 @pytest.mark.asyncio
@@ -27,8 +26,8 @@ async def test_basics():
     await asyncio.sleep(0)
 
     # Since the camera hasn't been started, loading settings for a NullCamera should cause it to start the camera task.
-    result = mgr.handle_settings_changed(dict(device=dict(driver="null")))
-    assert result.unwrap()
+    will_restart = mgr.handle_settings_changed(CameraSettings())
+    assert will_restart
 
     await asyncio.sleep(0)
     assert mgr._runner.is_running()  # type: ignore
@@ -44,30 +43,14 @@ async def test_basics():
 
     mgr.on_state_changed(handle_state_change)
 
-    result = mgr.handle_settings_changed(dict(device=dict(driver="http", url="http://localhost")))
-    assert result.unwrap()
+    will_restart = mgr.handle_settings_changed(CameraSettings(driver="http", url="http://localhost"))
+    assert will_restart
 
     await did_connect.wait()
     assert isinstance(mgr.camera, HTTPCamera)
 
     # Applying the same settings shouldn't cause the camera to change at all.
-    result = mgr.handle_settings_changed(dict(device=dict(driver="http", url="http://localhost")))
-    assert not result.unwrap()
-
-    await cancel_and_wait(mgr_task)
-
-
-@pytest.mark.asyncio
-async def test_settings_error():
-    mgr = CameraManager(name="test")
-    mgr_task = asyncio.create_task(mgr())
-    await asyncio.sleep(0)
-
-    result = mgr.handle_settings_changed(dict(device=dict(driver="lolnope")))
-    with pytest.raises(pydantic.ValidationError):
-        result.unwrap()
-
-    assert mgr.state.error
-    assert "lolnope" in mgr.state.error
+    will_restart = mgr.handle_settings_changed(CameraSettings(driver="http", url="http://localhost"))
+    assert not will_restart
 
     await cancel_and_wait(mgr_task)

@@ -6,64 +6,21 @@ from __future__ import annotations
 
 from pathlib import Path
 from subprocess import SubprocessError
-from typing import Literal, override
+from typing import override
 
 import aiohttp
 
-from glimmer.common import logging
 from glimmer.common.aio.process import Process
 from glimmer.common.result import Err, Ok, Result, is_err
 from glimmer.subsystems.cameraio import _v4l2
 
 from ._base_camera import BaseCamera
-from .types import BaseDeviceSettings, CameraError, CameraState, ControlError, Controls, ControlValues, SnapshotError
+from .types import CameraError, CameraSettings, ControlError, Controls, ControlValues, SnapshotError
 
 
-class UStreamerCameraDeviceSettings(BaseDeviceSettings):
-    driver: Literal["ustreamer"] = "ustreamer"
-    device: str
-    port: int
-
-    resolution: str = "1280x720"
-    format: str = "MJPEG"
-    desired_fps: int = 15
-    min_frame_size: int = 256
-    persistent: bool = True
-    quality: int = 80
-    device_timeout: int = 10
-    device_error_delay: int = 1
-    verbose: bool = False
-
-    def to_command_line(self):
-        out = [
-            f"--device={self.device}",
-            "--host=0.0.0.0",
-            f"--port={self.port}",
-            f"--resolution={self.resolution}",
-            f"--format={self.format}",
-            f"--desired-fps={self.desired_fps}",
-            f"--min-frame-size={self.min_frame_size}",
-            f"--quality={self.quality}",
-            f"--device-timeout={self.device_timeout}",
-            f"--device-error-delay={self.device_error_delay}",
-        ]
-
-        if self.persistent:
-            out.append("--persistent")
-
-        if self.verbose:
-            out.append("--verbose")
-
-        return out
-
-
-class UStreamerCamera(BaseCamera):
-    def __init__(self, name: str, device_settings: UStreamerCameraDeviceSettings):
-        super().__init__()
-        self.name = name
-        self.device_settings: UStreamerCameraDeviceSettings = device_settings
-        self.state = CameraState(device=f"{name}:ustreamer")
-        self._log = logging.bind(prefix=f"cameraio:{self.name}")
+class UstreamerCamera(BaseCamera):
+    def __init__(self, name: str, settings: CameraSettings):
+        super().__init__(name, settings, device=f"ustreamer:{settings.device}")
         self._process = None
         self._session = None
 
@@ -101,7 +58,7 @@ class UStreamerCamera(BaseCamera):
     async def _start(self) -> Result[None, CameraError]:
         self.reset_state()
 
-        command_options = self.device_settings.to_command_line()
+        command_options = _settings_to_command_line(self.settings)
 
         self._ustreamer_log_file.unlink(missing_ok=True)
 
@@ -116,7 +73,7 @@ class UStreamerCamera(BaseCamera):
         try:
             await self._process.start()
         except (OSError, ValueError, SubprocessError) as err:
-            self._log.error("error while starting ustreamer", err=err)
+            self.log.error("error while starting ustreamer", err=err)
             self.update_state(error=str(err))
 
             return Err(CameraError(f"error while starting ustreamer: {err}"))
@@ -125,19 +82,17 @@ class UStreamerCamera(BaseCamera):
 
         self.update_state(
             connected=True,
-            stream_url=f"http://0.0.0.0:{self.device_settings.port}/stream",
-            snapshot_url=f"http://0.0.0.0:{self.device_settings.port}/snapshot",
+            stream_url=f"http://0.0.0.0:{self.settings.port}/stream",
+            snapshot_url=f"http://0.0.0.0:{self.settings.port}/snapshot",
         )
 
-        self._log.success(
-            f"streaming {self.device_settings.device} to http://0.0.0.0:{self.device_settings.port} via ustreamer"
-        )
+        self.log.success(f"streaming {self.settings.device} to http://0.0.0.0:{self.settings.port} via ustreamer")
 
         result = await self.read_controls()
         if is_err(result):
-            self._log.warning("unable to read device controls", err=result.unwrap_err())
+            self.log.warning("unable to read device controls", err=result.unwrap_err())
         else:
-            self._log.debug("device controls loaded")
+            self.log.debug("device controls loaded")
 
         return Ok()
 
@@ -154,7 +109,10 @@ class UStreamerCamera(BaseCamera):
 
     @override
     async def read_controls(self) -> Result[Controls, CameraError]:
-        result = _v4l2.read_device_controls(self.device_settings.device)
+        if self.settings.device is None:
+            return Err(ControlError("settings.device not set"))
+
+        result = _v4l2.read_device_controls(self.settings.device)
 
         if is_err(result):
             return Err(ControlError.wrap("unable to read controls", result.unwrap_err()))
@@ -165,7 +123,10 @@ class UStreamerCamera(BaseCamera):
 
     @override
     async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]:
-        result = _v4l2.write_device_controls(self.device_settings.device, values)
+        if self.settings.device is None:
+            return Err(ControlError("settings.device not set"))
+
+        result = _v4l2.write_device_controls(self.settings.device, values)
 
         if is_err(result):
             return Err(ControlError.wrap("unable to write controls", result.unwrap_err()))
@@ -173,3 +134,26 @@ class UStreamerCamera(BaseCamera):
         controls = result.unwrap()
         self.update_state(controls=controls)
         return Ok(controls)
+
+
+def _settings_to_command_line(settings: CameraSettings) -> list[str]:
+    out = [
+        f"--device={settings.device}",
+        "--host=0.0.0.0",
+        f"--port={settings.port}",
+        f"--resolution={settings.resolution}",
+        f"--format={settings.format}",
+        f"--desired-fps={settings.desired_fps}",
+        f"--min-frame-size={settings.min_frame_size}",
+        f"--quality={settings.quality}",
+        f"--device-timeout={settings.device_timeout}",
+        f"--device-error-delay={settings.device_error_delay}",
+    ]
+
+    if settings.persistent:
+        out.append("--persistent")
+
+    if settings.verbose:
+        out.append("--verbose")
+
+    return out

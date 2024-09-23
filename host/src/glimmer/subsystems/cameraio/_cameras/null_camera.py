@@ -4,26 +4,16 @@
 
 from __future__ import annotations
 
-from typing import Literal, override
+from typing import override
 
 from glimmer.common.aio.tasks import sleep_forever
 from glimmer.common.result import Err, Ok, Result
 
 from ._base_camera import BaseCamera
-from .types import BaseDeviceSettings, CameraError
-
-
-class NullCameraDeviceSettings(BaseDeviceSettings):
-    driver: Literal["null"] = "null"
+from .types import CameraError
 
 
 class NullCamera(BaseCamera):
-    device_settings: NullCameraDeviceSettings
-
-    def __init__(self):
-        super().__init__()
-        self.device_settings = NullCameraDeviceSettings()
-
     @override
     async def run(self) -> Result[None, CameraError]:
         await sleep_forever()

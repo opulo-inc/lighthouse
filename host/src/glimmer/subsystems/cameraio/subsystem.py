@@ -12,6 +12,7 @@ import pydantic
 from glimmer.common import logging
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.simulator import canvas2d
+from glimmer.subsystems.cameraio._cameras.types import CameraSettings
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
 
 from ._cameras import CameraManager, CameraState, VirtualCamera
@@ -50,20 +51,24 @@ class _CameraIOSubsystem:
         self.context.fire_event("cameraio.on_state_changed", self.state)
 
     async def handle_settings_changed(self, section: dict[str, Any]):
-        # Note: Errors aren't handled here, rather, they're stored in self.state.
-        vision_feed_settings = section.get("vision", dict(device=dict(driver="virtual", port=9010)))
-        _ = self.vision_feed.handle_settings_changed(vision_feed_settings)
+        defaults = dict(
+            vision=dict(driver="virtual", port=9010),
+            top=dict(driver="null"),
+            bottom=dict(driver="null"),
+        )
 
-        # TODO: Default settings for top/bottom camera?
-        top_camera_settings = section.get("top")
-        if top_camera_settings is not None:
-            _ = self.top_camera.handle_settings_changed(top_camera_settings)
+        for camera in [self.vision_feed, self.top_camera, self.bottom_camera]:
+            settings_dict = section.get(camera.name, defaults.get(camera.name))
 
-        bottom_camera_settings = section.get("bottom")
-        if bottom_camera_settings is not None:
-            _ = self.top_camera.handle_settings_changed(bottom_camera_settings)
+            try:
+                settings = CameraSettings.model_validate(settings_dict)
+            except pydantic.ValidationError as err:
+                log.error(f"couldn't load settings for {camera.name}", err=err)
+                continue
 
-        log.info("cameraio settings loaded", state=self.state)
+            camera.handle_settings_changed(settings)
+
+        log.success("passed all settings changes to camera managers")
 
     async def run(self):
         async with asyncio.TaskGroup() as tg:
@@ -112,8 +117,6 @@ def setup_subsystem(context: IAsyncIOServiceContext):
 
     listen_settings(subsystem.handle_settings_changed)
 
-    # TODO: Handle settings
-    # TODO: Handle camera controls (exposure/etc.)
     # TODO: Handle listing devices
 
     context.register_command("cameraio.get_state", lambda: subsystem.state)

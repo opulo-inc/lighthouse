@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import ByteString
-from typing import Literal, override
+from typing import override
 
 from aiohttp import web
 
@@ -18,19 +18,12 @@ from glimmer.common.web.runner import WebAppRunner
 from glimmer.subsystems.cameraio._v4l2.controls import make_example_controls
 
 from ._base_camera import BaseCamera
-from .types import BaseDeviceSettings, CameraError, CameraState, ControlInfo, Controls, ControlValues, SnapshotError
-
-
-class VirtualCameraDeviceSettings(BaseDeviceSettings):
-    driver: Literal["virtual"] = "virtual"
-    port: int = 9010
+from .types import CameraError, CameraSettings, CameraState, ControlInfo, Controls, ControlValues, SnapshotError
 
 
 class VirtualCamera(BaseCamera):
-    def __init__(self, name: str, device_settings: VirtualCameraDeviceSettings):
-        super().__init__()
-        self.name = name
-        self.device_settings = device_settings
+    def __init__(self, name: str, settings: CameraSettings):
+        super().__init__(name, settings)
         self.state = CameraState(device=self.name)
 
         self._log = logging.bind(prefix=f"cameraio:{self.name}")
@@ -38,7 +31,7 @@ class VirtualCamera(BaseCamera):
 
         app = web.Application()
         _ = app.add_routes(self._manager.routes())
-        runner = WebAppRunner(app, log=self._log, port=self.device_settings.port)
+        runner = WebAppRunner(app, log=self._log, port=self.settings.port or 9090)
         self._thread: RunnerThread = RunnerThread(runner, name=f"cameraio:{self.name}")
 
     @override
@@ -51,8 +44,8 @@ class VirtualCamera(BaseCamera):
 
         self.update_state(
             connected=True,
-            stream_url=f"http://0.0.0.0:{self.device_settings.port}/stream",
-            snapshot_url=f"http://0.0.0.0:{self.device_settings.port}/snapshot",
+            stream_url=f"http://0.0.0.0:{self.settings.port}/stream",
+            snapshot_url=f"http://0.0.0.0:{self.settings.port}/snapshot",
         )
 
         try:

@@ -6,18 +6,22 @@ from __future__ import annotations
 
 from typing import override
 
+from glimmer.common import logging
 from glimmer.common.events import Emitter, Event
 from glimmer.common.result import Err, Result
 
-from .types import CameraError, CameraState, Controls, ControlsNotSupportedError, ControlValues, ICamera
+from .types import CameraError, CameraSettings, CameraState, Controls, ControlsNotSupportedError, ControlValues, ICamera
 
 
 class BaseCamera(ICamera):
-    def __init__(self):
+    def __init__(self, name: str, settings: CameraSettings, **kwargs):
         super().__init__()
-        self.state = CameraState()
+        self.name = name
+        self.settings = settings
+        self.state = CameraState(**kwargs)
         self._on_state_changed = Emitter[CameraState]()
         self.on_state_changed: Event[CameraState] = self._on_state_changed.event
+        self.log = logging.bind(prefix=f"cameraio:{self.name}")
 
     def reset_state(self):
         self.state.reset()

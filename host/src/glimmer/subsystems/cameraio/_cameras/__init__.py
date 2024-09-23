@@ -4,30 +4,22 @@
 
 
 from .camera_manager import CameraManager
-from .camera_settings import CameraSettings, CameraTypes, create_camera_from_settings
-from .http_camera import HTTPCamera, HTTPCameraDeviceSettings
-from .null_camera import NullCamera, NullCameraDeviceSettings
-from .types import BaseDeviceSettings, CameraError, CameraState, ControlValues, ICamera, SnapshotError
-from .ustreamer_camera import UStreamerCamera, UStreamerCameraDeviceSettings
-from .virtual_camera import VirtualCamera, VirtualCameraDeviceSettings
+from .http_camera import HTTPCamera
+from .null_camera import NullCamera
+from .types import CameraError, CameraSettings, CameraState, ControlValues, ICamera, SnapshotError
+from .ustreamer_camera import UstreamerCamera
+from .virtual_camera import VirtualCamera
 
 __all__ = [
     "HTTPCamera",
-    "HTTPCameraDeviceSettings",
     "NullCamera",
-    "NullCameraDeviceSettings",
-    "UStreamerCamera",
-    "UStreamerCameraDeviceSettings",
+    "UstreamerCamera",
     "VirtualCamera",
-    "VirtualCameraDeviceSettings",
-    "CameraSettings",
-    "CameraTypes",
-    "create_camera_from_settings",
     "CameraManager",
-    "BaseDeviceSettings",
     "ControlValues",
     "CameraError",
     "CameraState",
+    "CameraSettings",
     "ICamera",
     "SnapshotError",
 ]

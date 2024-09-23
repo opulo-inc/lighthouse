@@ -4,25 +4,26 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-import pydantic
+from asyncio import CancelledError
 
 from glimmer.common import logging
 from glimmer.common.aio.restartable import Restartable
 from glimmer.common.events import Emitter, Event
-from glimmer.common.result import Err, Ok, Result
 
-from .camera_settings import CameraSettings, create_camera_from_settings
+from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraState, ICamera
+from .types import CameraSettings, CameraState
+from .ustreamer_camera import UstreamerCamera
+from .virtual_camera import VirtualCamera
+
+type CameraTypes = HTTPCamera | NullCamera | UstreamerCamera | VirtualCamera
 
 
 class CameraManager:
     def __init__(self, name: str):
         super().__init__()
         self.name: str = name
-        self.camera: ICamera = NullCamera()
+        self.camera: CameraTypes = NullCamera(name=name, settings=CameraSettings())
         self.settings = CameraSettings()
         self._on_state_changed = Emitter[CameraState]()
         self.on_state_changed: Event[CameraState] = self._on_state_changed.event
@@ -40,29 +41,17 @@ class CameraManager:
         self._runner = Restartable(self._run)
         return await self._runner()
 
-    def handle_settings_changed(self, settings_dict: dict[str, Any]) -> Result[bool, pydantic.ValidationError]:
-        self._log.debug(f"loading settings for {self.name}", settings=settings_dict)
-
-        # Load the settings and deal with validation errors.
-        result = CameraSettings.load(settings_dict)
-        if err := result.unwrap_err():
-            self._log.error(f"error loading settings for {self.name}", error=err)
-            self._runner.stop()
-            self._reset_with_err(err)
-            return Err(err)
-
+    def handle_settings_changed(self, settings: CameraSettings) -> bool:
         # Check if the device settings are different. If so, the Camera needs to be restarted.
-        settings = result.unwrap()
+        did_restart = self._maybe_restart(settings)
 
-        if self._runner.is_running() and self.camera.device_settings == settings.device:
-            self._log.debug("device settings haven't changed, doing nothing")
-            return Ok(value=False)
+        if did_restart:  # noqa: SIM103
+            return True
 
-        self._log.debug("applying new device settings", settings=settings)
+        # TODO: Update controls?
+        # self._maybe_update_controls(settings)
 
-        self._runner.restart(settings)
-
-        return Ok(value=True)
+        return False
 
     # Internals
 
@@ -71,15 +60,19 @@ class CameraManager:
         self._log.debug("starting camera", device=self.settings.device)
 
         # Create camera from settings
-        self.camera = create_camera_from_settings(self.settings, self.name)
+        self.camera = _create_camera_from_settings(self.name, self.settings)
         self.camera.on_state_changed(self._handle_camera_state_changed)
 
         try:
             result = await self.camera.run()
             self._log.error(msg="camera.run() returned", result=result)
 
-        except BaseException as err:
-            self._log.error(msg="exiting via", err=err)
+        except CancelledError as err:
+            self._log.debug(msg="exiting via", err=err)
+            raise
+
+        except Exception as err:
+            self._log.error(msg="exiting via exception", err=err)
             raise
 
         self._log.debug(msg="exiting via return")
@@ -87,7 +80,25 @@ class CameraManager:
     def _handle_camera_state_changed(self, state: CameraState):
         self._on_state_changed.fire(state)
 
-    def _reset_with_err(self, err):
-        self.camera = NullCamera()
-        self.camera.state.error = str(err)
-        self._handle_camera_state_changed(self.camera.state)
+    def _maybe_restart(self, new_settings: CameraSettings):
+        if self._runner.is_running() and self.camera.settings == new_settings:
+            self._log.debug("settings haven't changed, doing nothing")
+            return False
+
+        self._log.debug("applying new device settings", settings=new_settings)
+
+        self._runner.restart(new_settings)
+
+        return True
+
+
+def _create_camera_from_settings(name: str, settings: CameraSettings) -> CameraTypes:
+    match settings.driver:
+        case "null":
+            return NullCamera(name, settings)
+        case "http":
+            return HTTPCamera(name, settings)
+        case "virtual":
+            return VirtualCamera(name, settings)
+        case "ustreamer":
+            return UstreamerCamera(name, settings)

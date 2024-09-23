@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, override
+from typing import override
 
 import aiohttp
 
@@ -12,19 +12,16 @@ from glimmer.common.aio.tasks import sleep_forever
 from glimmer.common.result import Err, Ok, Result
 
 from ._base_camera import BaseCamera
-from .types import BaseDeviceSettings, CameraError, CameraState, SnapshotError
-
-
-class HTTPCameraDeviceSettings(BaseDeviceSettings):
-    driver: Literal["http"] = "http"
-    url: str
+from .types import CameraError, CameraSettings, SnapshotError
 
 
 class HTTPCamera(BaseCamera):
-    def __init__(self, name: str, device_settings: HTTPCameraDeviceSettings):
-        super().__init__()
-        self.device_settings = device_settings
-        self.state = CameraState(device=f"{name}@{device_settings.url}")
+    def __init__(self, name: str, settings: CameraSettings):
+        super().__init__(
+            name,
+            settings,
+            device=f"{settings.url}",
+        )
         self._session = None
 
     @override
@@ -35,8 +32,8 @@ class HTTPCamera(BaseCamera):
 
         self.update_state(
             connected=True,
-            snapshot_url=f"{self.device_settings.url}/snapshot",
-            stream_url=f"{self.device_settings.url}/stream",
+            snapshot_url=f"{self.settings.url}/snapshot",
+            stream_url=f"{self.settings.url}/stream",
         )
 
         try:
