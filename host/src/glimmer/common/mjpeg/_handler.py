@@ -95,7 +95,6 @@ class MJPEGStreamHandler:
 
         except ConnectionError:
             exit_reason = "closed by peer"
-            raise
 
         finally:
             self._log.info(f"connection closed ({exit_reason})")
