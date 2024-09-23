@@ -13,9 +13,10 @@ import aiohttp
 from glimmer.common import logging
 from glimmer.common.aio.process import Process
 from glimmer.common.result import Err, Ok, Result, is_err
+from glimmer.subsystems.cameraio import _v4l2
 
 from ._base_camera import BaseCamera
-from .types import BaseDeviceSettings, CameraError, CameraState, SnapshotError
+from .types import BaseDeviceSettings, CameraError, CameraState, ControlError, Controls, ControlValues, SnapshotError
 
 
 class UStreamerCameraDeviceSettings(BaseDeviceSettings):
@@ -60,7 +61,7 @@ class UStreamerCamera(BaseCamera):
     def __init__(self, name: str, device_settings: UStreamerCameraDeviceSettings):
         super().__init__()
         self.name = name
-        self.device_settings = device_settings
+        self.device_settings: UStreamerCameraDeviceSettings = device_settings
         self.state = CameraState(device=f"{name}:ustreamer")
         self._log = logging.bind(prefix=f"cameraio:{self.name}")
         self._process = None
@@ -105,7 +106,8 @@ class UStreamerCamera(BaseCamera):
         self._ustreamer_log_file.unlink(missing_ok=True)
 
         self._process = Process(
-            "./ustreamer",
+            # TODO: make ustreamer path configurable?
+            "ustreamer",
             command_options,
             stdout=self._ustreamer_log_file,
             stderr=self._ustreamer_log_file,
@@ -131,6 +133,12 @@ class UStreamerCamera(BaseCamera):
             f"streaming {self.device_settings.device} to http://0.0.0.0:{self.device_settings.port} via ustreamer"
         )
 
+        result = await self.read_controls()
+        if is_err(result):
+            self._log.warning("unable to read device controls", err=result.unwrap_err())
+        else:
+            self._log.debug("device controls loaded")
+
         return Ok()
 
     @override
@@ -143,3 +151,25 @@ class UStreamerCamera(BaseCamera):
                 return Err(SnapshotError(f"request failed, status code {resp.status}"))
 
             return Ok(await resp.read())
+
+    @override
+    async def read_controls(self) -> Result[Controls, CameraError]:
+        result = _v4l2.read_device_controls(self.device_settings.device)
+
+        if is_err(result):
+            return Err(ControlError.wrap("unable to read controls", result.unwrap_err()))
+
+        controls = result.unwrap()
+        self.update_state(controls=controls)
+        return Ok(controls)
+
+    @override
+    async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]:
+        result = _v4l2.write_device_controls(self.device_settings.device, values)
+
+        if is_err(result):
+            return Err(ControlError.wrap("unable to write controls", result.unwrap_err()))
+
+        controls = result.unwrap()
+        self.update_state(controls=controls)
+        return Ok(controls)
