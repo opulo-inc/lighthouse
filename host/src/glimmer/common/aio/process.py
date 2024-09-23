@@ -29,10 +29,10 @@ class Process:
 
         extra_log = {}
         if isinstance(self._stdout, Path):
-            extra_log["stdout"] = self._stdout
+            extra_log["stdout"] = str(self._stdout)
             self._stdout = self._stdout.open("w")
         if isinstance(self._stderr, Path):
-            extra_log["stderr"] = self._stderr
+            extra_log["stderr"] = str(self._stderr)
             self._stderr = self._stderr.open("w")
 
         self._process = await asyncio.create_subprocess_exec(
