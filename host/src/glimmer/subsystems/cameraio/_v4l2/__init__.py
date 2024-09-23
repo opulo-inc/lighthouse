@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .controls import read_device_controls, write_device_controls
+from .controls import make_example_controls, read_device_controls, write_device_controls
 from .devices import get_device_info, list_devices
 from .types import ControlInfo, Controls, ControlValues, DeviceInfo, FormatInfo
 
@@ -16,4 +16,5 @@ __all__ = [
     "read_device_controls",
     "list_devices",
     "write_device_controls",
+    "make_example_controls",
 ]
