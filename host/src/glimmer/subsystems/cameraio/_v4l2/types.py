@@ -29,7 +29,7 @@ class FormatInfo(pydantic.BaseModel):
     max_fps: int
 
 
-class ControlInfos(pydantic.BaseModel):
+class Controls(pydantic.BaseModel):
     """Condensed, user-friendly representation of camera controls.
 
     The most common & relevant controls are listed out here, additional controls are are stored in the `other` dict.
@@ -132,7 +132,7 @@ class ControlValues(pydantic.BaseModel):
     other: dict[ControlID, int | bool | None] = pydantic.Field(default_factory=dict)
 
     @classmethod
-    def from_controlinfos(cls, controls: ControlInfos) -> Self:
+    def from_controlinfos(cls, controls: Controls) -> Self:
         params = {}
 
         for name, _ in ControlValues.model_fields.items():

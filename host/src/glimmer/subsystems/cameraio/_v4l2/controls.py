@@ -20,12 +20,12 @@ from rich.text import Text
 from glimmer.common import logging
 from glimmer.common.result import Err, Ok, Result
 
-from .types import AutoExposureMode, ControlID, ControlInfo, ControlInfos, ControlValues, V4L2Error
+from .types import AutoExposureMode, ControlID, ControlInfo, Controls, ControlValues, V4L2Error
 
 _log = logging.bind(prefix="v4l2")
 
 
-def read_device_controls(path: str) -> Result[ControlInfos, V4L2Error]:
+def read_device_controls(path: str) -> Result[Controls, V4L2Error]:
     result = []
 
     camera = v4l2.Device(path)
@@ -33,14 +33,14 @@ def read_device_controls(path: str) -> Result[ControlInfos, V4L2Error]:
     try:
         with camera:
             assert camera.controls is not None
-            result = _v4l2_controls_to_control_infos(camera.controls)
+            result = _v4l2_controls_to_controls(camera.controls)
             return Ok(result)
 
     except OSError as err:
         return Err(V4L2Error.wrap(f"couldn't read controls for {path}", err))
 
 
-def write_device_controls(path: str, values: ControlValues) -> Result[ControlInfos, V4L2Error]:
+def write_device_controls(path: str, values: ControlValues) -> Result[Controls, V4L2Error]:
     """Writes control values to the given device.
 
     Note: Due to how the underlying v4l2 API works, it's possible that specified values aren't completely applied or
@@ -68,8 +68,8 @@ def write_device_controls(path: str, values: ControlValues) -> Result[ControlInf
 #
 
 
-def _v4l2_controls_to_control_infos(controls: v4l2.Controls) -> ControlInfos:
-    result = ControlInfos()
+def _v4l2_controls_to_controls(controls: v4l2.Controls) -> Controls:
+    result = Controls()
 
     for control in controls.values():
         control_info = _v4l2_control_to_control_info(control)
@@ -238,13 +238,13 @@ def _main():
     for device in devices:
         controls = read_device_controls(device.path).unwrap()
         print()
-        _print_control_infos(
+        _print_controls(
             controls,
             title=f"Controls for [bold cyan]{device.name}[/] [dim]({device.path})[/dim]",
         )
 
 
-def _print_control_infos(controls: ControlInfos, title: str = "Controls"):
+def _print_controls(controls: Controls, title: str = "Controls"):
     table = Table(
         "name / description",
         "type",
