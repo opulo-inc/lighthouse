@@ -70,7 +70,7 @@
     "python.testing.cwd": "${workspaceFolder}/host",
     "python.testing.pytestPath": "pytest",
     "python.testing.pytestArgs": [
-        "tests"
+        "src"
     ],
     "python.testing.unittestEnabled": false,
     "python.testing.pytestEnabled": true,
