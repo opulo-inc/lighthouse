@@ -37,7 +37,7 @@ class Controls(pydantic.BaseModel):
 
     auto_exposure_mode: ControlInfo | None = None
     exposure_dynamic_framerate: ControlInfo | None = None
-    exposure_time_absolute: ControlInfo | None = None
+    exposure_time: ControlInfo | None = None
 
     auto_white_balance: ControlInfo | None = None
     white_balance_temperature: ControlInfo | None = None
@@ -59,7 +59,7 @@ class Controls(pydantic.BaseModel):
         items = [
             self.auto_exposure_mode,
             self.exposure_dynamic_framerate,
-            self.exposure_time_absolute,
+            self.exposure_time,
             self.auto_white_balance,
             self.white_balance_temperature,
             self.backlight_compensation,
