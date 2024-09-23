@@ -5,6 +5,7 @@
 import asyncio
 from asyncio.runners import _cancel_all_tasks  # type: ignore
 from collections.abc import Coroutine
+from contextlib import suppress
 from typing import override
 
 from glimmer.common.threading import BaseThread
@@ -50,15 +51,25 @@ class RunnerThread(BaseThread):
         result = None
         try:
             result = self.loop.run_until_complete(self._main_task)
+
         except asyncio.CancelledError:
             _ = self.promise.cancel()
-        except BaseException as exc:  # noqa: BLE001
-            self.promise.reject(exc)
 
-        self.loop.run_until_complete(self.loop.shutdown_asyncgens())
-        self.loop.run_until_complete(self.loop.shutdown_default_executor())
-        _cancel_all_tasks(self.loop)
-        self.loop.close()
+        except BaseException as err:  # noqa: BLE001
+            self.promise.reject(err)
+
+        finally:
+            if not self._main_task.done():
+                self._main_task.cancel()
+
+            with suppress(asyncio.CancelledError):
+                self.loop.run_until_complete(self._main_task)
+
+            self.loop.run_until_complete(self.loop.shutdown_asyncgens())
+            self.loop.run_until_complete(self.loop.shutdown_default_executor())
+
+            _cancel_all_tasks(self.loop)
+            self.loop.close()
 
         if not self.promise.settled:
             self.promise.resolve(result)
