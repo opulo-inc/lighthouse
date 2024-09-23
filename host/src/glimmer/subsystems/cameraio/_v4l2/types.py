@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from enum import IntEnum
 from typing import Literal, Self
 
 import pydantic
@@ -34,7 +35,7 @@ class ControlInfos(pydantic.BaseModel):
     The most common & relevant controls are listed out here, additional controls are are stored in the `other` dict.
     """
 
-    auto_exposure: ControlInfo | None = None
+    auto_exposure_mode: ControlInfo | None = None
     exposure_dynamic_framerate: ControlInfo | None = None
     exposure_time_absolute: ControlInfo | None = None
 
@@ -52,11 +53,11 @@ class ControlInfos(pydantic.BaseModel):
     saturation: ControlInfo | None = None
     sharpness: ControlInfo | None = None
 
-    other: dict[str, ControlInfo] = pydantic.Field(default_factory=dict)
+    other: dict[ControlID, ControlInfo] = pydantic.Field(default_factory=dict)
 
     def items(self):
         items = [
-            self.auto_exposure,
+            self.auto_exposure_mode,
             self.exposure_dynamic_framerate,
             self.exposure_time_absolute,
             self.auto_white_balance,
@@ -82,7 +83,7 @@ class ControlInfos(pydantic.BaseModel):
 class ControlInfo(pydantic.BaseModel):
     """Detailed information about a camera device's user controls."""
 
-    id: int
+    id: ControlID
     name: str
     description: str = ""
     writeable: bool = False
@@ -99,13 +100,18 @@ class ControlInfo(pydantic.BaseModel):
     options: dict[int, str] | None = None
 
 
+# Semantic alias
+type ControlID = int
+
+
 class ControlValues(pydantic.BaseModel):
-    """Condensed, user-friendly representation of the settings for camera controls.
+    """Condensed, user-friendly representation of the *values* for camera controls.
+    This makes it easier for users of this API to set the control values without having to specify the entire structure.
 
     The most common & relevant controls are listed out here, additional controls are are stored in the `other` dict.
     """
 
-    auto_exposure: bool | None = None
+    auto_exposure_mode: AutoExposureMode | None = None
     exposure_dynamic_framerate: bool | None = None
     exposure_time_absolute: int | None = None
 
@@ -113,7 +119,7 @@ class ControlValues(pydantic.BaseModel):
     white_balance_temperature: int | None = None
 
     backlight_compensation: int | None = None
-    power_line_frequency: Literal[False] | Literal[50] | Literal[60] | None = None
+    power_line_frequency: PowerLineFrequency | None = None
 
     brightness: int | None = None
     contrast: int | None = None
@@ -123,7 +129,50 @@ class ControlValues(pydantic.BaseModel):
     saturation: int | None = None
     sharpness: int | None = None
 
-    other: dict[str, int | bool | None] = pydantic.Field(default_factory=dict)
+    other: dict[ControlID, int | bool | None] = pydantic.Field(default_factory=dict)
+
+    @classmethod
+    def from_controlinfos(cls, controls: ControlInfos) -> Self:
+        params = {}
+
+        for name, _ in ControlValues.model_fields.items():
+            if name == "other":
+                params["other"] = {k: v for k, v in controls.other.items() if v.value is not None}
+                continue
+
+            control = getattr(controls, name)
+            if control is None or control.value is None:
+                continue
+
+            params[name] = control.value
+
+        return cls(**params)
+
+
+class AutoExposureMode(IntEnum):
+    """
+    See: https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/ext-ctrls-camera.html#v4l2-exposure-auto-type
+    """
+
+    auto = 0
+    """Automatic exposure time, automatic iris aperture."""
+    manual = 1
+    """Manual exposure time, manual iris."""
+    shutter_priority = 2
+    """Auto exposure time, manual iris."""
+    aperture_priority = 3
+    """Manual exposure time, manual iris."""
+
+
+class PowerLineFrequency(IntEnum):
+    """
+    See: https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/control.html#v4l2-power-line-frequency
+    """
+
+    disabled = 0
+    freq_50hz = 1
+    freq_60hz = 2
+    auto = 3
 
 
 class V4L2Error(Exception):
