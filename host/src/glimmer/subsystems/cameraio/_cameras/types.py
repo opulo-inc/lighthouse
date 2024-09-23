@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Protocol
+from typing import Any, Protocol, Self
 
 import pydantic
 
@@ -39,6 +39,12 @@ class CameraState(pydantic.BaseModel):
 
 class CameraError(Exception):
     """Base class for all camera-related errors"""
+
+    @classmethod
+    def wrap(cls, msg: str, other: Exception) -> Self:
+        err = cls(f"{msg}: {other}")
+        err.__cause__ = other
+        return err
 
 
 class SnapshotError(CameraError):
