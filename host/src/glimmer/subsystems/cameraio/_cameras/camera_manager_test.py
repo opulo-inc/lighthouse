@@ -27,7 +27,7 @@ async def test_basics():
 
     # Since the camera hasn't been started, loading settings for a NullCamera should cause it to start the camera task.
     will_restart = mgr.handle_settings_changed(CameraSettings())
-    assert will_restart
+    assert will_restart == "device"
 
     await asyncio.sleep(0)
     assert mgr._runner.is_running()  # type: ignore
@@ -44,13 +44,13 @@ async def test_basics():
     mgr.on_state_changed(handle_state_change)
 
     will_restart = mgr.handle_settings_changed(CameraSettings(driver="http", url="http://localhost"))
-    assert will_restart
+    assert will_restart == "device"
 
     await did_connect.wait()
     assert isinstance(mgr.camera, HTTPCamera)
 
     # Applying the same settings shouldn't cause the camera to change at all.
     will_restart = mgr.handle_settings_changed(CameraSettings(driver="http", url="http://localhost"))
-    assert not will_restart
+    assert will_restart == "nothing"
 
     await cancel_and_wait(mgr_task)

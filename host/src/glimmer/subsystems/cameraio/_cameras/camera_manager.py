@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from asyncio import CancelledError
+from typing import Literal
 
 from glimmer.common import logging
 from glimmer.common.aio.restartable import Restartable
@@ -41,17 +42,20 @@ class CameraManager:
         self._runner = Restartable(self._run)
         return await self._runner()
 
-    def handle_settings_changed(self, settings: CameraSettings) -> bool:
-        # Check if the device settings are different. If so, the Camera needs to be restarted.
-        did_restart = self._maybe_restart(settings)
+    def handle_settings_changed(self, settings: CameraSettings) -> Literal["device", "controls", "nothing"]:
+        action = self._determine_restart_action(settings)
 
-        if did_restart:  # noqa: SIM103
-            return True
+        match action:
+            case "nothing":
+                self._log.debug("settings haven't changed, doing nothing")
+            case "device":
+                self._log.debug("device settings changed, restarting", settings=settings.summary())
+                self._runner.restart(settings)
+            case "controls":
+                self._log.debug("device controls changed, applying")
+                # TODO: Apply controls
 
-        # TODO: Update controls?
-        # self._maybe_update_controls(settings)
-
-        return False
+        return action
 
     # Internals
 
@@ -80,16 +84,19 @@ class CameraManager:
     def _handle_camera_state_changed(self, state: CameraState):
         self._on_state_changed.fire(state)
 
-    def _maybe_restart(self, new_settings: CameraSettings):
-        if self._runner.is_running() and self.camera.settings == new_settings:
-            self._log.debug("settings haven't changed, doing nothing")
-            return False
+    def _determine_restart_action(self, new_settings: CameraSettings) -> Literal["device", "controls", "nothing"]:
+        if not self._runner.is_running():
+            return "device"
 
-        self._log.debug("applying new device settings", settings=new_settings.summary())
+        if self.settings == new_settings:
+            return "nothing"
 
-        self._runner.restart(new_settings)
+        changed = self.settings.compare(new_settings)
 
-        return True
+        if changed == {"controls"}:
+            return "controls"
+
+        return "device"
 
 
 def _create_camera_from_settings(name: str, settings: CameraSettings) -> CameraTypes:

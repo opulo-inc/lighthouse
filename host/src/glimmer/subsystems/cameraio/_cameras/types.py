@@ -80,6 +80,15 @@ class CameraSettings(pydantic.BaseModel):
             case "ustreamer":
                 return f"Ustreamer(device={self.device}, port={self.port})"
 
+    def compare(self, other: Self) -> set[str]:
+        changed = set()
+        model_fields = type(self).model_fields.keys()
+        for field in model_fields:
+            if getattr(self, field) != getattr(other, field):
+                changed.add(field)
+
+        return changed
+
 
 class CameraState(pydantic.BaseModel):
     device: str | None = None
