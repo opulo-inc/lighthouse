@@ -12,7 +12,7 @@ from glimmer.common.result import Err, Ok, Result
 
 from .http_camera import HTTPCamera, HTTPCameraDeviceSettings
 from .null_camera import NullCamera, NullCameraDeviceSettings
-from .types import CameraControlsSettings
+from .types import ControlValues
 from .ustreamer_camera import UStreamerCamera, UStreamerCameraDeviceSettings
 from .virtual_camera import VirtualCamera, VirtualCameraDeviceSettings
 
@@ -30,7 +30,7 @@ class CameraSettings(pydantic.BaseModel):
         ),
     ] = pydantic.Field(default_factory=NullCameraDeviceSettings, discriminator="driver")
 
-    controls: CameraControlsSettings = pydantic.Field(default_factory=CameraControlsSettings)
+    controls: ControlValues = pydantic.Field(default_factory=ControlValues)
 
     @classmethod
     def load(cls, data: dict[str, Any]) -> Result[Self, pydantic.ValidationError]:

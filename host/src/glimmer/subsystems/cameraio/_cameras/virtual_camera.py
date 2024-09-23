@@ -15,14 +15,10 @@ from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.mjpeg import MJPEGStream
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.web.runner import WebAppRunner
+from glimmer.subsystems.cameraio._v4l2.controls import make_example_controls
 
 from ._base_camera import BaseCamera
-from .types import (
-    BaseDeviceSettings,
-    CameraError,
-    CameraState,
-    SnapshotError,
-)
+from .types import BaseDeviceSettings, CameraError, CameraState, ControlInfo, Controls, ControlValues, SnapshotError
 
 
 class VirtualCameraDeviceSettings(BaseDeviceSettings):
@@ -90,3 +86,24 @@ class VirtualCamera(BaseCamera):
             return
 
         self._thread.run_in_loop(self._manager.send_frame(frame))
+
+    @override
+    async def read_controls(self) -> Result[Controls, CameraError]:
+        if self.state.controls is None:
+            self.update_state(controls=make_example_controls())
+        assert self.state.controls is not None
+        return Ok(self.state.controls)
+
+    @override
+    async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]:
+        controls = self.state.controls or make_example_controls()
+
+        for name, _ in values.model_fields.items():
+            value: int | None = getattr(values, name, None)
+            control: ControlInfo | None = getattr(controls, name, None)
+            if control is None or not control.writeable:
+                continue
+            setattr(controls, name, value)
+
+        self.update_state(controls=controls)
+        return await self.read_controls()

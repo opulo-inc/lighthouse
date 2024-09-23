@@ -4,9 +4,12 @@
 
 from __future__ import annotations
 
-from glimmer.common.events import Emitter, Event
+from typing import override
 
-from .types import CameraState, ICamera
+from glimmer.common.events import Emitter, Event
+from glimmer.common.result import Err, Result
+
+from .types import CameraError, CameraState, Controls, ControlsNotSupportedError, ControlValues, ICamera
 
 
 class BaseCamera(ICamera):
@@ -23,3 +26,11 @@ class BaseCamera(ICamera):
     def update_state(self, **kwargs):
         self.state = self.state.model_copy(update=kwargs)
         self._on_state_changed.fire(self.state)
+
+    @override
+    async def read_controls(self) -> Result[Controls, CameraError]:
+        return Err(ControlsNotSupportedError())
+
+    @override
+    async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]:
+        return Err(ControlsNotSupportedError())
