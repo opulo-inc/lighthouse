@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import asyncio
-from time import time_ns
 from typing import Any
 
 import pydantic
@@ -78,8 +77,11 @@ class _CameraIOSubsystem:
 
         last_state = self.state
 
+        frames = [_generate_frame(f"{n}") for n in range(1, 10)]
+        frame_idx = 0
+
         while True:
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.5)
 
             if last_state != self.state:
                 last_state = self.state
@@ -88,14 +90,19 @@ class _CameraIOSubsystem:
             if not isinstance(self.vision_feed.camera, VirtualCamera):
                 continue
 
-            canvas = canvas2d.Canvas(640, 480)
-            ctx = canvas.get_context()
-            ctx.fill_style = (0, 1, 1, 1)
-            ctx.fill_rect(0, 0, 640, 480)
-            ctx.fill_style = (0, 0, 0, 1)
-            ctx.fill_text(f"time: {time_ns()}", 100, 240)
-            jpeg = canvas.as_jpeg()
-            await self.vision_feed.camera.send_frame(bytes(jpeg))
+            frame = frames[frame_idx % len(frames)]
+            await self.vision_feed.camera.send_frame(frame)
+            frame_idx += 1
+
+
+def _generate_frame(text: str):
+    canvas = canvas2d.Canvas(640, 480)
+    ctx = canvas.get_context()
+    ctx.fill_style = (0, 1, 1, 1)
+    ctx.fill_rect(0, 0, 640, 480)
+    ctx.fill_style = (0, 0, 0, 1)
+    ctx.fill_text(text, 100, 240)
+    return canvas.as_jpeg()
 
 
 def setup_subsystem(context: IAsyncIOServiceContext):
