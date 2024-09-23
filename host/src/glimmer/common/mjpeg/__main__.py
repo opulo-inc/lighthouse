@@ -43,7 +43,7 @@ def _main():
     LOG.success(f"new frames can be sent using `http post http://{runner.host}:{runner.port}/send @file.jpg`")
 
     try:
-        asyncio.run(runner())
+        asyncio.run(runner(), debug=True)
 
     except (asyncio.CancelledError, web.GracefulExit) as err:
         LOG.info("stopping", reason=err)

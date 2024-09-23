@@ -75,6 +75,7 @@ class MJPEGStreamHandler:
         _ = await self.response.prepare(req)
 
         self._log.info(f"streaming to {self.peer} started")
+        exit_reason = None
 
         try:
             # Send initial frame.
@@ -88,15 +89,16 @@ class MJPEGStreamHandler:
 
                 await self._send_frame()
 
-        except asyncio.CancelledError:
-            self._log.debug("cancelled")
+        except (asyncio.CancelledError, web.GracefulExit):
+            exit_reason = "cancelled"
             raise
 
         except ConnectionError:
-            self._log.debug("closed by peer")
+            exit_reason = "closed by peer"
+            raise
 
         finally:
-            self._log.info("connection closed")
+            self._log.info(f"connection closed ({exit_reason})")
 
         return self.response
 
