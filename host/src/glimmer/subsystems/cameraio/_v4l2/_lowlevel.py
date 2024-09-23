@@ -160,14 +160,18 @@ class ControlWriter:
 
         try:
             v4l2.set_controls_values(self.device, [(control, value)])
-            _log.debug("set control", device={self.device_name}, **{control_name: value})
+            _log.debug("set control", device=self.device_name, **{control_name: value})
 
         except OSError as err:
             match err.errno:
                 case errno.EINVAL:
-                    _log.warning(f"couldn't set {self.device_name} control, invalid argument", **{control_name: value})
+                    _log.warning(
+                        "couldn't set control, invalid argument", device=self.device_name, **{control_name: value}
+                    )
                 case errno.EACCES:
-                    _log.warning(f"couldn't set {self.device_name} control, not writeable", **{control_name: value})
+                    _log.warning(
+                        "couldn't set control, not writeable", device=self.device_name, **{control_name: value}
+                    )
                 case _:
                     raise
             return False
