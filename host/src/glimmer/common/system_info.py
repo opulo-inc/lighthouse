@@ -104,9 +104,14 @@ def _linux_info():
     os_name = info["NAME"]
     os_version = info["VERSION"]
 
-    model = Path("/sys/firmware/devicetree/base/model").read_text()
+    try:
+        model = Path("/sys/firmware/devicetree/base/model").read_text()
+    except FileNotFoundError:
+        model = "unknown"
+
     cpu = "unknown"
     cores = 1
+    cpu_speed = 0
 
     cpuinfo = Path("/proc/cpuinfo").read_text()
     for line in cpuinfo.splitlines():
@@ -116,10 +121,20 @@ def _linux_info():
         if line.startswith("Hardware"):
             _, v = line.split(":", 1)
             cpu = v.strip()
+        if line.startswith("cpu MHz"):
+            _, v = line.split(":", 1)
+            cpu_speed = float(v)
 
-    cpu_speed = float(Path("/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq").read_text()) / 10_000_000
+    if cpu_speed == 0:
+        cpu_speed = float(Path("/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq").read_text()) / 10_000_000
 
-    ram = float(subprocess.getoutput("sysctl -n hw.memsize")) / 1024 / 1024 / 1024
+    ram = 0
+    meminfo = Path("/proc/meminfo").read_text()
+    for line in meminfo.splitlines():
+        if line.startswith("MemTotal"):
+            v = line.split(" ")[-2]
+            ram = round(float(v) / 1024 / 1024)
+            break
 
     return dict(
         os_name=os_name,
