@@ -89,7 +89,7 @@ class ControlInfo(pydantic.BaseModel):
     writeable: bool = False
     value: bool | int | None = None
     default: bool | int | None = None
-    type: Literal["unknown", "number", "bool", "menu"] = "unknown"
+    type: Literal["unknown", "int", "bool", "menu"] = "unknown"
 
     # Applicable to number controls & menu controls
     min: int | None = None

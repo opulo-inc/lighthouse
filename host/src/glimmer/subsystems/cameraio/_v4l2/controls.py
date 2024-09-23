@@ -63,6 +63,174 @@ def write_device_controls(path: str, values: ControlValues) -> Result[Controls, 
     return read_device_controls(path)
 
 
+def make_example_controls() -> Controls:
+    return Controls(
+        power_line_frequency=ControlInfo(
+            id=v4l2.ControlID.POWER_LINE_FREQUENCY,
+            name="power_line_frequency",
+            description="Enables a power line frequency filter to avoid flicker.",
+            type="menu",
+            min=0,
+            max=2,
+            default=1,
+            value=1,
+            options={0: "Disabled", 1: "50 Hz", 2: "60 Hz"},
+            writeable=True,
+        ),
+        auto_exposure_mode=ControlInfo(
+            id=v4l2.ControlID.EXPOSURE_AUTO,
+            name="auto_exposure",
+            description="Enables automatic adjustments of the exposure time and/or iris aperture.",
+            type="menu",
+            min=0,
+            max=3,
+            step=1,
+            default=1,
+            value=1,
+            options={1: "Manual Mode", 3: "Aperture Priority Mode"},
+            writeable=True,
+        ),
+        exposure_time_absolute=ControlInfo(
+            id=v4l2.ControlID.EXPOSURE_ABSOLUTE,
+            name="exposure_time_absolute",
+            description="Determines the exposure time of the camera sensor. The exposure time is limited by the frame interval. Drivers should interpret the values as 100 µs units, where the value 1 stands for 1/10000th of a second, 10000 for 1 second and 100000 for 10 seconds.",
+            type="int",
+            min=1,
+            max=5000,
+            step=1,
+            default=78,
+            value=78,
+            writeable=True,
+        ),
+        exposure_dynamic_framerate=ControlInfo(
+            id=v4l2.ControlID.EXPOSURE_AUTO_PRIORITY,
+            name="exposure_dynamic_framerate",
+            description="When auto exposre mode is set to 'auto' or 'aperture priority', this control determines if the device may dynamically vary the frame rate. By default this feature is disabled and the frame rate must remain constant.",
+            type="bool",
+            default=False,
+            value=False,
+            writeable=True,
+        ),
+        auto_white_balance=ControlInfo(
+            id=v4l2.ControlID.AUTO_WHITE_BALANCE,
+            name="white_balance_automatic",
+            description="Automatic white balance",
+            type="bool",
+            default=False,
+            value=False,
+            writeable=True,
+        ),
+        white_balance_temperature=ControlInfo(
+            id=v4l2.ControlID.WHITE_BALANCE_TEMPERATURE,
+            name="white_balance_temperature",
+            description="This control specifies the white balance settings as a color temperature in Kelvin.",
+            type="int",
+            min=2800,
+            max=6500,
+            step=1,
+            default=4000,
+            value=4000,
+            writeable=True,
+        ),
+        backlight_compensation=ControlInfo(
+            id=v4l2.ControlID.BACKLIGHT_COMPENSATION,
+            name="backlight_compensation",
+            description="Adjusts the backlight compensation in a camera. The minimum value disables backlight compensation.",
+            type="int",
+            min=0,
+            max=6,
+            step=1,
+            default=3,
+            value=3,
+            writeable=True,
+        ),
+        brightness=ControlInfo(
+            id=v4l2.ControlID.BRIGHTNESS,
+            name="brightness",
+            description="Picture brightness, or more precisely, the black level.",
+            type="int",
+            min=-64,
+            max=64,
+            step=1,
+            default=0,
+            value=0,
+            writeable=True,
+        ),
+        contrast=ControlInfo(
+            id=v4l2.ControlID.CONTRAST,
+            name="contrast",
+            description="Picture contrast or luma gain.",
+            type="int",
+            min=0,
+            max=64,
+            step=1,
+            default=30,
+            value=30,
+            writeable=True,
+        ),
+        saturation=ControlInfo(
+            id=v4l2.ControlID.SATURATION,
+            name="saturation",
+            description="Picture color saturation or chroma gain.",
+            type="int",
+            min=0,
+            max=128,
+            step=1,
+            default=64,
+            value=64,
+            writeable=True,
+        ),
+        hue=ControlInfo(
+            id=v4l2.ControlID.HUE,
+            name="hue",
+            description="Hue or color balance.",
+            type="int",
+            min=-40,
+            max=40,
+            step=1,
+            default=1,
+            value=1,
+            writeable=True,
+        ),
+        gamma=ControlInfo(
+            id=v4l2.ControlID.GAMMA,
+            name="gamma",
+            description="Gamma adjust.",
+            type="int",
+            min=72,
+            max=500,
+            step=1,
+            default=100,
+            value=100,
+            writeable=True,
+        ),
+        gain=ControlInfo(
+            id=v4l2.ControlID.GAIN,
+            name="gain",
+            description="Gain control.",
+            type="int",
+            min=0,
+            max=100,
+            step=1,
+            default=0,
+            value=0,
+            writeable=True,
+        ),
+        sharpness=ControlInfo(
+            id=v4l2.ControlID.SHARPNESS,
+            name="sharpness",
+            description="Adjusts the sharpness filters in a camera. The minimum value disables the filters, higher values give a sharper picture.",
+            type="int",
+            min=0,
+            max=6,
+            step=1,
+            default=3,
+            value=3,
+            writeable=True,
+        ),
+    )
+
+
 #
 # Internals
 #
@@ -74,34 +242,34 @@ def _v4l2_controls_to_controls(controls: v4l2.Controls) -> Controls:
     for control in controls.values():
         control_info = _v4l2_control_to_control_info(control)
         match control.id:
+            case v4l2.ControlID.POWER_LINE_FREQUENCY:
+                result.power_line_frequency = control_info
             case v4l2.ControlID.EXPOSURE_AUTO:
                 result.auto_exposure_mode = control_info
+            case v4l2.ControlID.EXPOSURE_ABSOLUTE:
+                result.exposure_time_absolute = control_info
+            case v4l2.ControlID.EXPOSURE_AUTO_PRIORITY:
+                result.exposure_dynamic_framerate = control_info
+            case v4l2.ControlID.AUTO_WHITE_BALANCE:
+                result.auto_white_balance = control_info
+            case v4l2.ControlID.WHITE_BALANCE_TEMPERATURE:
+                result.white_balance_temperature = control_info
             case v4l2.ControlID.BACKLIGHT_COMPENSATION:
                 result.backlight_compensation = control_info
             case v4l2.ControlID.BRIGHTNESS:
                 result.brightness = control_info
             case v4l2.ControlID.CONTRAST:
                 result.contrast = control_info
-            case v4l2.ControlID.EXPOSURE_AUTO_PRIORITY:
-                result.exposure_dynamic_framerate = control_info
-            case v4l2.ControlID.EXPOSURE_ABSOLUTE:
-                result.exposure_time_absolute = control_info
             case v4l2.ControlID.GAIN:
                 result.gain = control_info
             case v4l2.ControlID.GAMMA:
                 result.gamma = control_info
             case v4l2.ControlID.HUE:
                 result.hue = control_info
-            case v4l2.ControlID.POWER_LINE_FREQUENCY:
-                result.power_line_frequency = control_info
             case v4l2.ControlID.SATURATION:
                 result.saturation = control_info
             case v4l2.ControlID.SHARPNESS:
                 result.sharpness = control_info
-            case v4l2.ControlID.WHITE_BALANCE_TEMPERATURE:
-                result.white_balance_temperature = control_info
-            case v4l2.ControlID.AUTO_WHITE_BALANCE:
-                result.auto_white_balance = control_info
             case _:
                 result.other[control_info.id] = control.value
 
@@ -122,7 +290,7 @@ def _v4l2_control_to_control_info(control: v4l2.BaseControl) -> ControlInfo:
 
     match control:
         case v4l2.BaseNumericControl():
-            info.type = "number"
+            info.type = "int"
             info.min = control.minimum
             info.max = control.maximum
             info.step = control.step
