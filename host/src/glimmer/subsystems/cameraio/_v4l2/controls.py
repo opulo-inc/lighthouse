@@ -5,7 +5,9 @@
 """
 Helpers for working with v4l2 user controls.
 
-See: https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/ext-ctrls-camera.html
+See:
+- https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/control.html
+- https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/ext-ctrls-camera.html
 """
 
 import errno
