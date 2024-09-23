@@ -47,6 +47,7 @@ class WebAppRunner:
         await runner.setup()
 
         site = web.TCPSite(runner, self.host, self.port)
+        stop_reason = None
 
         try:
             await site.start()
@@ -61,12 +62,18 @@ class WebAppRunner:
                     await asyncio.sleep(3600)
                 else:
                     await self.idle()
+        except (asyncio.CancelledError, web.GracefulExit):
+            stop_reason = "cancelled"
+            raise
 
-        except (asyncio.CancelledError, web.GracefulExit) as err:
+        except Exception as err:
+            stop_reason = "exception"
             if self.log:
-                self.log.debug(f"stopping server on {site.name}", reason=err)
+                self.log.error(f"unexpected error while serving {site.name}", err=err)
             raise
 
         finally:
+            if self.log:
+                self.log.debug(f"stopping server on {site.name}, {stop_reason}")
             await runner.cleanup()
             self.ready.clear()

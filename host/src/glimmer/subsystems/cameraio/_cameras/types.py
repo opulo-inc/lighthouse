@@ -69,6 +69,17 @@ class CameraSettings(pydantic.BaseModel):
 
         return self
 
+    def summary(self):
+        match self.driver:
+            case "null":
+                return "Null()"
+            case "http":
+                return f"HTTP(url={self.url})"
+            case "virtual":
+                return f"Virtual(port={self.port})"
+            case "ustreamer":
+                return f"Ustreamer(device={self.device}, port={self.port})"
+
 
 class CameraState(pydantic.BaseModel):
     device: str | None = None

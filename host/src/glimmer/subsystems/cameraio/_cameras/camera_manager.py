@@ -57,7 +57,7 @@ class CameraManager:
 
     async def _run(self, settings: CameraSettings):
         self.settings = settings
-        self._log.debug("starting camera", device=self.settings.device)
+        self._log.debug("starting camera", settings=self.settings.summary())
 
         # Create camera from settings
         self.camera = _create_camera_from_settings(self.name, self.settings)
@@ -67,8 +67,8 @@ class CameraManager:
             result = await self.camera.run()
             self._log.error(msg="camera.run() returned", result=result)
 
-        except CancelledError as err:
-            self._log.debug(msg="exiting via", err=err)
+        except CancelledError:
+            self._log.debug(msg="exiting, cancelled")
             raise
 
         except Exception as err:
@@ -85,7 +85,7 @@ class CameraManager:
             self._log.debug("settings haven't changed, doing nothing")
             return False
 
-        self._log.debug("applying new device settings", settings=new_settings)
+        self._log.debug("applying new device settings", settings=new_settings.summary())
 
         self._runner.restart(new_settings)
 
