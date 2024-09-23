@@ -65,6 +65,7 @@ class WebAppRunner:
         except (asyncio.CancelledError, web.GracefulExit) as err:
             if self.log:
                 self.log.debug(f"stopping server on {site.name}", reason=err)
+            raise
 
         finally:
             await runner.cleanup()
