@@ -132,7 +132,7 @@ class ControlValues(pydantic.BaseModel):
     other: dict[ControlID, int | bool | None] = pydantic.Field(default_factory=dict)
 
     @classmethod
-    def from_controlinfos(cls, controls: Controls) -> Self:
+    def from_controls(cls, controls: Controls) -> Self:
         params = {}
 
         for name, _ in ControlValues.model_fields.items():
