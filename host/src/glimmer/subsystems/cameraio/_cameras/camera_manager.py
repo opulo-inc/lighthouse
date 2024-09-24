@@ -14,7 +14,7 @@ from glimmer.common.result import is_err
 
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraSettings, CameraState
+from .types import CameraSettings, CameraState, ControlValues
 from .ustreamer_camera import UstreamerCamera
 from .virtual_camera import VirtualCamera
 
@@ -54,7 +54,7 @@ class CameraManager:
                 self._runner.restart(settings)
             case "controls":
                 self._log.debug("device controls changed, applying")
-                self._runner.create_task(self._try_write_controls())
+                self._runner.create_task(self._try_write_controls(settings.controls))
 
         return action
 
@@ -82,10 +82,14 @@ class CameraManager:
 
         self._log.debug(msg="exiting via return")
 
-    async def _try_write_controls(self):
-        result = await self.camera.write_controls(self.camera.settings.controls)
+    async def _try_write_controls(self, values: ControlValues):
+        result = await self.camera.write_controls(values)
+
         if is_err(result):
             self._log.warning("couldn't write controls", err=result.unwrap_err())
+            return
+
+        self.settings.controls = values
         self._log.success("wrote controls")
 
     def _handle_camera_state_changed(self, state: CameraState):

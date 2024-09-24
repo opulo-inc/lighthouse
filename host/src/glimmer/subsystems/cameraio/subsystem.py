@@ -5,17 +5,16 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import Any, Literal
 
 import pydantic
 
 from glimmer.common import logging
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.simulator import canvas2d
-from glimmer.subsystems.cameraio._cameras.types import CameraSettings
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
 
-from ._cameras import CameraManager, CameraState, VirtualCamera
+from ._cameras import CameraManager, CameraSettings, CameraState, ControlValues, VirtualCamera
 
 log = logging.bind(prefix="cameraio")
 
@@ -37,7 +36,16 @@ class _CameraIOSubsystem:
         self.top_camera = CameraManager(name="top")
         self.bottom_camera = CameraManager(name="bottom")
 
-        for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
+        self.cameras = {
+            c.name: c
+            for c in [
+                self.vision_feed,
+                self.top_camera,
+                self.bottom_camera,
+            ]
+        }
+
+        for cam in self.cameras.values():
             cam.on_state_changed(self.update_state)
 
     def update_state(self, state: CameraState):
@@ -50,6 +58,13 @@ class _CameraIOSubsystem:
 
         self.context.fire_event("cameraio.on_state_changed", self.state)
 
+    async def run(self):
+        async with asyncio.TaskGroup() as tg:
+            for cam in self.cameras.values():
+                tg.create_task(cam())
+
+            tg.create_task(self._debug_task())
+
     async def handle_settings_changed(self, section: dict[str, Any]):
         defaults = dict(
             vision=dict(driver="virtual", port=9010),
@@ -57,25 +72,24 @@ class _CameraIOSubsystem:
             bottom=dict(driver="null"),
         )
 
-        for camera in [self.vision_feed, self.top_camera, self.bottom_camera]:
-            settings_dict = section.get(camera.name, defaults.get(camera.name))
+        for name, camera in self.cameras.items():
+            settings_dict = section.get(name, defaults.get(name))
 
             try:
                 settings = CameraSettings.model_validate(settings_dict)
             except pydantic.ValidationError as err:
-                log.error(f"couldn't load settings for {camera.name}", err=err)
+                log.error(f"couldn't load settings for {name}", err=err)
                 continue
 
             camera.handle_settings_changed(settings)
 
         log.success("passed all settings changes to camera managers")
 
-    async def run(self):
-        async with asyncio.TaskGroup() as tg:
-            for cam in [self.vision_feed, self.top_camera, self.bottom_camera]:
-                tg.create_task(cam())
-
-            tg.create_task(self._debug_task())
+    async def write_controls(self, camera: Literal["top", "bottom", "vision"], values: ControlValues):
+        camera_manager = self.cameras[camera]
+        settings = camera_manager.settings.model_copy()
+        settings.controls = values
+        camera_manager.handle_settings_changed(settings)
 
     async def _debug_task(self):
         # TODO: This is debug code to help with testing out this subsystem
@@ -83,6 +97,9 @@ class _CameraIOSubsystem:
         last_state = None
         frames = [_generate_frame(f"{n}") for n in range(1, 10)]
         frame_idx = 0
+
+        await asyncio.sleep(5)
+        await self.write_controls("top", ControlValues(brightness=42))
 
         while True:
             await asyncio.sleep(1)
@@ -120,3 +137,4 @@ def setup_subsystem(context: IAsyncIOServiceContext):
     # TODO: Handle listing devices
 
     context.register_command("cameraio.get_state", lambda: subsystem.state)
+    context.register_command("cameraio.write_controls", subsystem.write_controls)
