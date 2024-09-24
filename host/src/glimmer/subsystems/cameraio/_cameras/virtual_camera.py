@@ -48,6 +48,8 @@ class VirtualCamera(BaseCamera):
             snapshot_url=f"http://0.0.0.0:{self.settings.port}/snapshot",
         )
 
+        _ = await self.write_controls(self.settings.controls)
+
         try:
             # Note: shield is needed to prevent the thread's promise from being tainted by CancelledError
             await asyncio.shield(thread.promise)
@@ -91,12 +93,14 @@ class VirtualCamera(BaseCamera):
     async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]:
         controls = self.state.controls or make_example_controls()
 
-        for name, _ in values.model_fields.items():
-            value: int | None = getattr(values, name, None)
-            control: ControlInfo | None = getattr(controls, name, None)
-            if control is None or not control.writeable:
+        for name, _ in Controls.model_fields.items():
+            if name == "other":
+                for k, info in controls.other.items():
+                    info.value = values.other.get(k, info.value)
                 continue
-            setattr(controls, name, value)
+
+            info: ControlInfo = getattr(controls, name)
+            info.value = getattr(values, name, info.value)
 
         self.update_state(controls=controls)
         return await self.read_controls()

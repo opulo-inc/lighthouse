@@ -88,11 +88,12 @@ class UstreamerCamera(BaseCamera):
 
         self.log.success(f"streaming {self.settings.device} to http://0.0.0.0:{self.settings.port} via ustreamer")
 
-        result = await self.read_controls()
+        # Attempt to write controls after startup
+        result = await self.write_controls(self.settings.controls)
         if is_err(result):
-            self.log.warning("unable to read device controls", err=result.unwrap_err())
+            self.log.warning("couldn't write controls", err=result.unwrap_err())
         else:
-            self.log.debug("device controls loaded")
+            self.log.success("wrote and read-back controls")
 
         return Ok()
 

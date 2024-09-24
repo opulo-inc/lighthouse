@@ -10,6 +10,7 @@ from typing import Literal
 from glimmer.common import logging
 from glimmer.common.aio.restartable import Restartable
 from glimmer.common.events import Emitter, Event
+from glimmer.common.result import is_err
 
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
@@ -53,7 +54,7 @@ class CameraManager:
                 self._runner.restart(settings)
             case "controls":
                 self._log.debug("device controls changed, applying")
-                # TODO: Apply controls
+                self._runner.create_task(self._try_write_controls())
 
         return action
 
@@ -80,6 +81,12 @@ class CameraManager:
             raise
 
         self._log.debug(msg="exiting via return")
+
+    async def _try_write_controls(self):
+        result = await self.camera.write_controls(self.camera.settings.controls)
+        if is_err(result):
+            self._log.warning("couldn't write controls", err=result.unwrap_err())
+        self._log.success("wrote controls")
 
     def _handle_camera_state_changed(self, state: CameraState):
         self._on_state_changed.fire(state)
