@@ -62,10 +62,10 @@ export const selectConnected = connectionStore.select(({ isConnected }) => isCon
 /* Helpers */
 
 export function createDefaultConnection(): IConnection {
-    const host = window.location.host;
+    const location = window.location;
 
-    if (host.includes("0.0.0.0") || host.includes("localhost") || host.includes("127.0.0.1")) {
-        return new Connection("ws://localhost:8080/rpc");
+    if (location.port) {
+        return new Connection(`ws://${location.hostname}:8080/rpc`);
     } else {
         return new Connection(relativeWebSocketURL("/rpc"));
     }
