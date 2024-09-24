@@ -52,13 +52,15 @@ class Restartable:
 
     def restart(self, *args, **kwargs):
         """Arranges for the current run task to be stopped (if it's running) and restarted with the given arguments."""
-        assert self._started.is_set()
-        return self._group.create_task(self._restart(*args, **kwargs))
+        return self.create_task(self._restart(*args, **kwargs))
 
     def stop(self):
         """Arranges for the current run task to be stopped. It can later be restarted using `restart()`."""
+        return self.create_task(self._stop())
+
+    def create_task(self, coro: Coroutine):
         assert self._started.is_set()
-        return self._group.create_task(self._stop())
+        return self._group.create_task(coro)
 
     async def __call__(self) -> NoReturn:
         return await self._coro()
