@@ -94,19 +94,16 @@ class _CameraIOSubsystem:
     async def _debug_task(self):
         # TODO: This is debug code to help with testing out this subsystem
 
-        last_state = None
+        # last_state = None
         frames = [_generate_frame(f"{n}") for n in range(1, 10)]
         frame_idx = 0
-
-        await asyncio.sleep(5)
-        await self.write_controls("top", ControlValues(brightness=42))
 
         while True:
             await asyncio.sleep(1)
 
-            if last_state != self.state:
-                last_state = self.state.model_copy()
-                log.info("cameraio state", state=last_state)
+            # if last_state != self.state:
+            #     last_state = self.state.model_copy()
+            #     log.info("cameraio state", state=last_state)
 
             if not isinstance(self.vision_feed.camera, VirtualCamera):
                 continue
