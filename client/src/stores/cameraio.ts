@@ -49,7 +49,7 @@ export type ControlInfo = {
     options: Record<number, string> | null;
 };
 
-export type CameraControlValues = {
+export type ControlValues = {
     auto_exposure_mode: 0 | 1 | 2 | 3 | null;
     exposure_dynamic_framerate: boolean | null;
     exposure_time: number | null;
@@ -67,15 +67,83 @@ export type CameraControlValues = {
     other: Record<number, number | boolean | null>;
 };
 
+export type DeviceInfo = {
+    path: string;
+    driver: string;
+    name: string;
+    formats: FormatInfo[];
+};
+
+export type FormatInfo = {
+    format: string;
+    width: number;
+    height: number;
+    min_fps: number;
+    max_fps: number;
+};
+
+export type CameraSettings = {
+    driver: "null" | "http" | "virtual" | "ustreamer";
+    url: string | null;
+    device: string | null;
+    port: number | null;
+    resolution: string | null;
+    format: string | null;
+    desired_fps: number | null;
+    min_frame_size: number | null;
+    persistent: boolean | null;
+    quality: number | null;
+    device_timeout: number | null;
+    device_error_delay: number | null;
+    verbose: boolean | null;
+    controls: ControlValues | null;
+};
+
+export type CameraManagerState = {
+    camera: CameraState;
+    settings: CameraSettings;
+};
+
+export function makeCameraManagerState(): CameraManagerState {
+    return {
+        camera: {
+            connected: false,
+            device: null,
+            error: null,
+            snapshot_url: null,
+            stream_url: null,
+            controls: null,
+        },
+        settings: {
+            driver: "null",
+            url: null,
+            device: null,
+            port: null,
+            resolution: null,
+            format: null,
+            desired_fps: null,
+            min_frame_size: null,
+            persistent: null,
+            quality: null,
+            device_timeout: null,
+            device_error_delay: null,
+            verbose: null,
+            controls: null,
+        },
+    };
+}
+
 export type CameraIOState = {
-    top: CameraState;
-    bottom: CameraState;
-    vision: CameraState;
+    top: CameraManagerState;
+    bottom: CameraManagerState;
+    vision: CameraManagerState;
+    devices: DeviceInfo[];
 };
 
 export type CameraIOActions = {
     getState: () => Promise<CameraIOState>;
-    writeControls: (camera: "top" | "bottom" | "vision", values: CameraControlValues) => Promise<void> | void;
+    writeControls: (camera: "top" | "bottom" | "vision", values: ControlValues) => Promise<void> | void;
+    listDevices: () => Promise<DeviceInfo[]>;
 };
 
 export type CameraIOStore = CameraIOState & CameraIOActions;
@@ -91,17 +159,21 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
         },
     );
 
-    const writeControls = throttle(async (camera: "top" | "bottom" | "vision", values: CameraControlValues) => {
+    const writeControls = throttle(async (camera: "top" | "bottom" | "vision", values: ControlValues) => {
         await connectionCall("cameraio.write_controls", { camera, values });
     }, 100);
 
     return {
-        top: { connected: false, device: null, error: null, snapshot_url: null, stream_url: null, controls: null },
-        bottom: { connected: false, device: null, error: null, snapshot_url: null, stream_url: null, controls: null },
-        vision: { connected: false, device: null, error: null, snapshot_url: null, stream_url: null, controls: null },
+        top: makeCameraManagerState(),
+        bottom: makeCameraManagerState(),
+        vision: makeCameraManagerState(),
+        devices: [],
         getState: async (): Promise<CameraIOState> => {
             set(await connectionCall<CameraIOState>("cameraio.get_state"));
             return get();
+        },
+        listDevices: async (): Promise<DeviceInfo[]> => {
+            return await connectionCall<DeviceInfo[]>("cameraio.list_devices");
         },
         writeControls,
     };

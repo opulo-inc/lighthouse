@@ -19,11 +19,11 @@ export class GlSettingsWorkbenchCameras extends GlimmerElement {
     _cameraio = useStore(this, cameraioStore);
 
     override render() {
-        const camera = this._cameraio.get().top;
+        const { top: mgr, devices } = this._cameraio.get();
 
         let stream_url = "about:blank";
-        if (camera.stream_url) {
-            const modified = new URL(camera.stream_url);
+        if (mgr.camera.stream_url) {
+            const modified = new URL(mgr.camera.stream_url);
             modified.hostname = window.location.hostname;
             stream_url = modified.toString();
         }
@@ -38,7 +38,18 @@ export class GlSettingsWorkbenchCameras extends GlimmerElement {
                 </div>
 
                 <h3>Connection</h3>
-                <gl-text-field name="device" label="Device" value="${camera.device ?? ""}"></gl-text-field>
+                <gl-text-field name="device" label="Device" value="${mgr.camera.device ?? ""}"></gl-text-field>
+                <gl-combobox label="Device" value="">
+                    <gl-menu-item value=""><strong>No device</strong></gl-menu-item>
+                    ${devices.map(
+                        (device) => html`
+                            <gl-menu-item value="${device.path}" text="${device.name}">
+                                <strong>${device.name}</strong>
+                                <code>${device.path}</code>
+                            </gl-menu-item>
+                        `,
+                    )}
+                </gl-combobox>
 
                 <h3>Controls</h3>
                 <gl-settings-workbench-camera-controls which="top"></gl-settings-workbench-camera-controls>

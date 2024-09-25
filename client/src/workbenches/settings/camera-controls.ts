@@ -7,7 +7,7 @@
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, property, query } from "@glimmer/lit";
-import { cameraioStore, iterControls, type CameraControlValues, type CameraState } from "@glimmer/stores/cameraio";
+import { cameraioStore, iterControls, type CameraState, type ControlValues } from "@glimmer/stores/cameraio";
 import { getFormData } from "../base";
 
 @element
@@ -23,7 +23,7 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
         if (!this.which) {
             return null;
         }
-        return this._cameraio.get()[this.which];
+        return this._cameraio.get()[this.which].camera;
     }
 
     override render() {
@@ -108,6 +108,6 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
         }
 
         const { writeControls } = this._cameraio.get();
-        await writeControls(this.which, formData as CameraControlValues);
+        await writeControls(this.which, formData as ControlValues);
     }
 }
