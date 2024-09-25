@@ -131,3 +131,14 @@ export function subscribeOnConnect<T>(
         return dispose;
     });
 }
+
+/** Replaces any returned URLs from the host with the appropriate host name */
+export function fixupHostname(url: URL | string): URL {
+    const modified = new URL(url);
+
+    if (modified.hostname === "0.0.0.0" || modified.hostname == "localhost" || modified.hostname == "127.0.0.1") {
+        modified.hostname = window.location.hostname;
+    }
+
+    return modified;
+}
