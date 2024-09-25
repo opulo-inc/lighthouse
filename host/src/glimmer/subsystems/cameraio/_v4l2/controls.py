@@ -48,7 +48,7 @@ def write_device_controls(path: str, values: ControlValues) -> Result[Controls, 
             for k, v in v4l2_values.items():
                 writer.write(k, v)
     except OSError as err:
-        return Err(V4L2Error.wrap("couldn't set controls for {path}", err))
+        return Err(V4L2Error.wrap(f"couldn't set controls for {path}", err))
 
     return read_device_controls(path)
 
