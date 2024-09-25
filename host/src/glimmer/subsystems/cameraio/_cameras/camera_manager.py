@@ -55,6 +55,7 @@ class CameraManager:
                 self.write_controls(settings.controls)
 
         self.state.settings = settings
+        self._notify_state_changed()
         return action
 
     def write_controls(self, values: ControlValues):
