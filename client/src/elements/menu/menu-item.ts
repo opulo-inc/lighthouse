@@ -5,7 +5,15 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements/base";
-import { IsSelectable, SlotPresenceController, element, html, query, type KeyboardFocusEvent } from "@glimmer/lit";
+import {
+    IsSelectable,
+    SlotPresenceController,
+    element,
+    html,
+    nothing,
+    query,
+    type KeyboardFocusEvent,
+} from "@glimmer/lit";
 import "../popover";
 import type { GlPopover } from "../popover";
 import menuItemStyles from "./menu-item.styles";
@@ -14,7 +22,7 @@ import menuItemStyles from "./menu-item.styles";
 export class GlMenuItem extends IsSelectable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, menuItemStyles];
 
-    private _slots = new SlotPresenceController(this, "submenu");
+    private _slots = new SlotPresenceController(this, "submenu", "icon");
 
     override tabIndex: number = -1;
 
@@ -28,13 +36,25 @@ export class GlMenuItem extends IsSelectable(GlimmerElement) {
 
     override render() {
         const hasChild = this._slots.has("submenu");
+        const hasIcon = this._slots.has("icon");
+
+        const icon = hasIcon
+            ? html`<div part="icon">
+                  <slot name="icon"></slot>
+              </div>`
+            : nothing;
+
+        const baseContents = html`${icon}
+            <div part="content">
+                <slot></slot>
+            </div>`;
 
         if (!hasChild) {
-            return html`<slot></slot>`;
+            return html`<div part="base">${baseContents}</div>`;
         }
 
-        return html`<div class="base">
-                <slot></slot>
+        return html`<div part="base">
+                ${baseContents}
                 <gl-icon>chevron_right</gl-icon>
             </div>
             <gl-popover id="popover" placement="right" distance="2">

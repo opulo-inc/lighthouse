@@ -99,6 +99,8 @@ export default {
                             </gl-dropdown-menu>
                         </gl-button-group>
                     </div>
+                </gl-columns>
+                <gl-columns>
                     <div>
                         <h3>Nested</h3>
                         <gl-menu tabindex="0" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
@@ -114,6 +116,29 @@ export default {
                                 </gl-menu>
                             </gl-menu-item>
                             <gl-menu-item value="5">Item 5</gl-menu-item>
+                        </gl-menu>
+                    </div>
+                    <div>
+                        <h3>Fancy items</h3>
+                        <gl-menu tabindex="0" @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                            <gl-menu-item>
+                                <strong>Strong!</strong>
+                                <code>code</code>
+                            </gl-menu-item>
+                            <gl-menu-item>
+                                <strong>PnP Top Camera: PnP Top Camera</strong>
+                                <code>/dev/v4l/by-path/pci-0000:00:14.0-usb-0:4:1.0-video-index0</code>
+                            </gl-menu-item>
+                            <gl-menu-item>
+                                <gl-icon slot="icon">info</gl-icon>
+                                <strong>PnP Top Camera: PnP Top Camera</strong>
+                                <code>/dev/v4l/by-path/pci-0000:00:14.0-usb-0:4:1.0-video-index0</code>
+                            </gl-menu-item>
+                            <gl-menu-item>
+                                <gl-badge pill slot="icon"><gl-icon>info</gl-icon></gl-badge>
+                                <strong>PnP Top Camera: PnP Top Camera</strong>
+                                <code>/dev/v4l/by-path/pci-0000:00:14.0-usb-0:4:1.0-video-index0</code>
+                            </gl-menu-item>
                         </gl-menu>
                     </div>
                 </gl-columns>

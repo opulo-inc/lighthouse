@@ -34,12 +34,34 @@ export default css`
         border-radius: var(--gl-radius-s);
     }
 
-    .base {
+    [part="base"] {
         display: flex;
         flex-direction: row;
         gap: var(--gl-spacing-2);
+        gap: var(--gl-spacing-4);
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-start;
+    }
+
+    [part="content"] {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+
+        ::slotted(code) {
+            font-size: 90%;
+        }
+
+        ::slotted(gl-icon) {
+            background: teal !important;
+        }
+    }
+
+    [part="icon"] {
+        display: flex;
+        place-items: center;
+        font-size: 120%;
     }
 
     :host([selected]) {
