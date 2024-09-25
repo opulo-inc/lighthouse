@@ -25,6 +25,11 @@ export function sortedUsingNumeric<T>(array: T[], getter: (item: T) => string = 
     return array.slice().sort((a, b) => collator.compare(getter(a), getter(b)));
 }
 
+export function unique<T>(array: T[] | undefined | null) {
+    const set = new Set(array ?? []);
+    return Array.from(set);
+}
+
 /**
  * A bounded double-ended queue.
  * Items can be added or removed from the beginning or end. If the queue is
