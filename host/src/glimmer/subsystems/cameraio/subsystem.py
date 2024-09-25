@@ -12,17 +12,21 @@ import pydantic
 from glimmer.common import logging
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.simulator import canvas2d
+from glimmer.subsystems.cameraio._cameras.types import CameraManagerState
+from glimmer.subsystems.cameraio._v4l2 import DeviceInfo, list_devices
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
 
-from ._cameras import CameraManager, CameraSettings, CameraState, ControlValues, VirtualCamera
+from ._cameras import CameraManager, CameraSettings, ControlValues, VirtualCamera
 
 log = logging.bind(prefix="cameraio")
 
 
 class CameraIOState(pydantic.BaseModel):
-    top: CameraState = CameraState()
-    bottom: CameraState = CameraState()
-    vision: CameraState = CameraState()
+    top: CameraManagerState = pydantic.Field(default_factory=CameraManagerState)
+    bottom: CameraManagerState = pydantic.Field(default_factory=CameraManagerState)
+    vision: CameraManagerState = pydantic.Field(default_factory=CameraManagerState)
+
+    devices: list[DeviceInfo] = pydantic.Field(default_factory=list)
 
 
 class _CameraIOSubsystem:
@@ -32,36 +36,41 @@ class _CameraIOSubsystem:
         self._save_settings = save_settings
         self.state = CameraIOState()
 
-        self.vision_feed = CameraManager(name="vision")
-        self.top_camera = CameraManager(name="top")
-        self.bottom_camera = CameraManager(name="bottom")
+        self.vision_feed_mgr = CameraManager(name="vision")
+        self.top_camera_mgr = CameraManager(name="top")
+        self.bottom_camera_mgr = CameraManager(name="bottom")
 
-        self.cameras = {
+        self.camera_mgrs = {
             c.name: c
             for c in [
-                self.vision_feed,
-                self.top_camera,
-                self.bottom_camera,
+                self.vision_feed_mgr,
+                self.top_camera_mgr,
+                self.bottom_camera_mgr,
             ]
         }
 
-        for cam in self.cameras.values():
-            cam.on_state_changed(self.update_state)
+        for mgr in self.camera_mgrs.values():
+            mgr.on_state_changed(self.update_state)
 
-    def update_state(self, state: CameraState):
-        if self.top_camera:
-            self.state.top = self.top_camera.state
-        if self.bottom_camera:
-            self.state.bottom = self.bottom_camera.state
-        if self.vision_feed:
-            self.state.vision = self.vision_feed.state
+    def update_state(self, state: CameraManagerState | None = None):
+        if self.top_camera_mgr:
+            self.state.top = self.top_camera_mgr.state
+        if self.bottom_camera_mgr:
+            self.state.bottom = self.bottom_camera_mgr.state
+        if self.vision_feed_mgr:
+            self.state.vision = self.vision_feed_mgr.state
 
         self.context.fire_event("cameraio.on_state_changed", self.state)
 
     async def run(self):
         async with asyncio.TaskGroup() as tg:
-            for cam in self.cameras.values():
-                tg.create_task(cam())
+            devices = await self.list_devices()
+            log.info("camera devices found:")
+            for device in devices:
+                log.info(f"- {device.path}: {device.name}")
+
+            for mgr in self.camera_mgrs.values():
+                tg.create_task(mgr())
 
             tg.create_task(self._debug_task())
 
@@ -72,7 +81,7 @@ class _CameraIOSubsystem:
             bottom=dict(driver="null"),
         )
 
-        for name, camera in self.cameras.items():
+        for name, mgr in self.camera_mgrs.items():
             settings_dict = section.get(name, defaults.get(name))
 
             try:
@@ -81,25 +90,29 @@ class _CameraIOSubsystem:
                 log.error(f"couldn't load settings for {name}", err=err)
                 continue
 
-            camera.handle_settings_changed(settings)
+            mgr.handle_settings_changed(settings)
 
         log.success("passed all settings changes to camera managers")
 
     async def save_settings(self):
         await self._save_settings(
             dict(
-                top=self.top_camera.settings.model_dump(),
-                bottom=self.bottom_camera.settings.model_dump(),
-                vision=self.bottom_camera.settings.model_dump(),
+                top=self.top_camera_mgr.state.settings.model_dump(),
+                bottom=self.bottom_camera_mgr.state.settings.model_dump(),
+                vision=self.bottom_camera_mgr.state.settings.model_dump(),
             )
         )
 
     async def write_controls(self, camera: Literal["top", "bottom", "vision"], values: ControlValues):
-        camera_manager = self.cameras[camera]
-        settings = camera_manager.settings.model_copy()
-        settings.controls = values
-        camera_manager.handle_settings_changed(settings)
+        mgr = self.camera_mgrs[camera]
+        await mgr.write_controls(values)
         await self.save_settings()
+
+    async def list_devices(self) -> list[DeviceInfo]:
+        devices = list_devices()
+        self.state.devices = devices
+        self.update_state()
+        return devices
 
     async def _debug_task(self):
         # TODO: This is debug code to help with testing out this subsystem
@@ -115,11 +128,11 @@ class _CameraIOSubsystem:
             #     last_state = self.state.model_copy()
             #     log.info("cameraio state", state=last_state)
 
-            if not isinstance(self.vision_feed.camera, VirtualCamera):
+            if not isinstance(self.vision_feed_mgr.camera, VirtualCamera):
                 continue
 
             frame = frames[frame_idx % len(frames)]
-            await self.vision_feed.camera.send_frame(frame)
+            await self.vision_feed_mgr.camera.send_frame(frame)
             frame_idx += 1
 
 
@@ -141,7 +154,6 @@ def setup_subsystem(context: IAsyncIOServiceContext):
 
     listen_settings(subsystem.handle_settings_changed)
 
-    # TODO: Handle listing devices
-
     context.register_command("cameraio.get_state", lambda: subsystem.state)
     context.register_command("cameraio.write_controls", subsystem.write_controls)
+    context.register_command("cameraio.list_devices", subsystem.list_devices)

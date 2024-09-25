@@ -14,7 +14,7 @@ from glimmer.common.result import is_err
 
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraSettings, CameraState, ControlValues
+from .types import CameraManagerState, CameraSettings, CameraState, ControlValues
 from .ustreamer_camera import UstreamerCamera
 from .virtual_camera import VirtualCamera
 
@@ -26,17 +26,16 @@ class CameraManager:
         super().__init__()
         self.name: str = name
         self.camera: CameraTypes = NullCamera(name=name, settings=CameraSettings())
-        self.settings = CameraSettings()
-        self._on_state_changed = Emitter[CameraState]()
-        self.on_state_changed: Event[CameraState] = self._on_state_changed.event
+
+        self.state = CameraManagerState()
+        self._on_state_changed = Emitter[CameraManagerState]()
+        self.on_state_changed: Event[CameraManagerState] = self._on_state_changed.event
+
         self._runner: Restartable
+
         self._log = logging.bind(prefix=f"cameraio:{name}:manager")
 
     # Public methods
-
-    @property
-    def state(self):
-        return self.camera.state
 
     async def __call__(self):
         # Created here instead of constructor to bind to the proper event loop
@@ -53,20 +52,31 @@ class CameraManager:
                 self._log.debug("device settings changed, restarting", settings=settings.summary())
                 self._runner.restart(settings)
             case "controls":
-                self._log.debug("device controls changed, applying")
-                self._runner.create_task(self._try_write_controls(settings.controls))
+                self.write_controls(settings.controls)
 
-        self.settings = settings
+        self.state.settings = settings
         return action
+
+    def write_controls(self, values: ControlValues):
+        self._log.debug("applying device controls")
+        return self._runner.create_task(self._try_write_controls(values))
 
     # Internals
 
+    def _notify_state_changed(self):
+        self._on_state_changed.fire(self.state)
+
+    def _handle_camera_state_changed(self, state: CameraState):
+        self.state.camera = state
+        self._notify_state_changed()
+
     async def _run(self, settings: CameraSettings):
-        self.settings = settings
-        self._log.debug("starting camera", settings=self.settings.summary())
+        self.state.settings = settings
+        self._notify_state_changed()
+        self._log.debug("starting camera", settings=settings.summary())
 
         # Create camera from settings
-        self.camera = _create_camera_from_settings(self.name, self.settings)
+        self.camera = _create_camera_from_settings(self.name, settings)
         self.camera.on_state_changed(self._handle_camera_state_changed)
 
         try:
@@ -90,20 +100,20 @@ class CameraManager:
             self._log.warning("couldn't write controls", err=result.unwrap_err())
             return
 
-        self.settings.controls = values
+        self.state.settings.controls = values
+        self._notify_state_changed()
         self._log.success("wrote controls")
-
-    def _handle_camera_state_changed(self, state: CameraState):
-        self._on_state_changed.fire(state)
 
     def _determine_restart_action(self, new_settings: CameraSettings) -> Literal["device", "controls", "nothing"]:
         if not self._runner.is_running():
             return "device"
 
-        if self.settings == new_settings:
+        current_settings = self.state.settings
+
+        if current_settings == new_settings:
             return "nothing"
 
-        changed = self.settings.compare(new_settings)
+        changed = current_settings.compare(new_settings)
 
         if changed == {"controls"}:
             return "controls"

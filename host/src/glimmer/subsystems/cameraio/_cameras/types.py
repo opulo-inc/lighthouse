@@ -106,6 +106,11 @@ class CameraState(pydantic.BaseModel):
         self.controls = None
 
 
+class CameraManagerState(pydantic.BaseModel):
+    camera: CameraState = pydantic.Field(default_factory=CameraState)
+    settings: CameraSettings = pydantic.Field(default_factory=CameraSettings)
+
+
 class CameraError(Exception):
     """Base class for all camera-related errors"""
 
