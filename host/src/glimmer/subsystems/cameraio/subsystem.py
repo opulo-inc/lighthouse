@@ -103,6 +103,20 @@ class _CameraIOSubsystem:
             )
         )
 
+    async def apply_settings(
+        self, camera: Literal["top", "bottom", "vision"], settings: CameraSettings
+    ) -> CameraSettings:
+        mgr = self.camera_mgrs[camera]
+
+        if not settings.controls:
+            settings.controls = mgr.state.settings.controls
+
+        mgr.handle_settings_changed(settings)
+
+        await self.save_settings()
+
+        return settings
+
     async def write_controls(self, camera: Literal["top", "bottom", "vision"], values: ControlValues):
         mgr = self.camera_mgrs[camera]
         await mgr.write_controls(values)
@@ -157,3 +171,4 @@ def setup_subsystem(context: IAsyncIOServiceContext):
     context.register_command("cameraio.get_state", lambda: subsystem.state)
     context.register_command("cameraio.write_controls", subsystem.write_controls)
     context.register_command("cameraio.list_devices", subsystem.list_devices)
+    context.register_command("cameraio.apply_settings", subsystem.apply_settings)
