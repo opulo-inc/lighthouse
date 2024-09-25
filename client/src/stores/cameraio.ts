@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { throttle } from "@glimmer/common/throttle";
 import { create } from "@glimmer/common/yrsa";
 import { connectionCall, subscribeOnConnect } from "./connection";
 
@@ -74,6 +75,7 @@ export type CameraIOState = {
 
 export type CameraIOActions = {
     getState: () => Promise<CameraIOState>;
+    writeControls: (camera: "top" | "bottom" | "vision", values: CameraControlValues) => Promise<void> | void;
 };
 
 export type CameraIOStore = CameraIOState & CameraIOActions;
@@ -89,6 +91,10 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
         },
     );
 
+    const writeControls = throttle(async (camera: "top" | "bottom" | "vision", values: CameraControlValues) => {
+        await connectionCall("cameraio.write_controls", { camera, values });
+    }, 100);
+
     return {
         top: { connected: false, device: null, error: null, snapshot_url: null, stream_url: null, controls: null },
         bottom: { connected: false, device: null, error: null, snapshot_url: null, stream_url: null, controls: null },
@@ -97,5 +103,53 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
             set(await connectionCall<CameraIOState>("cameraio.get_state"));
             return get();
         },
+        writeControls,
     };
 });
+
+export function* iterControls(camera: CameraState): Generator<[string, ControlInfo]> {
+    const controlKeys: (keyof Omit<CameraControls, "other">)[] = [
+        "auto_exposure_mode",
+        "exposure_time",
+        "exposure_dynamic_framerate",
+        "auto_white_balance",
+        "white_balance_temperature",
+        "backlight_compensation",
+        "power_line_frequency",
+        "brightness",
+        "contrast",
+        "gain",
+        "gamma",
+        "hue",
+        "saturation",
+        "sharpness",
+    ];
+
+    for (const key of controlKeys) {
+        const control = camera.controls?.[key];
+        if (control != null) {
+            control.description = humanControlDescriptions[key];
+            yield [key, control];
+        }
+    }
+    for (const [key, control] of Object.entries(camera.controls?.other ?? {})) {
+        yield [key, control];
+    }
+}
+
+const humanControlDescriptions: Record<keyof Omit<CameraControls, "other">, string> = {
+    auto_exposure_mode: "Exposure mode",
+    exposure_dynamic_framerate: "Auto exposure dynamic framerate",
+    exposure_time: "Exposure time",
+    auto_white_balance: "Auto white balance",
+    white_balance_temperature: "White balance temperature",
+    backlight_compensation: "Backlight compensation",
+    power_line_frequency: "Power line filter frequency",
+    brightness: "Brightness",
+    contrast: "Contrast",
+    gain: "Gain",
+    gamma: "Gamma",
+    hue: "Hue",
+    saturation: "Saturation",
+    sharpness: "Sharpness",
+};
