@@ -89,7 +89,7 @@ class UstreamerCamera(BaseCamera):
         self.log.success(f"streaming {self.settings.device} to http://0.0.0.0:{self.settings.port} via ustreamer")
 
         # Attempt to write controls after startup
-        result = await self.write_controls(self.settings.controls)
+        result = await self.write_controls(self.settings.controls, force_all=True)
         if is_err(result):
             self.log.warning("couldn't write controls", err=result.unwrap_err())
         else:
@@ -123,9 +123,13 @@ class UstreamerCamera(BaseCamera):
         return Ok(controls)
 
     @override
-    async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]:
+    async def write_controls(self, values: ControlValues, force_all=False) -> Result[Controls, CameraError]:
         if self.settings.device is None:
             return Err(ControlError("settings.device not set"))
+
+        if not force_all and self.state.controls is not None:
+            current_values = ControlValues.from_controls(self.state.controls)
+            values = current_values.changed_only(values)
 
         result = _v4l2.write_device_controls(self.settings.device, values)
 

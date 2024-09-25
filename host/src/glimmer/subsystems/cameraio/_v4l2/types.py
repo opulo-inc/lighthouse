@@ -113,7 +113,7 @@ class ControlValues(pydantic.BaseModel):
 
     auto_exposure_mode: AutoExposureMode | None = None
     exposure_dynamic_framerate: bool | None = None
-    exposure_time_absolute: int | None = None
+    exposure_time: int | None = None
 
     auto_white_balance: bool | None = None
     white_balance_temperature: int | None = None
@@ -147,6 +147,20 @@ class ControlValues(pydantic.BaseModel):
             params[name] = control.value
 
         return cls(**params)
+
+    def changed_only(self, other: ControlValues):
+        result = other.model_copy()
+        for name, _ in ControlValues.model_fields.items():
+            if name == "other":
+                for k, v in self.other.items():
+                    if v == result.other.get(k, None):
+                        del result.other[k]
+                continue
+
+            if getattr(self, name) == getattr(result, name):
+                setattr(result, name, None)
+
+        return result
 
 
 class AutoExposureMode(IntEnum):
