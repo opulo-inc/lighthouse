@@ -77,6 +77,8 @@ class SettingsSubsystem:
         self._notify_state_changed()
 
     def save(self):
+        # TODO: Limit how often the flushing settings to the actual file happens, since we don't want to thrash the
+        # poor Raspberry Pi SD card.
         _save_to_file(self.settings, _SETTINGS_JSON_PATH)
 
         log.success("saved", path=str(_SETTINGS_JSON_PATH))
