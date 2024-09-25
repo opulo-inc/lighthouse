@@ -11,6 +11,8 @@ import { cameraioStore } from "@glimmer/stores/cameraio";
 import styles from "./cameras.styles";
 
 import "./camera-controls";
+import "./camera-settings";
+import "./camera-status";
 
 @element
 export class GlSettingsWorkbenchCameras extends GlimmerElement {
@@ -19,7 +21,7 @@ export class GlSettingsWorkbenchCameras extends GlimmerElement {
     _cameraio = useStore(this, cameraioStore);
 
     override render() {
-        const { top: mgr, devices } = this._cameraio.get();
+        const { top: mgr } = this._cameraio.get();
 
         let stream_url = "about:blank";
         if (mgr.camera.stream_url) {
@@ -37,19 +39,11 @@ export class GlSettingsWorkbenchCameras extends GlimmerElement {
                     <img src="${stream_url}" style="width: 100%; height: auto;" />
                 </div>
 
-                <h3>Connection</h3>
-                <gl-text-field name="device" label="Device" value="${mgr.camera.device ?? ""}"></gl-text-field>
-                <gl-combobox label="Device" value="">
-                    <gl-menu-item value=""><strong>No device</strong></gl-menu-item>
-                    ${devices.map(
-                        (device) => html`
-                            <gl-menu-item value="${device.path}" text="${device.name}">
-                                <strong>${device.name}</strong>
-                                <code>${device.path}</code>
-                            </gl-menu-item>
-                        `,
-                    )}
-                </gl-combobox>
+                <h3>Status</h3>
+                <gl-settings-workbench-camera-status which="top"></gl-settings-workbench-camera-status>
+
+                <h3>Settings</h3>
+                <gl-settings-workbench-camera-settings which="top"></gl-settings-workbench-camera-settings>
 
                 <h3>Controls</h3>
                 <gl-settings-workbench-camera-controls which="top"></gl-settings-workbench-camera-controls>
