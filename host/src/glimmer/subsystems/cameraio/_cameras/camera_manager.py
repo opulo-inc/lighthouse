@@ -56,6 +56,7 @@ class CameraManager:
                 self._log.debug("device controls changed, applying")
                 self._runner.create_task(self._try_write_controls(settings.controls))
 
+        self.settings = settings
         return action
 
     # Internals
