@@ -44,7 +44,8 @@ class Process:
 
         self._log = self._log.bind(prefix=f"aio.process@{self.pid}")
 
-        self._log.success(f"started {self.program}", **extra_log)
+        log_args = " ".join(self.args)[:1024]
+        self._log.success(f"started {self.program} {log_args}", **extra_log)
 
     async def run(self, *, input=None):  # noqa: A002
         if self._process is None:
