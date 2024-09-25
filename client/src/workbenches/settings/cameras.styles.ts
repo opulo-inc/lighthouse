@@ -7,10 +7,6 @@
 import { css } from "@glimmer/lit";
 
 export default css`
-    :host {
-        max-width: 480px;
-    }
-
     h3 {
         margin: 0;
         color: var(--color-primary-700);

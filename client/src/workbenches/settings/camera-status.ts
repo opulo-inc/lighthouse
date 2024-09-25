@@ -8,15 +8,12 @@ import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, property } from "@glimmer/lit";
 import { cameraioStore } from "@glimmer/stores/cameraio";
-import styles from "./cameras.styles";
 
 import "./camera-controls";
 import "./camera-settings";
 
 @element
 export class GlSettingsWorkbenchCameraStatus extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, styles];
-
     @property()
     which?: "top" | "bottom" | "vision";
 

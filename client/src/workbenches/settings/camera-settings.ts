@@ -13,8 +13,6 @@ import { getFormData } from "../base";
 
 @element
 export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles];
-
     _cameraio = useStore(this, cameraioStore);
 
     @property()
@@ -164,8 +162,10 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
         formData["persistent"] = formData["persistent"] === "on";
         formData["verbose"] = formData["verbose"] === "on";
 
+        const settings = { ...this._settings, ...formData } as CameraSettings;
+
         const { applySettings } = this._cameraio.get();
-        this._settings = await applySettings(this.which, formData as CameraSettings);
+        this._settings = await applySettings(this.which, settings);
         this._modified = false;
     }
 
