@@ -29,7 +29,7 @@ class _CameraIOSubsystem:
     def __init__(self, context: IAsyncIOServiceContext, save_settings: UseSectionSetter):
         super().__init__()
         self.context = context
-        self.save_settings = save_settings
+        self._save_settings = save_settings
         self.state = CameraIOState()
 
         self.vision_feed = CameraManager(name="vision")
@@ -85,11 +85,21 @@ class _CameraIOSubsystem:
 
         log.success("passed all settings changes to camera managers")
 
+    async def save_settings(self):
+        await self._save_settings(
+            dict(
+                top=self.top_camera.settings.model_dump(),
+                bottom=self.bottom_camera.settings.model_dump(),
+                vision=self.bottom_camera.settings.model_dump(),
+            )
+        )
+
     async def write_controls(self, camera: Literal["top", "bottom", "vision"], values: ControlValues):
         camera_manager = self.cameras[camera]
         settings = camera_manager.settings.model_copy()
         settings.controls = values
         camera_manager.handle_settings_changed(settings)
+        await self.save_settings()
 
     async def _debug_task(self):
         # TODO: This is debug code to help with testing out this subsystem
