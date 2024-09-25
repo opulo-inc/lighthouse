@@ -98,15 +98,13 @@ def v4l2_values_from_control_values(values: ControlValues) -> dict[ControlID, in
     # Auto exposure mode needs to be set before we try setting the exposure time.
     result[v4l2.ControlID.EXPOSURE_AUTO] = values.auto_exposure_mode
 
-    if values.auto_exposure_mode in (AutoExposureMode.manual, AutoExposureMode.aperture_priority):
-        # Only try to write this if we're in manual exposure mode, as otherwise it will fail.
-        result[v4l2.ControlID.EXPOSURE_ABSOLUTE] = values.exposure_time_absolute
-        result[v4l2.ControlID.EXPOSURE_AUTO_PRIORITY] = values.exposure_dynamic_framerate
+    result[v4l2.ControlID.EXPOSURE_ABSOLUTE] = values.exposure_time
 
+    result[v4l2.ControlID.EXPOSURE_AUTO_PRIORITY] = values.exposure_dynamic_framerate
+
+    # Auto white balance should be set before trying to set the white balance temperature
     result[v4l2.ControlID.AUTO_WHITE_BALANCE] = values.auto_white_balance
-    if values.auto_white_balance is False:
-        # Same here, don't try to write it if it's definitely going to fail.
-        result[v4l2.ControlID.WHITE_BALANCE_TEMPERATURE] = values.white_balance_temperature
+    result[v4l2.ControlID.WHITE_BALANCE_TEMPERATURE] = values.white_balance_temperature
 
     result[v4l2.ControlID.BACKLIGHT_COMPENSATION] = values.backlight_compensation
     result[v4l2.ControlID.BRIGHTNESS] = values.brightness
