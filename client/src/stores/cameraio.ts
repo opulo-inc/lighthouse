@@ -144,6 +144,7 @@ export type CameraIOActions = {
     getState: () => Promise<CameraIOState>;
     writeControls: (camera: "top" | "bottom" | "vision", values: ControlValues) => Promise<void> | void;
     listDevices: () => Promise<DeviceInfo[]>;
+    applySettings: (camera: "top" | "bottom" | "vision", settings: CameraSettings) => Promise<CameraSettings>;
 };
 
 export type CameraIOStore = CameraIOState & CameraIOActions;
@@ -168,12 +169,15 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
         bottom: makeCameraManagerState(),
         vision: makeCameraManagerState(),
         devices: [],
-        getState: async (): Promise<CameraIOState> => {
+        getState: async () => {
             set(await connectionCall<CameraIOState>("cameraio.get_state"));
             return get();
         },
-        listDevices: async (): Promise<DeviceInfo[]> => {
+        listDevices: async () => {
             return await connectionCall<DeviceInfo[]>("cameraio.list_devices");
+        },
+        applySettings: async (camera, settings) => {
+            return await connectionCall<CameraSettings>("cameraio.apply_settings", { camera, settings });
         },
         writeControls,
     };
