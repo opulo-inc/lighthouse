@@ -24,4 +24,9 @@ export default css`
     :host(:focus-visible) {
         outline: var(--gl-focus-outline);
     }
+
+    :host([horizontal]) {
+        flex-direction: row;
+        --_menu-item-align: center;
+    }
 `;

@@ -142,6 +142,24 @@ export default {
                         </gl-menu>
                     </div>
                 </gl-columns>
+                <gl-columns>
+                    <div>
+                        <h3>Horizontal</h3>
+                        <gl-menu
+                            horizontal
+                            tabindex="0"
+                            @change=${(e: Event) => console.log((e.target as GlMenu)?.selected)}>
+                            <gl-menu-item value="1">Item 1</gl-menu-item>
+                            <gl-menu-item value="2" selected>Item 2</gl-menu-item>
+                            <gl-menu-item value="3">Item 3</gl-menu-item>
+                            <gl-menu-item value="4">Item 4</gl-menu-item>
+                            <gl-menu-item value="5" disabled>Item 5 (disabled)</gl-menu-item>
+                            <gl-menu-item value="6" href="https://wikipedia.org" target="_blank">
+                                Link item
+                            </gl-menu-item>
+                        </gl-menu>
+                    </div>
+                </gl-columns>
             `;
         },
     },

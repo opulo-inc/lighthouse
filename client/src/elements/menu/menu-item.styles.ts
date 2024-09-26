@@ -38,7 +38,6 @@ export default css`
         display: flex;
         flex-direction: row;
         gap: var(--gl-spacing-2);
-        gap: var(--gl-spacing-4);
         align-items: center;
         justify-content: flex-start;
     }
@@ -48,6 +47,7 @@ export default css`
         display: flex;
         flex-direction: column;
         gap: 0.1rem;
+        align-items: var(--_menu-item-align, start);
 
         ::slotted(code) {
             font-size: 90%;
