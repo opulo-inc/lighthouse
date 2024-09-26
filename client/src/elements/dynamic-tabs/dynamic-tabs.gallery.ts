@@ -42,6 +42,11 @@ export default {
                 <gl-stack>
                     <gl-dynamic-tabs @--tab-close=${_handleClose}>${renderedTabs}</gl-dynamic-tabs>
                     <gl-button @click=${_handleClick}>Add tab</gl-button>
+                    <gl-dynamic-tabs>
+                        <gl-dynamic-tab nobuttons>Tab 1</gl-dynamic-tab>
+                        <gl-dynamic-tab nobuttons>Tab 2</gl-dynamic-tab>
+                        <gl-dynamic-tab nobuttons>Tab 3</gl-dynamic-tab>
+                    </gl-dynamic-tabs>
                 </gl-stack>
             `;
         },
