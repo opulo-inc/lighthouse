@@ -13,7 +13,7 @@ from glimmer.common.aio.tasks import cancel_and_wait
 from .camera_manager import CameraManager
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraSettings, CameraState
+from .types import CameraManagerState, CameraSettings
 
 
 @pytest.mark.asyncio
@@ -21,7 +21,7 @@ async def test_basics():
     mgr = CameraManager(name="test")
     mgr_task = asyncio.create_task(mgr())
 
-    assert not mgr.state.connected
+    assert not mgr.state.camera.connected
     assert isinstance(mgr.camera, NullCamera)
     await asyncio.sleep(0)
 
@@ -37,8 +37,8 @@ async def test_basics():
     # to spawn.
     did_connect = asyncio.Event()
 
-    def handle_state_change(state: CameraState):
-        if state.connected:
+    def handle_state_change(state: CameraManagerState):
+        if state.camera.connected:
             did_connect.set()
 
     mgr.on_state_changed(handle_state_change)
