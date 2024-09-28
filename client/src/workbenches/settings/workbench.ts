@@ -23,9 +23,14 @@ export class GlSettingsWorkbench extends GlimmerElement {
                 return html`<gl-settings-workbench-machine></gl-settings-workbench-machine>`;
             },
         },
-        cameras: {
+        "top-camera": {
             render() {
-                return html`<gl-settings-workbench-cameras></gl-settings-workbench-cameras>`;
+                return html`<gl-settings-workbench-cameras which="top"></gl-settings-workbench-cameras>`;
+            },
+        },
+        "bottom-camera": {
+            render() {
+                return html`<gl-settings-workbench-cameras which="bottom"></gl-settings-workbench-cameras>`;
             },
         },
     });
@@ -49,7 +54,8 @@ export class GlSettingsWorkbench extends GlimmerElement {
                 @click=${this._handleNavClick}
                 @change=${this._handleNavChange}>
                 <gl-sidenav-item value="machine">Machine</gl-sidenav-item>
-                <gl-sidenav-item value="cameras">Cameras</gl-sidenav-item>
+                <gl-sidenav-item value="top-camera">Top camera</gl-sidenav-item>
+                <gl-sidenav-item value="bottom-camera">Bottom camera</gl-sidenav-item>]
             </gl-sidenav>
             <main>${cache(this._router.outlet())}</main>
         </gl-workbench-layout>`;

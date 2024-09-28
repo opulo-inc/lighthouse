@@ -4,10 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { useStore } from "@glimmer/common/yrsa";
-import { GlimmerElement } from "@glimmer/elements";
-import { element, html } from "@glimmer/lit";
-import { cameraioStore } from "@glimmer/stores/cameraio";
+import { GlimmerElement, GlTabnav } from "@glimmer/elements";
+import { attribute, createRef, element, html, ref, RouteController, type Ref } from "@glimmer/lit";
 import styles from "./cameras.styles";
 
 import "./camera-controls";
@@ -19,26 +17,58 @@ import "./camera-status";
 export class GlSettingsWorkbenchCameras extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    _cameraio = useStore(this, cameraioStore);
+    @attribute()
+    public which!: string;
+
+    private _router = new RouteController(this, {
+        settings: {
+            render: () =>
+                html`<gl-settings-workbench-camera-settings
+                    which="${this.which}"></gl-settings-workbench-camera-settings>`,
+        },
+        controls: {
+            render: () =>
+                html`<gl-settings-workbench-camera-controls
+                    which="${this.which}"></gl-settings-workbench-camera-controls>`,
+        },
+    });
+
+    override connectedCallback(): void {
+        super.connectedCallback();
+        if (!this._router.current) {
+            void this._router.goto("controls");
+        }
+    }
 
     override render() {
         return html`
-            <gl-columns>
-                <gl-stack padding="3">
+            <gl-stack horizontal part="main" spacing="0">
+                <gl-stack part="left" padding="3">
                     <h3>Preview</h3>
-                    <gl-settings-workbench-camera-preview which="top"></gl-settings-workbench-camera-preview>
+                    <gl-settings-workbench-camera-preview which="${this.which}"></gl-settings-workbench-camera-preview>
 
                     <h3>Status</h3>
-                    <gl-settings-workbench-camera-status which="top"></gl-settings-workbench-camera-status>
+                    <gl-settings-workbench-camera-status which="${this.which}"></gl-settings-workbench-camera-status>
                 </gl-stack>
-                <gl-stack padding="3">
-                    <h3>Settings</h3>
-                    <gl-settings-workbench-camera-settings which="top"></gl-settings-workbench-camera-settings>
-
-                    <h3>Controls</h3>
-                    <gl-settings-workbench-camera-controls which="top"></gl-settings-workbench-camera-controls>
+                <gl-stack part="right" padding="0" spacing="1" grow="1">
+                    <div part="nav">
+                        <gl-tabnav ${ref(this._nav)} @change=${this._handleNavChange} selected="controls">
+                            <gl-tabnav-item value="controls">Controls</gl-tabnav-item>
+                            <gl-tabnav-item value="settings">Settings</gl-tabnav-item>
+                        </gl-tabnav>
+                    </div>
+                    <div part="outlet">${this._router.outlet()}</div>
                 </gl-stack>
-            </gl-columns>
+            </gl-stack>
         `;
+    }
+
+    private _nav: Ref<GlTabnav> = createRef();
+
+    private _handleNavChange() {
+        const selected = this._nav.value?.selected;
+        if (selected) {
+            void this._router.goto(selected);
+        }
     }
 }
