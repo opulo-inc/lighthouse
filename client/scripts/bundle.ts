@@ -34,7 +34,7 @@ export async function bundle(minify = false, options = {}) {
 
 function ensureDist() {
     const dir = fileURLToPath(new URL("../dist", import.meta.url));
-    if(!fs.existsSync(dir)) {
+    if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir);
     }
 }
