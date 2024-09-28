@@ -24,5 +24,6 @@ export * from "./popover";
 export * from "./range";
 export * from "./sidenav";
 export * from "./switch";
+export * from "./tabnav";
 export * from "./text-field";
 export * from "./theme";
