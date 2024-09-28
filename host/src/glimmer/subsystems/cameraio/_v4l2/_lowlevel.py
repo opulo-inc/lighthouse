@@ -21,7 +21,7 @@ from rich.text import Text
 
 from glimmer.common import logging
 
-from .types import AutoExposureMode, ControlID, ControlInfo, Controls, ControlValues
+from .types import ControlID, ControlInfo, Controls, ControlValues
 
 _log = logging.bind(prefix="v4l2")
 
