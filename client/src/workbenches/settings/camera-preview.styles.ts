@@ -8,12 +8,14 @@ import { css } from "@glimmer/lit";
 
 export default css`
     [part="base"] {
-        width: 100%;
-        aspect-ratio: 16/9;
-        background: var(--color-purple-300);
+        overflow: hidden;
         display: grid;
         place-items: center;
-        overflow: hidden;
+
+        aspect-ratio: 16/9;
+        width: 100%;
+
+        background: var(--color-purple-300);
     }
 
     img {

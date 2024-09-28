@@ -12,6 +12,7 @@ export default css`
     :root {
         --gl-scrollbar-color: var(--color-zinc-400) transparent;
         --gl-scrollbar-width: thin;
+
         scrollbar-color: var(--gl-scrollbar-color, inherit);
         scrollbar-width: var(--gl-scrollbar-width, inherit);
     }

@@ -43,8 +43,8 @@ export default css`
     }
 
     [part="content"] {
-        flex: 1;
         display: flex;
+        flex: 1;
         flex-direction: column;
         gap: 0.1rem;
         align-items: var(--_menu-item-align, start);

@@ -12,6 +12,7 @@ export default css`
         --bg: var(--bg-base);
         --cursor: inherit;
 
+        cursor: var(--cursor);
         user-select: none;
 
         display: flex;
@@ -22,10 +23,9 @@ export default css`
         height: 100%;
         padding: var(--gl-spacing-2) var(--gl-spacing-3);
 
-        background: transparent;
         color: var(--fg);
-        cursor: var(--cursor);
 
+        background: transparent;
         border-bottom: 2px solid var(--bg);
 
         transition: var(--gl-duration-s) border;

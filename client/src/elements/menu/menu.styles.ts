@@ -26,7 +26,8 @@ export default css`
     }
 
     :host([horizontal]) {
-        flex-direction: row;
         --_menu-item-align: center;
+
+        flex-direction: row;
     }
 `;

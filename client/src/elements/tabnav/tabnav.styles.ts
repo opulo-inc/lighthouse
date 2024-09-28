@@ -8,10 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        width: 100%;
-        height: var(--gl-input-height);
-        border-bottom: 1px solid var(--gl-shell-bg);
-
         --fg-base: var(--color-zinc-900);
         --bg-base: transparent;
         --fg-hover: var(--color-white);
@@ -20,6 +16,10 @@ export default css`
         --bg-selected: var(--color-violet-300);
         --fg-disabled: var(--color-zinc-600);
         --bg-disabled: transparent;
+
+        width: 100%;
+        height: var(--gl-input-height);
+        border-bottom: 1px solid var(--gl-shell-bg);
     }
 
     [part="base"] {
