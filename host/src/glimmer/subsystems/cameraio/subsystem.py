@@ -99,7 +99,7 @@ class _CameraIOSubsystem:
             dict(
                 top=self.top_camera_mgr.state.settings.model_dump(),
                 bottom=self.bottom_camera_mgr.state.settings.model_dump(),
-                vision=self.bottom_camera_mgr.state.settings.model_dump(),
+                vision=self.vision_feed_mgr.state.settings.model_dump(),
             )
         )
 
