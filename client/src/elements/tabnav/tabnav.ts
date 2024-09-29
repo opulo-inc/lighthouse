@@ -16,8 +16,6 @@ import tabnavStyles from "./tabnav.styles";
 export class GlTabnav extends HasSingleSelection(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, spacingStyles, paddingStyles, tabnavStyles];
 
-    override role: string | null = "menu";
-
     @attribute()
     spacing: Spacing = "1";
 
