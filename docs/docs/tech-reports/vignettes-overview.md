@@ -65,9 +65,9 @@ sudo apt-get install -y \
 You'll need to download, build, and install Python 3.12- this will take a while:
 
 ```bash
-wget https://www.python.org/ftp/python/3.12.2/Python-3.12.2.tgz
-tar xzf Python-3.12.2.tgz
-cd Python-3.12.2
+wget https://www.python.org/ftp/python/3.12.6/Python-3.12.6.tgz
+tar xzf Python-3.12.6.tgz
+cd Python-3.12.6
 ./configure \
     --prefix=/opt/python3.12 \
     --enable-loadable-sqlite-extensions \
@@ -83,8 +83,13 @@ Then make an alias to Python3.12:
 ```bash
 mkdir -p ~/.local/bin
 ln -s /opt/python3.12/bin/python3.12         /home/$USER/.local/bin/python3.12
+ln -s /opt/python3.12/bin/python3.12         /home/$USER/.local/bin/python3
+ln -s /opt/python3.12/bin/python3.12         /home/$USER/.local/bin/python
 ln -s /opt/python3.12/bin/pip3.12            /home/$USER/.local/bin/pip3.12
+ln -s /opt/python3.12/bin/pip3.12            /home/$USER/.local/bin/pip3
+ln -s /opt/python3.12/bin/pip3.12            /home/$USER/.local/bin/pip
 ln -s /opt/python3.12/bin/pydoc3.12          /home/$USER/.local/bin/pydoc3.12
+ln -s /opt/python3.12/bin/pydoc3.12          /home/$USER/.local/bin/pydoc3
 ln -s /opt/python3.12/bin/python3.12-config  /home/$USER/.local/bin/python3.12-config
 ```
 
