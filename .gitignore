@@ -37,3 +37,6 @@ sftp-config.json
 Thumbs.db
 Thumbs.db:encryptable
 venv
+.venv
+.ipynb_checkpoints
+*.pyc

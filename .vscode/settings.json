@@ -8,7 +8,9 @@
         "**/*.js": {
             "when": "$(basename).ts"
         },
-        "dist/": true
+        "dist/": true,
+        "**/.venv": true,
+        "**/.ipynb_checkpoints": true,
     },
     "cSpell.words": [
         "gcodeio",
