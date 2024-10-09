@@ -63,4 +63,7 @@ export default css`
         --fg: var(--fg-hover, inherit);
         --bg: var(--bg-hover, inherit);
     }
+    :host(:focus) {
+        outline: none;
+    }
 `;

@@ -30,4 +30,8 @@ export default css`
 
         height: 100%;
     }
+
+    :host([kbd-focus]) {
+        outline: var(--gl-kbd-focus-outline);
+    }
 `;
