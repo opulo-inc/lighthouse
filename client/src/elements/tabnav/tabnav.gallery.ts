@@ -13,13 +13,21 @@ export default {
         render({ host }) {
             return html`
                 <gl-stack>
-                    <gl-tabnav>
-                        <gl-tabnav-item selected>Tab 1</gl-tabnav-item>
-                        <gl-tabnav-item>Tab Two</gl-tabnav-item>
-                        <gl-tabnav-item>Tab Three</gl-tabnav-item>
-                        <gl-tabnav-item disabled>Disabled</gl-tabnav-item>
-                        <gl-tabnav-item icon="info">Icon</gl-tabnav-item>
-                    </gl-tabnav>
+                    <gl-tab-group>
+                        <gl-tabnav>
+                            <gl-tabnav-item value="one" selected>Tab 1</gl-tabnav-item>
+                            <gl-tabnav-item value="two">Tab Two</gl-tabnav-item>
+                            <gl-tabnav-item value="three">Tab Three</gl-tabnav-item>
+                            <gl-tabnav-item value="disabled" disabled>Disabled</gl-tabnav-item>
+                            <gl-tabnav-item value="info" icon="info">Icon</gl-tabnav-item>
+                        </gl-tabnav>
+                        <gl-tab-panels>
+                            <gl-tab-panel name="one">one</gl-tab-panel>
+                            <gl-tab-panel name="two">two</gl-tab-panel>
+                            <gl-tab-panel name="three">three</gl-tab-panel>
+                            <gl-tab-panel name="info">info</gl-tab-panel>
+                        </gl-tab-panels>
+                    </gl-tab-group>
                 </gl-stack>
             `;
         },

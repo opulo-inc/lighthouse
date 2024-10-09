@@ -7,13 +7,14 @@
 import { paddingStyles, type Padding } from "@glimmer/design-tokens";
 import { spacingStyles, type Spacing } from "@glimmer/design-tokens/spacing";
 import { GlimmerElement } from "@glimmer/elements/base";
-import { HasSingleSelection, attribute, element, html } from "@glimmer/lit";
+import { attribute, element, html } from "@glimmer/lit";
 
+import { GlTabList } from "../tab-group";
 import "./tabnav-item";
 import tabnavStyles from "./tabnav.styles";
 
 @element
-export class GlTabnav extends HasSingleSelection(GlimmerElement) {
+export class GlTabnav extends GlTabList {
     static override styles = [...GlimmerElement.styles, spacingStyles, paddingStyles, tabnavStyles];
 
     @attribute()

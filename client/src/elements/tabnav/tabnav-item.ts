@@ -5,11 +5,12 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements/base";
-import { IsSelectable, attribute, element, html, nothing } from "@glimmer/lit";
+import { attribute, element, html, nothing } from "@glimmer/lit";
+import { GlTab } from "../tab-group";
 import styles from "./tabnav-item.styles";
 
 @element
-export class GlTabnavItem extends IsSelectable(GlimmerElement) {
+export class GlTabnavItem extends GlTab {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
