@@ -17,7 +17,11 @@ import {
     type ReactiveController,
     type ReactiveControllerHost,
 } from "./aliases";
-import { KeyboardNavigationController, type IKeyboardFocusable } from "./keyboard-navigation";
+import {
+    KeyboardNavigationController,
+    type IKeyboardFocusable,
+    type KeyboardNavigationControllerOptions,
+} from "./keyboard-navigation";
 import { type MixinBase, type MixinReturn } from "./mixin";
 
 export type ISelectable = {
@@ -73,10 +77,14 @@ export class SelectionController implements ReactiveController {
     constructor(
         private readonly _host: ReactiveControllerHost & LitElement & IHasSelection,
         options?: Partial<SelectionControllerOptions>,
+        kbdOptions?: Partial<KeyboardNavigationControllerOptions>,
     ) {
-        Object.assign(this._options, options ?? {});
+        this._options = { ...this._options, ...options };
+
         _host.addController(this);
-        _host.keyboardNavigationController = new KeyboardNavigationController(_host, {
+
+        _host.keyboardNavigationController ??= new KeyboardNavigationController(_host, {
+            ...kbdOptions,
             elements: () => [...this.items],
         });
     }
@@ -221,9 +229,10 @@ export class SelectionController implements ReactiveController {
 export const HasSingleSelection = <T extends MixinBase>(
     superClass: T,
     options?: Partial<SelectionControllerOptions>,
+    kbdOptions?: Partial<KeyboardNavigationControllerOptions>,
 ) => {
     class HasSingleSelection extends superClass implements IHasSingleSelection {
-        selectionController: SelectionController = new SelectionController(this, options);
+        selectionController: SelectionController = new SelectionController(this, options, kbdOptions);
         declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
@@ -256,10 +265,11 @@ export const HasSingleSelection = <T extends MixinBase>(
 export const HasMultiSelection = <T extends MixinBase>(
     superClass: T,
     options?: Partial<SelectionControllerOptions>,
+    kbdOptions?: Partial<KeyboardNavigationControllerOptions>,
 ) => {
     class HasMultiSelection extends superClass implements IHasMultiSelection {
         options = { ...options, multiple: true };
-        selectionController: SelectionController = new SelectionController(this, options);
+        selectionController: SelectionController = new SelectionController(this, options, kbdOptions);
         declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
@@ -293,9 +303,10 @@ export const HasMultiSelection = <T extends MixinBase>(
 export const HasSingleOrMultiSelection = <T extends MixinBase>(
     superClass: T,
     options?: Partial<SelectionControllerOptions>,
+    kbdOptions?: Partial<KeyboardNavigationControllerOptions>,
 ) => {
     class HasSingleOrMultiSelection extends superClass implements IHasSingleOrMultiSelection {
-        selectionController: SelectionController = new SelectionController(this, options);
+        selectionController: SelectionController = new SelectionController(this, options, kbdOptions);
         declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
