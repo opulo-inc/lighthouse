@@ -178,7 +178,7 @@ export class SelectionController implements ReactiveController {
 
     private _handleHostClick = (e: MouseEvent) => {
         const target = e.composedPath().find((e) => {
-            return ((e as HTMLElement).getAttribute?.("role") ?? "") === "option";
+            return ((e as HTMLElement).getAttribute?.("role") ?? "") === this._options.itemRole;
         });
 
         if (!target) {
@@ -218,9 +218,12 @@ export class SelectionController implements ReactiveController {
 /**
  * Mixin for an element that supports single selection.
  */
-export const HasSingleSelection = <T extends MixinBase>(superClass: T) => {
+export const HasSingleSelection = <T extends MixinBase>(
+    superClass: T,
+    options?: Partial<SelectionControllerOptions>,
+) => {
     class HasSingleSelection extends superClass implements IHasSingleSelection {
-        selectionController: SelectionController = new SelectionController(this);
+        selectionController: SelectionController = new SelectionController(this, options);
         declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
@@ -250,9 +253,13 @@ export const HasSingleSelection = <T extends MixinBase>(superClass: T) => {
 /**
  * Mixin for an element that supports multiple selection.
  */
-export const HasMultiSelection = <T extends MixinBase>(superClass: T) => {
+export const HasMultiSelection = <T extends MixinBase>(
+    superClass: T,
+    options?: Partial<SelectionControllerOptions>,
+) => {
     class HasMultiSelection extends superClass implements IHasMultiSelection {
-        selectionController: SelectionController = new SelectionController(this, { multiple: true });
+        options = { ...options, multiple: true };
+        selectionController: SelectionController = new SelectionController(this, options);
         declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
@@ -283,9 +290,12 @@ export const HasMultiSelection = <T extends MixinBase>(superClass: T) => {
  * Mixin for an element that supports both single and multiple selection, depending
  * on the value of the `multiple` attribute.
  */
-export const HasSingleOrMultiSelection = <T extends MixinBase>(superClass: T) => {
+export const HasSingleOrMultiSelection = <T extends MixinBase>(
+    superClass: T,
+    options?: Partial<SelectionControllerOptions>,
+) => {
     class HasSingleOrMultiSelection extends superClass implements IHasSingleOrMultiSelection {
-        selectionController: SelectionController = new SelectionController(this);
+        selectionController: SelectionController = new SelectionController(this, options);
         declare keyboardNavigationController: KeyboardNavigationController;
 
         get items() {
