@@ -32,6 +32,15 @@ export class KeyboardFocusEvent extends Event {
         });
     }
 }
+export class KeyboardNavigationEvent extends Event {
+    constructor(type: "--keyboardnavigationenabled" | "--keyboardnavigationdisabled") {
+        super(type, {
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+        });
+    }
+}
 
 export type KeyboardNavigationControllerOptions = {
     elements: () => IKeyboardFocusableElement[];
@@ -40,6 +49,9 @@ export type KeyboardNavigationControllerOptions = {
 
     /** Called when the user uses the keyboard to select and item. By default, calles .click() */
     activate?: (el: IKeyboardFocusableElement) => void;
+
+    /** Manual activation requires enter or space to select an item, whereas automatic activation calls activate() when an item is focused. */
+    activation?: "manual" | "automatic";
 
     /**
      * Remembers the last keyboard-focused item when navigating away and then
@@ -63,6 +75,7 @@ export class KeyboardNavigationController implements ReactiveController {
             activate(el) {
                 el.click();
             },
+            activation: "manual",
             ...options,
         };
         _host.addController(this);
@@ -86,12 +99,20 @@ export class KeyboardNavigationController implements ReactiveController {
     enable() {
         this._enabled = true;
         this.applyFocus("nearest");
+        this._host.dispatchEvent(new KeyboardNavigationEvent("--keyboardnavigationenabled"));
+    }
+
+    private _maybeEnable() {
+        if (!this.enabled) {
+            this.enable();
+        }
     }
 
     /** Disables keyboard-based navigation and hides the keyboard focus ring */
     disable() {
         this._enabled = false;
         this.clearFocus();
+        this._host.dispatchEvent(new KeyboardNavigationEvent("--keyboardnavigationdisabled"));
     }
 
     get enabled(): boolean {
@@ -133,10 +154,29 @@ export class KeyboardNavigationController implements ReactiveController {
             return;
         }
         for (const el of this.elements) {
-            el.kbdFocus = el === this._current;
-            if (el.kbdFocus) {
-                el.scrollIntoView({ behavior: "auto", block: scrollTo, inline: scrollTo });
-                el.dispatchEvent(new KeyboardFocusEvent("--keyboardfocusin"));
+            const isCurrent = el === this._current;
+
+            // Don't fire the focus event again.
+            if (el.kbdFocus && isCurrent) {
+                continue;
+            }
+
+            // Fire the focusout event if the selection has changed.
+            if (el.kbdFocus && !isCurrent) {
+                el.kbdFocus = false;
+                el.dispatchEvent(new KeyboardFocusEvent("--keyboardfocusout"));
+                continue;
+            }
+
+            if (!isCurrent) {
+                continue;
+            }
+
+            el.kbdFocus = true;
+            el.dispatchEvent(new KeyboardFocusEvent("--keyboardfocusin"));
+            el.scrollIntoView({ behavior: "auto", block: scrollTo, inline: scrollTo });
+            if (this._options.activation == "automatic") {
+                this.activateCurrent();
             }
         }
     }
@@ -192,17 +232,18 @@ export class KeyboardNavigationController implements ReactiveController {
         const prevKey = this._options.direction == "horizontal" ? "ArrowLeft" : "ArrowUp";
 
         if (e.code == prevKey) {
-            this.enable();
             e.preventDefault();
+            this._maybeEnable();
             this.focusPrevious();
         }
         if (e.code == nextKey) {
-            this.enable();
             e.preventDefault();
+            this._maybeEnable();
             this.focusNext();
         }
-        if (e.code == "Enter" && this.enabled) {
+        if ((e.code == "Enter" || e.code == "Space") && this.enabled) {
             e.preventDefault();
+            this._maybeEnable();
             this.activateCurrent();
         }
     };
