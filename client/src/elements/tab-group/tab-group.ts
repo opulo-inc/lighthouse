@@ -21,6 +21,7 @@ import {
     HasSingleSelection,
     html,
     IsSelectable,
+    type IKeyboardFocusable,
     type PropertyValueMap,
 } from "@glimmer/lit";
 import { GlimmerElement } from "../base";
@@ -33,23 +34,32 @@ class _Headless extends GlimmerElement {
             }
         `,
     ];
+
     override render() {
         return html`<slot></slot>`;
     }
 }
 
 @element
-export class GlTabGroup extends HasSingleSelection(_Headless, { role: "generic", itemRole: "tab" }) {
+export class GlTabGroup extends HasSingleSelection(
+    GlimmerElement,
+    { role: "generic", itemRole: "tab" },
+    { direction: "horizontal", activation: "automatic" },
+) {
     static override styles = [
         css`
             :host {
-                display: contents;
+                // Note: display: contents can't be used for focusable elements, see:
+                // https://wpt.fyi/results/css/css-display/display-contents-focusable-001.html
+                display: block;
             }
         `,
     ];
 
+    public override tabIndex = 0;
+
     public get tabList() {
-        return this.querySelector<Element>("[role=tablist]");
+        return this.querySelector<Element & IKeyboardFocusable>("[role=tablist]");
     }
 
     public get tabs() {
@@ -69,6 +79,19 @@ export class GlTabGroup extends HasSingleSelection(_Headless, { role: "generic",
 
         void this.updateComplete.then(() => {
             this._apply();
+        });
+
+        // This is wired up here because these events are fired on this element (since it's the Selectable element), but
+        // we want the tabList to know when keyboard navigation is active so it can show specific styles.
+        this.listen("--keyboardnavigationenabled", (e) => {
+            if (this.tabList) {
+                this.tabList.kbdFocus = true;
+            }
+        });
+        this.listen("--keyboardnavigationdisabled", (e) => {
+            if (this.tabList) {
+                this.tabList.kbdFocus = false;
+            }
         });
     }
 
@@ -94,11 +117,13 @@ export class GlTabGroup extends HasSingleSelection(_Headless, { role: "generic",
 @element
 export class GlTabList extends _Headless {
     override role: string = "tablist";
+    @booleanAttribute() kbdFocus: boolean = false;
 }
 
 @element
 export class GlTab extends IsSelectable(_Headless) {
     override role: string = "tab";
+    override tabIndex: number = -1;
 }
 
 @element
