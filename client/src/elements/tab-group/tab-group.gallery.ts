@@ -6,7 +6,6 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import "../tabnav";
 import "./tab-group";
 
 export default {
@@ -15,11 +14,11 @@ export default {
             return html`
                 <gl-stack>
                     <gl-tab-group>
-                        <gl-tabnav>
-                            <gl-tabnav-item value="one" selected>Tab 1</gl-tabnav-item>
-                            <gl-tabnav-item value="two">Tab Two</gl-tabnav-item>
-                            <gl-tabnav-item value="three">Tab Three</gl-tabnav-item>
-                        </gl-tabnav>
+                        <gl-tab-list>
+                            <gl-tab value="one">Tab 1</gl-tab>
+                            <gl-tab value="two">Tab 2</gl-tab>
+                            <gl-tab value="three">Tab 3</gl-tab>
+                        </gl-tab-list>
                         <gl-tab-panel name="one">Tab one content</gl-tab-panel>
                         <gl-tab-panel name="two">Tab two content</gl-tab-panel>
                         <gl-tab-panel name="three">Tab three content</gl-tab-panel>

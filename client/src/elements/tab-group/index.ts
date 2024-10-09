@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlTabGroup, GlTabPanel } from "./tab-group";
+export { GlTab, GlTabGroup, GlTabList, GlTabPanel, GlTabPanels } from "./tab-group";

@@ -4,12 +4,42 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { attribute, booleanAttribute, css, element, html } from "@glimmer/lit";
-import { type IHasSingleSelection } from "@glimmer/lit/selectable";
+/**
+ * Implements headless tab functionality.
+ *
+ * References:
+ * - https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
+ * - https://www.w3.org/WAI/ARIA/apg/patterns/tabs/examples/tabs-automatic/
+ * - https://headlessui.com/v1/vue/tabs
+ */
+
+import {
+    attribute,
+    booleanAttribute,
+    css,
+    element,
+    HasSingleSelection,
+    html,
+    IsSelectable,
+    type PropertyValueMap,
+} from "@glimmer/lit";
 import { GlimmerElement } from "../base";
 
+class _Headless extends GlimmerElement {
+    static override styles = [
+        css`
+            :host {
+                display: contents;
+            }
+        `,
+    ];
+    override render() {
+        return html`<slot></slot>`;
+    }
+}
+
 @element
-export class GlTabGroup extends GlimmerElement {
+export class GlTabGroup extends HasSingleSelection(_Headless, { role: "generic", itemRole: "tab" }) {
     static override styles = [
         css`
             :host {
@@ -18,40 +48,40 @@ export class GlTabGroup extends GlimmerElement {
         `,
     ];
 
-    public get tablist() {
-        return this.querySelector<Element & IHasSingleSelection>("[role=tablist], [role=listbox]");
+    public get tabList() {
+        return this.querySelector<Element>("[role=tablist]");
     }
 
-    public get panels() {
+    public get tabs() {
+        return this.querySelectorAll<Element>("[role=tab]");
+    }
+
+    public get tabPanels() {
         return this.querySelectorAll<GlTabPanel>("[role=tabpanel]");
     }
 
     override connectedCallback(): void {
         super.connectedCallback();
-        void this.updateComplete.then(() => {
-            const { tablist } = this;
-            if (!tablist) {
-                console.warn("view group without tablist", this);
-                return;
-            }
 
+        this.listen("change", () => {
             this._apply();
+        });
 
-            this.listen(tablist, "change", () => {
-                this._apply();
-            });
+        void this.updateComplete.then(() => {
+            this._apply();
         });
     }
 
     private _apply() {
-        const { tablist, panels } = this;
-        if (!tablist || !panels) {
+        const { tabPanels } = this;
+
+        if (!tabPanels) {
             return;
         }
 
-        const selected = tablist.selected ?? panels[0]?.name;
+        const selected = this.selectedItem?.value ?? tabPanels[0]?.name;
 
-        for (const panel of panels) {
+        for (const panel of tabPanels) {
             panel.active = panel.name === selected;
         }
     }
@@ -62,7 +92,22 @@ export class GlTabGroup extends GlimmerElement {
 }
 
 @element
-export class GlTabPanel extends GlimmerElement {
+export class GlTabList extends _Headless {
+    override role: string = "tablist";
+}
+
+@element
+export class GlTab extends IsSelectable(_Headless) {
+    override role: string = "tab";
+}
+
+@element
+export class GlTabPanels extends _Headless {
+    override role: string = "group";
+}
+
+@element
+export class GlTabPanel extends _Headless {
     static override styles = [
         css`
             :host {
@@ -78,10 +123,13 @@ export class GlTabPanel extends GlimmerElement {
 
     override role: string = "tabpanel";
 
-    @attribute() name: string = "";
-    @booleanAttribute() active: boolean = false;
+    @attribute()
+    public name: string = "";
 
-    override render() {
-        return html`<slot></slot>`;
+    @booleanAttribute()
+    public active: boolean = false;
+
+    protected override updated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
+        this.setAttribute("aria-current", this.active ? "true" : "false");
     }
 }
