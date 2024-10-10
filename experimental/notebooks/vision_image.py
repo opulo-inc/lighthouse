@@ -13,14 +13,34 @@ import cv2
 import numpy as np
 import PIL.Image
 from cv2.typing import MatLike
+from glimmer.common import canvas2d
 
-type Colorspace = Literal["BGR", "RGB", "GRAY"]
+type Colorspace = Literal["BGR", "RGB", "RGBA", "GRAY"]
 
 
 class VisionImage:
-    def __init__(self, data: MatLike, colorspace="BGR"):
+    data: MatLike
+    height: int
+    width: int
+    colorspace: Colorspace
+
+    def __init__(self, data: MatLike, colorspace: Colorspace | None = None):
         super().__init__()
         self.data = data
+        self.height, self.width = data.shape[:2]
+
+        if colorspace is None:
+            match data.shape[2]:
+                case 1:
+                    colorspace = "GRAY"
+                case 3:
+                    colorspace = "BGR"
+                case 4:
+                    colorspace = "RGBA"
+                case _:
+                    msg = "couldn't determine colorspace automatically"
+                    raise ValueError(msg)
+
         self.colorspace = colorspace
 
     @classmethod
@@ -44,6 +64,10 @@ class VisionImage:
     def as_image(self) -> PIL.Image.Image:
         self.to_rgb()
         return PIL.Image.fromarray(self.data)
+
+    def as_image_bitmap(self) -> canvas2d.SkiaImageBitmap:
+        self.to_rgba()
+        return canvas2d.SkiaImageBitmap(self.data)
 
     def _repr_png_(self) -> bytes | None:
         return self.encode(".png").tobytes()
@@ -75,6 +99,9 @@ class VisionImage:
     def to_rgb(self):
         return self.to_colorspace("RGB")
 
+    def to_rgba(self):
+        return self.to_colorspace("RGBA")
+
 
 class VisionOps:
     def __init__(self, img: VisionImage):
@@ -87,67 +114,49 @@ class VisionOps:
         cv2.medianBlur(src=self.img.data, ksize=ksize, dst=self.img.data)
 
 
-type Color = tuple[int, int, int]
-
-
-def _rgb_to_bgr(rgb: tuple[float, float, float]) -> tuple[float, float, float]:
-    return (rgb[2], rgb[1], rgb[0])
-
-
-def _normalize_circles(circles: Iterable[tuple[float, float, float]] | np.ndarray):
-    # Normalize circles if needed.
-    # HoughCircles returns an ndarray that looks like [[[x, y, r], [x, y, r], ...]]
-    if isinstance(circles, np.ndarray) and len(circles.shape) == 3:
-        circles = circles[0, :]
-    return circles
-
-
 class VisionDraw:
-    def __init__(self, img: VisionImage):
+    def __init__(self, src: VisionImage):
         super().__init__()
-        self.img = img.to_bgr()
+        self.canvas = canvas2d.SkiaCanvas.from_image(src.as_image_bitmap())
+        self.context = self.canvas.get_context()
 
     def draw_circle(
         self,
         x: float,
         y: float,
         radius: float,
-        outline_color: Color = (255, 0, 0),
-        center_color: Color = (0, 255, 0),
+        outline_color: canvas2d.Color = (1, 0, 0),
+        fill_color: canvas2d.Color = (1, 0, 0, 0.2),
+        center_color: canvas2d.Color = (0, 1, 0),
         thickness: float = 2,
     ):
         x = round(x)
         y = round(y)
         radius = round(radius)
         thickness = round(thickness)
-        cv2.circle(
-            img=self.img.data,
-            center=(x, y),
-            radius=radius,
-            color=_rgb_to_bgr(outline_color),
-            thickness=thickness,
-            lineType=cv2.LINE_AA,
-        )
-        cv2.circle(
-            img=self.img.data,
-            center=(x, y),
-            radius=4,
-            color=_rgb_to_bgr(center_color),
-            thickness=cv2.FILLED,
-            lineType=cv2.LINE_AA,
-        )
 
-    def draw_circles(
-        self,
-        circles: Iterable[tuple[float, float, float]] | np.ndarray,
-        outline_color: Color = (255, 0, 0),
-        center_color: Color = (0, 255, 0),
-        thickness: float = 2,
-    ):
-        for circle in _normalize_circles(circles):
-            self.draw_circle(
-                *circle,
-                outline_color=outline_color,
-                center_color=center_color,
-                thickness=thickness,
-            )
+        self.context.line_width = thickness
+        self.context.fill_style = fill_color
+        self.context.stroke_style = outline_color
+        self.context.begin_path()
+        self.context.circle(x, y, radius)
+        self.context.fill()
+        self.context.stroke()
+
+        self.context.stroke_style = outline_color
+        self.context.begin_path()
+        self.context.line_segment(x - radius, y, x + radius, y)
+        self.context.line_segment(x, y - radius, x, y + radius)
+        self.context.stroke()
+
+        self.context.fill_style = center_color
+        self.context.begin_path()
+        self.context.circle(x, y, thickness * 2)
+        self.context.fill()
+
+    def draw_circles(self, circles: Iterable[tuple[float, float, float]], **kwargs):
+        for circle in circles:
+            self.draw_circle(*circle, **kwargs)
+
+    def get_snapshot(self):
+        return self.canvas.get_snapshot()
