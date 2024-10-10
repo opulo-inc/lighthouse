@@ -1,0 +1,104 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+
+import dataclasses
+from typing import Literal, Self
+
+from .types import CanvasRenderingContext2D, Color, LineDash, TextAlign, TextBaseline
+
+
+@dataclasses.dataclass
+class Canvas2DState:
+    """
+    Helper class to contain the state saved/restored by save()/restore().
+
+    See:
+    - https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/save
+    """
+
+    global_alpha: float = 1
+    global_composite_operation = "source-over"
+    line_width: int | float = 1.0
+    line_cap = "butt"
+    line_join = "miter"
+    miter_limit = 10
+    line_dash: LineDash = None
+    line_dash_offset: int | float = 0
+    font = "10px sans-serif"
+    fill_style: Color = (0, 0, 0, 1)
+    shadow_offset: tuple[float, float] = (0, 0)
+    shadow_blur = 0
+    shadow_color: Color = (0, 0, 0, 0)
+    stroke_style: Color = (0, 0, 0, 1)
+    text_align: TextAlign = "left"
+    text_baseline: TextBaseline = "alphabetic"
+
+    @classmethod
+    def from_context(cls, context: CanvasRenderingContext2D):
+        keys = [field.name for field in dataclasses.fields(cls)]
+        data = {key: getattr(context, key) for key in keys if hasattr(context, key)}
+        return cls(**data)
+
+    def to_context(self, context: CanvasRenderingContext2D):
+        keys = [field.name for field in dataclasses.fields(self)]
+        for key in keys:
+            if not hasattr(context, key):
+                continue
+            setattr(context, key, getattr(self, key))
+
+
+@dataclasses.dataclass
+class FontInfo:
+    style: Literal["italic", "oblique", "normal"] = "normal"
+    weight: Literal["light", "normal", "bold"] = "normal"
+    family: str = "Arial"
+    size: float = 16
+
+    @classmethod
+    def from_css(cls, value: str) -> Self:
+        """Extremely limited implementation of parsing css font style rules.
+        Supported formats:
+        - `10px Arial`                         font-size font-family
+        - `10px Times New Roman`               font-size font-family
+        - `10px "Times New Roman"`             font-size font-family
+        - `bold 10px Arial`                    font-weight font-size font-family
+        - `italic 10px Arial`                  font-style font-size font-family
+        - `italic bold 10px Arial`             font-style font-weight font-size font-family
+
+        See:
+        - https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/font
+        - https://developer.mozilla.org/en-US/docs/Web/CSS/font
+        """
+        parts = value.split(" ")
+
+        font_style = "normal"
+        font_weight = "normal"
+        font_family = "Arial"
+        font_size = None
+
+        for index, part in enumerate(parts):
+            match part:
+                case "italic" | "oblique" | "normal":
+                    font_style = part
+                    continue
+                case "light" | "bold":
+                    font_weight = part
+                    continue
+                case str():
+                    if part.endswith("px"):
+                        font_size = part
+                        font_family = " ".join(parts[index + 1 :])
+                    break
+
+        if font_size:
+            try:
+                font_size = float(font_size[:-2])
+            except ValueError:
+                font_size = 16
+
+        if not font_size:
+            font_size = 16
+
+        return cls(style=font_style, weight=font_weight, family=font_family, size=font_size)

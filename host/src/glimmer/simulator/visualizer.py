@@ -5,9 +5,8 @@
 
 import dataclasses
 
+from glimmer.common.canvas2d import CanvasRenderingContext2D, Color, SkiaCanvas
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
-
-from .canvas2d import Canvas, CanvasRenderingContext2D, Color
 
 type Coord2D = tuple[float, float]
 
@@ -48,7 +47,7 @@ def _set_camera(ctx: CanvasRenderingContext2D, workspace_size: Coord2D, cx: floa
 def _draw_grid(ctx: CanvasRenderingContext2D, w, h, *, step, color):
     ctx.line_width = 0.5
     ctx.stroke_style = color
-    ctx.set_line_dash([1, 4])
+    ctx.line_dash = [1, 4]
 
     ctx.begin_path()
     for n in range(1, round(w / step)):
@@ -243,7 +242,7 @@ def _render_top_camera_frame(ctx: CanvasRenderingContext2D, cfg: Config, state: 
 
 
 def _setup_canvas_and_ctx(config: Config, size: tuple[int, int], camera: tuple[float, float, float, float]):
-    canvas = Canvas(*size)
+    canvas = SkiaCanvas(*size)
     ctx = canvas.get_context()
     _set_camera(ctx, config.workspace_size, *camera)
     return canvas, ctx
