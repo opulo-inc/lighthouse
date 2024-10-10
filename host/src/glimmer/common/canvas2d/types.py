@@ -16,7 +16,7 @@ from typing import Literal, Protocol
 
 import numpy
 
-type Color = int | tuple[float, float, float, float]
+type Color = int | tuple[float, float, float, float] | tuple[float, float, float]
 type LineDash = None | Sequence[float | int]
 type FillRule = Literal["nonzero", "evenodd"]
 type Matrix = tuple[
