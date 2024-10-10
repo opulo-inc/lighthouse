@@ -46,33 +46,34 @@ class RunnerThread(BaseThread):
         self._main_task = self.loop.create_task(self._fn(*self._args, **self._kwargs))
 
         # Release references
-        self._fn, self._args, self._kwargs = (None, None, None)  # type: ignore
+        del self._fn, self._args, self._kwargs
 
-        result = None
-        try:
-            result = self.loop.run_until_complete(self._main_task)
+        with suppress(BaseException):
+            self.loop.run_until_complete(self._main_task)
 
-        except asyncio.CancelledError:
-            _ = self.promise.cancel()
+        self._shutdown_loop()
 
-        except BaseException as err:  # noqa: BLE001
+        if self._main_task.cancelled():
+            self.promise.cancel()
+
+        elif (err := self._main_task.exception()) is not None:
             self.promise.reject(err)
 
-        finally:
-            if not self._main_task.done():
-                self._main_task.cancel()
+        else:
+            self.promise.resolve(self._main_task.result())
 
-            with suppress(asyncio.CancelledError):
+    def _shutdown_loop(self):
+        if self._main_task and not self._main_task.done():
+            self._main_task.cancel()
+
+            with suppress(Exception):
+                # Exceptions from the main task are handled in in _main()
                 self.loop.run_until_complete(self._main_task)
 
-            self.loop.run_until_complete(self.loop.shutdown_asyncgens())
-            self.loop.run_until_complete(self.loop.shutdown_default_executor())
-
-            _cancel_all_tasks(self.loop)
-            self.loop.close()
-
-        if not self.promise.settled:
-            self.promise.resolve(result)
+        self.loop.run_until_complete(self.loop.shutdown_asyncgens())
+        self.loop.run_until_complete(self.loop.shutdown_default_executor())
+        _cancel_all_tasks(self.loop)
+        self.loop.close()
 
     @override
     def stop(self, timeout: float | None = None):

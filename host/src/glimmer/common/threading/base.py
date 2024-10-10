@@ -45,7 +45,8 @@ class BaseThread:
 
     def __del__(self):
         # TODO: Check for unhandled promise rejection
-        self.promise, self._thread = (None, None)  # type: ignore
+        del self.promise
+        del self._thread
 
     @property
     def name(self) -> str:

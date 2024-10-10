@@ -27,10 +27,11 @@ def test_basic():
     t.stop()
 
 
-def test_basic_exception():
-    class CustomError(Exception):
-        pass
+class CustomError(Exception):
+    pass
 
+
+def test_basic_exception():
     async def task():
         await asyncio.sleep(0)
         raise CustomError()
