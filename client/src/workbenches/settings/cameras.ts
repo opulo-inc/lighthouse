@@ -4,8 +4,8 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement, GlTabnav } from "@glimmer/elements";
-import { attribute, createRef, element, html, ref, RouteController, type Ref } from "@glimmer/lit";
+import { GlimmerElement } from "@glimmer/elements";
+import { attribute, element, html } from "@glimmer/lit";
 import styles from "./cameras.styles";
 
 import "./camera-controls";
@@ -20,26 +20,6 @@ export class GlSettingsWorkbenchCameras extends GlimmerElement {
     @attribute()
     public which!: string;
 
-    private _router = new RouteController(this, {
-        settings: {
-            render: () =>
-                html`<gl-settings-workbench-camera-settings
-                    which="${this.which}"></gl-settings-workbench-camera-settings>`,
-        },
-        controls: {
-            render: () =>
-                html`<gl-settings-workbench-camera-controls
-                    which="${this.which}"></gl-settings-workbench-camera-controls>`,
-        },
-    });
-
-    override connectedCallback(): void {
-        super.connectedCallback();
-        if (!this._router.current) {
-            void this._router.goto("controls");
-        }
-    }
-
     override render() {
         return html`
             <gl-stack horizontal part="main" spacing="0">
@@ -51,24 +31,24 @@ export class GlSettingsWorkbenchCameras extends GlimmerElement {
                     <gl-settings-workbench-camera-status which="${this.which}"></gl-settings-workbench-camera-status>
                 </gl-stack>
                 <gl-stack part="right" padding="0" spacing="1" grow="1">
-                    <div part="nav">
-                        <gl-tabnav ${ref(this._nav)} @change=${this._handleNavChange} selected="controls">
+                    <gl-tab-group>
+                        <gl-tabnav>
                             <gl-tabnav-item value="controls">Controls</gl-tabnav-item>
                             <gl-tabnav-item value="settings">Settings</gl-tabnav-item>
                         </gl-tabnav>
-                    </div>
-                    <div part="outlet">${this._router.outlet()}</div>
+                        <gl-tab-panels part="panels">
+                            <gl-tab-panel name="controls">
+                                <gl-settings-workbench-camera-controls
+                                    which="${this.which}"></gl-settings-workbench-camera-controls>
+                            </gl-tab-panel>
+                            <gl-tab-panel name="settings">
+                                <gl-settings-workbench-camera-settings
+                                    which="${this.which}"></gl-settings-workbench-camera-settings>
+                            </gl-tab-panel>
+                        </gl-tab-panels>
+                    </gl-tab-group>
                 </gl-stack>
             </gl-stack>
         `;
-    }
-
-    private _nav: Ref<GlTabnav> = createRef();
-
-    private _handleNavChange() {
-        const selected = this._nav.value?.selected;
-        if (selected) {
-            void this._router.goto(selected);
-        }
     }
 }

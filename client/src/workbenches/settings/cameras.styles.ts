@@ -24,11 +24,11 @@ export default css`
         border-left: 1px solid var(--gl-shell-bg);
     }
 
-    [part="nav"] {
+    gl-tabnav {
         padding: var(--gl-spacing-3);
     }
 
-    [part="outlet"] {
+    [part="panels"] {
         overflow-y: scroll;
         height: 100%;
         padding-block: var(--gl-spacing-3);
