@@ -2,12 +2,10 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-
-from turtle import Vec2D
-
 from pydantic import TypeAdapter
 
 from ._internal import D
+from .vec2d import Vec2D
 from .vec3d import Vec3D
 
 TWO_PLACES = D("1.00")
