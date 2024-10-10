@@ -7,11 +7,9 @@
 import os
 from collections.abc import Iterable
 from os import PathLike
-from typing import Any, Literal
+from typing import Literal
 
 import cv2
-import numpy as np
-import PIL.Image
 from cv2.typing import MatLike
 from glimmer.common import canvas2d
 
@@ -61,10 +59,6 @@ class VisionImage:
     __deepcopy__ = __copy__
     copy = __copy__
 
-    def as_image(self) -> PIL.Image.Image:
-        self.to_rgb()
-        return PIL.Image.fromarray(self.data)
-
     def as_image_bitmap(self) -> canvas2d.SkiaImageBitmap:
         self.to_rgba()
         return canvas2d.SkiaImageBitmap(self.data)
@@ -109,8 +103,7 @@ class VisionOps:
         self.img = img
 
     def blur_median(self, ksize: int):
-        # Ensure ksize is an odd integer
-        ksize = ksize | 1
+        ksize = ksize | 1  # Ensure ksize is an odd integer
         cv2.medianBlur(src=self.img.data, ksize=ksize, dst=self.img.data)
 
 
@@ -160,3 +153,9 @@ class VisionDraw:
 
     def get_snapshot(self):
         return self.canvas.get_snapshot()
+
+    def _repr_png_(self) -> bytes | None:
+        return self.get_snapshot()._repr_png_()  # pyright: ignore[reportPrivateUsage]
+
+    def _repr_jpeg_(self) -> bytes | None:
+        return self.get_snapshot()._repr_jpeg_()  # pyright: ignore[reportPrivateUsage]
