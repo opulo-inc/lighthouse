@@ -36,12 +36,14 @@ def make_app():
 def test_run(patched_loop):
     app, startup, cleanup = make_app()
 
-    runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=web.GracefulExit()))
+    runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=web.GracefulExit()), port=81222)
     task = patched_loop.create_task(runner())
-    patched_loop.run_until_complete(task)
+
+    with pytest.raises(web.GracefulExit):
+        patched_loop.run_until_complete(task)
 
     patched_loop.create_server.assert_called_with(
-        mock.ANY, mock.ANY, 8080, ssl=None, backlog=128, reuse_address=None, reuse_port=None
+        mock.ANY, mock.ANY, 81222, ssl=None, backlog=128, reuse_address=None, reuse_port=None
     )
     startup.assert_called_once_with(app)
     cleanup.assert_called_once_with(app)
@@ -89,6 +91,8 @@ def test_run_cancels_pending_tasks(patched_loop: asyncio.AbstractEventLoop):
     app.on_startup.append(on_startup)
 
     runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=web.GracefulExit()))
-    asyncio.run(runner())
+
+    with pytest.raises(web.GracefulExit):
+        asyncio.run(runner())
 
     assert pending_task.cancelled()
