@@ -5,6 +5,47 @@
 ## Pre-release sprints
 
 
+### October 11th, 2024
+
+Highlights from this sprint include finishing up the camera control user interface, lots of improvements to Canvas2D, and the start of prototyping the vision subsystem.
+
+#### Host
+
+Vision experiments:
+- Created `experimental/notebooks/vision.ipynb`, a notebook for prototyping some of the vision functionality.
+- Prototyped various aspects of vision, including `VisionImage` to wrap OpenCV image data, `VisionOps` to make it easier to apply OpenCV operations, and `VisionDraw` for visualizing features.
+
+Canvas2D:
+- Moved `canvas2d` into `glimmer.common` and created proper interface types for it.
+- Added `canvas2d.ImageBitmap` and implemented `draw_image()` functionality.
+- Updated `canvas2d.Color` to allow an `(r, g, b)` tuple in addition to an `(r, g, b, a)` tuple.
+- Added extended support for converting `ndarray`s (like those from OpenCV) to `SkiaImageBitmap`s.
+
+CameraIO:
+- Fixed cameraio's `save_settings()` so that it properly saves the vision stream's settings.
+- Added `_linuxpy_stub` to allow imports to work on non-Linux hosts.
+
+Common & other:
+- Added the `experimental/` directory.
+- Moved vignettes under the `experimental/` directory.
+- Updated Python build instructions for Python 3.12.6.
+- Fixed tests for `web_runner`, as they didn't account for the new behavior where exceptions are no longer swallowed.
+- Fixed `aio.runner_thread` so it doesn't unnecessarily repeat exceptions during shutdown.
+- Fixed use of `turtle.Vec2D` instead of our `Vec2D` in `vec3d_test.py`.
+- Upgraded pyright to `v1.1.384`.
+
+#### Client
+
+- Finished wiring up basic camera control and settings UI in `GlSettingsWorkbenchCameras`.
+- Added new elements `<gl-tab-group>`, `<gl-tab-list>`, `<gl-tab>`, `<gl-tab-panels>`, and `<gl-tab-panel>`, altogether encompassing basic functionality for tabbed views. This allows some of our elements to use markup instead of a `RouteController` to swap between views.
+- Added `<gl-tabnav>` and `<gl-tabnav-item>` which provide a visual tab navigation for `<gl-tab-group>` and friends.
+- Improvements to `selectable`'s mixins, allowing `SelectionControllerOptions` and `KeyboardNavigationOptions` to be customized on mixed-in classes.
+- Improvements to `keyboard-navigation`, including preventing duplicate events, reducing attribute changes, adding new events for when navigation is enabled and disabled, and "automatic" activation behavior.
+- Upgraded client dependencies.
+- Fixed up some minor lint issues.
+- Removed test groups for now, since it caused some tests to be run multiple times and there isn't an easy way to solve it.
+
+
 ### September 27th, 2024
 
 This sprint focused on finishing up `cameraio` and starting on the UI for configuring cameras. This includes a high-level `v4l2` wrapper along with a `ustreamer`-backed camera implementation. Other interesting bits include a full `ustreamer` *simulator* and improvements to foundational `asyncio` code.
