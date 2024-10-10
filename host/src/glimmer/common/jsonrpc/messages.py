@@ -27,7 +27,7 @@ ValidationError = pydantic.ValidationError
 
 
 @final
-class Unset(pydantic.BaseModel):
+class Unset(pydantic.BaseModel):  # pyright: ignore[reportUninitializedInstanceVariable]
     pass
 
 
