@@ -10,39 +10,80 @@ from __future__ import annotations
 
 from typing import override
 
+import numpy
 import skia
 
 from ._internals import Canvas2DState, FontInfo
-from .types import Canvas, CanvasRenderingContext2D, FillRule
+from .types import Canvas, CanvasRenderingContext2D, FillRule, ImageBitmap
+
+
+class SkiaImageBitmap(ImageBitmap):
+    def __init__(self, src: skia.Image | numpy.ndarray):
+        super().__init__()
+        if not isinstance(src, skia.Image):
+            src = skia.Image.fromarray(
+                src,
+                colorType=skia.ColorType.kRGBA_8888_ColorType,
+                alphaType=skia.AlphaType.kOpaque_AlphaType,
+                copy=True,
+            )
+
+        self.skia_image: skia.Image = src
+        self.width = self.skia_image.width()
+        self.height = self.skia_image.height()
+
+    @override
+    def as_array(self) -> numpy.ndarray:
+        return self.skia_image.toarray()
+
+    @override
+    def as_bytes(self) -> bytes:
+        return self.skia_image.tobytes()
+
+    @override
+    def as_jpeg(self, quality: int = 80) -> bytes:
+        data = self.skia_image.encodeToData(encodedImageFormat=skia.kJPEG, quality=quality)
+        return bytes(data.data())
+
+    @override
+    def as_png(self) -> bytes:
+        data = self.skia_image.encodeToData(encodedImageFormat=skia.kPNG, quality=100)
+        return bytes(data.data())
+
+    @override
+    def save(self, filename: str):
+        self.skia_image.save(filename, skia.kPNG)
 
 
 class SkiaCanvas(Canvas):
-    def __init__(self, width: int, height: int):
+    def __init__(
+        self,
+        width: int,
+        height: int,
+    ):
         super().__init__()
         self.skia_surface = skia.Surface(width, height)
         self.width = width
         self.height = height
 
+    @classmethod
+    def from_image(cls, src: SkiaImageBitmap | numpy.ndarray):
+        if not isinstance(src, SkiaImageBitmap):
+            src = SkiaImageBitmap(src)
+
+        canvas = cls(src.width, src.height)
+        # Note: there is probably a faster way to do this, but this is the easiest.
+        canvas.get_context().draw_image(src)
+
+        return canvas
+
     @override
     def get_context(self) -> SkiaCanvasRenderingContext2D:
         return SkiaCanvasRenderingContext2D(self)
 
-    def _as_image(self) -> skia.Image:
-        return self.skia_surface.makeImageSnapshot()
-
     @override
-    def as_jpeg(self, quality: int = 80) -> bytes:
-        data = self._as_image().encodeToData(encodedImageFormat=skia.kJPEG, quality=quality)
-        return bytes(data.data())
-
-    @override
-    def as_png(self) -> bytes:
-        data = self._as_image().encodeToData(encodedImageFormat=skia.kPNG)
-        return bytes(data.data())
-
-    @override
-    def save(self, filename: str):
-        return self._as_image().save(filename, skia.kPNG)
+    def get_snapshot(self) -> SkiaImageBitmap:
+        return SkiaImageBitmap(self.skia_surface.makeImageSnapshot())
 
 
 class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
@@ -272,10 +313,10 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
     @override
     def draw_image(
         self,
-        image,
+        image: Canvas | ImageBitmap | numpy.ndarray,
         *,
-        dx: float,
-        dy: float,
+        dx: float = 0,
+        dy: float = 0,
         sx: float | None = None,
         sy: float | None = None,
         dwidth: float | None = None,
@@ -283,7 +324,25 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
         swidth: float | None = None,
         sheight: float | None = None,
     ):
-        raise NotImplementedError
+        # Duck-typing Canvas since it's a protocol.
+        if hasattr(image, "get_snapshot"):
+            image = image.get_snapshot()  # type: ignore
+
+        if not isinstance(image, SkiaImageBitmap):
+            image = SkiaImageBitmap(image)
+
+        skia_image = image.skia_image
+        w = skia_image.width()
+        h = skia_image.height()
+
+        srect = skia.Rect.MakeXYWH(sx or 0, sy or 0, swidth or w, sheight or h)
+        drect = skia.Rect.MakeXYWH(dx, dy, dwidth or w, dheight or h)
+
+        self._skcanvas.drawImageRect(
+            image=skia_image,
+            src=srect,
+            dst=drect,
+        )
 
     # State
 

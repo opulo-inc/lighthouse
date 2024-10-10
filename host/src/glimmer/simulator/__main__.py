@@ -35,10 +35,10 @@ def _main():
         for did_change in simulator.run_generator():
             if did_change:
                 overview = visualizer.render_overview(simulator.state)
-                mjpeg_streams.send_frame("overview", overview.as_jpeg(), copy=True)
+                mjpeg_streams.send_frame("overview", overview.get_snapshot().as_jpeg(), copy=True)
 
                 top = visualizer.render_top_camera(simulator.state)
-                mjpeg_streams.send_frame("top", top.as_jpeg(), copy=True)
+                mjpeg_streams.send_frame("top", top.get_snapshot().as_jpeg(), copy=True)
 
                 logging.info("visualizer updated")
 

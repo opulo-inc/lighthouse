@@ -14,6 +14,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Literal, Protocol
 
+import numpy
+
 type Color = int | tuple[float, float, float, float]
 type LineDash = None | Sequence[float | int]
 type FillRule = Literal["nonzero", "evenodd"]
@@ -33,6 +35,29 @@ class Path2D(Protocol):
     # TODO: at some point we might want to actually put together an interface for this.
 
 
+class ImageBitmap(Protocol):
+    """Abstract class for image bitmaps.
+
+    See:
+    - https://developer.mozilla.org/en-US/docs/Web/API/ImageBitmap
+    """
+
+    width: int
+    height: int
+
+    def as_bytes(self) -> bytes: ...
+    def as_array(self) -> numpy.ndarray: ...
+    def as_jpeg(self, quality: int = 80) -> bytes: ...
+    def as_png(self) -> bytes: ...
+    def save(self, filename: str): ...
+
+    def _repr_png_(self) -> bytes | None:
+        return self.as_png()
+
+    def _repr_jpeg_(self) -> bytes | None:
+        return self.as_jpeg()
+
+
 class Canvas(Protocol):
     """Abstract class for Canvas.
 
@@ -43,10 +68,7 @@ class Canvas(Protocol):
     height: int
 
     def get_context(self) -> CanvasRenderingContext2D: ...
-
-    def as_jpeg(self, quality: int = 80) -> bytes: ...
-    def as_png(self) -> bytes: ...
-    def save(self, filename: str): ...
+    def get_snapshot(self) -> ImageBitmap: ...
 
 
 class CanvasRenderingContext2D(Protocol):
@@ -308,10 +330,10 @@ class CanvasRenderingContext2D(Protocol):
 
     def draw_image(
         self,
-        image,
+        image: ImageBitmap | Canvas | numpy.ndarray,
         *,
-        dx: float,
-        dy: float,
+        dx: float = 0,
+        dy: float = 0,
         sx: float | None = None,
         sy: float | None = None,
         dwidth: float | None = None,

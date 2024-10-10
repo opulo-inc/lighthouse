@@ -156,7 +156,7 @@ def _generate_frame(text: str):
     ctx.fill_rect(0, 0, 640, 480)
     ctx.fill_style = (0, 0, 0, 1)
     ctx.fill_text(text, 100, 240)
-    return canvas.as_jpeg()
+    return canvas.get_snapshot().as_jpeg()
 
 
 def setup_subsystem(context: IAsyncIOServiceContext):
