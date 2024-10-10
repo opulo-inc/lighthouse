@@ -20,13 +20,9 @@ from .types import Canvas, CanvasRenderingContext2D, FillRule, ImageBitmap
 class SkiaImageBitmap(ImageBitmap):
     def __init__(self, src: skia.Image | numpy.ndarray):
         super().__init__()
-        if not isinstance(src, skia.Image):
-            src = skia.Image.fromarray(
-                src,
-                colorType=skia.ColorType.kRGBA_8888_ColorType,
-                alphaType=skia.AlphaType.kOpaque_AlphaType,
-                copy=True,
-            )
+
+        if isinstance(src, numpy.ndarray):
+            src = _ndarray_to_skia_image(src)
 
         self.skia_image: skia.Image = src
         self.width = self.skia_image.width()
@@ -53,6 +49,47 @@ class SkiaImageBitmap(ImageBitmap):
     @override
     def save(self, filename: str):
         self.skia_image.save(filename, skia.kPNG)
+
+
+def _ndarray_to_skia_image(src: numpy.ndarray, *, copy: bool = True):
+    if len(src.shape) != 3:
+        msg = f"expected an array of [y, x, pixel], got {src.shape}"
+        raise ValueError(msg)
+
+    bpp = src.shape[2]
+
+    # Assume grayscale image
+    if bpp == 1:
+        return skia.Image.fromarray(
+            src,
+            colorType=skia.ColorType.kRGBA_8888_ColorType,
+            alphaType=skia.AlphaType.kOpaque_AlphaType,
+            copy=copy,
+        )
+
+    # Assume RGB
+    if bpp == 3:
+        # Skia doesn't have native support for 24-bit images like this, so convert it.
+        rgba = numpy.full(shape=[src.shape[0], src.shape[1], 4], fill_value=255, dtype=numpy.uint8)
+        rgba[:, :, :3] = src
+        return skia.Image.fromarray(
+            rgba,
+            colorType=skia.ColorType.kRGBA_8888_ColorType,
+            alphaType=skia.AlphaType.kOpaque_AlphaType,
+            copy=copy,
+        )
+
+    # Assume RGBA
+    if bpp == 4:
+        return skia.Image.fromarray(
+            src,
+            colorType=skia.ColorType.kRGBA_8888_ColorType,
+            alphaType=skia.AlphaType.kOpaque_AlphaType,
+            copy=copy,
+        )
+
+    msg = f"Unable to convert {src} to skia Image, unknown format or channel layout"
+    raise ValueError(msg)
 
 
 class SkiaCanvas(Canvas):
@@ -111,7 +148,7 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
         self,
     ) -> skia.Paint:
         paint = skia.Paint(
-            Color=skia.Color4f(self.fill_style),
+            Color=skia.Color4f(self.stroke_style),
             Style=skia.Paint.kStroke_Style,
             AntiAlias=True,
             StrokeWidth=self.line_width,
@@ -171,6 +208,11 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
 
     # Paths
 
+    def _ensure_path(self) -> skia.Path:
+        if not self._path:
+            self._path = skia.Path()
+        return self._path
+
     @override
     def begin_path(self):
         self._path = skia.Path()
@@ -182,19 +224,17 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
 
     @override
     def move_to(self, x: float, y: float):
-        assert self._path
-        self._path.moveTo(x, y)
+        self._ensure_path().moveTo(x, y)
 
     @override
     def line_to(self, x: float, y: float):
-        assert self._path
-        self._path.lineTo(x, y)
+        self._ensure_path().lineTo(x, y)
 
     @override
     def line_segment(self, x1: float, y1: float, x2: float, y2: float):
-        assert self._path
-        self._path.moveTo(x1, y1)
-        self._path.lineTo(x2, y2)
+        path = self._ensure_path()
+        path.moveTo(x1, y1)
+        path.lineTo(x2, y2)
 
     @override
     def bezier_curve_to(self, cp1x: float, cp1y: float, cp2x: float, cp2y: float, x: float, y: float):
@@ -214,8 +254,7 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
 
     @override
     def polygon(self, *points: tuple[float, float]):
-        assert self._path
-        self._path.addPoly(points, close=True)
+        self._ensure_path().addPoly(points, close=True)
 
     @override
     def ellipse(
@@ -234,41 +273,32 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
 
     @override
     def circle(self, x: float, y: float, radius: float, *, counterclockwise: bool = False):
-        assert self._path
-        self._path.addCircle(x, y, radius, skia.PathDirection.kCCW if counterclockwise else skia.PathDirection.kCW)
+        self._ensure_path().addCircle(
+            x, y, radius, skia.PathDirection.kCCW if counterclockwise else skia.PathDirection.kCW
+        )
 
     @override
     def rect(self, x: float, y: float, width: float, height: float):
-        assert self._path
-        self._path.addRect(skia.Rect.MakeXYWH(x, y, width, height))
+        self._ensure_path().addRect(skia.Rect.MakeXYWH(x, y, width, height))
 
     @override
     def round_rect(self, x: float, y: float, width: float, height: float, radii: float | tuple[float, float]):
-        assert self._path
-        self._path.addRoundRect(skia.Rect.MakeXYWH(x, y, width, height), radii)
+        self._ensure_path().addRoundRect(skia.Rect.MakeXYWH(x, y, width, height), radii)
 
     # Drawing paths
 
     @override
     def fill(self, *, fill_rule: FillRule = "nonzero", path: skia.Path | None = None):
-        if path is None:
-            path = self._path
-
-        assert path
+        path_: skia.Path = path or self._ensure_path()
 
         if fill_rule == "evenodd":
-            path.setFillType(skia.PathFillType.kEvenOdd)
+            path_.setFillType(skia.PathFillType.kEvenOdd)
 
-        self._skcanvas.drawPath(path, self._make_fill_paint())
+        self._skcanvas.drawPath(path_, self._make_fill_paint())
 
     @override
     def stroke(self, path: skia.Path | None = None):
-        if path is None:
-            path = self._path
-
-        assert path
-
-        self._skcanvas.drawPath(path, self._make_stroke_paint())
+        self._skcanvas.drawPath(self._ensure_path(), self._make_stroke_paint())
 
     # Transformations
 
