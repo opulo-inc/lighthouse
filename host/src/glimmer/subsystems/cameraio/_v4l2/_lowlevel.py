@@ -13,14 +13,13 @@ See:
 import errno
 from enum import IntEnum
 
-import linuxpy.video.device as v4l2
-from linuxpy.video.raw import v4l2_query_ext_ctrl
 from rich.pretty import Pretty
 from rich.table import Column, Table
 from rich.text import Text
 
 from glimmer.common import logging
 
+from ._linuxpy import v4l2, v4l2_query_ext_ctrl
 from .types import ControlID, ControlInfo, Controls, ControlValues
 
 _log = logging.bind(prefix="v4l2")

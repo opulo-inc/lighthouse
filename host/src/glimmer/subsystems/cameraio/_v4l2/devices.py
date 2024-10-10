@@ -5,10 +5,9 @@
 from collections.abc import Generator
 from pathlib import Path
 
-import linuxpy.video.device as v4l2
-
 from glimmer.common.result import Err, Ok, Result, is_err
 
+from ._linuxpy import v4l2
 from .types import DeviceInfo, FormatInfo, V4L2Error
 
 _V4L_BY_PATH = Path("/dev/v4l/by-path")

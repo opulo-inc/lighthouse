@@ -6,12 +6,12 @@
 Helpers for working with v4l2 user/device controls.
 """
 
-import linuxpy.video.device as v4l2
 from rich import print
 
 from glimmer.common.result import Err, Ok, Result
 
 from . import _lowlevel
+from ._linuxpy import v4l2
 from .types import ControlInfo, Controls, ControlValues, V4L2Error
 
 
