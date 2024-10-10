@@ -267,8 +267,9 @@ export const HasMultiSelection = <T extends MixinBase>(
     options?: Partial<SelectionControllerOptions>,
     kbdOptions?: Partial<KeyboardNavigationControllerOptions>,
 ) => {
+    options = { ...options, multiple: true };
+
     class HasMultiSelection extends superClass implements IHasMultiSelection {
-        options = { ...options, multiple: true };
         selectionController: SelectionController = new SelectionController(this, options, kbdOptions);
         declare keyboardNavigationController: KeyboardNavigationController;
 
