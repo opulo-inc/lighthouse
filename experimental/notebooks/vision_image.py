@@ -8,11 +8,13 @@ import os
 from collections.abc import Iterable
 from math import ceil
 from os import PathLike
-from typing import Literal
+from typing import Literal, Self
 
 import cv2
 from cv2.typing import MatLike
 from glimmer.common import canvas2d
+from glimmer.common.canvas2d.skia import SkiaImageBitmap
+from glimmer.common.canvas2d.types import ImageBitmap
 
 type Colorspace = Literal["BGR", "RGB", "RGBA", "GRAY"]
 
@@ -115,7 +117,8 @@ class VisionOps:
         circularity: float = 0.92,
         min_radius: float = 30,
         max_radius: float = 100,
-    ) -> Iterable[tuple[float, float, float]]:
+        max_results: int = 20,
+    ) -> list[tuple[float, float, float]]:
         self.img.to_grayscale()
 
         if blur > 0:
@@ -136,14 +139,30 @@ class VisionOps:
             maxRadius=max_radius,
         )
 
-        return circles
+        if circles is None:
+            return []
+
+        return list(circles[0, :max_results])
 
 
 class VisionAnnotate:
-    def __init__(self, src: VisionImage):
+    def __init__(self, src: VisionImage | Self | ImageBitmap | VisionOps):
         super().__init__()
-        self.canvas = canvas2d.SkiaCanvas.from_image(src.as_image_bitmap())
+        match src:
+            case VisionAnnotate():
+                self.canvas = src.canvas
+            case VisionImage():
+                self.canvas = canvas2d.SkiaCanvas.from_image(src.as_image_bitmap())
+            case VisionOps():
+                self.canvas = canvas2d.SkiaCanvas.from_image(src.img.as_image_bitmap())
+            case SkiaImageBitmap():
+                self.canvas = canvas2d.SkiaCanvas.from_image(src)
+            case _:
+                msg = f"src must be a VisionImage, VisionAnnotate, or SkiaImageBitmap, got {src!r}"
+                raise ValueError(msg)
+
         self.context = self.canvas.get_context()
+        self.context.font = "16px Roboto"
 
     def get_snapshot(self):
         return self.canvas.get_snapshot()
@@ -187,6 +206,22 @@ class VisionAnnotate:
     def draw_circles(self, circles: Iterable[tuple[float, float, float]], **kwargs):
         for circle in circles:
             self.draw_circle(*circle, **kwargs)
+
+    def annotate_circle(self, x: float, y: float, radius: float, *, label: str):
+        self.draw_circle(x, y, radius)
+        self.draw_label(f"{label} ⍉{radius*2:0.0f}", x + 5, y)
+
+    def annotate_circles(self, circles: Iterable[tuple[float, float, float]]):
+        for n, circle in enumerate(circles):
+            self.annotate_circle(*circle, label=f"{n}")
+
+    def draw_label(
+        self, text: str, x: float, y: float, *, color: canvas2d.Color = (1, 1, 1, 1)
+    ):
+        self.context.fill_style = color
+        self.context.global_composite_operation = "difference"
+        self.context.fill_text(text, x, y)
+        self.context.global_composite_operation = "source-over"
 
     def draw_crosshairs(
         self, *, color: canvas2d.Color = (0, 1, 1), thickness: float = 2
