@@ -108,7 +108,7 @@ class VisionOps:
         cv2.medianBlur(src=self.img.data, ksize=ksize, dst=self.img.data)
 
 
-class VisionDraw:
+class VisionAnnotate:
     def __init__(self, src: VisionImage):
         super().__init__()
         self.canvas = canvas2d.SkiaCanvas.from_image(src.as_image_bitmap())
