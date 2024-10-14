@@ -163,19 +163,21 @@ class VisionDraw:
         w = self.canvas.width
         h = self.canvas.height
 
+        self.context.save()
+        self.context.global_composite_operation = "difference"
         self.context.line_width = thickness
         self.context.stroke_style = color
         self.context.begin_path()
         self.context.line_segment(w / 2, 0, w / 2, h)
         self.context.line_segment(0, h / 2, w, h / 2)
         self.context.stroke()
+        self.context.restore()
 
     def draw_grid(
         self,
         *,
-        ppmm: float,
-        spacing=1,
-        color: canvas2d.Color = (1, 0.5, 1),
+        spacing=10,
+        color: canvas2d.Color = (0.5, 1, 1, 0.4),
         thickness: float = 1,
     ):
         w = self.canvas.width
@@ -183,19 +185,21 @@ class VisionDraw:
         cx = w / 2
         cy = h / 2
 
-        pps = spacing * ppmm
-        h_steps = ceil(w / pps) // 2
-        v_steps = ceil(h / pps) // 2
+        h_steps = ceil(w / spacing) // 2
+        v_steps = ceil(h / spacing) // 2
 
+        self.context.save()
+        self.context.global_composite_operation = "difference"
         self.context.line_width = thickness
         self.context.stroke_style = color
         self.context.begin_path()
 
         for n in range(-h_steps, h_steps + 1):
-            x = cx + (n * pps)
+            x = cx + (n * spacing)
             self.context.line_segment(x, 0, x, h)
         for n in range(-v_steps, v_steps + 1):
-            y = cy + (n * pps)
+            y = cy + (n * spacing)
             self.context.line_segment(0, y, w, y)
 
         self.context.stroke()
+        self.context.restore()

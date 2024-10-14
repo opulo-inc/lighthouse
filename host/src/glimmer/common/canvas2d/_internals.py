@@ -6,7 +6,7 @@
 import dataclasses
 from typing import Literal, Self
 
-from .types import CanvasRenderingContext2D, Color, LineDash, TextAlign, TextBaseline
+from .types import CanvasRenderingContext2D, Color, GlobalCompositeOperation, LineDash, TextAlign, TextBaseline
 
 
 @dataclasses.dataclass
@@ -19,7 +19,7 @@ class Canvas2DState:
     """
 
     global_alpha: float = 1
-    global_composite_operation = "source-over"
+    global_composite_operation: GlobalCompositeOperation = "source-over"
     line_width: int | float = 1.0
     line_cap = "butt"
     line_join = "miter"
