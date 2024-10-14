@@ -24,6 +24,34 @@ type Matrix = tuple[
 ]
 type TextAlign = Literal["left", "right", "center", "start", "end"]
 type TextBaseline = Literal["top", "hanging", "middle", "alphabetic", "ideographic", "bottom"]
+type GlobalCompositeOperation = Literal[
+    "source-over",
+    "source-in",
+    "source-out",
+    "source-atop",
+    "destination-over",
+    "destination-in",
+    "destination-out",
+    "destination-atop",
+    "lighter",
+    "copy",
+    "xor",
+    "multiply",
+    "screen",
+    "overlay",
+    "darken",
+    "lighten",
+    "color-dodge",
+    "color-burn",
+    "hard-light",
+    "soft-light",
+    "difference",
+    "exclusion",
+    "hue",
+    "saturation",
+    "color",
+    "luminosity",
+]
 
 
 class Path2D(Protocol):
@@ -325,6 +353,20 @@ class CanvasRenderingContext2D(Protocol):
         ...
 
     # Compositing
+
+    global_alpha: float = 1.0
+    """
+    Specifies the alpha (transparency) value that is applied to shapes and images before they are drawn onto the canvas.
+
+    See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalAlpha
+    """
+
+    global_composite_operation: GlobalCompositeOperation = "source-over"
+    """
+    Sets the type of compositing operation to apply when drawing new shapes.
+
+    See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation
+    """
 
     # Drawing images
 

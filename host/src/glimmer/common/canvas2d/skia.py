@@ -4,6 +4,11 @@
 
 """
 Basic, incomplete implementation of Canvas2D using Skia.
+
+See:
+- https://skia.org/docs/
+- https://skia.org/docs/user/api/
+- https://github.com/samizdatco/skia-canvas
 """
 
 from __future__ import annotations
@@ -14,7 +19,7 @@ import numpy
 import skia
 
 from ._internals import Canvas2DState, FontInfo
-from .types import Canvas, CanvasRenderingContext2D, FillRule, ImageBitmap
+from .types import Canvas, CanvasRenderingContext2D, FillRule, GlobalCompositeOperation, ImageBitmap
 
 
 class SkiaImageBitmap(ImageBitmap):
@@ -135,20 +140,27 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
 
     # Internals
 
+    def _color_with_global_alpha(self, value):
+        color = skia.Color4f(value)
+        color.fA = color.fA * self.global_alpha
+        return color
+
     def _make_fill_paint(
         self,
     ) -> skia.Paint:
-        return skia.Paint(
-            Color=skia.Color4f(self.fill_style),
+        paint = skia.Paint(
+            Color=self._color_with_global_alpha(self.fill_style),
             Style=skia.Paint.kFill_Style,
             AntiAlias=True,
         )
+        paint.setBlendMode(_blendmode_from_global_composite_operation(self.global_composite_operation))
+        return paint
 
     def _make_stroke_paint(
         self,
     ) -> skia.Paint:
         paint = skia.Paint(
-            Color=skia.Color4f(self.stroke_style),
+            Color=self._color_with_global_alpha(self.stroke_style),
             Style=skia.Paint.kStroke_Style,
             AntiAlias=True,
             StrokeWidth=self.line_width,
@@ -157,6 +169,7 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
         if self.line_dash:
             paint.setPathEffect(skia.DashPathEffect.Make(self.line_dash, self.line_dash_offset))
 
+        paint.setBlendMode(_blendmode_from_global_composite_operation(self.global_composite_operation))
         return paint
 
     def _make_font(self) -> skia.Font:
@@ -389,3 +402,59 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
     @override
     def reset(self):
         raise NotImplementedError()
+
+
+def _blendmode_from_global_composite_operation(operation: GlobalCompositeOperation):
+    match operation:
+        case "source-over":
+            return skia.BlendMode.kSrcOver
+        case "source-in":
+            return skia.BlendMode.kSrcIn
+        case "source-out":
+            return skia.BlendMode.kSrcOut
+        case "source-atop":
+            return skia.BlendMode.kSrcATop
+        case "destination-over":
+            return skia.BlendMode.kDstOver
+        case "destination-in":
+            return skia.BlendMode.kDstIn
+        case "destination-out":
+            return skia.BlendMode.kDstOut
+        case "destination-atop":
+            return skia.BlendMode.kDstATop
+        case "lighter":
+            return skia.BlendMode.kPlus
+        case "copy":
+            return skia.BlendMode.kSrc
+        case "xor":
+            return skia.BlendMode.kXor
+        case "multiply":
+            return skia.BlendMode.kMultiply
+        case "screen":
+            return skia.BlendMode.kScreen
+        case "overlay":
+            return skia.BlendMode.kOverlay
+        case "darken":
+            return skia.BlendMode.kDarken
+        case "lighten":
+            return skia.BlendMode.kLighten
+        case "color-dodge":
+            return skia.BlendMode.kColorDodge
+        case "color-burn":
+            return skia.BlendMode.kColorBurn
+        case "hard-light":
+            return skia.BlendMode.kHardLight
+        case "soft-light":
+            return skia.BlendMode.kSoftLight
+        case "difference":
+            return skia.BlendMode.kDifference
+        case "exclusion":
+            return skia.BlendMode.kExclusion
+        case "hue":
+            return skia.BlendMode.kHue
+        case "saturation":
+            return skia.BlendMode.kSaturation
+        case "color":
+            return skia.BlendMode.kColor
+        case "luminosity":
+            return skia.BlendMode.kLuminosity
