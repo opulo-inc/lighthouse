@@ -172,22 +172,43 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
         paint.setBlendMode(_blendmode_from_global_composite_operation(self.global_composite_operation))
         return paint
 
-    def _make_font(self) -> skia.Font:
-        style_settings = FontInfo.from_css(self.font)
+    def _make_paragraph(self, text: str):
+        font_info = FontInfo.from_css(self.font)
         weight = dict(
             normal=skia.FontStyle.Weight.kNormal_Weight,
             bold=skia.FontStyle.Weight.kBold_Weight,
-        ).get(style_settings.weight, skia.FontStyle.Weight.kNormal_Weight)
+        ).get(font_info.weight, skia.FontStyle.Weight.kNormal_Weight)
         slant = dict(
             normal=skia.FontStyle.Slant.kUpright_Slant,
             italic=skia.FontStyle.Slant.kItalic_Slant,
             oblique=skia.FontStyle.Slant.kOblique_Slant,
-        ).get(style_settings.style, skia.FontStyle.Slant.kUpright_Slant)
-
+        ).get(font_info.style, skia.FontStyle.Slant.kUpright_Slant)
         font_style = skia.FontStyle(weight, skia.FontStyle.Width.kNormal_Width, slant)
-        typeface = skia.Typeface.MakeFromName(style_settings.family, font_style)
-        font = skia.Font(typeface, style_settings.size)
-        return font
+
+        fontmgr = skia.FontMgr()
+
+        font_collection = skia.textlayout.FontCollection()
+        font_collection.setDefaultFontManager(fontmgr)
+
+        text_style = skia.textlayout.TextStyle()
+        text_style.setFontFamilies([font_info.family, "san-serif"])
+        text_style.setForegroundColor(self._make_fill_paint())
+        text_style.setFontSize(font_info.size)
+        text_style.setFontStyle(font_style)
+
+        paragraph_style = skia.textlayout.ParagraphStyle()
+        paragraph_style.setTextStyle(text_style)
+        paragraph_style.setTextAlign(skia.textlayout.TextAlign.kStart)
+
+        skia_unicode = skia.Unicodes.ICU.Make()
+
+        paragraph_builder = skia.textlayout.ParagraphBuilder.make(paragraph_style, font_collection, skia_unicode)
+        paragraph_builder.addText(text)
+        paragraph = paragraph_builder.Build()
+
+        paragraph.layout(self.canvas.width)
+
+        return paragraph
 
     # Drawing rectangles
 
@@ -208,8 +229,8 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
 
     @override
     def fill_text(self, text: str, x: float, y: float):
-        font = self._make_font()
-        self._skcanvas.drawString(text, x, y, font, self._make_fill_paint())
+        paragraph = self._make_paragraph(text)
+        paragraph.paint(self._skcanvas, x, y)
 
     @override
     def stroke_text(self, text: str, x: float, y: float):
