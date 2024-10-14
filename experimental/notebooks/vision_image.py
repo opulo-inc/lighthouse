@@ -6,6 +6,7 @@
 
 import os
 from collections.abc import Iterable
+from math import ceil
 from os import PathLike
 from typing import Literal
 
@@ -113,21 +114,26 @@ class VisionDraw:
         self.canvas = canvas2d.SkiaCanvas.from_image(src.as_image_bitmap())
         self.context = self.canvas.get_context()
 
+    def get_snapshot(self):
+        return self.canvas.get_snapshot()
+
+    def _repr_png_(self) -> bytes | None:
+        return self.get_snapshot()._repr_png_()  # pyright: ignore[reportPrivateUsage]
+
+    def _repr_jpeg_(self) -> bytes | None:
+        return self.get_snapshot()._repr_jpeg_()  # pyright: ignore[reportPrivateUsage]
+
     def draw_circle(
         self,
         x: float,
         y: float,
         radius: float,
+        *,
         outline_color: canvas2d.Color = (1, 0, 0),
         fill_color: canvas2d.Color = (1, 0, 0, 0.2),
         center_color: canvas2d.Color = (0, 1, 0),
         thickness: float = 2,
     ):
-        x = round(x)
-        y = round(y)
-        radius = round(radius)
-        thickness = round(thickness)
-
         self.context.line_width = thickness
         self.context.fill_style = fill_color
         self.context.stroke_style = outline_color
@@ -151,11 +157,45 @@ class VisionDraw:
         for circle in circles:
             self.draw_circle(*circle, **kwargs)
 
-    def get_snapshot(self):
-        return self.canvas.get_snapshot()
+    def draw_crosshairs(
+        self, *, color: canvas2d.Color = (0, 1, 1), thickness: float = 2
+    ):
+        w = self.canvas.width
+        h = self.canvas.height
 
-    def _repr_png_(self) -> bytes | None:
-        return self.get_snapshot()._repr_png_()  # pyright: ignore[reportPrivateUsage]
+        self.context.line_width = thickness
+        self.context.stroke_style = color
+        self.context.begin_path()
+        self.context.line_segment(w / 2, 0, w / 2, h)
+        self.context.line_segment(0, h / 2, w, h / 2)
+        self.context.stroke()
 
-    def _repr_jpeg_(self) -> bytes | None:
-        return self.get_snapshot()._repr_jpeg_()  # pyright: ignore[reportPrivateUsage]
+    def draw_grid(
+        self,
+        *,
+        ppmm: float,
+        spacing=1,
+        color: canvas2d.Color = (1, 0.5, 1),
+        thickness: float = 1,
+    ):
+        w = self.canvas.width
+        h = self.canvas.height
+        cx = w / 2
+        cy = h / 2
+
+        pps = spacing * ppmm
+        h_steps = ceil(w / pps) // 2
+        v_steps = ceil(h / pps) // 2
+
+        self.context.line_width = thickness
+        self.context.stroke_style = color
+        self.context.begin_path()
+
+        for n in range(-h_steps, h_steps + 1):
+            x = cx + (n * pps)
+            self.context.line_segment(x, 0, x, h)
+        for n in range(-v_steps, v_steps + 1):
+            y = cy + (n * pps)
+            self.context.line_segment(0, y, w, y)
+
+        self.context.stroke()
