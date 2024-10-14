@@ -242,7 +242,7 @@ class VisionAnnotate:
     def draw_grid(
         self,
         *,
-        spacing=10,
+        spacing: float = 10,
         color: canvas2d.Color = (0.5, 1, 1, 0.4),
         thickness: float = 1,
     ):
