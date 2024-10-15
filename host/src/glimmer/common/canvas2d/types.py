@@ -12,6 +12,7 @@ See:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from os import PathLike
 from typing import Literal, Protocol
 
 import numpy
@@ -77,7 +78,7 @@ class ImageBitmap(Protocol):
     def as_array(self) -> numpy.ndarray: ...
     def as_jpeg(self, quality: int = 80) -> bytes: ...
     def as_png(self) -> bytes: ...
-    def save(self, filename: str): ...
+    def save(self, filename: str | PathLike): ...
 
     def _repr_png_(self) -> bytes | None:
         return self.as_png()
