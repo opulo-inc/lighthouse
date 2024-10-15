@@ -52,7 +52,7 @@ class CameraSettings(pydantic.BaseModel):
     device_error_delay: int = 1
     verbose: bool = False
 
-    # Note: although ustreamer has command-line flags for these settings, basically no cameras support them.
+    # HACK: although ustreamer has command-line flags for these settings, basically no cameras support them.
     # therefore, this doesn't have an effect on the hardware side of things. Our present strategy is to have the client
     # apply transformations to the preview image as needed. UstreamerCamera's snapshot() also does the rotation
     # before handing off the image.
