@@ -9,8 +9,8 @@ from os import PathLike
 from typing import Literal, Self, override
 
 import cv2
+import numpy as np
 from cv2.typing import MatLike
-from numpy import ndarray
 
 from glimmer.common import canvas2d
 
@@ -43,8 +43,13 @@ class VisionImage(canvas2d.ImageBitmap):
         self.colorspace = colorspace
 
     @classmethod
-    def load(cls, path: PathLike | str):
+    def load(cls, path: PathLike | str) -> Self:
         mat = cv2.imread(os.fspath(path))
+        return cls(mat)
+
+    @classmethod
+    def from_jpeg_bytes(cls, data: bytes) -> Self:
+        mat = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)
         return cls(mat)
 
     def to_colorspace(self, dst: Colorspace):
@@ -89,7 +94,7 @@ class VisionImage(canvas2d.ImageBitmap):
         return buf.tobytes()
 
     @override
-    def as_array(self) -> ndarray:
+    def as_array(self) -> np.ndarray:
         return self.data
 
     @override
