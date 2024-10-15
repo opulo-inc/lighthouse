@@ -52,6 +52,14 @@ class CameraSettings(pydantic.BaseModel):
     device_error_delay: int = 1
     verbose: bool = False
 
+    # Note: although ustreamer has command-line flags for these settings, basically no cameras support them.
+    # therefore, this doesn't have an effect on the hardware side of things. Our present strategy is to have the client
+    # apply transformations to the preview image as needed. UstreamerCamera's snapshot() also does the rotation
+    # before handing off the image.
+    flip_vertical: bool = False
+    flip_horizontal: bool = False
+    rotation: Literal[0, 90, 180, 270] = 0
+
     controls: ControlValues = pydantic.Field(default_factory=ControlValues)
 
     @pydantic.model_validator(mode="after")
