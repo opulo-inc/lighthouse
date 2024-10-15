@@ -110,6 +110,8 @@ class UstreamerCamera(BaseCamera):
 
             snapshot = await resp.read()
 
+            # HACK: Because basically no cameras support hardware flip/rotation, we apply the flip and rotation manually
+            # here before handing the snapshot off. See the note in CameraSettings.
             snapshot = _apply_rotation_and_flip(
                 snapshot,
                 hflip=self.settings.flip_horizontal,
