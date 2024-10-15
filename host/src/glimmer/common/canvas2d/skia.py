@@ -13,6 +13,7 @@ See:
 
 from __future__ import annotations
 
+from os import PathLike, fspath
 from typing import override
 
 import numpy
@@ -23,11 +24,20 @@ from .types import Canvas, CanvasRenderingContext2D, FillRule, GlobalCompositeOp
 
 
 class SkiaImageBitmap(ImageBitmap):
-    def __init__(self, src: skia.Image | numpy.ndarray):
+    def __init__(self, src: skia.Image | ImageBitmap | numpy.ndarray):
         super().__init__()
 
         if isinstance(src, numpy.ndarray):
             src = _ndarray_to_skia_image(src)
+        elif isinstance(src, SkiaImageBitmap):
+            src = src.skia_image
+        elif isinstance(src, skia.Image):
+            pass
+        elif hasattr(src, "as_array"):
+            src = _ndarray_to_skia_image(src.as_array())
+        else:
+            msg = "src must be either an ImageBitmap, a skia.Image, or a numpy.ndarray, got {src!r}"
+            raise TypeError(msg)
 
         self.skia_image: skia.Image = src
         self.width = self.skia_image.width()
@@ -52,8 +62,8 @@ class SkiaImageBitmap(ImageBitmap):
         return bytes(data.data())
 
     @override
-    def save(self, filename: str):
-        self.skia_image.save(filename, skia.kPNG)
+    def save(self, filename: PathLike | str):
+        self.skia_image.save(fspath(filename), skia.kPNG)
 
 
 def _ndarray_to_skia_image(src: numpy.ndarray, *, copy: bool = True):
@@ -109,7 +119,7 @@ class SkiaCanvas(Canvas):
         self.height = height
 
     @classmethod
-    def from_image(cls, src: SkiaImageBitmap | numpy.ndarray):
+    def from_image(cls, src: ImageBitmap | numpy.ndarray):
         if not isinstance(src, SkiaImageBitmap):
             src = SkiaImageBitmap(src)
 
