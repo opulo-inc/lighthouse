@@ -48,12 +48,11 @@ class MotionSubsystem:
 
         # TODO: What if we already have a controller object?
         self.controller = LumenController(gcodeio, i2cio)
-
         self.controller.on_state_changed(self._handle_controller_state_changed)
 
         try:
             firmware_info = self.controller.read_firmware_info()
-            log.success("connected", firmware_info=firmware_info)
+            log.success("connected", firmware_info=logging.shorten(firmware_info))
 
         except (TimeoutError, CancelledError) as exc:
             log.error("failed to read firmware info", exc=exc)
