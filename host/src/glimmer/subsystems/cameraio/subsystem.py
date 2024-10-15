@@ -127,6 +127,11 @@ class _CameraIOSubsystem:
         self.update_state()
         return devices
 
+    async def get_snapshot(self, camera: Literal["top", "bottom", "vision"]) -> bytes | None:
+        mgr = self.camera_mgrs[camera]
+        result = await mgr.camera.snapshot()
+        return result.unwrap()
+
     async def _debug_task(self):
         # TODO: This is debug code to help with testing out this subsystem
 
@@ -171,3 +176,4 @@ def setup_subsystem(context: IAsyncIOServiceContext):
     context.register_command("cameraio.write_controls", subsystem.write_controls)
     context.register_command("cameraio.list_devices", subsystem.list_devices)
     context.register_command("cameraio.apply_settings", subsystem.apply_settings)
+    context.register_command("cameraio.get_snapshot", subsystem.get_snapshot)
