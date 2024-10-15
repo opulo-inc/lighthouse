@@ -81,6 +81,7 @@ class Connection[T: AbstractHandler]:
         "id",
         "request",
         "handler",
+        "log_messages",
         "_send_queue",
         "_socket",
         "_sender_task",
@@ -95,6 +96,8 @@ class Connection[T: AbstractHandler]:
         connection_id: int,
         request: web.Request,
         handler: T,
+        *,
+        log_messages: bool = False,
     ):
         super().__init__()
         self.manager = manager
@@ -106,7 +109,8 @@ class Connection[T: AbstractHandler]:
         self._sender_task: asyncio.Task | None = None
 
         color = hsvf_to_hex(self.id / 16)
-        self._log = logging.bind(prefix=f"[{color}]{self.id}[/]")
+        self._log = logging.bind(prefix=f"ws [{color}]{self.id}[/]")
+        self.log_messages = log_messages
 
     def __del__(self):
         # Typically this will already be removed from the manager, but it's
@@ -219,7 +223,8 @@ class Connection[T: AbstractHandler]:
                 log.warning("received non-text message {msg.type}, aborting")
                 break
 
-            log.debug(f"{msg.data}")
+            if self.log_messages:
+                log.debug(logging.shorten(f"{msg.data}"))
 
             _ = tg.create_task(relay_msg(msg))
 
@@ -244,7 +249,8 @@ class Connection[T: AbstractHandler]:
 
                 await sock.send_str(msg)
 
-                log.debug(logging.shorten(msg))
+                if self.log_messages:
+                    log.debug(logging.shorten(msg))
 
         except asyncio.CancelledError:
             log.debug("cancelled")
