@@ -11,12 +11,9 @@ from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
-from glimmer.common.result import Err, Ok, Result
 from glimmer.common.threading import Promise
-from glimmer.subsystems.pnp._pneumatics import IPneumatics, PneumaticsError
-from glimmer.subsystems.pnp._pnp import PickAndPlace
 
-from . import _calibrate, _measure, _move
+from ._pnp import IPickAndPlaceActions, PickAndPlace
 
 log = logging.bind(prefix="pnp")
 
@@ -28,7 +25,7 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("pnp.move_camera", pnp_svc.move_camera)
     context.register_command("pnp.move_nozzle", pnp_svc.move_nozzle)
     context.register_command("pnp.rotate_nozzle", pnp_svc.rotate_nozzle)
-    context.register_command("pnp.calibrate_home", pnp_svc.calibrate_home)
+    context.register_command("pnp.home", pnp_svc.home)
     context.register_command("pnp.calibrate_xy", pnp_svc.calibrate_xy)
     context.register_command("pnp.pick", pnp_svc.pick)
     context.register_command("pnp.place", pnp_svc.place)
@@ -37,37 +34,24 @@ def setup_subsystem(context: IServiceContext):
     context.listen("machineio.on_connected", pnp_svc.handle_machineio_connected)
     context.listen("machineio.on_disconnected", pnp_svc.handle_machineio_disconnected)
 
-    log.success("service created", pnp_config=pnp_svc.pnp.config, mover_config=pnp_svc.mover.config)
+    log.success("service created", config=pnp_svc.pnp.config)
 
 
 class PickAndPlaceService:
     def __init__(self, context: IServiceContext):
         super().__init__()
         self.context = context
-        self.mover = _move.Mover(
-            actions=MoveActions(self.context.execute_command),
-            config=_move.MoverConfig(),
-        )
-        self.pneumatics = Pneumatics(self.context.execute_command)
-        self.measurer = _measure.Measurer(
-            actions=MeasureActions(self.context.execute_command),
-        )
-        self.calibrator = _calibrate.Calibrator(
-            mover=self.mover,
-            measurer=self.measurer,
-        )
-        self.pnp = PickAndPlace(
-            mover=self.mover,
-            pneumatics=self.pneumatics,
-            measurer=self.measurer,
-            calibrator=self.calibrator,
-        )
+        self.actions = ActionsOverFura(context.execute_command)
+        self.pnp = PickAndPlace(actions=self.actions)
 
     def handle_machineio_connected(self, *, port: str):
         self.pnp.handle_machine_connected()
 
     def handle_machineio_disconnected(self):
         self.pnp.handle_machine_disconnected()
+
+    def uncalibrated_mode(self, *, destination: Vec3D, safe_z: bool = True):
+        return self.pnp.uncalibrated_move(destination=destination, safe_z=safe_z).unwrap()
 
     def move(self, *, destination: Vec3D, safe_z: bool = True):
         return self.pnp.move(destination, safe_z=safe_z).unwrap()
@@ -81,8 +65,8 @@ class PickAndPlaceService:
     def rotate_nozzle(self, *, nozzle: int, angle: Angle):
         return self.pnp.rotate_nozzle(nozzle, angle).unwrap()
 
-    def calibrate_home(self):
-        return self.pnp.calibrate_home().unwrap()
+    def home(self):
+        return self.pnp.home().unwrap()
 
     def calibrate_xy(self):
         return self.pnp.calibrate_xy().unwrap()
@@ -97,7 +81,13 @@ class PickAndPlaceService:
         return self.pnp.discard(nozzle).unwrap()
 
 
-class MoveActions(_move.IMoverActions):
+# TODO: If the calls to execute_command returned Result, handling errors would be
+# a bit easier. It may make sense to have the motion subsystem return Result() from
+# calls, but we'd need to modify the Fura <-> RPC bridge to support serializing Result
+# types.
+
+
+class ActionsOverFura(IPickAndPlaceActions):
     def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
         self._execute_command = execute_command
@@ -106,6 +96,10 @@ class MoveActions(_move.IMoverActions):
     def apply_velocity_and_acceleration(self, velocity: Decimal, acceleration: Decimal) -> None:
         # TODO: Actually apply velocity and acceleration.
         pass
+
+    @override
+    def finish_moves(self) -> None:
+        self._execute_command("motion.finish_moves").result()
 
     @override
     def move_to_safe_z(self, safe_z: Decimal) -> None:
@@ -124,12 +118,14 @@ class MoveActions(_move.IMoverActions):
         self._execute_command("motion.move", axes=dict(x=x, y=y, z=z)).result()
 
     @override
-    def rotate_to_a(self, angle: Angle) -> None:
-        self._execute_command("motion.move", axes=dict(a=angle.degrees)).result()
+    def rotate_nozzle(self, nozzle: int, angle: Angle) -> None:
+        axes = {}
+        if nozzle == 0:
+            axes = dict(a=angle.degrees)
+        elif nozzle == 1:
+            axes = dict(b=angle.degrees)
 
-    @override
-    def rotate_to_b(self, angle: Angle) -> None:
-        self._execute_command("motion.move", axes=dict(b=angle.degrees)).result()
+        self._execute_command("motion.move", axes=axes).result()
 
     @override
     def home_xy(self) -> None:
@@ -139,36 +135,16 @@ class MoveActions(_move.IMoverActions):
     def home_z(self) -> None:
         self._execute_command("motion.home", "z").result()
 
-
-class Pneumatics(IPneumatics):
-    def __init__(self, execute_command: Callable[..., Promise]) -> None:
-        super().__init__()
-        self._execute_command = execute_command
-
     @override
-    def enable_vacuum(self, nozzle: int) -> Result[None, PneumaticsError]:
+    def enable_vacuum(self, nozzle: int) -> None:
         self._execute_command("motion.enable_pump", nozzle).result()
         self._execute_command("motion.enable_valve", nozzle).result()
-        return Ok()
 
     @override
-    def disable_vacuum(self, nozzle: int) -> Result[None, PneumaticsError]:
+    def disable_vacuum(self, nozzle: int) -> None:
         self._execute_command("motion.disable_pump", nozzle).result()
         self._execute_command("motion.disable_valve", nozzle).result()
-        return Ok()
-
-
-class MeasureActions(_measure.IMeasureActions):
-    def __init__(self, execute_command: Callable[..., Promise]):
-        super().__init__()
-        self._execute_command = execute_command
 
     @override
-    def run_vision_script(self, script: str):
-        # TODO: This is not implemented at all. :)
-
-        if script == "fiducial.py":
-            result = _measure.VisionResult(is_valid=True, data=dict(center=(["218.198", "187.419"]), diameter=1))
-            return Ok(result)
-
-        return Err(_measure.VisionError("not implemented"))
+    def get_top_camera_snapshot(self) -> bytes:
+        return self._execute_command("cameraio.get_snapshot", camera="top").result()
