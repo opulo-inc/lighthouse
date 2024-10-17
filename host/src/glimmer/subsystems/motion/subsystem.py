@@ -58,6 +58,12 @@ class MotionSubsystem:
             log.error("failed to read firmware info", exc=exc)
             # TODO: disconnect??
 
+        try:
+            self.controller.reset()
+        except (TimeoutError, CancelledError) as exc:
+            log.error("failed while resetting controller state", exc=exc)
+            # TODO: disconnect??
+
         _ = self.update_state()
 
     def handle_machineio_disconnected(self):
