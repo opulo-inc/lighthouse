@@ -13,8 +13,8 @@ from ._drivers.pca9545a import PCA9545A
 from ._drivers.xgzp6857d import XGZP6857D
 from .controller import AbstractMotionController, AxisState, LightRGBA
 
-_DEFAULT_TOP_LIGHT = (255, 255, 255, 0)
-_DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 0)
+_DEFAULT_TOP_LIGHT = (255, 255, 255, 255)
+_DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 255)
 _DEFAULT_VELOCITY_MM_S = 130
 _DEFAULT_ACCELERATION_MM_S2 = 3000
 
