@@ -114,6 +114,14 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
             <gl-combobox name="format" label="Format" value="${settings.format ?? "MJPEG"}" freeform>
                 ${formatOptions}
             </gl-combobox>
+            <gl-switch name="flip_horizontal" label="Flip horizontal" ?checked=${settings.flip_horizontal}></gl-switch>
+            <gl-switch name="flip_vertical" label="Flip vertical" ?checked=${settings.flip_vertical}></gl-switch>
+            <gl-combobox label="Rotation" name="rotation" value="${settings.rotation ?? 0}">
+                <gl-menu-item value="0">0</gl-menu-item>
+                <gl-menu-item value="90">90</gl-menu-item>
+                <gl-menu-item value="180">180</gl-menu-item>
+                <gl-menu-item value="270">270</gl-menu-item>
+            </gl-combobox>
             <gl-text-field
                 name="min_frame_size"
                 label="Minimum frame size"
@@ -161,6 +169,8 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
         // forms, and we shouldn't special case this every time.
         formData["persistent"] = formData["persistent"] === "on";
         formData["verbose"] = formData["verbose"] === "on";
+        formData["flip_horizontal"] = formData["flip_horizontal"] === "on";
+        formData["flip_vertical"] = formData["flip_vertical"] === "on";
 
         const settings = { ...this._settings, ...formData } as CameraSettings;
 

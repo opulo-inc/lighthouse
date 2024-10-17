@@ -96,6 +96,9 @@ export type CameraSettings = {
     device_timeout: number | null;
     device_error_delay: number | null;
     verbose: boolean | null;
+    flip_horizontal: boolean | null;
+    flip_vertical: boolean | null;
+    rotation: 0 | 90 | 180 | 270 | null;
     controls: ControlValues | null;
 };
 
@@ -128,6 +131,9 @@ export function makeCameraManagerState(): CameraManagerState {
             device_timeout: null,
             device_error_delay: null,
             verbose: null,
+            flip_horizontal: null,
+            flip_vertical: null,
+            rotation: null,
             controls: null,
         },
     };

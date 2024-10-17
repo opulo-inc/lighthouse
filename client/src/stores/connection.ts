@@ -43,6 +43,7 @@ export const connectionStore = create<ConnectionStore>(({ get, set }) => {
                 error: connection.error?.message ?? null,
             });
         });
+        console.log("RPC connection", connection);
     };
 
     return {
