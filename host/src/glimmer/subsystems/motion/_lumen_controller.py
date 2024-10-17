@@ -13,6 +13,11 @@ from ._drivers.pca9545a import PCA9545A
 from ._drivers.xgzp6857d import XGZP6857D
 from .controller import AbstractMotionController, AxisState, LightRGBA
 
+_DEFAULT_TOP_LIGHT = (255, 255, 255, 0)
+_DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 0)
+_DEFAULT_VELOCITY_MM_S = 130
+_DEFAULT_ACCELERATION_MM_S2 = 3000
+
 
 class LumenController(AbstractMotionController):
     def __init__(self, gcodeio: AbstractGCodeIO, i2cio: AbstractI2CIO):
@@ -29,8 +34,8 @@ class LumenController(AbstractMotionController):
         self.state.axes["z"] = AxisState(kind="linear")
         self.state.axes["a"] = AxisState(kind="linear", homed=True)
         self.state.axes["b"] = AxisState(kind="linear", homed=True)
-        self.state.lights["top"] = (255, 255, 255, 0)
-        self.state.lights["bottom"] = (255, 255, 255, 0)
+        self.state.lights["top"] = _DEFAULT_TOP_LIGHT
+        self.state.lights["bottom"] = _DEFAULT_BOTTOM_LIGHT
         self.state.pumps["left"] = False
         self.state.pumps["right"] = False
         self.state.valves["left"] = False
@@ -55,9 +60,10 @@ class LumenController(AbstractMotionController):
         # Disable inactivity timeout
         _ = self.gcode(gcode.encode(m=85, s=0))
 
-        # Disable all lights, pumps, and valves
-        for k in self.state.lights:
-            self.set_light(k, (255, 255, 255, 0))
+        # Reset all lights, pumps, and valves
+        self.set_light("top", _DEFAULT_TOP_LIGHT)
+        self.set_light("bottom", _DEFAULT_BOTTOM_LIGHT)
+
         for k in self.state.pumps:
             self.disable_pump(k)
         for k in self.state.valves:
@@ -66,7 +72,25 @@ class LumenController(AbstractMotionController):
         # Enable steppers
         self.enable_movement()
 
+        # Set default acceleration and feedrate
+        self.set_movement_speed()
+
         self.notify_state_changed()
+
+    @override
+    def set_movement_speed(
+        self, velocity_mm_s: float | Decimal | None = None, acceleration_mm_s2: float | Decimal | None = None
+    ):
+        if velocity_mm_s is None:
+            velocity_mm_s = _DEFAULT_VELOCITY_MM_S
+        if acceleration_mm_s2 is None:
+            acceleration_mm_s2 = _DEFAULT_ACCELERATION_MM_S2
+
+        velocity_mm_m = velocity_mm_s * 60
+
+        _ = self.gcode(gcode.encode(g=0, f=velocity_mm_m))
+        _ = self.gcode(gcode.encode(g=1, f=velocity_mm_m))
+        _ = self.gcode(gcode.encode(m=204, p=acceleration_mm_s2, t=acceleration_mm_s2, r=acceleration_mm_s2))
 
     @override
     def read_firmware_info(self) -> str:

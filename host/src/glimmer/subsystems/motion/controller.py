@@ -67,6 +67,12 @@ class AbstractMotionController(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
+    def set_movement_speed(
+        self, velocity_mm_s: float | Decimal | None = None, acceleration_mm_s2: float | Decimal | None = None
+    ):
+        raise NotImplementedError
+
+    @abc.abstractmethod
     def read_debug_info(self) -> str:
         raise NotImplementedError
 
