@@ -27,11 +27,11 @@ for path in RESULTS_PATH.glob("*.png"):
 
 # Gather sources
 sources = list(ORIGINALS_PATH.glob("*.webp"))
-sources = random.sample(sources, 100)
+sources = random.sample(sources, 500)
 
 # Run!
-for source in sources:
-    print(f"Processing {source}")
+for n, source in enumerate(sources, 1):
+    print(f"Processing {n} of {len(sources)} {source}")
 
     img: VisionImage = VisionImage.load(source)
 
