@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import code
+import contextlib
 import time
 
 from loglady.threading import thread_emoji
@@ -38,7 +40,7 @@ class App:
         super().__init__()
         self.fura = Fura()
 
-    def setup(self):
+    def setup(self, *, enable_repl=False):
         sysinfo = system_info()
 
         log.debug(
@@ -80,6 +82,17 @@ class App:
         rpc_context = create_asyncio_service(self.fura, "rpc")
         glimmer.subsystems.rpc.setup_subsystem(self.fura, rpc_context)
 
+        # This is used for development purposes only. It enables an interactive REPL in the console. This is messy
+        # since there's a lot of stuff going on in the background that logs to the console as well, but it's useful
+        # for dropping in and debugging.
+        if enable_repl:
+            repl_context = create_threaded_service(self.fura, "repl")
+            repl_context.listen("on_ready", lambda: self._start_repl(repl_context))
+
+    def _start_repl(self, context):
+        with contextlib.suppress(SystemExit):
+            code.interact(local=dict(context=context, log=log))
+
     def start(self):
         log.info("starting all subsystems...")
         self.fura.start()
@@ -93,6 +106,7 @@ class App:
 
     def run(self):
         log.success("ready!")
+        self.fura.fire_event("on_ready")
 
         while True:
             if err := self.fura.check_for_errors():
