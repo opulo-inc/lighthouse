@@ -34,7 +34,7 @@ dependencies = [
     "numpy==2.1.2",
     "opencv-python==4.10.0.84",
     "pydantic==2.9.0",
-    "pyright==v1.1.384",
+    "pyright==v1.1.385",
     "pyserial==3.5",
     "pytest-aiohttp==1.0.5",
     "pytest-asyncio==0.24.0",
