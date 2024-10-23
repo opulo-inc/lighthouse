@@ -32,6 +32,9 @@ class LumenSimulatorState:
     position_mode: Literal["absolute"] | Literal["relative"] = "absolute"
     position_auto_report_interval: float = 0
     steppers_enabled: bool = True
+    acceleration: Decimal = Decimal(1000)
+    retract_acceleration: Decimal = Decimal(3000)
+    travel_acelleration: Decimal = Decimal(3000)
     top_leds: LightRGBA = (0, 0, 0, 0)
     bottom_leds: LightRGBA = (0, 0, 0, 0)
     left_pump: bool = False
@@ -165,6 +168,8 @@ class LumenSimulator:
                 self.cmd_set_leds(cmd)
             case "M154":
                 self.cmd_position_auto_report(cmd)
+            case "M204":
+                self.cmd_set_acceleration(cmd)
             case "M260":
                 self.cmd_i2c_send(cmd)
             case "M261":
@@ -268,6 +273,17 @@ class LumenSimulator:
     def cmd_position_auto_report(self, cmd: gcode.Command):
         self.state.position_auto_report_interval = cmd.float("S", 0)
         self._reply(ok=True)
+
+    def cmd_set_acceleration(self, cmd: gcode.Command):
+        s = self.state
+
+        s.acceleration = cmd.decimal("P", s.acceleration)
+        s.retract_acceleration = cmd.decimal("R", s.acceleration)
+        s.travel_acelleration = cmd.decimal("T", s.acceleration)
+
+        self._reply(
+            f"M204 P{s.acceleration:0.2f} R{s.retract_acceleration:0.2f} T:{s.travel_acelleration:0.2f}", ok=True
+        )
 
     def cmd_disable_steppers(self, cmd: gcode.Command):
         self.state.steppers_enabled = False

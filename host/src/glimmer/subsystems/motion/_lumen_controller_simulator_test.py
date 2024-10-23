@@ -39,8 +39,8 @@ def test_reset(simulator, controller: AbstractMotionController) -> None:
 
     controller.reset()
 
-    assert sim_state.top_leds == (255, 255, 255, 0)
-    assert sim_state.bottom_leds == (255, 255, 255, 0)
+    assert sim_state.top_leds == (255, 255, 255, 255)
+    assert sim_state.bottom_leds == (255, 255, 255, 255)
     assert not sim_state.left_pump
     assert not sim_state.right_pump
     assert not sim_state.left_valve
