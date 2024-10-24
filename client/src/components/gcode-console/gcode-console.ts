@@ -4,10 +4,10 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { isString } from "@glimmer/common/types";
 import { GlimmerElement, type GlConsoleOutput } from "@glimmer/elements";
 import { element, html, query } from "@glimmer/lit";
 import { machineioStore } from "@glimmer/stores/machineio";
-import { serialize } from "@shoelace-style/shoelace/dist/utilities/form.js";
 import styles from "./gcode-console.styles";
 
 @element
@@ -22,10 +22,10 @@ export class GlGcodeConsole extends GlimmerElement {
 
     private async _onSubmit(e: SubmitEvent) {
         e.preventDefault();
-        const data = serialize(this._form);
-        const gcode = data["gcode"] as string;
+        const data = new FormData(this._form);
+        const gcode = data.get("gcode");
 
-        if (!gcode) {
+        if (!gcode || !isString(gcode)) {
             return;
         }
 

@@ -9,7 +9,6 @@ import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query, state } from "@glimmer/lit";
 import { machineioStore } from "@glimmer/stores/machineio";
 import { motionStore } from "@glimmer/stores/motion";
-import { serialize } from "@shoelace-style/shoelace";
 import styles from "./machine-connection.styles";
 
 @element
@@ -59,12 +58,12 @@ export class GlSettingsWorkbenchMachineConnection extends GlimmerElement {
         e.preventDefault();
         const { connect } = machineioStore.get();
 
-        const data = serialize(this._connectForm);
-        const port = data["port"];
+        const data = new FormData(this._connectForm);
+        const port = data.get("port") as string;
 
         this._connecting = true;
         try {
-            await connect(port as string);
+            await connect(port);
         } finally {
             this._connecting = false;
         }

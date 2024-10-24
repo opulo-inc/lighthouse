@@ -14,7 +14,6 @@ import messageStyles from "./message.styles";
 import radiusStyles from "./radius.styles";
 import scrollbarStyles from "./scrollbar.styles";
 import shellStyles from "./shell.styles";
-import shoelaceStyles from "./shoelace.styles";
 import spacingStyles from "./spacing.styles";
 import typographyStyles from "./typography.styles";
 
@@ -30,5 +29,4 @@ export default css`
     ${shellStyles}
     ${scrollbarStyles}
     ${messageStyles}
-    ${shoelaceStyles}
 `;

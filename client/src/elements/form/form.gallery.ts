@@ -6,7 +6,6 @@
 
 import "@glimmer/elements/button";
 import "@glimmer/elements/layout";
-import "@glimmer/elements/shoelace";
 import "@glimmer/elements/switch";
 import "@glimmer/elements/text-field";
 import type { GalleryEntries } from "@glimmer/gallery";
