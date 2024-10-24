@@ -46,7 +46,6 @@
         "@ctrl/tinycolor": "^4.1.0",
         "@floating-ui/dom": "^1.6.11",
         "@lit-labs/observers": "^2.0.4",
-        "@shoelace-style/shoelace": "^2.17.1",
         "lit": "^3.2.1",
         "ulid": "^2.3.0"
     },
