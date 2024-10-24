@@ -87,8 +87,6 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
 
         this._value = value;
         this[updateFormValue]();
-
-        this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     }
     get value(): number {
         return this._value;
@@ -210,6 +208,14 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
             </div>`;
     }
 
+    private _dispatchChange() {
+        this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    }
+
+    private _dispatchInput() {
+        this.dispatchEvent(new Event("input", { bubbles: false, composed: true }));
+    }
+
     private _dragging = false;
 
     private _handleControlClick(e: MouseEvent & PointerEvent) {
@@ -222,6 +228,8 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
         const offset = this._handleOffsetFromMousePosition(e.clientX);
         const value = this._valueFromHandleOffset(offset);
         this.value = value;
+        this._dispatchInput();
+        this._dispatchChange();
     }
 
     private _handlePointerDown(e: PointerEvent) {
@@ -247,6 +255,7 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
         const offset = this._handleOffsetFromMousePosition(e.clientX);
         const value = this._valueFromHandleOffset(offset);
         this.value = value;
+        this._dispatchInput();
     }
 
     private _handleKeyDown(e: KeyboardEvent) {
@@ -256,13 +265,18 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
 
         switch (e.key) {
             case "Enter":
+                this._dispatchChange();
                 this.form?.requestSubmit();
                 break;
             case "ArrowLeft":
                 this.value -= this.step;
+                this._dispatchInput();
+                this._dispatchChange();
                 break;
             case "ArrowRight":
                 this.value += this.step;
+                this._dispatchInput();
+                this._dispatchChange();
                 break;
             default:
                 break;
