@@ -6,15 +6,14 @@
 
 import { TinyColor } from "@ctrl/tinycolor";
 import { useSelector } from "@glimmer/common/yrsa";
-import { GlimmerElement, type GlRange } from "@glimmer/elements";
-import { SlColorPicker, formControlsStyles } from "@glimmer/elements/shoelace";
+import { GlimmerElement, GlMenu, type GlRange } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
 import { motionStore, type LightRGBA } from "@glimmer/stores/motion";
 import styles from "./machine-control-lights.styles";
 
 @element
 export class GlMachineControlLights extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, formControlsStyles, styles];
+    static override styles = [...GlimmerElement.styles, styles];
 
     private _lights = useSelector(
         this,
@@ -55,12 +54,17 @@ export class GlMachineControlLights extends GlimmerElement {
                         tooltip="none"
                         value=${a}
                         @change=${async () => this._handleLightControlChange(name)}></gl-range>
-                    <sl-color-picker
+                    <gl-menu
+                        horizontal
+                        id="${name}.color"
                         name="${name}.color"
-                        value=${rgbTupleToHex([r, g, b])}
-                        label="Select a color"
-                        swatches="#FFFFFF; #FF0000; #00FF00; #0000FF;"
-                        @sl-change=${async () => this._handleLightControlChange(name)}></sl-color-picker>
+                        selected="${rgbTupleToHex([r, g, b])}"
+                        @change=${async () => this._handleLightControlChange(name)}>
+                        <gl-menu-item value="#ffffff" style="--color: #ffffff"></gl-menu-item>
+                        <gl-menu-item value="#ff0000" style="--color: #ff0000"></gl-menu-item>
+                        <gl-menu-item value="#00ff00" style="--color: #00ff00"></gl-menu-item>
+                        <gl-menu-item value="#0000ff" style="--color: #0000ff"></gl-menu-item>
+                    </gl-menu>
                 </div>
             </gl-stack>
         `;
@@ -70,7 +74,7 @@ export class GlMachineControlLights extends GlimmerElement {
         return this.renderRoot.querySelector<GlRange>(`[name="${which}.brightness"]`);
     }
     private _getLightColorInput(which: string) {
-        return this.renderRoot.querySelector<SlColorPicker>(`[name="${which}.color"]`);
+        return this.renderRoot.querySelector<GlMenu>(`[name="${which}.color"]`);
     }
 
     private _getLightControlValues(which: string) {
@@ -78,7 +82,7 @@ export class GlMachineControlLights extends GlimmerElement {
         const colorInput = this._getLightColorInput(which);
 
         const brightness = brightnessInput?.value ?? 255;
-        const hexColor = colorInput?.getFormattedValue("hex") ?? "#FFF";
+        const hexColor = colorInput?.selected || "#ffffff";
         const color = hexToRgbTuple(hexColor);
 
         return {

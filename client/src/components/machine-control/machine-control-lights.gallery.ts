@@ -15,7 +15,7 @@ export default {
         setup({ stub, notify }) {
             motionStore.set(makeExampleState());
 
-            stub<{ which: string; color: [number, number, number, number] }>("motion.set_light", ({ which, color }) => {
+            stub<[string, [number, number, number, number]]>("motion.set_light", ([which, color]) => {
                 const newState: MotionState = { ...motionStore.get() };
                 setByPath(newState, `controller.lights.${which}`, color);
                 notify({

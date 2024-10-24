@@ -92,7 +92,7 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
         readPressure: async (which) => await connectionCall("motion.read_pressure", [which]),
         setLight: async (which, color = [255, 255, 255, 255]) =>
             await connectionCall("motion.set_light", [which, color]),
-    };
+    } satisfies MotionStore;
 });
 
 /* Helpers */
