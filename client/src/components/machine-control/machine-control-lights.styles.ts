@@ -18,17 +18,18 @@ export default css`
             align-items: center;
 
             & gl-menu {
-                height: var(--gl-input-height);
-                background: transparent;
-                padding: var(--gl-spacing-3) var(--gl-spacing-1);
                 gap: 5px;
+                height: var(--gl-input-height);
+                padding: var(--gl-spacing-3) var(--gl-spacing-1);
+                background: transparent;
 
                 & gl-menu-item {
-                    min-width: unset;
                     aspect-ratio: 1 / 1;
+                    min-width: unset;
+                    padding: 5px;
+
                     background-color: var(--color);
                     border-radius: 50%;
-                    padding: 5px;
 
                     &[selected] {
                         outline: 2px solid var(--color-primary-500);
