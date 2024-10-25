@@ -1,0 +1,80 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Literal, Protocol
+
+import pydantic
+
+from glimmer.common.math import Vec2D, Vec3D
+from glimmer.common.math.angle import Angle
+from glimmer.common.math.bbox3d import BBox3D
+from glimmer.common.result import Err, Ok, Result
+
+
+class PickAndPlaceError(Exception):
+    pass
+
+
+class InvalidStateError(PickAndPlaceError):
+    pass
+
+
+class InvalidActionError(PickAndPlaceError):
+    pass
+
+
+class PickAndPlaceConfig(pydantic.BaseModel):
+    axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
+    velocity_mm_s: Decimal = Decimal(150)
+    acceleration_mm_s2: Decimal = Decimal(3000)
+    park_location: Vec2D = Vec2D(0, 0)
+    homing_fiducial_location: Vec2D = Vec2D("218.198", "187.419")
+    discard_location: Vec2D = Vec2D(0, 0)
+    top_camera_ppmm: float = 76.80001966080503
+    nozzle_offsets: list[Vec2D] = pydantic.Field(
+        default_factory=lambda: [Vec2D("-22.811", "-73.162"), Vec2D("22.811", "-73.162")]
+    )
+
+
+class PickAndPlaceState(pydantic.BaseModel):
+    is_connected: bool = False
+    is_homed: bool = False
+    xy_offset: Vec2D | None = None
+    location: Vec3D = Vec3D(0, 0, 0)
+    nozzle_has_part: list[bool] = pydantic.Field(default_factory=lambda: [False, False])
+
+    def check_connected(self) -> Result[Literal[True], InvalidStateError]:
+        if self.is_connected:
+            return Ok(value=True)
+        return Err(InvalidStateError("Machine not connected"))
+
+    def check_homed(self) -> Result[Literal[True], InvalidStateError]:
+        if self.is_homed:
+            return Ok(value=True)
+        return Err(InvalidStateError("Machine has not been homed"))
+
+    def check_xy_calibrated(self) -> Result[Vec2D, InvalidStateError]:
+        if self.xy_offset is not None:
+            return Ok(self.xy_offset)
+        return Err(InvalidStateError("X/Y offset not measured"))
+
+
+class IPickAndPlaceActions(Protocol):
+    def apply_velocity_and_acceleration(self, velocity: Decimal, acceleration: Decimal) -> None: ...
+    def home_xy(self) -> None: ...
+    def home_z(self) -> None: ...
+    def move_safe_z(self) -> None: ...
+    def move_xy(self, x: Decimal, y: Decimal) -> None: ...
+    def move_nozzle_z(self, nozzle: int, z: Decimal) -> None: ...
+    def rotate_nozzle(self, nozzle: int, angle: Angle) -> None: ...
+    def finish_moves(self) -> None: ...
+    def enable_vacuum(self, nozzle: int) -> None: ...
+    def disable_vacuum(self, nozzle: int) -> None: ...
+    def get_top_camera_snapshot(self) -> bytes: ...
+
+
+type Coordinate = Decimal | int | float

@@ -12,37 +12,40 @@ from glimmer.common.fura import IServiceContext
 from glimmer.common.math.angle import Angle
 from glimmer.common.threading import Promise
 
-from ._pnp import Coordinate, IPickAndPlaceActions, PickAndPlace
+from ._pnp import PickAndPlace
+from ._types import Coordinate, IPickAndPlaceActions
 
 log = logging.bind(prefix="pnp")
 
 
 def setup_subsystem(context: IServiceContext):
-    pnp_svc = PickAndPlaceService(context)
+    actions = ActionsOverFura(context.execute_command)
+    pnp = PickAndPlace(actions=actions)
+    svc = PickAndPlaceService(pnp)
 
-    context.register_command("pnp.uncalibrated_move", pnp_svc.uncalibrated_move)
-    context.register_command("pnp.move", pnp_svc.move)
-    context.register_command("pnp.move_nozzle", pnp_svc.move_nozzle)
-    context.register_command("pnp.move_nozzle_z", pnp_svc.move_nozzle_z)
-    context.register_command("pnp.rotate_nozzle", pnp_svc.rotate_nozzle)
-    context.register_command("pnp.home", pnp_svc.home)
-    context.register_command("pnp.calibrate_xy", pnp_svc.calibrate_xy)
-    context.register_command("pnp.pick", pnp_svc.pick)
-    context.register_command("pnp.place", pnp_svc.place)
-    context.register_command("pnp.discard", pnp_svc.discard)
+    context.register_command("pnp.uncalibrated_move", svc.uncalibrated_move)
+    context.register_command("pnp.move", svc.move)
+    context.register_command("pnp.move_nozzle", svc.move_nozzle)
+    context.register_command("pnp.move_nozzle_z", svc.move_nozzle_z)
+    context.register_command("pnp.rotate_nozzle", svc.rotate_nozzle)
+    context.register_command("pnp.home", svc.home)
+    context.register_command("pnp.calibrate_xy", svc.calibrate_xy)
+    context.register_command("pnp.pick", svc.pick)
+    context.register_command("pnp.place", svc.place)
+    context.register_command("pnp.discard", svc.discard)
 
-    context.listen("machineio.on_connected", pnp_svc.handle_machineio_connected)
-    context.listen("machineio.on_disconnected", pnp_svc.handle_machineio_disconnected)
+    context.listen("machineio.on_connected", svc.handle_machineio_connected)
+    context.listen("machineio.on_disconnected", svc.handle_machineio_disconnected)
 
-    log.success("service created", config=pnp_svc.pnp.config)
+    log.success("service created", config=pnp.config)
 
 
 class PickAndPlaceService:
-    def __init__(self, context: IServiceContext):
+    """Thin wrapper over PickAndPlace to make it callable from Fura commands"""
+
+    def __init__(self, pnp):
+        self.pnp = pnp
         super().__init__()
-        self.context = context
-        self.actions = ActionsOverFura(context.execute_command)
-        self.pnp = PickAndPlace(actions=self.actions)
 
     def handle_machineio_connected(self, *, port: str):
         self.pnp.handle_machine_connected()
