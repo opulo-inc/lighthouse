@@ -96,6 +96,7 @@ def setup_subsystem(context: IServiceContext, machineio: MachineIO):
         subsystem.ensure_controller().move(**axes)
 
     context.register_command("motion.move", move)
+    context.register_command("motion.safe_z", lambda: subsystem.ensure_controller().safe_z())
     context.register_command("motion.finish_moves", lambda: subsystem.ensure_controller().finish_moves())
     context.register_command("motion.read_position", lambda: subsystem.ensure_controller().read_position())
     context.register_command("motion.enable_movement", lambda: subsystem.ensure_controller().enable_movement())

@@ -17,6 +17,8 @@ _DEFAULT_TOP_LIGHT = (255, 255, 255, 255)
 _DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 255)
 _DEFAULT_VELOCITY_MM_S = 130
 _DEFAULT_ACCELERATION_MM_S2 = 3000
+_DEFAULT_Z_AXIS_LIMIT = 63
+_DEFAULT_Z_SAFE = 63 / 2
 
 
 class LumenController(AbstractMotionController):
@@ -26,14 +28,21 @@ class LumenController(AbstractMotionController):
         self._i2cio = i2cio
         self._pressure_sensor = XGZP6857D(self._i2cio)
         self._sensor_mux = PCA9545A(self._i2cio)
+
+        self._physical_axes = ["x", "y", "z", "a", "b"]
+        self._z_axis_limit = Decimal(_DEFAULT_Z_AXIS_LIMIT)
+        self._z_axis_safe = Decimal(_DEFAULT_Z_SAFE)
+
         self.__reset_state()
 
     def __reset_state(self):
         self.state.axes["x"] = AxisState(kind="linear")
         self.state.axes["y"] = AxisState(kind="linear")
         self.state.axes["z"] = AxisState(kind="linear")
-        self.state.axes["a"] = AxisState(kind="linear", homed=True)
-        self.state.axes["b"] = AxisState(kind="linear", homed=True)
+        self.state.axes["z1"] = AxisState(kind="linear")
+        self.state.axes["z2"] = AxisState(kind="linear")
+        self.state.axes["a"] = AxisState(kind="rotational", homed=True)
+        self.state.axes["b"] = AxisState(kind="rotational", homed=True)
         self.state.lights["top"] = _DEFAULT_TOP_LIGHT
         self.state.lights["bottom"] = _DEFAULT_BOTTOM_LIGHT
         self.state.pumps["left"] = False
@@ -42,6 +51,17 @@ class LumenController(AbstractMotionController):
         self.state.valves["right"] = False
         self.state.pressures["left"] = 0
         self.state.pressures["right"] = 0
+
+    def _update_virtual_axes_state(self):
+        # z1 is a simple alias to z
+        self.state.axes["z1"].position = self.state.axes["z"].position
+        self.state.axes["z1"].reported_position = self.state.axes["z"].reported_position
+        self.state.axes["z1"].homed = self.state.axes["z"].homed
+
+        # z2 is z inverted
+        self.state.axes["z2"].position = self._z_axis_limit - self.state.axes["z"].position
+        self.state.axes["z2"].reported_position = self._z_axis_limit - self.state.axes["z"].reported_position
+        self.state.axes["z2"].homed = self.state.axes["z"].homed
 
     @override
     def gcode(self, command: str) -> str:
@@ -116,24 +136,51 @@ class LumenController(AbstractMotionController):
 
     @override
     def home(self, *axes: str) -> None:
-        _ = self.gcode(gcode.encode(g=28, **{axis: True for axis in axes}))
-        for k in axes:
+        axes_set = set(axes)
+
+        # Deal with virtual z1 and z2 axes.
+        if "z1" in axes_set or "z2" in axes_set:
+            axes_set.discard("z1")
+            axes_set.discard("z2")
+            axes_set.add("z")
+
+        return self._home(*axes_set)
+
+    def _home(self, *phys_axes: str) -> None:
+        _ = self.gcode(gcode.encode(g=28, **{axis: True for axis in phys_axes}))
+
+        for k in phys_axes:
             axis = self.state.axes[k]
             axis.homed = True
             axis.position = Decimal(0)
             axis.reported_position = Decimal(0)
+
+        self._update_virtual_axes_state()
 
         # Update reported_position for all axes
         _ = self.read_position()
 
     @override
     def move(self, **axes: Decimal) -> None:
+        # Handle virtual z1, z2 axes
+        if "z1" in axes:
+            dest = axes.pop("z1")
+            axes["z"] = dest
+        if "z2" in axes:
+            dest = axes.pop("z2")
+            axes["z"] = self._z_axis_limit - dest
+
         for k, v in axes.items():
             axis = self.state.axes[k]
             axis.position = v
-        self.notify_state_changed()
 
+        self._update_virtual_axes_state()
+        self.notify_state_changed()
         _ = self.gcode(gcode.encode(g=0, **axes))
+
+    @override
+    def safe_z(self) -> None:
+        return self.move(z=self._z_axis_safe)
 
     @override
     def finish_moves(self) -> None:
@@ -144,11 +191,14 @@ class LumenController(AbstractMotionController):
         result = self.gcode(gcode.encode(m=114))
         report = gcode.parse_position_report(result)
 
-        for name, axis in self.state.axes.items():
-            if hasattr(report, name):
-                axis.position = getattr(report, name)
-                axis.reported_position = getattr(report, name)
+        for axis_name in self._physical_axes:
+            axis = self.state.axes[axis_name]
+            if hasattr(report, axis_name):
+                axis.position = getattr(report, axis_name)
+                axis.reported_position = getattr(report, axis_name)
 
+        # Handle virtual z1, z2 axes
+        self._update_virtual_axes_state()
         self.notify_state_changed()
 
         return {k: Decimal(v) for k, v in report.__dict__.items()}

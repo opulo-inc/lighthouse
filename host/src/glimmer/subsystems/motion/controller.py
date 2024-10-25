@@ -26,7 +26,7 @@ type LightRGBA = tuple[int, int, int, int]
 class AxisState(pydantic.BaseModel):
     position: Decimal = pydantic.Field(default_factory=Decimal)
     reported_position: Decimal = pydantic.Field(default_factory=Decimal)
-    kind: Literal["linear"] | Literal["rotational"] = "linear"
+    kind: Literal["linear", "rotational"] = "linear"
     homed: bool = False
 
 
@@ -82,6 +82,10 @@ class AbstractMotionController(abc.ABC):
 
     @abc.abstractmethod
     def move(self, **axes: Decimal) -> None:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def safe_z(self) -> None:
         raise NotImplementedError
 
     @abc.abstractmethod

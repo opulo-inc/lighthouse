@@ -51,7 +51,8 @@ def test_reset(simulator, controller: AbstractMotionController) -> None:
 def test_move(simulator, controller: AbstractMotionController):
     controller.home(*controller.state.axes)
 
-    for axis in controller.state.axes.values():
+    for axis_name in ["x", "y", "z", "a", "b"]:
+        axis = controller.state.axes[axis_name]
         assert axis.homed
         assert axis.position == 0
 
@@ -60,10 +61,26 @@ def test_move(simulator, controller: AbstractMotionController):
     assert controller.state.axes["x"].position == 42
     assert controller.state.axes["y"].position == 37
     assert controller.state.axes["z"].position == 0
+    assert controller.state.axes["z1"].position == 0
+    assert controller.state.axes["z2"].position == 63
 
     assert simulator.state.x_axis == 42
     assert simulator.state.y_axis == 37
     assert simulator.state.z_axis == 0
+
+
+def test_move_virtual_z1_z2(simulator, controller: AbstractMotionController):
+    controller.home(*controller.state.axes)
+
+    controller.move(z1=Decimal(37))
+    assert controller.state.axes["z"].position == 37
+    assert controller.state.axes["z1"].position == 37
+    assert controller.state.axes["z2"].position == 63 - 37
+
+    controller.move(z2=Decimal(37))
+    assert controller.state.axes["z"].position == 63 - 37
+    assert controller.state.axes["z1"].position == 63 - 37
+    assert controller.state.axes["z2"].position == 37
 
 
 def test_report_position(simulator, controller: AbstractMotionController):
@@ -78,6 +95,8 @@ def test_report_position(simulator, controller: AbstractMotionController):
     assert controller.state.axes["x"].position == report["x"] == Decimal("1.23")
     assert controller.state.axes["y"].position == report["y"] == Decimal("3.145")
     assert controller.state.axes["z"].position == report["z"] == Decimal("4.2")
+    assert controller.state.axes["z1"].position == Decimal("4.2")
+    assert controller.state.axes["z2"].position == Decimal("58.8")
     assert controller.state.axes["a"].position == report["a"] == Decimal("3.3")
     assert controller.state.axes["b"].position == report["b"] == Decimal("178.01")
 
