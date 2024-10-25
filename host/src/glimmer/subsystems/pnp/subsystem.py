@@ -81,12 +81,6 @@ class PickAndPlaceService:
         return self.pnp.discard(nozzle).unwrap()
 
 
-# TODO: If the calls to execute_command returned Result, handling errors would be
-# a bit easier. It may make sense to have the motion subsystem return Result() from
-# calls, but we'd need to modify the Fura <-> RPC bridge to support serializing Result
-# types.
-
-
 class ActionsOverFura(IPickAndPlaceActions):
     def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
@@ -102,8 +96,8 @@ class ActionsOverFura(IPickAndPlaceActions):
         self._execute_command("motion.finish_moves").result()
 
     @override
-    def move_safe_z(self, safe_z: Decimal) -> None:
-        self._execute_command("motion.move", axes=dict(z=safe_z)).result()
+    def move_safe_z(self) -> None:
+        self._execute_command("motion.safe_z").result()
 
     @override
     def move_xy(self, x: Decimal, y: Decimal) -> None:
@@ -111,18 +105,13 @@ class ActionsOverFura(IPickAndPlaceActions):
 
     @override
     def move_nozzle_z(self, nozzle: int, z: Decimal) -> None:
-        # TODO: Pass nozzle into motion.move!
-        self._execute_command("motion.move", axes=dict(z=z)).result()
+        axis = "z1" if nozzle == 0 else "z2"
+        self._execute_command("motion.move", axes={axis: z}).result()
 
     @override
     def rotate_nozzle(self, nozzle: int, angle: Angle) -> None:
-        axes = {}
-        if nozzle == 0:
-            axes = dict(a=angle.degrees)
-        elif nozzle == 1:
-            axes = dict(b=angle.degrees)
-
-        self._execute_command("motion.move", axes=axes).result()
+        axis = "a" if nozzle == 0 else "b"
+        self._execute_command("motion.move", axes={axis: angle.degrees}).result()
 
     @override
     def home_xy(self) -> None:

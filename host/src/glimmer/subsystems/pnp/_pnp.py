@@ -40,7 +40,6 @@ class InvalidActionError(PickAndPlaceError):
 
 class PickAndPlaceConfig(pydantic.BaseModel):
     axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
-    safe_z: Decimal = Decimal(31.5)
     velocity_mm_s: Decimal = Decimal(150)
     acceleration_mm_s2: Decimal = Decimal(3000)
     park_location: Vec2D = Vec2D(0, 0)
@@ -79,7 +78,7 @@ class IPickAndPlaceActions(Protocol):
     def apply_velocity_and_acceleration(self, velocity: Decimal, acceleration: Decimal) -> None: ...
     def home_xy(self) -> None: ...
     def home_z(self) -> None: ...
-    def move_safe_z(self, safe_z: Decimal) -> None: ...
+    def move_safe_z(self) -> None: ...
     def move_xy(self, x: Decimal, y: Decimal) -> None: ...
     def move_nozzle_z(self, nozzle: int, z: Decimal) -> None: ...
     def rotate_nozzle(self, nozzle: int, angle: Angle) -> None: ...
@@ -126,7 +125,7 @@ class PickAndPlace:
         destination = config.axes_limits.constrain_point(destination)
 
         if safe_z:
-            actions.move_safe_z(config.safe_z)
+            actions.move_safe_z()
 
         actions.move_xy(*destination)
 
@@ -198,7 +197,7 @@ class PickAndPlace:
         # TODO: Handle homing errors
         actions.home_xy()
         actions.home_z()
-        actions.move_safe_z(self.config.safe_z)
+        actions.move_safe_z()
         self.actions.finish_moves()
 
         self.state.is_homed = True
