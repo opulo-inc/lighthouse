@@ -9,11 +9,10 @@ from typing import override
 
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
-from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
 from glimmer.common.threading import Promise
 
-from ._pnp import IPickAndPlaceActions, PickAndPlace
+from ._pnp import Coordinate, IPickAndPlaceActions, PickAndPlace
 
 log = logging.bind(prefix="pnp")
 
@@ -21,9 +20,10 @@ log = logging.bind(prefix="pnp")
 def setup_subsystem(context: IServiceContext):
     pnp_svc = PickAndPlaceService(context)
 
+    context.register_command("pnp.uncalibrated_move", pnp_svc.uncalibrated_move)
     context.register_command("pnp.move", pnp_svc.move)
-    context.register_command("pnp.move_camera", pnp_svc.move_camera)
     context.register_command("pnp.move_nozzle", pnp_svc.move_nozzle)
+    context.register_command("pnp.move_nozzle_z", pnp_svc.move_nozzle_z)
     context.register_command("pnp.rotate_nozzle", pnp_svc.rotate_nozzle)
     context.register_command("pnp.home", pnp_svc.home)
     context.register_command("pnp.calibrate_xy", pnp_svc.calibrate_xy)
@@ -50,17 +50,17 @@ class PickAndPlaceService:
     def handle_machineio_disconnected(self):
         self.pnp.handle_machine_disconnected()
 
-    def uncalibrated_mode(self, *, destination: Vec3D, safe_z: bool = True):
-        return self.pnp.uncalibrated_move(destination=destination, safe_z=safe_z).unwrap()
+    def uncalibrated_move(self, *, x: Coordinate, y: Coordinate, safe_z: bool = True):
+        return self.pnp.uncalibrated_move(x, y, safe_z=safe_z).unwrap()
 
-    def move(self, *, destination: Vec3D, safe_z: bool = True):
-        return self.pnp.move(destination, safe_z=safe_z).unwrap()
+    def move(self, *, x: Coordinate, y: Coordinate, safe_z: bool = True):
+        return self.pnp.move(x, y, safe_z=safe_z).unwrap()
 
-    def move_camera(self, *, destination: Vec2D):
-        return self.pnp.move_camera(destination).unwrap()
+    def move_nozzle(self, *, nozzle: int, x: Coordinate, y: Coordinate, safe_z: bool = True):
+        return self.pnp.move_nozzle(nozzle, x, y, safe_z=safe_z).unwrap()
 
-    def move_nozzle(self, *, nozzle: int, destination: Vec3D, safe_z: bool = True):
-        return self.pnp.move_nozzle(nozzle, destination, safe_z=safe_z).unwrap()
+    def move_nozzle_z(self, *, nozzle: int, z: Coordinate):
+        return self.pnp.move_nozzle_z(nozzle, z).unwrap()
 
     def rotate_nozzle(self, *, nozzle: int, angle: Angle):
         return self.pnp.rotate_nozzle(nozzle, angle).unwrap()
@@ -71,11 +71,11 @@ class PickAndPlaceService:
     def calibrate_xy(self):
         return self.pnp.calibrate_xy().unwrap()
 
-    def pick(self, *, nozzle: int, location: Vec3D):
-        return self.pnp.pick(nozzle, location).unwrap()
+    def pick(self, *, nozzle: int, x: Coordinate, y: Coordinate, z: Coordinate):
+        return self.pnp.pick(nozzle, x, y, z).unwrap()
 
-    def place(self, *, nozzle: int, location: Vec3D, rotation: Angle):
-        return self.pnp.place(nozzle, location, rotation).unwrap()
+    def place(self, *, nozzle: int, x: Coordinate, y: Coordinate, z: Coordinate, rotation: Angle):
+        return self.pnp.place(nozzle, z, y, z, rotation).unwrap()
 
     def discard(self, *, nozzle: int):
         return self.pnp.discard(nozzle).unwrap()
@@ -102,20 +102,17 @@ class ActionsOverFura(IPickAndPlaceActions):
         self._execute_command("motion.finish_moves").result()
 
     @override
-    def move_to_safe_z(self, safe_z: Decimal) -> None:
+    def move_safe_z(self, safe_z: Decimal) -> None:
         self._execute_command("motion.move", axes=dict(z=safe_z)).result()
 
     @override
-    def move_to_xy(self, x: Decimal, y: Decimal) -> None:
+    def move_xy(self, x: Decimal, y: Decimal) -> None:
         self._execute_command("motion.move", axes=dict(x=x, y=y)).result()
 
     @override
-    def move_to_z(self, z: Decimal) -> None:
+    def move_nozzle_z(self, nozzle: int, z: Decimal) -> None:
+        # TODO: Pass nozzle into motion.move!
         self._execute_command("motion.move", axes=dict(z=z)).result()
-
-    @override
-    def move_to_xyz(self, x: Decimal, y: Decimal, z: Decimal) -> None:
-        self._execute_command("motion.move", axes=dict(x=x, y=y, z=z)).result()
 
     @override
     def rotate_nozzle(self, nozzle: int, angle: Angle) -> None:

@@ -45,7 +45,7 @@ class PickAndPlaceConfig(pydantic.BaseModel):
     acceleration_mm_s2: Decimal = Decimal(3000)
     park_location: Vec2D = Vec2D(0, 0)
     homing_fiducial_location: Vec2D = Vec2D("218.198", "187.419")
-    discard_location: Vec3D = Vec3D(0, 0, 0)
+    discard_location: Vec2D = Vec2D(0, 0)
     top_camera_ppmm: float = 76.80001966080503
     nozzle_offsets: list[Vec2D] = pydantic.Field(
         default_factory=lambda: [Vec2D("-22.811", "-73.162"), Vec2D("22.811", "-73.162")]
@@ -76,20 +76,20 @@ class PickAndPlaceState(pydantic.BaseModel):
 
 
 class IPickAndPlaceActions(Protocol):
-    # TODO: All of these should return Result/Err/Ok
-
     def apply_velocity_and_acceleration(self, velocity: Decimal, acceleration: Decimal) -> None: ...
-    def move_to_safe_z(self, safe_z: Decimal) -> None: ...
-    def move_to_xy(self, x: Decimal, y: Decimal) -> None: ...
-    def move_to_z(self, z: Decimal) -> None: ...
-    def move_to_xyz(self, x: Decimal, y: Decimal, z: Decimal) -> None: ...
-    def rotate_nozzle(self, nozzle: int, angle: Angle) -> None: ...
     def home_xy(self) -> None: ...
     def home_z(self) -> None: ...
+    def move_safe_z(self, safe_z: Decimal) -> None: ...
+    def move_xy(self, x: Decimal, y: Decimal) -> None: ...
+    def move_nozzle_z(self, nozzle: int, z: Decimal) -> None: ...
+    def rotate_nozzle(self, nozzle: int, angle: Angle) -> None: ...
     def finish_moves(self) -> None: ...
     def enable_vacuum(self, nozzle: int) -> None: ...
     def disable_vacuum(self, nozzle: int) -> None: ...
     def get_top_camera_snapshot(self) -> bytes: ...
+
+
+type Coordinate = Decimal | int | float
 
 
 class PickAndPlace:
@@ -111,66 +111,69 @@ class PickAndPlace:
         self.state.is_homed = False
         self.state.xy_offset = None
 
-    def uncalibrated_move(self, *, destination: Vec3D | Vec2D, safe_z: bool = True):
+    def uncalibrated_move(self, x: Coordinate, y: Coordinate, *, safe_z: bool = True):
         actions = self.actions
         config = self.config
         state = self.state
+        destination = Vec2D(x, y)
 
         if is_err(err := state.check_homed()):
             return err
 
         actions.apply_velocity_and_acceleration(config.velocity_mm_s, config.acceleration_mm_s2)
 
-        # TODO: This should preserve the current Z if not using safe_z
-        destination = _as_vec3d(destination, config.safe_z)
-
+        # TODO: Should motion handle this?
         destination = config.axes_limits.constrain_point(destination)
 
         if safe_z:
-            actions.move_to_safe_z(config.safe_z)
-            actions.move_to_xy(destination.x, destination.y)
-            actions.move_to_z(destination.z)
-        else:
-            actions.move_to_xyz(destination.x, destination.y, destination.z)
+            actions.move_safe_z(config.safe_z)
 
+        actions.move_xy(*destination)
+
+        # Note: this is blocking. We might consider making this async.
         actions.finish_moves()
 
         result = destination
-
         return Ok(result)
 
-    def move(self, destination: Vec2D | Vec3D, *, safe_z: bool = True) -> Result[Vec3D, PickAndPlaceError]:
+    def move(self, x: Coordinate, y: Coordinate, *, safe_z: bool = True) -> Result[Vec2D, PickAndPlaceError]:
         result = self.state.check_xy_calibrated()
         if is_err(result):
             return result
 
+        destination = Vec2D(x, y)
         offset = result.unwrap()
         destination = destination + offset
 
-        result = self.uncalibrated_move(destination=destination, safe_z=safe_z)
+        result = self.uncalibrated_move(*destination, safe_z=safe_z)
         return result
-
-    def move_camera(self, destination: Vec2D, *, safe_z: bool = True) -> Result[Vec2D, PickAndPlaceError]:
-        dest = Vec3D(destination.x, destination.y, self.config.safe_z)
-
-        result = self.move(dest, safe_z=safe_z)
-        if is_err(result):
-            return result
-
-        return Ok(result.unwrap().xy)
 
     def _check_nozzle_index(self, nozzle: int) -> Result[None, InvalidActionError]:
         if nozzle > len(self.config.nozzle_offsets):
             return Err(InvalidActionError(f"nozzle must be less than {len(self.config.nozzle_offsets)}, got {nozzle}"))
         return Ok()
 
-    def move_nozzle(self, nozzle: int, destination: Vec3D, *, safe_z: bool = True) -> Result[Vec3D, PickAndPlaceError]:
+    def move_nozzle(
+        self, nozzle: int, x: Coordinate, y: Coordinate, *, safe_z: bool = True
+    ) -> Result[Vec2D, PickAndPlaceError]:
         if is_err(err := self._check_nozzle_index(nozzle)):
             return err
 
-        dest = destination - self.config.nozzle_offsets[nozzle]
+        destination = Vec2D(x, y)
+        destination = destination - self.config.nozzle_offsets[nozzle]
 
-        return self.move(dest, safe_z=safe_z)
+        return self.move(*destination, safe_z=safe_z)
+
+    def move_nozzle_z(self, nozzle: int, z: Coordinate) -> Result[Decimal, InvalidActionError]:
+        if is_err(err := self._check_nozzle_index(nozzle)):
+            return err
+
+        z = Decimal(z)
+
+        self.actions.move_nozzle_z(nozzle, z)
+        self.actions.finish_moves()
+
+        return Ok(z)
 
     def rotate_nozzle(self, nozzle: int, angle: Angle) -> Result[Angle, PickAndPlaceError]:
         if is_err(err := self.state.check_connected()):
@@ -179,6 +182,7 @@ class PickAndPlace:
             return err
 
         self.actions.rotate_nozzle(nozzle, angle)
+        self.actions.finish_moves()
 
         return Ok(angle)
 
@@ -194,7 +198,8 @@ class PickAndPlace:
         # TODO: Handle homing errors
         actions.home_xy()
         actions.home_z()
-        actions.move_to_safe_z(self.config.safe_z)
+        actions.move_safe_z(self.config.safe_z)
+        self.actions.finish_moves()
 
         self.state.is_homed = True
         self.state.xy_offset = None
@@ -213,7 +218,7 @@ class PickAndPlace:
         measurement_position = self.config.homing_fiducial_location
 
         for _ in range(3):
-            err = self.uncalibrated_move(destination=measurement_position, safe_z=True)
+            err = self.uncalibrated_move(*measurement_position, safe_z=True)
             if is_err(err):
                 return err
 
@@ -290,7 +295,7 @@ class PickAndPlace:
         self.actions.disable_vacuum(nozzle)
         return Ok()
 
-    def pick(self, nozzle: int, location: Vec3D):
+    def pick(self, nozzle: int, x: Coordinate, y: Coordinate, z: Coordinate):
         if is_err(err := self._check_nozzle_index(nozzle)):
             return err
 
@@ -300,7 +305,10 @@ class PickAndPlace:
         if is_err(err := self.rotate_nozzle(nozzle, Angle.from_degrees(0))):
             return err
 
-        if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
+        if is_err(err := self.move_nozzle(nozzle, x, y, safe_z=True)):
+            return err
+
+        if is_err(err := self.move_nozzle_z(nozzle, z)):
             return err
 
         if is_err(err := self.enable_vacuum(nozzle)):
@@ -312,7 +320,7 @@ class PickAndPlace:
 
         return Ok()
 
-    def place(self, nozzle: int, location: Vec3D, rotation: Angle):
+    def place(self, nozzle: int, x: Coordinate, y: Coordinate, z: Coordinate, rotation: Angle):
         if is_err(err := self._check_nozzle_index(nozzle)):
             return err
 
@@ -322,7 +330,10 @@ class PickAndPlace:
         if is_err(err := self.rotate_nozzle(nozzle, rotation)):
             return err
 
-        if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
+        if is_err(err := self.move_nozzle(nozzle, x, y, safe_z=True)):
+            return err
+
+        if is_err(err := self.move_nozzle_z(nozzle, z)):
             return err
 
         if is_err(err := self.disable_vacuum(nozzle)):
@@ -340,7 +351,7 @@ class PickAndPlace:
 
         location = self.config.discard_location
 
-        if is_err(err := self.move_nozzle(nozzle, location, safe_z=True)):
+        if is_err(err := self.move_nozzle(nozzle, *location)):
             return err
 
         if is_err(err := self.disable_vacuum(nozzle)):
@@ -349,9 +360,3 @@ class PickAndPlace:
         self.state.nozzle_has_part[nozzle] = False
 
         return Ok()
-
-
-def _as_vec3d(value: Vec2D | Vec3D, z: Decimal):
-    if isinstance(value, Vec3D):
-        return value
-    return Vec3D(value.x, value.y, z)
