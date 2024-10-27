@@ -15,6 +15,12 @@ import type { NotificationCallback } from "@glimmer/common/jsonrpc/types";
 import { relativeWebSocketURL } from "@glimmer/common/websocket";
 import { create } from "@glimmer/common/yrsa";
 
+declare global {
+    interface Window {
+        glimmerRpc: IConnection;
+    }
+}
+
 export type ConnectionState = {
     state: JSONRPCConnectionState;
     url: string | null;
@@ -43,7 +49,10 @@ export const connectionStore = create<ConnectionStore>(({ get, set }) => {
                 error: connection.error?.message ?? null,
             });
         });
-        console.log("RPC connection", connection);
+
+        // Exposes the RPC connection via `window.glimmerRpc` so it can be used for debugging in the browser devtools.
+        window.glimmerRpc = connection;
+        console.log("RPC connection available on window.glimmerRpc", window.glimmerRpc);
     };
 
     return {
