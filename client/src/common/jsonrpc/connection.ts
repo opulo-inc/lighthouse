@@ -138,13 +138,13 @@ export class Connection extends ConnectionBase implements IConnection {
 
         const response = JSON.parse(msg.data) as Response;
 
-        this._onResponseRecv.fire(response);
-
         const id = response.id;
 
         if (id === null || id === undefined) {
             this._onNotification.fire(response as Request);
             return;
+        } else {
+            this._onResponseRecv.fire(response);
         }
 
         const promise = this._pendingCalls.get(id);
