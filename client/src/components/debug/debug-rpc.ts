@@ -4,97 +4,71 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { BoundedDeque } from "@glimmer/common/array";
-import type { Request, Response } from "@glimmer/common/jsonrpc";
-import { useStore } from "@glimmer/common/yrsa";
+import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, state } from "@glimmer/lit";
+import { element, html, nothing } from "@glimmer/lit";
 import { connectionStore } from "@glimmer/stores/connection";
+import { connectionDebugStore, type LogEntry } from "@glimmer/stores/connection-debug";
 import styles from "./debug-rpc.styles";
 
 @element
 export class GlDebugRpc extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _entries = new BoundedDeque<LogEntry>(50);
-
-    private _connectionState = useStore(this, connectionStore);
-
-    @state()
-    private _lastHeartbeat: number = 0;
-
-    override connectedCallback(): void {
-        super.connectedCallback();
-
-        const conn = connectionStore.get().getConnection();
-
-        this.disposables.add(
-            conn.onResponseRecv((r) => {
-                this._entries.pushEnd({ response: r });
-                this.requestUpdate();
-            }),
-            conn.onRequestSend((r) => {
-                this._entries.pushEnd({ request: r });
-                this.requestUpdate();
-            }),
-            conn.subscribe<{ ts: number }>("rpc.heartbeat", ({ ts }) => {
-                this._lastHeartbeat = ts;
-            }),
-        );
-    }
+    private _connectionState = useSelector(
+        this,
+        connectionStore.select(({ state, url, error }) => ({
+            state,
+            url,
+            error,
+        })),
+    );
+    private _debugState = useStore(this, connectionDebugStore);
 
     override render() {
         const { state, url, error } = this._connectionState.get();
+        const { logs, lastHeartbeat } = this._debugState.get();
+        const stateMessage = this._stateMessage(state, url, error);
 
-        if (!state) {
+        return html`<div class="rpc-status ${state}">${stateMessage}, last heartbeat at ${lastHeartbeat}</div>
+            <gl-list class="rpc-log"> ${logs.map((entry, index) => this._renderLogEntry(entry, index))} </gl-list>`;
+    }
+
+    private _stateMessage(state: string, url: string | null, error: string | null) {
+        switch (state) {
+            case "none":
+                return `Not connected`;
+            case "connecting":
+                return `Connecting to ${url}...`;
+            case "ready":
+                return `Connected to ${url}`;
+            case "closed":
+                return `Error connecting to ${url}: ${error}`;
+            default:
+                return `Unknown state`;
+        }
+    }
+
+    private _renderLogEntry({ request, response, notification }: LogEntry, index: number) {
+        const htmlId = `rpc-debug-entry-${index}`;
+        const arrow = request ? "🡲" : "🡰";
+        const badgeVariant = request ? "primary" : notification ? "accent" : response?.error ? "danger" : "success";
+        const info = JSON.stringify(
+            notification?.params ?? request?.params ?? response?.result ?? response?.error ?? request ?? response,
+        );
+        const r = request ?? response ?? notification;
+
+        if (!r) {
             return nothing;
         }
 
-        let conn_message;
-        switch (state) {
-            case "none":
-                conn_message = `Not connected`;
-                break;
-            case "connecting":
-                conn_message = `Connecting to ${url}...`;
-                break;
-            case "ready":
-                conn_message = `Connected to ${url}`;
-                break;
-            case "closed":
-                conn_message = `Error connecting to ${url}: ${error}`;
-                break;
-        }
-
-        return html`<div class="rpc-status ${state}">${conn_message}, last heartbeat at ${this._lastHeartbeat}</div>
-            <gl-list class="rpc-log">
-                ${this._entries.map((entry, index) => {
-                    const id = `rpc-debug-entry-${index}`;
-                    const copyBtn = html`<span>
-                        <gl-copy-to-clipboard target=${id}></gl-copy-to-clipboard>
-                    </span>`;
-                    if (entry.request) {
-                        const r = entry.request;
-                        return html`<gl-list-item>
-                            <span><gl-badge>🡲 ${r.id}</gl-badge></span>
-                            <span>${r.method}</span>
-                            <span id=${id} class="truncate">${JSON.stringify(r)}</span>
-                            ${copyBtn}
-                        </gl-list-item>`;
-                    } else if (entry.response) {
-                        const r = entry.response;
-                        return html`<gl-list-item>
-                            <span><gl-badge variant="success">🡰 ${r.id}</gl-badge></span>
-                            <span>${r.method}</span>
-                            <span id=${id} class="truncate">${JSON.stringify(r)}</span>
-                            ${copyBtn}
-                        </gl-list-item>`;
-                    } else {
-                        return;
-                    }
-                })}
-            </gl-list>`;
+        return html`<gl-list-item>
+            <span><gl-badge variant=${badgeVariant}>${arrow} ${r.id ?? "*"}</gl-badge></span>
+            <span>${r.method}</span>
+            <span id=${htmlId} class="truncate">${info.slice(0, 500)}</span>
+            <span>
+                <gl-copy-to-clipboard .value=${info}></gl-copy-to-clipboard>
+            </span>
+        </gl-list-item>`;
     }
 }
-
-type LogEntry = { request?: Request; response?: Response };
