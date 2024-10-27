@@ -43,7 +43,7 @@ def setup_subsystem(context: IServiceContext):
 class PickAndPlaceService:
     """Thin wrapper over PickAndPlace to make it callable from Fura commands"""
 
-    def __init__(self, pnp):
+    def __init__(self, pnp: PickAndPlace):
         self.pnp = pnp
         super().__init__()
 
@@ -59,13 +59,13 @@ class PickAndPlaceService:
     def move(self, *, x: Coordinate, y: Coordinate, safe_z: bool = True):
         return self.pnp.move(x, y, safe_z=safe_z).unwrap()
 
-    def move_nozzle(self, *, nozzle: int, x: Coordinate, y: Coordinate, safe_z: bool = True):
+    def move_nozzle(self, *, nozzle: str, x: Coordinate, y: Coordinate, safe_z: bool = True):
         return self.pnp.move_nozzle(nozzle, x, y, safe_z=safe_z).unwrap()
 
-    def move_nozzle_z(self, *, nozzle: int, z: Coordinate):
+    def move_nozzle_z(self, *, nozzle: str, z: Coordinate):
         return self.pnp.move_nozzle_z(nozzle, z).unwrap()
 
-    def rotate_nozzle(self, *, nozzle: int, angle: Angle):
+    def rotate_nozzle(self, *, nozzle: str, angle: Angle):
         return self.pnp.rotate_nozzle(nozzle, angle).unwrap()
 
     def home(self):
@@ -74,13 +74,13 @@ class PickAndPlaceService:
     def calibrate_xy(self):
         return self.pnp.calibrate_xy().unwrap()
 
-    def pick(self, *, nozzle: int, x: Coordinate, y: Coordinate, z: Coordinate):
+    def pick(self, *, nozzle: str, x: Coordinate, y: Coordinate, z: Coordinate):
         return self.pnp.pick(nozzle, x, y, z).unwrap()
 
-    def place(self, *, nozzle: int, x: Coordinate, y: Coordinate, z: Coordinate, rotation: Angle):
-        return self.pnp.place(nozzle, z, y, z, rotation).unwrap()
+    def place(self, *, nozzle: str, x: Coordinate, y: Coordinate, z: Coordinate, rotation: Angle):
+        return self.pnp.place(nozzle, x, y, z, rotation).unwrap()
 
-    def discard(self, *, nozzle: int):
+    def discard(self, *, nozzle: str):
         return self.pnp.discard(nozzle).unwrap()
 
 
@@ -107,13 +107,13 @@ class ActionsOverFura(IPickAndPlaceActions):
         self._execute_command("motion.move", axes=dict(x=x, y=y)).result()
 
     @override
-    def move_nozzle_z(self, nozzle: int, z: Decimal) -> None:
-        axis = "z1" if nozzle == 0 else "z2"
+    def move_nozzle_z(self, nozzle: str, z: Decimal) -> None:
+        axis = dict(left="z1", right="z2")[nozzle]
         self._execute_command("motion.move", axes={axis: z}).result()
 
     @override
-    def rotate_nozzle(self, nozzle: int, angle: Angle) -> None:
-        axis = "a" if nozzle == 0 else "b"
+    def rotate_nozzle(self, nozzle: str, angle: Angle) -> None:
+        axis = dict(left="a", right="b")[nozzle]
         self._execute_command("motion.move", axes={axis: angle.degrees}).result()
 
     @override
@@ -125,12 +125,12 @@ class ActionsOverFura(IPickAndPlaceActions):
         self._execute_command("motion.home", "z").result()
 
     @override
-    def enable_vacuum(self, nozzle: int) -> None:
+    def enable_vacuum(self, nozzle: str) -> None:
         self._execute_command("motion.enable_pump", nozzle).result()
         self._execute_command("motion.enable_valve", nozzle).result()
 
     @override
-    def disable_vacuum(self, nozzle: int) -> None:
+    def disable_vacuum(self, nozzle: str) -> None:
         self._execute_command("motion.disable_pump", nozzle).result()
         self._execute_command("motion.disable_valve", nozzle).result()
 

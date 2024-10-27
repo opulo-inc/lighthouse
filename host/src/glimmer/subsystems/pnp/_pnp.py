@@ -86,15 +86,19 @@ class PickAndPlace:
         result = self.uncalibrated_move(*destination, safe_z=safe_z)
         return result
 
-    def _check_nozzle_index(self, nozzle: int) -> Result[None, InvalidActionError]:
-        if nozzle > len(self.config.nozzle_offsets):
-            return Err(InvalidActionError(f"nozzle must be less than {len(self.config.nozzle_offsets)}, got {nozzle}"))
+    def _check_valid_nozzle(self, nozzle: str) -> Result[None, InvalidActionError]:
+        if nozzle not in self.config.nozzle_offsets:
+            return Err(
+                InvalidActionError(
+                    f"nozzle must be one of {', '.join(self.config.nozzle_offsets.keys())}, got {nozzle}"
+                )
+            )
         return Ok()
 
     def move_nozzle(
-        self, nozzle: int, x: Coordinate, y: Coordinate, *, safe_z: bool = True
+        self, nozzle: str, x: Coordinate, y: Coordinate, *, safe_z: bool = True
     ) -> Result[Vec2D, PickAndPlaceError]:
-        if is_err(err := self._check_nozzle_index(nozzle)):
+        if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
         destination = Vec2D(x, y)
@@ -102,8 +106,8 @@ class PickAndPlace:
 
         return self.move(*destination, safe_z=safe_z)
 
-    def move_nozzle_z(self, nozzle: int, z: Coordinate) -> Result[Decimal, InvalidActionError]:
-        if is_err(err := self._check_nozzle_index(nozzle)):
+    def move_nozzle_z(self, nozzle: str, z: Coordinate) -> Result[Decimal, InvalidActionError]:
+        if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
         z = Decimal(z)
@@ -113,10 +117,10 @@ class PickAndPlace:
 
         return Ok(z)
 
-    def rotate_nozzle(self, nozzle: int, angle: Angle) -> Result[Angle, PickAndPlaceError]:
+    def rotate_nozzle(self, nozzle: str, angle: Angle) -> Result[Angle, PickAndPlaceError]:
         if is_err(err := self.state.check_connected()):
             return err
-        if is_err(err := self._check_nozzle_index(nozzle)):
+        if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
         self.actions.rotate_nozzle(nozzle, angle)
@@ -219,22 +223,22 @@ class PickAndPlace:
 
         return Ok(fids[0])
 
-    def enable_vacuum(self, nozzle: int) -> Result[None, PickAndPlaceError]:
-        if is_err(err := self._check_nozzle_index(nozzle)):
+    def enable_vacuum(self, nozzle: str) -> Result[None, PickAndPlaceError]:
+        if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
         self.actions.enable_vacuum(nozzle)
         return Ok()
 
-    def disable_vacuum(self, nozzle: int) -> Result[None, PickAndPlaceError]:
-        if is_err(err := self._check_nozzle_index(nozzle)):
+    def disable_vacuum(self, nozzle: str) -> Result[None, PickAndPlaceError]:
+        if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
         self.actions.disable_vacuum(nozzle)
         return Ok()
 
-    def pick(self, nozzle: int, x: Coordinate, y: Coordinate, z: Coordinate):
-        if is_err(err := self._check_nozzle_index(nozzle)):
+    def pick(self, nozzle: str, x: Coordinate, y: Coordinate, z: Coordinate):
+        if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
         if self.state.nozzle_has_part[nozzle]:
@@ -258,8 +262,8 @@ class PickAndPlace:
 
         return Ok()
 
-    def place(self, nozzle: int, x: Coordinate, y: Coordinate, z: Coordinate, rotation: Angle):
-        if is_err(err := self._check_nozzle_index(nozzle)):
+    def place(self, nozzle: str, x: Coordinate, y: Coordinate, z: Coordinate, rotation: Angle):
+        if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
         if not self.state.nozzle_has_part[nozzle]:
@@ -283,8 +287,8 @@ class PickAndPlace:
 
         return Ok()
 
-    def discard(self, nozzle: int):
-        if is_err(err := self._check_nozzle_index(nozzle)):
+    def discard(self, nozzle: str):
+        if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
         location = self.config.discard_location
