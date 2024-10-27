@@ -29,6 +29,7 @@ export default css`
     }
 
     [part="panels"] {
+        display: block;
         overflow-y: scroll;
         height: 100%;
         padding-block: var(--gl-spacing-3);
