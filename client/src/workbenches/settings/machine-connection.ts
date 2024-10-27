@@ -11,6 +11,9 @@ import { machineioStore } from "@glimmer/stores/machineio";
 import { motionStore } from "@glimmer/stores/motion";
 import styles from "./machine-connection.styles";
 
+const firmwareInfoExpr =
+    /FIRMWARE_NAME:(?<firmwareName>.+?) SOURCE_CODE_URL:(?<sourceCodeUrl>.+?) PROTOCOL_VERSION:(?<protocolVersion>.+?) MACHINE_TYPE:(?<machineType>.+?) EXTRUDER_COUNT:(?<extruderCount>.+?) AXIS_COUNT:(?<axisCount>.+?) UUID:(?<uuid>.+?)(?:$|\n)/;
+
 @element
 export class GlSettingsWorkbenchMachineConnection extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
@@ -30,14 +33,15 @@ export class GlSettingsWorkbenchMachineConnection extends GlimmerElement {
 
     override render() {
         const { connected, port, error } = this._machineio.get();
-        const firmwareInfo = this._firmwareInfo.get();
+        const firmwareInfo = this._parseFirmwareInfo(this._firmwareInfo.get());
 
         const errorTmpl = error ? html`<gl-message variant="danger">${error}</gl-message>` : nothing;
 
         const connectedTmpl = connected
             ? html`<gl-message variant="success">
                   Connected to <code>${port}</code><br />
-                  Firmware: <code>${firmwareInfo}</code>
+                  Machine: <code>${firmwareInfo["machineType"]}</code><br />
+                  Firmware: <code>${firmwareInfo["firmwareName"]}</code><br />
               </gl-message>`
             : nothing;
 
@@ -54,7 +58,16 @@ export class GlSettingsWorkbenchMachineConnection extends GlimmerElement {
         </form>`;
     }
 
-    protected async _handleConnect(e: Event) {
+    private _parseFirmwareInfo(firmwareInfo: string) {
+        return (
+            firmwareInfoExpr.exec(firmwareInfo)?.groups || {
+                firmwareName: firmwareInfo.slice(0, 100),
+                machineType: "Unknown",
+            }
+        );
+    }
+
+    private async _handleConnect(e: Event) {
         e.preventDefault();
         const { connect } = machineioStore.get();
 
