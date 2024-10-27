@@ -44,6 +44,10 @@ export class BoundedDeque<T> {
         return this._store.length;
     }
 
+    clear() {
+        this._store.length = 0;
+    }
+
     asArray() {
         return this._store.slice();
     }
