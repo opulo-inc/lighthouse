@@ -5,14 +5,15 @@
  */
 
 import { useStore } from "@glimmer/common/yrsa";
-import { GlimmerElement } from "@glimmer/elements";
+import { GlimmerElement, GlRange, GlTextField } from "@glimmer/elements";
 import { element, html, nothing, property, query } from "@glimmer/lit";
 import { cameraioStore, iterControls, type CameraState, type ControlValues } from "@glimmer/stores/cameraio";
 import { getFormData } from "../base";
+import cameraControlsStyles from "./camera-controls.styles";
 
 @element
 export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles];
+    static override styles = [...GlimmerElement.styles, cameraControlsStyles];
 
     _cameraio = useStore(this, cameraioStore);
 
@@ -38,14 +39,24 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
             let elm;
             switch (control.type) {
                 case "int":
-                    elm = html`<gl-range
-                        name="${control_name}"
-                        label="${control.description}"
-                        min="${control.min ?? 0}"
-                        max="${control.max ?? 0}"
-                        step="${control.step ?? 1}"
-                        value="${control.value ?? control.default ?? 0}"
-                        ?readonly=${!control.writeable}></gl-range>`;
+                    elm = html`<gl-field-group>
+                        <gl-range
+                            name="${control_name}"
+                            label="${control.description}"
+                            min="${control.min ?? 0}"
+                            max="${control.max ?? 0}"
+                            step="${control.step ?? 1}"
+                            value="${control.value ?? control.default ?? 0}"
+                            ?readonly=${!control.writeable}></gl-range>
+                        <gl-text-field
+                            target="${control_name}"
+                            type="number"
+                            min="${control.min ?? 0}"
+                            max="${control.max ?? 0}"
+                            step="${control.step ?? 1}"
+                            value="${control.value ?? control.default ?? 0}"
+                            @change=${this._handleRangeTextChange}></gl-text-field>
+                    </gl-field-group>`;
                     break;
                 case "bool":
                     elm = html`<gl-switch
@@ -109,5 +120,24 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
 
         const { writeControls } = this._cameraio.get();
         await writeControls(this.which, formData as ControlValues);
+    }
+
+    async _handleRangeTextChange(e: Event) {
+        e.stopPropagation();
+        const target = e.target as GlTextField | null;
+        if (!target || !target.checkValidity()) {
+            return;
+        }
+
+        const value = target.valueAsNumber;
+        const rangeName = target.getAttribute("target");
+
+        if (!rangeName || !value) {
+            return;
+        }
+
+        const range = this._form[rangeName] as GlRange;
+        range.value = value;
+        await this._handleFormChange(e);
     }
 }
