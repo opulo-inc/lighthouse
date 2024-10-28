@@ -5,6 +5,92 @@
 ## Pre-release sprints
 
 
+### October 29th, 2024
+
+This sprint focused on getting the vision prototype to the point where it could be used by the pick and place code to calibrate the machine's x/y axes, which it did successfully!
+
+Highlights include a vastly simplified `pnp` subsystem, `motion` taking on virtual axes, some debugging quality of life improvements, and the removal of shoelace as a dependency.
+
+At this point vision doesn't really exist as a separate subsystem, the `pnp` subsystem doesn't invoke vision actions via Fura, it just calls the functions in a blocking manner. This is fine for now and probably doesn't need to change any time soon, but as we look towards the future we should be careful not to couple these too tightly as we will likely need to put Fura between them eventually.
+
+I'm also reflecting on the use of the `Result` type in practice, as I'm not sure how much I like it now that it's being used extensively in the `pnp` subsystem. I _really_ like explicit errors, but I'm not sure if the "noise" is worth it.
+
+#### Host
+
+PNP:
+- Re-worked `pnp` subsystem, simplifying and flattening the code.
+- Implemented a basic version of `calibrate_xy()`.
+- Flattened `Vec2D/Vec3D` parameters for `PickAndPlaceService` into primitive coordinates, simplifying the interface boundary.
+- Started the process of pushing the virtual Z1/Z2 axes into `motion` subsystem. `pnp` now expects each nozzle to have an independent axis.
+- Updated `pnp` subsystem to use new virtual axes in `motion`.
+- Moved shared types from `_pnp.py` to `_types.py`.
+- Switched `pnp` from using integer indexes for nozzles to using strings (`left`/`right`) like `motion` does.
+
+Motion:
+- Modified `motion`'s logging so it doesn't spit out a super long string with the firmware info.
+- Modified `MotionSubsystem` to call `controller.reset()` upon successful connection.
+- Added `AbstractMotionController.set_movement_speed()` and implemented it for `LumenController`.
+- Implemented `M204` gcode command (set acceleration) for the simulator and updated tests.
+- Fixed default light colors not working because their alpha component was `0`.
+- Pushed virtual z axes and safe z into the `motion` subsystem.
+- Added `AbstractMotionController.safe_z()` method.
+- Implemented virtual `z1` and `z2` axes in `LumenController`.
+
+Vision:
+- Added `VisionDraw.draw_crosshairs()` and `draw_grid()`.
+- Updated `VisionDraw` to use "difference" blending for the crosshair and grid to make it easier to see.
+- Renamed `VisionDraw` to `VisionAnnotate`.
+- Moved `detect_circles()` into `VisionOps`.
+- Modified `VisionOps.detect_circles()` to always return a list and limit the max number of results.
+- Changed `VisionAnnotate.__init__()` so that it can be created using basically any other class in the `vision_image` module.
+- Added `VisionAnnotate.annotate_circle()`, `annotate_circles()`, and `draw_label()`.
+- Prototyped `detect_fiducials()` and `annotate_fiducials()` in the vision notebook.
+- Moved fiducial measurement prototype to `fiducial_measurement` module, added `FiducialMeasurement` class to simplify working with measurement results.
+- Created `test_against_corpus.py` script for testing fiducial detection against reference images.
+- Started on moving vision prototype code into `glimmer.subsystems.vision`.
+- Added `VisionImage.from_jpeg_bytes()`.
+
+CameraIO:
+- Added `flip_horizontal`, `flip_vertical`, and `rotation` fields to `CameraSettings`.
+- Changed `UstreamerCamera.snapshot()` to apply rotation and flip settings.
+- Added note about rotation/orientation being hacky in `UstreamerCamera.snapshot()`.
+- Added `cameraio.snapshot()` method to `cameraio`'s Fura service.
+
+Canvas2D:
+- Added `global_alpha` and `global_composite_operation` support to `SkiaCanvasContext2D`
+- Changed `SkiaCanvas2DContext.draw_text()` to use Skia's experimental text layout interface, allowing it to properly draw unicode characters.
+- Updated dependency on `skia-python` for the host.
+- Added support for creating a `canvas2d.SkiaImageBitmap` from any `canvas2d.ImageBitmap`.
+- Added support for passing a `PathLike` to `canvas2d.ImageBitmap.save()`
+
+Common & other:
+- Added `numpy` and `opencv-python` to host dependencies
+- Bumped `pyright` version to `v1.1.385`
+- Changed `websocket.Connection()` to not log every message unless asked.
+- Added ability to spawn a repl in the glimmer host to help with development and debugging
+- Moved runtime dependencies from `tool.hatch.envs.default` to `project`.
+
+#### Client
+
+Removed remaining usage of Shoelace and dropped the dependency:
+- Removed usage of `<gl-color-picker>`.
+- Removed remaining Shoelace-related code.
+- Removed `@shoelace-style/shoelace` from `package.json`.
+
+Updated camera controls:
+- Added camera flip and rotation settings to client.
+- Fixed `change`/`input` event behavior in `<gl-range>`, which was incorrectly emitting `change` events during dragging.
+- Added linked number fields to range fields in `camera-controls`, making it easier to set controls to specific values.
+- Fixed missing padding on camera controls.
+
+Improved debugging:
+- Changed `connectionStore` to set `window.glimmerRpc` to make it easier to interact with RPC services via browser devtools.
+- Added `connectionDebugStore` and re-implemented `<gl-debug-rpc>` to use it, fixing a long-standing issue where the RPC debug screen couldn't track RPCs that happened while not looking at the screen.
+- Changed `jsonrpc.Connection` to fire _either_ `onResponseRecv` or `onNotification`, never both.
+- Added `BoundedDeque.clear()`.
+- Modified how `machine-connection` shows firmware details to make it more concise.
+
+
 ### October 11th, 2024
 
 Highlights from this sprint include finishing up the camera control user interface, lots of improvements to Canvas2D, and the start of prototyping the vision subsystem.
