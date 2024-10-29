@@ -8,9 +8,9 @@ import { create } from "@glimmer/common/yrsa";
 import { connectionCall, subscribeOnConnect } from "./connection";
 
 export interface Location3d {
-    x: string;
-    y: string;
-    z: string;
+    x: number;
+    y: number;
+    z: number;
 }
 
 export type MachineIOSettings = {
@@ -74,10 +74,10 @@ export const settingsStore = create<SettingsStore>(({ get, set }) => {
                 serial_port: "",
                 velocity: 100,
                 acceleration: 500,
-                limits: { x: "100", y: "100", z: "60" },
-                park_location: { x: "0", y: "0", z: "0" },
-                homing_fiducial_location: { x: "0", y: "0", z: "0" },
-                nozzle_offset: { x: "0", y: "0", z: "0" },
+                limits: { x: 100, y: 100, z: 60 },
+                park_location: { x: 0, y: 0, z: 0 },
+                homing_fiducial_location: { x: 0, y: 0, z: 0 },
+                nozzle_offset: { x: 0, y: 0, z: 0 },
             },
         },
         /* Actions */

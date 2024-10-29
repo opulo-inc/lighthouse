@@ -19,8 +19,8 @@ export interface ControllerState {
 }
 
 export interface AxisState {
-    position: string;
-    reported_position: string;
+    position: number;
+    reported_position: number;
     kind: "linear" | "rotational";
     homed: boolean;
 }
@@ -104,11 +104,11 @@ export function makeExampleState(): MotionState {
         ready: true,
         controller: {
             axes: {
-                x: { position: "100", reported_position: "0", homed: false, kind: "linear" },
-                y: { position: "200", reported_position: "0", homed: false, kind: "linear" },
-                z: { position: "50", reported_position: "0", homed: false, kind: "linear" },
-                a: { position: "180", reported_position: "0", homed: false, kind: "rotational" },
-                b: { position: "-180", reported_position: "0", homed: false, kind: "rotational" },
+                x: { position: 100, reported_position: 0, homed: false, kind: "linear" },
+                y: { position: 200, reported_position: 0, homed: false, kind: "linear" },
+                z: { position: 50, reported_position: 0, homed: false, kind: "linear" },
+                a: { position: 180, reported_position: 0, homed: false, kind: "rotational" },
+                b: { position: -180, reported_position: 0, homed: false, kind: "rotational" },
             },
             firmware_info: "Example firmware",
             debug_info: "",

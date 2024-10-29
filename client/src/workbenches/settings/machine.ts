@@ -89,7 +89,7 @@ function _renderXYZfields({
 }: {
     name: string;
     label: string;
-    values: { x: string; y: string; z: string };
+    values: { x: number; y: number; z: number };
 }) {
     return html` <gl-field-group label=${label}>
         <gl-text-field
