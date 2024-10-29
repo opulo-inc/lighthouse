@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
-
 from rich import print
 
 from .board import Board, BoardDefn, BoardFiducial, BoardFiducialDefn, BoardPart, BoardPartDefn
@@ -61,9 +59,9 @@ def make_example_project():
         def_name = f"{ref[:1]}-{val}-{short_package}"
 
         location = SidedLocation2D(
-            x=Decimal(x),
-            y=Decimal(y),
-            rotation=Decimal(rot),
+            x=float(x),
+            y=float(y),
+            rotation=float(rot),
             side="front" if side in ("front", "top") else "back",
         )
 
@@ -125,9 +123,9 @@ def make_example_project():
                 Board(
                     defn=Ref(board_def),
                     location=SidedLocation2D(
-                        x=Decimal(20),
-                        y=Decimal(20),
-                        rotation=Decimal(90),
+                        x=20,
+                        y=20,
+                        rotation=90,
                         side="back",
                     ),
                     parts=[BoardPart(defn=p) for p in part_placement_defs],
@@ -136,9 +134,9 @@ def make_example_project():
                 Board(
                     defn=Ref(board_def),
                     location=SidedLocation2D(
-                        x=Decimal(100),
-                        y=Decimal(20),
-                        rotation=Decimal(90),
+                        x=100,
+                        y=20,
+                        rotation=90,
                         side="back",
                     ),
                     parts=[BoardPart(defn=Ref(p)) for p in part_placement_defs],

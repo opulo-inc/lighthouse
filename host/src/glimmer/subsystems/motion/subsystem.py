@@ -2,8 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from decimal import Decimal
-
 import pydantic
 
 from glimmer.common import logging
@@ -92,7 +90,7 @@ def setup_subsystem(context: IServiceContext, machineio: MachineIO):
     context.register_command("motion.read_debug_info", lambda: subsystem.ensure_controller().read_debug_info())
     context.register_command("motion.home", lambda *axes: subsystem.ensure_controller().home(*axes))
 
-    def move(axes: dict[str, Decimal]):
+    def move(axes: dict[str, float]):
         subsystem.ensure_controller().move(**axes)
 
     context.register_command("motion.move", move)

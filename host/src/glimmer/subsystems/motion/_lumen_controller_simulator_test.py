@@ -5,8 +5,6 @@
 # Note: These tests use the Simulator to test the whole communication stack
 # from Controller -> GCodeIO -> SerialIO.
 
-from decimal import Decimal
-
 import pytest
 
 from glimmer.subsystems.motion.controller import AbstractMotionController
@@ -56,7 +54,7 @@ def test_move(simulator, controller: AbstractMotionController):
         assert axis.homed
         assert axis.position == 0
 
-    controller.move(x=Decimal(42), y=Decimal(37))
+    controller.move(x=42, y=37)
 
     assert controller.state.axes["x"].position == 42
     assert controller.state.axes["y"].position == 37
@@ -72,33 +70,33 @@ def test_move(simulator, controller: AbstractMotionController):
 def test_move_virtual_z1_z2(simulator, controller: AbstractMotionController):
     controller.home(*controller.state.axes)
 
-    controller.move(z1=Decimal(37))
+    controller.move(z1=37)
     assert controller.state.axes["z"].position == 37
     assert controller.state.axes["z1"].position == 37
     assert controller.state.axes["z2"].position == 63 - 37
 
-    controller.move(z2=Decimal(37))
+    controller.move(z2=37)
     assert controller.state.axes["z"].position == 63 - 37
     assert controller.state.axes["z1"].position == 63 - 37
     assert controller.state.axes["z2"].position == 37
 
 
 def test_report_position(simulator, controller: AbstractMotionController):
-    simulator.state.x_axis = Decimal("1.23")
-    simulator.state.y_axis = Decimal("3.145")
-    simulator.state.z_axis = Decimal("4.2")
-    simulator.state.a_axis = Decimal("3.3")
-    simulator.state.b_axis = Decimal("178.01")
+    simulator.state.x_axis = 1.23
+    simulator.state.y_axis = 3.145
+    simulator.state.z_axis = 4.2
+    simulator.state.a_axis = 3.3
+    simulator.state.b_axis = 178.01
 
     report = controller.read_position()
 
-    assert controller.state.axes["x"].position == report["x"] == Decimal("1.23")
-    assert controller.state.axes["y"].position == report["y"] == Decimal("3.145")
-    assert controller.state.axes["z"].position == report["z"] == Decimal("4.2")
-    assert controller.state.axes["z1"].position == Decimal("4.2")
-    assert controller.state.axes["z2"].position == Decimal("58.8")
-    assert controller.state.axes["a"].position == report["a"] == Decimal("3.3")
-    assert controller.state.axes["b"].position == report["b"] == Decimal("178.01")
+    assert controller.state.axes["x"].position == report["x"] == 1.23
+    assert controller.state.axes["y"].position == report["y"] == 3.145
+    assert controller.state.axes["z"].position == report["z"] == 4.2
+    assert controller.state.axes["z1"].position == 4.2
+    assert controller.state.axes["z2"].position == 58.8
+    assert controller.state.axes["a"].position == report["a"] == 3.3
+    assert controller.state.axes["b"].position == report["b"] == 178.01
 
 
 def test_peripherals(simulator, controller: AbstractMotionController):

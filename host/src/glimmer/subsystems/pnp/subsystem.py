@@ -4,7 +4,6 @@
 
 
 from collections.abc import Callable
-from decimal import Decimal
 from typing import override
 
 from glimmer.common import logging
@@ -13,7 +12,7 @@ from glimmer.common.math.angle import Angle
 from glimmer.common.threading import Promise
 
 from ._pnp import PickAndPlace
-from ._types import Coordinate, IPickAndPlaceActions
+from ._types import IPickAndPlaceActions
 
 log = logging.bind(prefix="pnp")
 
@@ -53,16 +52,16 @@ class PickAndPlaceService:
     def handle_machineio_disconnected(self):
         self.pnp.handle_machine_disconnected()
 
-    def uncalibrated_move(self, *, x: Coordinate, y: Coordinate, safe_z: bool = True):
+    def uncalibrated_move(self, *, x: float, y: float, safe_z: bool = True):
         return self.pnp.uncalibrated_move(x, y, safe_z=safe_z).unwrap()
 
-    def move(self, *, x: Coordinate, y: Coordinate, safe_z: bool = True):
+    def move(self, *, x: float, y: float, safe_z: bool = True):
         return self.pnp.move(x, y, safe_z=safe_z).unwrap()
 
-    def move_nozzle(self, *, nozzle: str, x: Coordinate, y: Coordinate, safe_z: bool = True):
+    def move_nozzle(self, *, nozzle: str, x: float, y: float, safe_z: bool = True):
         return self.pnp.move_nozzle(nozzle, x, y, safe_z=safe_z).unwrap()
 
-    def move_nozzle_z(self, *, nozzle: str, z: Coordinate):
+    def move_nozzle_z(self, *, nozzle: str, z: float):
         return self.pnp.move_nozzle_z(nozzle, z).unwrap()
 
     def rotate_nozzle(self, *, nozzle: str, angle: Angle):
@@ -74,10 +73,10 @@ class PickAndPlaceService:
     def calibrate_xy(self):
         return self.pnp.calibrate_xy().unwrap()
 
-    def pick(self, *, nozzle: str, x: Coordinate, y: Coordinate, z: Coordinate):
+    def pick(self, *, nozzle: str, x: float, y: float, z: float):
         return self.pnp.pick(nozzle, x, y, z).unwrap()
 
-    def place(self, *, nozzle: str, x: Coordinate, y: Coordinate, z: Coordinate, rotation: Angle):
+    def place(self, *, nozzle: str, x: float, y: float, z: float, rotation: Angle):
         return self.pnp.place(nozzle, x, y, z, rotation).unwrap()
 
     def discard(self, *, nozzle: str):
@@ -90,7 +89,7 @@ class ActionsOverFura(IPickAndPlaceActions):
         self._execute_command = execute_command
 
     @override
-    def apply_velocity_and_acceleration(self, velocity: Decimal, acceleration: Decimal) -> None:
+    def apply_velocity_and_acceleration(self, velocity: float, acceleration: float) -> None:
         # TODO: Actually apply velocity and acceleration.
         pass
 
@@ -103,11 +102,11 @@ class ActionsOverFura(IPickAndPlaceActions):
         self._execute_command("motion.safe_z").result()
 
     @override
-    def move_xy(self, x: Decimal, y: Decimal) -> None:
+    def move_xy(self, x: float, y: float) -> None:
         self._execute_command("motion.move", axes=dict(x=x, y=y)).result()
 
     @override
-    def move_nozzle_z(self, nozzle: str, z: Decimal) -> None:
+    def move_nozzle_z(self, nozzle: str, z: float) -> None:
         axis = dict(left="z1", right="z2")[nozzle]
         self._execute_command("motion.move", axes={axis: z}).result()
 

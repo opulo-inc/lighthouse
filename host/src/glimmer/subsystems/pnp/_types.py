@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
 from typing import Literal, Protocol
 
 import pydantic
@@ -29,14 +28,14 @@ class InvalidActionError(PickAndPlaceError):
 
 class PickAndPlaceConfig(pydantic.BaseModel):
     axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
-    velocity_mm_s: Decimal = Decimal(150)
-    acceleration_mm_s2: Decimal = Decimal(3000)
+    velocity_mm_s: float = 150
+    acceleration_mm_s2: float = 3000
     park_location: Vec2D = Vec2D(0, 0)
-    homing_fiducial_location: Vec2D = Vec2D("218.198", "187.419")
+    homing_fiducial_location: Vec2D = Vec2D(218.198, 187.419)
     discard_location: Vec2D = Vec2D(0, 0)
     top_camera_ppmm: float = 76.80001966080503
     nozzle_offsets: dict[str, Vec2D] = pydantic.Field(
-        default_factory=lambda: dict(left=Vec2D("-23.54", "-70.36"), right=Vec2D("23.54", "-70.35"))
+        default_factory=lambda: dict(left=Vec2D(-23.54, -70.36), right=Vec2D(23.54, -70.35))
     )
 
 
@@ -64,17 +63,14 @@ class PickAndPlaceState(pydantic.BaseModel):
 
 
 class IPickAndPlaceActions(Protocol):
-    def apply_velocity_and_acceleration(self, velocity: Decimal, acceleration: Decimal) -> None: ...
+    def apply_velocity_and_acceleration(self, velocity: float, acceleration: float) -> None: ...
     def home_xy(self) -> None: ...
     def home_z(self) -> None: ...
     def move_safe_z(self) -> None: ...
-    def move_xy(self, x: Decimal, y: Decimal) -> None: ...
-    def move_nozzle_z(self, nozzle: str, z: Decimal) -> None: ...
+    def move_xy(self, x: float, y: float) -> None: ...
+    def move_nozzle_z(self, nozzle: str, z: float) -> None: ...
     def rotate_nozzle(self, nozzle: str, angle: Angle) -> None: ...
     def finish_moves(self) -> None: ...
     def enable_vacuum(self, nozzle: str) -> None: ...
     def disable_vacuum(self, nozzle: str) -> None: ...
     def get_top_camera_snapshot(self) -> bytes: ...
-
-
-type Coordinate = Decimal | int | float

@@ -11,7 +11,6 @@ import selectors
 import time
 from collections.abc import ByteString
 from dataclasses import dataclass, field
-from decimal import Decimal
 from typing import Literal
 
 from glimmer.common import logging
@@ -24,17 +23,17 @@ type LightRGBA = tuple[int, int, int, int]
 
 @dataclass
 class LumenSimulatorState:
-    x_axis: Decimal = field(default_factory=Decimal)
-    y_axis: Decimal = field(default_factory=Decimal)
-    z_axis: Decimal = field(default_factory=Decimal)
-    a_axis: Decimal = field(default_factory=Decimal)
-    b_axis: Decimal = field(default_factory=Decimal)
+    x_axis: float = 0
+    y_axis: float = 0
+    z_axis: float = 0
+    a_axis: float = 0
+    b_axis: float = 0
     position_mode: Literal["absolute"] | Literal["relative"] = "absolute"
     position_auto_report_interval: float = 0
     steppers_enabled: bool = True
-    acceleration: Decimal = Decimal(1000)
-    retract_acceleration: Decimal = Decimal(3000)
-    travel_acelleration: Decimal = Decimal(3000)
+    acceleration: float = 1000
+    retract_acceleration: float = 3000
+    travel_acelleration: float = 3000
     top_leds: LightRGBA = (0, 0, 0, 0)
     bottom_leds: LightRGBA = (0, 0, 0, 0)
     left_pump: bool = False
@@ -228,17 +227,17 @@ class LumenSimulator:
     def cmd_linear_move(self, cmd: gcode.Command):
         s = self.state
         if s.position_mode == "absolute":
-            s.x_axis = cmd.decimal("X", s.x_axis)
-            s.y_axis = cmd.decimal("Y", s.y_axis)
-            s.z_axis = cmd.decimal("Z", s.z_axis)
-            s.a_axis = cmd.decimal("A", s.a_axis)
-            s.b_axis = cmd.decimal("B", s.b_axis)
+            s.x_axis = cmd.float("X", s.x_axis)
+            s.y_axis = cmd.float("Y", s.y_axis)
+            s.z_axis = cmd.float("Z", s.z_axis)
+            s.a_axis = cmd.float("A", s.a_axis)
+            s.b_axis = cmd.float("B", s.b_axis)
         else:
-            s.x_axis += cmd.decimal("X", Decimal(0))
-            s.y_axis += cmd.decimal("Y", Decimal(0))
-            s.z_axis += cmd.decimal("Z", Decimal(0))
-            s.a_axis += cmd.decimal("A", Decimal(0))
-            s.b_axis += cmd.decimal("B", Decimal(0))
+            s.x_axis += cmd.float("X", 0)
+            s.y_axis += cmd.float("Y", 0)
+            s.z_axis += cmd.float("Z", 0)
+            s.a_axis += cmd.float("A", 0)
+            s.b_axis += cmd.float("B", 0)
 
         logging.success(
             f"Moved axes to X:{s.x_axis:0.2f} Y:{s.y_axis:0.2f} Z:{s.z_axis:0.2f} A:{s.a_axis:0.2f} B:{s.b_axis:0.2f}"
@@ -249,11 +248,11 @@ class LumenSimulator:
         s = self.state
 
         if "X" in cmd:
-            s.x_axis = Decimal(0)
+            s.x_axis = 0
         if "Y" in cmd:
-            s.y_axis = Decimal(0)
+            s.y_axis = 0
         if "Z" in cmd:
-            s.z_axis = Decimal(0)
+            s.z_axis = 0
 
         logging.success(f"Homed, axes now at X:{s.x_axis:0.2f} Y:{s.y_axis:0.2f} Z:{s.z_axis:0.2f}")
         self._reply(ok=True)
@@ -277,9 +276,9 @@ class LumenSimulator:
     def cmd_set_acceleration(self, cmd: gcode.Command):
         s = self.state
 
-        s.acceleration = cmd.decimal("P", s.acceleration)
-        s.retract_acceleration = cmd.decimal("R", s.acceleration)
-        s.travel_acelleration = cmd.decimal("T", s.acceleration)
+        s.acceleration = cmd.float("P", s.acceleration)
+        s.retract_acceleration = cmd.float("R", s.acceleration)
+        s.travel_acelleration = cmd.float("T", s.acceleration)
 
         self._reply(
             f"M204 P{s.acceleration:0.2f} R{s.retract_acceleration:0.2f} T:{s.travel_acelleration:0.2f}", ok=True

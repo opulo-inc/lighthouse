@@ -13,7 +13,6 @@ sensors - basically, hiding GCode or whatever transport from the higher layers.
 """
 
 import abc
-from decimal import Decimal
 from typing import Literal
 
 import pydantic
@@ -24,8 +23,8 @@ type LightRGBA = tuple[int, int, int, int]
 
 
 class AxisState(pydantic.BaseModel):
-    position: Decimal = pydantic.Field(default_factory=Decimal)
-    reported_position: Decimal = pydantic.Field(default_factory=Decimal)
+    position: float = 0
+    reported_position: float = 0
     kind: Literal["linear", "rotational"] = "linear"
     homed: bool = False
 
@@ -67,9 +66,7 @@ class AbstractMotionController(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def set_movement_speed(
-        self, velocity_mm_s: float | Decimal | None = None, acceleration_mm_s2: float | Decimal | None = None
-    ):
+    def set_movement_speed(self, velocity_mm_s: float | None = None, acceleration_mm_s2: float | None = None):
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -81,7 +78,7 @@ class AbstractMotionController(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def move(self, **axes: Decimal) -> None:
+    def move(self, **axes: float) -> None:
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -97,7 +94,7 @@ class AbstractMotionController(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def read_position(self) -> dict[str, Decimal]:
+    def read_position(self) -> dict[str, float]:
         raise NotImplementedError
 
     @abc.abstractmethod

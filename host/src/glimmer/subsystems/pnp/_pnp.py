@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import time
-from decimal import Decimal
 
 from glimmer.common import logging
 from glimmer.common.math import Vec2D
@@ -20,7 +19,6 @@ from glimmer.subsystems.vision.fiducial_detection import (
 )
 
 from ._types import (
-    Coordinate,
     InvalidActionError,
     InvalidStateError,
     IPickAndPlaceActions,
@@ -49,7 +47,7 @@ class PickAndPlace:
         self.state.is_homed = False
         self.state.xy_offset = None
 
-    def uncalibrated_move(self, x: Coordinate, y: Coordinate, *, safe_z: bool = True):
+    def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True):
         actions = self.actions
         config = self.config
         state = self.state
@@ -74,7 +72,7 @@ class PickAndPlace:
         result = destination
         return Ok(result)
 
-    def move(self, x: Coordinate, y: Coordinate, *, safe_z: bool = True) -> Result[Vec2D, PickAndPlaceError]:
+    def move(self, x: float, y: float, *, safe_z: bool = True) -> Result[Vec2D, PickAndPlaceError]:
         result = self.state.check_xy_calibrated()
         if is_err(result):
             return result
@@ -95,9 +93,7 @@ class PickAndPlace:
             )
         return Ok()
 
-    def move_nozzle(
-        self, nozzle: str, x: Coordinate, y: Coordinate, *, safe_z: bool = True
-    ) -> Result[Vec2D, PickAndPlaceError]:
+    def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Result[Vec2D, PickAndPlaceError]:
         if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
@@ -106,11 +102,9 @@ class PickAndPlace:
 
         return self.move(*destination, safe_z=safe_z)
 
-    def move_nozzle_z(self, nozzle: str, z: Coordinate) -> Result[Decimal, InvalidActionError]:
+    def move_nozzle_z(self, nozzle: str, z: float) -> Result[float, InvalidActionError]:
         if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
-
-        z = Decimal(z)
 
         self.actions.move_nozzle_z(nozzle, z)
         self.actions.finish_moves()
@@ -237,7 +231,7 @@ class PickAndPlace:
         self.actions.disable_vacuum(nozzle)
         return Ok()
 
-    def pick(self, nozzle: str, x: Coordinate, y: Coordinate, z: Coordinate):
+    def pick(self, nozzle: str, x: float, y: float, z: float):
         if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
@@ -262,7 +256,7 @@ class PickAndPlace:
 
         return Ok()
 
-    def place(self, nozzle: str, x: Coordinate, y: Coordinate, z: Coordinate, rotation: Angle):
+    def place(self, nozzle: str, x: float, y: float, z: float, rotation: Angle):
         if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 

@@ -5,7 +5,6 @@
 """G-code encoding and parsing"""
 
 from decimal import Decimal
-from types import SimpleNamespace
 from typing import override
 
 
@@ -70,10 +69,6 @@ class Command:
             msg = f"{k} not in command"
             raise KeyError(msg)
         return v
-
-    def decimal(self, k: str, default: Decimal | None = None) -> Decimal:
-        v = self._get(k, default)
-        return Decimal(v)
 
     def float(self, k: str, default: float | None = None) -> float:
         v = self._get(k, default)
@@ -168,14 +163,14 @@ def _parse_extended_params(raw_params: str):
     return params
 
 
-def parse_position_report(line: str):
+def parse_position_report(line: str) -> dict[str, float]:
     """Parses a standard M114 position report, for example:
 
     > X:0.00 Y:127.00 Z:145.00 E:0.00 Count X:0 Y:10160 Z:116000
 
     Will parse as:
 
-    > SimpleNamespace(x=0, y=127, z=145, e=0)
+    > dict(x=0, y=127, z=145, e=0)
     """
     # Deal with unrelated lines in the response, such as echo and such. This
     # currently has a hard assumption that the report line will always start
@@ -199,6 +194,6 @@ def parse_position_report(line: str):
 
         axis, value = part.split(":")
 
-        results[axis.lower()] = Decimal(value)
+        results[axis.lower()] = float(value)
 
-    return SimpleNamespace(**results)
+    return results

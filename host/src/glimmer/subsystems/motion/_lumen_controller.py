@@ -4,7 +4,6 @@
 
 """MotionController implementation for the Lumen control board."""
 
-from decimal import Decimal
 from typing import override
 
 from glimmer.subsystems.machineio import AbstractGCodeIO, AbstractI2CIO, gcode
@@ -30,8 +29,8 @@ class LumenController(AbstractMotionController):
         self._sensor_mux = PCA9545A(self._i2cio)
 
         self._physical_axes = ["x", "y", "z", "a", "b"]
-        self._z_axis_limit = Decimal(_DEFAULT_Z_AXIS_LIMIT)
-        self._z_axis_safe = Decimal(_DEFAULT_Z_SAFE)
+        self._z_axis_limit = _DEFAULT_Z_AXIS_LIMIT
+        self._z_axis_safe = _DEFAULT_Z_SAFE
 
         self.__reset_state()
 
@@ -98,9 +97,7 @@ class LumenController(AbstractMotionController):
         self.notify_state_changed()
 
     @override
-    def set_movement_speed(
-        self, velocity_mm_s: float | Decimal | None = None, acceleration_mm_s2: float | Decimal | None = None
-    ):
+    def set_movement_speed(self, velocity_mm_s: float | None = None, acceleration_mm_s2: float | None = None):
         if velocity_mm_s is None:
             velocity_mm_s = _DEFAULT_VELOCITY_MM_S
         if acceleration_mm_s2 is None:
@@ -152,8 +149,8 @@ class LumenController(AbstractMotionController):
         for k in phys_axes:
             axis = self.state.axes[k]
             axis.homed = True
-            axis.position = Decimal(0)
-            axis.reported_position = Decimal(0)
+            axis.position = 0
+            axis.reported_position = 0
 
         self._update_virtual_axes_state()
 
@@ -161,7 +158,7 @@ class LumenController(AbstractMotionController):
         _ = self.read_position()
 
     @override
-    def move(self, **axes: Decimal) -> None:
+    def move(self, **axes: float) -> None:
         # Handle virtual z1, z2 axes
         if "z1" in axes:
             dest = axes.pop("z1")
@@ -187,21 +184,21 @@ class LumenController(AbstractMotionController):
         _ = self.gcode(gcode.encode(m=400))
 
     @override
-    def read_position(self) -> dict[str, Decimal]:
+    def read_position(self) -> dict[str, float]:
         result = self.gcode(gcode.encode(m=114))
         report = gcode.parse_position_report(result)
 
         for axis_name in self._physical_axes:
             axis = self.state.axes[axis_name]
-            if hasattr(report, axis_name):
-                axis.position = getattr(report, axis_name)
-                axis.reported_position = getattr(report, axis_name)
+            pos = report.get(axis_name, None)
+            if pos is not None:
+                axis.position = axis.reported_position = pos
 
         # Handle virtual z1, z2 axes
         self._update_virtual_axes_state()
         self.notify_state_changed()
 
-        return {k: Decimal(v) for k, v in report.__dict__.items()}
+        return {name: axis.reported_position for name, axis in self.state.axes.items()}
 
     @override
     def enable_movement(self) -> None:
