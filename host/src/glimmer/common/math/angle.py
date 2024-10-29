@@ -3,44 +3,41 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from decimal import Decimal
+from math import pi, tau
 from typing import Any, Self, override
 
 import pydantic
 import pydantic_core
 
-from ._internal import PI, TAU, D, DecimalLike
-
 
 class Angle:
     __slots__ = ("_radians",)
 
-    def __init__(self, radians: DecimalLike):
+    def __init__(self, radians: float):
         super().__init__()
-        self._radians = D(radians)
+        self._radians = radians
 
     @classmethod
-    def from_degrees(cls, degrees: DecimalLike) -> Self:
-        degrees = Decimal(degrees)
-        radians = degrees * PI / D(180)
+    def from_degrees(cls, degrees: float) -> Self:
+        radians = degrees * pi / 180
         return cls(radians)
 
     @property
-    def radians(self) -> Decimal:
+    def radians(self) -> float:
         return self._radians
 
     @property
-    def degrees(self) -> Decimal:
-        return (self._radians / PI) * D(180)
+    def degrees(self) -> float:
+        return self._radians / pi * 180
 
     @property
-    def turns(self) -> Decimal:
-        return self._radians / TAU
+    def turns(self) -> float:
+        return self._radians / tau
 
     def normalized(self) -> Self:
-        theta = self._radians % TAU
+        theta = self._radians % tau
         if theta < 0:
-            theta += TAU
+            theta += tau
         return self.__class__(theta)
 
     def distance(self, other: Self) -> Self:
@@ -48,10 +45,7 @@ class Angle:
         x = self.normalized()._radians
         y = other.normalized()._radians
         a = y - x
-        dist = (a + PI) % TAU - PI
-
-        print("a", a, "dist", dist)
-
+        dist = (a + pi) % tau - pi
         return self.__class__(dist)
 
     @override
@@ -110,6 +104,6 @@ class Angle:
     ) -> pydantic_core.core_schema.CoreSchema:
         return pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(v),
-            schema=pydantic_core.core_schema.decimal_schema(),
+            schema=pydantic_core.core_schema.float_schema(),
             serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(function=lambda v: v._radians),
         )

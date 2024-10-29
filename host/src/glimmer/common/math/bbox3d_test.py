@@ -4,12 +4,9 @@
 
 from pydantic import TypeAdapter
 
-from ._internal import D
 from .bbox3d import BBox3D
 from .vec2d import Vec2D
 from .vec3d import Vec3D
-
-TWO_PLACES = D("1.00")
 
 
 def test_construct():
@@ -181,4 +178,4 @@ def test_pydantic():
     assert adapter.validate_json('[["1","2","3"],["3","4","5"]]') == bb
     assert adapter.validate_json("[[1,2,3],[3,4,5]]") == bb
 
-    assert adapter.dump_json(bb) == b'[["1","2","3"],["3","4","5"]]'
+    assert adapter.dump_json(bb) == b"[[1,2,3],[3,4,5]]"

@@ -7,17 +7,13 @@ import math
 import pytest
 from pydantic import TypeAdapter
 
-from ._internal import D
 from .angle import Angle
-
-TWO_PLACES = D("1.00")
 
 
 def test_construct():
-    assert Angle(0).radians == D(0)
-    assert Angle(3).radians == D(3)
-    assert Angle(3.14).radians == D(3.14)
-    assert Angle("3.14").radians == D("3.14")
+    assert Angle(0).radians == 0
+    assert Angle(3).radians == 3
+    assert Angle(3.14).radians == 3.14
 
 
 @pytest.mark.parametrize(
@@ -29,7 +25,7 @@ def test_construct():
     ],
 )
 def test_from_degrees(degs, rads):
-    assert Angle.from_degrees(degrees=degs).radians.quantize(TWO_PLACES) == D(rads).quantize(TWO_PLACES)
+    assert Angle.from_degrees(degrees=degs).radians == pytest.approx(rads)
 
 
 @pytest.mark.parametrize(
@@ -44,7 +40,7 @@ def test_from_degrees(degs, rads):
 )
 def test_degrees(rads, degs):
     a = Angle(rads)
-    assert a.degrees.quantize(D("1")) == degs
+    assert a.degrees == pytest.approx(degs)
 
 
 @pytest.mark.parametrize(
@@ -61,7 +57,7 @@ def test_degrees(rads, degs):
 )
 def test_turns(degs, turns):
     a = Angle.from_degrees(degs)
-    assert a.turns.quantize(TWO_PLACES) == turns
+    assert a.turns == pytest.approx(turns)
 
 
 @pytest.mark.parametrize(
@@ -73,7 +69,8 @@ def test_turns(degs, turns):
         (361, 1),
         (-1, 359),
         (-180, 180),
-        (-360, 360),
+        (-359, 1),
+        (-360, 0),
         (360 * 10 + 20, 20),
     ],
 )
@@ -98,7 +95,7 @@ def test_distance(a, b, expected):
     a = Angle.from_degrees(a)
     b = Angle.from_degrees(b)
 
-    assert a.distance(b).degrees.quantize(TWO_PLACES) == expected
+    assert a.distance(b).degrees == pytest.approx(expected)
 
 
 def test_operations():
@@ -122,4 +119,4 @@ def test_pydantic():
     assert adapter.validate_json('"3"') == a
     assert adapter.validate_json("3") == a
 
-    assert adapter.dump_json(a) == b'"3"'
+    assert adapter.dump_json(a) == b"3"

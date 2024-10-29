@@ -8,10 +8,7 @@ import pydantic
 import pytest
 from pydantic import TypeAdapter
 
-from ._internal import D
 from .vec2d import Vec2D
-
-TWO_PLACES = D("1.00")
 
 
 def test_construct():
@@ -19,13 +16,9 @@ def test_construct():
     assert v.x == 1
     assert v.y == 2
 
-    v = Vec2D("1", "2")
-    assert v.x == 1
-    assert v.y == 2
-
-    v = Vec2D("1.2", "2.3")
-    assert v.x == D("1.20")
-    assert v.y == D("2.30")
+    v = Vec2D(1.2, 2.3)
+    assert v.x == 1.2
+    assert v.y == 2.3
 
 
 @pytest.mark.parametrize(
@@ -41,7 +34,7 @@ def test_construct():
 )
 def test_magnitude(x, y, mag):
     v = Vec2D(x, y)
-    assert v.magnitude() == D(mag)
+    assert v.magnitude() == pytest.approx(mag)
 
 
 @pytest.mark.parametrize(
@@ -107,7 +100,7 @@ def test_pydantic():
     assert adapter.validate_json('["1","2"]') == v
     assert adapter.validate_json("[1,2]") == v
 
-    assert adapter.dump_json(v) == b'["1","2"]'
+    assert adapter.dump_json(v) == b"[1,2]"
 
 
 def test_pydantic_as_any_field():
@@ -116,4 +109,4 @@ def test_pydantic_as_any_field():
 
     val = HasVec2D()
 
-    assert val.model_dump_json() == '{"vec":["1","2"]}'
+    assert val.model_dump_json() == '{"vec":[1,2]}'

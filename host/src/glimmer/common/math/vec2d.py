@@ -3,7 +3,6 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from decimal import Decimal
 from math import atan2
 from typing import Literal, Self
 
@@ -13,11 +12,11 @@ from .angle import Angle
 
 class Vec2D(VecBase[Literal[2]]):
     @property
-    def x(self) -> Decimal:
+    def x(self) -> float:
         return self[0]
 
     @property
-    def y(self) -> Decimal:
+    def y(self) -> float:
         return self[1]
 
     def normal(self) -> Self:

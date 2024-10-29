@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Sequence
-from decimal import Decimal
 from itertools import zip_longest
+from math import sqrt
 from typing import Any, Self, get_args, override
 
 import pydantic
@@ -14,21 +14,19 @@ import pydantic_core
 
 from glimmer.common.typing import IntrospectGenericBases
 
-from ._internal import D, DecimalLike
-
 
 class VecBase[N](IntrospectGenericBases):
     __slots__ = ("_elements",)
-    _elements: Sequence[Decimal]
+    _elements: Sequence[float]
 
-    def __init__(self, *elements: DecimalLike):
+    def __init__(self, *elements: float):
         super().__init__()
 
         if len(elements) != self.dimensions():
             msg = f"{self.__class__.__name__} takes {self.dimensions()} arguments"
             raise TypeError(msg)
 
-        self._elements = tuple(D(e) for e in elements)
+        self._elements = tuple(elements)
 
     @classmethod
     def dimensions(cls) -> int:
@@ -39,15 +37,15 @@ class VecBase[N](IntrospectGenericBases):
     def zero(cls):
         return cls(*[0] * cls.dimensions())
 
-    def magnitude(self) -> Decimal:
-        return self.squared_magnitude().sqrt()
+    def magnitude(self) -> float:
+        return sqrt(self.squared_magnitude())
 
-    def squared_magnitude(self) -> Decimal:
-        return D(sum(e**2 for e in self))
+    def squared_magnitude(self) -> float:
+        return sum(e**2 for e in self)
 
     def normalized(self) -> Self:
-        if all(e.is_zero() for e in self):
-            result = (D(0) for _ in self)
+        if all(e == 0 for e in self):
+            result = (0 for _ in self)
         else:
             m = self.magnitude()
             result = (e / m for e in self)
@@ -77,12 +75,12 @@ class VecBase[N](IntrospectGenericBases):
     def __neg__(self) -> Self:
         return self.__class__(*(-e for e in self))
 
-    def __add__(self, other: Iterable[DecimalLike]) -> Self:
-        result = (an + D(bn) for an, bn in zip_longest(self, other, fillvalue=0))
+    def __add__(self, other: Iterable[float]) -> Self:
+        result = (an + bn for an, bn in zip_longest(self, other, fillvalue=0))
         return self.__class__(*result)
 
-    def __sub__(self, other: Iterable[DecimalLike]) -> Self:
-        result = (an - D(bn) for an, bn in zip_longest(self, other, fillvalue=0))
+    def __sub__(self, other: Iterable[float]) -> Self:
+        result = (an - bn for an, bn in zip_longest(self, other, fillvalue=0))
         return self.__class__(*result)
 
     @override
@@ -99,13 +97,13 @@ class VecBase[N](IntrospectGenericBases):
         yield self.__class__.__name__
         yield from (str(e) for e in self)
 
-    def __getitem__(self, index: int) -> Decimal:
+    def __getitem__(self, index: int) -> float:
         return self._elements[index]
 
     def __len__(self) -> int:
         return len(self._elements)
 
-    def __iter__(self) -> Iterator[Decimal]:
+    def __iter__(self) -> Iterator[float]:
         yield from self._elements
 
     @classmethod
@@ -113,7 +111,7 @@ class VecBase[N](IntrospectGenericBases):
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
         py_schema = pydantic_core.core_schema.tuple_schema(
-            items_schema=[pydantic_core.core_schema.decimal_schema()] * cls.dimensions()
+            items_schema=[pydantic_core.core_schema.float_schema()] * cls.dimensions()
         )
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(

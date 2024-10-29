@@ -2,9 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-
-from decimal import Decimal
-
 from glimmer.common.math._bboxbase import BBoxBase
 
 from .vec2d import Vec2D
@@ -12,27 +9,27 @@ from .vec2d import Vec2D
 
 class BBox2D(BBoxBase[Vec2D]):
     @property
-    def w(self) -> Decimal:
+    def w(self) -> float:
         return self.x2 - self.x1
 
     @property
-    def h(self) -> Decimal:
+    def h(self) -> float:
         return self.y2 - self.y1
 
     @property
-    def x1(self) -> Decimal:
+    def x1(self) -> float:
         return self.start.x
 
     @property
-    def y1(self) -> Decimal:
+    def y1(self) -> float:
         return self.start.y
 
     @property
-    def x2(self) -> Decimal:
+    def x2(self) -> float:
         return self.end.x
 
     @property
-    def y2(self) -> Decimal:
+    def y2(self) -> float:
         return self.end.y
 
     @property

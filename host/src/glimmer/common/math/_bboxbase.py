@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 import itertools
-from decimal import Decimal
 from functools import reduce
+from math import inf, isinf
 from typing import Any, Self, override
 
 import pydantic
@@ -14,7 +14,6 @@ import pydantic_core
 
 from glimmer.common.typing import IntrospectGenericBases
 
-from ._internal import NEG_INF, POS_INF, D, DecimalLike
 from ._vecbase import VecBase
 
 
@@ -32,7 +31,7 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
         return cls.__generic_bases__[BBoxBase][0]
 
     @classmethod
-    def __v(cls, *elements: Decimal) -> VecT:
+    def __v(cls, *elements: float) -> VecT:
         return cls.__V()(*elements)
 
     @classmethod
@@ -74,14 +73,14 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
         return self.__v(*center)
 
     @property
-    def area(self) -> Decimal:
+    def area(self) -> float:
         span = self.end - self.start
         return reduce(lambda a, b: a * b, span)
 
     def is_valid(self):
         return self.area != 0
 
-    def grow(self, *offsets: DecimalLike) -> Self:
+    def grow(self, *offsets: float) -> Self:
         if len(offsets) != self.dimensions():
             msg = f"{self.__class__.__name__}.grow takes {self.dimensions()} arguments"
             raise TypeError(msg)
@@ -90,9 +89,8 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
         end = list(self._end)
 
         for d, offset in enumerate(offsets):
-            delta = D(offset)
-            start[d] -= delta
-            end[d] += delta
+            start[d] -= offset
+            end[d] += offset
 
         return self.__class__(self.__v(*start), self.__v(*end))
 
@@ -159,7 +157,7 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
         vec_schema = pydantic_core.core_schema.tuple_schema(
-            [pydantic_core.core_schema.decimal_schema()] * cls.dimensions()
+            [pydantic_core.core_schema.float_schema()] * cls.dimensions()
         )
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(
@@ -183,15 +181,15 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
 
 def _start_end_from_points[VecT](vec_t, *points: VecBase) -> tuple[VecT, VecT]:
     dims = vec_t.dimensions()
-    start: list[Decimal] = [POS_INF] * dims
-    end: list[Decimal] = [NEG_INF] * dims
+    start: list[float] = [inf] * dims
+    end: list[float] = [-inf] * dims
 
     for p in points:
         for d in range(dims):
             start[d] = min(start[d], p[d])
             end[d] = max(end[d], p[d])
 
-    if any(v.is_infinite() for v in (*start, *end)):
+    if any(isinf(v) for v in (*start, *end)):
         return vec_t.zero(), vec_t.zero()
 
     return vec_t(*start), vec_t(*end)

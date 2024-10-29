@@ -4,12 +4,8 @@
 
 from pydantic import TypeAdapter
 
-from ._internal import D
 from .vec2d import Vec2D
 from .vec3d import Vec3D
-
-TWO_PLACES = D("1.00")
-
 
 # Note: there's not that many tests for Vec3D since it has limited functionality and all of it is provided by
 # VecBase.
@@ -42,4 +38,4 @@ def test_pydantic():
     assert adapter.validate_json('["1","2","3"]') == v
     assert adapter.validate_json("[1,2,3]") == v
 
-    assert adapter.dump_json(v) == b'["1","2","3"]'
+    assert adapter.dump_json(v) == b"[1,2,3]"
