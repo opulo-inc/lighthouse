@@ -163,7 +163,7 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
             return;
         }
 
-        const formData = getFormData(this._form);
+        const formData: Record<string, FormDataEntryValue | boolean> = getFormData(this._form);
 
         // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
         // forms, and we shouldn't special case this every time.

@@ -12,9 +12,9 @@ import { confirm } from "@glimmer/elements";
  * Gets the data from the given <form> and turns it into a Record while unflattening
  * all the keys.
  */
-export function getFormData(form: HTMLFormElement) {
+export function getFormData(form: HTMLFormElement): Record<string, FormDataEntryValue> {
     const formData = new FormData(form);
-    const data = Object.fromEntries(formData.entries()) as Record<string, unknown>;
+    const data = Object.fromEntries(formData.entries()) as Record<string, FormDataEntryValue>;
     return unflatten(data);
 }
 

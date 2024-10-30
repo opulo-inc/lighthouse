@@ -17,7 +17,7 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
 
     private _editor = new EditorController(this, partEditorStore, {
         produceItem: (item: BoardPartDefn) => {
-            const data = getFormData(this._form);
+            const data: Record<string, FormDataEntryValue | boolean> = getFormData(this._form);
             const valid = this._form.checkValidity();
 
             // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
