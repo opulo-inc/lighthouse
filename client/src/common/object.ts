@@ -56,9 +56,11 @@ export function setByPath(obj: object, path: string, value: unknown, create: boo
     record[finalKey] = value;
 }
 
-export function unflatten<K extends PropertyKey, V = unknown>(obj: Record<K, V>): Record<string, V>;
-export function unflatten(obj: object): Record<PropertyKey, unknown>;
-export function unflatten(obj: object): Record<PropertyKey, unknown> {
+export type UnflattenResult<V = unknown> = { [k: string]: V | UnflattenResult<V> };
+
+export function unflatten<V = unknown>(obj: Record<PropertyKey, V>): UnflattenResult<V>;
+export function unflatten(obj: object): UnflattenResult<unknown>;
+export function unflatten(obj: object): UnflattenResult<unknown> {
     const result = {};
     for (const [k, v] of Object.entries(obj)) {
         setByPath(result, k, v, true);
