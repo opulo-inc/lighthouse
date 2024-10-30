@@ -13,6 +13,7 @@ import styles from "./machine-control.styles";
 import "./machine-control-axes";
 import "./machine-control-lights";
 import "./machine-control-pneumatics";
+import "./machine-control-virtual-axes";
 
 @element
 export class GlMachineControl extends GlimmerElement {
@@ -30,6 +31,7 @@ export class GlMachineControl extends GlimmerElement {
 
         return html`<gl-stack>
             <gl-machine-control-axes></gl-machine-control-axes>
+            <gl-machine-control-virtual-axes></gl-machine-control-virtual-axes>
             <gl-machine-control-pneumatics></gl-machine-control-pneumatics>
             <gl-machine-control-lights></gl-machine-control-lights>
         </gl-stack>`;

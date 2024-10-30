@@ -23,6 +23,7 @@ export interface AxisState {
     reported_position: number;
     kind: "linear" | "rotational";
     homed: boolean;
+    virtual: boolean;
 }
 
 export type LightRGBA = [number, number, number, number];
@@ -104,11 +105,15 @@ export function makeExampleState(): MotionState {
         ready: true,
         controller: {
             axes: {
-                x: { position: 100, reported_position: 0, homed: false, kind: "linear" },
-                y: { position: 200, reported_position: 0, homed: false, kind: "linear" },
-                z: { position: 50, reported_position: 0, homed: false, kind: "linear" },
-                a: { position: 180, reported_position: 0, homed: false, kind: "rotational" },
-                b: { position: -180, reported_position: 0, homed: false, kind: "rotational" },
+                x: { position: 100, reported_position: 0, homed: false, kind: "linear", virtual: false },
+                y: { position: 200, reported_position: 0, homed: false, kind: "linear", virtual: false },
+                z: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: false },
+                a: { position: 180, reported_position: 0, homed: false, kind: "rotational", virtual: false },
+                b: { position: -180, reported_position: 0, homed: false, kind: "rotational", virtual: false },
+                z_left: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: true },
+                z_right: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: true },
+                r_left: { position: 180, reported_position: 0, homed: false, kind: "rotational", virtual: true },
+                r_right: { position: -180, reported_position: 0, homed: false, kind: "rotational", virtual: true },
             },
             firmware_info: "Example firmware",
             debug_info: "",
