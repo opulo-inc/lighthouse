@@ -6,7 +6,7 @@
 
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement, GlRange, GlTextField } from "@glimmer/elements";
-import { element, html, nothing, property, query } from "@glimmer/lit";
+import { element, html, live, nothing, property, query } from "@glimmer/lit";
 import { cameraioStore, iterControls, type CameraState, type ControlValues } from "@glimmer/stores/cameraio";
 import { getFormData } from "../base";
 import cameraControlsStyles from "./camera-controls.styles";
@@ -37,6 +37,10 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
 
         for (const [control_name, control] of iterControls(camera)) {
             let elm;
+            const valNum = control.value ?? control.default ?? 0;
+            const valBool = control.value ?? control.default ?? false;
+            const valStr = control.value ?? control.default ?? "";
+
             switch (control.type) {
                 case "int":
                     elm = html`<gl-field-group>
@@ -46,7 +50,7 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
                             min="${control.min ?? 0}"
                             max="${control.max ?? 0}"
                             step="${control.step ?? 1}"
-                            value="${control.value ?? control.default ?? 0}"
+                            .value=${live(valNum)}
                             ?readonly=${!control.writeable}></gl-range>
                         <gl-text-field
                             target="${control_name}"
@@ -54,7 +58,7 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
                             min="${control.min ?? 0}"
                             max="${control.max ?? 0}"
                             step="${control.step ?? 1}"
-                            value="${control.value ?? control.default ?? 0}"
+                            .value=${live(valNum)}
                             @change=${this._handleRangeTextChange}></gl-text-field>
                     </gl-field-group>`;
                     break;
@@ -62,14 +66,14 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
                     elm = html`<gl-switch
                         name="${control_name}"
                         label="${control.description}"
-                        ?checked="${control.value ?? false}"
+                        ?checked="${valBool}"
                         ?readonly=${!control.writeable}></gl-switch>`;
                     break;
                 case "menu":
                     elm = html`<gl-combobox
                         name="${control_name}"
                         label="${control.description}"
-                        value="${control.value ?? control.default ?? 0}"
+                        .value=${live(valNum)}
                         ?readonly=${!control.writeable}>
                         ${Object.entries(control.options ?? {}).map(
                             ([k, v]) => html`<gl-menu-item value="${k}">${v}</gl-menu-item>`,
@@ -80,7 +84,7 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
                     elm = html`<gl-text-field
                         name="${control_name}"
                         label="${control.description}"
-                        value="${control.value ?? ""}"
+                        .value=${live(valStr)}
                         readonly></gl-text-field>`;
                     break;
             }

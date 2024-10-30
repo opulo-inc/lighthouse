@@ -6,7 +6,7 @@
 
 import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, query, state } from "@glimmer/lit";
+import { element, html, live, nothing, query, state } from "@glimmer/lit";
 import { machineioStore } from "@glimmer/stores/machineio";
 import { motionStore } from "@glimmer/stores/motion";
 import styles from "./machine-connection.styles";
@@ -48,7 +48,7 @@ export class GlSettingsWorkbenchMachineConnection extends GlimmerElement {
         return html`<form id="connect" @submit=${this._handleConnect}>
             <gl-stack>
                 <gl-button-group>
-                    <gl-text-field name="port" label="Serial port" value=${port ?? ""}></gl-text-field>
+                    <gl-text-field name="port" label="Serial port" .value=${live(port ?? "")}></gl-text-field>
                     <gl-button name="connect" variant="primary" type="submit" ?loading=${this._connecting}>
                         Connect
                     </gl-button>

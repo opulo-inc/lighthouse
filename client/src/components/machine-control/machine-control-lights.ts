@@ -7,7 +7,7 @@
 import { TinyColor } from "@ctrl/tinycolor";
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement, GlMenu, type GlRange } from "@glimmer/elements";
-import { element, html, nothing } from "@glimmer/lit";
+import { element, html, live, nothing } from "@glimmer/lit";
 import { motionStore, type LightRGBA } from "@glimmer/stores/motion";
 import styles from "./machine-control-lights.styles";
 
@@ -52,7 +52,7 @@ export class GlMachineControlLights extends GlimmerElement {
                         max="255"
                         step="1"
                         tooltip="none"
-                        value=${a}
+                        .value=${live(a)}
                         @change=${async () => this._handleLightControlChange(name)}></gl-range>
                     <gl-menu
                         horizontal
