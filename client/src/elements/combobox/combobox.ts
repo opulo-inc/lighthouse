@@ -46,6 +46,9 @@ import styles from "./combobox.styles";
 export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerElement)) {
     static override styles = [...GlimmerElement.styles, styles];
 
+    @attribute()
+    override role = "combobox";
+
     /* Properties and methods compatible with <input>/<select> elements */
 
     override ariaHasPopup: string | null = "listbox";
