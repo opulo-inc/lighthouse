@@ -40,7 +40,7 @@ def _load_from_file(path: Path) -> Settings:
 
 
 def _save_to_file(settings: Settings, path: Path):
-    encoded = settings.model_dump_json()
+    encoded = settings.model_dump_json(indent=2)
     _ = path.write_text(encoded)
 
 
