@@ -22,7 +22,7 @@ def _main():
 
     simulator = LumenSimulator(fd=server_fd)
     visualizer = Visualizer(config=Config())
-    mjpeg_streams = MJPEGMultiStream()
+    mjpeg_streams = MJPEGMultiStream(starting_port=9200)
 
     mjpeg_streams.add("overview")
     mjpeg_streams.add("top")
