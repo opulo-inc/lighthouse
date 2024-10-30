@@ -64,7 +64,7 @@ suite("object", function () {
             4: "hello",
         };
 
-        const result = unflatten(example);
+        const result = unflatten<string, any>(example);
 
         assert.deepEqual(result, {
             a: {
