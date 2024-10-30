@@ -61,6 +61,9 @@ type InputTypes =
 export class GlTextField extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
+    @attribute()
+    override role = "input";
+
     /* Properties and methods compatible with <input> elements */
 
     @attribute()
@@ -223,6 +226,16 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
     private _toggles!: GlButton[];
 
     /* Render & inner events */
+
+    override connectedCallback(): void {
+        super.connectedCallback();
+
+        // This ensures that code that checks our aria role sees this the same an <input type="number">, which has an
+        // implicit aria rule of "spinbutton".
+        if (this.type == "number") {
+            this.role = "spinbutton";
+        }
+    }
 
     override render() {
         const hasSlotted = this._slots.has();

@@ -5,6 +5,7 @@
  */
 import { eventSpy } from "@glimmer/common/testing/events";
 import { click } from "@glimmer/common/testing/mouse";
+import { getFormData } from "@glimmer/lit/forms";
 import { assert, fixture, html } from "@open-wc/testing";
 import { sendKeys, sendMouse } from "@web/test-runner-commands";
 import "../button";
@@ -151,5 +152,22 @@ suite("text-field", function () {
         assert.isFalse(toggles.get("case"));
         assert.isFalse(toggles.get("regex"));
         assert.isTrue(changeEvent.calledOnce, "change should not fire when using DOM APIs");
+    });
+
+    test("getFormData() compatibility", async function () {
+        const form = await fixture<HTMLFormElement>(
+            html`<form>
+                <gl-text-field name="a" value="a"></gl-text-field>
+                <gl-text-field type="number" name="b" value="123"></gl-text-field>
+                <gl-text-field name="disabled" value="disabled" disabled></gl-text-field>
+                <gl-text-field name="c"></gl-text-field>
+            </form>`,
+        );
+
+        assert.deepEqual(getFormData(form), {
+            a: "a",
+            b: 123,
+            c: "",
+        });
     });
 });
