@@ -32,13 +32,13 @@ import styles from "./range.styles";
 export class GlRange extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
+    @attribute()
+    override role = "slider";
+
     /* Properties and methods compatible with input/range elements */
 
     @booleanAttribute()
     override autofocus = false;
-
-    @attribute()
-    override role = "switch";
 
     override tabIndex: number = 0;
 
