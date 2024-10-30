@@ -8,8 +8,9 @@ import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
 import { element, html, query } from "@glimmer/lit";
+import { getFormData } from "@glimmer/lit/forms";
 import type { BoardDefn } from "@glimmer/stores/project";
-import { EditorController, getFormData } from "../base";
+import { EditorController } from "../base";
 import styles from "./editor.styles";
 import { editorStore, fiducialEditorStore, openSubEditorWithPrompt, partEditorStore, workbenchStore } from "./store";
 

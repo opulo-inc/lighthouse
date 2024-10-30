@@ -8,8 +8,8 @@ import { sortedUsingNumeric, unique } from "@glimmer/common/array";
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, live, nothing, property, query, state, type TemplateResult } from "@glimmer/lit";
+import { getFormData } from "@glimmer/lit/forms";
 import { cameraioStore, type CameraManagerState, type CameraSettings } from "@glimmer/stores/cameraio";
-import { getFormData } from "../base";
 
 @element
 export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
@@ -163,15 +163,11 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
             return;
         }
 
-        const formData: Record<string, FormDataEntryValue | boolean> = getFormData(this._form);
+        if (!this._form.reportValidity()) {
+            return;
+        }
 
-        // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
-        // forms, and we shouldn't special case this every time.
-        formData["persistent"] = formData["persistent"] === "on";
-        formData["verbose"] = formData["verbose"] === "on";
-        formData["flip_horizontal"] = formData["flip_horizontal"] === "on";
-        formData["flip_vertical"] = formData["flip_vertical"] === "on";
-
+        const formData = getFormData(this._form);
         const settings = { ...this._settings, ...formData } as CameraSettings;
 
         const { applySettings } = this._cameraio.get();

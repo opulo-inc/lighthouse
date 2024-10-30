@@ -7,8 +7,8 @@
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement, GlRange, GlTextField } from "@glimmer/elements";
 import { element, html, live, nothing, property, query } from "@glimmer/lit";
+import { getFormData } from "@glimmer/lit/forms";
 import { cameraioStore, iterControls, type CameraState, type ControlValues } from "@glimmer/stores/cameraio";
-import { getFormData } from "../base";
 import cameraControlsStyles from "./camera-controls.styles";
 
 @element
@@ -112,18 +112,14 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
             return;
         }
 
-        const formData: Record<string, FormDataEntryValue | boolean> = getFormData(this._form);
-
-        // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
-        // forms, and we shouldn't special case this every time.
-        for (const [key, control] of iterControls(camera)) {
-            if (control.type === "bool") {
-                formData[key] = formData[key] === "on";
-            }
+        if (!this._form.reportValidity()) {
+            return;
         }
 
+        const formData = getFormData(this._form);
+
         const { writeControls } = this._cameraio.get();
-        await writeControls(this.which, formData as unknown as ControlValues);
+        await writeControls(this.which, formData as ControlValues);
     }
 
     async _handleRangeTextChange(e: Event) {

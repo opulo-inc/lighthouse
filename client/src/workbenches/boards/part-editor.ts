@@ -7,8 +7,9 @@
 import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query } from "@glimmer/lit";
+import { getFormData } from "@glimmer/lit/forms";
 import type { BoardPartDefn } from "@glimmer/stores/project";
-import { EditorController, getFormData } from "../base";
+import { EditorController } from "../base";
 import { editorStore, partEditorStore, workbenchStore } from "./store";
 
 @element
@@ -17,13 +18,8 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
 
     private _editor = new EditorController(this, partEditorStore, {
         produceItem: (item: BoardPartDefn) => {
-            const data: Record<string, FormDataEntryValue | boolean> = getFormData(this._form);
+            const data = getFormData(this._form);
             const valid = this._form.checkValidity();
-
-            // TODO: At some point this should be figured out more holistically, checkboxes/switches are a pain in HTML
-            // forms, and we shouldn't special case this every time.
-            data["do_not_place"] = data["do_not_place"] === "on";
-
             return { item: { ...item, ...data }, valid };
         },
         handleSave: (item: BoardPartDefn) => {

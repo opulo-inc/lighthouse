@@ -8,9 +8,9 @@ import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, query } from "@glimmer/lit";
 import { settingsStore, type SettingsSection } from "@glimmer/stores/settings";
-import { getFormData } from "../base";
 import styles from "./machine.styles";
 
+import { getFormData } from "@glimmer/lit/forms";
 import "./machine-connection";
 
 @element
@@ -77,7 +77,7 @@ export class GlSettingsWorkbenchMachine extends GlimmerElement {
     private _handleSubmit(e: SubmitEvent) {
         e.preventDefault();
 
-        const data = getFormData(this._form)["motion"] as unknown as SettingsSection;
+        const data = getFormData(this._form)["motion"] as SettingsSection;
         console.log(data);
 
         if (!data) {

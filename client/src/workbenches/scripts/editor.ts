@@ -7,8 +7,9 @@
 import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing, query } from "@glimmer/lit";
+import { getFormData } from "@glimmer/lit/forms";
 import type { ScriptDefn } from "@glimmer/stores/project";
-import { EditorController, getFormData } from "../base";
+import { EditorController } from "../base";
 import styles from "./editor.styles";
 import { editorStore, workbenchStore } from "./store";
 
