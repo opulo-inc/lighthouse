@@ -27,6 +27,7 @@ class AxisState(pydantic.BaseModel):
     reported_position: float = 0
     kind: Literal["linear", "rotational"] = "linear"
     homed: bool = False
+    virtual: bool = False
 
 
 class MotionControllerState(pydantic.BaseModel):

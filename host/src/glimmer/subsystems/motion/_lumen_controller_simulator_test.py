@@ -59,26 +59,38 @@ def test_move(simulator, controller: AbstractMotionController):
     assert controller.state.axes["x"].position == 42
     assert controller.state.axes["y"].position == 37
     assert controller.state.axes["z"].position == 0
-    assert controller.state.axes["z1"].position == 0
-    assert controller.state.axes["z2"].position == 63
+    assert controller.state.axes["z_left"].position == 0
+    assert controller.state.axes["z_right"].position == 63
 
     assert simulator.state.x_axis == 42
     assert simulator.state.y_axis == 37
     assert simulator.state.z_axis == 0
 
 
-def test_move_virtual_z1_z2(simulator, controller: AbstractMotionController):
+def test_move_virtual_z(simulator, controller: AbstractMotionController):
     controller.home(*controller.state.axes)
 
-    controller.move(z1=37)
+    controller.move(z_left=37)
     assert controller.state.axes["z"].position == 37
-    assert controller.state.axes["z1"].position == 37
-    assert controller.state.axes["z2"].position == 63 - 37
+    assert controller.state.axes["z_left"].position == 37
+    assert controller.state.axes["z_right"].position == 63 - 37
 
-    controller.move(z2=37)
+    controller.move(z_right=37)
     assert controller.state.axes["z"].position == 63 - 37
-    assert controller.state.axes["z1"].position == 63 - 37
-    assert controller.state.axes["z2"].position == 37
+    assert controller.state.axes["z_left"].position == 63 - 37
+    assert controller.state.axes["z_right"].position == 37
+
+
+def test_move_virtual_r(simulator, controller: AbstractMotionController):
+    controller.home(*controller.state.axes)
+
+    controller.move(r_left=360)
+    assert controller.state.axes["a"].position == 360
+    assert controller.state.axes["r_left"].position == 360
+
+    controller.move(r_right=-360)
+    assert controller.state.axes["b"].position == -360
+    assert controller.state.axes["r_right"].position == -360
 
 
 def test_report_position(simulator, controller: AbstractMotionController):
@@ -93,10 +105,14 @@ def test_report_position(simulator, controller: AbstractMotionController):
     assert controller.state.axes["x"].position == report["x"] == 1.23
     assert controller.state.axes["y"].position == report["y"] == 3.145
     assert controller.state.axes["z"].position == report["z"] == 4.2
-    assert controller.state.axes["z1"].position == 4.2
-    assert controller.state.axes["z2"].position == 58.8
     assert controller.state.axes["a"].position == report["a"] == 3.3
     assert controller.state.axes["b"].position == report["b"] == 178.01
+
+    # Virtual axes
+    assert controller.state.axes["z_left"].position == 4.2
+    assert controller.state.axes["z_right"].position == 58.8
+    assert controller.state.axes["r_left"].position == 3.3
+    assert controller.state.axes["r_right"].position == 178.01
 
 
 def test_peripherals(simulator, controller: AbstractMotionController):

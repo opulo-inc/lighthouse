@@ -107,12 +107,12 @@ class ActionsOverFura(IPickAndPlaceActions):
 
     @override
     def move_nozzle_z(self, nozzle: str, z: float) -> None:
-        axis = dict(left="z1", right="z2")[nozzle]
+        axis = f"z_{nozzle}"
         self._execute_command("motion.move", axes={axis: z}).result()
 
     @override
     def rotate_nozzle(self, nozzle: str, angle: Angle) -> None:
-        axis = dict(left="a", right="b")[nozzle]
+        axis = f"r_{nozzle}"
         self._execute_command("motion.move", axes={axis: angle.degrees}).result()
 
     @override

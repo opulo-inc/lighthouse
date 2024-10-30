@@ -19,6 +19,11 @@ _DEFAULT_ACCELERATION_MM_S2 = 3000
 _DEFAULT_Z_AXIS_LIMIT = 63
 _DEFAULT_Z_SAFE = 63 / 2
 
+_PUMP_MAP = dict(left=0, right=2)
+_VALVE_MAP = dict(left=1, right=3)
+_PRESSURE_MAP = dict(left=0, right=1)
+_LIGHT_MAP = dict(bottom=0, top=1)
+
 
 class LumenController(AbstractMotionController):
     def __init__(self, gcodeio: AbstractGCodeIO, i2cio: AbstractI2CIO):
@@ -28,20 +33,28 @@ class LumenController(AbstractMotionController):
         self._pressure_sensor = XGZP6857D(self._i2cio)
         self._sensor_mux = PCA9545A(self._i2cio)
 
-        self._physical_axes = ["x", "y", "z", "a", "b"]
+        self._physical_axes = {"x", "y", "z", "a", "b"}
+        self._virtual_axes = {"z_left", "z_right", "r_left", "r_right"}
         self._z_axis_limit = _DEFAULT_Z_AXIS_LIMIT
         self._z_axis_safe = _DEFAULT_Z_SAFE
 
         self.__reset_state()
 
     def __reset_state(self):
+        # Physical axes
         self.state.axes["x"] = AxisState(kind="linear")
         self.state.axes["y"] = AxisState(kind="linear")
         self.state.axes["z"] = AxisState(kind="linear")
-        self.state.axes["z1"] = AxisState(kind="linear")
-        self.state.axes["z2"] = AxisState(kind="linear")
         self.state.axes["a"] = AxisState(kind="rotational", homed=True)
         self.state.axes["b"] = AxisState(kind="rotational", homed=True)
+
+        # Virtual axes
+        self.state.axes["z_left"] = AxisState(kind="linear", virtual=True)
+        self.state.axes["z_right"] = AxisState(kind="linear", virtual=True)
+        self.state.axes["r_left"] = AxisState(kind="rotational", homed=True, virtual=True)
+        self.state.axes["r_right"] = AxisState(kind="rotational", homed=True, virtual=True)
+
+        # Actuators/effectors
         self.state.lights["top"] = _DEFAULT_TOP_LIGHT
         self.state.lights["bottom"] = _DEFAULT_BOTTOM_LIGHT
         self.state.pumps["left"] = False
@@ -52,15 +65,23 @@ class LumenController(AbstractMotionController):
         self.state.pressures["right"] = 0
 
     def _update_virtual_axes_state(self):
-        # z1 is a simple alias to z
-        self.state.axes["z1"].position = self.state.axes["z"].position
-        self.state.axes["z1"].reported_position = self.state.axes["z"].reported_position
-        self.state.axes["z1"].homed = self.state.axes["z"].homed
+        # For the Lumen, z_left and z_right are mapped to the single physical z axis. z_left is simply the same as z,
+        # while z_right is "inverted" - when the left nozzle goes down, the right goes up and vice-versa.
+        self.state.axes["z_left"].position = self.state.axes["z"].position
+        self.state.axes["z_left"].reported_position = self.state.axes["z"].reported_position
+        self.state.axes["z_left"].homed = self.state.axes["z"].homed
 
-        # z2 is z inverted
-        self.state.axes["z2"].position = self._z_axis_limit - self.state.axes["z"].position
-        self.state.axes["z2"].reported_position = self._z_axis_limit - self.state.axes["z"].reported_position
-        self.state.axes["z2"].homed = self.state.axes["z"].homed
+        self.state.axes["z_right"].position = self._z_axis_limit - self.state.axes["z"].position
+        self.state.axes["z_right"].reported_position = self._z_axis_limit - self.state.axes["z"].reported_position
+        self.state.axes["z_right"].homed = self.state.axes["z"].homed
+
+        # r_left and r_right are direct aliases to a and b respectively. This is done to maintain orthogonal for all
+        # axes & actuators used for each nozzle.
+        self.state.axes["r_left"].position = self.state.axes["a"].position
+        self.state.axes["r_left"].reported_position = self.state.axes["a"].reported_position
+
+        self.state.axes["r_right"].position = self.state.axes["b"].position
+        self.state.axes["r_right"].reported_position = self.state.axes["b"].reported_position
 
     @override
     def gcode(self, command: str) -> str:
@@ -135,18 +156,19 @@ class LumenController(AbstractMotionController):
     def home(self, *axes: str) -> None:
         axes_set = set(axes)
 
-        # Deal with virtual z1 and z2 axes.
-        if "z1" in axes_set or "z2" in axes_set:
-            axes_set.discard("z1")
-            axes_set.discard("z2")
+        # Handle virtual axes
+        if "z_left" in axes_set or "z_right" in axes_set:
             axes_set.add("z")
 
         return self._home(*axes_set)
 
-    def _home(self, *phys_axes: str) -> None:
-        _ = self.gcode(gcode.encode(g=28, **{axis: True for axis in phys_axes}))
+    def _home(self, *axes: str) -> None:
+        # Remove any virtual axes from the set.
+        axes = tuple(x for x in axes if x in self._physical_axes)
 
-        for k in phys_axes:
+        _ = self.gcode(gcode.encode(g=28, **{axis: True for axis in axes}))
+
+        for k in axes:
             axis = self.state.axes[k]
             axis.homed = True
             axis.position = 0
@@ -159,13 +181,15 @@ class LumenController(AbstractMotionController):
 
     @override
     def move(self, **axes: float) -> None:
-        # Handle virtual z1, z2 axes
-        if "z1" in axes:
-            dest = axes.pop("z1")
-            axes["z"] = dest
-        if "z2" in axes:
-            dest = axes.pop("z2")
-            axes["z"] = self._z_axis_limit - dest
+        # Handle virtual axes
+        if "z_left" in axes:
+            axes["z"] = axes.pop("z_left")
+        if "z_right" in axes:
+            axes["z"] = self._z_axis_limit - axes.pop("z_right")
+        if "r_left" in axes:
+            axes["a"] = axes.pop("r_left")
+        if "r_right" in axes:
+            axes["b"] = axes.pop("r_right")
 
         for k, v in axes.items():
             axis = self.state.axes[k]
@@ -194,7 +218,7 @@ class LumenController(AbstractMotionController):
             if pos is not None:
                 axis.position = axis.reported_position = pos
 
-        # Handle virtual z1, z2 axes
+        # Handle virtual axes
         self._update_virtual_axes_state()
         self.notify_state_changed()
 
@@ -215,7 +239,7 @@ class LumenController(AbstractMotionController):
     @override
     def set_light(self, which: str, color: LightRGBA = (255, 255, 255, 255)) -> None:
         r, g, b, a = color
-        s = 0 if which == "bottom" else 1
+        s = _LIGHT_MAP[which]
 
         _ = self.gcode(gcode.encode(m=150, p=a, r=r, u=g, b=b, s=s))
 
@@ -224,35 +248,43 @@ class LumenController(AbstractMotionController):
 
     @override
     def enable_pump(self, which: str) -> None:
-        pump_idx = 0 if which == "left" else 2
+        pump_idx = _PUMP_MAP[which]
+
         _ = self.gcode(gcode.encode(m=106, p=pump_idx, s=255))
+
         self.state.pumps[which] = True
         self.notify_state_changed()
 
     @override
     def disable_pump(self, which: str) -> None:
-        pump_idx = 0 if which == "left" else 2
+        pump_idx = _PUMP_MAP[which]
+
         _ = self.gcode(gcode.encode(m=107, p=pump_idx))
+
         self.state.pumps[which] = False
         self.notify_state_changed()
 
     @override
     def enable_valve(self, which: str) -> None:
-        solenoid_idx = 1 if which == "left" else 3
-        _ = self.gcode(gcode.encode(m=106, p=solenoid_idx, s=255))
+        valve_idx = _VALVE_MAP[which]
+
+        _ = self.gcode(gcode.encode(m=106, p=valve_idx, s=255))
+
         self.state.valves[which] = True
         self.notify_state_changed()
 
     @override
     def disable_valve(self, which: str) -> None:
-        solenoid_idx = 1 if which == "left" else 3
-        _ = self.gcode(gcode.encode(m=107, p=solenoid_idx))
+        valve_idx = _VALVE_MAP[which]
+
+        _ = self.gcode(gcode.encode(m=107, p=valve_idx))
+
         self.state.valves[which] = False
         self.notify_state_changed()
 
     @override
     def read_pressure(self, which: str) -> float:
-        mux_channel = 0 if which == "left" else 1
+        mux_channel = _PRESSURE_MAP[which]
         self._sensor_mux.select_channel(mux_channel)
 
         pressure = self._pressure_sensor.read_pressure()
