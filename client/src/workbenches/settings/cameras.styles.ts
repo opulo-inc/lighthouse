@@ -29,8 +29,9 @@ export default css`
     }
 
     [part="panels"] {
-        display: block;
         overflow-y: scroll;
+        display: block;
+
         height: 100%;
         padding-block: var(--gl-spacing-3);
         padding-inline: var(--gl-spacing-5);
