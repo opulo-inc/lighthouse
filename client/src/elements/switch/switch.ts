@@ -24,13 +24,13 @@ import styles from "./switch.styles";
 export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
+    @attribute()
+    override role = "switch";
+
     /* Properties and methods compatible with <button>/<input> elements */
 
     @booleanAttribute()
     override autofocus = false;
-
-    @attribute()
-    override role = "switch";
 
     override tabIndex: number = 0;
 

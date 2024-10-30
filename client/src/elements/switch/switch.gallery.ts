@@ -17,6 +17,7 @@ export default {
                 <gl-switch checked label="Example"></gl-switch>
                 <gl-switch disabled label="Example"></gl-switch>
                 <gl-switch disabled checked label="Example"></gl-switch>
+                <gl-switch checked></gl-switch>
             </gl-stack>`;
         },
     },
