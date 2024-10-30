@@ -7,9 +7,8 @@
 import { isNumber } from "@glimmer/common/types";
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlButton, GlimmerElement, GlTextField } from "@glimmer/elements";
-import { element, html, live, nothing, numberAttribute, query } from "@glimmer/lit";
+import { element, html, ifDefined, live, nothing, numberAttribute, query } from "@glimmer/lit";
 import { motionStore } from "@glimmer/stores/motion";
-import { getFormData } from "@glimmer/workbenches/base";
 import styles from "./machine-control-axes.styles";
 
 @element
@@ -25,23 +24,8 @@ export class GlMachineControlAxes extends GlimmerElement {
     @numberAttribute()
     public abJogStep: number = 10;
 
-    @query("gl-text-field[name=x]", true)
-    protected _x!: GlTextField;
-
-    @query("gl-text-field[name=y]", true)
-    protected _y!: GlTextField;
-
-    @query("gl-text-field[name=z]", true)
-    protected _z!: GlTextField;
-
-    @query("gl-text-field[name=a]", true)
-    protected _a!: GlTextField;
-
-    @query("gl-text-field[name=b]", true)
-    protected _b!: GlTextField;
-
     @query("form", true)
-    protected _form!: HTMLFormElement;
+    private _form!: HTMLFormElement;
 
     private _axes = useSelector(
         this,
@@ -57,34 +41,42 @@ export class GlMachineControlAxes extends GlimmerElement {
 
         return html`
             <gl-panel>
-                <div slot="header">Axes</div>
-                <form @submit=${this._handleFormSubmit} @change=${this._handleFormChange}>
-                    <div class="body">
-                        <div class="xy-jog" @click=${this._handleButtonClick}>
-                            <gl-button name="jog-nw" icon="north_west"></gl-button>
-                            <gl-button name="jog-n" icon="north"></gl-button>
-                            <gl-button name="jog-ne" icon="north_east"></gl-button>
-                            <gl-button name="jog-w" icon="west"></gl-button>
-                            <gl-button name="jog-xy-home" icon="home"></gl-button>
-                            <gl-button name="jog-e" icon="east"></gl-button>
-                            <gl-button name="jog-sw" icon="south_west"></gl-button>
-                            <gl-button name="jog-s" icon="south"></gl-button>
-                            <gl-button name="jog-se" icon="south_east"></gl-button>
-                        </div>
-                        <div class="ab-jog" @click=${this._handleButtonClick}>
-                            <gl-button name="jog-a-ccw" icon="rotate_left"></gl-button>
-                            <gl-button name="jog-a-home" icon="circle"></gl-button>
-                            <gl-button name="jog-a-cw" icon="rotate_right"></gl-button>
-                            <gl-button name="jog-b-ccw" icon="rotate_left"></gl-button>
-                            <gl-button name="jog-b-home" icon="circle"></gl-button>
-                            <gl-button name="jog-b-cw" icon="rotate_right"></gl-button>
-                        </div>
-                        <div class="z-jog" @click=${this._handleButtonClick}>
-                            <gl-button name="jog-z-up" icon="north"></gl-button>
-                            <gl-button name="jog-z-home" icon="home"></gl-button>
-                            <gl-button name="jog-z-down" icon="south"></gl-button>
-                        </div>
-                        <gl-stack class="xyz-inputs" spacing="2">
+                <div slot="title">Physical axes</div>
+                <form
+                    @submit=${this._handleFormSubmit}
+                    @change=${this._handleFormChange}
+                    @click=${this._handleButtonClick}>
+                    <gl-stack horizontal spacing="3" align-items="flex-start">
+                        <gl-stack spacing="3">
+                            <div class="xy-jog">
+                                <gl-button data-axis="xy" data-action="jog-nw" icon="north_west"></gl-button>
+                                <gl-button data-axis="xy" data-action="jog-n" icon="north"></gl-button>
+                                <gl-button data-axis="xy" data-action="jog-ne" icon="north_east"></gl-button>
+                                <gl-button data-axis="xy" data-action="jog-w" icon="west"></gl-button>
+                                <gl-button data-axis="xy" data-action="jog-xy-home" icon="home"></gl-button>
+                                <gl-button data-axis="xy" data-action="jog-e" icon="east"></gl-button>
+                                <gl-button data-axis="xy" data-action="jog-sw" icon="south_west"></gl-button>
+                                <gl-button data-axis="xy" data-action="jog-s" icon="south"></gl-button>
+                                <gl-button data-axis="xy" data-action="jog-se" icon="south_east"></gl-button>
+                            </div>
+                            <gl-stack horizontal spacing="2">
+                                <gl-button data-axis="a" data-action="jog-ccw" icon="rotate_left"></gl-button>
+                                <gl-button data-axis="a" data-action="jog-zero" icon="circle"></gl-button>
+                                <gl-button data-axis="a" data-action="jog-cw" icon="rotate_right"></gl-button>
+                            </gl-stack>
+                            <gl-stack horizontal spacing="2">
+                                <gl-button data-axis="b" data-action="jog-ccw" icon="rotate_left"></gl-button>
+                                <gl-button data-axis="b" data-action="jog-zero" icon="circle"></gl-button>
+                                <gl-button data-axis="b" data-action="jog-cw" icon="rotate_right"></gl-button>
+                            </gl-stack>
+                        </gl-stack>
+                        <gl-stack spacing="2">
+                            <gl-button data-axis="z" data-action="jog-up" icon="north"></gl-button>
+                            <gl-button data-axis="z" data-action="jog-home" icon="home"></gl-button>
+                            <gl-button data-axis="z" data-action="jog-down" icon="south"></gl-button>
+                        </gl-stack>
+                        <gl-stack></gl-stack>
+                        <gl-stack spacing="2" class="inputs" flex="1">
                             ${this._renderAxisInput({
                                 label: "X",
                                 name: "x",
@@ -116,8 +108,6 @@ export class GlMachineControlAxes extends GlimmerElement {
                                 label: "A",
                                 name: "a",
                                 val: axes["a"]?.position ?? 0,
-                                min: -360,
-                                max: 360,
                                 step: 0.01,
                                 unit: "deg",
                             })}
@@ -125,24 +115,22 @@ export class GlMachineControlAxes extends GlimmerElement {
                                 label: "B",
                                 name: "b",
                                 val: axes["b"]?.position ?? 0,
-                                min: -360,
-                                max: 360,
                                 step: 0.01,
                                 unit: "deg",
                             })}
                         </gl-stack>
-                    </div>
+                    </gl-stack>
                 </form>
             </gl-panel>
         `;
     }
 
-    protected _renderAxisInput(opts: {
+    private _renderAxisInput(opts: {
         label: string;
         name: string;
         val: string | number;
-        min: number;
-        max: number;
+        min?: number;
+        max?: number;
         step: number;
         unit: string;
     }) {
@@ -154,16 +142,16 @@ export class GlMachineControlAxes extends GlimmerElement {
             name=${opts.name}
             type="number"
             .value=${live(val)}
-            min=${opts.min}
-            max=${opts.max}
-            step=${opts.step}
-            ><span slot="suffix">${opts.unit}</span></gl-text-field
-        >`;
+            min=${ifDefined(opts.min)}
+            max=${ifDefined(opts.max)}
+            step=${opts.step}>
+            <span slot="suffix">${opts.unit}</span>
+        </gl-text-field>`;
     }
 
-    protected async _handleButtonClick(e: PointerEvent) {
-        const button = (e.target as HTMLElement).closest<GlButton>("gl-button");
-        if (!button) {
+    private async _handleButtonClick(e: PointerEvent) {
+        const { axis, action } = (e.target as HTMLElement).closest<GlButton>("gl-button")?.dataset ?? {};
+        if (!axis || !action) {
             return;
         }
 
@@ -171,7 +159,7 @@ export class GlMachineControlAxes extends GlimmerElement {
         const zstep = this.zJogStep;
         const abstep = this.xyJogStep;
 
-        switch (button.name) {
+        switch (action) {
             case "jog-n":
                 return await this._jogXY(0, step);
             case "jog-s":
@@ -190,68 +178,67 @@ export class GlMachineControlAxes extends GlimmerElement {
                 return await this._jogXY(-step, -step);
             case "jog-xy-home":
                 return await this._home({ x: true, y: true });
-            case "jog-z-up":
-                return await this._jog(this._z, zstep);
-            case "jog-z-down":
-                return await this._jog(this._z, -zstep);
-            case "jog-z-home":
-                return await this._home({ z: true });
-            case "jog-a-ccw":
-                return await this._jog(this._a, -abstep);
-            case "jog-a-cw":
-                return await this._jog(this._a, abstep);
-            case "jog-a-home":
-                return await this._jog(this._a, 0, true);
-            case "jog-b-ccw":
-                return await this._jog(this._b, -abstep);
-            case "jog-b-cw":
-                return await this._jog(this._b, abstep);
-            case "jog-b-home":
-                return await this._jog(this._b, 0, true);
+            case "jog-up":
+                return await this._jog(axis, zstep);
+            case "jog-down":
+                return await this._jog(axis, -zstep);
+            case "jog-home":
+                return await this._home({ [axis]: true });
+            case "jog-ccw":
+                return await this._jog(axis, -abstep);
+            case "jog-cw":
+                return await this._jog(axis, abstep);
+            case "jog-zero":
+                return await this._jog(axis, 0, true);
         }
-    }
-
-    protected async _home(axes: { x?: true; y?: true; z?: true }) {
-        await motionStore.get().home(axes);
-    }
-
-    protected async _move() {
-        const formData = getFormData(this._form);
-
-        await motionStore.get().move({
-            x: formData["x"] as number,
-            y: formData["y"] as number,
-            z: formData["z"] as number,
-            a: formData["a"] as number,
-            b: formData["b"] as number,
-        });
     }
 
     private _handleFormSubmit(e: SubmitEvent) {
         e.preventDefault();
-        void this._move();
     }
 
-    private _handleFormChange(e: Event) {
-        void this._move();
+    private async _handleFormChange(e: Event) {
+        const field = (e.target as HTMLElement).closest<GlTextField>("gl-text-field");
+        if (!field) {
+            return;
+        }
+
+        await motionStore.get().move({
+            [field.name]: field.valueAsNumber,
+        });
     }
 
-    protected async _jog(input: GlTextField, amount: number, absolute: boolean = false) {
-        const val = absolute ? amount : input.valueAsNumber + amount;
-        this._setInputValue(input, val, 2);
-        await this._move();
+    private async _home(axes: { x?: true; y?: true; z?: true }) {
+        await motionStore.get().home(axes);
     }
 
-    protected async _jogXY(x: number, y: number) {
-        this._setInputValue(this._x, this._x.valueAsNumber + x, 2);
-        this._setInputValue(this._y, this._y.valueAsNumber + y, 2);
-        await this._move();
+    private async _jog(axis: string, amount: number, absolute: boolean = false) {
+        const field = this._form[axis] as GlTextField;
+        const currentVal = field.valueAsNumber;
+        let newVal = absolute ? amount : currentVal + amount;
+
+        newVal = this._setFieldValue(field, newVal, 2);
+
+        await motionStore.get().move({
+            [axis]: newVal,
+        });
     }
 
-    protected _setInputValue(input: GlTextField, val: number, places: number = 2) {
-        const min = parseFloat(input.min?.toString() ?? "0");
-        const max = parseFloat(input.max?.toString() ?? "0");
+    private async _jogXY(x: number, y: number) {
+        const xField = this._form["x"] as GlTextField;
+        const yField = this._form["y"] as GlTextField;
+
+        x = this._setFieldValue(xField, xField.valueAsNumber + x);
+        y = this._setFieldValue(yField, yField.valueAsNumber + y);
+
+        await motionStore.get().move({ x, y });
+    }
+
+    private _setFieldValue(field: GlTextField, val: number, places: number = 2): number {
+        const min = field.min ?? -Infinity;
+        const max = field.max ?? +Infinity;
         val = Math.max(Math.min(val, max), min);
-        input.value = val.toFixed(places);
+        field.value = val.toFixed(places);
+        return val;
     }
 }

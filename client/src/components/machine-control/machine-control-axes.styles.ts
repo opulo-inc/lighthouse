@@ -11,43 +11,15 @@ export default css`
         min-width: 380px;
     }
 
-    .body {
-        display: grid;
-        grid-template:
-            "xy z inputs" auto
-            "ab z inputs" auto / min-content min-content 1fr;
-        gap: 1rem;
-        align-items: start;
-
-        width: 100%;
-    }
-
     .xy-jog {
         display: grid;
-        grid-area: xy;
         grid-template-columns: repeat(3, 1fr);
         gap: var(--gl-spacing-2);
     }
 
-    .ab-jog {
-        display: grid;
-        grid-area: ab;
-        grid-template-columns: repeat(3, 1fr);
-        gap: var(--gl-spacing-2);
-    }
-
-    .z-jog {
-        display: grid;
-        grid-area: z;
-        grid-template-columns: 1fr;
-        gap: var(--gl-spacing-2);
-    }
-
-    .xyz-inputs {
-        grid-area: inputs;
-
+    .inputs {
+        width: 100%;
         & gl-text-field {
-            max-width: 20ch;
             text-align: right;
         }
     }
