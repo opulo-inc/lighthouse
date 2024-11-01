@@ -5,7 +5,7 @@
  */
 
 import { assert, fixture, html } from "@open-wc/testing";
-import { getFormData } from "./forms";
+import { getFormData, predicates } from "./forms";
 
 suite("lit.forms", function () {
     suite(".getFormData()", function () {
@@ -132,6 +132,7 @@ suite("lit.forms", function () {
                 number: 3,
             });
         });
+
         test("unflatten", async function () {
             const form = await fixture<HTMLFormElement>(html`
                 <form>
@@ -158,6 +159,173 @@ suite("lit.forms", function () {
                 "root.c.a": "c.a",
                 "root.c.b": "c.b",
             });
+        });
+    });
+    suite(".predicates", function () {
+        async function makeFixtures() {
+            return {
+                div: await fixture(html`<div>hello!</div>`),
+                inputNoName: await fixture(html`<input />`),
+                input: await fixture(html`<input name="input" />`),
+                inputRequired: await fixture(html`<input name="input" required />`),
+                inputAriaRequired: await fixture(html`<input name="input" aria-required="true" />`),
+                inputDisabled: await fixture(html`<input name="input" disabled />`),
+                inputAriaDisabled: await fixture(html`<input name="input" aria-disabled="true" />`),
+                inputSubmit: await fixture(html`<input name="button" type="submit" />`),
+                inputReset: await fixture(html`<input name="button" type="reset" />`),
+                inputNumber: await fixture(html`<input name="number" type="number" />`),
+                inputRange: await fixture(html`<input name="number" type="range" />`),
+                inputRadio: await fixture(html`<input name="radio" type="radio" />`),
+                inputCheckbox: await fixture(html`<input name="checkbox" type="checkbox" />`),
+                button: await fixture(html`<button name="button"></button>`),
+                buttonSubmit: await fixture(html`<button name="button" type="submit"></button>`),
+                buttonDisabled: await fixture(html`<button name="button" disabled></button>`),
+                select: await fixture(
+                    html`<select name="select">
+                        <option value="a"></option>
+                    </select>`,
+                ),
+                selectRequired: await fixture(
+                    html`<select name="select" required>
+                        <option value="a"></option>
+                    </select>`,
+                ),
+                selectDisabled: await fixture(
+                    html`<select name="select" disabled>
+                        <option value="a"></option>
+                    </select>`,
+                ),
+                selectMultiple: await fixture(
+                    html`<select name="select" multiple>
+                        <option value="a"></option>
+                    </select>`,
+                ),
+            };
+        }
+
+        function testPredicate(
+            predicate: (control: Element) => boolean,
+            fixtures: Record<string, Element>,
+            expected: Element[],
+        ) {
+            const trueSet = new Set(expected);
+            const allSet = new Set(Object.values(fixtures));
+
+            for (const el of trueSet) {
+                assert.isTrue(predicate(el), `${el.outerHTML} should pass ${predicate.name}`);
+            }
+            for (const el of allSet) {
+                if (trueSet.has(el)) {
+                    continue;
+                }
+                assert.isFalse(predicate(el), `${el.outerHTML} should fail ${predicate.name}`);
+            }
+        }
+
+        test("isParticipating()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isParticipating, f, [
+                f.input,
+                f.inputRequired,
+                f.inputAriaRequired,
+                f.inputDisabled,
+                f.inputAriaDisabled,
+                f.inputSubmit,
+                f.inputReset,
+                f.inputNumber,
+                f.inputRange,
+                f.button,
+                f.buttonDisabled,
+                f.buttonSubmit,
+                f.inputRadio,
+                f.inputCheckbox,
+                f.select,
+                f.selectDisabled,
+                f.selectRequired,
+                f.selectMultiple,
+            ]);
+        });
+
+        test("isConstraintValidation()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isConstraintValidation, f, [
+                f.inputNoName,
+                f.input,
+                f.inputRequired,
+                f.inputAriaRequired,
+                f.inputDisabled,
+                f.inputAriaDisabled,
+                f.inputSubmit,
+                f.inputReset,
+                f.inputNumber,
+                f.inputRange,
+                f.button,
+                f.buttonDisabled,
+                f.buttonSubmit,
+                f.inputRadio,
+                f.inputCheckbox,
+                f.select,
+                f.selectDisabled,
+                f.selectRequired,
+                f.selectMultiple,
+            ]);
+        });
+
+        test("isDisabled()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isDisabled, f, [
+                f.inputDisabled,
+                f.inputAriaDisabled,
+                f.buttonDisabled,
+                f.selectDisabled,
+            ]);
+        });
+
+        test("isRequired()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isRequired, f, [f.inputRequired, f.inputAriaRequired, f.selectRequired]);
+        });
+
+        test("isButton()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isButton, f, [
+                f.inputSubmit,
+                f.inputReset,
+                f.button,
+                f.buttonDisabled,
+                f.buttonSubmit,
+                f.inputSubmit,
+            ]);
+        });
+
+        test("isNumber()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isNumber, f, [f.inputRange, f.inputNumber]);
+        });
+
+        test("isRadio()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isRadio, f, [f.inputRadio]);
+        });
+
+        test("isCheckbox()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isCheckbox, f, [f.inputCheckbox]);
+        });
+
+        test("isSelect()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isSelect, f, [f.select, f.selectDisabled, f.selectRequired, f.selectMultiple]);
+        });
+
+        test("isSingleSelect()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isSingleSelect, f, [f.select, f.selectDisabled, f.selectRequired]);
+        });
+
+        test("isMultipleSelect()", async function () {
+            const f = await makeFixtures();
+            testPredicate(predicates.isMultipleSelect, f, [f.selectMultiple]);
         });
     });
 });
