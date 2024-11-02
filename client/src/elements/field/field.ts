@@ -28,6 +28,10 @@ import styles from "./field.styles";
 
 @element
 export class GlField extends GlimmerElement {
+    static override shadowRootOptions: ShadowRootInit = {
+        ...GlimmerElement.shadowRootOptions,
+        delegatesFocus: true,
+    };
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
@@ -55,6 +59,10 @@ export class GlField extends GlimmerElement {
         return this.__controls.filter(predicates.isParticipating);
     }
 
+    private get _primaryControl() {
+        return this._controls[0];
+    }
+
     private _slots = new SlotPresenceController(this, "label-addons");
 
     override connectedCallback(): void {
@@ -77,7 +85,7 @@ export class GlField extends GlimmerElement {
         const caption = this.caption ? html`<div part="caption">${this.caption}</div>` : nothing;
 
         const label = this.label
-            ? html`<label part="label">
+            ? html`<label part="label" @click=${this._handleLabelClick}>
                   <div part="label-text">
                       ${this.label} ${this.required ? html`<span part="required-indicator">*</span>` : nothing}
                   </div>
@@ -89,7 +97,7 @@ export class GlField extends GlimmerElement {
               </label>`
             : nothing;
 
-        const control = html` <div part="control" @change=${this._handleControlChange}>
+        const control = html`<div part="control" @change=${this._handleControlChange}>
             <slot @slotchange=${this._handleControlSlotChange}></slot>
         </div>`;
 
@@ -105,13 +113,23 @@ export class GlField extends GlimmerElement {
         this.required = this._controls.some(predicates.isRequired);
     }
 
+    private _updateAriaLabel() {
+        // Note that it's not currently possible to use cross-root idrefs for aria stuff, so this is a bit of a hacky
+        // workaround to make sure the primary control has _some_ label.
+        if (!this.label || !this._primaryControl) {
+            return;
+        }
+        this._primaryControl.ariaLabel = this.label;
+    }
+
     private _updateLayoutForSwitches() {
         // If there's only one control and it's a switch, change our layout to better suit showing those elements.
         if (this.controlLayout) {
             return;
         }
         const controls = this._controls;
-        if (controls.length !== 1 || !controls[0] || !predicates.isCheckbox(controls[0])) {
+        const primaryControl = this._primaryControl;
+        if (controls.length !== 1 || !primaryControl || !predicates.isCheckbox(primaryControl)) {
             return;
         }
         this.controlLayout = "switch";
@@ -123,6 +141,11 @@ export class GlField extends GlimmerElement {
 
     private _handleControlSlotChange() {
         this._updateRequired();
+        this._updateAriaLabel();
         this._updateLayoutForSwitches();
+    }
+
+    private _handleLabelClick() {
+        this._primaryControl?.focus();
     }
 }

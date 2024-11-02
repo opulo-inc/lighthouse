@@ -70,4 +70,10 @@ suite("field", function () {
         await el.updateComplete;
         assert.equal(el.validationMessage, "");
     });
+
+    test("label association", async function () {
+        const el = await fixture<GlField>(html`<gl-field label="Label"><input name="input" /></gl-field>`);
+        const input = el.querySelector("input")!;
+        assert.equal(input.ariaLabel, el.label);
+    });
 });
