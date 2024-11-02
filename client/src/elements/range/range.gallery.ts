@@ -13,11 +13,21 @@ export default {
     default: {
         render() {
             return html`<gl-stack>
-                <gl-range label="Example" value="25"></gl-range>
-                <gl-range label="Fill-start" fill-start="50"></gl-range>
-                <gl-range label="No fill" no-fill value="50"></gl-range>
-                <gl-range label="Ticks" tick-step="10"></gl-range>
-                <gl-range disabled label="Disabled" value="50"></gl-range>
+                <gl-field label="Example">
+                    <gl-range name="range" value="25"></gl-range>
+                </gl-field>
+                <gl-field label="Fill-start">
+                    <gl-range name="range" fill-start="50"></gl-range>
+                </gl-field>
+                <gl-field label="No fill">
+                    <gl-range name="range" no-fill value="50"></gl-range>
+                </gl-field>
+                <gl-field label="Ticks">
+                    <gl-range name="range" tick-step="10"></gl-range>
+                </gl-field>
+                <gl-field label="Disabled">
+                    <gl-range name="range" disabled value="50"></gl-range>
+                </gl-field>
             </gl-stack>`;
         },
     },

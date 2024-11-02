@@ -7,7 +7,6 @@
 import { GlimmerElement } from "@glimmer/elements/base";
 import {
     IsFormAssociated,
-    SlotPresenceController,
     attribute,
     booleanAttribute,
     classMap,
@@ -25,7 +24,6 @@ import {
     type FormRestoreReason,
     type Ref,
 } from "@glimmer/lit";
-import { renderFieldLabel } from "../text-field/helpers";
 import styles from "./range.styles";
 
 @element
@@ -95,14 +93,6 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
     // disabled inherited from IsFormAssociated
     // name inherited from IsFormAssociated
 
-    /* Additional properties */
-
-    @attribute()
-    label?: string | undefined;
-
-    @attribute()
-    requiredIndicator?: string;
-
     /* Form-related internals */
 
     override [getFormValue]() {
@@ -129,8 +119,6 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
     }
 
     /* Render & inner events */
-
-    private _slots = new SlotPresenceController(this, "label-suffix");
 
     private _control: Ref<HTMLElement> = createRef();
     private _handlePositioning: Ref<HTMLElement> = createRef();
@@ -179,33 +167,30 @@ export class GlRange extends IsFormAssociated(GlimmerElement) {
     }
 
     override render() {
-        const label = renderFieldLabel(this, this._slots);
-
         const handleOffset = this._handleOffsetFromValue();
         const [fillStartOffset, fillEndOffset] = this._calculateFillOffsets(handleOffset);
         const ticks = this._renderTicks();
 
-        return html`${label}
-            <div
-                ${ref(this._control)}
-                part="control"
-                class=${classMap({ dragging: this._dragging })}
-                style=${styleMap({
-                    "--handle-offset": _percent(handleOffset),
-                    "--fill-start-offset": _percent(fillStartOffset),
-                    "--fill-end-offset": _percent(fillEndOffset),
-                })}
-                @click=${this._handleControlClick}
-                @pointerdown=${this._handlePointerDown}
-                @pointerup=${this._handlePointerUp}
-                @pointermove=${this._handlePointerMove}>
-                <div part="ticks">${ticks}</div>
-                <div part="track"></div>
-                <div part="track-fill"></div>
-                <div ${ref(this._handlePositioning)} part="handle-positioning">
-                    <div ${ref(this._handle)} part="handle"></div>
-                </div>
-            </div>`;
+        return html`<div
+            ${ref(this._control)}
+            part="control"
+            class=${classMap({ dragging: this._dragging })}
+            style=${styleMap({
+                "--handle-offset": _percent(handleOffset),
+                "--fill-start-offset": _percent(fillStartOffset),
+                "--fill-end-offset": _percent(fillEndOffset),
+            })}
+            @click=${this._handleControlClick}
+            @pointerdown=${this._handlePointerDown}
+            @pointerup=${this._handlePointerUp}
+            @pointermove=${this._handlePointerMove}>
+            <div part="ticks">${ticks}</div>
+            <div part="track"></div>
+            <div part="track-fill"></div>
+            <div ${ref(this._handlePositioning)} part="handle-positioning">
+                <div ${ref(this._handle)} part="handle"></div>
+            </div>
+        </div>`;
     }
 
     private _dispatchChange() {

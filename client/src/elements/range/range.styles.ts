@@ -40,14 +40,6 @@ export default css`
         outline: none;
     }
 
-    [part="label"] {
-        display: flex;
-    }
-
-    [part="label-suffix"] {
-        margin-inline-start: auto;
-    }
-
     [part="control"] {
         cursor: var(--cursor);
 
