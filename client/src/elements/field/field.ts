@@ -14,7 +14,15 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements/base";
-import { attribute, booleanAttribute, element, html, nothing, queryAssignedElements } from "@glimmer/lit";
+import {
+    attribute,
+    booleanAttribute,
+    element,
+    html,
+    nothing,
+    queryAssignedElements,
+    SlotPresenceController,
+} from "@glimmer/lit";
 import { collectUniqueValidationMessages, predicates } from "@glimmer/lit/forms";
 import styles from "./field.styles";
 
@@ -47,6 +55,8 @@ export class GlField extends GlimmerElement {
         return this.__controls.filter(predicates.isParticipating);
     }
 
+    private _slots = new SlotPresenceController(this, "label-addons");
+
     override connectedCallback(): void {
         super.connectedCallback();
         // Invalid doesn't bubble, so listen for the event during the capture phase.
@@ -60,18 +70,25 @@ export class GlField extends GlimmerElement {
     }
 
     override render() {
+        const hasLabelAddons = this._slots.has("label-addons");
         const validationMessage = this.validationMessage
             ? html`<div part="validation">${this.validationMessage}</div>`
             : nothing;
         const caption = this.caption ? html`<div part="caption">${this.caption}</div>` : nothing;
-        const label = html` <label part="label">
-            <div part="label-text">
-                ${this.label} ${this.required ? html`<span part="required-indicator">*</span>` : nothing}
-            </div>
-            <div part="label-addons">
-                <slot name="label-addons"></slot>
-            </div>
-        </label>`;
+
+        const label = this.label
+            ? html`<label part="label">
+                  <div part="label-text">
+                      ${this.label} ${this.required ? html`<span part="required-indicator">*</span>` : nothing}
+                  </div>
+                  ${hasLabelAddons
+                      ? html`<div part="label-addons">
+                            <slot name="label-addons"></slot>
+                        </div>`
+                      : nothing}
+              </label>`
+            : nothing;
+
         const control = html` <div part="control" @change=${this._handleControlChange}>
             <slot @slotchange=${this._handleControlSlotChange}></slot>
         </div>`;
