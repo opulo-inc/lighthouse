@@ -41,7 +41,7 @@ import {
 } from "@glimmer/lit";
 import { GlButton } from "../button";
 import "../icon";
-import styles from "./text-field.styles";
+import styles from "./text-input.styles";
 
 type InputTypes =
     | "text"
@@ -57,7 +57,7 @@ type InputTypes =
     | "week";
 
 @element
-export class GlTextField extends IsFormAssociated(GlimmerElement) {
+export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()

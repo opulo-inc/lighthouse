@@ -26,5 +26,5 @@ export * from "./sidenav";
 export * from "./switch";
 export * from "./tab-group";
 export * from "./tabnav";
-export * from "./text-field";
+export * from "./text-input";
 export * from "./theme";

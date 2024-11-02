@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlTextField } from "./text-field";
+export { GlTextInput } from "./text-input";
