@@ -13,10 +13,10 @@ export default css`
         --error-msg-padding: var(--gl-input-padding);
         --gap: var(--gl-spacing-5);
 
-        color: inherit;
         display: flex;
         flex-direction: column;
         gap: var(--gl-spacing-1);
+        color: inherit;
     }
 
     [part][aria-hidden="true"] {
@@ -44,10 +44,10 @@ export default css`
     /* Validation message */
 
     [part="validation"] {
+        margin-top: calc(var(--gl-spacing-1) * -1);
         padding: var(--error-msg-padding);
         color: var(--error-msg-fg);
         background: var(--error-msg-bg);
-        margin-top: calc(var(--gl-spacing-1) * -1);
     }
 
     /* Controls */
@@ -73,8 +73,8 @@ export default css`
 
     :host([horizontal]) {
         flex-direction: row;
-        align-items: center;
         gap: var(--gap);
+        align-items: center;
 
         & [part="control"] {
             flex: 1;

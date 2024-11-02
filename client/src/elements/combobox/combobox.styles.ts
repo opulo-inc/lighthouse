@@ -26,9 +26,9 @@ export default css`
         --error-outline: 1px solid var(--error-msg-bg);
 
         display: block;
+        flex: 1;
         box-sizing: border-box;
         color: inherit;
-        flex: 1;
     }
 
     [part][aria-hidden="true"] {

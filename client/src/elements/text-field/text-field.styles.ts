@@ -26,11 +26,13 @@ export default css`
         --focus-outline: 1px solid var(--focus-color);
         --error-outline: 1px solid var(--error-msg-bg);
 
-        display: block;
-        box-sizing: border-box;
-        color: inherit;
-        flex: 1;
         overflow-x: hidden;
+        display: block;
+        flex: 1;
+
+        box-sizing: border-box;
+
+        color: inherit;
     }
 
     [part][aria-hidden="true"] {
