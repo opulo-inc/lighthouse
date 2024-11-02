@@ -14,7 +14,7 @@
  */
 
 import { GlimmerElement } from "@glimmer/elements/base";
-import { attribute, element, html, nothing, queryAssignedElements } from "@glimmer/lit";
+import { attribute, booleanAttribute, element, html, nothing, queryAssignedElements } from "@glimmer/lit";
 import { collectUniqueValidationMessages, predicates } from "@glimmer/lit/forms";
 import styles from "./field.styles";
 
@@ -36,6 +36,9 @@ export class GlField extends GlimmerElement {
 
     @attribute()
     public controlLayout: "separate" | "combined" | "switch" | "buttons" | undefined = undefined;
+
+    @booleanAttribute()
+    public horizontal: boolean = false;
 
     @queryAssignedElements({ slot: "" })
     private __controls!: HTMLElement[];

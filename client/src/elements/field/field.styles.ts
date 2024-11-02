@@ -27,6 +27,7 @@ export default css`
 
     [part="label"] {
         display: flex;
+        gap: var(--gap);
     }
     [part="label-text"] {
         flex: 1;
@@ -64,6 +65,18 @@ export default css`
         align-items: center;
 
         & [part="label"] {
+            flex: 1;
+        }
+    }
+
+    /* Horizontal layout */
+
+    :host([horizontal]) {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--gap);
+
+        & [part="control"] {
             flex: 1;
         }
     }

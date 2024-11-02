@@ -29,6 +29,11 @@ export default {
                         <gl-icon slot="label-addons">help</gl-icon>
                         <gl-text-field name="name"></gl-text-field>
                     </gl-field>
+                    <!-- horizontal -->
+                    <gl-field label="Horizontal" horizontal>
+                        <gl-icon slot="label-addons">info</gl-icon>
+                        <gl-text-field name="horizontal"></gl-text-field>
+                    </gl-field>
                     <!-- groups -->
                     <gl-field label="Input with button">
                         <gl-text-field name="port" value="/dev/tty1"> </gl-text-field>
@@ -47,17 +52,17 @@ export default {
                         <gl-text-field name="port" value="/dev/tty1"></gl-text-field>
                     </gl-field>
                     <gl-field label="Grouped">
-                        <gl-text-field horizontal name="x" type="number" required value="1"></gl-text-field>
-                        <gl-text-field horizontal name="y" type="number" required></gl-text-field>
-                        <gl-text-field horizontal name="z" type="number" required value="3"></gl-text-field>
+                        <gl-text-field name="x" type="number" required value="1"></gl-text-field>
+                        <gl-text-field name="y" type="number" required></gl-text-field>
+                        <gl-text-field name="z" type="number" required value="3"></gl-text-field>
                     </gl-field>
                     <gl-field label="Grouped with labels">
                         <label for="x">X</label>
-                        <gl-text-field horizontal name="x" type="number" required value="1"></gl-text-field>
+                        <gl-text-field name="x" type="number" required value="1"></gl-text-field>
                         <label for="x">Y</label>
-                        <gl-text-field horizontal name="y" type="number" required></gl-text-field>
+                        <gl-text-field name="y" type="number" required></gl-text-field>
                         <label for="x">Z</label>
-                        <gl-text-field horizontal name="z" type="number" required value="3"></gl-text-field>
+                        <gl-text-field name="z" type="number" required value="3"></gl-text-field>
                     </gl-field>
                     <!-- combobox -->
                     <gl-field label="Combobox">
