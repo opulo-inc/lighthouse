@@ -12,7 +12,8 @@ export default {
             customSyntax: "postcss-lit",
         },
     ],
-    plugins: ["stylelint-declaration-block-no-ignored-properties"],
+    reportNeedlessDisables: true,
+    plugins: ["stylelint-declaration-block-no-ignored-properties", "stylelint-value-no-unknown-custom-properties"],
     rules: {
         // Disabled because it causes annoying warning when using Lit's
         // css tagged literal, e.g.: styles = css``;
@@ -38,5 +39,13 @@ export default {
         // Disallow properties that would be ignored by other properties.
         // See: https://www.npmjs.com/package/stylelint-declaration-block-no-ignored-properties
         "plugin/declaration-block-no-ignored-properties": true,
+        // Check for unknown css variables.
+        "csstools/value-no-unknown-custom-properties": [
+            true,
+            {
+                severity: "warning",
+                importFrom: ["./dist/design-tokens.css"],
+            },
+        ],
     },
 };
