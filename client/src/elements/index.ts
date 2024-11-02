@@ -13,7 +13,7 @@ export * from "./console-output";
 export * from "./copy-to-clipboard";
 export * from "./dialog";
 export * from "./dynamic-tabs";
-export * from "./field-group";
+export * from "./field";
 export * from "./icon";
 export * from "./layout";
 export * from "./menu";
