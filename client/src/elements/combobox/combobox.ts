@@ -8,11 +8,9 @@ import { GlimmerElement } from "@glimmer/elements/base";
 import {
     HasSingleSelection,
     IsFormAssociated,
-    SlotPresenceController,
     attribute,
     booleanAttribute,
     classMap,
-    defaultSlot,
     element,
     getFormValidity,
     getFormValue,
@@ -29,7 +27,6 @@ import {
 import "../menu";
 import "../popover";
 import type { GlPopover } from "../popover";
-import { renderFieldError, renderFieldLabel } from "../text-field/helpers";
 import styles from "./combobox.styles";
 
 /**
@@ -104,18 +101,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     }
 
     /* Additional properties not found on <input>/<select> */
-
-    /**
-     * Sets the label text for the input.
-     */
-    @attribute()
-    label?: string | undefined;
-
-    @attribute()
-    requiredIndicator?: string;
-
-    @booleanAttribute()
-    horizontal: boolean = false;
 
     @booleanAttribute()
     freeform: boolean = false;
@@ -197,8 +182,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     @state()
     public hasUserInteracted = false;
 
-    private _slots = new SlotPresenceController(this, defaultSlot, "prefix", "suffix", "label-suffix");
-
     @query("input", true)
     private _input!: HTMLInputElement;
 
@@ -230,11 +213,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
         const hasError = this.hasUserInteracted && !this.checkValidity();
         const hasText = !!this._text;
 
-        const label = renderFieldLabel(this, this._slots);
-        const error = renderFieldError(this);
-
-        return html`${label}
-            <div id="control-group" part="control-group" class=${classMap({ error: hasError })}>
+        return html` <div id="control-group" part="control-group" class=${classMap({ error: hasError })}>
                 <div part="control" @click=${this._handleControlClick}>
                     <div class="input-and-value">
                         <input
@@ -242,7 +221,6 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
                             type="text"
                             ?autofocus=${this.autofocus}
                             autocomplete="off"
-                            aria-label=${ifDefined(this.label)}
                             ?disabled=${this.disabled}
                             name=${ifDefined(this.name)}
                             placeholder=${ifDefined(this.placeholder)}
@@ -275,8 +253,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
                     </div>
                     <slot></slot>
                 </div>
-            </gl-popover>
-            ${error}`;
+            </gl-popover>`;
     }
 
     private _filterOptions(value: string) {

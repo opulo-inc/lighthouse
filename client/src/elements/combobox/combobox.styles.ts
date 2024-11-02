@@ -20,8 +20,6 @@ export default css`
         --placeholder-fg: var(--gl-input-placeholder-fg);
         --disabled-fg: var(--gl-input-disabled-fg);
         --disabled-bg: var(--gl-input-disabled-bg);
-        --error-msg-fg: var(--gl-input-error-msg-fg);
-        --error-msg-bg: var(--gl-input-error-msg-bg);
         --focus-color: var(--gl-focus-color);
 
         --focus-outline: 1px solid var(--focus-color);
@@ -30,6 +28,7 @@ export default css`
         display: block;
         box-sizing: border-box;
         color: inherit;
+        flex: 1;
     }
 
     [part][aria-hidden="true"] {
@@ -39,14 +38,6 @@ export default css`
     [part="prefix"],
     [part="suffix"] {
         user-select: none;
-    }
-
-    [part="label"] {
-        display: flex;
-    }
-
-    [part="label-suffix"] {
-        margin-inline-start: auto;
     }
 
     [part="control"] {
@@ -88,16 +79,6 @@ export default css`
         --outline: none;
 
         gap: 0.15em;
-    }
-
-    [part="error"] {
-        padding: var(--padding);
-
-        color: var(--error-msg-fg);
-
-        background: var(--error-msg-bg);
-        outline: var(--error-outline);
-        outline-offset: var(--outline-offset);
     }
 
     input,
@@ -189,16 +170,6 @@ export default css`
     /*
      * Variants
      */
-
-    :host([horizontal]) {
-        display: flex;
-        gap: var(--gl-input-internal-spacing);
-        align-items: baseline;
-    }
-
-    :host([horizontal]) [part="control"] {
-        flex: 1;
-    }
 
     :host([quiet]) {
         --bg: transparent;
