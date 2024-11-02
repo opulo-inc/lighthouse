@@ -7,10 +7,8 @@
 import { css } from "@glimmer/lit";
 
 export default css`
-    gl-field-group {
-        gl-text-input {
-            max-width: 8ch;
-            text-align: right;
-        }
+    gl-text-input {
+        max-width: 8ch;
+        text-align: right;
     }
 `;
