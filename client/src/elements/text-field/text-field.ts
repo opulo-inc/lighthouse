@@ -41,7 +41,6 @@ import {
 } from "@glimmer/lit";
 import { GlButton } from "../button";
 import "../icon";
-import { renderFieldError, renderFieldLabel } from "./helpers";
 import styles from "./text-field.styles";
 
 type InputTypes =
@@ -138,21 +137,6 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
 
     /* Additional properties not found on <input> */
 
-    /**
-     * Sets the label text for the input.
-     *
-     * Unlike <input>, <gl-text-field> contains and manages the <label> element
-     * internally, so you just need to specify the text for the label here.
-     */
-    @attribute()
-    label?: string | undefined;
-
-    @attribute()
-    requiredIndicator?: string;
-
-    @booleanAttribute()
-    horizontal: boolean = false;
-
     get toggles(): Map<string, boolean> {
         const result = new Map();
         for (const toggle of this._toggles) {
@@ -243,47 +227,41 @@ export class GlTextField extends IsFormAssociated(GlimmerElement) {
         const hasSuffix = this.suffix || this._slots.has("suffix");
         const hasError = this.hasUserInteracted && !this.checkValidity();
 
-        const label = renderFieldLabel(this, this._slots);
-        const error = renderFieldError(this);
-
-        return html`${label}
-            <div part="control" class=${classMap({ error: hasError })} @click=${this._handleControlClick}>
-                <div part="prefix" aria-hidden=${hasPrefix ? "false" : "true"}>
-                    <slot name="prefix"></slot>
-                </div>
-                <div part="input-container">
-                    <input
-                        id="input"
-                        type=${this.type}
-                        ?autofocus=${this.autofocus}
-                        autocomplete=${ifDefined(this.autocomplete)}
-                        aria-label=${ifDefined(this.label)}
-                        ?disabled=${this.disabled}
-                        max=${ifDefined(this.max)}
-                        maxlength=${ifDefined(this.maxLength)}
-                        min=${ifDefined(this.min)}
-                        minlength=${ifDefined(this.minLength)}
-                        name=${ifDefined(this.name)}
-                        pattern=${ifDefined(this.pattern)}
-                        placeholder=${ifDefined(this.placeholder)}
-                        ?readonly=${this.readonly}
-                        ?required=${this.required}
-                        step=${ifDefined(this.step)}
-                        .value="${live(this.value)}"
-                        @blur=${this._handleBlur}
-                        @change=${this._handleChange}
-                        @input=${this._handleInput}
-                        @keydown=${this._handleKeyDown} />
-                </div>
-                <div part="suffix" aria-hidden=${hasSuffix ? "false" : "true"}>
-                    <!-- <gl-icon part="validation-marker">check</gl-icon> -->
-                    <slot name="suffix">${this.suffix}</slot>
-                </div>
-                <div part="addons" aria-hidden=${hasSlotted ? "false" : "true"} @click=${this._handleToggleClick}>
-                    <slot></slot>
-                </div>
+        return html`<div part="control" class=${classMap({ error: hasError })} @click=${this._handleControlClick}>
+            <div part="prefix" aria-hidden=${hasPrefix ? "false" : "true"}>
+                <slot name="prefix"></slot>
             </div>
-            ${error}`;
+            <div part="input-container">
+                <input
+                    id="input"
+                    type=${this.type}
+                    ?autofocus=${this.autofocus}
+                    autocomplete=${ifDefined(this.autocomplete)}
+                    ?disabled=${this.disabled}
+                    max=${ifDefined(this.max)}
+                    maxlength=${ifDefined(this.maxLength)}
+                    min=${ifDefined(this.min)}
+                    minlength=${ifDefined(this.minLength)}
+                    name=${ifDefined(this.name)}
+                    pattern=${ifDefined(this.pattern)}
+                    placeholder=${ifDefined(this.placeholder)}
+                    ?readonly=${this.readonly}
+                    ?required=${this.required}
+                    step=${ifDefined(this.step)}
+                    .value="${live(this.value)}"
+                    @blur=${this._handleBlur}
+                    @change=${this._handleChange}
+                    @input=${this._handleInput}
+                    @keydown=${this._handleKeyDown} />
+            </div>
+            <div part="suffix" aria-hidden=${hasSuffix ? "false" : "true"}>
+                <!-- <gl-icon part="validation-marker">check</gl-icon> -->
+                <slot name="suffix">${this.suffix}</slot>
+            </div>
+            <div part="addons" aria-hidden=${hasSlotted ? "false" : "true"} @click=${this._handleToggleClick}>
+                <slot></slot>
+            </div>
+        </div>`;
     }
 
     private _handleControlClick(e: MouseEvent) {

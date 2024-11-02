@@ -29,6 +29,8 @@ export default css`
         display: block;
         box-sizing: border-box;
         color: inherit;
+        flex: 1;
+        overflow-x: hidden;
     }
 
     [part][aria-hidden="true"] {
@@ -39,14 +41,6 @@ export default css`
     [part="suffix"] {
         user-select: none;
         color: var(--color-zinc-600);
-    }
-
-    [part="label"] {
-        display: flex;
-    }
-
-    [part="label-suffix"] {
-        margin-inline-start: auto;
     }
 
     [part="control"] {
@@ -90,7 +84,7 @@ export default css`
     }
 
     [part="input-container"] {
-        overflow: hidden;
+        overflow-x: hidden;
         flex: 1;
     }
 
@@ -150,16 +144,6 @@ export default css`
     /*
      * Variants
      */
-
-    :host([horizontal]) {
-        display: flex;
-        gap: var(--gl-input-internal-spacing);
-        align-items: baseline;
-    }
-
-    :host([horizontal]) [part="control"] {
-        flex: 1;
-    }
 
     :host([quiet]) {
         --bg: transparent;
