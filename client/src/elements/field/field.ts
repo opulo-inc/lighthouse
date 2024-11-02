@@ -33,7 +33,7 @@ export class GlField extends GlimmerElement {
     @attribute()
     public label: string | undefined = undefined;
 
-    @attribute()
+    @booleanAttribute()
     public required: boolean | undefined = undefined;
 
     @attribute()
