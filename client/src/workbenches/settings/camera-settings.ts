@@ -64,12 +64,14 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
         return html`
             <form @change=${this._handleFormChange} @submit=${this._handleFormSubmit}>
                 <gl-stack>
-                    <gl-combobox name="driver" label="Driver" .value=${live(driver ?? "null")}>
-                        <gl-menu-item value="null">None</gl-menu-item>
-                        <gl-menu-item value="ustreamer">USB camera</gl-menu-item>
-                        <gl-menu-item value="http">HTTP camera</gl-menu-item>
-                        <gl-menu-item value="virtual">Virtual camera</gl-menu-item>
-                    </gl-combobox>
+                    <gl-field label="Driver">
+                        <gl-combobox name="driver" .value=${live(driver ?? "null")}>
+                            <gl-menu-item value="null">None</gl-menu-item>
+                            <gl-menu-item value="ustreamer">USB camera</gl-menu-item>
+                            <gl-menu-item value="http">HTTP camera</gl-menu-item>
+                            <gl-menu-item value="virtual">Virtual camera</gl-menu-item>
+                        </gl-combobox>
+                    </gl-field>
                     ${driverForm}
                     <gl-button-group align="right">
                         <gl-button type="submit" ?disabled=${!canSave}>Save & apply</gl-button>
@@ -96,62 +98,83 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
         const formatOptions = formats.map((v) => html`<gl-menu-item value="${v}">${v}</gl-menu-item>`);
 
         return html`
-            <gl-combobox label="Device" name="device" .value=${live(settings.device ?? "")} freeform>
-                <gl-menu-item value=""><strong>No device</strong></gl-menu-item>
-                ${devices.map(
-                    (device) => html`
-                        <gl-menu-item value="${device.path}" text="${device.name}">
-                            <strong>${device.name}</strong>
-                            <code>${device.path}</code>
-                        </gl-menu-item>
-                    `,
-                )}
-            </gl-combobox>
-            <gl-text-field name="port" label="Port" type="number" .value=${live(settings.port ?? "")}></gl-text-field>
-            <gl-combobox name="resolution" label="Resolution" .value=${live(settings.resolution ?? "")} freeform>
-                ${resolutionOptions}
-            </gl-combobox>
-            <gl-combobox name="format" label="Format" .value=${live(settings.format ?? "MJPEG")} freeform>
-                ${formatOptions}
-            </gl-combobox>
-            <gl-switch name="flip_horizontal" label="Flip horizontal" ?checked=${settings.flip_horizontal}></gl-switch>
-            <gl-switch name="flip_vertical" label="Flip vertical" ?checked=${settings.flip_vertical}></gl-switch>
-            <gl-combobox label="Rotation" name="rotation" .value=${live(settings.rotation ?? 0)}>
-                <gl-menu-item value="0">0</gl-menu-item>
-                <gl-menu-item value="90">90</gl-menu-item>
-                <gl-menu-item value="180">180</gl-menu-item>
-                <gl-menu-item value="270">270</gl-menu-item>
-            </gl-combobox>
-            <gl-text-field
-                name="min_frame_size"
-                label="Minimum frame size"
-                .value=${live(settings.min_frame_size ?? "")}></gl-text-field>
-            <gl-switch name="persistent" label="Persistent" ?checked=${settings.persistent}></gl-switch>
-            <gl-text-field name="quality" label="Quality" .value=${live(settings.quality ?? "")}></gl-text-field>
-            <gl-text-field
-                name="device_timeout"
-                label="Device timeout"
-                type="number"
-                .value=${live(settings.device_timeout ?? "")}></gl-text-field>
-            <gl-text-field
-                name="device_error_delay"
-                label="Device error delay"
-                type="number"
-                .value=${live(settings.device_error_delay ?? "")}></gl-text-field>
-            <gl-switch name="verbose" label="Verbose logging" ?checked=${settings.verbose}></gl-switch>
+            <gl-field label="Device">
+                <gl-combobox name="device" .value=${live(settings.device ?? "")} freeform>
+                    <gl-menu-item value=""><strong>No device</strong></gl-menu-item>
+                    ${devices.map(
+                        (device) => html`
+                            <gl-menu-item value="${device.path}" text="${device.name}">
+                                <strong>${device.name}</strong>
+                                <code>${device.path}</code>
+                            </gl-menu-item>
+                        `,
+                    )}
+                </gl-combobox>
+            </gl-field>
+            <gl-field label="Port">
+                <gl-text-input name="port" type="number" .value=${live(settings.port ?? "")}></gl-text-input>
+            </gl-field>
+            <gl-field label="Resolution">
+                <gl-combobox name="resolution" .value=${live(settings.resolution ?? "")} freeform>
+                    ${resolutionOptions}
+                </gl-combobox>
+            </gl-field>
+            <gl-field label="Format">
+                <gl-combobox name="format" .value=${live(settings.format ?? "MJPEG")} freeform>
+                    ${formatOptions}
+                </gl-combobox>
+            </gl-field>
+            <gl-field label="Flip horizontal">
+                <gl-switch name="flip_horizontal" ?checked=${settings.flip_horizontal}></gl-switch>
+            </gl-field>
+            <gl-field label="Flip vertical">
+                <gl-switch name="flip_vertical" ?checked=${settings.flip_vertical}></gl-switch>
+            </gl-field>
+            <gl-field label="Rotation">
+                <gl-combobox name="rotation" .value=${live(settings.rotation ?? 0)}>
+                    <gl-menu-item value="0">0</gl-menu-item>
+                    <gl-menu-item value="90">90</gl-menu-item>
+                    <gl-menu-item value="180">180</gl-menu-item>
+                    <gl-menu-item value="270">270</gl-menu-item>
+                </gl-combobox>
+            </gl-field>
+            <gl-field label="Minimum frame size">
+                <gl-text-input name="min_frame_size" .value=${live(settings.min_frame_size ?? "")}></gl-text-input>
+            </gl-field>
+            <gl-field label="Persistent">
+                <gl-switch name="persistent" ?checked=${settings.persistent}></gl-switch>
+            </gl-field>
+            <gl-field label="Quality">
+                <gl-text-input name="quality" .value=${live(settings.quality ?? "")}></gl-text-input>
+            </gl-field>
+            <gl-field label="Device timeout">
+                <gl-text-input
+                    name="device_timeout"
+                    type="number"
+                    .value=${live(settings.device_timeout ?? "")}></gl-text-input>
+            </gl-field>
+            <gl-field label="Device error delay">
+                <gl-text-input
+                    name="device_error_delay"
+                    type="number"
+                    .value=${live(settings.device_error_delay ?? "")}></gl-text-input>
+            </gl-field>
+            <gl-field label="Verbose logging">
+                <gl-switch name="verbose" ?checked=${settings.verbose}></gl-switch>
+            </gl-field>
         `;
     }
 
     private _renderHTTPForm(settings: CameraSettings) {
-        return html`<gl-text-field name="url" label="URL" .value=${live(settings.url ?? "")}></gl-text-field>`;
+        return html`<gl-field label="URL">
+            <gl-text-input name="url" .value=${live(settings.url ?? "")}></gl-text-input>
+        </gl-field>`;
     }
 
     private _renderVirtualForm(settings: CameraSettings) {
-        return html` <gl-text-field
-            name="port"
-            label="Port"
-            type="number"
-            .value=${live(settings.port ?? "")}></gl-text-field>`;
+        return html`<gl-field label="Port">
+            <gl-text-input name="port" type="number" .value=${live(settings.port ?? "")}></gl-text-input>
+        </gl-field>`;
     }
 
     @query("form", true)

@@ -96,7 +96,7 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
      * Mark this button as an action button
      *
      * Action buttons are similar to toggle buttons in that they're intended to be used as part of
-     * other controls (such as with a `<gl-text-field>`), but act as more typical buttons than toggles.
+     * other controls (such as with a `<gl-text-input>`), but act as more typical buttons than toggles.
      *
      */
     @booleanAttribute()
@@ -105,7 +105,7 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
     /**
      * Mark this button as a toggle button.
      *
-     * Toggle buttons are meant to be used as part of other controls (such as with `<gl-text-field>`) to modify the
+     * Toggle buttons are meant to be used as part of other controls (such as with `<gl-text-input>`) to modify the
      * overall behavior. Think of the case-sensitive and regex toggles in VSCode's search box.
      *
      * The state of the toggle is exposed through the `checked` attribute.

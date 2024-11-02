@@ -105,7 +105,10 @@ export class GlProjectWorkbench extends GlimmerElement {
             <form>
                 <gl-stack horizontal>
                     <gl-stack class="board-properties" shrink="0">
-                        <gl-switch label="Enabled" ?checked=${board.enabled}></gl-switch>
+                        <gl-field label="Enabled">
+                            <gl-switch ?checked=${board.enabled}></gl-switch>
+                        </gl-field>
+                        <!-- TODO: Support this kind of form control directly -->
                         <gl-stack horizontal align-items="center" justify-content="space-between">
                             <label>Side</label>
                             <gl-button-group split>
@@ -113,30 +116,34 @@ export class GlProjectWorkbench extends GlimmerElement {
                                 <gl-button>Front</gl-button>
                             </gl-button-group>
                         </gl-stack>
-                        <gl-text-field
-                            name="location.x"
-                            label="X"
-                            type="number"
-                            step="0.0001"
-                            unit="mm"
-                            required
-                            value=${board.location.x}></gl-text-field>
-                        <gl-text-field
-                            name="location.y"
-                            label="Y"
-                            type="number"
-                            step="0.0001"
-                            unit="mm"
-                            required
-                            value=${board.location.y}></gl-text-field>
-                        <gl-text-field
-                            name="location.rotation"
-                            label="Rotation"
-                            type="number"
-                            step="0.0001"
-                            unit="°"
-                            required
-                            value=${board.location.rotation}></gl-text-field>
+
+                        <gl-field label="X">
+                            <gl-text-input
+                                name="location.x"
+                                type="number"
+                                step="0.0001"
+                                unit="mm"
+                                required
+                                value=${board.location.x}></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Y">
+                            <gl-text-input
+                                name="location.y"
+                                type="number"
+                                step="0.0001"
+                                unit="mm"
+                                required
+                                value=${board.location.y}></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Rotation">
+                            <gl-text-input
+                                name="location.rotation"
+                                type="number"
+                                step="0.0001"
+                                unit="°"
+                                required
+                                value=${board.location.rotation}></gl-text-input>
+                        </gl-field>
                         <gl-button-group align="right">
                             <gl-button icon="delete" variant="danger"></gl-button>
                             <gl-button icon="content_copy"></gl-button>

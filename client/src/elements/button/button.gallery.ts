@@ -7,7 +7,7 @@
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import "../text-field";
+import "../text-input";
 import "./button";
 import type { GlButton } from "./button";
 

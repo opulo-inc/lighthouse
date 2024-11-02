@@ -49,38 +49,46 @@ export class GlPartsWorkbenchEditor extends GlimmerElement {
         return html`
             <form ${this._editor.formEventHandlers()} ?inert=${pending}>
                 <gl-stack>
-                    <gl-text-field name="name" label="Name" value=${item.name} required></gl-text-field>
-                    <gl-text-field name="description" label="Description" value=${item.description}></gl-text-field>
-                    <gl-text-field name="part_no" label="Part number" value=${item.part_no}></gl-text-field>
-                    <gl-text-field name="package" label="Package" value=${item.package}></gl-text-field>
-                    <gl-field-group>
-                        <gl-text-field
+                    <gl-field label="Name">
+                        <gl-text-input name="name" value=${item.name} required></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Description">
+                        <gl-text-input name="description" value=${item.description}></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Part number">
+                        <gl-text-input name="part_no" value=${item.part_no}></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Package">
+                        <gl-text-input name="package" value=${item.package}></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Dimensions">
+                        <label>X</label>
+                        <gl-text-input
                             name="dimensions.x"
-                            label="Length"
                             type="number"
                             step="0.001"
                             suffix="mm"
-                            value=${item.dimensions.x}></gl-text-field>
-                        <span>x</span>
-                        <gl-text-field
+                            value=${item.dimensions.x}></gl-text-input>
+                        <label>Y</label>
+                        <gl-text-input
                             name="dimensions.y"
-                            label="Width"
                             type="number"
                             step="0.001"
                             suffix="mm"
-                            value=${item.dimensions.y}></gl-text-field>
-                        <span>x</span>
-                        <gl-text-field
+                            value=${item.dimensions.y}></gl-text-input>
+                        <label>Z</label>
+                        <gl-text-input
                             name="dimensions.z"
-                            label="Height"
                             type="number"
                             step="0.001"
                             suffix="mm"
-                            value=${item.dimensions.z}></gl-text-field>
-                    </gl-field-group>
-                    <gl-combobox name="bottom_vision_script" label="Vision" value=${item.bottom_vision_script ?? ""}>
-                        ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
-                    </gl-combobox>
+                            value=${item.dimensions.z}></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Vision">
+                        <gl-combobox name="bottom_vision_script" value=${item.bottom_vision_script ?? ""}>
+                            ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
+                        </gl-combobox>
+                    </gl-field>
                     <gl-button-group align="right">
                         ${this._editor.renderCancelButton()} ${this._editor.renderSaveButton()}
                     </gl-button-group>

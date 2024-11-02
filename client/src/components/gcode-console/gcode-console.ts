@@ -57,10 +57,10 @@ export class GlGcodeConsole extends GlimmerElement {
         return html`
             <form @submit=${this._onSubmit}>
                 <gl-console-output></gl-console-output>
-                <gl-button-group spacing="none">
-                    <gl-text-field name="gcode" placeholder="Enter G-code"></gl-text-field>
+                <gl-field control-layout="combined">
+                    <gl-text-input name="gcode" placeholder="Enter G-code"></gl-text-input>
                     <gl-button type="submit">Send</gl-button>
-                </gl-button-group>
+                </gl-field>
             </form>
         `;
     }

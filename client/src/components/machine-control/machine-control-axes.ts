@@ -6,7 +6,7 @@
 
 import { isNumber } from "@glimmer/common/types";
 import { useSelector } from "@glimmer/common/yrsa";
-import { GlButton, GlimmerElement, GlTextField } from "@glimmer/elements";
+import { GlButton, GlimmerElement, GlTextInput } from "@glimmer/elements";
 import { element, html, ifDefined, live, nothing, numberAttribute, query } from "@glimmer/lit";
 import { motionStore } from "@glimmer/stores/motion";
 import styles from "./machine-control-axes.styles";
@@ -136,17 +136,17 @@ export class GlMachineControlAxes extends GlimmerElement {
     }) {
         const val = (isNumber(opts.val) ? opts.val : parseFloat(opts.val)).toFixed(2);
 
-        return html`<gl-text-field
-            horizontal
-            label=${opts.label}
-            name=${opts.name}
-            type="number"
-            .value=${live(val)}
-            min=${ifDefined(opts.min)}
-            max=${ifDefined(opts.max)}
-            step=${opts.step}>
-            <span slot="suffix">${opts.unit}</span>
-        </gl-text-field>`;
+        return html`<gl-field horizontal label=${opts.label}>
+            <gl-text-input
+                name=${opts.name}
+                type="number"
+                .value=${live(val)}
+                min=${ifDefined(opts.min)}
+                max=${ifDefined(opts.max)}
+                step=${opts.step}>
+                <span slot="suffix">${opts.unit}</span>
+            </gl-text-input>
+        </gl-field>`;
     }
 
     private async _handleButtonClick(e: PointerEvent) {
@@ -198,7 +198,7 @@ export class GlMachineControlAxes extends GlimmerElement {
     }
 
     private async _handleFormChange(e: Event) {
-        const field = (e.target as HTMLElement).closest<GlTextField>("gl-text-field");
+        const field = (e.target as HTMLElement).closest<GlTextInput>("gl-text-input");
         if (!field) {
             return;
         }
@@ -213,7 +213,7 @@ export class GlMachineControlAxes extends GlimmerElement {
     }
 
     private async _jog(axis: string, amount: number, absolute: boolean = false) {
-        const field = this._form[axis] as GlTextField;
+        const field = this._form[axis] as GlTextInput;
         const currentVal = field.valueAsNumber;
         let newVal = absolute ? amount : currentVal + amount;
 
@@ -225,8 +225,8 @@ export class GlMachineControlAxes extends GlimmerElement {
     }
 
     private async _jogXY(x: number, y: number) {
-        const xField = this._form["x"] as GlTextField;
-        const yField = this._form["y"] as GlTextField;
+        const xField = this._form["x"] as GlTextInput;
+        const yField = this._form["y"] as GlTextInput;
 
         x = this._setFieldValue(xField, xField.valueAsNumber + x);
         y = this._setFieldValue(yField, yField.valueAsNumber + y);
@@ -234,7 +234,7 @@ export class GlMachineControlAxes extends GlimmerElement {
         await motionStore.get().move({ x, y });
     }
 
-    private _setFieldValue(field: GlTextField, val: number, places: number = 2): number {
+    private _setFieldValue(field: GlTextInput, val: number, places: number = 2): number {
         const min = field.min ?? -Infinity;
         const max = field.max ?? +Infinity;
         val = Math.max(Math.min(val, max), min);

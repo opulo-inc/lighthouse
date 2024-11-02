@@ -40,23 +40,24 @@ export class GlMachineControlPneumatics extends GlimmerElement {
 
             return html`<gl-stack spacing="3">
                 <h2>${uppercaseFirstLetter(which)}</h2>
-                <gl-switch
-                    name="${which}.pump"
-                    ?checked=${pumps[which]}
-                    @change=${this._handleToggle}
-                    label="Pump"></gl-switch>
-                <gl-switch
-                    name="${which}.valve"
-                    ?checked=${valves[which]}
-                    @change=${this._handleToggle}
-                    label="Valve"></gl-switch>
-                <gl-text-field name="${which}.pressure" readonly value=${pressureFormatted} label="Pressure">
-                    <gl-button
-                        action
-                        icon="refresh"
-                        name="${which}.pressure.update"
-                        @click=${() => this._handleRefresh(which)}></gl-button>
-                </gl-text-field>
+                <gl-field label="Pump">
+                    <gl-switch name="${which}.pump" ?checked=${pumps[which]} @change=${this._handleToggle}></gl-switch>
+                </gl-field>
+                <gl-field label="Valve">
+                    <gl-switch
+                        name="${which}.valve"
+                        ?checked=${valves[which]}
+                        @change=${this._handleToggle}></gl-switch>
+                </gl-field>
+                <gl-field label="Pressure">
+                    <gl-text-input name="${which}.pressure" readonly value=${pressureFormatted}>
+                        <gl-button
+                            action
+                            icon="refresh"
+                            name="${which}.pressure.update"
+                            @click=${() => this._handleRefresh(which)}></gl-button>
+                    </gl-text-input>
+                </gl-field>
             </gl-stack>`;
         };
         return html`

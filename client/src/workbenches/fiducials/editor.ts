@@ -49,11 +49,17 @@ export class GlFiducialsWorkbenchEditor extends GlimmerElement {
         return html`
             <form ${this._editor.formEventHandlers()} ?inert=${pending}>
                 <gl-stack>
-                    <gl-text-field name="name" label="Name" value=${item.name} required></gl-text-field>
-                    <gl-text-field name="description" label="Description" value=${item.description}></gl-text-field>
-                    <gl-combobox name="top_vision_script" label="Vision" value=${item.top_vision_script ?? ""}>
-                        ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
-                    </gl-combobox>
+                    <gl-field label="Name">
+                        <gl-text-input name="name" value=${item.name} required></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Description">
+                        <gl-text-input name="description" value=${item.description}></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Vision">
+                        <gl-combobox name="top_vision_script" value=${item.top_vision_script ?? ""}>
+                            ${visionScripts.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
+                        </gl-combobox>
+                    </gl-field>
                     <gl-button-group align="right">
                         ${this._editor.renderCancelButton()} ${this._editor.renderSaveButton()}
                     </gl-button-group>

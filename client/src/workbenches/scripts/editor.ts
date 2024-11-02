@@ -42,8 +42,12 @@ export class GlScriptsWorkbenchEditor extends GlimmerElement {
         return html`
             <form ${this._editor.formEventHandlers()} ?inert=${pending}>
                 <gl-stack>
-                    <gl-text-field name="name" label="Name" value=${item.name} required></gl-text-field>
-                    <gl-text-field name="code" label="Code" value=${item.code}></gl-text-field>
+                    <gl-field label="Name">
+                        <gl-text-input name="name" value=${item.name} required></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Code">
+                        <gl-text-input name="code" value=${item.code}></gl-text-input>
+                    </gl-field>
                     <gl-button-group align="right">
                         ${this._editor.renderCancelButton()} ${this._editor.renderSaveButton()}
                     </gl-button-group>

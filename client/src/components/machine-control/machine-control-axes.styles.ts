@@ -19,7 +19,7 @@ export default css`
 
     .inputs {
         width: 100%;
-        & gl-text-field {
+        & gl-text-input {
             text-align: right;
         }
     }

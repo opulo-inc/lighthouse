@@ -45,45 +45,58 @@ export class GlBoardsWorkbenchPartEditor extends GlimmerElement {
 
         return html`<form id="part-form" ${this._editor.formEventHandlers()} ?inert=${pending}>
             <gl-stack>
-                <gl-text-field name="reference" label="Reference" value=${item.reference} required></gl-text-field>
-                <gl-text-field name="value" label="Value" value=${item.value}></gl-text-field>
-                <gl-text-field name="package" label="Package" value=${item.package}></gl-text-field>
-                <gl-combobox name="part" label="Part" value=${item.part ?? ""}>
-                    ${partDefns.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
-                </gl-combobox>
-                <gl-field-group>
-                    <gl-text-field
+                <gl-field label="Reference">
+                    <gl-text-input name="reference" value=${item.reference} required></gl-text-input>
+                </gl-field>
+                <gl-field label="Value">
+                    <gl-text-input name="value" value=${item.value}></gl-text-input>
+                </gl-field>
+                <gl-field label="Package">
+                    <gl-text-input name="package" value=${item.package}></gl-text-input>
+                </gl-field>
+                <gl-field label="Part">
+                    <gl-combobox name="part" value=${item.part ?? ""}>
+                        ${partDefns.map((s) => html`<gl-menu-item value="${s.ulid}">${s.name}</gl-menu-item>`)}
+                    </gl-combobox>
+                </gl-field>
+                <gl-field label="Location">
+                    <label>X</label>
+                    <gl-text-input
                         name="location.x"
                         label="X"
                         type="number"
                         step="0.0001"
                         unit="mm"
                         required
-                        value=${item.location.x}></gl-text-field>
-                    <span>x</span>
-                    <gl-text-field
+                        value=${item.location.x}></gl-text-input>
+                    <label>Y</label>
+                    <gl-text-input
                         name="location.y"
                         label="Y"
                         type="number"
                         step="0.0001"
                         unit="mm"
                         required
-                        value=${item.location.y}></gl-text-field>
-                    <span>x</span>
-                    <gl-text-field
+                        value=${item.location.y}></gl-text-input>
+                    <label>Rotation</label>
+                    <gl-text-input
                         name="location.rotation"
                         label="Rotation"
                         type="number"
                         step="0.0001"
                         unit="°"
                         required
-                        value=${item.location.rotation}></gl-text-field>
-                </gl-field-group>
-                <gl-combobox name="location.side" label="Side" required value=${item.location.side}>
-                    <gl-menu-item value="front">Front</gl-menu-item>
-                    <gl-menu-item value="back">Back</gl-menu-item>
-                </gl-combobox>
-                <gl-switch name="do_not_place" label="Do not place" ?checked=${item.do_not_place}></gl-switch>
+                        value=${item.location.rotation}></gl-text-input>
+                </gl-field>
+                <gl-field label="Side">
+                    <gl-combobox name="location.side" required value=${item.location.side}>
+                        <gl-menu-item value="front">Front</gl-menu-item>
+                        <gl-menu-item value="back">Back</gl-menu-item>
+                    </gl-combobox>
+                </gl-field>
+                <gl-field label="Do not place">
+                    <gl-switch name="do_not_place" ?checked=${item.do_not_place}></gl-switch>
+                </gl-field>
                 <gl-button-group align="right">
                     ${this._editor.renderCancelButton()} ${this._editor.renderSaveButton()}
                 </gl-button-group>

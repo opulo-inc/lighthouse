@@ -5,7 +5,7 @@
  */
 
 import { useStore } from "@glimmer/common/yrsa";
-import { GlimmerElement, GlTextField } from "@glimmer/elements";
+import { GlimmerElement, GlTextInput } from "@glimmer/elements";
 import { element, html, nothing, query } from "@glimmer/lit";
 import { floorProgrammerStore } from "@glimmer/stores/photon-floor-programmer";
 import styles from "./feeder-control-floor-programmer.styles";
@@ -20,7 +20,7 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
     _form!: HTMLFormElement;
 
     @query('[name="address"]')
-    _addressInput!: GlTextField;
+    _addressInput!: GlTextInput;
 
     override render() {
         const { result, error, foundUuid, searching, programming } = this._store.get();
@@ -37,19 +37,14 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
             <div slot="header">Floor programmer</div>
             <form @submit=${this._handleSubmit}>
                 <gl-stack spacing="7">
-                    <gl-button-group>
-                        <gl-text-field
-                            label="Remove all feeders from your machine, then place a single feeder onto the floor you want to
-                        program. Once in place, click the find button."
-                            name="uuid"
-                            readonly
-                            value=${foundUuid ?? ""}>
-                        </gl-text-field>
+                    <gl-field
+                        label="Remove all feeders from your machine, then place a single feeder onto the floor you want to
+                        program. Once in place, click the find button.">
+                        <gl-text-input name="uuid" readonly value=${foundUuid ?? ""}></gl-text-input>
                         <gl-button ?loading=${searching} @click=${this._handleFind}>Find</gl-button>
-                    </gl-button-group>
-                    <gl-button-group>
-                        <gl-text-field
-                            label="Once found, enter the floor number and click program."
+                    </gl-field>
+                    <gl-field label="Once found, enter the floor number and click program.">
+                        <gl-text-input
                             name="address"
                             type="number"
                             required
@@ -57,9 +52,9 @@ export class GlFeederControlFloorProgrammer extends GlimmerElement {
                             max="50"
                             step="1"
                             requiredIndicator=""
-                            autocomplete="off"></gl-text-field>
+                            autocomplete="off"></gl-text-input>
                         <gl-button type="submit" ?loading=${programming} ?disabled=${!foundUuid}> Program </gl-button>
-                    </gl-button-group>
+                    </gl-field>
                     ${message}
                 </gl-stack>
             </form>

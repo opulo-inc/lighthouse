@@ -7,7 +7,7 @@
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { isNumber } from "@glimmer/common/types";
 import { useSelector } from "@glimmer/common/yrsa";
-import { GlButton, GlimmerElement, GlTextField } from "@glimmer/elements";
+import { GlButton, GlimmerElement, GlTextInput } from "@glimmer/elements";
 import { element, html, ifDefined, live, nothing, numberAttribute, query } from "@glimmer/lit";
 import { motionStore, type AxisState } from "@glimmer/stores/motion";
 import styles from "./machine-control-virtual-axes.styles";
@@ -97,17 +97,19 @@ export class GlMachineControlVirtualAxes extends GlimmerElement {
     }) {
         const val = (isNumber(opts.val) ? opts.val : parseFloat(opts.val)).toFixed(2);
 
-        return html`<gl-text-field
-            horizontal
-            label=${opts.label}
-            name=${opts.name}
-            type="number"
-            .value=${live(val)}
-            min=${ifDefined(opts.min)}
-            max=${ifDefined(opts.max)}
-            step=${opts.step}>
-            <span slot="suffix">${opts.unit}</span>
-        </gl-text-field>`;
+        return html` <gl-field label=${opts.label} horizontal>
+            <gl-text-input
+                horizontal
+                label=${opts.label}
+                name=${opts.name}
+                type="number"
+                .value=${live(val)}
+                min=${ifDefined(opts.min)}
+                max=${ifDefined(opts.max)}
+                step=${opts.step}>
+                <span slot="suffix">${opts.unit}</span>
+            </gl-text-input>
+        </gl-field>`;
     }
 
     private async _handleButtonClick(e: PointerEvent) {
@@ -144,7 +146,7 @@ export class GlMachineControlVirtualAxes extends GlimmerElement {
     }
 
     private async _handleFormChange(e: Event) {
-        const field = (e.target as HTMLElement).closest<GlTextField>("gl-text-field");
+        const field = (e.target as HTMLElement).closest<GlTextInput>("gl-text-input");
         if (!field) {
             return;
         }
@@ -155,7 +157,7 @@ export class GlMachineControlVirtualAxes extends GlimmerElement {
     }
 
     private async _jog(axis: string, amount: number, absolute: boolean = false) {
-        const field = this._form[axis] as GlTextField;
+        const field = this._form[axis] as GlTextInput;
         const currentVal = field.valueAsNumber;
         const newVal = absolute ? amount : currentVal + amount;
 
@@ -166,7 +168,7 @@ export class GlMachineControlVirtualAxes extends GlimmerElement {
         });
     }
 
-    private _setFieldValue(field: GlTextField, val: number, places: number = 2) {
+    private _setFieldValue(field: GlTextInput, val: number, places: number = 2) {
         const min = field.min ?? -Infinity;
         const max = field.max ?? +Infinity;
         val = Math.max(Math.min(val, max), min);

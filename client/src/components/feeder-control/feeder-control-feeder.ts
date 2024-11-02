@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { GlimmerElement, GlTextField } from "@glimmer/elements";
+import { GlimmerElement, GlTextInput } from "@glimmer/elements";
 import { element, html, nothing, query } from "@glimmer/lit";
 import { photonStore, type FeederState, type PhotonActions } from "@glimmer/stores/photon";
 import styles from "./feeder-control-feeder.styles";
@@ -22,7 +22,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
     );
 
     @query("[name=distance]")
-    private _distanceInput!: GlTextField;
+    private _distanceInput!: GlTextInput;
 
     override render() {
         const feeder = this._feeder.get();
@@ -53,34 +53,46 @@ export class GlFeederControlFeeder extends GlimmerElement {
             <div slot="header">Feeder details</div>
             <gl-columns>
                 <gl-stack spacing="2">
-                    <gl-text-field label="Address" value="${feeder.address ?? ""}" readonly></gl-text-field>
-                    <gl-text-field label="UUID" value="${feeder.uuid ?? ""}" readonly>
-                        <gl-button action icon="refresh" @click=${this._handleRefreshUuid}></gl-button>
-                    </gl-text-field>
-                    <gl-text-field label="Protocol version" value="${feeder.protocol_version ?? ""}" readonly>
-                        <gl-button action icon="refresh" @click=${this._handleRefreshProtocolVersion}></gl-button>
-                    </gl-text-field>
+                    <gl-field label="Address">
+                        <gl-text-input value="${feeder.address ?? ""}" readonly></gl-text-input>
+                    </gl-field>
+                    <gl-field label="UUID">
+                        <gl-text-input value="${feeder.uuid ?? ""}" readonly>
+                            <gl-button action icon="refresh" @click=${this._handleRefreshUuid}></gl-button>
+                        </gl-text-input>
+                    </gl-field>
+                    <gl-field label="Protocol version">
+                        <gl-text-input value="${feeder.protocol_version ?? ""}" readonly>
+                            <gl-button action icon="refresh" @click=${this._handleRefreshProtocolVersion}></gl-button>
+                        </gl-text-input>
+                    </gl-field>
                 </gl-stack>
                 <gl-stack spacing="2">
-                    <gl-text-field label="Status" value="${feederStatus}" readonly>
-                        ${canInitialize
-                            ? html`<gl-button title="Initialize" action icon="enable" @click=${this._handleInitialize}>
-                              </gl-button>`
-                            : nothing}
-                        <gl-button action icon="refresh" @click=${this._handleRefreshStatus}></gl-button>
-                    </gl-text-field>
-                    <gl-button-group>
-                        <gl-text-field
+                    <gl-field label="Status">
+                        <gl-text-input label="" value="${feederStatus}" readonly>
+                            ${canInitialize
+                                ? html`<gl-button
+                                      title="Initialize"
+                                      action
+                                      icon="enable"
+                                      @click=${this._handleInitialize}>
+                                  </gl-button>`
+                                : nothing}
+                            <gl-button action icon="refresh" @click=${this._handleRefreshStatus}></gl-button>
+                        </gl-text-input>
+                    </gl-field>
+                    <gl-field label="Feed">
+                        <gl-text-input
                             class="grow"
                             name="distance"
-                            label="Feed"
+                            label=""
                             value="5"
                             type="number"
                             size="medium"
                             min="0"
                             max="500"
                             step="1"
-                            ?disabled=${!canFeed}></gl-text-field>
+                            ?disabled=${!canFeed}></gl-text-input>
                         <gl-button
                             name="backward"
                             icon="fast_rewind"
@@ -91,11 +103,10 @@ export class GlFeederControlFeeder extends GlimmerElement {
                             icon="fast_forward"
                             ?disabled=${!canFeed}
                             @click=${this._handleFeedForward}></gl-button>
-                    </gl-button-group>
-                    <gl-text-field
-                        label="Total distance fed"
-                        value="${feeder.distance_fed ?? ""}"
-                        readonly></gl-text-field>
+                    </gl-field>
+                    <gl-field label="Total distance fed">
+                        <gl-text-input value="${feeder.distance_fed ?? ""}" readonly></gl-text-input>
+                    </gl-field>
                 </gl-stack>
             </gl-columns>
         </gl-panel>`;

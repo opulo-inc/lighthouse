@@ -68,8 +68,12 @@ export class GlBoardsWorkbenchEditor extends GlimmerElement {
     private _renderBoardEditor(board: BoardDefn, pending: boolean) {
         return html`<form part="board-editor" ${this._editor.formEventHandlers()} ?inert=${pending}>
             <gl-stack>
-                <gl-text-field name="name" label="Name" value=${board.name} required></gl-text-field>
-                <gl-text-field name="description" label="Description" value=${board.description}></gl-text-field>
+                <gl-field label="Name">
+                    <gl-text-input name="name" value=${board.name} required></gl-text-input>
+                </gl-field>
+                <gl-field label="Description">
+                    <gl-text-input name="description" value=${board.description}></gl-text-input>
+                </gl-field>
                 <div>
                     <label>Part placements</label>
                     <gl-boards-workbench-part-list></gl-boards-workbench-part-list>

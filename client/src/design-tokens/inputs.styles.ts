@@ -18,7 +18,7 @@ export default css`
         --gl-kbd-focus-outline: 1px solid var(--gl-kbd-focus-color);
 
         /*
-        <gl-text-field> & friends
+        <gl-text-input> & friends
         */
         --gl-input-height: 2.25rem;
         --gl-input-padding: var(--gl-spacing-2) var(--gl-spacing-2);

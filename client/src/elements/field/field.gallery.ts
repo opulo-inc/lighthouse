@@ -7,7 +7,7 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 import "../range";
-import "../text-field";
+import "../text-input";
 import "./field";
 
 export default {
@@ -19,50 +19,50 @@ export default {
                         <input type="text" name="name" value="Field value" required />
                     </gl-field>
                     <gl-field label="Text field" caption="Field caption">
-                        <gl-text-field name="name" value="Field value"></gl-text-field>
+                        <gl-text-input name="name" value="Field value"></gl-text-input>
                     </gl-field>
                     <gl-field label="Required field" caption="Field caption">
-                        <gl-text-field name="name" value="Field value" required></gl-text-field>
+                        <gl-text-input name="name" value="Field value" required></gl-text-input>
                     </gl-field>
                     <gl-field label="With label add-ons">
                         <gl-icon slot="label-addons">info</gl-icon>
                         <gl-icon slot="label-addons">help</gl-icon>
-                        <gl-text-field name="name"></gl-text-field>
+                        <gl-text-input name="name"></gl-text-input>
                     </gl-field>
                     <!-- horizontal -->
                     <gl-field label="Horizontal" horizontal>
                         <gl-icon slot="label-addons">info</gl-icon>
-                        <gl-text-field name="horizontal"></gl-text-field>
+                        <gl-text-input name="horizontal"></gl-text-input>
                     </gl-field>
                     <!-- groups -->
                     <gl-field label="Input with button">
-                        <gl-text-field name="port" value="/dev/tty1"> </gl-text-field>
+                        <gl-text-input name="port" value="/dev/tty1"> </gl-text-input>
                         <gl-button name="connect" type="submit">Connect</gl-button>
                     </gl-field>
                     <gl-field label="Input with button">
                         <gl-button name="connect" type="submit">Connect</gl-button>
-                        <gl-text-field name="port" value="/dev/tty1"> </gl-text-field>
+                        <gl-text-input name="port" value="/dev/tty1"> </gl-text-input>
                     </gl-field>
                     <gl-field label="Input with combined button" control-layout="combined">
-                        <gl-text-field name="port" value="/dev/tty1"></gl-text-field>
+                        <gl-text-input name="port" value="/dev/tty1"></gl-text-input>
                         <gl-button name="connect" type="submit">Connect</gl-button>
                     </gl-field>
                     <gl-field label="Input with combined button" control-layout="combined">
                         <gl-button name="connect" type="submit">Connect</gl-button>
-                        <gl-text-field name="port" value="/dev/tty1"></gl-text-field>
+                        <gl-text-input name="port" value="/dev/tty1"></gl-text-input>
                     </gl-field>
                     <gl-field label="Grouped">
-                        <gl-text-field name="x" type="number" required value="1"></gl-text-field>
-                        <gl-text-field name="y" type="number" required></gl-text-field>
-                        <gl-text-field name="z" type="number" required value="3"></gl-text-field>
+                        <gl-text-input name="x" type="number" required value="1"></gl-text-input>
+                        <gl-text-input name="y" type="number" required></gl-text-input>
+                        <gl-text-input name="z" type="number" required value="3"></gl-text-input>
                     </gl-field>
                     <gl-field label="Grouped with labels">
                         <label for="x">X</label>
-                        <gl-text-field name="x" type="number" required value="1"></gl-text-field>
+                        <gl-text-input name="x" type="number" required value="1"></gl-text-input>
                         <label for="x">Y</label>
-                        <gl-text-field name="y" type="number" required></gl-text-field>
+                        <gl-text-input name="y" type="number" required></gl-text-input>
                         <label for="x">Z</label>
-                        <gl-text-field name="z" type="number" required value="3"></gl-text-field>
+                        <gl-text-input name="z" type="number" required value="3"></gl-text-input>
                     </gl-field>
                     <!-- combobox -->
                     <gl-field label="Combobox">

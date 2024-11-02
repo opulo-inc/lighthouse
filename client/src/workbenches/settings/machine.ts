@@ -32,20 +32,20 @@ export class GlSettingsWorkbenchMachine extends GlimmerElement {
                     <gl-settings-workbench-machine-connection></gl-settings-workbench-machine-connection>
 
                     <h3>Motion</h3>
-                    <gl-field-group>
-                        <gl-text-field
+                    <gl-field label="Motion">
+                        <label>Velocity</label>
+                        <gl-text-input
                             name="motion.velocity"
-                            label="Velocity"
                             type="number"
                             value=${motion.velocity}
-                            suffix="mm/s"></gl-text-field>
-                        <gl-text-field
+                            suffix="mm/s"></gl-text-input>
+                        <label>Acceleration</label>
+                        <gl-text-input
                             name="motion.acceleration"
-                            label="Acceleration"
                             type="number"
                             value=${motion.acceleration}
-                            suffix="mm/s²"></gl-text-field>
-                    </gl-field-group>
+                            suffix="mm/s²"></gl-text-input>
+                    </gl-field>
                     ${_renderXYZfields({ name: "motion.limits", label: "Axis limits", values: motion.limits })}
                     ${_renderXYZfields({
                         name: "motion.park_location",
@@ -97,30 +97,30 @@ function _renderXYZfields({
     label: string;
     values: { x: number; y: number; z: number };
 }) {
-    return html` <gl-field-group label=${label}>
-        <gl-text-field
+    return html` <gl-field label=${label}>
+        <label>X</label>
+        <gl-text-input
             horizontal
             name="${name}.x"
-            label="X"
             type="number"
             step="0.0001"
             suffix="mm"
-            value=${values.x}></gl-text-field>
-        <gl-text-field
+            value=${values.x}></gl-text-input>
+        <label>Y</label>
+        <gl-text-input
             horizontal
             name="${name}.y"
-            label="Y"
             type="number"
             step="0.0001"
             suffix="mm"
-            value=${values.y}></gl-text-field>
-        <gl-text-field
+            value=${values.y}></gl-text-input>
+        <label>Z</label>
+        <gl-text-input
             horizontal
             name="${name}.z"
-            label="Z"
             type="number"
             step="0.0001"
             suffix="mm"
-            value=${values.z}></gl-text-field>
-    </gl-field-group>`;
+            value=${values.z}></gl-text-input>
+    </gl-field>`;
 }

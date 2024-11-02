@@ -47,12 +47,12 @@ export class GlSettingsWorkbenchMachineConnection extends GlimmerElement {
 
         return html`<form id="connect" @submit=${this._handleConnect}>
             <gl-stack>
-                <gl-button-group>
-                    <gl-text-field name="port" label="Serial port" .value=${live(port ?? "")}></gl-text-field>
+                <gl-field label="Serial port">
+                    <gl-text-input name="port" .value=${live(port ?? "")}></gl-text-input>
                     <gl-button name="connect" variant="primary" type="submit" ?loading=${this._connecting}>
                         Connect
                     </gl-button>
-                </gl-button-group>
+                </gl-field>
                 ${errorTmpl} ${connectedTmpl}
             </gl-stack>
         </form>`;
