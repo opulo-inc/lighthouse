@@ -27,8 +27,8 @@ export default css`
         --disabled-actuator: var(--gl-input-disabled-fg);
 
         --border: var(--off-border);
-        --bg: var(--off-bg, black);
-        --actuator: var(--off-actuator, white);
+        --bg: var(--off-bg);
+        --actuator: var(--off-actuator);
 
         display: flex;
         gap: var(--gl-input-internal-spacing, 0);
@@ -48,8 +48,6 @@ export default css`
         aspect-ratio: 1.75/1;
         height: var(--switch-height);
         padding: var(--switch-padding);
-
-        color: var(--fg);
 
         background: var(--bg);
         border: 2px solid var(--border);

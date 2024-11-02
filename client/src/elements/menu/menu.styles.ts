@@ -10,11 +10,11 @@ export default css`
     :host {
         display: flex;
         flex-direction: column;
-        gap: var(--spacing);
+        gap: var(--spacing, 0);
 
         box-sizing: border-box;
         width: fit-content;
-        padding: var(--padding-inline) var(--padding-block);
+        padding: var(--padding-inline, 0) var(--padding-block, 0);
 
         background: var(--gl-input-bg);
         border: 1px solid transparent;

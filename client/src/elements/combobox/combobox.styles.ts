@@ -23,7 +23,7 @@ export default css`
         --focus-color: var(--gl-focus-color);
 
         --focus-outline: 1px solid var(--focus-color);
-        --error-outline: 1px solid var(--error-msg-bg);
+        --error-outline: 1px solid var(--error-msg-bg, transparent);
 
         display: block;
         flex: 1;

@@ -147,11 +147,11 @@ export default css`
     }
 
     :host([quiet]) {
-        --base-fg: var(--quiet-fg);
+        --base-fg: var(--quiet-fg, white);
         --base-bg: transparent;
-        --hover-fg: var(--quiet-hover-fg);
+        --hover-fg: var(--quiet-hover-fg, white);
         --hover-bg: transparent;
-        --disabled-fg: var(--quiet-disabled-fg);
+        --disabled-fg: var(--quiet-disabled-fg, white);
         --disabled-bg: transparent;
 
         --border: 1px solid var(--fg);
@@ -187,22 +187,22 @@ export default css`
     }
     :host([toggle][checked]),
     :host([action][checked]) {
-        --base-fg: var(--variant-fg);
-        --base-bg: var(--variant-bg);
-        --hover-bg: var(--variant-bg);
+        --base-fg: var(--variant-fg, white);
+        --base-bg: var(--variant-bg, transparent);
+        --hover-bg: var(--variant-bg, transparent);
     }
 
     :host([toggle]) {
         --base-fg: var(--gl-button-secondary-fg);
-        --hover-fg: var(--quiet-hover-fg);
+        --hover-fg: var(--quiet-hover-fg, white);
         --disabled-fg: var(--gl-button-secondary-disabled-fg);
     }
 
     :host([action]) {
-        --base-fg: var(--quiet-fg);
-        --hover-fg: var(--quiet-fg);
-        --disabled-fg: var(--quiet-disabled-fg);
-        --hover-border: 1px solid var(--quiet-fg);
+        --base-fg: var(--quiet-fg, white);
+        --hover-fg: var(--quiet-fg, white);
+        --disabled-fg: var(--quiet-disabled-fg, white);
+        --hover-border: 1px solid var(--quiet-fg, white);
     }
 
     /**

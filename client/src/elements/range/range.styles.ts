@@ -50,8 +50,6 @@ export default css`
         align-items: center;
 
         height: var(--gl-input-height);
-
-        color: var(--fg);
     }
 
     [part="track"],
@@ -69,8 +67,8 @@ export default css`
 
     [part="track-fill"] {
         z-index: 2;
-        width: calc(var(--fill-end-offset) - var(--fill-start-offset));
-        margin-left: var(--fill-start-offset);
+        width: calc(var(--fill-end-offset, 0) - var(--fill-start-offset, 0));
+        margin-left: var(--fill-start-offset, 0);
         background: var(--track-fg);
     }
 

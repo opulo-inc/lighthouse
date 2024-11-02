@@ -20,7 +20,7 @@ export default css`
 
         display: flex;
         flex-direction: column;
-        gap: var(--spacing);
+        gap: var(--spacing, 0);
         box-sizing: border-box;
     }
 `;

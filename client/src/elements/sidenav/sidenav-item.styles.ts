@@ -8,15 +8,15 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --fg: var(--fg-base);
-        --bg: var(--bg-base);
+        --fg: var(--fg-base, white);
+        --bg: var(--bg-base, transparent);
         --cursor: inherit;
 
         user-select: none;
 
         display: flex;
         flex-direction: column;
-        gap: var(--spacing);
+        gap: var(--spacing, 0);
 
         border-radius: var(--gl-radius-s);
     }
@@ -32,9 +32,9 @@ export default css`
         gap: 0.5em;
         align-items: baseline;
 
-        padding-block: var(--padding-block);
-        padding-inline: var(--padding-inline);
-        padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
+        padding-block: var(--padding-block, 0);
+        padding-inline: var(--padding-inline, 0);
+        padding-inline-start: calc(var(--padding-inline, 0) + var(--local-indent));
 
         color: var(--fg);
         text-decoration: none;

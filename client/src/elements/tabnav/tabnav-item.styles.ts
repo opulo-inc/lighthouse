@@ -8,8 +8,8 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --fg: var(--fg-base);
-        --bg: var(--bg-base);
+        --fg: var(--fg-base, white);
+        --bg: var(--bg-base, transparent);
         --cursor: inherit;
 
         cursor: var(--cursor);

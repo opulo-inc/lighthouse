@@ -28,7 +28,7 @@ export default css`
                     min-width: unset;
                     padding: 5px;
 
-                    background-color: var(--color);
+                    background-color: var(--color, black);
                     border-radius: 50%;
 
                     &[selected] {

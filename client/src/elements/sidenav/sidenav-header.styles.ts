@@ -12,7 +12,7 @@ export default css`
 
         display: flex;
         flex-direction: column;
-        gap: var(--spacing);
+        gap: var(--spacing, 0);
 
         padding-top: var(--gl-spacing-3);
 
@@ -30,9 +30,9 @@ export default css`
         gap: 0.5em;
         align-items: baseline;
 
-        padding-block: var(--padding-block);
-        padding-inline: var(--padding-inline);
-        padding-inline-start: calc(var(--padding-inline) + var(--local-indent));
+        padding-block: var(--padding-block, 0);
+        padding-inline: var(--padding-inline, 0);
+        padding-inline-start: calc(var(--padding-inline, 0) + var(--local-indent));
 
         color: inherit;
         text-decoration: none;

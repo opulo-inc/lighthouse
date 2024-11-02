@@ -20,7 +20,7 @@ export default css`
         border-collapse: collapse;
 
         max-width: 100%;
-        margin-block: var(--gl-spacing-m);
+        margin-block: var(--gl-spacing-5);
 
         font-size: var(--gl-font-size-s);
         color: var(--fg);

@@ -21,11 +21,11 @@ export default css`
 
         display: flex;
         flex-direction: column;
-        gap: var(--spacing);
+        gap: var(--spacing, 0);
 
         min-width: 8ch;
-        padding-block: var(--padding-block);
-        padding-inline: var(--padding-inline);
+        padding-block: var(--padding-block, 0);
+        padding-inline: var(--padding-inline, 0);
 
         color: var(--fg, inherit);
 
