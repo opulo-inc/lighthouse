@@ -39,18 +39,6 @@ export default css`
         outline: none;
     }
 
-    [part="label"] {
-        display: flex;
-    }
-
-    [part="label-suffix"] {
-        margin-inline-start: auto;
-    }
-
-    [part="spacer"] {
-        flex: 1;
-    }
-
     [part="control"] {
         cursor: var(--cursor);
 

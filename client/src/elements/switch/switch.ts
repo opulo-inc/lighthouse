@@ -7,7 +7,6 @@
 import { GlimmerElement } from "@glimmer/elements/base";
 import {
     IsFormAssociated,
-    SlotPresenceController,
     attribute,
     booleanAttribute,
     element,
@@ -17,7 +16,6 @@ import {
     updateFormValue,
     type FormRestoreReason,
 } from "@glimmer/lit";
-import { renderFieldLabel } from "../text-field/helpers";
 import styles from "./switch.styles";
 
 @element
@@ -58,14 +56,6 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     // disabled inherited from IsFormAssociated
     // name inherited from IsFormAssociated
 
-    /* Additional properties */
-
-    @attribute()
-    label?: string | undefined;
-
-    @attribute()
-    requiredIndicator?: string;
-
     /* Form-related internals */
 
     override [getFormValue]() {
@@ -98,17 +88,11 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
 
     /* Render & inner events */
 
-    private _slots = new SlotPresenceController(this, "label-suffix");
-
     override render() {
-        const label = renderFieldLabel(this, this._slots);
-
-        return html`${label}
-            <div part="spacer"></div>
-            <div part="control" @click=${this._handleControlClick}>
-                <div part="actuator-spacer"></div>
-                <div part="actuator"></div>
-            </div>`;
+        return html` <div part="control" @click=${this._handleControlClick}>
+            <div part="actuator-spacer"></div>
+            <div part="actuator"></div>
+        </div>`;
     }
 
     private _handleControlClick() {
