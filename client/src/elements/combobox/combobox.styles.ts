@@ -121,6 +121,14 @@ export default css`
     [part="menu-panel"] {
         --padding-block: var(--spacing-2);
         --padding-inline: var(--spacing-3);
+        --fg-base: var(--color-zinc-900);
+        --bg-base: transparent;
+        --fg-hover: var(--color-white);
+        --bg-hover: var(--color-violet-200);
+        --fg-selected: var(--color-white);
+        --bg-selected: var(--color-violet-100);
+        --fg-disabled: var(--color-zinc-600);
+        --bg-disabled: inherit;
 
         display: flex;
         flex-direction: column;
