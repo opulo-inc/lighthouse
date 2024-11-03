@@ -10,10 +10,11 @@ import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
 import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { LocationHashSource, RouteController, element, html, state } from "@glimmer/lit";
+import { LocationHashSource, RouteController, element, html } from "@glimmer/lit";
 import { initializeWithStubConnection } from "@glimmer/stores/connection";
-import { type GalleryContext, type GalleryEntries, type GalleryEntry } from "./types";
+import { type GalleryContext, type GalleryEntries } from "./types";
 
+import { designTokensStyles } from "@glimmer/design-tokens";
 import generatedEntries from "./gallery-entries.generated";
 import galleryStyles from "./gallery.styles";
 
@@ -40,14 +41,11 @@ for (const entry of generatedEntries) {
 
 @element
 export class GlGallery extends GlimmerElement {
-    static override styles = [...GlimmerElement.styles, tableStyles, galleryStyles];
+    static override styles = [designTokensStyles, ...GlimmerElement.styles, tableStyles, galleryStyles];
 
     private _connectionStub!: ConnectionStub;
     private _context!: GalleryContext;
-    protected _router = new RouteController(this);
-
-    @state()
-    protected _currentGalleryItem?: GalleryEntry | undefined;
+    private _router = new RouteController(this);
 
     override connectedCallback() {
         enableLiveReload();
