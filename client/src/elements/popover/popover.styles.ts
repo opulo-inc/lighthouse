@@ -22,6 +22,7 @@ export default css`
         margin: 0;
         padding: 0;
 
+        background: transparent;
         border: none;
 
         transition:
