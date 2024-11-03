@@ -21,7 +21,7 @@ export default css`
         /*
         <gl-text-input> & friends
         */
-        --input-height: 2.25rem;
+        --input-height: var(--size-36);
         --input-padding: var(--spacing-2) var(--spacing-2);
         --input-internal-spacing: var(--spacing-3);
 
