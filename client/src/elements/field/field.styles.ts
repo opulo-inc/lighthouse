@@ -11,6 +11,7 @@ export default css`
         --spacing: var(--field-spacing);
         --internal-spacing: var(--field-internal-spacing);
         --label-fg: var(--field-label-fg);
+        --label-weight: var(--font-weight-bold);
         --caption-fg: var(--field-caption-fg);
         --caption-size: var(--field-caption-size);
         --validation-fg: var(--field-validation-fg);
@@ -30,9 +31,11 @@ export default css`
     [part="label"] {
         display: flex;
         gap: var(--internal-spacing);
+        color: var(--label-fg);
     }
     [part="label-text"] {
         flex: 1;
+        font-weight: var(--label-weight);
     }
     [part="label-addons"] {
         display: flex;
@@ -41,6 +44,7 @@ export default css`
     }
     ::slotted(label) {
         align-self: center;
+        font-weight: var(--label-weight);
     }
 
     /* Caption */
