@@ -17,18 +17,18 @@ export default css`
 
         display: flex;
         flex-direction: row;
-        gap: var(--gl-spacing-2);
+        gap: var(--spacing-2);
         align-items: center;
 
         height: 100%;
-        padding: var(--gl-spacing-2) var(--gl-spacing-3);
+        padding: var(--spacing-2) var(--spacing-3);
 
         color: var(--fg);
 
         background: transparent;
         border-bottom: 2px solid var(--bg);
 
-        transition: var(--gl-duration-s) border;
+        transition: var(--duration-s) border;
     }
 
     :host(:last-of-type) {

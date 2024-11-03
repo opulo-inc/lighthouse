@@ -10,10 +10,10 @@ export default css`
     *,
     :host,
     :root {
-        --gl-scrollbar-color: var(--color-zinc-400) transparent;
-        --gl-scrollbar-width: thin;
+        --scrollbar-color: var(--color-zinc-400) transparent;
+        --scrollbar-width: thin;
 
-        scrollbar-color: var(--gl-scrollbar-color, inherit);
-        scrollbar-width: var(--gl-scrollbar-width, inherit);
+        scrollbar-color: var(--scrollbar-color, inherit);
+        scrollbar-width: var(--scrollbar-width, inherit);
     }
 `;

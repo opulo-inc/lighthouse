@@ -18,17 +18,17 @@ export default {
                 style="width: var(--size); height: var(--size); background: var(--color-purple-600);"></div>`;
 
             return renderGalleryTable("Spacing", [
-                renderGalleryRow(computedStyle, "--gl-spacing-0", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-1", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-2", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-3", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-4", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-5", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-6", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-7", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-8", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-9", "--size", spacingDiv),
-                renderGalleryRow(computedStyle, "--gl-spacing-10", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-0", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-1", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-2", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-3", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-4", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-5", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-6", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-7", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-8", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-9", "--size", spacingDiv),
+                renderGalleryRow(computedStyle, "--spacing-10", "--size", spacingDiv),
             ]);
         },
     },

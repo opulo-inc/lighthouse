@@ -8,23 +8,23 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --gl-input-height: calc(var(--gl-status-bar-height) - var(--gl-spacing-2));
+        --input-height: calc(var(--status-bar-height) - var(--spacing-2));
 
         user-select: none;
 
         display: flex;
         flex-direction: row;
-        gap: var(--gl-spacing-1);
+        gap: var(--spacing-1);
         align-items: center;
 
         width: 100%;
-        height: var(--gl-title-bar-height);
-        padding-inline-end: var(--gl-spacing-3);
+        height: var(--title-bar-height);
+        padding-inline-end: var(--spacing-3);
 
         color: var(--color-white);
         white-space: nowrap;
 
-        background: var(--gl-shell-bg);
+        background: var(--shell-bg);
     }
 
     .spacer {
@@ -32,7 +32,7 @@ export default css`
     }
 
     ::slotted(gl-button[slot="center"]) {
-        --variant-bg: var(--gl-shell-main-bg);
+        --variant-bg: var(--shell-main-bg);
         --focus-outline: none;
 
         overflow: hidden;
@@ -43,20 +43,20 @@ export default css`
         display: flex;
         align-items: center;
 
-        font-family: var(--gl-font-decorative);
-        font-size: var(--gl-font-size-l);
+        font-family: var(--font-decorative);
+        font-size: var(--font-size-l);
         font-weight: bold;
-        color: var(--gl-title-bar-title-fg);
+        color: var(--title-bar-title-fg);
         /* gap: 0.25em; */
     }
 
     [part="title"] gl-icon {
         display: grid;
         place-items: center;
-        width: var(--gl-activity-bar-item-size);
+        width: var(--activity-bar-item-size);
     }
 
     ::slotted(gl-button:not([slot="center"])) {
-        --quiet-fg: var(--gl-button-ghost-fg);
+        --quiet-fg: var(--button-ghost-fg);
     }
 `;

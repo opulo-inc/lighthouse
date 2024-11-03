@@ -18,7 +18,7 @@ export default css`
         width: 100%;
         height: 100%;
 
-        background: var(--gl-shell-bg);
+        background: var(--shell-bg);
     }
 
     ::slotted(gl-title-bar) {
@@ -27,7 +27,7 @@ export default css`
 
     ::slotted(gl-activity-bar) {
         grid-area: activity;
-        border-bottom: 1px solid var(--gl-shell-main-bg);
+        border-bottom: 1px solid var(--shell-main-bg);
     }
 
     ::slotted(gl-status-bar) {
@@ -41,8 +41,8 @@ export default css`
         width: 100%;
         height: 100%;
 
-        background: var(--gl-shell-main-bg);
+        background: var(--shell-main-bg);
         border: 1px solid var(--color-black);
-        border-top-left-radius: var(--gl-radius-m);
+        border-top-left-radius: var(--radius-m);
     }
 `;

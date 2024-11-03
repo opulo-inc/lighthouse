@@ -13,8 +13,8 @@ export default css`
     *,
     *::before,
     *::after {
-        scrollbar-color: var(--gl-scrollbar-color, inherit);
-        scrollbar-width: var(--gl-scrollbar-width, inherit);
+        scrollbar-color: var(--scrollbar-color, inherit);
+        scrollbar-width: var(--scrollbar-width, inherit);
         box-sizing: border-box;
     }
 

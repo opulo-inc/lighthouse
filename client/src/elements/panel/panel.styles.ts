@@ -9,7 +9,7 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         --bg: var(--color-zinc-50);
-        --padding: var(--gl-spacing-4) var(--gl-spacing-4);
+        --padding: var(--spacing-4) var(--spacing-4);
         --border-color: var(--color-zinc-200);
         --divider: 1px solid var(--border-color);
 
@@ -19,7 +19,7 @@ export default css`
 
         background: var(--bg);
         border: 1px solid var(--border-color);
-        border-radius: var(--gl-radius-m);
+        border-radius: var(--radius-m);
     }
 
     [part="base"] {
@@ -40,7 +40,7 @@ export default css`
     }
 
     [part="title"] {
-        font-weight: var(--gl-font-weight-bold);
+        font-weight: var(--font-weight-bold);
     }
 
     [part="body"] {

@@ -14,7 +14,7 @@ export default css`
     .xy-jog {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: var(--gl-spacing-2);
+        gap: var(--spacing-2);
     }
 
     .inputs {

@@ -9,10 +9,10 @@ import { css } from "@glimmer/lit";
 export default css`
     :host,
     :root {
-        --gl-duration-xs: 50ms;
-        --gl-duration-s: 150ms;
-        --gl-duration-m: 250ms;
-        --gl-duration-l: 500ms;
-        --gl-duration-xl: 1000ms;
+        --duration-xs: 50ms;
+        --duration-s: 150ms;
+        --duration-m: 250ms;
+        --duration-l: 500ms;
+        --duration-xl: 1000ms;
     }
 `;

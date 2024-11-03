@@ -19,8 +19,8 @@ export default css`
 
             & gl-menu {
                 gap: 5px;
-                height: var(--gl-input-height);
-                padding: var(--gl-spacing-3) var(--gl-spacing-1);
+                height: var(--input-height);
+                padding: var(--spacing-3) var(--spacing-1);
                 background: transparent;
 
                 & gl-menu-item {

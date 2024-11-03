@@ -15,10 +15,10 @@ export default css`
         place-content: center;
 
         aspect-ratio: 1/1;
-        width: var(--gl-activity-bar-item-size);
-        height: var(--gl-activity-bar-item-size);
+        width: var(--activity-bar-item-size);
+        height: var(--activity-bar-item-size);
 
-        font-size: var(--gl-font-size-xl);
+        font-size: var(--font-size-xl);
         color: var(--color-gray-600);
 
         border: 2px solid transparent;

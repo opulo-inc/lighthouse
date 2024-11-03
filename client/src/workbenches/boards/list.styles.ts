@@ -8,7 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        padding: var(--gl-spacing-3);
+        padding: var(--spacing-3);
     }
 
     .ref {
@@ -27,7 +27,7 @@ export default css`
             & td {
                 & strong {
                     display: block;
-                    font-weight: var(--gl-font-weight-bold);
+                    font-weight: var(--font-weight-bold);
                     color: var(--color-primary-700);
                 }
                 & code {

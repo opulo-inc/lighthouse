@@ -18,7 +18,7 @@ export default css`
         flex-direction: column;
         gap: var(--spacing, 0);
 
-        border-radius: var(--gl-radius-s);
+        border-radius: var(--radius-s);
     }
 
     /* Link item */
@@ -40,7 +40,7 @@ export default css`
         text-decoration: none;
 
         background: var(--bg, inherit);
-        border-radius: var(--gl-radius-s);
+        border-radius: var(--radius-s);
 
         & slot {
             display: block;

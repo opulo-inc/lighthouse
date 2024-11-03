@@ -9,18 +9,18 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         --cursor: grab;
-        --focus-color: var(--gl-focus-color);
+        --focus-color: var(--focus-color);
         --focus-outline: 1px solid var(--focus-color);
         --outline-offset: -1px;
-        --duration: var(--gl-duration-s);
+        --duration: var(--duration-s);
 
-        --track-size: calc(var(--gl-input-height) * 0.1);
-        --handle-size: calc(var(--gl-input-height) * 0.75);
+        --track-size: calc(var(--input-height) * 0.1);
+        --handle-size: calc(var(--input-height) * 0.75);
         --handle-size-half: calc(var(--handle-size) * 0.5);
         --handle-size-neg-half: calc(var(--handle-size) * -0.5);
-        --handle-border-size: calc(var(--gl-input-height) * 0.1);
-        --tick-width: calc(var(--gl-input-height) * 0.1);
-        --tick-height: calc(var(--gl-input-height) * 0.35);
+        --handle-border-size: calc(var(--input-height) * 0.1);
+        --tick-width: calc(var(--input-height) * 0.1);
+        --tick-height: calc(var(--input-height) * 0.35);
 
         --track-bg: var(--color-secondary-300);
         --track-fg: var(--color-primary-500);
@@ -35,7 +35,7 @@ export default css`
         display: flex;
         flex: 1;
         flex-direction: column;
-        gap: var(--gl-input-internal-spacing);
+        gap: var(--input-internal-spacing);
 
         outline: none;
     }
@@ -49,7 +49,7 @@ export default css`
         grid-template: 1fr / auto;
         align-items: center;
 
-        height: var(--gl-input-height);
+        height: var(--input-height);
     }
 
     [part="track"],
@@ -62,7 +62,7 @@ export default css`
         height: var(--track-size);
 
         background: var(--track-bg);
-        border-radius: var(--gl-radius-pill);
+        border-radius: var(--radius-pill);
     }
 
     [part="track-fill"] {
@@ -98,7 +98,7 @@ export default css`
             margin-left: calc(var(--tick-width) * -0.5);
 
             background: var(--track-bg);
-            border-radius: var(--gl-radius-pill);
+            border-radius: var(--radius-pill);
         }
     }
 

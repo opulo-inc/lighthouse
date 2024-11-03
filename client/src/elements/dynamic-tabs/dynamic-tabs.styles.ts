@@ -9,7 +9,7 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         width: 100%;
-        height: var(--gl-input-height);
+        height: var(--input-height);
     }
 
     gl-miniscroll {

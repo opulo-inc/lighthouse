@@ -12,16 +12,16 @@ export default css`
 
         display: flex;
         flex-direction: row;
-        gap: var(--gl-spacing-2);
+        gap: var(--spacing-2);
         align-items: center;
 
         height: 100%;
-        padding: var(--gl-spacing-2) var(--gl-spacing-3);
+        padding: var(--spacing-2) var(--spacing-3);
 
         background: transparent;
-        border-radius: var(--gl-radius-s);
+        border-radius: var(--radius-s);
 
-        transition: var(--gl-duration-s) background;
+        transition: var(--duration-s) background;
     }
 
     :host(:last-of-type) {
@@ -45,7 +45,7 @@ export default css`
     [part="buttons"] {
         display: flex;
         flex-direction: row;
-        margin-left: var(--gl-spacing-2);
+        margin-left: var(--spacing-2);
     }
 
     .icon-stack {
@@ -56,7 +56,7 @@ export default css`
 
     .icon-stack > * {
         grid-area: 1/1/1/1;
-        transition: var(--gl-duration-s) opacity;
+        transition: var(--duration-s) opacity;
     }
 
     .close-icon,

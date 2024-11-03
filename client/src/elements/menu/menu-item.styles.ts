@@ -31,13 +31,13 @@ export default css`
 
         background: var(--bg, inherit);
         border: 1px solid transparent;
-        border-radius: var(--gl-radius-s);
+        border-radius: var(--radius-s);
     }
 
     [part="base"] {
         display: flex;
         flex-direction: row;
-        gap: var(--gl-spacing-2);
+        gap: var(--spacing-2);
         align-items: center;
         justify-content: flex-start;
     }
@@ -80,10 +80,10 @@ export default css`
     }
 
     :host(:focus) {
-        outline: var(--gl-focus-outline);
+        outline: var(--focus-outline);
     }
     :host([kbdFocus]) {
-        outline: var(--gl-kbd-focus-outline);
+        outline: var(--kbd-focus-outline);
     }
 
     gl-popover {

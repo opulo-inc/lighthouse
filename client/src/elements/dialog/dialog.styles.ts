@@ -12,8 +12,8 @@ export default css`
         --max-height: unset;
         --backdrop-opacity: 0.1;
         --backdrop-color: rgba(46 16 101 / var(--backdrop-opacity));
-        --animation-duration: var(--gl-duration-s);
-        --backdrop-animation-duration: var(--gl-duration-xs);
+        --animation-duration: var(--duration-s);
+        --backdrop-animation-duration: var(--duration-xs);
         --viewport-padding: 16px;
         --_translate-start: translateY(-5%);
     }
@@ -56,7 +56,7 @@ export default css`
         max-height: var(--max-height);
         margin: auto;
 
-        border-radius: var(--gl-radius-s);
+        border-radius: var(--radius-s);
     }
 
     [part="header"] {
@@ -66,7 +66,7 @@ export default css`
     }
 
     gl-panel {
-        --bg: var(--gl-shell-main-bg);
+        --bg: var(--shell-main-bg);
         --divider: none;
 
         overflow: hidden;

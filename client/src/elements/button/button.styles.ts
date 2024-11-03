@@ -8,40 +8,40 @@ import { css, unsafeCSS } from "@glimmer/lit";
 
 function variantRules(variant: string) {
     return unsafeCSS(`
-        --variant-fg : var(--gl-button-${variant}-fg);
-        --variant-bg : var(--gl-button-${variant}-bg);
+        --variant-fg : var(--button-${variant}-fg);
+        --variant-bg : var(--button-${variant}-bg);
         --base-fg : var(--variant-fg);
         --base-bg : var(--variant-bg);
-        --hover-fg : var(--gl-button-${variant}-hover-fg);
-        --hover-bg : var(--gl-button-${variant}-hover-bg);
-        --disabled-fg : var(--gl-button-${variant}-disabled-fg);
-        --disabled-bg : var(--gl-button-${variant}-disabled-bg);
+        --hover-fg : var(--button-${variant}-hover-fg);
+        --hover-bg : var(--button-${variant}-hover-bg);
+        --disabled-fg : var(--button-${variant}-disabled-fg);
+        --disabled-bg : var(--button-${variant}-disabled-bg);
 
-        --quiet-fg: var(--gl-button-${variant}-quiet-fg);
-        --quiet-hover-fg : var(--gl-button-${variant}-quiet-hover-fg);
-        --quiet-disabled-fg: var(--gl-button-${variant}-quiet-disabled-fg);
+        --quiet-fg: var(--button-${variant}-quiet-fg);
+        --quiet-hover-fg : var(--button-${variant}-quiet-hover-fg);
+        --quiet-disabled-fg: var(--button-${variant}-quiet-disabled-fg);
     `);
 }
 
 export default css`
     :host {
         --cursor: pointer;
-        --height: var(--gl-input-height);
-        --icon-size: var(--gl-button-icon-size);
-        --padding-block: var(--gl-button-padding-block);
-        --padding-inline: var(--gl-button-padding-inline);
+        --height: var(--input-height);
+        --icon-size: var(--button-icon-size);
+        --padding-block: var(--button-padding-block);
+        --padding-inline: var(--button-padding-inline);
         --padding: var(--padding-block) var(--padding-inline);
-        --gap: var(--gl-button-internal-spacing);
+        --gap: var(--button-internal-spacing);
 
-        --border-radius-left: var(--gl-button-radius, 0);
-        --border-radius-right: var(--gl-button-radius, 0);
+        --border-radius-left: var(--button-radius, 0);
+        --border-radius-right: var(--button-radius, 0);
         --border: 1px solid transparent;
 
         --outline: none;
-        --outline-offset: var(--gl-button-focus-offset);
+        --outline-offset: var(--button-focus-offset);
 
         --hover-border: 1px solid transparent;
-        --focus-color: var(--gl-button-focus-color);
+        --focus-color: var(--button-focus-color);
         --focus-outline: 1px solid var(--focus-color);
 
         --fg: var(--base-fg);
@@ -177,8 +177,8 @@ export default css`
     :host([toggle]),
     :host([action]) {
         --height: auto;
-        --padding: var(--gl-button-toggle-padding);
-        --icon-size: var(--gl-button-toggle-icon-size);
+        --padding: var(--button-toggle-padding);
+        --icon-size: var(--button-toggle-icon-size);
         --base-bg: transparent;
         --hover-bg: transparent;
         --disabled-bg: transparent;
@@ -193,9 +193,9 @@ export default css`
     }
 
     :host([toggle]) {
-        --base-fg: var(--gl-button-secondary-fg);
+        --base-fg: var(--button-secondary-fg);
         --hover-fg: var(--quiet-hover-fg, white);
-        --disabled-fg: var(--gl-button-secondary-disabled-fg);
+        --disabled-fg: var(--button-secondary-disabled-fg);
     }
 
     :host([action]) {

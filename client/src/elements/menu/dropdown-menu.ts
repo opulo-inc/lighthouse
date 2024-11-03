@@ -19,8 +19,8 @@ export class GlDropdownMenu extends GlimmerElement {
         ...GlimmerElement.styles,
         css`
             :host {
-                --border-radius-left: var(--gl-button-radius);
-                --border-radius-right: var(--gl-button-radius);
+                --border-radius-left: var(--button-radius);
+                --border-radius-right: var(--button-radius);
             }
 
             gl-button {

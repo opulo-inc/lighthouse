@@ -12,21 +12,21 @@ type PaddingOne = "" | "none" | "s" | "m" | "l" | PaddingValue;
 export type Padding = PaddingOne | `${PaddingOne} ${PaddingOne}`;
 
 const nameToProperty: Record<Exclude<PaddingOne, "">, string> = {
-    none: "--gl-spacing-0",
-    "0": "--gl-spacing-0",
-    "1": "--gl-spacing-1",
-    "2": "--gl-spacing-2",
-    "3": "--gl-spacing-3",
-    "4": "--gl-spacing-4",
-    "5": "--gl-spacing-5",
-    "6": "--gl-spacing-6",
-    "7": "--gl-spacing-7",
-    "8": "--gl-spacing-8",
-    "9": "--gl-spacing-9",
-    "10": "--gl-spacing-10",
-    s: "--gl-spacing-3",
-    m: "--gl-spacing-5",
-    l: "--gl-spacing-7",
+    none: "--spacing-0",
+    "0": "--spacing-0",
+    "1": "--spacing-1",
+    "2": "--spacing-2",
+    "3": "--spacing-3",
+    "4": "--spacing-4",
+    "5": "--spacing-5",
+    "6": "--spacing-6",
+    "7": "--spacing-7",
+    "8": "--spacing-8",
+    "9": "--spacing-9",
+    "10": "--spacing-10",
+    s: "--spacing-3",
+    m: "--spacing-5",
+    l: "--spacing-7",
 };
 
 const rules = Object.entries(nameToProperty)

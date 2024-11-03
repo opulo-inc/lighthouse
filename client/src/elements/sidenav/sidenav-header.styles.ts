@@ -14,12 +14,12 @@ export default css`
         flex-direction: column;
         gap: var(--spacing, 0);
 
-        padding-top: var(--gl-spacing-3);
+        padding-top: var(--spacing-3);
 
-        font-weight: var(--gl-font-weight-bold);
+        font-weight: var(--font-weight-bold);
         color: var(--fg, inherit);
 
-        background: var(--bg, inherit);
+        background: transparent;
     }
 
     div {

@@ -13,16 +13,16 @@ export default css`
         --header-fg: var(--color-primary-700);
         --border-color: var(--color-zinc-200);
         --border-width: 1px;
-        --cell-padding: var(--gl-spacing-2) var(--gl-spacing-3);
+        --cell-padding: var(--spacing-2) var(--spacing-3);
 
         overflow: auto;
         border-spacing: 0;
         border-collapse: collapse;
 
         max-width: 100%;
-        margin-block: var(--gl-spacing-5);
+        margin-block: var(--spacing-5);
 
-        font-size: var(--gl-font-size-s);
+        font-size: var(--font-size-s);
         color: var(--fg);
 
         border-color: transparent;
@@ -106,8 +106,8 @@ export default css`
 
         &.is-high-density {
             padding: 0.25em 0.5em;
-            font-family: var(--gl-font-mono);
-            font-size: var(--gl-font-size-xs);
+            font-family: var(--font-mono);
+            font-size: var(--font-size-xs);
             white-space: wrap;
 
             & th,

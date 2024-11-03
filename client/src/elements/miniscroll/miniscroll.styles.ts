@@ -25,7 +25,7 @@ export default css`
 
     .scroll-button {
         --outline-offset: -1px;
-        --gl-button-radius: 0;
+        --button-radius: 0;
         --base-fg: var(--color-secondary-900);
         --disabled-fg: var(--color-secondary-500);
 
@@ -46,7 +46,7 @@ export default css`
             background: linear-gradient(to var(--_scroll-shadow-direction), var(--_scroll-shadow-color), #0000);
             mix-blend-mode: multiply;
 
-            transition: opacity var(--gl-duration-m);
+            transition: opacity var(--duration-m);
         }
         &:first-of-type::after {
             --_scroll-shadow-direction: var(--_scroll-shadow-direction-first);

@@ -8,7 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        padding: var(--gl-spacing-3);
+        padding: var(--spacing-3);
     }
 
     gl-stack > * {

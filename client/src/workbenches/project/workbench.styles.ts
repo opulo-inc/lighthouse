@@ -18,7 +18,7 @@ export default css`
             & td {
                 & strong {
                     display: block;
-                    font-weight: var(--gl-font-weight-bold);
+                    font-weight: var(--font-weight-bold);
                     color: var(--color-primary-700);
                 }
                 & code {

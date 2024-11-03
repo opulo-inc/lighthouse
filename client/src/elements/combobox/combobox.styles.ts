@@ -11,16 +11,16 @@ export default css`
         --cursor: text;
         --outline-offset: 0;
 
-        --padding: var(--gl-input-padding);
-        --gap: var(--gl-input-internal-spacing);
-        --height: var(--gl-input-height);
+        --padding: var(--input-padding);
+        --gap: var(--input-internal-spacing);
+        --height: var(--input-height);
 
-        --fg: var(--gl-input-fg);
-        --bg: var(--gl-input-bg);
-        --placeholder-fg: var(--gl-input-placeholder-fg);
-        --disabled-fg: var(--gl-input-disabled-fg);
-        --disabled-bg: var(--gl-input-disabled-bg);
-        --focus-color: var(--gl-focus-color);
+        --fg: var(--input-fg);
+        --bg: var(--input-bg);
+        --placeholder-fg: var(--input-placeholder-fg);
+        --disabled-fg: var(--input-disabled-fg);
+        --disabled-bg: var(--input-disabled-bg);
+        --focus-color: var(--focus-color);
 
         --focus-outline: 1px solid var(--focus-color);
         --error-outline: 1px solid var(--error-msg-bg, transparent);
@@ -103,7 +103,7 @@ export default css`
     }
 
     [part="value-display"].placeholder {
-        color: var(--gl-input-placeholder-fg);
+        color: var(--input-placeholder-fg);
     }
 
     /* This lets us stack the value display and input on top of each other */
@@ -119,24 +119,24 @@ export default css`
     }
 
     [part="menu-panel"] {
-        --padding-block: var(--gl-spacing-2);
-        --padding-inline: var(--gl-spacing-3);
+        --padding-block: var(--spacing-2);
+        --padding-inline: var(--spacing-3);
 
         display: flex;
         flex-direction: column;
-        gap: var(--gl-spacing-1);
+        gap: var(--spacing-1);
 
         box-sizing: border-box;
-        padding: var(--gl-spacing-2);
+        padding: var(--spacing-2);
 
-        background: var(--gl-input-bg);
+        background: var(--input-bg);
         border: 1px solid transparent;
-        border-radius: var(--gl-radius-s);
+        border-radius: var(--radius-s);
     }
 
     .no-items {
-        padding: var(--gl-spacing-2);
-        color: var(--gl-input-disabled-fg);
+        padding: var(--spacing-2);
+        color: var(--input-disabled-fg);
     }
 
     ::slotted(gl-menu-item) {
@@ -173,7 +173,7 @@ export default css`
 
     :host([quiet]) {
         --bg: transparent;
-        --border-bottom: 1px solid var(--gl-input-fg);
+        --border-bottom: 1px solid var(--input-fg);
         --focus-outline: none;
     }
 

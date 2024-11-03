@@ -8,7 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --duration: var(--gl-duration-s);
+        --duration: var(--duration-s);
 
         scrollbar-width: thin;
 

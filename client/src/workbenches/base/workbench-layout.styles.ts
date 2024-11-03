@@ -28,9 +28,9 @@ export default css`
         grid-area: nav;
 
         height: 100%;
-        padding: var(--gl-spacing-3);
+        padding: var(--spacing-3);
 
-        border-right: 1px solid var(--gl-shell-bg);
+        border-right: 1px solid var(--shell-bg);
     }
 
     [part="main"] {

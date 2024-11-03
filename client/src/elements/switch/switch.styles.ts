@@ -9,12 +9,12 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         --cursor: pointer;
-        --switch-padding: var(--gl-input-padding, 1px);
-        --switch-height: calc(var(--gl-input-height, 32px) * 0.75);
-        --focus-color: var(--gl-focus-color);
+        --switch-padding: var(--input-padding, 1px);
+        --switch-height: calc(var(--input-height, 32px) * 0.75);
+        --focus-color: var(--focus-color);
         --focus-outline: 1px solid var(--focus-color);
         --outline-offset: 2px;
-        --duration: var(--gl-duration-s, 0ms);
+        --duration: var(--duration-s, 0ms);
 
         --off-border: var(--color-secondary-500);
         --off-bg: var(--color-black, black);
@@ -22,19 +22,19 @@ export default css`
         --on-border: var(--color-primary-500);
         --on-bg: var(--color-primary-500, white);
         --on-actuator: var(--color-white, black);
-        --disabled-border: var(--gl-input-disabled-fg);
+        --disabled-border: var(--input-disabled-fg);
         --disabled-bg: var(--color-black);
-        --disabled-actuator: var(--gl-input-disabled-fg);
+        --disabled-actuator: var(--input-disabled-fg);
 
         --border: var(--off-border);
         --bg: var(--off-bg);
         --actuator: var(--off-actuator);
 
         display: flex;
-        gap: var(--gl-input-internal-spacing, 0);
+        gap: var(--input-internal-spacing, 0);
         align-items: center;
 
-        height: var(--gl-input-height, 32px);
+        height: var(--input-height, 32px);
 
         outline: none;
     }
@@ -51,7 +51,7 @@ export default css`
 
         background: var(--bg);
         border: 2px solid var(--border);
-        border-radius: var(--gl-radius-pill);
+        border-radius: var(--radius-pill);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
 

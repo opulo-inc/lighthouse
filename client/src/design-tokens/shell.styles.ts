@@ -11,12 +11,12 @@ export default css`
     :root {
         /* <gl-shell>, <gl-activity-bar>, <gl-title-bar>, <gl-status-bar> & friends */
 
-        --gl-title-bar-height: 2.5rem;
-        --gl-title-bar-title-fg: var(--color-violet-600);
-        --gl-status-bar-height: 2rem;
-        --gl-shell-bg: var(--color-zinc-100);
-        --gl-shell-main-bg: var(--color-zinc-50);
-        --gl-activity-bar-item-size: 3.25rem;
-        --gl-status-bar-bg: var(--color-zinc-100);
+        --title-bar-height: 2.5rem;
+        --title-bar-title-fg: var(--color-violet-600);
+        --status-bar-height: 2rem;
+        --shell-bg: var(--color-zinc-100);
+        --shell-main-bg: var(--color-zinc-50);
+        --activity-bar-item-size: 3.25rem;
+        --status-bar-bg: var(--color-zinc-100);
     }
 `;

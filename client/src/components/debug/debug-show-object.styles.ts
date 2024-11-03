@@ -8,13 +8,13 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        font-size: var(--gl-font-size-s);
+        font-size: var(--font-size-s);
     }
 
     gl-list.object gl-list-item {
         display: grid;
         grid-template-columns: minmax(15ch, max-content) 1fr;
-        gap: var(--gl-spacing-5);
+        gap: var(--spacing-5);
         align-items: baseline;
     }
 

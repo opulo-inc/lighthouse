@@ -21,11 +21,11 @@ export default css`
     }
 
     [part="right"] {
-        border-left: 1px solid var(--gl-shell-bg);
+        border-left: 1px solid var(--shell-bg);
     }
 
     gl-tabnav {
-        padding: var(--gl-spacing-3);
+        padding: var(--spacing-3);
     }
 
     [part="panels"] {
@@ -33,8 +33,8 @@ export default css`
         display: block;
 
         height: 100%;
-        padding-block: var(--gl-spacing-3);
-        padding-inline: var(--gl-spacing-5);
+        padding-block: var(--spacing-3);
+        padding-inline: var(--spacing-5);
     }
 
     h3 {

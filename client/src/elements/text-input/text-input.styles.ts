@@ -11,18 +11,18 @@ export default css`
         --cursor: text;
         --outline-offset: -1px;
 
-        --padding: var(--gl-input-padding);
-        --gap: var(--gl-input-internal-spacing);
-        --height: var(--gl-input-height);
+        --padding: var(--input-padding);
+        --gap: var(--input-internal-spacing);
+        --height: var(--input-height);
 
-        --fg: var(--gl-input-fg);
-        --bg: var(--gl-input-bg);
-        --placeholder-fg: var(--gl-input-placeholder-fg);
-        --disabled-fg: var(--gl-input-disabled-fg);
-        --disabled-bg: var(--gl-input-disabled-bg);
-        --focus-color: var(--gl-focus-color);
-        --focus-outline: var(--gl-focus-outline);
-        --error-outline: var(--gl-error-outline);
+        --fg: var(--input-fg);
+        --bg: var(--input-bg);
+        --placeholder-fg: var(--input-placeholder-fg);
+        --disabled-fg: var(--input-disabled-fg);
+        --disabled-bg: var(--input-disabled-bg);
+        --focus-color: var(--focus-color);
+        --focus-outline: var(--focus-outline);
+        --error-outline: var(--error-outline);
 
         overflow-x: hidden;
         display: block;
@@ -141,7 +141,7 @@ export default css`
 
     :host([quiet]) {
         --bg: transparent;
-        --border-bottom: 1px solid var(--gl-input-fg);
+        --border-bottom: 1px solid var(--input-fg);
         --focus-outline: none;
     }
 

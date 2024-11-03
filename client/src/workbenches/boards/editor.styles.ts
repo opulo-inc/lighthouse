@@ -16,7 +16,7 @@ export default css`
 
     [part="board-editor"],
     [part="side-editor"] {
-        padding: var(--gl-spacing-3);
+        padding: var(--spacing-3);
     }
 
     [part="board-editor"] {
@@ -24,12 +24,12 @@ export default css`
     }
 
     .divider {
-        border-right: 1px solid var(--gl-shell-bg);
+        border-right: 1px solid var(--shell-bg);
     }
 
     [part="side-editor"].empty {
         align-content: center;
-        padding: var(--gl-spacing-3);
+        padding: var(--spacing-3);
         text-align: center;
     }
 `;

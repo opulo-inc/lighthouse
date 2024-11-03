@@ -18,20 +18,20 @@ export default css`
         --bg-disabled: transparent;
 
         width: 100%;
-        height: var(--gl-input-height);
-        border-bottom: 1px solid var(--gl-shell-bg);
+        height: var(--input-height);
+        border-bottom: 1px solid var(--shell-bg);
     }
 
     [part="base"] {
         display: flex;
         flex-direction: row;
-        gap: var(--gl-spacing-1);
+        gap: var(--spacing-1);
         align-items: center;
 
         height: 100%;
     }
 
     :host([kbd-focus]) {
-        outline: var(--gl-kbd-focus-outline);
+        outline: var(--kbd-focus-outline);
     }
 `;

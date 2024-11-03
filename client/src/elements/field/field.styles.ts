@@ -8,12 +8,12 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --spacing: var(--gl-field-spacing);
-        --internal-spacing: var(--gl-field-internal-spacing);
-        --label-fg: var(--gl-field-label-fg);
-        --caption-fg: var(--gl-field-caption-fg);
-        --caption-size: var(--gl-field-caption-size);
-        --validation-fg: var(--gl-field-validation-fg);
+        --spacing: var(--field-spacing);
+        --internal-spacing: var(--field-internal-spacing);
+        --label-fg: var(--field-label-fg);
+        --caption-fg: var(--field-caption-fg);
+        --caption-size: var(--field-caption-size);
+        --validation-fg: var(--field-validation-fg);
 
         display: flex;
         flex-direction: column;
@@ -36,7 +36,7 @@ export default css`
     }
     [part="label-addons"] {
         display: flex;
-        gap: var(--gl-spacing-2);
+        gap: var(--spacing-2);
         align-items: center;
     }
     ::slotted(label) {
@@ -101,10 +101,10 @@ export default css`
     }
     :host([control-layout="combined"]) ::slotted(gl-button:first-child),
     :host([control-layout="combined"]) ::slotted(gl-dropdown-menu:first-child) {
-        --border-radius-left: var(--gl-button-radius);
+        --border-radius-left: var(--button-radius);
     }
     :host([control-layout="combined"]) ::slotted(gl-button:last-child),
     :host([control-layout="combined"]) ::slotted(gl-dropdown-menu:last-child) {
-        --border-radius-right: var(--gl-button-radius);
+        --border-radius-right: var(--button-radius);
     }
 `;

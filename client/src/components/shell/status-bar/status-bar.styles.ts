@@ -12,16 +12,16 @@ export default css`
 
         display: flex;
         flex-direction: row;
-        gap: var(--gl-spacing-1);
+        gap: var(--spacing-1);
         align-items: center;
 
         width: 100%;
-        height: var(--gl-status-bar-height);
-        padding-inline: var(--gl-spacing-3);
+        height: var(--status-bar-height);
+        padding-inline: var(--spacing-3);
 
         color: var(--color-white);
 
-        background: var(--gl-status-bar-bg);
+        background: var(--status-bar-bg);
     }
 
     .spacer {
@@ -29,6 +29,6 @@ export default css`
     }
 
     ::slotted(gl-button) {
-        --quiet-fg: var(--gl-button-ghost-fg);
+        --quiet-fg: var(--button-ghost-fg);
     }
 `;

@@ -12,12 +12,12 @@ export default css`
 
         display: flex;
         flex-direction: column;
-        gap: var(--gl-spacing-1);
+        gap: var(--spacing-1);
 
         width: fit-content;
         height: 100%;
 
-        background: var(--gl-shell-bg);
+        background: var(--shell-bg);
     }
 
     .base {

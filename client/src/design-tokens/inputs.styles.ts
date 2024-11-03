@@ -9,33 +9,33 @@ import { css } from "@glimmer/lit";
 export default css`
     :host,
     :root {
-        --gl-error-color: var(--color-rose-500);
-        --gl-disabled-fg: var(--color-zinc-600);
-        --gl-disabled-bg: var(--color-black);
-        --gl-focus-color: var(--color-violet-600);
-        --gl-focus-outline: 1px solid var(--gl-focus-color);
-        --gl-kbd-focus-color: var(--color-cyan-600);
-        --gl-kbd-focus-outline: 1px solid var(--gl-kbd-focus-color);
-        --gl-error-outline: 1px solid var(--gl-error-color);
+        --error-color: var(--color-rose-500);
+        --disabled-fg: var(--color-zinc-600);
+        --disabled-bg: var(--color-black);
+        --focus-color: var(--color-violet-600);
+        --focus-outline: 1px solid var(--focus-color);
+        --kbd-focus-color: var(--color-cyan-600);
+        --kbd-focus-outline: 1px solid var(--kbd-focus-color);
+        --error-outline: 1px solid var(--error-color);
 
         /*
         <gl-text-input> & friends
         */
-        --gl-input-height: 2.25rem;
-        --gl-input-padding: var(--gl-spacing-2) var(--gl-spacing-2);
-        --gl-input-internal-spacing: var(--gl-spacing-3);
+        --input-height: 2.25rem;
+        --input-padding: var(--spacing-2) var(--spacing-2);
+        --input-internal-spacing: var(--spacing-3);
 
-        --gl-input-fg: var(--gl-fg);
-        --gl-input-bg: var(--color-zinc-200);
-        --gl-input-placeholder-fg: var(--color-gray-600);
-        --gl-input-disabled-fg: var(--gl-disabled-fg);
-        --gl-input-disabled-bg: var(--gl-disabled-bg);
+        --input-fg: var(--fg);
+        --input-bg: var(--color-zinc-200);
+        --input-placeholder-fg: var(--color-gray-600);
+        --input-disabled-fg: var(--disabled-fg);
+        --input-disabled-bg: var(--disabled-bg);
 
-        --gl-field-spacing: var(--gl-spacing-2);
-        --gl-field-internal-spacing: var(--gl-spacing-5);
-        --gl-field-label-fg: var(--gl-fg);
-        --gl-field-caption-fg: var(--color-secondary-600);
-        --gl-field-caption-size: var(--gl-font-size-s);
-        --gl-field-validation-fg: var(--color-rose-600);
+        --field-spacing: var(--spacing-2);
+        --field-internal-spacing: var(--spacing-5);
+        --field-label-fg: var(--fg);
+        --field-caption-fg: var(--color-secondary-600);
+        --field-caption-size: var(--font-size-s);
+        --field-validation-fg: var(--color-rose-600);
     }
 `;

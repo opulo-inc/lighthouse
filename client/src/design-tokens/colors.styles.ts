@@ -36,7 +36,7 @@ export default css`
         ${unsafeCSS(semanticColorRules.join("\n"))};
 
         /* Global colors */
-        --gl-bg: var(--color-black);
-        --gl-fg: var(--color-white);
+        --bg: var(--color-black);
+        --fg: var(--color-white);
     }
 `;

@@ -18,13 +18,13 @@ export default {
                 style="width: 64px; height: 48px; background: var(--color-purple-600); border: 1px solid transparent; border-radius: var(--radius);"></div>`;
 
             return renderGalleryTable("Border radius", [
-                renderGalleryRow(computedStyle, "--gl-radius-none", "--radius", radiusDiv),
-                renderGalleryRow(computedStyle, "--gl-radius-s", "--radius", radiusDiv),
-                renderGalleryRow(computedStyle, "--gl-radius-m", "--radius", radiusDiv),
-                renderGalleryRow(computedStyle, "--gl-radius-l", "--radius", radiusDiv),
-                renderGalleryRow(computedStyle, "--gl-radius-xl", "--radius", radiusDiv),
-                renderGalleryRow(computedStyle, "--gl-radius-circle", "--radius", radiusDiv),
-                renderGalleryRow(computedStyle, "--gl-radius-pill", "--radius", radiusDiv),
+                renderGalleryRow(computedStyle, "--radius-none", "--radius", radiusDiv),
+                renderGalleryRow(computedStyle, "--radius-s", "--radius", radiusDiv),
+                renderGalleryRow(computedStyle, "--radius-m", "--radius", radiusDiv),
+                renderGalleryRow(computedStyle, "--radius-l", "--radius", radiusDiv),
+                renderGalleryRow(computedStyle, "--radius-xl", "--radius", radiusDiv),
+                renderGalleryRow(computedStyle, "--radius-circle", "--radius", radiusDiv),
+                renderGalleryRow(computedStyle, "--radius-pill", "--radius", radiusDiv),
             ]);
         },
     },

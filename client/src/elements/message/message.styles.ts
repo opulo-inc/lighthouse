@@ -8,25 +8,25 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --variant-bg: var(--gl-message-bg);
+        --variant-bg: var(--message-bg);
 
         display: flex;
         flex-direction: column;
 
         width: fit-content;
-        padding: var(--gl-message-padding);
+        padding: var(--message-padding);
 
-        color: var(--gl-message-fg);
+        color: var(--message-fg);
 
         background: var(--variant-bg);
         border: 1px solid transparent;
-        border-radius: var(--gl-message-radius);
+        border-radius: var(--message-radius);
     }
 
     [part="body"] {
         display: flex;
         flex-direction: row;
-        gap: var(--gl-spacing-4);
+        gap: var(--spacing-4);
         align-items: stretch;
     }
 
@@ -37,7 +37,7 @@ export default css`
     }
 
     [part="actions"] {
-        margin-top: var(--gl-spacing-5);
+        margin-top: var(--spacing-5);
     }
 
     :host([variant="primary"]) {

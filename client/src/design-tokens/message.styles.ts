@@ -10,9 +10,9 @@ export default css`
     :host,
     :root {
         /* <gl-message> */
-        --gl-message-bg: var(--color-zinc-200);
-        --gl-message-fg: var(--color-white);
-        --gl-message-padding: var(--gl-spacing-5);
-        --gl-message-radius: var(--gl-radius-m);
+        --message-bg: var(--color-zinc-200);
+        --message-fg: var(--color-white);
+        --message-padding: var(--spacing-5);
+        --message-radius: var(--radius-m);
     }
 `;

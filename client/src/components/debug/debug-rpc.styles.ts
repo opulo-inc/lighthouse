@@ -15,11 +15,11 @@ export default css`
     }
 
     .rpc-log {
-        font-family: var(--gl-font-mono);
+        font-family: var(--font-mono);
     }
 
     .rpc-status {
-        padding: var(--gl-spacing-2);
+        padding: var(--spacing-2);
         color: var(--color-neutral-900);
         white-space: nowrap;
     }
@@ -44,7 +44,7 @@ export default css`
         & span {
             display: flex;
             align-items: center;
-            padding: var(--gl-spacing-1) var(--gl-spacing-2);
+            padding: var(--spacing-1) var(--spacing-2);
 
             &.truncate {
                 overflow: hidden;

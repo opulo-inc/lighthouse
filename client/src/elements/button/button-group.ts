@@ -47,12 +47,12 @@ export class GlButtonGroup extends GlimmerElement {
             :host([split]) ::slotted(gl-button:first-child),
             :host([spacing="none"]) ::slotted(gl-button:first-child),
             :host([split]) ::slotted(gl-dropdown-menu:first-child) {
-                --border-radius-left: var(--gl-button-radius);
+                --border-radius-left: var(--button-radius);
             }
             :host([split]) ::slotted(gl-button:last-child),
             :host([spacing="none"]) ::slotted(gl-button:last-child),
             :host([split]) ::slotted(gl-dropdown-menu) {
-                --border-radius-right: var(--gl-button-radius);
+                --border-radius-right: var(--button-radius);
             }
 
             :host([align="right"]) {

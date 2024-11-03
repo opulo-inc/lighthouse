@@ -16,13 +16,13 @@ export default css`
         width: fit-content;
         padding: var(--padding-inline, 0) var(--padding-block, 0);
 
-        background: var(--gl-input-bg);
+        background: var(--input-bg);
         border: 1px solid transparent;
-        border-radius: var(--gl-radius-s);
+        border-radius: var(--radius-s);
     }
 
     :host(:focus-visible) {
-        outline: var(--gl-focus-outline);
+        outline: var(--focus-outline);
     }
 
     :host([horizontal]) {

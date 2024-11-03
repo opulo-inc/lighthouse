@@ -18,15 +18,15 @@ export default css`
 
         box-sizing: border-box;
         width: max-content;
-        padding: var(--gl-spacing-2) var(--gl-spacing-2);
+        padding: var(--spacing-2) var(--spacing-2);
 
-        font-size: var(--gl-font-size-s);
+        font-size: var(--font-size-s);
         line-height: 1;
         color: var(--fg);
 
         background: var(--bg);
         border: 1px solid var(--border-color, transparent);
-        border-radius: var(--gl-radius-m);
+        border-radius: var(--radius-m);
     }
 
     :host,
@@ -66,8 +66,8 @@ export default css`
     }
 
     :host([pill]) {
-        padding: var(--gl-spacing-2) var(--gl-spacing-3);
-        border-radius: var(--gl-radius-pill);
+        padding: var(--spacing-2) var(--spacing-3);
+        border-radius: var(--radius-pill);
     }
 
     :host([pulse]) {

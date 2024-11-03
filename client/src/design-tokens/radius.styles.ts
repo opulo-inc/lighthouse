@@ -9,12 +9,12 @@ import { css } from "@glimmer/lit";
 export default css`
     :host,
     :root {
-        --gl-radius-none: 0;
-        --gl-radius-s: 0.1875rem;
-        --gl-radius-m: 0.25rem;
-        --gl-radius-l: 0.5rem;
-        --gl-radius-xl: 1rem;
-        --gl-radius-circle: 50%;
-        --gl-radius-pill: 9999px;
+        --radius-none: 0;
+        --radius-s: 0.1875rem;
+        --radius-m: 0.25rem;
+        --radius-l: 0.5rem;
+        --radius-xl: 1rem;
+        --radius-circle: 50%;
+        --radius-pill: 9999px;
     }
 `;

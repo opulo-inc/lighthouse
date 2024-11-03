@@ -9,16 +9,16 @@ import { css } from "@glimmer/lit";
 export default css`
     :host,
     :root {
-        --gl-spacing-0: 0;
-        --gl-spacing-1: 0.125rem;
-        --gl-spacing-2: 0.25rem;
-        --gl-spacing-3: 0.5rem;
-        --gl-spacing-4: 0.75rem;
-        --gl-spacing-5: 1rem;
-        --gl-spacing-6: 1.25rem;
-        --gl-spacing-7: 1.75rem;
-        --gl-spacing-8: 2.25rem;
-        --gl-spacing-9: 3rem;
-        --gl-spacing-10: 4.5rem;
+        --spacing-0: 0;
+        --spacing-1: 0.125rem;
+        --spacing-2: 0.25rem;
+        --spacing-3: 0.5rem;
+        --spacing-4: 0.75rem;
+        --spacing-5: 1rem;
+        --spacing-6: 1.25rem;
+        --spacing-7: 1.75rem;
+        --spacing-8: 2.25rem;
+        --spacing-9: 3rem;
+        --spacing-10: 4.5rem;
     }
 `;
