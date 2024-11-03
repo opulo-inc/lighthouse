@@ -14,12 +14,14 @@ import messageStyles from "./message.styles";
 import radiusStyles from "./radius.styles";
 import scrollbarStyles from "./scrollbar.styles";
 import shellStyles from "./shell.styles";
+import sizeStyles from "./size.styles.ts";
 import spacingStyles from "./spacing.styles";
 import typographyStyles from "./typography.styles";
 
 // postcss-lit-disable-next-line
 export default css`
     ${colorsStyles}
+    ${sizeStyles}
     ${typographyStyles}
     ${spacingStyles}
     ${animationStyles}
