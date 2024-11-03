@@ -5,7 +5,7 @@
  */
 
 import { useStore } from "@glimmer/common/yrsa";
-import { GlimmerElement, GlRange, GlTextInput } from "@glimmer/elements";
+import { GlimmerElement, GlSlider, GlTextInput } from "@glimmer/elements";
 import { element, html, live, nothing, property, query } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 import { cameraioStore, iterControls, type CameraState, type ControlValues } from "@glimmer/stores/cameraio";
@@ -44,13 +44,13 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
             switch (control.type) {
                 case "int":
                     elm = html`<gl-field label="${control.description}">
-                        <gl-range
+                        <gl-slider
                             name="${control_name}"
                             min="${control.min ?? 0}"
                             max="${control.max ?? 0}"
                             step="${control.step ?? 1}"
                             .value=${live(valNum)}
-                            ?readonly=${!control.writeable}></gl-range>
+                            ?readonly=${!control.writeable}></gl-slider>
                         <gl-text-input
                             target="${control_name}"
                             type="number"
@@ -132,7 +132,7 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
             return;
         }
 
-        const range = this._form[rangeName] as GlRange;
+        const range = this._form[rangeName] as GlSlider;
         range.value = value;
         await this._handleFormChange(e);
     }

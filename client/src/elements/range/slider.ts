@@ -24,10 +24,10 @@ import {
     type FormRestoreReason,
     type Ref,
 } from "@glimmer/lit";
-import styles from "./range.styles";
+import styles from "./slider.styles";
 
 @element
-export class GlRange extends IsFormAssociated(GlimmerElement) {
+export class GlSlider extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()

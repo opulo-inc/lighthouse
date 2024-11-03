@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlRange } from "./range";
+export { GlSlider } from "./slider";

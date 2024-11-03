@@ -6,7 +6,7 @@
 
 import { TinyColor } from "@ctrl/tinycolor";
 import { useSelector } from "@glimmer/common/yrsa";
-import { GlimmerElement, GlMenu, type GlRange } from "@glimmer/elements";
+import { GlimmerElement, GlMenu, type GlSlider } from "@glimmer/elements";
 import { element, html, live, nothing } from "@glimmer/lit";
 import { motionStore, type LightRGBA } from "@glimmer/stores/motion";
 import styles from "./machine-control-lights.styles";
@@ -45,7 +45,7 @@ export class GlMachineControlLights extends GlimmerElement {
             <gl-stack spacing="2" class="light-control">
                 <label for="${name}.color">${label}</label>
                 <div class="inputs">
-                    <gl-range
+                    <gl-slider
                         id="${name}.brightness"
                         name="${name}.brightness"
                         min="0"
@@ -53,7 +53,7 @@ export class GlMachineControlLights extends GlimmerElement {
                         step="1"
                         tooltip="none"
                         .value=${live(a)}
-                        @change=${async () => this._handleLightControlChange(name)}></gl-range>
+                        @change=${async () => this._handleLightControlChange(name)}></gl-slider>
                     <gl-menu
                         horizontal
                         id="${name}.color"
@@ -71,7 +71,7 @@ export class GlMachineControlLights extends GlimmerElement {
     }
 
     private _getLightBrightnessInput(which: string) {
-        return this.renderRoot.querySelector<GlRange>(`[name="${which}.brightness"]`);
+        return this.renderRoot.querySelector<GlSlider>(`[name="${which}.brightness"]`);
     }
     private _getLightColorInput(which: string) {
         return this.renderRoot.querySelector<GlMenu>(`[name="${which}.color"]`);

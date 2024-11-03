@@ -87,7 +87,7 @@ export default {
                     </gl-field>
                     <!-- sliders -->
                     <gl-field label="Slider" caption="0-100?">
-                        <gl-range></gl-range>
+                        <gl-slider name="slider"></gl-slider>
                     </gl-field>
                     <!-- switches -->
                     <gl-field label="Example switch">
