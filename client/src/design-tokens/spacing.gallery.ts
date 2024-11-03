@@ -14,8 +14,13 @@ export default {
         render({ host }) {
             const computedStyle = getComputedStyle(host);
 
-            const spacingDiv = html`<div
-                style="width: var(--size); height: var(--size); background: var(--color-purple-600);"></div>`;
+            const spacingDiv = html`<div style="display: flex; gap: var(--size);">
+                <div style="width: 64px; height: 64px; background: var(--color-purple-600);"></div>
+                <div style="width: 64px; height: 64px; background: var(--color-purple-600);"></div>
+                <div style="width: 64px; height: 64px; background: var(--color-purple-600);"></div>
+                <div style="width: 64px; height: 64px; background: var(--color-purple-600);"></div>
+                <div style="width: 64px; height: 64px; background: var(--color-purple-600);"></div>
+            </div>`;
 
             return renderGalleryTable("Spacing", [
                 renderGalleryRow(computedStyle, "--spacing-0", "--size", spacingDiv),

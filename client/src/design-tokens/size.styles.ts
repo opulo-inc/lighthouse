@@ -30,8 +30,8 @@ export default css`
         --size-112: 7rem; /* 112px */
         --size-128: 8rem; /* 128px */
 
-        --size-container-0: 240px;
-        --size-container-1: 360px;
+        --size-container-1: 240px;
+        --size-container-2: 360px;
         --size-container-3: 480px;
         --size-container-4: 640px;
         --size-container-5: 768px;
