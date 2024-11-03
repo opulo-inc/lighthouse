@@ -18,15 +18,14 @@ export default css`
         --font-decorative: Figtree, "Roboto", BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif,
             "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
 
-        --font-size-2xs: 0.625rem; /* 10px */
-        --font-size-xs: 0.75rem; /* 12px */
-        --font-size-s: 0.875rem; /* 14px */
-        --font-size-m: 1rem; /* 1rem = 16px */
-        --font-size-l: 1.25rem; /* 20px */
-        --font-size-xl: 1.5rem; /* 24px */
-        --font-size-2xl: 2.25rem; /* 36px */
-        --font-size-3xl: 3rem; /* 48px */
-        --font-size-4xl: 4.5rem; /* 72px */
+        --font-size-xs: var(--size-8);
+        --font-size-s: var(--size-12);
+        --font-size-m: var(--size-16);
+        --font-size-l: var(--size-20);
+        --font-size-xl: var(--size-24);
+        --font-size-2xl: var(--size-36);
+        --font-size-3xl: var(--size-48);
+        --font-size-4xl: var(--size-64);
 
         --font-weight-light: 300;
         --font-weight-normal: 400;

@@ -22,7 +22,7 @@ export default css`
         max-width: 100%;
         margin-block: var(--spacing-5);
 
-        font-size: var(--font-size-s);
+        font-size: var(--font-size-m);
         color: var(--fg);
 
         border-color: transparent;
@@ -107,7 +107,7 @@ export default css`
         &.is-high-density {
             padding: 0.25em 0.5em;
             font-family: var(--font-mono);
-            font-size: var(--font-size-xs);
+            font-size: var(--font-size-s);
             white-space: wrap;
 
             & th,

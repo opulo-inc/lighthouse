@@ -15,7 +15,7 @@ export default {
                 const swatches = primitiveColorShades.map(
                     (shade) =>
                         html`<div
-                            style="text-align: center; font-size: var(--font-size-xs); font-family: var(--font-mono);">
+                            style="text-align: center; font-size: var(--font-size-s); font-family: var(--font-mono);">
                             <div style="width: 48px; height: 48px; background: var(--color-${name}-${shade});"></div>
                             ${shade}
                         </div>`,

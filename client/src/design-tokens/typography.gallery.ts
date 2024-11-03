@@ -24,7 +24,6 @@ export default {
                     renderGalleryRow(computedStyle, "--font-mono", "font-family", "Example text"),
                 ]),
                 renderGalleryTable("Size", [
-                    renderGalleryRow(computedStyle, "--font-size-2xs", "font-size", "Example text"),
                     renderGalleryRow(computedStyle, "--font-size-xs", "font-size", "Example text"),
                     renderGalleryRow(computedStyle, "--font-size-s", "font-size", "Example text"),
                     renderGalleryRow(computedStyle, "--font-size-m", "font-size", "Example text"),
