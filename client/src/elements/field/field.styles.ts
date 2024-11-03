@@ -8,14 +8,16 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --error-msg-fg: var(--gl-input-error-msg-fg);
-        --error-msg-bg: var(--gl-input-error-msg-bg);
-        --error-msg-padding: var(--gl-input-padding);
-        --gap: var(--gl-spacing-5);
+        --spacing: var(--gl-field-spacing);
+        --internal-spacing: var(--gl-field-internal-spacing);
+        --label-fg: var(--gl-field-label-fg);
+        --caption-fg: var(--gl-field-caption-fg);
+        --caption-size: var(--gl-field-caption-size);
+        --validation-fg: var(--gl-field-validation-fg);
 
         display: flex;
         flex-direction: column;
-        gap: var(--gl-spacing-1);
+        gap: var(--spacing);
         color: inherit;
     }
 
@@ -27,7 +29,7 @@ export default css`
 
     [part="label"] {
         display: flex;
-        gap: var(--gap);
+        gap: var(--internal-spacing);
     }
     [part="label-text"] {
         flex: 1;
@@ -41,20 +43,24 @@ export default css`
         align-self: center;
     }
 
+    /* Caption */
+    [part="caption"] {
+        font-size: var(--caption-size);
+        color: var(--caption-fg);
+    }
+
     /* Validation message */
 
     [part="validation"] {
-        margin-top: calc(var(--gl-spacing-1) * -1);
-        padding: var(--error-msg-padding);
-        color: var(--error-msg-fg);
-        background: var(--error-msg-bg);
+        font-size: var(--caption-size);
+        color: var(--validation-fg);
     }
 
     /* Controls */
 
     [part="control"] {
         display: flex;
-        gap: var(--gap);
+        gap: var(--internal-spacing);
         align-items: flex-end;
     }
 
@@ -73,7 +79,7 @@ export default css`
 
     :host([horizontal]) {
         flex-direction: row;
-        gap: var(--gap);
+        gap: var(--internal-spacing);
         align-items: center;
 
         & [part="control"] {
@@ -84,7 +90,9 @@ export default css`
     /* Combined layout */
 
     :host([control-layout="combined"]) {
-        --gap: 1px;
+        & [part="control"] {
+            --internal-spacing: 1px;
+        }
     }
     :host([control-layout="combined"]) ::slotted(gl-button),
     :host([control-layout="combined"]) ::slotted(gl-dropdown-menu) {

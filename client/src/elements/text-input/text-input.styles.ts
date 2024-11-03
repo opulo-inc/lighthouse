@@ -20,11 +20,9 @@ export default css`
         --placeholder-fg: var(--gl-input-placeholder-fg);
         --disabled-fg: var(--gl-input-disabled-fg);
         --disabled-bg: var(--gl-input-disabled-bg);
-        --error-msg-fg: var(--gl-input-error-msg-fg);
-        --error-msg-bg: var(--gl-input-error-msg-bg);
         --focus-color: var(--gl-focus-color);
-        --focus-outline: 1px solid var(--focus-color);
-        --error-outline: 1px solid var(--error-msg-bg);
+        --focus-outline: var(--gl-focus-outline);
+        --error-outline: var(--gl-error-outline);
 
         overflow-x: hidden;
         display: block;
@@ -77,12 +75,6 @@ export default css`
         --outline: none;
 
         gap: 0.15em;
-    }
-
-    [part="error"] {
-        padding: var(--padding);
-        color: var(--error-msg-fg);
-        background: var(--error-msg-bg);
     }
 
     [part="input-container"] {

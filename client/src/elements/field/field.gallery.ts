@@ -29,6 +29,9 @@ export default {
                         <gl-icon slot="label-addons">help</gl-icon>
                         <gl-text-input name="name"></gl-text-input>
                     </gl-field>
+                    <gl-field label="Invalid" caption="Field caption" validation-message="This is invalid!">
+                        <gl-text-input name="name" required invalid></gl-text-input>
+                    </gl-field>
                     <!-- horizontal -->
                     <gl-field label="Horizontal" horizontal>
                         <gl-icon slot="label-addons">info</gl-icon>
@@ -63,6 +66,17 @@ export default {
                         <gl-text-input name="y" type="number" required></gl-text-input>
                         <label for="x">Z</label>
                         <gl-text-input name="z" type="number" required value="3"></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Grouped with internal labels">
+                        <gl-text-input name="x" type="number" required value="1">
+                            <label for="x" slot="prefix">X</label>
+                        </gl-text-input>
+                        <gl-text-input name="y" type="number" required>
+                            <label for="y" slot="prefix">Y</label>
+                        </gl-text-input>
+                        <gl-text-input name="z" type="number" required value="3">
+                            <label for="z" slot="prefix">Z</label>
+                        </gl-text-input>
                     </gl-field>
                     <!-- combobox -->
                     <gl-field label="Combobox">
