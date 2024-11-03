@@ -8,6 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     form {
-        min-width: 380px;
+        min-width: var(--size-container-4);
     }
 `;

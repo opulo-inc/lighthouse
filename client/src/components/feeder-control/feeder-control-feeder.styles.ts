@@ -8,6 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     gl-panel {
-        min-width: 640px;
+        min-width: var(--size-container-4);
     }
 `;

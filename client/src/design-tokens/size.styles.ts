@@ -29,5 +29,14 @@ export default css`
         --size-96: 6rem; /* 96px */
         --size-112: 7rem; /* 112px */
         --size-128: 8rem; /* 128px */
+
+        --size-container-0: 240px;
+        --size-container-1: 360px;
+        --size-container-3: 480px;
+        --size-container-4: 640px;
+        --size-container-5: 768px;
+        --size-container-6: 1024px;
+        --size-container-7: 1440px;
+        --size-container-8: 1920px;
     }
 `;

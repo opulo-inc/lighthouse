@@ -14,17 +14,17 @@ export default css`
         width: 100%;
         height: 100%;
 
-        background: rgb(51 51 51);
+        background: var(--shell-bg);
     }
 
     pre {
         display: block;
 
         margin: 0;
-        padding: 0.5rem;
+        padding: var(--spacing-3);
 
-        font-family: "IBM Plex Mono", monospace;
-        line-height: 1.5;
+        font-family: var(--font-mono);
+        line-height: var(--line-height-m);
         color: white;
         word-wrap: normal;
         white-space: pre;

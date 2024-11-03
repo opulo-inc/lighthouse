@@ -14,7 +14,7 @@ export default {
     default: {
         render() {
             return html`<form @submit=${(e: Event) => e.preventDefault()}>
-                <gl-stack style="max-width: 640px">
+                <gl-stack style="max-width: var(--size-container-4);">
                     <gl-field label="Native input" caption="Field caption">
                         <input type="text" name="name" value="Field value" required />
                     </gl-field>

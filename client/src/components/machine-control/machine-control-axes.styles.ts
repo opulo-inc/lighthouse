@@ -8,7 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     gl-panel {
-        min-width: 380px;
+        min-width: var(--size-container-4);
     }
 
     .xy-jog {

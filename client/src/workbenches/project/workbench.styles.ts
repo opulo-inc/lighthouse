@@ -45,6 +45,6 @@ export default css`
     }
 
     .board-properties {
-        max-width: 480px;
+        max-width: var(--size-container-3);
     }
 `;

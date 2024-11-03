@@ -13,7 +13,7 @@ import "./switch";
 export default {
     default: {
         render() {
-            return html`<gl-stack style="max-width: 360px">
+            return html`<gl-stack style="max-width: var(--size-container-3);">
                 <gl-field label="Switch">
                     <gl-switch name="switch"></gl-switch>
                 </gl-field>

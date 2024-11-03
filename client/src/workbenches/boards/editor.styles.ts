@@ -9,7 +9,7 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         display: grid;
-        grid-template: auto / 4fr min-content minmax(380px, 1fr);
+        grid-template: auto / 4fr min-content minmax(var(--size-container-1), 1fr);
         width: 100%;
         height: 100%;
     }

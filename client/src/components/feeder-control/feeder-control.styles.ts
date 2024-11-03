@@ -12,6 +12,6 @@ export default css`
     }
 
     :host > gl-stack > * {
-        width: min(650px, 100%);
+        width: min(var(--size-container-4), 100%);
     }
 `;

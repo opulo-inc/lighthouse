@@ -8,7 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        max-width: 480px;
+        max-width: var(--size-container-4);
     }
 
     h3 {

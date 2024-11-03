@@ -19,11 +19,7 @@ export class GlConnectingToHost extends GlimmerElement {
             }
 
             gl-icon[spin] {
-                font-size: 5rem;
-            }
-
-            code {
-                font-size: 95%;
+                font-size: var(--size-80);
             }
         `,
     ];

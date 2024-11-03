@@ -46,7 +46,7 @@ export default css`
         display: flex;
         flex: 1;
         flex-direction: column;
-        gap: 0.1rem;
+        gap: var(--size-2);
         align-items: var(--_menu-item-align, start);
 
         ::slotted(code) {
