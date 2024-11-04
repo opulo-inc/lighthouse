@@ -78,19 +78,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
     @attribute({ reflect: false })
     set value(value: string) {
         this._value = value;
-
-        this.selected = value;
-        const item = this.selectedItem;
-        if (item) {
-            this._text = item.text ?? item.value;
-        } else {
-            this._text = this._value;
-        }
-
-        if (this._input) {
-            this._input.value = this._text;
-        }
-
+        this._updateValueDisplay(value);
         this[updateFormValue]();
     }
     get value(): string {
@@ -201,9 +189,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     protected override firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>): void {
         // Set value after first update so that it can pull the correct option's text.
-        if (this.hasAttribute("value")) {
-            this.value = this.getAttribute("value") ?? "";
-        }
+        this._updateValueDisplay(this.value);
         return super.firstUpdated(_changedProperties);
     }
 
@@ -254,6 +240,24 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
                     <slot></slot>
                 </div>
             </gl-popover>`;
+    }
+
+    private _updateValueDisplay(value: string, delayed: number = 0) {
+        // If child DOM nodes aren't ready, retry after they've had a chance to render.
+        if ((!this._input || !this.items) && delayed < 2) {
+            requestAnimationFrame(() => this._updateValueDisplay(value, delayed + 1));
+            return;
+        }
+
+        this.selected = value;
+        const item = this.selectedItem;
+
+        if (item) {
+            this._text = item.text ?? item.value;
+        } else {
+            this._text = this._value;
+        }
+        this._input.value = this._text;
     }
 
     private _filterOptions(value: string) {
