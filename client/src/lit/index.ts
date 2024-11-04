@@ -5,7 +5,6 @@
  */
 
 export * from "./aliases";
-export { AnchorProxyController, IsAnchorLike, type IAnchorLike, type ReferrerPolicy } from "./anchor";
 export { DisposableController } from "./disposable";
 export { HasElementInternals, internals } from "./element-internals";
 export {
