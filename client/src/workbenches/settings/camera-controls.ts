@@ -36,15 +36,14 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
         const control_elms = [];
 
         for (const [control_name, control] of iterControls(camera)) {
-            let elm;
+            let inputElm;
             const valNum = control.value ?? control.default ?? 0;
             const valBool = control.value ?? control.default ?? false;
             const valStr = control.value ?? control.default ?? "";
 
             switch (control.type) {
                 case "int":
-                    elm = html`<gl-field label="${control.description}">
-                        <gl-slider
+                    inputElm = html`<gl-slider
                             name="${control_name}"
                             min="${control.min ?? 0}"
                             max="${control.max ?? 0}"
@@ -58,33 +57,33 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
                             max="${control.max ?? 0}"
                             step="${control.step ?? 1}"
                             .value=${live(valNum)}
-                            @change=${this._handleRangeTextChange}></gl-text-input>
-                    </gl-field>`;
+                            @change=${this._handleRangeTextChange}></gl-text-input>`;
                     break;
                 case "bool":
-                    elm = html`<gl-field label="${control.description}">
-                        <gl-switch
-                            name="${control_name}"
-                            ?checked="${valBool}"
-                            ?readonly=${!control.writeable}></gl-switch>
-                    </gl-field>`;
+                    inputElm = html`<gl-switch
+                        name="${control_name}"
+                        ?checked="${valBool}"
+                        ?readonly=${!control.writeable}></gl-switch>`;
                     break;
                 case "menu":
-                    elm = html`<gl-field label="${control.description}">
-                        <gl-combobox name="${control_name}" .value=${live(`${valNum}`)} ?readonly=${!control.writeable}>
-                            ${Object.entries(control.options ?? {}).map(
-                                ([k, v]) => html`<gl-menu-item value="${k}">${v}</gl-menu-item>`,
-                            )}
-                        </gl-combobox>
-                    </gl-field>`;
+                    inputElm = html`<gl-combobox
+                        name="${control_name}"
+                        .value=${live(`${valNum}`)}
+                        ?readonly=${!control.writeable}>
+                        ${Object.entries(control.options ?? {}).map(
+                            ([k, v]) => html`<gl-menu-item value="${k}">${v}</gl-menu-item>`,
+                        )}
+                    </gl-combobox>`;
                     break;
                 case "unknown":
-                    elm = html`<gl-field label="${control.description}">
-                        <gl-text-input name="${control_name}" .value=${live(valStr)} readonly></gl-text-input>
-                    </gl-field>`;
+                    inputElm = html`<gl-text-input
+                        name="${control_name}"
+                        .value=${live(valStr)}
+                        readonly></gl-text-input>`;
                     break;
             }
-            control_elms.push(elm);
+
+            control_elms.push(html`<gl-field label="${control.description}">${inputElm}</gl-field>`);
         }
 
         return html`
