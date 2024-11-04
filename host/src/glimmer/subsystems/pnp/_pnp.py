@@ -7,6 +7,7 @@ from __future__ import annotations
 import time
 
 from glimmer.common import logging
+from glimmer.common.events import Emitter, Event
 from glimmer.common.math import Vec2D
 from glimmer.common.math.angle import Angle
 from glimmer.common.result import Err, Ok, Result, is_err
@@ -31,6 +32,7 @@ from ._types import (
 class PickAndPlace:
     config: PickAndPlaceConfig
     state: PickAndPlaceState
+    on_state_changed: Event[PickAndPlaceState]
     actions: IPickAndPlaceActions
 
     def __init__(self, *, actions: IPickAndPlaceActions):
@@ -39,13 +41,22 @@ class PickAndPlace:
         self.state = PickAndPlaceState()
         self.actions = actions
 
+        self._on_state_changed = Emitter[PickAndPlaceState]()
+        self.on_state_changed = self._on_state_changed.event
+
+    def _notify_state_changed(self):
+        self._on_state_changed.fire(self.state)
+
     def handle_machine_connected(self):
-        self.state.is_connected = True
+        self.state.connected = True
+        self._notify_state_changed()
 
     def handle_machine_disconnected(self):
-        self.state.is_connected = False
-        self.state.is_homed = False
-        self.state.xy_offset = None
+        self.state.connected = False
+        self.state.homed = False
+        self.state.xy_calibrated = False
+        self.state.xy_offset = Vec2D(0, 0)
+        self._notify_state_changed()
 
     def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True):
         actions = self.actions
@@ -70,6 +81,8 @@ class PickAndPlace:
         actions.finish_moves()
 
         result = destination
+
+        self._notify_state_changed()
         return Ok(result)
 
     def move(self, x: float, y: float, *, safe_z: bool = True) -> Result[Vec2D, PickAndPlaceError]:
@@ -82,6 +95,8 @@ class PickAndPlace:
         destination = destination + offset
 
         result = self.uncalibrated_move(*destination, safe_z=safe_z)
+
+        self._notify_state_changed()
         return result
 
     def _check_valid_nozzle(self, nozzle: str) -> Result[None, InvalidActionError]:
@@ -109,6 +124,7 @@ class PickAndPlace:
         self.actions.move_nozzle_z(nozzle, z)
         self.actions.finish_moves()
 
+        self._notify_state_changed()
         return Ok(z)
 
     def rotate_nozzle(self, nozzle: str, angle: Angle) -> Result[Angle, PickAndPlaceError]:
@@ -120,6 +136,7 @@ class PickAndPlace:
         self.actions.rotate_nozzle(nozzle, angle)
         self.actions.finish_moves()
 
+        self._notify_state_changed()
         return Ok(angle)
 
     def home(self) -> Result[None, PickAndPlaceError]:
@@ -137,8 +154,10 @@ class PickAndPlace:
         actions.move_safe_z()
         self.actions.finish_moves()
 
-        self.state.is_homed = True
-        self.state.xy_offset = None
+        self.state.homed = True
+        self.state.xy_calibrated = False
+        self.state.xy_offset = Vec2D(0, 0)
+        self._notify_state_changed()
 
         return Ok()
 
@@ -146,10 +165,14 @@ class PickAndPlace:
         if is_err(err := self.state.check_connected()):
             return err
 
-        if not self.state.is_homed and is_err(err := self.home()):
+        if not self.state.homed and is_err(err := self.home()):
             return err
 
-        offset = self.state.xy_offset = None
+        self.state.xy_calibrated = False
+        self.state.xy_offset = Vec2D(0, 0)
+        self._notify_state_changed()
+
+        offset = None
         ppmm = self.config.top_camera_ppmm
         measurement_position = self.config.homing_fiducial_location
 
@@ -183,6 +206,8 @@ class PickAndPlace:
             return Err(PickAndPlaceError("couldn't calibrate home, fiducial not found"))
 
         self.state.xy_offset = offset
+        self.state.xy_calibrated = True
+        self._notify_state_changed()
 
         return Ok(offset)
 
@@ -222,6 +247,8 @@ class PickAndPlace:
             return err
 
         self.actions.enable_vacuum(nozzle)
+
+        self._notify_state_changed()
         return Ok()
 
     def disable_vacuum(self, nozzle: str) -> Result[None, PickAndPlaceError]:
@@ -229,6 +256,8 @@ class PickAndPlace:
             return err
 
         self.actions.disable_vacuum(nozzle)
+
+        self._notify_state_changed()
         return Ok()
 
     def pick(self, nozzle: str, x: float, y: float, z: float):
@@ -253,6 +282,7 @@ class PickAndPlace:
         # TODO: Should this lift the nozzle?
 
         self.state.nozzle_has_part[nozzle] = True
+        self._notify_state_changed()
 
         return Ok()
 
@@ -278,6 +308,7 @@ class PickAndPlace:
         # TODO: Should this lift the nozzle?
 
         self.state.nozzle_has_part[nozzle] = False
+        self._notify_state_changed()
 
         return Ok()
 
@@ -294,5 +325,6 @@ class PickAndPlace:
             return err
 
         self.state.nozzle_has_part[nozzle] = False
+        self._notify_state_changed()
 
         return Ok()

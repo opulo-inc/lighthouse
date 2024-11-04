@@ -40,24 +40,25 @@ class PickAndPlaceConfig(pydantic.BaseModel):
 
 
 class PickAndPlaceState(pydantic.BaseModel):
-    is_connected: bool = False
-    is_homed: bool = False
-    xy_offset: Vec2D | None = None
+    connected: bool = False
+    homed: bool = False
+    xy_calibrated: bool = False
+    xy_offset: Vec2D = Vec2D(0, 0)
     location: Vec3D = Vec3D(0, 0, 0)
     nozzle_has_part: dict[str, bool] = pydantic.Field(default_factory=lambda: dict(left=False, right=False))
 
     def check_connected(self) -> Result[Literal[True], InvalidStateError]:
-        if self.is_connected:
+        if self.connected:
             return Ok(value=True)
         return Err(InvalidStateError("Machine not connected"))
 
     def check_homed(self) -> Result[Literal[True], InvalidStateError]:
-        if self.is_homed:
+        if self.homed:
             return Ok(value=True)
         return Err(InvalidStateError("Machine has not been homed"))
 
     def check_xy_calibrated(self) -> Result[Vec2D, InvalidStateError]:
-        if self.xy_offset is not None:
+        if self.xy_calibrated:
             return Ok(self.xy_offset)
         return Err(InvalidStateError("X/Y offset not measured"))
 

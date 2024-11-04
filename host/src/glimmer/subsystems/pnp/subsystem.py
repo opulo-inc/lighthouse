@@ -10,6 +10,7 @@ from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.common.math.angle import Angle
 from glimmer.common.threading import Promise
+from glimmer.subsystems.pnp._types import PickAndPlaceState
 
 from ._pnp import PickAndPlace
 from ._types import IPickAndPlaceActions
@@ -22,6 +23,7 @@ def setup_subsystem(context: IServiceContext):
     pnp = PickAndPlace(actions=actions)
     svc = PickAndPlaceService(pnp)
 
+    context.register_command("pnp.get_state", svc.get_state)
     context.register_command("pnp.uncalibrated_move", svc.uncalibrated_move)
     context.register_command("pnp.move", svc.move)
     context.register_command("pnp.move_nozzle", svc.move_nozzle)
@@ -35,6 +37,8 @@ def setup_subsystem(context: IServiceContext):
 
     context.listen("machineio.on_connected", svc.handle_machineio_connected)
     context.listen("machineio.on_disconnected", svc.handle_machineio_disconnected)
+
+    pnp.on_state_changed(lambda state: context.fire_event("pnp.on_state_changed", state))
 
     log.success("service created", config=pnp.config)
 
@@ -51,6 +55,9 @@ class PickAndPlaceService:
 
     def handle_machineio_disconnected(self):
         self.pnp.handle_machine_disconnected()
+
+    def get_state(self) -> PickAndPlaceState:
+        return self.pnp.state
 
     def uncalibrated_move(self, *, x: float, y: float, safe_z: bool = True):
         return self.pnp.uncalibrated_move(x, y, safe_z=safe_z).unwrap()
