@@ -103,10 +103,10 @@ export default css`
         }
     }
     :host([placement="right"]) {
-        --_translate-start: translateX(-10%);
+        --_translate-start: translateX(10%);
     }
     :host([placement="left"]) {
-        --_translate-start: translateX(10%);
+        --_translate-start: translateX(-10%);
     }
 
     :host([placement="right"]) [part="container"] {
