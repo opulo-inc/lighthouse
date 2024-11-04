@@ -25,6 +25,9 @@ export default css`
         --disabled-border: var(--color-zinc-300);
         --disabled-bg: var(--color-zinc-100);
         --disabled-knob: var(--color-zinc-500);
+        --readonly-bg: var(--color-zinc-200);
+        --readonly-on: var(--color-primary-500);
+        --readonly-off: var(--color-secondary-500);
 
         --border: var(--off-border);
         --bg: var(--off-bg);
@@ -96,6 +99,19 @@ export default css`
         --border: var(--disabled-border);
         --bg: var(--disabled-bg);
         --knob: var(--disabled-knob);
+        --cursor: revert;
+    }
+    :host([readonly]) {
+        --border: var(--readonly-off);
+        --bg: var(--readonly-bg);
+        --knob: var(--readonly-off);
+        --cursor: revert;
+    }
+    :host([readonly][checked]) {
+        --border: var(--readonly-on);
+        --bg: var(--readonly-bg);
+        --knob: var(--readonly-on);
+        --cursor: revert;
     }
 
     :host(:focus-within) {

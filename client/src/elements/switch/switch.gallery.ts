@@ -27,6 +27,9 @@ export default {
                     <gl-switch name="switch" disabled checked></gl-switch>
                 </gl-field>
                 <gl-field label="Readonly">
+                    <gl-switch name="switch" readonly></gl-switch>
+                </gl-field>
+                <gl-field label="Readonly checked">
                     <gl-switch name="switch" checked readonly></gl-switch>
                 </gl-field>
                 <gl-field label="With icon">

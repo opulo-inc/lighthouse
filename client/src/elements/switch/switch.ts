@@ -61,6 +61,9 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     @booleanAttribute()
     required: boolean = false;
 
+    @booleanAttribute()
+    readonly = false;
+
     // disabled inherited from IsFormAssociated
     // name inherited from IsFormAssociated
 
@@ -111,14 +114,16 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     }
 
     private _handleControlClick() {
-        if (!this.disabled) {
-            this.checked = !this.checked;
-            this._dispatchChange();
+        if (this.disabled || this.readonly) {
+            return;
         }
+
+        this.checked = !this.checked;
+        this._dispatchChange();
     }
 
     private _handleKeyDown(e: KeyboardEvent) {
-        if (this.disabled) {
+        if (this.disabled || this.readonly) {
             return;
         }
 
