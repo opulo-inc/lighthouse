@@ -10,11 +10,12 @@ import { ConnectionStub, type StubCallback } from "@glimmer/common/jsonrpc";
 import "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { LocationHashSource, RouteController, element, html } from "@glimmer/lit";
+import { LocationHashSource, RouteController, createRef, element, html, ref } from "@glimmer/lit";
 import { initializeWithStubConnection } from "@glimmer/stores/connection";
 import { type GalleryContext, type GalleryEntries } from "./types";
 
 import { designTokensStyles } from "@glimmer/design-tokens";
+import type { GlSidenav } from "@glimmer/elements";
 import generatedEntries from "./gallery-entries.generated";
 import galleryStyles from "./gallery.styles";
 
@@ -46,6 +47,7 @@ export class GlGallery extends GlimmerElement {
     private _connectionStub!: ConnectionStub;
     private _context!: GalleryContext;
     private _router = new RouteController(this);
+    private _nav = createRef<GlSidenav>();
 
     override connectedCallback() {
         enableLiveReload();
@@ -117,18 +119,14 @@ export class GlGallery extends GlimmerElement {
                     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                     const defaultStateName = stateDefArray[0]![0];
                     const route = `/${elementName}/${defaultStateName}`;
-                    elementItems.push(
-                        html`<gl-sidenav-item href="#${route}" value=${route}>${elementName}</gl-sidenav-item>`,
-                    );
+                    elementItems.push(html`<gl-sidenav-item value=${route}>${elementName}</gl-sidenav-item>`);
                     continue;
                 }
 
                 const stateItems = [];
                 for (const [stateName] of stateDefArray) {
                     const route = `/${elementName}/${stateName}`;
-                    stateItems.push(
-                        html`<gl-sidenav-item href="#${route}" value=${route}>${stateName}</gl-sidenav-item>`,
-                    );
+                    stateItems.push(html`<gl-sidenav-item value=${route}>${stateName}</gl-sidenav-item>`);
                 }
                 elementItems.push(html`<gl-sidenav-item>${elementName} ${stateItems}</gl-sidenav-item>`);
             }
@@ -137,10 +135,20 @@ export class GlGallery extends GlimmerElement {
         return html`
             <gl-theme>
                 <nav>
-                    <gl-sidenav selected=${this._router.current}>${elementItems}</gl-sidenav>
+                    <gl-sidenav ${ref(this._nav)} selected=${this._router.current} @change=${this._handleNavChange}>
+                        ${elementItems}
+                    </gl-sidenav>
                 </nav>
                 <main>${this._router.outlet()}</main>
             </gl-theme>
         `;
+    }
+
+    private async _handleNavChange(e: Event) {
+        const dest = this._nav.value?.selected;
+        if (!dest) {
+            return;
+        }
+        await this._router.goto(dest);
     }
 }

@@ -21,8 +21,7 @@ export default css`
         border-radius: var(--radius-s);
     }
 
-    /* Link item */
-    a {
+    [part="item"] {
         --local-indent: calc(var(--indent-size, 0) * var(--depth, 0));
 
         cursor: var(--cursor);

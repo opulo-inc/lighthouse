@@ -6,7 +6,6 @@
 
 import { GlimmerElement } from "@glimmer/elements/base";
 import {
-    IsAnchorLike,
     IsSelectable,
     attribute,
     booleanAttribute,
@@ -20,7 +19,7 @@ import { GlSidenav } from "./sidenav";
 import sidenavItemStyles from "./sidenav-item.styles";
 
 @element
-export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
+export class GlSidenavItem extends IsSelectable(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, sidenavItemStyles];
 
     @booleanAttribute()
@@ -56,17 +55,15 @@ export class GlSidenavItem extends IsSelectable(IsAnchorLike(GlimmerElement)) {
             ? html`<gl-icon class="expander">${this.open ? "expand_less" : "expand_more"}</gl-icon>`
             : nothing;
 
-        const anchor = this.renderAnchor({
-            anchorContent: html`${icon}<slot></slot>${expander}`,
-            fallbackHref: "#",
-            click: (event) => this._handleClick(event),
-        });
-
         const styles = { "--depth": this.depth };
 
         return html`
-            <div style=${styleMap(styles)}>${anchor}</div>
-            <slot name="descendant"></slot>
+            <div part="item" style=${styleMap(styles)} @click=${this._handleClick}>
+                ${icon}
+                <slot></slot>
+                ${expander}
+            </div>
+            <slot part="descendant" name="descendant"></slot>
         `;
     }
 
