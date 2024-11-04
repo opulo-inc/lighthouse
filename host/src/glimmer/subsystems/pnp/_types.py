@@ -39,13 +39,22 @@ class PickAndPlaceConfig(pydantic.BaseModel):
     )
 
 
+class NozzleState(pydantic.BaseModel):
+    location: Vec3D = Vec3D(0, 0, 0)
+    rotation: Angle = Angle(0)
+    has_part: bool = False
+
+
 class PickAndPlaceState(pydantic.BaseModel):
     connected: bool = False
     homed: bool = False
     xy_calibrated: bool = False
     xy_offset: Vec2D = Vec2D(0, 0)
-    location: Vec3D = Vec3D(0, 0, 0)
-    nozzle_has_part: dict[str, bool] = pydantic.Field(default_factory=lambda: dict(left=False, right=False))
+    machine_location: Vec2D = Vec2D(0, 0)
+    head_location: Vec2D = Vec2D(0, 0)
+    nozzles: dict[str, NozzleState] = pydantic.Field(
+        default_factory=lambda: dict(left=NozzleState(), right=NozzleState())
+    )
 
     def check_connected(self) -> Result[Literal[True], InvalidStateError]:
         if self.connected:
