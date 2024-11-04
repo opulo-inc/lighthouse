@@ -71,7 +71,7 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
                     break;
                 case "menu":
                     elm = html`<gl-field label="${control.description}">
-                        <gl-combobox name="${control_name}" .value=${live(valNum)} ?readonly=${!control.writeable}>
+                        <gl-combobox name="${control_name}" .value=${live(`${valNum}`)} ?readonly=${!control.writeable}>
                             ${Object.entries(control.options ?? {}).map(
                                 ([k, v]) => html`<gl-menu-item value="${k}">${v}</gl-menu-item>`,
                             )}
