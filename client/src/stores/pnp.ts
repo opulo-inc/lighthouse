@@ -11,11 +11,22 @@ export type PNPState = {
     connected: boolean;
     homed: boolean;
     xy_calibrated: boolean;
-    xy_offset: [number, number] | undefined;
+    xy_offset: [number, number];
+    location: [number, number, number];
 };
 
 export type PNPActions = {
     getState: () => Promise<PNPState>;
+    uncalibratedMove: (x: number, y: number, safe_z?: boolean) => Promise<[number, number]>;
+    move: (x: number, y: number, safe_z?: boolean) => Promise<[number, number]>;
+    moveNozzle: (nozzle: string, x: number, y: number, safe_z?: boolean) => Promise<[number, number]>;
+    moveNozzleZ: (nozzle: string, z: number) => Promise<number>;
+    rotateNozzle: (nozzle: string, angle: number) => Promise<number>;
+    home: () => Promise<void>;
+    calibrateXY: () => Promise<[number, number]>;
+    pick: (nozzle: string, x: number, y: number, z: number) => Promise<void>;
+    place: (nozzle: string, x: number, y: number, z: number, rotation: number) => Promise<void>;
+    discard: (nozzle: string) => Promise<void>;
 };
 
 export const pnpStore = create<PNPState & PNPActions>(({ get, set }) => {
@@ -34,10 +45,41 @@ export const pnpStore = create<PNPState & PNPActions>(({ get, set }) => {
         connected: false,
         homed: false,
         xy_calibrated: false,
-        xy_offset: [0, 0],
+        xy_offset: [0, 0] as [number, number],
+        location: [0, 0, 0] as [number, number, number],
         getState: async (): Promise<PNPState> => {
             set(await connectionCall<PNPState>("pnp.get_state"));
             return get();
+        },
+        uncalibratedMove: async (x, y, safe_z?) => {
+            return await connectionCall<[number, number]>("pnp.uncalibrated_move", { x, y, safe_z });
+        },
+        move: async (x, y, safe_z?) => {
+            return await connectionCall<[number, number]>("pnp.move", { x, y, safe_z });
+        },
+        moveNozzle: async (nozzle, x, y, safe_z?) => {
+            return await connectionCall<[number, number]>("pnp.move", { nozzle, x, y, safe_z });
+        },
+        moveNozzleZ: async (nozzle, z) => {
+            return await connectionCall<number>("pnp.move", { nozzle, z });
+        },
+        rotateNozzle: async (nozzle, angle) => {
+            return await connectionCall<number>("pnp.rotate_nozzle", { nozzle, angle });
+        },
+        home: async () => {
+            return await connectionCall<void>("pnp.home");
+        },
+        calibrateXY: async () => {
+            return await connectionCall<[number, number]>("pnp.calibrate_xy");
+        },
+        pick: async (nozzle, x, y, z) => {
+            return await connectionCall<void>("pnp.pick", { nozzle, x, y, z });
+        },
+        place: async (nozzle, x, y, z, rotation) => {
+            return await connectionCall<void>("pnp.place", { nozzle, x, y, z, rotation });
+        },
+        discard: async (nozzle) => {
+            return await connectionCall<void>("pnp.discard", { nozzle });
         },
     };
 });
