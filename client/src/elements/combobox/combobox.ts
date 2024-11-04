@@ -244,7 +244,7 @@ export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerEleme
 
     private _updateValueDisplay(value: string, delayed: number = 0) {
         // If child DOM nodes aren't ready, retry after they've had a chance to render.
-        if ((!this._input || !this.items) && delayed < 2) {
+        if ((!this.hasUpdated || !this._input || !this.items) && delayed < 2) {
             requestAnimationFrame(() => this._updateValueDisplay(value, delayed + 1));
             return;
         }
