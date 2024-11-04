@@ -40,7 +40,7 @@ import styles from "./combobox.styles";
  * - https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_focus_activedescendant
  */
 @element
-export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerElement)) {
+export class GlCombobox extends HasSingleSelection(IsFormAssociated(GlimmerElement), { role: "combobox" }) {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
