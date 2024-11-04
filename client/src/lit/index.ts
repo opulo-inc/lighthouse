@@ -39,4 +39,3 @@ export {
 export { HasMultiSelection, HasSingleOrMultiSelection, HasSingleSelection, IsSelectable } from "./selectable";
 export { attribute, booleanAttribute, dotProperty, element, numberAttribute } from "./shortcuts";
 export { applyStyleMap } from "./style-map";
-export { IsWatchable, watch } from "./watch";
