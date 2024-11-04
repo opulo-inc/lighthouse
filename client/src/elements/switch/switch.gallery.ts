@@ -29,6 +29,9 @@ export default {
                 <gl-field label="Readonly">
                     <gl-switch name="switch" checked readonly></gl-switch>
                 </gl-field>
+                <gl-field label="With icon">
+                    <gl-switch name="switch" checked-icon="check" checked></gl-switch>
+                </gl-field>
             </gl-stack>`;
         },
     },

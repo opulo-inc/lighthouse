@@ -12,12 +12,20 @@ import {
     element,
     getFormValue,
     html,
+    nothing,
     state,
     updateFormValue,
     type FormRestoreReason,
 } from "@glimmer/lit";
 import styles from "./switch.styles";
 
+/**
+ * A switch toggles a binary state on or off.
+ *
+ * Refs:
+ * - https://open-ui.org/components/switch.explainer/
+ * - https://primer.style/components/toggle-switch
+ */
 @element
 export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     static override styles = [...GlimmerElement.styles, styles];
@@ -56,6 +64,11 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
     // disabled inherited from IsFormAssociated
     // name inherited from IsFormAssociated
 
+    /* Other properties and attributes */
+
+    @attribute()
+    public checkedIcon: string | undefined = undefined;
+
     /* Form-related internals */
 
     override [getFormValue]() {
@@ -90,8 +103,10 @@ export class GlSwitch extends IsFormAssociated(GlimmerElement) {
 
     override render() {
         return html` <div part="control" @click=${this._handleControlClick}>
-            <div part="actuator-spacer"></div>
-            <div part="actuator"></div>
+            <div part="knob-spacer"></div>
+            <div part="knob">
+                ${this.checkedIcon ? html`<gl-icon part="icon">${this.checkedIcon}</gl-icon>` : nothing}
+            </div>
         </div>`;
     }
 

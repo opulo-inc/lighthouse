@@ -18,17 +18,17 @@ export default css`
 
         --off-border: var(--color-secondary-500);
         --off-bg: var(--color-black, black);
-        --off-actuator: var(--color-secondary-500, white);
+        --off-knob: var(--color-secondary-600, white);
         --on-border: var(--color-primary-500);
         --on-bg: var(--color-primary-500, white);
-        --on-actuator: var(--color-white, black);
-        --disabled-border: var(--input-disabled-fg);
-        --disabled-bg: var(--color-black);
-        --disabled-actuator: var(--input-disabled-fg);
+        --on-knob: var(--input-fg, black);
+        --disabled-border: var(--color-zinc-300);
+        --disabled-bg: var(--color-zinc-100);
+        --disabled-knob: var(--color-zinc-500);
 
         --border: var(--off-border);
         --bg: var(--off-bg);
-        --actuator: var(--off-actuator);
+        --knob: var(--off-knob);
 
         display: flex;
         gap: var(--input-internal-spacing, 0);
@@ -60,19 +60,28 @@ export default css`
             border var(--duration);
     }
 
-    [part="actuator"] {
+    [part="knob"] {
         aspect-ratio: 1/1;
         height: 100%;
-        background: var(--actuator);
+        background: var(--knob);
         border-radius: 50%;
     }
 
-    [part="actuator-spacer"] {
+    [part="knob-spacer"] {
         flex: 0;
         transition: flex var(--duration);
     }
-    :host([checked]) [part="actuator-spacer"] {
+    :host([checked]) [part="knob-spacer"] {
         flex: 1;
+    }
+
+    [part="icon"] {
+        display: none;
+        font-weight: var(--font-weight-bold);
+        color: var(--bg);
+    }
+    :host([checked]) [part="icon"] {
+        display: block;
     }
 
     /*
@@ -81,12 +90,12 @@ export default css`
     :host([checked]) {
         --border: var(--on-border);
         --bg: var(--on-bg);
-        --actuator: var(--on-actuator);
+        --knob: var(--on-knob);
     }
     :host([disabled]) {
         --border: var(--disabled-border);
         --bg: var(--disabled-bg);
-        --actuator: var(--disabled-actuator);
+        --knob: var(--disabled-knob);
     }
 
     :host(:focus-within) {
