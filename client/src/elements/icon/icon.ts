@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { IsWatchable, LitElement, attribute, booleanAttribute, element, html, watch } from "@glimmer/lit";
+import { LitElement, attribute, booleanAttribute, element, html } from "@glimmer/lit";
 import styles from "./icon.styles";
 
 /**
@@ -25,7 +25,7 @@ import styles from "./icon.styles";
  *
  */
 @element
-export class GlIcon extends IsWatchable(LitElement) {
+export class GlIcon extends LitElement {
     static override styles = [styles];
 
     /**
@@ -78,10 +78,12 @@ export class GlIcon extends IsWatchable(LitElement) {
      * ignored by assistive devices.
      */
     @attribute()
-    label = "";
+    label: string | undefined = undefined;
 
-    @watch("label")
-    handleLabelChange() {
+    @booleanAttribute()
+    spin: boolean = false;
+
+    override render() {
         if (this.label) {
             this.setAttribute("role", "img");
             this.setAttribute("aria-label", this.label);
@@ -91,12 +93,6 @@ export class GlIcon extends IsWatchable(LitElement) {
             this.removeAttribute("aria-label");
             this.setAttribute("aria-hidden", "true");
         }
-    }
-
-    @booleanAttribute()
-    spin: boolean = false;
-
-    override render() {
         return html`<slot></slot>`;
     }
 }

@@ -30,6 +30,10 @@ export default {
                     <gl-icon>home</gl-icon>
                     <gl-icon fill>home</gl-icon>
                 </div>
+                <p>Label</p>
+                <div style="font-size: 4rem;">
+                    <gl-icon label="home">home</gl-icon>
+                </div>
             `;
         },
     },
