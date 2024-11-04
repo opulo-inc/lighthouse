@@ -15,12 +15,18 @@ import "@glimmer/components/machine-control";
 import "@glimmer/components/system-info";
 import "../base/workbench-header";
 import "../base/workbench-layout";
+import "./pnp-debug";
 
 @element
 export class GlDebugWorkbench extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     private _router = new RouteController(this, {
+        pnp: {
+            render() {
+                return html`<gl-pnp-debug></gl-pnp-debug>`;
+            },
+        },
         machine: {
             render() {
                 return html`<gl-machine-control></gl-machine-control>`;
@@ -50,7 +56,7 @@ export class GlDebugWorkbench extends GlimmerElement {
 
     override connectedCallback(): void {
         super.connectedCallback();
-        void this._router.goto("machine");
+        void this._router.goto("pnp");
     }
 
     private _sideNav: Ref<GlSidenav> = createRef();
@@ -63,9 +69,10 @@ export class GlDebugWorkbench extends GlimmerElement {
             <gl-sidenav
                 ${ref(this._sideNav)}
                 slot="nav"
-                selected="machine"
+                selected="pnp"
                 @click=${this._handleNavClick}
                 @change=${this._handleNavChange}>
+                <gl-sidenav-item value="pnp">PNP</gl-sidenav-item>
                 <gl-sidenav-item value="machine">Machine</gl-sidenav-item>
                 <gl-sidenav-item value="feeders">Feeders</gl-sidenav-item>
                 <gl-sidenav-item value="gcode">G-code console</gl-sidenav-item>
