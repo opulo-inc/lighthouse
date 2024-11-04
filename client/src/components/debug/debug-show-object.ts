@@ -25,7 +25,10 @@ export class GlDebugShowObject extends GlimmerElement {
     public object: unknown;
 
     override render() {
-        const renderObj = (o: unknown) => {
+        const renderObj = (o: unknown, depth: number = 0) => {
+            if (depth > 10) {
+                return html`<span class="other">Depth exceeded!</span>`;
+            }
             if (o === null) {
                 return html`<span class="null">null</span>`;
             }
@@ -37,7 +40,7 @@ export class GlDebugShowObject extends GlimmerElement {
             }
             if (isArray(o) || isSet(o)) {
                 const entries: TemplateResult[] = asArray(o).map((v) => {
-                    return html`<gl-list-item>${renderObj(v)}</gl-list-item>`;
+                    return html`<gl-list-item>${renderObj(v, depth + 1)}</gl-list-item>`;
                 });
                 return html`<gl-list striped hoverable spacing="2" class="array">${entries}</gl-list>`;
             }
@@ -45,7 +48,7 @@ export class GlDebugShowObject extends GlimmerElement {
                 const entries: TemplateResult[] = Object.entries(o).map(([k, v]) => {
                     return html`<gl-list-item>
                         <span class="key">${k}</span>
-                        <span class="value">${renderObj(v)}</span>
+                        <span class="value">${renderObj(v, depth + 1)}</span>
                     </gl-list-item>`;
                 });
                 return html`<gl-list spacing="2" striped hoverable class="object"> ${entries} </gl-list>`;
