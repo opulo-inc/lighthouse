@@ -11,7 +11,7 @@ export default css`
     :root {
         --error-color: var(--color-rose-500);
         --disabled-fg: var(--color-zinc-600);
-        --disabled-bg: var(--color-black);
+        --disabled-bg: var(--color-zinc-100);
         --focus-color: var(--color-violet-600);
         --focus-outline: 1px solid var(--focus-color);
         --kbd-focus-color: var(--color-cyan-600);
