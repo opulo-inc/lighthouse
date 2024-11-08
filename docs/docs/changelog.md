@@ -63,7 +63,7 @@ Introducing `<gl-field>`, improvements to input elements, and removal of redunan
 - Made small improvements to `<gl-switch>`, including adding support for an "on" icon. (aca9b0c)
 - Tweaked disabled input background for better contrast. (24ab5f7)
 
-Improvemed form helpers:
+Improved form helpers:
 
 - Moved `getFormData()` to `glimmer/lit/forms` and expanded its functionality and added tests. (62d5c44)
 - Added `collectValidationMessages` and `predicates` to `@glimmer/lit/forms` (2c5fbc1)
