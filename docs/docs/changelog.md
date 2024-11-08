@@ -5,6 +5,108 @@
 ## Pre-release sprints
 
 
+### November 8th, 2024
+
+This sprint focused on cleaning up some tech tech in the frontend, and netted us better form handling, better input elements, a reduction in redunant code, and more tests. `<gl-field>` is now our general-purpose wrapper for any input element and takes care of layout, styling, labels, and displaying validation errors. An expanded `getFormData()` allows us to more easily pluck data from forms in a format ready to sent to the host.
+
+Other fun bits include the beginnings of the wiring up the `pnp` subsystem to the client. There's still a lot to do, but it's exciting to be able to push a button on the client and watch the machine move and perform vision!
+
+
+#### Host
+
+- Moved nozzle state from `PickAndPlaceState.nozzle_*` properties to separate `NozzleState` class, made `PickAndPlace` calculate nozzle and head locations automatically during `notify_state_changed`. (38ad4b4)
+- Wired up state change events for the `pnp` subsystem. (62ac034)
+- Removed usage of `Decimal` throughout the codebase, replacing it with `float`. We don't need the additional precision & stability that `Decimal` brings, Python and TypeScript's double-precision `float`/`Number` are sufficient. (beb0bcad, f3b536c6)
+- Renamed the virtual `z1`, `z2` axes to `z_left`, `z_right` and added virtual `r_left` and `r_right` axes to make nozzle-related axes have a common, consistent naming scheme. (c418092)
+- Changed settings to save `settings.json` with indentation and whitespace so it's easier to read/modify as a human. (020c32c)
+- Modified the simulator visualizer's starting ports to avoid collision with the host's default vision stream port. (641b5f6)
+
+#### Client
+
+Pick & place debugging:
+
+- Added barebones `pnp` store and debug workbench, currently just dumps the pick and place state. (37cd43b)
+- Added `pnp` RPC methods to `pnpStore`. (18af09b)
+- Added `NozzleState` to `pnpStore` and `<gl-pnp-debug>`. (535dc9e)
+
+Improvements to machine & camera controls:
+
+- Simplified some of the aspects of `machine-control-axes`. (e8cc89b)
+- Added `machine-control-virtual-axes` element to display the state of and control virtual axes. (3da4c7c)
+- Tweaked `camera-controls` to reduce code repetition a little bit. (87518ea)
+- Modified `camera-controls` to bind values to `<gl-combobox>` as a string. (f40070d)
+
+Introducing `<gl-field>`, improvements to input elements, and removal of redunant code:
+
+- Added initial implementation of `<gl-field>` container for form fields. (f88a37e)
+- Added basic tests for `<gl-field>`. (e3c686e)
+- Added `<gl-field horizontal>` to layout fields horizontally. (5790eaf)
+- Modified `<gl-field>` to completely elide the label and label-addon parts when they're empty. (eacfc02)
+- Modified `<gl-field>` to set `ariaLabel` on the primary control element. (f90e8e4)
+- Made small adjustments to `<gl-field>` styling. (266d180, ccf89cd)
+- Replaced `field-group` with `field` in `elements/index.ts`. (323e43d)
+- Removed `<gl-field-group>`, as `<gl-field>` has all of its functionality. (8b4d17e, 5132d93)
+- Removed `form.gallery.ts`, `field.gallery.ts` serves the same role. (993e63b)
+- Renamed `<gl-text-field>` to `<gl-text-input>` (fadba98)
+- Updated all instances of `<gl-text-field>` to use `<gl-text-input>` as well as wrapped all form controls in `<gl-field>`. (7420a1b)
+- Removed `label`, `requiredIndicator`, and error message display from `<gl-text-field>`. (b7739de)
+- Removed `label`, `requiredIndicator` and such from `<gl-switch>`. (4b6b14a)
+- Removed `label`, error display, and stuff from `<gl-combobox>`. (ae104fc)
+- Removed `label` and such from `<gl-range>`. (963bd04)
+- Renamed `<gl-range>` to `<gl-slider>`. (a2e8872)
+- Added `role` to `combobox`. (bda0e52)
+- Fixed `<gl-combobox>` having the wrong role. (3ad5498)
+- Removed now unused custom `--invalid` event. (2aa9e75)
+- Removed unused `text-field/helpers.ts` (2ac918f)
+- Fixed a bug in `<gl-combobox>` where options that are generated wouldn't properly work with `.value`. (c790652)
+- Added support for `readonly` property on `<gl-switch>` (f1300d1)
+- Made small improvements to `<gl-switch>`, including adding support for an "on" icon. (aca9b0c)
+- Tweaked disabled input background for better contrast. (24ab5f7)
+
+Improvemed form helpers:
+
+- Moved `getFormData()` to `glimmer/lit/forms` and expanded its functionality and added tests. (62d5c44)
+- Added `collectValidationMessages` and `predicates` to `@glimmer/lit/forms` (2c5fbc1)
+- Updated all uses of old `getFormData()` to use the new one in `@glimmer/lit/form`. (cc2c3e2)
+- Made `getFormData`'s types more specific (5094e82)
+- Modified `text-field` to be compatible with `getFormData()` and added tests for that. (46ffb23)
+- Updated `switch` to be compatible with `getFormData()` and added basic tests. (f176850)
+- Updated `range` to be compatible with `getFormData()` and added basic tests. (68202f9)
+- Added basic test for `<gl-combobox>`'s compatibility with `getFormData`. (b7ce7b3)
+- Modified instances where we bind to a form control `value` to use the `live()` directive (37ad5db)
+- Added simple tests for `element-internals`. (2e5073c)
+
+Improvements to design tokens & css:
+
+- Removed `--gl-` prefix from design tokens. (b10482d)
+- Added base `--size-{n}` design tokens. (6602f64)
+- Added gallery for `size` tokens and updated gallery for `spacing` tokens. (a82e7a3)
+- Updated typography tokens to use new `--size` tokens. (d321625)
+- Replaced more instances of raw sizes with base size design tokens. (e93846a)
+- Added `designTokenStyles` directly to `<gl-gallery>` so that design tokens can be properly looked up by gallery entries using just `host`. (f08dc88)
+- Added `--size-container-{n}` design tokens and replaced usage of raw `px` values. (4d4805b)
+- Added `stylelint-value-no-unknown-custom-properties` plugin to keep us from using non-defined css variables. (1bd011c, 0021269)
+- Fixed small styelint issues (8227410, d1387c2)
+
+
+Other stuff:
+
+- Added overload to `object.unflatten` that can preserve the type for the values. (893ce41, 26e305f, 4c9e147)
+- Limited maximum recursion for `<gl-debug-show-object>`. (f6716c1)
+- Removed usage of `IsAnchorLike` in `<gl-sidenav-item>`, it wasn't really needed. (9ae7077)
+- Removed `lit/anchor.ts`, it's unused (c75b59f)
+- Removed usage of `@watch` and `IsWatchable` from `<gl-icon>` (8f83ff5)
+- Removed `lit/watch.ts`, it's now unused. (b92fb74)
+- Fixed popover having a white background, visible when opening the combobox menu. (82179c7)
+- Fixed combobox menu colors. (acd9b9a)
+- Fixed direction of animation for `<gl-dialog>`'s left & right variants. (b132d06)
+- Fixed a few instances where the client assumed a `Decimal` type from the host. (afee0421)
+- Updated client dependencies, mostly just tooling-related. (0f4466c)
+
+#### Unsorted
+
+
+
 ### October 29th, 2024
 
 This sprint focused on getting the vision prototype to the point where it could be used by the pick and place code to calibrate the machine's x/y axes, which it did successfully!
