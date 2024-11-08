@@ -19,9 +19,10 @@ export class GlPnpDebug extends GlimmerElement {
     );
 
     override render() {
-        const { connected, homed, xy_calibrated, xy_offset, location } = this._state.get();
+        const { connected, homed, xy_calibrated, xy_offset, head_location, machine_location, nozzles } =
+            this._state.get();
 
-        return html`<gl-panel style="width: var(--size-container-3);">
+        return html`<gl-panel style="width: var(--size-container-4);">
                 <gl-stack spacing="1">
                     <gl-field label="Connected">
                         <gl-switch name="connected" ?checked=${connected} readonly></gl-switch>
@@ -33,13 +34,56 @@ export class GlPnpDebug extends GlimmerElement {
                         <gl-switch name="xy_calibrated" ?checked=${xy_calibrated} readonly></gl-switch>
                     </gl-field>
                     <gl-field label="XY Offset" horizontal>
-                        <gl-text-input name="xy_offset.x" value="${xy_offset[0]}" readonly></gl-text-input>
-                        <gl-text-input name="xy_offset.y" value="${xy_offset[1]}" readonly></gl-text-input>
+                        <label>X</label>
+                        <gl-text-input name="xy_offset.x" value="${xy_offset[0].toFixed(3)}" readonly></gl-text-input>
+                        <label>Y</label>
+                        <gl-text-input name="xy_offset.y" value="${xy_offset[1].toFixed(3)}" readonly></gl-text-input>
                     </gl-field>
-                    <gl-field label="Location" horizontal>
-                        <gl-text-input name="location.x" value="${location[0]}" readonly></gl-text-input>
-                        <gl-text-input name="location.y" value="${location[1]}" readonly></gl-text-input>
-                        <gl-text-input name="location.z" value="${location[2]}" readonly></gl-text-input>
+                    <gl-field label="Machine location" horizontal>
+                        <label>X</label>
+                        <gl-text-input
+                            name="head_location.x"
+                            value="${machine_location[0].toFixed(3)}"
+                            readonly></gl-text-input>
+                        <label>Y</label>
+                        <gl-text-input
+                            name="head_location.y"
+                            value="${machine_location[1].toFixed(3)}"
+                            readonly></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Head location" horizontal>
+                        <label>X</label>
+                        <gl-text-input
+                            name="head_location.x"
+                            value="${head_location[0].toFixed(3)}"
+                            readonly></gl-text-input>
+                        <label>Y</label>
+                        <gl-text-input
+                            name="head_location.y"
+                            value="${head_location[1].toFixed(3)}"
+                            readonly></gl-text-input>
+                    </gl-field>
+                    <gl-field label="Left nozzle location" horizontal>
+                        <label>X</label>
+                        <gl-text-input
+                            name="head_location.x"
+                            value="${nozzles["left"]?.location[0]?.toFixed(3) ?? 0}"
+                            readonly></gl-text-input>
+                        <label>Y</label>
+                        <gl-text-input
+                            name="head_location.y"
+                            value="${nozzles["left"]?.location[1]?.toFixed(3) ?? 0}"
+                            readonly></gl-text-input>
+                        <label>Z</label>
+                        <gl-text-input
+                            name="head_location.y"
+                            value="${nozzles["left"]?.location[2]?.toFixed(3) ?? 0}"
+                            readonly></gl-text-input>
+                        <label>R</label>
+                        <gl-text-input
+                            name="head_location.y"
+                            value="${nozzles["left"]?.rotation?.toFixed(3) ?? 0}"
+                            readonly></gl-text-input>
                     </gl-field>
                     <gl-button-group>
                         <gl-button @click=${this._home}>Home</gl-button>
