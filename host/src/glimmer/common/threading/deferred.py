@@ -8,6 +8,7 @@ import queue
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Any, cast, override
 
 from glimmer.common.contextvars import use_contextvars
@@ -104,7 +105,7 @@ class SequentialDispatcher(AbstractDispatcher):
 
     def __init__(self):
         super().__init__()
-        self._queue = queue.SimpleQueue()
+        self._queue = queue.SimpleQueue[_QueuedCall]()
 
     @override
     def is_empty(self):
@@ -121,16 +122,35 @@ class SequentialDispatcher(AbstractDispatcher):
 
     @override
     def defer[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
-        promise, call = Promise.from_callable(fn, *fn_args, **fn_kwargs)
+        call = _QueuedCall(fn=fn, args=fn_args, kwargs=fn_kwargs, promise=Promise())
 
         # If defer() is called from within the same thread that's currently executing a deferred call,
         # result() will deadlock. In that case, the call is immediately invoked instead of being deferred.
         if _current_dispatcher.get() is self:
-            _ = call()
-        else:
-            self._queue.put(call)
+            return call()
 
-        return promise
+        self._queue.put(call)
+        return call.promise
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _QueuedCall:
+    fn: Callable
+    args: tuple[Any, ...]
+    kwargs: dict[str, Any]
+    promise: Promise
+
+    def __call__(self):
+        if self.promise.settled:
+            return self.promise
+
+        try:
+            result = self.fn(*self.args, **self.kwargs)
+            self.promise.resolve(result)
+        except BaseException as err:  # noqa: BLE001
+            self.promise.reject(err)
+
+        return self.promise
 
 
 def create_dispatcher_thread(dispatcher: AbstractDispatcher, *, name: str):
