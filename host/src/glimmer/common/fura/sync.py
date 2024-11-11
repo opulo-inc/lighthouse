@@ -66,8 +66,7 @@ class SyncServiceHost(IServiceHost):
 
 
 def _execute_sync(handler, *args, **kwargs) -> Promise:
-    _, call = Promise.from_callable(handler, *args, **kwargs)
-    return call()
+    return Promise.from_callable(handler, *args, **kwargs)
 
 
 def create_sync_service(fura: Fura, name: str) -> IServiceContext:

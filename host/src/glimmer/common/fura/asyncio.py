@@ -94,8 +94,7 @@ class AsyncIOServiceHost(IServiceHost):
         if iscoroutinefunction(handler):
             return self.call_soon(handler(*args, **kwargs))
 
-        _, call = Promise.from_callable(handler, *args, **kwargs)
-        return call()
+        return Promise.from_callable(handler, *args, **kwargs)
 
     @override
     def handle_event(self, name: str, *args, **kwargs):
