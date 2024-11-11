@@ -248,6 +248,42 @@ class Promise[T: Any]:
         return f"<{self.__class__.__name__} #{id(self):x} state={self._state.name} value={self._value!r}>"
 
     @classmethod
+    def from_value(cls, value: T | Self) -> Self:
+        """Returns a resolved Promise from the given value. If value is a promise, returns as-is.
+        Similar to JavaScript's Promise.resolve()."""
+        if isinstance(value, cls):
+            return value
+
+        p = cls()
+        p.resolve(value)
+        return p
+
+    @classmethod
+    def from_error(cls, value: Exception | Self) -> Self:
+        """Returns a rejected Promise from the given value. If value is a promise, returns as-is.
+        Similar to JavaScript's Promise.resolve()."""
+        if isinstance(value, cls):
+            return value
+
+        p = cls()
+        p.reject(value)
+        return p
+
+    @classmethod
+    def from_callable[**P](cls, fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> Self:
+        """Invokes a callable and wraps its result in Promise.
+        Similar to JavaScript's Promise.try()."""
+        p = cls()
+
+        try:
+            result = fn(*args, **kwargs)
+            p.resolve(result)
+        except Exception as e:  # noqa: BLE001
+            p.reject(e)
+
+        return p
+
+    @classmethod
     def from_future(cls, src: _FutureLike) -> Self:
         dst = cls()
 
@@ -270,26 +306,6 @@ class Promise[T: Any]:
 
         src.add_done_callback(handle_done)
         return dst
-
-    @classmethod
-    def from_callable(cls, fn: Callable[..., Any], *args, **kwargs) -> tuple[Self, Callable[[], Self]]:
-        """Wraps a function (callable) so that it returns a promise.
-
-        Given a callable and arguments, returns a new promise and a new callable.
-        When the new callable is invoked, the original callable is invoked and
-        the promise is resolved or rejected with that result.
-        """
-        p = cls()
-
-        def _call_and_settle() -> Self:
-            try:
-                result = fn(*args, **kwargs)
-                p.resolve(result)
-            except Exception as e:  # noqa: BLE001
-                p.reject(e)
-            return p
-
-        return p, _call_and_settle
 
     @classmethod
     def all_settled(cls, *promises):

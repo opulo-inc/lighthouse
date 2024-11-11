@@ -322,6 +322,15 @@ def test_race():
     assert pn.value == 42
 
 
+def test_from_value():
+    assert Promise.from_value("hello").value == "hello"
+
+
+def test_from_error():
+    err = ValueError("oops")
+    assert Promise.from_error(err).error == err
+
+
 def test_from_callable():
     def returns_value(val: str):
         return val
@@ -329,14 +338,10 @@ def test_from_callable():
     def raises_error(val: str):
         raise RuntimeError(val)
 
-    p1, wrapped1 = Promise.from_callable(returns_value, "hello")
-    assert p1.pending
-    assert wrapped1() is p1
+    p1 = Promise.from_callable(returns_value, "hello")
     assert p1.result() == "hello"
 
-    p2, wrapped2 = Promise.from_callable(raises_error, "oh no")
-    assert p2.pending
-    assert wrapped2() is p2
+    p2 = Promise.from_callable(raises_error, "oh no")
     assert p2.rejected
     assert p2.error
     assert p2.error.args[0] == "oh no"
