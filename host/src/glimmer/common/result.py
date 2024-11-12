@@ -13,6 +13,8 @@ Refs:
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable
 from types import NoneType
 from typing import Any, Never, final, override
 
@@ -119,3 +121,17 @@ def any_err[ErrT](*results: Result[_Unbound, ErrT]) -> Err[ErrT] | None:
         if is_err(result):
             return result
     return None
+
+
+# Other helpers
+
+
+def unwrapped[**P, R](fn: Callable[P, Result[R, Any]]) -> Callable[P, R]:
+    """Given a function that returns a Result, returns a new function that will invoke the original function and
+    immediately unwrap the result"""
+
+    @functools.wraps(fn, assigned=("__module__", "__name__", "__qualname__", "__doc__"))
+    def call_and_unwrap(*args: P.args, **kwargs: P.kwargs) -> R:
+        return fn(*args, **kwargs).unwrap()
+
+    return call_and_unwrap
