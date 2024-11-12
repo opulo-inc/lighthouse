@@ -4,11 +4,12 @@
 
 import asyncio
 from asyncio.runners import _cancel_all_tasks  # type: ignore
-from collections.abc import Coroutine
 from contextlib import suppress
 from typing import override
 
 from glimmer.common.threading import BaseThread
+
+from .types import CoroutineLike, EitherFuture
 
 
 class RunnerThread(BaseThread):
@@ -87,8 +88,8 @@ class RunnerThread(BaseThread):
             del self.loop
             del self._main_task
 
-    def run_in_loop(self, coro: Coroutine):
+    def run_in_loop[T](self, coro: CoroutineLike[T]) -> T:
         return self.run_in_loop_future(coro).result()
 
-    def run_in_loop_future(self, coro: Coroutine):
+    def run_in_loop_future[T](self, coro: CoroutineLike[T]) -> EitherFuture[T]:
         return asyncio.run_coroutine_threadsafe(coro, self.loop)
