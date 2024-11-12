@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import time
 from collections.abc import Callable
@@ -12,7 +13,7 @@ from typing import Any
 from aiohttp import web
 
 from glimmer.common import logging
-from glimmer.common.aio.periodic import call_periodically
+from glimmer.common.aio.periodic import periodic
 from glimmer.common.fura import Fura, IServiceContext
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.common.fura.types import IEventMiddleware
@@ -31,8 +32,6 @@ def setup_subsystem(fura: Fura, context: IAsyncIOServiceContext):
     service = _RPCService()
 
     context.async_run = service.run
-    context.async_start = service.start
-    context.async_stop = service.stop
 
     context.register_command("host.system_info", lambda: system_info())
     context.register_command("rpc.methods", lambda: service.list_methods_schemas())
@@ -89,21 +88,21 @@ class _RPCService:
 
     async def run(self):
         self.running = True
+
         try:
-            await self._runner()
+            async with asyncio.TaskGroup() as tg:
+                tg.create_task(self._runner())
+
+                await self._runner.ready.wait()
+
+                tg.create_task(periodic(HEARTBEAT_INTERVAL, self._heartbeat))
+
         finally:
             self.running = False
+            await self._connection_manager.close_all()
 
-    async def start(self):
-        _ = await self._runner.ready.wait()
-
-        async def heartbeat():
-            await self.notify(Request(method="rpc.heartbeat", params=dict(ts=time.monotonic())))
-
-        _ = call_periodically(HEARTBEAT_INTERVAL, heartbeat)
-
-    async def stop(self):
-        await self._connection_manager.close_all()
+    async def _heartbeat(self):
+        await self.notify(Request(method="rpc.heartbeat", params=dict(ts=time.monotonic())))
 
     async def notify(self, req: Request):
         for conn in self._connection_manager.connections:
