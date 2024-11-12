@@ -7,7 +7,7 @@ from glimmer.common.math._bboxbase import BBoxBase
 from .vec3d import Vec3D
 
 
-class BBox3D(BBoxBase[Vec3D]):
+class BBox3D(BBoxBase, vectype=Vec3D):
     @property
     def w(self) -> float:
         return self.x2 - self.x1

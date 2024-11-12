@@ -2,14 +2,11 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-
-from typing import Literal
-
 from ._vecbase import VecBase
 from .vec2d import Vec2D
 
 
-class Vec3D(VecBase[Literal[3]]):
+class Vec3D(VecBase, dimensions=3):
     @property
     def x(self) -> float:
         return self[0]

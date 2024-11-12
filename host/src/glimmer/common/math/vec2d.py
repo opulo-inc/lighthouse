@@ -4,13 +4,13 @@
 
 
 from math import atan2
-from typing import Literal, Self
+from typing import Self
 
 from ._vecbase import VecBase
 from .angle import Angle
 
 
-class Vec2D(VecBase[Literal[2]]):
+class Vec2D(VecBase, dimensions=2):
     @property
     def x(self) -> float:
         return self[0]

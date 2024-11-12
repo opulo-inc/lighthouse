@@ -12,35 +12,34 @@ from typing import Any, Self, override
 import pydantic
 import pydantic_core
 
-from glimmer.common.typing import IntrospectGenericBases
-
 from ._vecbase import VecBase
 
 
-class BBoxBase[VecT: VecBase](IntrospectGenericBases):
-    __slots__ = ("_start", "_end")
+class BBoxBase[VecT: VecBase]:
+    __slots__ = ("_start", "_end", "_vectype")
+    _vectype: type[VecT]  # pyright: ignore[reportUninitializedInstanceVariable]
     _start: VecT
     _end: VecT
 
+    def __init_subclass__(cls, vectype: type[VecT], **kwargs) -> None:
+        super().__init_subclass__(**kwargs)
+        cls._vectype = vectype
+
     def __init__(self, start: VecT, end: VecT):
         super().__init__()
-        self._start, self._end = _start_end_from_points(self.__V(), start, end)
-
-    @classmethod
-    def __V(cls) -> type[VecT]:  # noqa: N802
-        return cls.__generic_bases__[BBoxBase][0]
+        self._start, self._end = _start_end_from_points(self._vectype, start, end)
 
     @classmethod
     def __v(cls, *elements: float) -> VecT:
-        return cls.__V()(*elements)
+        return cls._vectype(*elements)
 
     @classmethod
     def dimensions(cls):
-        return cls.__V().dimensions()
+        return cls._vectype.dimensions
 
     @classmethod
     def empty(cls):
-        return cls(cls.__V().zero(), cls.__V().zero())
+        return cls(cls._vectype.zero(), cls._vectype.zero())
 
     @classmethod
     def from_points(cls, *points: VecT):
@@ -50,7 +49,7 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
         if len(points) == 2:
             return cls(*points)
 
-        return cls(*_start_end_from_points(cls.__V(), *points))
+        return cls(*_start_end_from_points(cls._vectype, *points))
 
     @classmethod
     def combine(cls, *boxes: Self):
@@ -179,8 +178,8 @@ class BBoxBase[VecT: VecBase](IntrospectGenericBases):
         return schema
 
 
-def _start_end_from_points[VecT](vec_t, *points: VecBase) -> tuple[VecT, VecT]:
-    dims = vec_t.dimensions()
+def _start_end_from_points[VecT: VecBase](vec_t: type[VecT], *points: VecBase) -> tuple[VecT, VecT]:
+    dims = vec_t.dimensions
     start: list[float] = [inf] * dims
     end: list[float] = [-inf] * dims
 

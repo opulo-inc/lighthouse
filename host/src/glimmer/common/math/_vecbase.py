@@ -7,35 +7,33 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Sequence
 from itertools import zip_longest
 from math import sqrt
-from typing import Any, Self, get_args, override
+from typing import Any, Self, override
 
 import pydantic
 import pydantic_core
 
-from glimmer.common.typing import IntrospectGenericBases
 
-
-class VecBase[N](IntrospectGenericBases):
+class VecBase:
     __slots__ = ("_elements",)
     _elements: Sequence[float]
+    dimensions: int = 0
+
+    def __init_subclass__(cls, dimensions, **kwargs) -> None:
+        super().__init_subclass__(**kwargs)
+        cls.dimensions = dimensions
 
     def __init__(self, *elements: float):
         super().__init__()
 
-        if len(elements) != self.dimensions():
-            msg = f"{self.__class__.__name__} takes {self.dimensions()} arguments"
+        if len(elements) != self.dimensions:
+            msg = f"{self.__class__.__name__} takes {self.dimensions} arguments"
             raise TypeError(msg)
 
         self._elements = tuple(elements)
 
     @classmethod
-    def dimensions(cls) -> int:
-        literal = cls.__generic_bases__[VecBase][0]
-        return get_args(literal)[0]
-
-    @classmethod
     def zero(cls):
-        return cls(*[0] * cls.dimensions())
+        return cls(*[0] * cls.dimensions)
 
     def magnitude(self) -> float:
         return sqrt(self.squared_magnitude())
@@ -111,7 +109,7 @@ class VecBase[N](IntrospectGenericBases):
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
         py_schema = pydantic_core.core_schema.tuple_schema(
-            items_schema=[pydantic_core.core_schema.float_schema()] * cls.dimensions()
+            items_schema=[pydantic_core.core_schema.float_schema()] * cls.dimensions
         )
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(
