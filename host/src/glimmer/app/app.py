@@ -89,6 +89,9 @@ class App:
             repl_context = create_threaded_service(self.fura, "repl")
             repl_context.listen("on_ready", lambda: self._start_repl(repl_context))
 
+        # Write any pending logs out immediately.
+        logging.flush()
+
     def _start_repl(self, context):
         with contextlib.suppress(SystemExit):
             code.interact(local=dict(context=context, log=log))
