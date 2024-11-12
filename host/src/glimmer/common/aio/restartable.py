@@ -23,7 +23,7 @@ class Restartable:
     simplifies managing the async tasks required to do all that.
     """
 
-    def __init__(self, run_fn: Callable[..., Coroutine], loop: asyncio.AbstractEventLoop | None = None):
+    def __init__(self, run_fn: CoroutineFunction, loop: asyncio.AbstractEventLoop | None = None):
         super().__init__()
         if loop is None:
             loop = asyncio.get_running_loop()
