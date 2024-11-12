@@ -13,12 +13,10 @@ the result as a Response ready to send to the client.
 from collections.abc import Callable
 from contextvars import ContextVar
 from types import MappingProxyType
-from typing import Any
 
 import pydantic
 
 from ._method import Method, MethodFnType, MethodValidationError
-from .group import group_methods, group_name
 from .messages import ErrorCodes, ErrorDataType, Request, Response, ResultType
 
 current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
@@ -46,13 +44,6 @@ class Router:
             name = fn.__name__
 
         self._methods[name] = Method(fn, name=name)
-
-    def register_group(self, group: Any) -> None:
-        prefix = group_name(group)
-
-        for method_name, method_fn in group_methods(group):
-            full_name = f"{prefix}.{method_name}"
-            self.register_function(method_fn, name=full_name)
 
     @property
     def methods(self) -> MappingProxyType[str, Method]:
