@@ -62,18 +62,21 @@ class WebAppRunner:
                     await asyncio.sleep(3600)
                 else:
                     await self.idle()
+
         except (asyncio.CancelledError, web.GracefulExit):
             stop_reason = "cancelled"
             raise
 
         except Exception as err:
-            stop_reason = "exception"
             if self.log:
                 self.log.error(f"unexpected error while serving {site.name}", err=err)
+
+            stop_reason = "exception"
             raise
 
         finally:
             if self.log:
                 self.log.debug(f"stopping server on {site.name}, {stop_reason}")
+
             await runner.cleanup()
             self.ready.clear()
