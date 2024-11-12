@@ -4,13 +4,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
 import pydantic
 
 from glimmer.common import logging
+from glimmer.common.aio.types import AsyncFunction
 from glimmer.common.fura import IServiceContext
 from glimmer.common.fura.asyncio import IAsyncIOServiceContext
 from glimmer.common.threading.promise import Promise
@@ -134,4 +135,4 @@ def async_use_settings_section(
 
 
 class AsyncUseSectionListener(Protocol):
-    def __call__(self, callback: Callable[[SettingsSection], Awaitable[None]]) -> None: ...
+    def __call__(self, callback: AsyncFunction[[SettingsSection], None]) -> None: ...
