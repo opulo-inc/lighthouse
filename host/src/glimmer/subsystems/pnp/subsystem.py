@@ -9,8 +9,8 @@ from typing import override
 from glimmer.common import logging
 from glimmer.common.fura import IServiceContext
 from glimmer.common.math.angle import Angle
+from glimmer.common.result import unwrapped
 from glimmer.common.threading import Promise
-from glimmer.subsystems.pnp._types import PickAndPlaceState
 
 from ._pnp import PickAndPlace
 from ._types import IPickAndPlaceIO
@@ -21,73 +21,25 @@ log = logging.bind(prefix="pnp")
 def setup_subsystem(context: IServiceContext):
     io = FuraPickAndPlaceIO(context.execute_command)
     pnp = PickAndPlace(io=io)
-    svc = PickAndPlaceService(pnp)
 
-    context.register_command("pnp.get_state", svc.get_state)
-    context.register_command("pnp.uncalibrated_move", svc.uncalibrated_move)
-    context.register_command("pnp.move", svc.move)
-    context.register_command("pnp.move_nozzle", svc.move_nozzle)
-    context.register_command("pnp.move_nozzle_z", svc.move_nozzle_z)
-    context.register_command("pnp.rotate_nozzle", svc.rotate_nozzle)
-    context.register_command("pnp.home", svc.home)
-    context.register_command("pnp.calibrate_xy", svc.calibrate_xy)
-    context.register_command("pnp.pick", svc.pick)
-    context.register_command("pnp.place", svc.place)
-    context.register_command("pnp.discard", svc.discard)
+    context.register_command("pnp.get_state", lambda: pnp.state)
+    context.register_command("pnp.uncalibrated_move", unwrapped(pnp.uncalibrated_move))
+    context.register_command("pnp.move", unwrapped(pnp.move))
+    context.register_command("pnp.move_nozzle", unwrapped(pnp.move_nozzle))
+    context.register_command("pnp.move_nozzle_z", unwrapped(pnp.move_nozzle_z))
+    context.register_command("pnp.rotate_nozzle", unwrapped(pnp.rotate_nozzle))
+    context.register_command("pnp.home", unwrapped(pnp.home))
+    context.register_command("pnp.calibrate_xy", unwrapped(pnp.calibrate_xy))
+    context.register_command("pnp.pick", unwrapped(pnp.pick))
+    context.register_command("pnp.place", unwrapped(pnp.place))
+    context.register_command("pnp.discard", unwrapped(pnp.discard))
 
-    context.listen("machineio.on_connected", svc.handle_machineio_connected)
-    context.listen("machineio.on_disconnected", svc.handle_machineio_disconnected)
+    context.listen("machineio.on_connected", lambda *_, **__: pnp.handle_machine_connected())
+    context.listen("machineio.on_disconnected", lambda *_, **__: pnp.handle_machine_disconnected())
 
     pnp.on_state_changed(lambda state: context.fire_event("pnp.on_state_changed", state))
 
     log.success("service created", config=pnp.config)
-
-
-class PickAndPlaceService:
-    """Thin wrapper over PickAndPlace to make it callable from Fura commands"""
-
-    def __init__(self, pnp: PickAndPlace):
-        self.pnp = pnp
-        super().__init__()
-
-    def handle_machineio_connected(self, *, port: str):
-        self.pnp.handle_machine_connected()
-
-    def handle_machineio_disconnected(self):
-        self.pnp.handle_machine_disconnected()
-
-    def get_state(self) -> PickAndPlaceState:
-        return self.pnp.state
-
-    def uncalibrated_move(self, *, x: float, y: float, safe_z: bool = True):
-        return self.pnp.uncalibrated_move(x, y, safe_z=safe_z).unwrap()
-
-    def move(self, *, x: float, y: float, safe_z: bool = True):
-        return self.pnp.move(x, y, safe_z=safe_z).unwrap()
-
-    def move_nozzle(self, *, nozzle: str, x: float, y: float, safe_z: bool = True):
-        return self.pnp.move_nozzle(nozzle, x, y, safe_z=safe_z).unwrap()
-
-    def move_nozzle_z(self, *, nozzle: str, z: float):
-        return self.pnp.move_nozzle_z(nozzle, z).unwrap()
-
-    def rotate_nozzle(self, *, nozzle: str, angle: Angle):
-        return self.pnp.rotate_nozzle(nozzle, angle).unwrap()
-
-    def home(self):
-        return self.pnp.home().unwrap()
-
-    def calibrate_xy(self):
-        return self.pnp.calibrate_xy().unwrap()
-
-    def pick(self, *, nozzle: str, x: float, y: float, z: float):
-        return self.pnp.pick(nozzle, x, y, z).unwrap()
-
-    def place(self, *, nozzle: str, x: float, y: float, z: float, rotation: Angle):
-        return self.pnp.place(nozzle, x, y, z, rotation).unwrap()
-
-    def discard(self, *, nozzle: str):
-        return self.pnp.discard(nozzle).unwrap()
 
 
 class FuraPickAndPlaceIO(IPickAndPlaceIO):
