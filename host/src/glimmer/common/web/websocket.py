@@ -84,7 +84,6 @@ class Connection[T: AbstractHandler]:
         "log_messages",
         "_send_queue",
         "_socket",
-        "_sender_task",
         "_log",
         # Required for @cached_property
         "__dict__",
@@ -106,7 +105,6 @@ class Connection[T: AbstractHandler]:
         self.handler: T = handler
         self._send_queue: asyncio.Queue = asyncio.Queue()
         self._socket: web.WebSocketResponse | None = None
-        self._sender_task: asyncio.Task | None = None
 
         color = hsvf_to_hex(self.id / 16)
         self._log = logging.bind(prefix=f"ws [{color}]{self.id}[/]")
@@ -124,15 +122,6 @@ class Connection[T: AbstractHandler]:
 
     def _dispose(self):
         self.manager.remove(self)
-
-        # Drop references to resources to avoid garbage collection cycles
-        del self._log
-        del self.manager
-        del self.request
-        del self.handler
-        del self._send_queue
-        self._sender_task = None
-        self._socket = None
 
     @functools.cached_property
     def peer(self):
@@ -155,38 +144,38 @@ class Connection[T: AbstractHandler]:
 
         try:
             async with asyncio.timeout(10):
-                _ = await sock.prepare(req)
+                await sock.prepare(req)
         except TimeoutError:
             self._log.warning(f"timeout preparing connection from {self.peer}")
             return sock
 
         self._log.info(f"connection from {self.peer} established")
 
-        async with asyncio.TaskGroup() as tg:
+        try:
+            await self.handler.on_open(self)
+
+            async with asyncio.TaskGroup() as tg:
+                sender = tg.create_task(self._sender())
+                await self._receiver(tg)
+                sender.cancel()
+
+        except asyncio.CancelledError:
+            self._log.debug("cancelled")
+            raise
+
+        except Exception as exc:  # noqa: BLE001
+            self._log.exception("unexpected error")
+            await self.handler.on_error(exc)
+
+        finally:
             try:
-                self._sender_task = tg.create_task(self._sender())
-                await self.handler.on_open(self)
-                await self._receiver(tg=tg)
-
-            except asyncio.CancelledError:
-                self._log.debug("cancelled")
-                raise
-
-            except Exception as exc:  # noqa: BLE001
-                self._log.exception("unexpected error")
-                await self.handler.on_error(exc)
+                self._log.debug("closing connection")
+                await asyncio.shield(self.handler.on_close())
+                _ = await sock.close()
 
             finally:
-                try:
-                    self._log.debug("closing connection")
-
-                    await asyncio.shield(self.handler.on_close())
-
-                    _ = await sock.close()
-                    await self._stop_sender()
-                finally:
-                    self._log.info("connection closed")
-                    self._dispose()
+                self._log.info("connection closed")
+                self._dispose()
 
         return sock
 
@@ -261,20 +250,6 @@ class Connection[T: AbstractHandler]:
 
         except RuntimeError:
             log.exception("unexpected error")
-
-    async def _stop_sender(self):
-        if self._sender_task is None:
-            return
-
-        # Place a single "None" on the send queue to wake the task if it's
-        # currently blocked on queue.get(). If the queue is full, the task
-        # can't be blocked on queue.get(), so it's not a issue here.
-        with contextlib.suppress(asyncio.QueueFull):
-            self._send_queue.put_nowait(None)
-
-        await self._sender_task
-
-        self._sender_task = None
 
 
 class ConnectionManager[T: AbstractHandler]:
