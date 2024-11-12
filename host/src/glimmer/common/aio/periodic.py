@@ -3,11 +3,14 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import asyncio
-from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import NoReturn
+
+from .types import AsyncFunction
 
 
-async def periodic(interval: float, fn: Callable[..., Awaitable[Any]], **kwargs):
+async def periodic[**P, R](
+    interval: float, callback: AsyncFunction[P, R], *args: P.args, **kwargs: P.kwargs
+) -> NoReturn:
     """Calls a coroutine periodically.
 
     Note: this does *not* account for the time it takes to run the coroutine,
@@ -15,15 +18,4 @@ async def periodic(interval: float, fn: Callable[..., Awaitable[Any]], **kwargs)
     """
     while True:
         await asyncio.sleep(interval)
-        await fn(**kwargs)
-
-
-def call_periodically(
-    interval: float, fn: Callable[..., Awaitable[Any]], *, loop: asyncio.AbstractEventLoop | None = None, **kwargs
-):
-    if loop is None:
-        loop = asyncio.get_running_loop()
-
-    task = loop.create_task(periodic(interval, fn=fn, **kwargs))
-
-    return task
+        await callback(*args, **kwargs)
