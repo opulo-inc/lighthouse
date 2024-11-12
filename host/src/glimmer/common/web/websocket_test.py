@@ -3,12 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import asyncio
-from collections.abc import Callable, Coroutine
-from typing import Any, override
+from typing import override
 
 import pytest
 import pytest_asyncio
 from aiohttp import ClientWebSocketResponse, test_utils, web
+
+from glimmer.common.aio.types import AsyncFunction
 
 from .websocket import AbstractHandler, ConnectionManager
 
@@ -54,7 +55,7 @@ class StubApp:
         return await conn.handle()
 
 
-type SetupWs = Callable[..., Coroutine[Any, Any, tuple[StubApp, test_utils.TestClient, ClientWebSocketResponse]]]
+type SetupWs = AsyncFunction[..., tuple[StubApp, test_utils.TestClient, ClientWebSocketResponse]]
 
 
 @pytest_asyncio.fixture()  # type: ignore
