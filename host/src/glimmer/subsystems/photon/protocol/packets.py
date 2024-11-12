@@ -13,18 +13,15 @@ import enum
 from collections.abc import ByteString
 from typing import override
 
-from glimmer.common.struct import Packet, Struct
-
 from .crc8 import crc8
+from .packet import Packet
 
 HOST_ADDR = 0
 BROADCAST_ADDR = 0xFF
 
 
 @dataclasses.dataclass
-class Header(Packet):
-    FORMAT = Struct(">BBBBB")
-
+class Header(Packet, packet_format=">BBBBB"):
     to_addr: int = 0
     from_addr: int = 0
     packet_id: int = 0
@@ -40,7 +37,7 @@ class Header(Packet):
         return crc8(crc_bytes)
 
     def calculate_payload_len(self):
-        return self.FORMAT.size - Header.FORMAT.size
+        return self.packet_size - Header.packet_size
 
     @override
     def pack(self) -> bytes:
@@ -63,8 +60,7 @@ class Header(Packet):
 
 
 @dataclasses.dataclass
-class Command(Header):
-    FORMAT = Struct(Header.FORMAT.format + "B")
+class Command(Header, packet_format="+B"):
     COMMAND_ID = 0x00
     command_id: int = 0
 
@@ -102,8 +98,7 @@ class GetFeederUUIDCommand(Command):
 
 
 @dataclasses.dataclass
-class InitializeFeederCommand(Command):
-    FORMAT = Struct(Command.FORMAT.format + "12s")
+class InitializeFeederCommand(Command, packet_format="+12s"):
     COMMAND_ID = 0x02
     uuid: bytes = b"\0" * 12
 
@@ -114,15 +109,13 @@ class GetProtocolVersionCommand(Command):
 
 
 @dataclasses.dataclass
-class MoveFowardCommand(Command):
-    FORMAT = Struct(Command.FORMAT.format + "B")
+class MoveFowardCommand(Command, packet_format="+B"):
     COMMAND_ID = 0x04
     distance: int = 0
 
 
 @dataclasses.dataclass
-class MoveBackwardCommand(Command):
-    FORMAT = Struct(Command.FORMAT.format + "B")
+class MoveBackwardCommand(Command, packet_format="+B"):
     COMMAND_ID = 0x05
     distance: int = 0
 
@@ -133,29 +126,25 @@ class MoveStatusCommand(Command):
 
 
 @dataclasses.dataclass
-class VendorOptionsCommand(Command):
-    FORMAT = Struct(Command.FORMAT.format + "20s")
+class VendorOptionsCommand(Command, packet_format="+20s"):
     COMMAND_ID = 0xBF
     options: bytes = b"\0" * 20
 
 
 @dataclasses.dataclass
-class GetFeederAddressCommand(Command):
-    FORMAT = Struct(Command.FORMAT.format + "12s")
+class GetFeederAddressCommand(Command, packet_format="+12s"):
     COMMAND_ID = 0xC0
     uuid: bytes = b"\0" * 12
 
 
 @dataclasses.dataclass
-class IdentifyFeederCommand(Command):
-    FORMAT = Struct(Command.FORMAT.format + "12s")
+class IdentifyFeederCommand(Command, packet_format="+12s"):
     COMMAND_ID = 0xC1
     uuid: bytes = b"\0" * 12
 
 
 @dataclasses.dataclass
-class ProgramFeederFloorAddressCommand(Command):
-    FORMAT = Struct(Command.FORMAT.format + "12sB")
+class ProgramFeederFloorAddressCommand(Command, packet_format="+12sB"):
     COMMAND_ID = 0xC2
     uuid: bytes = b"\0" * 12
     addr: int = 0
@@ -178,30 +167,25 @@ class ResponseStatus(enum.IntEnum):
 
 
 @dataclasses.dataclass
-class Response(Header):
-    FORMAT = Struct(Header.FORMAT.format + "B")
+class Response(Header, packet_format="+B"):
     status: ResponseStatus = ResponseStatus.OK
 
 
 @dataclasses.dataclass
-class GetFeederUUIDResponse(Response):
-    FORMAT = Struct(Response.FORMAT.format + "12s")
+class GetFeederUUIDResponse(Response, packet_format="+12s"):
     uuid: bytes = b"\0" * 12
 
 
 @dataclasses.dataclass
-class InitializeFeederResponse(Response):
-    FORMAT = Struct(Response.FORMAT.format + "12s")
+class InitializeFeederResponse(Response, packet_format="+12s"):
     uuid: bytes = b"\0" * 12
 
 
 @dataclasses.dataclass
-class GetProtocolVersionResponse(Response):
-    FORMAT = Struct(Response.FORMAT.format + "B")
+class GetProtocolVersionResponse(Response, packet_format="+B"):
     version: int = 0
 
 
 @dataclasses.dataclass
-class MoveResponse(Response):
-    FORMAT = Struct(Response.FORMAT.format + "H")
+class MoveResponse(Response, packet_format="+H"):
     expected_time: int = 0
