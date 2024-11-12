@@ -23,7 +23,7 @@ from glimmer.subsystems.vision.fiducial_detection import (
 from ._types import (
     InvalidActionError,
     InvalidStateError,
-    IPickAndPlaceActions,
+    IPickAndPlaceIO,
     PickAndPlaceConfig,
     PickAndPlaceError,
     PickAndPlaceState,
@@ -34,13 +34,13 @@ class PickAndPlace:
     config: PickAndPlaceConfig
     state: PickAndPlaceState
     on_state_changed: Event[PickAndPlaceState]
-    actions: IPickAndPlaceActions
+    io: IPickAndPlaceIO
 
-    def __init__(self, *, actions: IPickAndPlaceActions):
+    def __init__(self, *, io: IPickAndPlaceIO):
         super().__init__()
         self.config = PickAndPlaceConfig()
         self.state = PickAndPlaceState()
-        self.actions = actions
+        self.io = io
 
         self._on_state_changed = Emitter[PickAndPlaceState]()
         self.on_state_changed = self._on_state_changed.event
@@ -68,7 +68,7 @@ class PickAndPlace:
         self._notify_state_changed()
 
     def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True):
-        actions = self.actions
+        io = self.io
         config = self.config
         state = self.state
         destination = Vec2D(x, y)
@@ -76,18 +76,18 @@ class PickAndPlace:
         if is_err(err := state.check_homed()):
             return err
 
-        actions.apply_velocity_and_acceleration(config.velocity_mm_s, config.acceleration_mm_s2)
+        io.apply_velocity_and_acceleration(config.velocity_mm_s, config.acceleration_mm_s2)
 
         # TODO: Should motion handle this?
         destination = config.axes_limits.constrain_point(destination)
 
         if safe_z:
-            actions.move_safe_z()
+            io.move_safe_z()
 
-        actions.move_xy(*destination)
+        io.move_xy(*destination)
 
         # Note: this is blocking. We might consider making this async.
-        actions.finish_moves()
+        io.finish_moves()
 
         self.state.machine_location = destination
         self._notify_state_changed()
@@ -129,8 +129,8 @@ class PickAndPlace:
         if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
-        self.actions.move_nozzle_z(nozzle, z)
-        self.actions.finish_moves()
+        self.io.move_nozzle_z(nozzle, z)
+        self.io.finish_moves()
 
         self.state.nozzles[nozzle].location = Vec3D(*self.state.nozzles[nozzle].location.xy, z)
         self._notify_state_changed()
@@ -142,8 +142,8 @@ class PickAndPlace:
         if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
-        self.actions.rotate_nozzle(nozzle, angle)
-        self.actions.finish_moves()
+        self.io.rotate_nozzle(nozzle, angle)
+        self.io.finish_moves()
 
         self._notify_state_changed()
         return Ok(angle)
@@ -152,16 +152,14 @@ class PickAndPlace:
         if is_err(err := self.state.check_connected()):
             return err
 
-        actions = self.actions
-
         # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
         # safe Z zone. Figure out how to handle this.
 
         # TODO: Handle homing errors
-        actions.home_xy()
-        actions.home_z()
-        actions.move_safe_z()
-        self.actions.finish_moves()
+        self.io.home_xy()
+        self.io.home_z()
+        self.io.move_safe_z()
+        self.io.finish_moves()
 
         self.state.homed = True
         self.state.xy_calibrated = False
@@ -195,7 +193,7 @@ class PickAndPlace:
             time.sleep(0.2)
 
             # TODO: Handle snapshot error
-            snapshot = self.actions.get_top_camera_snapshot()
+            snapshot = self.io.get_top_camera_snapshot()
 
             result = self.measure_fiducial(
                 snapshot=snapshot,
@@ -269,7 +267,7 @@ class PickAndPlace:
         if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
-        self.actions.enable_vacuum(nozzle)
+        self.io.enable_vacuum(nozzle)
 
         self._notify_state_changed()
         return Ok()
@@ -278,7 +276,7 @@ class PickAndPlace:
         if is_err(err := self._check_valid_nozzle(nozzle)):
             return err
 
-        self.actions.disable_vacuum(nozzle)
+        self.io.disable_vacuum(nozzle)
 
         self._notify_state_changed()
         return Ok()

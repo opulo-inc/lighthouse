@@ -13,14 +13,14 @@ from glimmer.common.threading import Promise
 from glimmer.subsystems.pnp._types import PickAndPlaceState
 
 from ._pnp import PickAndPlace
-from ._types import IPickAndPlaceActions
+from ._types import IPickAndPlaceIO
 
 log = logging.bind(prefix="pnp")
 
 
 def setup_subsystem(context: IServiceContext):
-    actions = ActionsOverFura(context.execute_command)
-    pnp = PickAndPlace(actions=actions)
+    io = FuraPickAndPlaceIO(context.execute_command)
+    pnp = PickAndPlace(io=io)
     svc = PickAndPlaceService(pnp)
 
     context.register_command("pnp.get_state", svc.get_state)
@@ -90,7 +90,7 @@ class PickAndPlaceService:
         return self.pnp.discard(nozzle).unwrap()
 
 
-class ActionsOverFura(IPickAndPlaceActions):
+class FuraPickAndPlaceIO(IPickAndPlaceIO):
     def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
         self._execute_command = execute_command
