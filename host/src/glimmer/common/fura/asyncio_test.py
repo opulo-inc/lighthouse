@@ -2,8 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-
-import asyncio
 import threading
 
 from .asyncio import IAsyncIOServiceContext, create_asyncio_service
@@ -24,12 +22,6 @@ def setup_asyncio_service(context: IAsyncIOServiceContext):
 
     context.register_command("test_command", test_command)
     context.listen("test_event", test_event)
-
-    async def run():
-        while True:  # noqa: ASYNC110
-            await asyncio.sleep(0)
-
-    context.async_run = run
 
     return handler_called, seen
 

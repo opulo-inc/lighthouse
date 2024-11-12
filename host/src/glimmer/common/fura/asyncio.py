@@ -6,11 +6,13 @@
 """Prototype implementation of an asyncio-based Fura host.
 
 Runs the event loop in a separate thread, relays events and commands to the
-thread via loop.call_soon_threadsafe().
+thread via loop.call_soon_threadsafe(). The loop otherwise remains alive via
+a task that calls `asyncio.sleep(...)` in a while loop.
 """
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Coroutine
 from inspect import iscoroutinefunction
 from types import SimpleNamespace
@@ -28,8 +30,7 @@ from .types import (
 
 
 class IAsyncIOServiceContextCallbacks(Protocol):
-    async def async_run(self) -> None: ...
-    def call_soon(self, coro: Coroutine) -> Promise: ...
+    def run_soon(self, coro: Coroutine) -> Promise: ...
 
 
 class IAsyncIOServiceContext(IServiceContext, IAsyncIOServiceContextCallbacks):
@@ -37,10 +38,12 @@ class IAsyncIOServiceContext(IServiceContext, IAsyncIOServiceContextCallbacks):
 
 
 class AsyncIOServiceHost(IServiceHost):
-    def __init__(self, thread: RunnerThread, get_callbacks: Callable[..., IAsyncIOServiceContextCallbacks]):
+    def __init__(
+        self,
+        thread: RunnerThread,
+    ):
         super().__init__()
         self.registry = HandlerRegistry()
-        self.get_callbacks = get_callbacks
         self.thread = thread
         self._executor = HandlerRegistryExecutor(self.registry, self._execute)
 
@@ -77,8 +80,8 @@ class AsyncIOServiceHost(IServiceHost):
     def has_error(self):
         return self.thread.promise.error
 
-    def call_soon(self, coro: Coroutine) -> Promise:
-        if not self.thread.is_alive or self.thread.loop.is_closed():
+    def run_soon(self, coro: Coroutine) -> Promise:
+        if self.is_stopped or self.thread.loop.is_closed():
             p = Promise()
             _ = p.cancel("event loop closed")
             return p
@@ -88,7 +91,7 @@ class AsyncIOServiceHost(IServiceHost):
 
     def _execute(self, handler: Callable[..., Any], *args, **kwargs) -> Promise:
         if iscoroutinefunction(handler):
-            return self.call_soon(handler(*args, **kwargs))
+            return self.run_soon(handler(*args, **kwargs))
 
         return Promise.from_callable(handler, *args, **kwargs)
 
@@ -109,13 +112,14 @@ def create_asyncio_service(fura: Fura, name: str) -> IAsyncIOServiceContext:
     state = SimpleNamespace()
 
     async def _run():
-        await state.context.async_run()
+        while True:  # noqa: ASYNC110
+            await asyncio.sleep(60)
 
     thread = RunnerThread(
         _run,
         name=name,
     )
-    host = AsyncIOServiceHost(thread, lambda: state.context)
+    host = AsyncIOServiceHost(thread)
 
     state.context = context = _AsyncIOServiceContext(
         name=name,
@@ -123,7 +127,7 @@ def create_asyncio_service(fura: Fura, name: str) -> IAsyncIOServiceContext:
         register_command=host.registry.add_command_handler,
         fire_event=fura.fire_event,
         execute_command=fura.execute_command,
-        call_soon=host.call_soon,
+        run_soon=host.run_soon,
     )
 
     fura.add_service(host)
@@ -132,16 +136,11 @@ def create_asyncio_service(fura: Fura, name: str) -> IAsyncIOServiceContext:
 
 
 class _AsyncIOServiceContext(IAsyncIOServiceContext):
-    def __init__(self, name: str, fire_event, listen, register_command, execute_command, call_soon):
+    def __init__(self, *, name: str, fire_event, listen, register_command, execute_command, run_soon):
         super().__init__()
         self.name = name
         self.listen = listen
         self.register_command = register_command
         self.fire_event = fire_event
         self.execute_command = execute_command
-        self.call_soon = call_soon
-        self.async_run = _async_noop
-
-
-async def _async_noop(*_, **__):
-    pass
+        self.run_soon = run_soon
