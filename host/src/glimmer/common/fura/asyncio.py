@@ -29,8 +29,6 @@ from .types import (
 
 class IAsyncIOServiceContextCallbacks(Protocol):
     async def async_run(self) -> None: ...
-    async def async_start(self) -> None: ...
-    async def async_stop(self) -> None: ...
     def call_soon(self, coro: Coroutine) -> Promise: ...
 
 
@@ -52,7 +50,6 @@ class AsyncIOServiceHost(IServiceHost):
             return True
 
         self.thread.start()
-        self.thread.run_in_loop(self.get_callbacks().async_start())
 
         return True
 
@@ -61,7 +58,6 @@ class AsyncIOServiceHost(IServiceHost):
         if self.thread.stopped:
             return True
 
-        self.thread.run_in_loop(self.get_callbacks().async_stop())
         self.thread.stop()
 
         return True
@@ -145,8 +141,6 @@ class _AsyncIOServiceContext(IAsyncIOServiceContext):
         self.execute_command = execute_command
         self.call_soon = call_soon
         self.async_run = _async_noop
-        self.async_start = _async_noop
-        self.async_stop = _async_noop
 
 
 async def _async_noop(*_, **__):
