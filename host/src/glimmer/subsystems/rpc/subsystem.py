@@ -31,7 +31,7 @@ log = logging.bind(prefix="rpc")
 def setup_subsystem(fura: Fura, context: IAsyncIOServiceContext):
     service = _RPCService()
 
-    context.async_run = service.run
+    context.run_soon(service.run())
 
     context.register_command("host.system_info", lambda: system_info())
     context.register_command("rpc.methods", lambda: service.list_methods_schemas())
@@ -41,13 +41,16 @@ def setup_subsystem(fura: Fura, context: IAsyncIOServiceContext):
             # Don't try to send notifications if the service has stopped.
             return
 
-        _ = context.call_soon(service.notify(req))
+        _ = context.run_soon(service.notify(req))
 
-    def handle_start():
+    async def handle_start():
         # Note: this is done during the start event so that all other subsystems have been setup and their commands
         # can be discovered.
         _setup_fura_relays(fura=fura, context=context, notify=notify, add_method=service.add_method)
-        log.debug(f"rpc relay ready, available methods: {", ".join(service.list_methods_schemas().keys())}")
+
+        log.debug("relay ready, available methods: ")
+        for k in service.list_methods_schemas():
+            log.debug(f" - {k}")
 
     context.listen("on_start", handle_start)
 
