@@ -168,7 +168,7 @@ def setup_subsystem(context: IAsyncIOServiceContext):
     listen_settings, save_settings = async_use_settings_section(context, "cameraio")
     subsystem = _CameraIOSubsystem(context, save_settings)
 
-    context.async_run = subsystem.run
+    context.run_soon(subsystem.run())
 
     listen_settings(subsystem.handle_settings_changed)
 
