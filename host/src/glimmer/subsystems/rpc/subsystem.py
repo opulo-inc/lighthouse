@@ -49,7 +49,7 @@ def setup_subsystem(fura: Fura, context: IAsyncIOServiceContext):
         _setup_fura_relays(fura=fura, context=context, notify=notify, add_method=service.add_method)
 
         log.debug("relay ready, available methods: ")
-        for k in service.list_methods_schemas():
+        for k, _ in sorted(service.list_methods_schemas().items()):
             log.debug(f" - {k}")
 
     context.listen("on_start", handle_start)
