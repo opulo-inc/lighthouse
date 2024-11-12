@@ -8,7 +8,6 @@ from .capture import ThreadLocalCapture
 from .deferred import (
     AbstractDispatcher,
     DeferredFnWrapper,
-    DeferredObjectProxy,
     SequentialDispatcher,
     create_dispatcher_thread,
     promise_for,
@@ -22,7 +21,6 @@ __all__ = [
     "CancelledError",
     "create_dispatcher_thread",
     "DeferredFnWrapper",
-    "DeferredObjectProxy",
     "InvalidStateError",
     "LoopingThread",
     "promise_for",

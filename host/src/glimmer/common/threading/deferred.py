@@ -3,7 +3,6 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import functools
-import inspect
 import queue
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -83,11 +82,6 @@ class AbstractDispatcher(ABC):
         wrapper = DeferredFnWrapper(self, target)
         wrapper = functools.update_wrapper(wrapper=wrapper, wrapped=target)
         return cast(DeferredFnWrapper[P, R], wrapper)
-
-    def proxy[T](self, target: T) -> T:
-        """Wraps the given object so that any instance methods are deferred."""
-        proxy = DeferredObjectProxy(target, self)
-        return cast(T, proxy)
 
 
 _current_dispatcher = ContextVar[Any]("_current_dispatcher", default=None)
@@ -219,63 +213,6 @@ class DeferredFnWrapper[**P, R]:
 
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
         return self.promise(*args, **kwargs).result()
-
-
-class DeferredObjectProxy:
-    """An object proxy that wraps an object so that all methods are deferred."""
-
-    __slots__ = ("__wrapped__", "__dispatcher__", "__fn_wrappers__")
-
-    def __init__(self, target: Any, dispatcher: AbstractDispatcher):
-        super().__init__()
-        self.__wrapped__ = target
-        self.__dispatcher__ = dispatcher
-
-        wrappers = {}
-        for k, fn in inspect.getmembers(target, inspect.ismethod):
-            if k.startswith("_"):
-                continue
-
-            wrappers[k] = dispatcher.wrap(fn)
-
-        self.__fn_wrappers__ = wrappers
-
-    def unwrap(self) -> Any:
-        return self.__wrapped__
-
-    @override
-    def __dir__(self):
-        return dir(self.__wrapped__)
-
-    @override
-    def __str__(self):
-        return str(self.__wrapped__)
-
-    @override
-    def __repr__(self):
-        return f"<{type(self).__name__} at 0x{id(self):x} for {type(self.__wrapped__).__name__} at 0x{id(self.__wrapped__):x}>"
-
-    @override
-    def __setattr__(self, name: str, value: Any):
-        if name in DeferredObjectProxy.__slots__:
-            object.__setattr__(self, name, value)
-        else:
-            setattr(self.__wrapped__, name, value)
-
-    def __getattr__(self, name) -> DeferredFnWrapper | Callable[..., Any] | Any:
-        fn = self.__fn_wrappers__.get(name)
-
-        if fn is not None:
-            return fn
-
-        return getattr(self.__wrapped__, name)
-
-    @override
-    def __delattr__(self, name: str) -> None:
-        if name in DeferredObjectProxy.__slots__:
-            object.__delattr__(self, name)
-        else:
-            delattr(self.__wrapped__, name)
 
 
 def promise_for[**P, R](fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:

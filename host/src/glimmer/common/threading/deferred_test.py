@@ -6,7 +6,7 @@ import pytest
 
 from glimmer.common.threading.promise import Promise
 
-from .deferred import SequentialDispatcher, promise_for
+from .deferred import SequentialDispatcher
 
 
 class CallableStub:
@@ -127,35 +127,3 @@ def test_wrap():
     p1 = fn.promise("George")
     disp.dispatch_one()
     assert p1.result() == "Hello, George"
-
-
-class ProxiedStub:
-    def __init__(self):
-        super().__init__()
-
-    def hello(self, name: str):
-        return name
-
-    def raises(self):
-        msg = "oh, no!"
-        raise ValueError(msg)
-
-    def _not_wrapped(self):
-        return "ok"
-
-
-def test_proxy():
-    disp = SequentialDispatcher()
-    stub = ProxiedStub()
-    prox = disp.proxy(stub)
-
-    p1 = promise_for(prox.hello, name="George")
-    disp.dispatch_one()
-    assert p1.result() == "George"
-
-    p2 = promise_for(prox.raises)
-    disp.dispatch_one()
-    with pytest.raises(ValueError, match="oh, no!"):
-        assert p2.result()
-
-    assert prox._not_wrapped() == "ok"  # type: ignore[reportPrivateUsage]
