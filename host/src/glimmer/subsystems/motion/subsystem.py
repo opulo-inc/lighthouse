@@ -7,7 +7,7 @@ import pydantic
 from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.threading.promise import CancelledError
-from glimmer.subsystems.machineio.subsystem import MachineIO
+from glimmer.subsystems.machineio import IMachineIO
 
 from ._lumen_controller import LumenController
 from .controller import AbstractMotionController, MotionControllerState
@@ -24,7 +24,7 @@ class MotionSubsystem:
     controller: AbstractMotionController | None = None
     state: MotionState
 
-    def __init__(self, context: IWorkerContext, machineio: MachineIO):
+    def __init__(self, context: IWorkerContext, machineio: IMachineIO):
         super().__init__()
         self.machineio = machineio
         self.context = context
@@ -37,7 +37,7 @@ class MotionSubsystem:
         self.context.fire_event("motion.on_state_changed", self.state)
         return self.state
 
-    def handle_machineio_connected(self, *, port: str):
+    def handle_machineio_connected(self, port: str):
         gcodeio = self.machineio.gcodeio()
         i2cio = self.machineio.i2cio()
         if not gcodeio or not i2cio:
@@ -64,7 +64,7 @@ class MotionSubsystem:
 
         _ = self.update_state()
 
-    def handle_machineio_disconnected(self):
+    def handle_machineio_disconnected(self, error):
         log.info("disconnected")
         _ = self.update_state()
 
@@ -79,7 +79,7 @@ class MotionSubsystem:
         return self.controller
 
 
-def setup_subsystem(context: IWorkerContext, machineio: MachineIO):
+def setup_subsystem(context: IWorkerContext, machineio: IMachineIO):
     subsystem = MotionSubsystem(context, machineio)
 
     context.listen("machineio.on_connected", subsystem.handle_machineio_connected)

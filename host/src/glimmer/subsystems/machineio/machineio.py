@@ -2,16 +2,15 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import Any, Protocol
+from typing import Protocol, override
 
 import pydantic
 from serial import SerialException
 
 from glimmer.common import logging
-from glimmer.common.fura import IWorkerContext
+from glimmer.common.event_value import EventValue
+from glimmer.common.events import Emitter, Event
 from glimmer.common.threading.promise import Promise
-from glimmer.subsystems.settings import use_settings_section
-from glimmer.subsystems.settings.subsystem import UseSectionSetter
 
 from . import _pyserial_serialio
 from ._marlin_i2cio import MarlinI2CIO
@@ -25,62 +24,74 @@ from .serialio import AbstractSerialTextIO
 log = logging.bind(prefix="machineio")
 
 
-class _MachineIOState(pydantic.BaseModel):
+class MachineIOState(pydantic.BaseModel):
     connected: bool = False
     port: str | None = None
     error: str | None = None
 
 
-class _MachineIOSubsystem:
-    _serialio: AbstractSerialTextIO | None = None
-    _gcodeio: SerialGCodeIO | None = None
-    _rs485io: MarlinRS485IO | None = None
-    _i2cio: MarlinI2CIO | None = None
-    state: _MachineIOState
+class IMachineIO(Protocol):
+    on_state_changed: Event[MachineIOState]
+    on_connected: Event[str]
+    on_disconnected: Event[str | None]
 
-    def __init__(self, context: IWorkerContext, save_settings: UseSectionSetter):
+    def get_state(self) -> MachineIOState: ...
+    def is_connected(self) -> bool: ...
+    def gcodeio(self) -> AbstractGCodeIO | None: ...
+    def i2cio(self) -> AbstractI2CIO | None: ...
+    def rs485io(self) -> AbstractRS485IO | None: ...
+
+
+class MachineIO(IMachineIO):
+    def __init__(self):
         super().__init__()
-        self.context = context
-        self.save_settings = save_settings
-        self.state = _MachineIOState()
+        self._serialio: AbstractSerialTextIO | None = None
+        self._gcodeio: SerialGCodeIO | None = None
+        self._rs485io: MarlinRS485IO | None = None
+        self._i2cio: MarlinI2CIO | None = None
+        self._state = EventValue(MachineIOState())
+        self.on_state_changed = self._state.on_changed
+        self._on_connected = Emitter[str]()
+        self.on_connected = self._on_connected.event
+        self._on_disconnected = Emitter[str | None]()
+        self.on_disconnected = self._on_disconnected.event
 
-    def update_state(self):
+    def update_state(self, **kwargs):
+        state = self._state.get()
         is_connected = self.is_connected()
-        did_connect = self.state.connected is False and is_connected is True
-        did_disconnect = self.state.connected is True and is_connected is False
+        did_connect = state.connected is False and is_connected is True
+        did_disconnect = state.connected is True and is_connected is False
 
-        self.state.connected = is_connected
+        new_state = state.model_copy(update=dict(connected=is_connected, **kwargs))
+        self._state.set(new_state)
 
-        self.context.fire_event("machineio.on_state_changed", self.state)
+        if did_connect and new_state.port is not None:
+            log.success(f"connected to {new_state.port}")
+            self._on_connected.fire(new_state.port)
 
-        if did_connect:
-            self.context.fire_event("machineio.on_connected", port=self.state.port)
         if did_disconnect:
-            log.info("disconnected")
-            self.context.fire_event("machineio.on_disconnected")
+            log.error(f"disconnected from {new_state.port}", error=new_state.error)
+            self._on_disconnected.fire(new_state.error)
 
+    @override
+    def get_state(self) -> MachineIOState:
+        return self._state.get()
+
+    @override
     def is_connected(self):
         return self._gcodeio is not None and not self._gcodeio.stopped
 
+    @override
     def gcodeio(self) -> AbstractGCodeIO | None:
         return self._gcodeio
 
+    @override
     def rs485io(self) -> AbstractRS485IO | None:
         return self._rs485io
 
+    @override
     def i2cio(self) -> AbstractI2CIO | None:
         return self._i2cio
-
-    def handle_settings_changed(self, section: dict[str, Any]):
-        # Note: basically only reacts to the initial settings change, as subsequent calls to connect() will update the
-        # settings with the port specified.
-        port = section.get("port", self.state.port)
-
-        if port == self.state.port:
-            return
-
-        log.debug("connecting from port setting", port=port)
-        _ = self.connect(port=port)
 
     def _handle_gcodeio_result(self, promise: Promise):
         # If this was invoked from a stale gcodeio instance, ignore it.
@@ -88,8 +99,9 @@ class _MachineIOSubsystem:
             return
 
         if promise.rejected:
-            self.state.error = str(promise.error)
-        self.update_state()
+            self.update_state(error=str(promise.error))
+        else:
+            self.update_state()
 
     def connect(
         self,
@@ -113,8 +125,7 @@ class _MachineIOSubsystem:
             self.disconnect()
 
         log.info(f"connecting to {port}...")
-        self.state.port = port
-        self.state.error = None
+        self.update_state(port=port, error=None)
 
         try:
             self._serialio = _pyserial_serialio.open(port)
@@ -124,18 +135,14 @@ class _MachineIOSubsystem:
 
         except (SerialException, OSError, RuntimeError) as error:
             log.error(f"could not connect to {port}", error=error)
-            self.state.error = str(error)
-            self.update_state()
+            self.update_state(error=str(error))
             return False
 
         self._i2cio = MarlinI2CIO(self._gcodeio)
         self._rs485io = MarlinRS485IO(self._gcodeio)
 
         log.success(f"connected to {port}")
-        self.update_state()
-
-        # Save port to settings
-        _ = self.save_settings(dict(port=port))
+        self.update_state(error=None)
 
         return True
 
@@ -164,25 +171,3 @@ class _MachineIOSubsystem:
             msg = "Not connected"
             raise RuntimeError(msg)
         return gcodeio.send(command).result()
-
-
-class MachineIO(Protocol):
-    def is_connected(self) -> bool: ...
-    def gcodeio(self) -> AbstractGCodeIO | None: ...
-    def i2cio(self) -> AbstractI2CIO | None: ...
-    def rs485io(self) -> AbstractRS485IO | None: ...
-
-
-def setup_subsystem(context: IWorkerContext) -> MachineIO:
-    listen_settings, save_settings = use_settings_section(context, "machineio")
-
-    subsystem = _MachineIOSubsystem(context, save_settings)
-
-    context.listen("on_stop", lambda: subsystem.disconnect())
-    listen_settings(subsystem.handle_settings_changed)
-
-    context.register_command("machineio.get_state", lambda: subsystem.state)
-    context.register_command("machineio.connect", subsystem.connect)
-    context.register_command("machineio.send", subsystem.send)
-
-    return subsystem

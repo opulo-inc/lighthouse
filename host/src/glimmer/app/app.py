@@ -58,7 +58,7 @@ class App:
         # While they could live in separate threads and communicate strictly though commands, sharing a single
         # thread makes using gcodeio/i2cio/etc. directly a bit easier.
         machine_worker = create_thread_worker(self.fura, "machine")
-        machineio = glimmer.subsystems.machineio.setup_subsystem(machine_worker)
+        machineio = glimmer.subsystems.machineio.setup_worker(machine_worker)
         glimmer.subsystems.motion.setup_subsystem(machine_worker, machineio)
         glimmer.subsystems.photon.setup_subsystem(machine_worker, machineio)
 

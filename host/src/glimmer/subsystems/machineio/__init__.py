@@ -5,6 +5,7 @@
 from .gcode import Command, encode, parse, parse_position_report
 from .gcodeio import AbstractGCodeIO, CommandError, FatalError, GCodeIOError, GCodeIOStub
 from .i2cio import AbstractI2CIO, I2CError, I2CIOStub
+from .machineio import IMachineIO, MachineIOState
 from .rs485io import (
     AbstractRS485IO,
     RS485Error,
@@ -15,7 +16,7 @@ from .rs485io import (
     RS485WriteError,
 )
 from .serialio import AbstractSerialTextIO
-from .subsystem import MachineIO, setup_subsystem
+from .worker import setup_worker
 
 __all__ = [
     "AbstractGCodeIO",
@@ -30,7 +31,8 @@ __all__ = [
     "GCodeIOStub",
     "I2CError",
     "I2CIOStub",
-    "MachineIO",
+    "IMachineIO",
+    "MachineIOState",
     "parse_position_report",
     "parse",
     "RS485Error",
@@ -39,5 +41,5 @@ __all__ = [
     "RS485TimeoutError",
     "RS485UnexpectedPacketError",
     "RS485WriteError",
-    "setup_subsystem",
+    "setup_worker",
 ]

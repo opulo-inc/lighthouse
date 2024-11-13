@@ -4,7 +4,7 @@
 
 from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
-from glimmer.subsystems.machineio.subsystem import MachineIO
+from glimmer.subsystems.machineio import IMachineIO
 
 from .protocol import Photon, PhotonState
 
@@ -12,7 +12,7 @@ log = logging.bind(prefix="photon")
 
 
 class _PhotonSubsystem:
-    def __init__(self, context: IWorkerContext, machineio: MachineIO):
+    def __init__(self, context: IWorkerContext, machineio: IMachineIO):
         super().__init__()
         self.photon: Photon | None = None
         self.state = PhotonState()
@@ -37,7 +37,7 @@ class _PhotonSubsystem:
         log.success("connected")
         self.update_state()
 
-    def handle_machineio_disconnected(self):
+    def handle_machineio_disconnected(self, error):
         log.info("disconnected")
         self.update_state()
 
@@ -52,7 +52,7 @@ class _PhotonSubsystem:
         return self.photon
 
 
-def setup_subsystem(context: IWorkerContext, machineio: MachineIO):
+def setup_subsystem(context: IWorkerContext, machineio: IMachineIO):
     subsystem = _PhotonSubsystem(context, machineio)
 
     context.listen("machineio.on_connected", subsystem.handle_machineio_connected)
