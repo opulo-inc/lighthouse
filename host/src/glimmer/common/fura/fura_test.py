@@ -10,12 +10,12 @@ import pytest
 from glimmer.common.threading.promise import Promise
 
 from .fura import Fura
-from .sync import create_sync_service
-from .threaded import create_threaded_service
-from .types import IServiceContext
+from .sync_worker import create_sync_worker
+from .thread_worker import create_thread_worker
+from .types import IWorkerContext
 
 
-def setup_greet_service(context: IServiceContext):
+def setup_greet_worker(context: IWorkerContext):
     def handle_say_hello(name):
         context.fire_event("greeted", name)
         return name
@@ -23,7 +23,7 @@ def setup_greet_service(context: IServiceContext):
     context.register_command("say_hello", handle_say_hello)
 
 
-def setup_test_service(context: IServiceContext):
+def setup_test_worker(context: IWorkerContext):
     run_called = threading.Event()
 
     def handle_run():
@@ -36,12 +36,12 @@ def setup_test_service(context: IServiceContext):
     return run_called
 
 
-@pytest.mark.parametrize("factory", [create_sync_service, create_threaded_service])
+@pytest.mark.parametrize("factory", [create_sync_worker, create_thread_worker])
 def test_basics(factory):
     fura = Fura()
 
-    setup_greet_service(factory(fura, "greet"))
-    run_called = setup_test_service(factory(fura, "test"))
+    setup_greet_worker(factory(fura, "greet"))
+    run_called = setup_test_worker(factory(fura, "test"))
     fura.start()
 
     # Test invoking a command through the Fura instance
@@ -56,7 +56,7 @@ def test_basics(factory):
     fura.stop()
 
 
-def setup_error_service(context: IServiceContext):
+def setup_error_worker(context: IWorkerContext):
     handler_called = threading.Event()
 
     def handle_command_error():
@@ -74,13 +74,13 @@ def setup_error_service(context: IServiceContext):
     return handler_called
 
 
-@pytest.mark.parametrize("factory", [create_threaded_service, create_sync_service])
+@pytest.mark.parametrize("factory", [create_thread_worker, create_sync_worker])
 def test_error_handling_for_commands(factory):
     fura = Fura()
-    _ = setup_error_service(factory(fura, "error"))
+    _ = setup_error_worker(factory(fura, "error"))
     fura.start()
 
-    # An exception while executing a command shouldn't cause a service-ending exception
+    # An exception while executing a command shouldn't cause a worker-ending exception
     with pytest.raises(RuntimeError, match="command error"):
         fura.execute_command("command_error").result()
 
@@ -89,12 +89,12 @@ def test_error_handling_for_commands(factory):
     fura.stop()
 
 
-@pytest.mark.parametrize("factory", [create_threaded_service, create_sync_service])
+@pytest.mark.parametrize("factory", [create_thread_worker, create_sync_worker])
 def test_error_handling_for_events(factory, loglady_capture):
-    # Likewise, an exception from an event handler shouldn't immediately end the service, but should
+    # Likewise, an exception from an event handler shouldn't immediately end the worker, but should
     # log the error
     fura = Fura()
-    handler_called = setup_error_service(factory(fura, "error"))
+    handler_called = setup_error_worker(factory(fura, "error"))
     fura.start()
     fura.fire_event("event_error")
 
@@ -109,7 +109,7 @@ def test_error_handling_for_events(factory, loglady_capture):
     fura.stop()
 
 
-def setup_self_invoke_service(context: IServiceContext):
+def setup_self_invoke_worker(context: IWorkerContext):
     def handle_outer():
         return context.execute_command("inner").result()
 
@@ -129,11 +129,11 @@ def setup_self_invoke_service(context: IServiceContext):
     return listener_called
 
 
-@pytest.mark.parametrize("factory", [create_sync_service, create_threaded_service])
+@pytest.mark.parametrize("factory", [create_sync_worker, create_thread_worker])
 def test_self_invoke(factory):
     fura = Fura()
 
-    listener_called = setup_self_invoke_service(factory(fura, "self_invoke"))
+    listener_called = setup_self_invoke_worker(factory(fura, "self_invoke"))
 
     fura.start()
 

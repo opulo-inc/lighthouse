@@ -8,7 +8,7 @@ import pydantic
 from serial import SerialException
 
 from glimmer.common import logging
-from glimmer.common.fura import IServiceContext
+from glimmer.common.fura import IWorkerContext
 from glimmer.common.threading.promise import Promise
 from glimmer.subsystems.settings import use_settings_section
 from glimmer.subsystems.settings.subsystem import UseSectionSetter
@@ -38,7 +38,7 @@ class _MachineIOSubsystem:
     _i2cio: MarlinI2CIO | None = None
     state: _MachineIOState
 
-    def __init__(self, context: IServiceContext, save_settings: UseSectionSetter):
+    def __init__(self, context: IWorkerContext, save_settings: UseSectionSetter):
         super().__init__()
         self.context = context
         self.save_settings = save_settings
@@ -173,7 +173,7 @@ class MachineIO(Protocol):
     def rs485io(self) -> AbstractRS485IO | None: ...
 
 
-def setup_subsystem(context: IServiceContext) -> MachineIO:
+def setup_subsystem(context: IWorkerContext) -> MachineIO:
     listen_settings, save_settings = use_settings_section(context, "machineio")
 
     subsystem = _MachineIOSubsystem(context, save_settings)

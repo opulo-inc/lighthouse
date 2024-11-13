@@ -14,9 +14,7 @@ from aiohttp import web
 
 from glimmer.common import logging
 from glimmer.common.aio.periodic import periodic
-from glimmer.common.fura import Fura, IServiceContext
-from glimmer.common.fura.asyncio import IAsyncIOServiceContext
-from glimmer.common.fura.types import IEventMiddleware
+from glimmer.common.fura import AsyncWorkerContext, Fura, IEventMiddleware, IWorkerContext
 from glimmer.common.jsonrpc import JSONRPCHandler, Request, Router
 from glimmer.common.jsonrpc._method import MethodFnType
 from glimmer.common.jsonrpc.messages import Notification
@@ -28,7 +26,7 @@ HEARTBEAT_INTERVAL = 30
 log = logging.bind(prefix="rpc")
 
 
-def setup_subsystem(fura: Fura, context: IAsyncIOServiceContext):
+def setup_subsystem(fura: Fura, context: AsyncWorkerContext):
     service = _RPCService()
 
     context.run_soon(service.run())
@@ -116,7 +114,7 @@ type _Notify = Callable[[Request], None]
 type _AddMethod = Callable[[MethodFnType, str], None]
 
 
-def _setup_fura_relays(*, fura: Fura, context: IServiceContext, notify: _Notify, add_method: _AddMethod):
+def _setup_fura_relays(*, fura: Fura, context: IWorkerContext, notify: _Notify, add_method: _AddMethod):
     # This all handles relaying between Fura and the RPC system. It maps RPC requests to Fura commands and Fura events
     # to RPC notifications.
     commands = fura.registered_commands()
@@ -124,13 +122,13 @@ def _setup_fura_relays(*, fura: Fura, context: IServiceContext, notify: _Notify,
     fura.add_event_middleware(_setup_fura_event_relay(notify))
 
 
-def _setup_fura_command_relays(commands, context: IServiceContext, add_method: _AddMethod):
+def _setup_fura_command_relays(commands, context: IWorkerContext, add_method: _AddMethod):
     for name, func in commands.items():
         proxy = _make_fura_command_relay(context, name, func)
         add_method(proxy, name)
 
 
-def _make_fura_command_relay(context: IServiceContext, command_name: str, command_fn: Callable[..., Any]):
+def _make_fura_command_relay(context: IWorkerContext, command_name: str, command_fn: Callable[..., Any]):
     @functools.wraps(command_fn)
     async def proxy(*args, **kwargs):
         return await context.execute_command(command_name, *args, **kwargs)

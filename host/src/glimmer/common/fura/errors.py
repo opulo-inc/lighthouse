@@ -12,11 +12,11 @@ class CommandNotFoundError(FuraError):
         super().__init__(f"Command {name} not registered", *args)
 
 
-class ServiceStartError(FuraError):
-    def __init__(self, service, *args):
-        super().__init__(f"Service {service!r} failed to start")
+class WorkerStartError(FuraError):
+    def __init__(self, worker, *args):
+        super().__init__(f"Worker {worker!r} failed to start")
 
 
-class ServiceStopError(FuraError):
-    def __init__(self, service, *args):
-        super().__init__(f"Service {service!r} failed to stop")
+class WorkerStopError(FuraError):
+    def __init__(self, worker, *args):
+        super().__init__(f"Worker {worker!r} failed to stop")

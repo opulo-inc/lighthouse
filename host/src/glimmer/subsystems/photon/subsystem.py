@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import logging
-from glimmer.common.fura import IServiceContext
+from glimmer.common.fura import IWorkerContext
 from glimmer.subsystems.machineio.subsystem import MachineIO
 
 from .protocol import Photon, PhotonState
@@ -12,7 +12,7 @@ log = logging.bind(prefix="photon")
 
 
 class _PhotonSubsystem:
-    def __init__(self, context: IServiceContext, machineio: MachineIO):
+    def __init__(self, context: IWorkerContext, machineio: MachineIO):
         super().__init__()
         self.photon: Photon | None = None
         self.state = PhotonState()
@@ -52,7 +52,7 @@ class _PhotonSubsystem:
         return self.photon
 
 
-def setup_subsystem(context: IServiceContext, machineio: MachineIO):
+def setup_subsystem(context: IWorkerContext, machineio: MachineIO):
     subsystem = _PhotonSubsystem(context, machineio)
 
     context.listen("machineio.on_connected", subsystem.handle_machineio_connected)

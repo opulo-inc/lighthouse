@@ -11,14 +11,14 @@ from glimmer.common.threading.deferred import AbstractDispatcher, SequentialDisp
 from .core import HandlerRegistry, HandlerRegistryExecutor
 from .fura import Fura
 from .types import (
-    IServiceContext,
-    IServiceHost,
-    SimpleServiceContext,
+    IWorker,
+    IWorkerContext,
+    SimpleWorkerContext,
 )
 
 
-class ThreadedServiceHost(IServiceHost):
-    """A host that runs the service within its own thread."""
+class ThreadWorker(IWorker):
+    """A worker that runs within a separate thread."""
 
     def __init__(self, thread: BaseThread, dispatcher: AbstractDispatcher):
         super().__init__()
@@ -66,20 +66,20 @@ class ThreadedServiceHost(IServiceHost):
         return self.registry.list_command_handlers()
 
 
-def create_threaded_service(fura: Fura, name: str) -> IServiceContext:
-    # TODO: If this is done after start() is called, then the service's thread is never started. Should we warn/error/support
+def create_thread_worker(fura: Fura, name: str) -> IWorkerContext:
+    # TODO: If this is done after start() is called, then the worker's thread is never started. Should we warn/error/support
     # that?
 
     dispatcher = SequentialDispatcher()
     thread = create_dispatcher_thread(dispatcher, name=name)
-    service = ThreadedServiceHost(thread, dispatcher)
+    worker = ThreadWorker(thread, dispatcher)
 
-    fura.add_service(service)
+    fura.add_worker(worker)
 
-    return SimpleServiceContext(
+    return SimpleWorkerContext(
         name=name,
-        listen=service.registry.add_event_handler,
-        register_command=service.registry.add_command_handler,
+        listen=worker.registry.add_event_handler,
+        register_command=worker.registry.add_command_handler,
         fire_event=fura.fire_event,
         execute_command=fura.execute_command,
     )

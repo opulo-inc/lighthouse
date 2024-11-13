@@ -34,9 +34,7 @@ class IHandlerRegistry(Protocol):
     def list_command_handlers(self) -> MappingProxyType[str, CommandHandler]: ...
 
 
-class IServiceHostState(Protocol):
-    def start(self) -> bool: ...
-    def stop(self) -> bool: ...
+class IWorker(Protocol):
     @property
     def is_running(self) -> bool: ...
     @property
@@ -44,21 +42,23 @@ class IServiceHostState(Protocol):
     @property
     def has_error(self) -> Exception | None: ...
 
+    def start(self) -> bool: ...
+    def stop(self) -> bool: ...
 
-class IServiceHost(IServiceHostState, Protocol):
     def handle_event(self, name, *args, **kwargs) -> Promise | None: ...
     def handle_command(self, name, *args, **kwargs) -> Promise | None: ...
     def list_commands(self) -> MappingProxyType[str, CommandHandler]: ...
 
 
-class IServiceContext(Protocol):
-    """The collection of utilities private to a service.
+class IWorkerContext(Protocol):
+    """The collection of utilities private to a worker.
 
-    Fura isn't opinionated on how services should be constructed or initialized. Instead, this context allows the user
-    to register commands and event listeners that will run within the service's host.
+    Fura isn't opinionated on how the code that runs inside of a worker should be constructed or initialized. Instead,
+    this context allows the user to register commands and event listeners that will run within the worker's thread/
+    execution context.
 
-    Likewise, the context provides listen() and fire_event() methods that allow talking to other services. These methods
-    can be used throughout the service.
+    Likewise, the context provides listen() and fire_event() methods that allow talking to other workers. These methods
+    can be used anywhere within the worker's execution context.
     """
 
     name: str
@@ -70,7 +70,7 @@ class IServiceContext(Protocol):
     def execute_command(self, name: str, *args, **kwargs) -> Promise: ...
 
 
-class SimpleServiceContext(IServiceContext):
+class SimpleWorkerContext(IWorkerContext):
     def __init__(self, *, name: str, fire_event, listen, register_command, execute_command):
         super().__init__()
         self.name = name

@@ -7,12 +7,12 @@
 Fura wrangles the complexity of having multiple, concurrent "processes" (in the computer science sense) that can
 communicate with each other via message passing.
 
-More concretely, Fura manages a set of *Services*. Each service runs in its own thread and services can communicate
+More concretely, Fura manages a set of *Workers*. Each worker runs in its own thread and workers can communicate
 with each other and the outside world via *events* and *commands*. Events and commands are similar, but distinct:
 
 - Events are *one-to-many*, *unidirectional* messages. Multiple listeners can be attached to an event and these
   listeners are invoked asynchronously and possibly concurrently.
-- Commands allow a service can "call" another service which can then return some value back to the original caller-
+- Commands allow a worker can "call" another worker which can then return some value back to the original caller-
   basically asking the other thread to invoke some function.
 
 Fura can be seen as an internal "RPC", so much so that it's possible to implement an actual RPC service that bridges
@@ -28,23 +28,26 @@ Fura takes inspiration from several existing systems:
 P.S.: *Fura* comes from old norse for "pine tree", as naming it Yggdrasil felt too on the nose and a little overdone.
 """
 
-# TODO: Figure out how to handle service errors/status?
-
-from .errors import CommandNotFoundError, FuraError, ServiceStartError, ServiceStopError
+from .async_worker import AsyncWorkerContext, create_async_worker
+from .errors import CommandNotFoundError, FuraError, WorkerStartError, WorkerStopError
 from .fura import Fura
-from .sync import create_sync_service
-from .threaded import create_threaded_service
-from .types import CommandHandler, EventHandler, IServiceContext
+from .sync_worker import create_sync_worker
+from .thread_worker import create_thread_worker
+from .types import CommandHandler, EventHandler, ICommandMiddleware, IEventMiddleware, IWorkerContext
 
 __all__ = [
+    "AsyncWorkerContext",
     "CommandHandler",
     "CommandNotFoundError",
-    "create_sync_service",
-    "create_threaded_service",
+    "create_async_worker",
+    "create_sync_worker",
+    "create_thread_worker",
     "EventHandler",
     "Fura",
     "FuraError",
-    "IServiceContext",
-    "ServiceStartError",
-    "ServiceStopError",
+    "ICommandMiddleware",
+    "IEventMiddleware",
+    "IWorkerContext",
+    "WorkerStartError",
+    "WorkerStopError",
 ]

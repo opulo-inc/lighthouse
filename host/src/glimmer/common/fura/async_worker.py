@@ -2,21 +2,13 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-
-"""Prototype implementation of an asyncio-based Fura host.
-
-Runs the event loop in a separate thread, relays events and commands to the
-thread via loop.call_soon_threadsafe(). The loop otherwise remains alive via
-a task that calls `asyncio.sleep(...)` in a while loop.
-"""
-
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Coroutine
 from inspect import iscoroutinefunction
 from types import SimpleNamespace
-from typing import Any, Protocol, override
+from typing import Any, override
 
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.threading.promise import Promise
@@ -24,20 +16,19 @@ from glimmer.common.threading.promise import Promise
 from .core import HandlerRegistry, HandlerRegistryExecutor
 from .fura import Fura
 from .types import (
-    IServiceContext,
-    IServiceHost,
+    IWorker,
+    IWorkerContext,
 )
 
 
-class IAsyncIOServiceContextCallbacks(Protocol):
-    def run_soon(self, coro: Coroutine) -> Promise: ...
+class AsyncWorker(IWorker):
+    """Prototype implementation of an asyncio-based Fura worker.
 
+    Runs the event loop in a separate thread, relays events and commands to the
+    thread via loop.call_soon_threadsafe(). The loop otherwise remains alive via
+    a task that calls `asyncio.sleep(...)` in a while loop.
+    """
 
-class IAsyncIOServiceContext(IServiceContext, IAsyncIOServiceContextCallbacks):
-    pass
-
-
-class AsyncIOServiceHost(IServiceHost):
     def __init__(
         self,
         thread: RunnerThread,
@@ -108,7 +99,7 @@ class AsyncIOServiceHost(IServiceHost):
         return self.registry.list_command_handlers()
 
 
-def create_asyncio_service(fura: Fura, name: str) -> IAsyncIOServiceContext:
+def create_async_worker(fura: Fura, name: str) -> AsyncWorkerContext:
     state = SimpleNamespace()
 
     async def _run():
@@ -119,24 +110,35 @@ def create_asyncio_service(fura: Fura, name: str) -> IAsyncIOServiceContext:
         _run,
         name=name,
     )
-    host = AsyncIOServiceHost(thread)
+    worker = AsyncWorker(thread)
 
-    state.context = context = _AsyncIOServiceContext(
+    state.context = context = AsyncWorkerContext(
         name=name,
-        listen=host.registry.add_event_handler,
-        register_command=host.registry.add_command_handler,
+        listen=worker.registry.add_event_handler,
+        register_command=worker.registry.add_command_handler,
         fire_event=fura.fire_event,
         execute_command=fura.execute_command,
-        run_soon=host.run_soon,
+        run_soon=worker.run_soon,
     )
 
-    fura.add_service(host)
+    fura.add_worker(worker)
 
     return context
 
 
-class _AsyncIOServiceContext(IAsyncIOServiceContext):
-    def __init__(self, *, name: str, fire_event, listen, register_command, execute_command, run_soon):
+class AsyncWorkerContext(IWorkerContext):
+    def run_soon(self, coro: Coroutine) -> Promise: ...
+
+    def __init__(
+        self,
+        *,
+        name: str,
+        fire_event,
+        listen,
+        register_command,
+        execute_command,
+        run_soon,
+    ):
         super().__init__()
         self.name = name
         self.listen = listen

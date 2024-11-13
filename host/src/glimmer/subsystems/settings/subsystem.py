@@ -12,8 +12,8 @@ import pydantic
 
 from glimmer.common import logging
 from glimmer.common.aio.types import AsyncFunction
-from glimmer.common.fura import IServiceContext
-from glimmer.common.fura.asyncio import IAsyncIOServiceContext
+from glimmer.common.fura import IWorkerContext
+from glimmer.common.fura.async_worker import AsyncWorkerContext
 from glimmer.common.threading.promise import Promise
 
 _SETTINGS_JSON_PATH = Path("./settings.json")
@@ -48,7 +48,7 @@ def _save_to_file(settings: Settings, path: Path):
 class SettingsSubsystem:
     settings: Settings
 
-    def __init__(self, context: IServiceContext):
+    def __init__(self, context: IWorkerContext):
         super().__init__()
         self.context = context
         self.settings = Settings(sections={})
@@ -86,7 +86,7 @@ class SettingsSubsystem:
         self._notify_state_changed()
 
 
-def setup_subsystem(context: IServiceContext):
+def setup_subsystem(context: IWorkerContext):
     subsystem = SettingsSubsystem(context)
 
     context.listen("on_started", lambda: subsystem.load())
@@ -96,7 +96,7 @@ def setup_subsystem(context: IServiceContext):
     context.register_command("settings.set_section", subsystem.set_section)
 
 
-def use_settings_section(context: IServiceContext, name: str) -> tuple[UseSectionListener, UseSectionSetter]:
+def use_settings_section(context: IWorkerContext, name: str) -> tuple[UseSectionListener, UseSectionSetter]:
     def listen(callback):
         def handle_settings_changed(settings):
             section = settings.sections.get(name, {})
@@ -119,7 +119,7 @@ class UseSectionSetter(Protocol):
 
 
 def async_use_settings_section(
-    context: IAsyncIOServiceContext, name: str
+    context: AsyncWorkerContext, name: str
 ) -> tuple[AsyncUseSectionListener, UseSectionSetter]:
     def listen(callback):
         async def handle_settings_changed(settings):

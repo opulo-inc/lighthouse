@@ -17,8 +17,8 @@ import glimmer.subsystems.project
 import glimmer.subsystems.rpc
 import glimmer.subsystems.settings
 from glimmer.common import logging
-from glimmer.common.fura import Fura, create_threaded_service
-from glimmer.common.fura.asyncio import create_asyncio_service
+from glimmer.common.fura import Fura, create_thread_worker
+from glimmer.common.fura.async_worker import create_async_worker
 from glimmer.common.system_info import system_info
 from glimmer.common.threading.base import active_threads
 
@@ -54,40 +54,40 @@ class App:
 
         log.info("hang tight, setting up subsystems...")
 
-        # NOTE: MachineIO, Motion, and Photon all share a single context ("machine)", and therefore a single thread.
+        # NOTE: MachineIO, Motion, and Photon all share a single worker, and therefore a single thread.
         # While they could live in separate threads and communicate strictly though commands, sharing a single
         # thread makes using gcodeio/i2cio/etc. directly a bit easier.
-        machine_context = create_threaded_service(self.fura, "machine")
-        machineio = glimmer.subsystems.machineio.setup_subsystem(machine_context)
-        glimmer.subsystems.motion.setup_subsystem(machine_context, machineio)
-        glimmer.subsystems.photon.setup_subsystem(machine_context, machineio)
+        machine_worker = create_thread_worker(self.fura, "machine")
+        machineio = glimmer.subsystems.machineio.setup_subsystem(machine_worker)
+        glimmer.subsystems.motion.setup_subsystem(machine_worker, machineio)
+        glimmer.subsystems.photon.setup_subsystem(machine_worker, machineio)
 
-        # NOTE: Project and settings share a single context ("persistence"), and therefore a single thread.
-        # This isn't as strictly necessary as the "machine" context, but it does make sense that everything
+        # NOTE: Project and settings share a single worker, and therefore a single thread.
+        # This isn't as strictly necessary as the machine worker, but it does make sense that everything
         # that touches disk I/O lives together.
-        persistence_context = create_threaded_service(self.fura, "persistence")
-        glimmer.subsystems.project.setup_subsystem(persistence_context)
-        glimmer.subsystems.settings.setup_subsystem(persistence_context)
+        persistence_worker = create_thread_worker(self.fura, "persistence")
+        glimmer.subsystems.project.setup_subsystem(persistence_worker)
+        glimmer.subsystems.settings.setup_subsystem(persistence_worker)
 
-        # Pick and Place service
-        pnp_context = create_threaded_service(self.fura, "pnp")
-        glimmer.subsystems.pnp.setup_subsystem(pnp_context)
+        # Pick and Place workers
+        pnp_worker = create_thread_worker(self.fura, "pnp")
+        glimmer.subsystems.pnp.setup_subsystem(pnp_worker)
 
-        # NOTE: The Camera and RPC services is currently the only ones that uses asyncio, since both use aiohttp.
-        cameraio_context = create_asyncio_service(self.fura, "cameraio")
-        glimmer.subsystems.cameraio.setup_subsystem(cameraio_context)
+        # NOTE: The Camera and RPC workers are currently the only ones that uses asyncio, since both use aiohttp.
+        cameraio_worker = create_async_worker(self.fura, "cameraio")
+        glimmer.subsystems.cameraio.setup_subsystem(cameraio_worker)
 
-        # NOTE: The RPC service also needs the Fura instance so it can introspect available commands
+        # NOTE: The RPC worker also needs the Fura instance so it can introspect available commands
         # and tap into events to relay between the client and host.
-        rpc_context = create_asyncio_service(self.fura, "rpc")
-        glimmer.subsystems.rpc.setup_subsystem(self.fura, rpc_context)
+        rpc_worker = create_async_worker(self.fura, "rpc")
+        glimmer.subsystems.rpc.setup_subsystem(self.fura, rpc_worker)
 
         # This is used for development purposes only. It enables an interactive REPL in the console. This is messy
         # since there's a lot of stuff going on in the background that logs to the console as well, but it's useful
         # for dropping in and debugging.
         if enable_repl:
-            repl_context = create_threaded_service(self.fura, "repl")
-            repl_context.listen("on_ready", lambda: self._start_repl(repl_context))
+            repl_worker = create_thread_worker(self.fura, "repl")
+            repl_worker.listen("on_ready", lambda: self._start_repl(repl_worker))
 
         # Write any pending logs out immediately.
         logging.flush()

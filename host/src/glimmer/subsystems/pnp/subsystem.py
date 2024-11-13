@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import override
 
 from glimmer.common import logging
-from glimmer.common.fura import IServiceContext
+from glimmer.common.fura import IWorkerContext
 from glimmer.common.math.angle import Angle
 from glimmer.common.result import unwrapped
 from glimmer.common.threading import Promise
@@ -18,7 +18,7 @@ from ._types import IPickAndPlaceIO
 log = logging.bind(prefix="pnp")
 
 
-def setup_subsystem(context: IServiceContext):
+def setup_subsystem(context: IWorkerContext):
     io = FuraPickAndPlaceIO(context.execute_command)
     pnp = PickAndPlace(io=io)
 
@@ -39,7 +39,7 @@ def setup_subsystem(context: IServiceContext):
 
     pnp.on_state_changed(lambda state: context.fire_event("pnp.on_state_changed", state))
 
-    log.success("service created", config=pnp.config)
+    log.success("setup", config=pnp.config)
 
 
 class FuraPickAndPlaceIO(IPickAndPlaceIO):

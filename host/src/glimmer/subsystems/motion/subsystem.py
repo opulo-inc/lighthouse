@@ -5,7 +5,7 @@
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.fura import IServiceContext
+from glimmer.common.fura import IWorkerContext
 from glimmer.common.threading.promise import CancelledError
 from glimmer.subsystems.machineio.subsystem import MachineIO
 
@@ -24,7 +24,7 @@ class MotionSubsystem:
     controller: AbstractMotionController | None = None
     state: MotionState
 
-    def __init__(self, context: IServiceContext, machineio: MachineIO):
+    def __init__(self, context: IWorkerContext, machineio: MachineIO):
         super().__init__()
         self.machineio = machineio
         self.context = context
@@ -79,7 +79,7 @@ class MotionSubsystem:
         return self.controller
 
 
-def setup_subsystem(context: IServiceContext, machineio: MachineIO):
+def setup_subsystem(context: IWorkerContext, machineio: MachineIO):
     subsystem = MotionSubsystem(context, machineio)
 
     context.listen("machineio.on_connected", subsystem.handle_machineio_connected)

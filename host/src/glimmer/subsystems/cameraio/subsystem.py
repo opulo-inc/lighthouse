@@ -10,7 +10,7 @@ from typing import Any, Literal
 import pydantic
 
 from glimmer.common import canvas2d, logging
-from glimmer.common.fura.asyncio import IAsyncIOServiceContext
+from glimmer.common.fura import AsyncWorkerContext
 from glimmer.subsystems.cameraio._cameras.types import CameraManagerState
 from glimmer.subsystems.cameraio._v4l2 import DeviceInfo, list_devices
 from glimmer.subsystems.settings.subsystem import UseSectionSetter, async_use_settings_section
@@ -29,7 +29,7 @@ class CameraIOState(pydantic.BaseModel):
 
 
 class _CameraIOSubsystem:
-    def __init__(self, context: IAsyncIOServiceContext, save_settings: UseSectionSetter):
+    def __init__(self, context: AsyncWorkerContext, save_settings: UseSectionSetter):
         super().__init__()
         self.context = context
         self._save_settings = save_settings
@@ -164,7 +164,7 @@ def _generate_frame(text: str):
     return canvas.get_snapshot().as_jpeg()
 
 
-def setup_subsystem(context: IAsyncIOServiceContext):
+def setup_subsystem(context: AsyncWorkerContext):
     listen_settings, save_settings = async_use_settings_section(context, "cameraio")
     subsystem = _CameraIOSubsystem(context, save_settings)
 

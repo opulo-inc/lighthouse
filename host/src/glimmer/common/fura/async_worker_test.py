@@ -4,11 +4,11 @@
 
 import threading
 
-from .asyncio import IAsyncIOServiceContext, create_asyncio_service
+from .async_worker import AsyncWorkerContext, create_async_worker
 from .fura import Fura
 
 
-def setup_asyncio_service(context: IAsyncIOServiceContext):
+def setup_test_worker(context: AsyncWorkerContext):
     handler_called = threading.Event()
     seen = set()
 
@@ -28,7 +28,7 @@ def setup_asyncio_service(context: IAsyncIOServiceContext):
 
 def test_basics():
     fura = Fura()
-    handler_called, seen = setup_asyncio_service(create_asyncio_service(fura, "test"))
+    handler_called, seen = setup_test_worker(create_async_worker(fura, "test"))
     fura.start()
 
     p = fura.execute_command("test_command", "meep")

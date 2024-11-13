@@ -10,18 +10,18 @@ from glimmer.common.threading.promise import Promise
 from .core import HandlerRegistry, HandlerRegistryExecutor
 from .fura import Fura
 from .types import (
-    IServiceContext,
-    IServiceHost,
-    SimpleServiceContext,
+    IWorker,
+    IWorkerContext,
+    SimpleWorkerContext,
 )
 
 
-class SyncServiceHost(IServiceHost):
-    """A service host that runs all commands and event handlers synchronously.
+class SyncWorker(IWorker):
+    """A worker that runs all commands and event handlers synchronously.
 
     This should be used carefully, as the handlers registered here will be
-    invoked by and on other threads. Handlers *must* be threadsafe. This host
-    is most useful for testing or for services that manage their own threads.
+    invoked by and on other threads. Handlers *must* be threadsafe. This worker
+    is most useful for testing or for workers that manage their own threads.
     """
 
     def __init__(self):
@@ -69,14 +69,14 @@ def _execute_sync(handler, *args, **kwargs) -> Promise:
     return Promise.from_callable(handler, *args, **kwargs)
 
 
-def create_sync_service(fura: Fura, name: str) -> IServiceContext:
-    service = SyncServiceHost()
-    fura.add_service(service)
+def create_sync_worker(fura: Fura, name: str) -> IWorkerContext:
+    worker = SyncWorker()
+    fura.add_worker(worker)
 
-    return SimpleServiceContext(
+    return SimpleWorkerContext(
         name=name,
-        listen=service.registry.add_event_handler,
-        register_command=service.registry.add_command_handler,
+        listen=worker.registry.add_event_handler,
+        register_command=worker.registry.add_command_handler,
         fire_event=fura.fire_event,
         execute_command=fura.execute_command,
     )

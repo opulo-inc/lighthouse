@@ -6,7 +6,7 @@ from typing import cast
 
 import pydantic
 
-from glimmer.common.fura import IServiceContext
+from glimmer.common.fura import IWorkerContext
 
 from .demo import make_example_project
 from .project import DiscriminatedProjectItem, Project, ProjectActions, ProjectItem
@@ -18,7 +18,7 @@ class ProjectSubsystem:
     project: Project
     actions: ProjectActions
 
-    def __init__(self, context: IServiceContext):
+    def __init__(self, context: IWorkerContext):
         super().__init__()
         self.context = context
 
@@ -51,7 +51,7 @@ class ProjectSubsystem:
             self.context.fire_event("project.on_item_removed", ulid)
 
 
-def setup_subsystem(context: IServiceContext):
+def setup_subsystem(context: IWorkerContext):
     subsystem = ProjectSubsystem(context)
 
     context.register_command("project.get_state", lambda: subsystem.project)
