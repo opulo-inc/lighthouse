@@ -26,9 +26,12 @@ class EventValue[T]:
     def on_changed(self) -> Event[T]:
         return self._emitter.event
 
+    def notify_changed(self):
+        self._emitter.fire(self._value)
+
     def get(self) -> T:
         return self._value
 
     def set(self, value: T) -> None:
         self._value = value
-        self._emitter.fire(value)
+        self.notify_changed()
