@@ -111,7 +111,7 @@ def use_settings_section(context: IWorkerContext, name: str) -> tuple[UseSection
 
 
 class UseSectionListener(Protocol):
-    def __call__(self, callback: Callable[[SettingsSection], None]) -> None: ...
+    def __call__(self, callback: Callable[[SettingsSection], Any]) -> None: ...
 
 
 class UseSectionSetter(Protocol):
@@ -135,4 +135,4 @@ def async_use_settings_section(
 
 
 class AsyncUseSectionListener(Protocol):
-    def __call__(self, callback: AsyncFunction[[SettingsSection], None]) -> None: ...
+    def __call__(self, callback: AsyncFunction[[SettingsSection], Any]) -> None: ...
