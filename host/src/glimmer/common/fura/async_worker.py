@@ -71,6 +71,13 @@ class AsyncWorker(IWorker):
     def has_error(self):
         return self.thread.promise.error
 
+    @override
+    def call_soon[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+        async def runner():
+            return fn(*fn_args, **fn_kwargs)
+
+        return self.run_soon(runner())
+
     def run_soon(self, coro: Coroutine) -> Promise:
         if self.is_stopped or self.thread.loop.is_closed():
             p = Promise()
@@ -84,7 +91,7 @@ class AsyncWorker(IWorker):
         if iscoroutinefunction(handler):
             return self.run_soon(handler(*args, **kwargs))
 
-        return Promise.from_callable(handler, *args, **kwargs)
+        return self.call_soon(handler, *args, **kwargs)
 
     @override
     def handle_event(self, name: str, *args, **kwargs):
@@ -118,6 +125,7 @@ def create_async_worker(fura: Fura, name: str) -> AsyncWorkerContext:
         register_command=worker.registry.add_command_handler,
         fire_event=fura.fire_event,
         execute_command=fura.execute_command,
+        call_soon=worker.call_soon,
         run_soon=worker.run_soon,
     )
 
@@ -137,6 +145,7 @@ class AsyncWorkerContext(IWorkerContext):
         listen,
         register_command,
         execute_command,
+        call_soon,
         run_soon,
     ):
         super().__init__()
@@ -145,4 +154,5 @@ class AsyncWorkerContext(IWorkerContext):
         self.register_command = register_command
         self.fire_event = fire_event
         self.execute_command = execute_command
+        self.call_soon = call_soon
         self.run_soon = run_soon

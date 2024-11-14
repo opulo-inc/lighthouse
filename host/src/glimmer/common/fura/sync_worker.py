@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import override
 
 from glimmer.common.threading.promise import Promise
@@ -64,6 +65,10 @@ class SyncWorker(IWorker):
     def list_commands(self):
         return self.registry.list_command_handlers()
 
+    @override
+    def call_soon[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+        return _execute_sync(fn, *fn_args, **fn_kwargs)
+
 
 def _execute_sync(handler, *args, **kwargs) -> Promise:
     return Promise.from_callable(handler, *args, **kwargs)
@@ -79,4 +84,5 @@ def create_sync_worker(fura: Fura, name: str) -> IWorkerContext:
         register_command=worker.registry.add_command_handler,
         fire_event=fura.fire_event,
         execute_command=fura.execute_command,
+        call_soon=worker.call_soon,
     )

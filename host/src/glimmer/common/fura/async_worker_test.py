@@ -39,3 +39,28 @@ def test_basics():
     assert "moop" in seen
 
     fura.stop()
+
+
+def test_call_soon():
+    fura = Fura()
+    worker = create_async_worker(fura, "test")
+    fura.start()
+
+    call_info = {}
+
+    def callback(*args, **kwargs):
+        call_info["args"] = args
+        call_info["kwargs"] = kwargs
+        call_info["thread_id"] = threading.current_thread().ident
+        return 42
+
+    r = worker.call_soon(callback, 1, 2, three=4)
+
+    assert r.result() == 42
+    assert call_info["args"] == (1, 2)
+    assert call_info["kwargs"] == dict(three=4)
+
+    # TODO: Figure out a better way to get at the thread info.
+    assert call_info["thread_id"] == list(fura._workers)[0].thread.id  # type: ignore  # noqa: RUF015
+
+    fura.stop()

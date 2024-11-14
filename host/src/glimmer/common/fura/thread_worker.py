@@ -3,10 +3,12 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import override
 
 from glimmer.common.threading.base import BaseThread
 from glimmer.common.threading.deferred import AbstractDispatcher, SequentialDispatcher, create_dispatcher_thread
+from glimmer.common.threading.promise import Promise
 
 from .core import HandlerRegistry, HandlerRegistryExecutor
 from .fura import Fura
@@ -65,6 +67,10 @@ class ThreadWorker(IWorker):
     def list_commands(self):
         return self.registry.list_command_handlers()
 
+    @override
+    def call_soon[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+        return self.dispatcher.defer(fn, *fn_args, **fn_kwargs)
+
 
 def create_thread_worker(fura: Fura, name: str) -> IWorkerContext:
     # TODO: If this is done after start() is called, then the worker's thread is never started. Should we warn/error/support
@@ -82,4 +88,5 @@ def create_thread_worker(fura: Fura, name: str) -> IWorkerContext:
         register_command=worker.registry.add_command_handler,
         fire_event=fura.fire_event,
         execute_command=fura.execute_command,
+        call_soon=worker.call_soon,
     )
