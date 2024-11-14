@@ -9,7 +9,7 @@ import pytest
 
 from glimmer.common.threading.base import BaseThread
 from glimmer.simulator import LumenSimulator
-from glimmer.subsystems.machineio import _marlin_i2cio, _pyserial_serialio, _serial_gcodeio
+from glimmer.subsystems.machineio import MarlinI2CIO, PySerialTextIO, SerialGCodeIO
 
 
 @pytest.fixture(scope="module")
@@ -40,17 +40,18 @@ def simulator(virtual_serial_port):
 
 @pytest.fixture(scope="module")
 def simulator_gcodeio(virtual_serial_port, simulator):
-    _, client_port_name = virtual_serial_port
-    client_port = _pyserial_serialio.open(client_port_name)
-    session = _serial_gcodeio.SerialGCodeIO(client_port)
+    gcodeio = SerialGCodeIO()
 
-    session.start()
+    _, client_port_name = virtual_serial_port
+    client_port = PySerialTextIO.open(client_port_name)
+
+    gcodeio.connect(client_port)
     try:
-        yield session
+        yield gcodeio
     finally:
-        session.stop()
+        gcodeio.disconnect()
 
 
 @pytest.fixture(scope="module")
 def simulator_i2cio(simulator_gcodeio):
-    return _marlin_i2cio.MarlinI2CIO(simulator_gcodeio)
+    return MarlinI2CIO(simulator_gcodeio)
