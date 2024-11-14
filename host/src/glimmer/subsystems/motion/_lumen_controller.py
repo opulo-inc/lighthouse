@@ -6,7 +6,7 @@
 
 from typing import override
 
-from glimmer.subsystems.machineio import AbstractGCodeIO, AbstractI2CIO, gcode
+from glimmer.subsystems.machineio import II2CIO, IGCodeIO, gcode
 
 from ._drivers.pca9545a import PCA9545A
 from ._drivers.xgzp6857d import XGZP6857D
@@ -26,7 +26,7 @@ _LIGHT_MAP = dict(bottom=0, top=1)
 
 
 class LumenController(AbstractMotionController):
-    def __init__(self, gcodeio: AbstractGCodeIO, i2cio: AbstractI2CIO):
+    def __init__(self, gcodeio: IGCodeIO, i2cio: II2CIO):
         super().__init__()
         self._gcodeio = gcodeio
         self._i2cio = i2cio
