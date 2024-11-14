@@ -12,10 +12,9 @@ See:
 from typing import override
 
 from glimmer.common import logging
-
-from .gcodeio import AbstractGCodeIO
-from .rs485io import (
-    AbstractRS485IO,
+from glimmer.subsystems.machineio.types.gcodeio import IGCodeIO
+from glimmer.subsystems.machineio.types.rs485io import (
+    IRS485IO,
     RS485Error,
     RS485ReadError,
     RS485TimeoutError,
@@ -24,8 +23,8 @@ from .rs485io import (
 )
 
 
-class MarlinRS485IO(AbstractRS485IO):
-    def __init__(self, io: AbstractGCodeIO):
+class MarlinRS485IO(IRS485IO):
+    def __init__(self, io: IGCodeIO):
         super().__init__()
         self.io = io
         self._log = logging.bind(prefix="rs485")

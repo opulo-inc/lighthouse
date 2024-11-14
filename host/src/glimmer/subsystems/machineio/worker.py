@@ -19,7 +19,7 @@ def setup_worker(context: IWorkerContext) -> IMachineIO:
 
     context.register_command("machineio.get_state", machineio.get_state)
     context.register_command("machineio.connect", machineio.connect)
-    context.register_command("machineio.send", machineio.send)
+    context.register_command("machineio.send", lambda cmd: machineio.gcodeio().send(cmd))
     context.listen("on_stop", lambda: machineio.disconnect())
 
     # Try to connect to the port specified in settings when they get loaded.

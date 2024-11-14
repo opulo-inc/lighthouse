@@ -8,37 +8,38 @@ from typing import override
 
 import serial
 
-from .serialio import AbstractSerialTextIO
+from glimmer.subsystems.machineio.types.serialio import ISerialTextIO
 
 
-def open(  # noqa: A001
-    port_name: str,
-    /,
-    *args,
-    encoding="utf-8",
-    newline="\n",
-    read_timeout: float = 1,
-    write_timeout: float = 5,
-    **kwargs,
-) -> "SerialTextIO":
-    """Opens the given serial port, returns a SerialTextIO instance for communication."""
-    binaryio = serial.Serial(
-        port_name,
-        *args,
-        timeout=read_timeout,
-        write_timeout=write_timeout,
-        **kwargs,
-    )
-    return SerialTextIO(binaryio, encoding=encoding, newline=newline)
-
-
-class SerialTextIO(AbstractSerialTextIO):
+class PySerialTextIO(ISerialTextIO):
     """Wraps a PySerial port for text I/O
 
     Used instead of io.TextIOWrapper for performance and consistency, since
     TextIOWrapper along with BufferedRWPair can introduce odd delays when
     using readline.
     """
+
+    @classmethod
+    def open(
+        cls,
+        port_name: str,
+        /,
+        *args,
+        encoding="utf-8",
+        newline="\n",
+        read_timeout: float = 1,
+        write_timeout: float = 5,
+        **kwargs,
+    ):
+        """Opens the given serial port, returns a `PySerialTextIO` instance for communication."""
+        binaryio = serial.Serial(
+            port_name,
+            *args,
+            timeout=read_timeout,
+            write_timeout=write_timeout,
+            **kwargs,
+        )
+        return PySerialTextIO(binaryio, encoding=encoding, newline=newline)
 
     def __init__(self, io: serial.Serial, encoding="utf-8", newline="\n"):
         super().__init__()

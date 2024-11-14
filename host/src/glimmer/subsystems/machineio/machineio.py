@@ -10,16 +10,11 @@ from serial import SerialException
 from glimmer.common import logging
 from glimmer.common.event_value import EventValue
 from glimmer.common.events import Emitter, Event
-from glimmer.common.threading.promise import Promise
+from glimmer.common.pydantic import ExceptionAsStr
 
-from . import _pyserial_serialio
-from ._marlin_i2cio import MarlinI2CIO
-from ._marlin_rs485io import MarlinRS485IO
-from ._serial_gcodeio import SerialGCodeIO
-from .gcodeio import AbstractGCodeIO
-from .i2cio import AbstractI2CIO
-from .rs485io import AbstractRS485IO
-from .serialio import AbstractSerialTextIO
+from .marlin import MarlinI2CIO, MarlinRS485IO
+from .serial import PySerialTextIO, SerialGCodeIO
+from .types import II2CIO, IRS485IO, IGCodeIO
 
 log = logging.bind(prefix="machineio")
 
@@ -27,51 +22,58 @@ log = logging.bind(prefix="machineio")
 class MachineIOState(pydantic.BaseModel):
     connected: bool = False
     port: str | None = None
-    error: str | None = None
+    error: ExceptionAsStr | None = None
 
 
 class IMachineIO(Protocol):
     on_state_changed: Event[MachineIOState]
     on_connected: Event[str]
-    on_disconnected: Event[str | None]
+    on_disconnected: Event[Exception | None]
 
     def get_state(self) -> MachineIOState: ...
     def is_connected(self) -> bool: ...
-    def gcodeio(self) -> AbstractGCodeIO | None: ...
-    def i2cio(self) -> AbstractI2CIO | None: ...
-    def rs485io(self) -> AbstractRS485IO | None: ...
+
+    def gcodeio(self) -> IGCodeIO: ...
+    def i2cio(self) -> II2CIO: ...
+    def rs485io(self) -> IRS485IO: ...
 
 
 class MachineIO(IMachineIO):
     def __init__(self):
         super().__init__()
-        self._serialio: AbstractSerialTextIO | None = None
-        self._gcodeio: SerialGCodeIO | None = None
-        self._rs485io: MarlinRS485IO | None = None
-        self._i2cio: MarlinI2CIO | None = None
+        self._gcodeio: SerialGCodeIO = SerialGCodeIO()
+        self._i2cio = MarlinI2CIO(self._gcodeio)
+        self._rs485io = MarlinRS485IO(self._gcodeio)
         self._state = EventValue(MachineIOState())
+
         self.on_state_changed = self._state.on_changed
-        self._on_connected = Emitter[str]()
-        self.on_connected = self._on_connected.event
-        self._on_disconnected = Emitter[str | None]()
-        self.on_disconnected = self._on_disconnected.event
+        self.on_connected, self._on_connected = Emitter[str].pair()
+        self.on_disconnected, self._on_disconnected = Emitter[Exception | None].pair()
 
-    def update_state(self, **kwargs):
+        self._gcodeio.on_connected(self._handle_gcodeio_connected)
+        self._gcodeio.on_disconnected(self._handle_gcodeio_disconnected)
+
+    def _handle_gcodeio_connected(self, port: str):
         state = self._state.get()
-        is_connected = self.is_connected()
-        did_connect = state.connected is False and is_connected is True
-        did_disconnect = state.connected is True and is_connected is False
+        state.connected = True
+        state.port = port
+        state.error = None
+        self._state.set(state)
 
-        new_state = state.model_copy(update=dict(connected=is_connected, **kwargs))
-        self._state.set(new_state)
+        log.success(f"connected to {port}")
+        self._on_connected(port)
 
-        if did_connect and new_state.port is not None:
-            log.success(f"connected to {new_state.port}")
-            self._on_connected.fire(new_state.port)
+    def _handle_gcodeio_disconnected(self, error: Exception | None):
+        state = self._state.get()
+        state.connected = False
+        state.error = error
+        self._state.set(state)
 
-        if did_disconnect:
-            log.error(f"disconnected from {new_state.port}", error=new_state.error)
-            self._on_disconnected.fire(new_state.error)
+        log.error(f"disconnected from {state.port}", error=error)
+        self._on_disconnected(error)
+
+    def _update_state(self, **kwargs):
+        self._state.set(self._state.get().model_copy(update=kwargs))
 
     @override
     def get_state(self) -> MachineIOState:
@@ -79,95 +81,53 @@ class MachineIO(IMachineIO):
 
     @override
     def is_connected(self):
-        return self._gcodeio is not None and not self._gcodeio.stopped
+        return self._gcodeio.is_connected()
 
     @override
-    def gcodeio(self) -> AbstractGCodeIO | None:
+    def gcodeio(self) -> IGCodeIO:
         return self._gcodeio
 
     @override
-    def rs485io(self) -> AbstractRS485IO | None:
+    def rs485io(self) -> IRS485IO:
         return self._rs485io
 
     @override
-    def i2cio(self) -> AbstractI2CIO | None:
+    def i2cio(self) -> II2CIO:
         return self._i2cio
-
-    def _handle_gcodeio_result(self, promise: Promise):
-        # If this was invoked from a stale gcodeio instance, ignore it.
-        if self._gcodeio is None or promise is not self._gcodeio.promise:
-            return
-
-        if promise.rejected:
-            self.update_state(error=str(promise.error))
-        else:
-            self.update_state()
 
     def connect(
         self,
         *,
-        port: str | None,
+        port: str,
     ):
-        if port is None:
-            if self.is_connected():
-                self.disconnect()
-            self.update_state()
-            return False
+        if self._gcodeio.port_name() == port:
+            logging.info(f"already connected to {port}, doing nothing")
+            return True
 
-        if self.is_connected():
-            assert self._serialio is not None
-
-            if self._serialio.name == port:
-                logging.info(f"already connected to {port}, doing nothing")
-                self.update_state()
-                return True
-
-            self.disconnect()
+        if self._gcodeio.is_connected():
+            self._gcodeio.disconnect()
 
         log.info(f"connecting to {port}...")
-        self.update_state(port=port, error=None)
+        self._update_state(
+            connected=False,
+            error=None,
+            port=port,
+        )
 
         try:
-            self._serialio = _pyserial_serialio.open(port)
-            self._gcodeio = SerialGCodeIO(self._serialio)
-            self._gcodeio.promise.add_settled_callback(self._handle_gcodeio_result)
-            self._gcodeio.start()
+            serialio = PySerialTextIO.open(port)
+            self._gcodeio.connect(serialio)
 
         except (SerialException, OSError, RuntimeError) as error:
             log.error(f"could not connect to {port}", error=error)
-            self.update_state(error=str(error))
+            self._update_state(error=error)
             return False
 
-        self._i2cio = MarlinI2CIO(self._gcodeio)
-        self._rs485io = MarlinRS485IO(self._gcodeio)
-
-        log.success(f"connected to {port}")
-        self.update_state(error=None)
+        # gcodeio.on_connected will handle updating the state.
 
         return True
 
     def disconnect(self):
-        did_disconnect = False
-
-        if self._gcodeio:
-            self._gcodeio.stop()
-            self._gcodeio = None
-            self._i2cio = None
-            self._rs485io = None
-            did_disconnect = True
-
-        if self._serialio:
-            self._serialio.close()
-            self._serialio = None
-            did_disconnect = True
-
-        if did_disconnect:
-            log.success("disconnected")
-            self.update_state()
-
-    def send(self, command: str) -> str:
-        gcodeio = self.gcodeio()
-        if gcodeio is None:
-            msg = "Not connected"
-            raise RuntimeError(msg)
-        return gcodeio.send(command).result()
+        self._gcodeio.disconnect()
+        log.success("disconnected")
+        # gcodeio.on_disconnected will handle updating the state.

@@ -4,16 +4,19 @@
 
 """High-level interface for communicating over G-code."""
 
-import abc
-from typing import override
+from typing import Protocol, override
 
+from glimmer.common.events import Emitter, Event
 from glimmer.common.threading.promise import Promise
 
 
-class AbstractGCodeIO(abc.ABC):
-    @abc.abstractmethod
-    def send(self, cmd: str) -> Promise[str]:
-        raise NotImplementedError
+class IGCodeIO(Protocol):
+    on_connected: Event[str]
+    on_disconnected: Event[Exception | None]
+
+    def is_connected(self) -> bool: ...
+    def port_name(self) -> str | None: ...
+    def send(self, cmd: str) -> Promise[str]: ...
 
 
 class GCodeIOError(IOError):
@@ -28,7 +31,12 @@ class CommandError(GCodeIOError):
     pass
 
 
-class GCodeIOStub(AbstractGCodeIO):
+class NotConnectedError(GCodeIOError):
+    def __init__(self, *args):
+        super().__init__("System is not connected", *args)
+
+
+class GCodeIOStub(IGCodeIO):
     """A stub implementation of GCodeIO for tests"""
 
     requests: list[str]
@@ -38,6 +46,16 @@ class GCodeIOStub(AbstractGCodeIO):
         super().__init__()
         self.requests = []
         self.responses = []
+        self.on_connected, self.notify_on_connected = Emitter.pair()
+        self.on_disconnected, self.notify_on_disconnected = Emitter.pair()
+
+    @override
+    def is_connected(self) -> bool:
+        return True
+
+    @override
+    def port_name(self) -> str | None:
+        return "stub"
 
     @override
     def send(self, cmd: str) -> Promise[str]:

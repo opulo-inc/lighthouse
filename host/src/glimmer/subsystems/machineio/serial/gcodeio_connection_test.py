@@ -2,90 +2,35 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import threading
 import time
-from queue import Empty, SimpleQueue
-from typing import override
 
 import pytest
 
 from glimmer.common.threading import promise
 from glimmer.common.timeout import Timeout
+from glimmer.subsystems.machineio.types.gcodeio import CommandError, FatalError
+from glimmer.subsystems.machineio.types.serialio import SerialTextIOStub
 
-from ._serial_gcodeio import SerialGCodeIO
-from .gcodeio import CommandError, FatalError
-from .serialio import AbstractSerialTextIO
-
-
-class SerialIOStub(AbstractSerialTextIO):
-    def __init__(self):
-        super().__init__()
-        self.responses = SimpleQueue()
-        self.requests = []
-        self.write_event = threading.Condition()
-        self._closed = False
-
-    @property
-    @override
-    def read_timeout(self) -> float:
-        return 0.01
-
-    @override
-    def cancel_read(self) -> None:
-        self.responses.put(None)
-
-    @override
-    def close(self):
-        self._closed = True
-
-    @property
-    @override
-    def closed(self):
-        return self._closed
-
-    @override
-    def readline(self, __size: int = -1) -> str:
-        if self.closed:
-            raise OSError()
-        try:
-            resp = self.responses.get(timeout=self.read_timeout)
-            if isinstance(resp, Exception):
-                raise resp
-            return resp  # noqa: TRY300
-        except Empty:
-            return ""
-
-    @override
-    def writeline(self, data: str) -> int:
-        if self.closed:
-            raise OSError()
-        self.requests.append(data)
-        with self.write_event:
-            self.write_event.notify_all()
-        return len(data)
-
-    def wait_for_writer(self):
-        with self.write_event:
-            _ = self.write_event.wait()
+from .gcodeio_connection import SerialGCodeIOConnection
 
 
 @pytest.fixture
 def serialio():
-    return SerialIOStub()
+    return SerialTextIOStub()
 
 
 @pytest.fixture
-def session(serialio: SerialIOStub):
-    ses = SerialGCodeIO(io=serialio)
-    ses.start()
-    yield ses
-    ses.stop()
+def connection(serialio: SerialTextIOStub):
+    connection = SerialGCodeIOConnection(io=serialio)
+    connection.start()
+    yield connection
+    connection.stop()
 
 
-def test_basics(serialio: SerialIOStub, session: SerialGCodeIO):
+def test_basics(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Send a simple command, wait for it to get written, and check that it
     # made it to the IO as expected.
-    p1 = session.send("G0 X30")
+    p1 = connection.send("G0 X30")
 
     serialio.wait_for_writer()
     assert len(serialio.requests) == 1
@@ -100,9 +45,9 @@ def test_basics(serialio: SerialIOStub, session: SerialGCodeIO):
     assert res is not None
 
 
-def test_response_text(serialio: SerialIOStub, session: SerialGCodeIO):
+def test_response_text(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Check that any time sent after the command is collected and returned.
-    p1 = session.send("M114")
+    p1 = connection.send("M114")
     serialio.wait_for_writer()
 
     position_report = "X:0.00 Y:127.00 Z:145.00 E:0.00 Count X: 0 Y:10160 Z:116000"
@@ -114,10 +59,10 @@ def test_response_text(serialio: SerialIOStub, session: SerialGCodeIO):
     assert result == position_report
 
 
-def test_one_command_at_a_time(serialio: SerialIOStub, session: SerialGCodeIO):
+def test_one_command_at_a_time(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Check that only one command is sent to the io at a time.
-    p1 = session.send("G0 X30")
-    p2 = session.send("M114")
+    p1 = connection.send("G0 X30")
+    p2 = connection.send("M114")
 
     # There should only have been a single command written, it shouldn't
     # write the second one yet.
@@ -138,10 +83,10 @@ def test_one_command_at_a_time(serialio: SerialIOStub, session: SerialGCodeIO):
     assert p2.result() is not None
 
 
-def test_invalid_command(serialio: SerialIOStub, session: SerialGCodeIO):
+def test_invalid_command(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Invalid gcode is non-fatal- it should reject the command's promise, but
     # not stop the whole session.
-    p1 = session.send("blah blah")
+    p1 = connection.send("blah blah")
     serialio.wait_for_writer()
     serialio.responses.put('echo:Unknown command: "blah blah"')
     serialio.responses.put("ok")
@@ -149,12 +94,12 @@ def test_invalid_command(serialio: SerialIOStub, session: SerialGCodeIO):
     with pytest.raises(CommandError, match="Unknown command"):
         print(p1.result())
 
-    assert not session.stopped
+    assert not connection.stopped
 
 
-def test_command_error(serialio: SerialIOStub, session: SerialGCodeIO):
+def test_command_error(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Command errors are non-fatal
-    p1 = session.send("G3 X1 Y1")
+    p1 = connection.send("G3 X1 Y1")
     serialio.wait_for_writer()
     serialio.responses.put("Error:G2/G3 bad parameters")
     serialio.responses.put("ok")
@@ -162,41 +107,41 @@ def test_command_error(serialio: SerialIOStub, session: SerialGCodeIO):
     with pytest.raises(CommandError, match="bad parameters"):
         print(p1.result())
 
-    assert not session.stopped
+    assert not connection.stopped
 
 
-def test_fatal_error(serialio: SerialIOStub, session: SerialGCodeIO):
-    p1 = session.send("G0")
+def test_fatal_error(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
+    p1 = connection.send("G0")
     serialio.wait_for_writer()
     serialio.responses.put("Error:Printer halted. kill() called!")
 
     with pytest.raises(promise.CancelledError):
         _ = p1.result()
 
-    assert session.stopped
-    assert isinstance(session.error, FatalError)
+    assert connection.stopped
+    assert isinstance(connection.error, FatalError)
 
 
-def test_serial_error(serialio: SerialIOStub, session: SerialGCodeIO):
-    p1 = session.send("G0")
+def test_serial_error(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
+    p1 = connection.send("G0")
     serialio.wait_for_writer()
     serialio.responses.put(OSError("simulated read error"))
 
     with pytest.raises(promise.CancelledError):
         _ = p1.result()
 
-    assert session.stopped
-    assert isinstance(session.error, OSError)
-    assert "read error" in session.error.args[0]
+    assert connection.stopped
+    assert isinstance(connection.error, OSError)
+    assert "read error" in connection.error.args[0]
 
 
-def test_fatal_error_cleanup(serialio: SerialIOStub, session: SerialGCodeIO):
+def test_fatal_error_cleanup(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Check that the session cancels *all* outstanding commands when a fatal
     # error is encountered.
 
-    p1 = session.send("G0")
-    p2 = session.send("G1")
-    p3 = session.send("G2")
+    p1 = connection.send("G0")
+    p2 = connection.send("G1")
+    p3 = connection.send("G2")
 
     # Let the first one get sent, so it's popped off the queue.
     serialio.wait_for_writer()
@@ -208,22 +153,22 @@ def test_fatal_error_cleanup(serialio: SerialIOStub, session: SerialGCodeIO):
 
     # Only one request should've actually been sent.
     assert len(serialio.requests) == 1
-    assert session.stopped
-    assert isinstance(session.error, FatalError)
-    assert "kill" in session.error.args[0]
+    assert connection.stopped
+    assert isinstance(connection.error, FatalError)
+    assert "kill" in connection.error.args[0]
 
     # Trying to send a command now should immediately cancel the promise.
-    p4 = session.send("G3")
+    p4 = connection.send("G3")
     with pytest.raises(promise.CancelledError, match="closed"):
         _ = p4.result()
 
 
-def test_busy_reset(serialio: SerialIOStub, session: SerialGCodeIO):
+def test_busy_reset(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Check that the reply timeout gets reset properly as long as the machine
     # sends "busy" messages.
-    session._reply_timeout = Timeout(0.1)  # pyright: ignore [reportPrivateUsage]
+    connection._reply_timeout = Timeout(0.1)  # pyright: ignore [reportPrivateUsage]
 
-    p1 = session.send("G0")
+    p1 = connection.send("G0")
     serialio.wait_for_writer()
 
     for _ in range(3):
@@ -234,16 +179,16 @@ def test_busy_reset(serialio: SerialIOStub, session: SerialGCodeIO):
     assert p1.result() == ""
 
 
-def test_reply_timeout(serialio: SerialIOStub, session: SerialGCodeIO):
+def test_reply_timeout(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Check that the reply timeout causes a fatal error.
-    session._reply_timeout = Timeout(0.01)  # pyright: ignore [reportPrivateUsage]
+    connection._reply_timeout = Timeout(0.01)  # pyright: ignore [reportPrivateUsage]
 
-    p1 = session.send("G0")
+    p1 = connection.send("G0")
     serialio.wait_for_writer()
 
     with pytest.raises(promise.CancelledError):
         _ = p1.result()
 
-    assert session.stopped
-    assert isinstance(session.error, FatalError)
-    assert "timeout" in session.error.args[0]
+    assert connection.stopped
+    assert isinstance(connection.error, FatalError)
+    assert "timeout" in connection.error.args[0]

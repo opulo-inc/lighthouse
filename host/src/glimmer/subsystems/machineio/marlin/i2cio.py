@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-"""I2CIO implementation using Marlin-flavored GCode.
+"""I2C I/O implementation using Marlin-flavored GCode.
 
 See:
 - https://marlinfw.org/docs/gcode/M260.html
@@ -13,13 +13,13 @@ See:
 import re
 from typing import override
 
-from . import gcode
-from .gcodeio import AbstractGCodeIO
-from .i2cio import AbstractI2CIO, I2CError
+from glimmer.subsystems.machineio import gcode
+from glimmer.subsystems.machineio.types.gcodeio import IGCodeIO
+from glimmer.subsystems.machineio.types.i2cio import II2CIO, I2CError
 
 
-class MarlinI2CIO(AbstractI2CIO):
-    def __init__(self, io: AbstractGCodeIO):
+class MarlinI2CIO(II2CIO):
+    def __init__(self, io: IGCodeIO):
         super().__init__()
         self.io = io
 

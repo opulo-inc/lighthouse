@@ -3,11 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .gcode import Command, encode, parse, parse_position_report
-from .gcodeio import AbstractGCodeIO, CommandError, FatalError, GCodeIOError, GCodeIOStub
-from .i2cio import AbstractI2CIO, I2CError, I2CIOStub
 from .machineio import IMachineIO, MachineIOState
-from .rs485io import (
-    AbstractRS485IO,
+from .marlin import MarlinI2CIO, MarlinRS485IO
+from .serial import PySerialTextIO, SerialGCodeIO
+from .types.gcodeio import CommandError, FatalError, GCodeIOError, GCodeIOStub, IGCodeIO, NotConnectedError
+from .types.i2cio import II2CIO, I2CError, I2CIOStub
+from .types.rs485io import (
+    IRS485IO,
     RS485Error,
     RS485IOStub,
     RS485ReadError,
@@ -15,14 +17,10 @@ from .rs485io import (
     RS485UnexpectedPacketError,
     RS485WriteError,
 )
-from .serialio import AbstractSerialTextIO
+from .types.serialio import ISerialTextIO
 from .worker import setup_worker
 
 __all__ = [
-    "AbstractGCodeIO",
-    "AbstractI2CIO",
-    "AbstractRS485IO",
-    "AbstractSerialTextIO",
     "Command",
     "CommandError",
     "encode",
@@ -31,8 +29,15 @@ __all__ = [
     "GCodeIOStub",
     "I2CError",
     "I2CIOStub",
+    "IGCodeIO",
+    "II2CIO",
     "IMachineIO",
+    "IRS485IO",
+    "ISerialTextIO",
     "MachineIOState",
+    "MarlinI2CIO",
+    "MarlinRS485IO",
+    "NotConnectedError",
     "parse_position_report",
     "parse",
     "RS485Error",
@@ -42,4 +47,6 @@ __all__ = [
     "RS485UnexpectedPacketError",
     "RS485WriteError",
     "setup_worker",
+    "PySerialTextIO",
+    "SerialGCodeIO",
 ]

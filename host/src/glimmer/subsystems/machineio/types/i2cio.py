@@ -2,21 +2,14 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""I2C I/O"""
-
-import abc
-from typing import override
+from typing import Protocol, override
 
 
-class AbstractI2CIO(abc.ABC):
-    @abc.abstractmethod
-    def send(self, *, addr: int, data: bytes):
-        raise NotImplementedError
+class II2CIO(Protocol):
+    """I2C I/O interface"""
 
-    @abc.abstractmethod
-    def receive(self, *, addr: int, count: int) -> bytes:
-        raise NotImplementedError
-
+    def send(self, *, addr: int, data: bytes) -> None: ...
+    def receive(self, *, addr: int, count: int) -> bytes: ...
     def transaction(self, *, addr: int, request_data: bytes, response_size: int) -> bytes:
         self.send(addr=addr, data=request_data)
         return self.receive(addr=addr, count=response_size)
@@ -26,7 +19,7 @@ class I2CError(IOError):
     pass
 
 
-class I2CIOStub(AbstractI2CIO):
+class I2CIOStub(II2CIO):
     """I2C I/O stub for testing"""
 
     requests: list[tuple[int, bytes]]

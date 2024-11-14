@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""G-code encoding and parsing"""
+"""Code G-code encoding and parsing"""
 
 from decimal import Decimal
 from typing import override

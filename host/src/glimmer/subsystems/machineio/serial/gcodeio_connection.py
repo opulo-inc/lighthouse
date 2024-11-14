@@ -7,23 +7,25 @@
 import contextlib
 import threading
 from queue import Empty, SimpleQueue
-from typing import override
 
 from glimmer.common import logging
 from glimmer.common.threading.looping import LoopingThread
 from glimmer.common.threading.promise import Promise
 from glimmer.common.timeout import Timeout, TimeoutLike
+from glimmer.subsystems.machineio.types.gcodeio import CommandError, FatalError
+from glimmer.subsystems.machineio.types.serialio import ISerialTextIO
 
-from .gcodeio import AbstractGCodeIO, CommandError, FatalError
-from .serialio import AbstractSerialTextIO
 
+class SerialGCodeIOConnection:
+    """A G-code connection manages sending commands and receiving responses over
+    a serial port to a Marlin-based device.
 
-class SerialGCodeIO(AbstractGCodeIO):
-    """A G-code I/O session manages sending commands and receiving responses
-    from a Marlin-based device.
+    This is a low-level class. You should generally use `SerialGCodeIO`, which
+    wraps this class with connect/disconnect logic.
 
     The serial port should already be open()ed before passing it on to a
-    session.
+    connection. You must call `start()` to kick off the background threads,
+    and call `stop()` to shutdown and cleanup the threads.
 
     All communication happens in two background threads, so none of the methods
     here are blocking. The two threads are used for reading and writing,
@@ -48,16 +50,18 @@ class SerialGCodeIO(AbstractGCodeIO):
     That is to say this almost certainly contains bugs. You've been warned.
     """
 
-    def __init__(self, io: AbstractSerialTextIO, *, reply_timeout: TimeoutLike = 5):
+    def __init__(self, io: ISerialTextIO, *, reply_timeout: TimeoutLike = 5):
         super().__init__()
 
         self.io = io
         self.promise = Promise()
 
         self._log = logging.bind(prefix="gcode")
+
         self._reply_timeout = Timeout.ensure_timeout(reply_timeout)
         self._request_count = 0
         self._stopping = False
+        self._lock = threading.Lock()
 
         self._send_queue = SimpleQueue[tuple[str, Promise] | None]()
         self._reader_thread = LoopingThread(fn=self._reader)
@@ -76,28 +80,30 @@ class SerialGCodeIO(AbstractGCodeIO):
             raise RuntimeError(msg)
 
     def start(self):
-        """Start the session's background threads."""
+        """Start the connection's background threads."""
         self._reader_thread.start()
         self._writer_thread.start()
 
     def stop(self):
-        """Stop the session and its background threads."""
+        """Stop the connection and its background threads."""
+        if self._stopping:
+            return
         self._stopping = True
-        self._shutdown_threads()
+
+        self._wake_threads_for_exit()
         self._reader_thread.stop()
         self._writer_thread.stop()
 
     @property
     def stopped(self):
-        """True if the session has been stopped."""
+        """True if the connection has been stopped."""
         return self.promise.settled
 
     @property
     def error(self) -> Exception | None:
-        """The error that caused the session to stop, if the session stopped due to an error."""
+        """The error that caused the connection to stop, if the connection stopped due to an error."""
         return self.promise.error
 
-    @override
     def send(self, cmd: str) -> Promise[str]:
         """Queues the given command and returns a promise for the result.
 
@@ -115,9 +121,9 @@ class SerialGCodeIO(AbstractGCodeIO):
         """
         promise = Promise()
 
-        # Don't queue new commands if the session has been stopped
+        # Don't queue new commands if the connection has been stopped
         if self.stopped or self._stopping:
-            _ = promise.cancel("session closed")
+            _ = promise.cancel("connection closed")
         else:
             self._send_queue.put((cmd, promise))
 
@@ -175,7 +181,7 @@ class SerialGCodeIO(AbstractGCodeIO):
             return
 
         # Other errors are treated as command errors and are non-fatal as far
-        # as the session is concerned. Marlin also follows these with an "ok".
+        # as the connection is concerned. Marlin also follows these with an "ok".
         # The application might decide to either retry or fail or whatever.
         #
         # Actual strings from Marlin:
@@ -259,11 +265,11 @@ class SerialGCodeIO(AbstractGCodeIO):
         with self._ok_signal:
             self._ok_signal.notify_all()
 
-    def _shutdown_threads(self):
+    def _wake_threads_for_exit(self):
         # Sets background thread states so they can exit, then wakes them if
         # they're blocking.
-        # This can be called by stop() or _cleanup_common() and it must
-        # gracefully handle being called multiple times.
+        # This must gracefully handle being called multiple times.
+        self._stopping = True
 
         # Cancelling the promise should ensure that the LoopingThread exits
         # as soon as it loops again.
@@ -287,20 +293,23 @@ class SerialGCodeIO(AbstractGCodeIO):
 
     def _on_either_thread_exit(self, p: Promise, which: str):
         # This is called when either of the background threads exit.
-        if self._stopping or p.cancelled:
-            self._log.info(f"{which} closed due to stop()")
-            _ = self.promise.cancel()
-        elif p.rejected:
-            self._log.error(f"{which} raised fatal error", err=p.value)
-            if not self.promise.settled:
+
+        with self._lock:
+            if self.promise.settled:
+                return
+
+            if self._stopping or p.cancelled:
+                self._log.info(f"{which} closed due to stop()")
+                _ = self.promise.cancel()
+            elif p.rejected:
+                self._log.error(f"{which} raised fatal error", err=p.value)
                 self.promise.reject(p.value)
-        else:
-            self._log.info(f"{which} closed due to deus ex machina, i guess?", result=p.value)
-            if not self.promise.settled:
+            else:
+                self._log.info(f"{which} closed due to deus ex machina, i guess?", result=p.value)
                 self.promise.resolve(p.value)
 
         # Shutdown the other thread, if needed.
-        self._shutdown_threads()
+        self._wake_threads_for_exit()
 
     def _on_reader_thread_exit(self, p: Promise):
         self._on_either_thread_exit(p, "reader")

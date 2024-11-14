@@ -4,7 +4,7 @@
 
 from glimmer.subsystems.machineio import GCodeIOStub
 
-from ._marlin_i2cio import MarlinI2CIO
+from .i2cio import MarlinI2CIO
 
 
 def test_i2c():
