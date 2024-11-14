@@ -14,8 +14,8 @@ from collections.abc import Mapping
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.events import Emitter, Event
-from glimmer.subsystems.machineio import AbstractRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
+from glimmer.common.events import Emitter
+from glimmer.subsystems.machineio import IRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
 
 from . import packets
 
@@ -63,10 +63,7 @@ class PhotonState(pydantic.BaseModel):
 class Photon:
     """Handles communication with Photon feeders over RS-485"""
 
-    state: PhotonState
-    on_state_changed: Event[PhotonState]
-
-    def __init__(self, io: AbstractRS485IO):
+    def __init__(self, io: IRS485IO):
         super().__init__()
         self.io = io
         self.state = PhotonState()
@@ -139,7 +136,7 @@ class Photon:
 
         return uuid
 
-    def scan(self, start=1, end=50) -> Mapping[int, str]:
+    def scan(self, start: int = 1, end: int = 50) -> Mapping[int, str]:
         found = {}
 
         for addr in range(start, end + 1):

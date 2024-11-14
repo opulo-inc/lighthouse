@@ -11,7 +11,7 @@ from loglady.threading import thread_emoji
 import glimmer.subsystems.cameraio
 import glimmer.subsystems.machineio
 import glimmer.subsystems.motion
-import glimmer.subsystems.photon
+import glimmer.subsystems.photonio
 import glimmer.subsystems.pnp
 import glimmer.subsystems.project
 import glimmer.subsystems.rpc
@@ -60,7 +60,7 @@ class App:
         machine_worker = create_thread_worker(self.fura, "machine")
         machineio = glimmer.subsystems.machineio.setup_worker(machine_worker)
         glimmer.subsystems.motion.setup_subsystem(machine_worker, machineio)
-        glimmer.subsystems.photon.setup_subsystem(machine_worker, machineio)
+        glimmer.subsystems.photonio.setup_worker(machine_worker, machineio)
 
         # NOTE: Project and settings share a single worker, and therefore a single thread.
         # This isn't as strictly necessary as the machine worker, but it does make sense that everything
