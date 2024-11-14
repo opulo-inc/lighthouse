@@ -7,7 +7,7 @@ from typing import Any
 from glimmer.common.fura import IWorkerContext
 from glimmer.subsystems.settings import use_settings_section
 
-from .machineio import IMachineIO, MachineIO, MachineIOState, log
+from .machineio import IMachineIO, MachineIO, log
 
 
 def setup_worker(context: IWorkerContext) -> IMachineIO:
@@ -26,15 +26,15 @@ def setup_worker(context: IWorkerContext) -> IMachineIO:
     listen_settings, save_settings = use_settings_section(context, "machineio")
 
     def handle_settings(section: dict[str, Any]):
-        state: MachineIOState = context.execute_command("machineio.get_state").result()
+        state = machineio.get_state()
         port = section.get("port", state.port)
         if not port or port == state.port:
             return
 
         log.debug(f"connecting to port {port} from settings")
-        context.execute_command("machineio.connect", port=port)
+        machineio.connect(port=port)
 
-    listen_settings(handle_settings)
+    listen_settings(lambda section: context.call_soon(handle_settings, section))
 
     # Save the settings when the machine successfully connects.
     machineio.on_connected(lambda port: save_settings(dict(port=port)))
