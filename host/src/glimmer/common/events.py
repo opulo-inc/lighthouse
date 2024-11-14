@@ -24,6 +24,12 @@ class Emitter[**T]:
         super().__init__()
         self._listeners = set()
 
+    @classmethod
+    def pair(cls) -> tuple[Event[T], Callable[T, None]]:
+        """Convenience constructor that returns a Event and a function to fire the event."""
+        emitter = cls()
+        return emitter.event, emitter.fire
+
     @property
     def event(self) -> Event[T]:
         return self._event
