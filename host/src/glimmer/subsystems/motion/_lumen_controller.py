@@ -153,7 +153,7 @@ class LumenController(AbstractMotionController):
         _ = self.gcode(gcode.encode(m=112))
 
     @override
-    def home(self, *axes: str) -> None:
+    def home(self, axes: list[str]) -> None:
         axes_set = set(axes)
 
         # Handle virtual axes
@@ -180,7 +180,7 @@ class LumenController(AbstractMotionController):
         _ = self.read_position()
 
     @override
-    def move(self, **axes: float) -> None:
+    def move(self, axes: dict[str, float]) -> None:
         # Handle virtual axes
         if "z_left" in axes:
             axes["z"] = axes.pop("z_left")
@@ -201,7 +201,7 @@ class LumenController(AbstractMotionController):
 
     @override
     def safe_z(self) -> None:
-        return self.move(z=self._z_axis_safe)
+        return self.move(dict(z=self._z_axis_safe))
 
     @override
     def finish_moves(self) -> None:

@@ -5,9 +5,13 @@
 import pydantic
 
 from glimmer.common import logging
+from glimmer.common.event_value import EventValue
+from glimmer.common.events import Emitter
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.threading.promise import CancelledError
 from glimmer.subsystems.machineio import IMachineIO
+from glimmer.subsystems.machineio.types.gcodeio import IGCodeIO
+from glimmer.subsystems.machineio.types.i2cio import II2CIO
 
 from ._lumen_controller import LumenController
 from .controller import AbstractMotionController, MotionControllerState
@@ -17,37 +21,40 @@ log = logging.bind(prefix="motion")
 
 class MotionState(pydantic.BaseModel):
     ready: bool = False
-    controller: MotionControllerState | None = None
+    controller: MotionControllerState
 
 
 class MotionSubsystem:
-    controller: AbstractMotionController | None = None
-    state: MotionState
+    controller: AbstractMotionController
 
-    def __init__(self, context: IWorkerContext, machineio: IMachineIO):
+    def __init__(self, gcodeio: IGCodeIO, i2cio: II2CIO):
         super().__init__()
-        self.machineio = machineio
-        self.context = context
-        self.state = MotionState()
+        self.gcodeio = gcodeio
+        self.i2cio = i2cio
 
-    def update_state(self):
-        self.state.ready = self.machineio.is_connected() and self.controller is not None
-        self.state.controller = self.controller.state if self.controller else None
-
-        self.context.fire_event("motion.on_state_changed", self.state)
-        return self.state
-
-    def handle_machineio_connected(self, port: str):
-        gcodeio = self.machineio.gcodeio()
-        i2cio = self.machineio.i2cio()
-        if not gcodeio or not i2cio:
-            log.error("machine.on_connected fired but gcodeio is not available?")
-            return
-
-        # TODO: What if we already have a controller object?
-        self.controller = LumenController(gcodeio, i2cio)
+        self._state = EventValue(MotionState(controller=MotionControllerState()))
+        self.on_state_changed = self._state.on_changed
+        self.controller = LumenController(self.gcodeio, self.i2cio)
         self.controller.on_state_changed(self._handle_controller_state_changed)
 
+        self.gcodeio.on_connected(self.handle_machineio_connected)
+        self.gcodeio.on_disconnected(self.handle_machineio_disconnected)
+
+    def get_state(self):
+        return self._state.get()
+
+    def update_state(self):
+        self._state.set(
+            MotionState(
+                ready=self.gcodeio.is_connected(),
+                controller=self.controller.state,
+            )
+        )
+
+    def _handle_controller_state_changed(self, state: MotionControllerState):
+        _ = self.update_state()
+
+    def handle_machineio_connected(self, port: str):
         try:
             firmware_info = self.controller.read_firmware_info()
             log.success("connected", firmware_info=logging.shorten(firmware_info))
@@ -68,42 +75,25 @@ class MotionSubsystem:
         log.info("disconnected")
         _ = self.update_state()
 
-    def _handle_controller_state_changed(self, state: MotionControllerState):
-        _ = self.update_state()
-
-    def ensure_controller(self):
-        # TODO: Figure out how best to communicate this to the RPC client
-        if self.controller is None:
-            msg = "Not connected or controller not available"
-            raise RuntimeError(msg)
-        return self.controller
-
 
 def setup_subsystem(context: IWorkerContext, machineio: IMachineIO):
-    subsystem = MotionSubsystem(context, machineio)
+    subsystem = MotionSubsystem(machineio.gcodeio(), machineio.i2cio())
 
-    context.listen("machineio.on_connected", subsystem.handle_machineio_connected)
-    context.listen("machineio.on_disconnected", subsystem.handle_machineio_disconnected)
+    subsystem.on_state_changed(lambda state: context.fire_event("motion.on_state_changed", state))
 
     context.register_command("motion.get_state", subsystem.update_state)
-    context.register_command("motion.read_firmware_info", lambda: subsystem.ensure_controller().read_firmware_info())
-    context.register_command("motion.read_debug_info", lambda: subsystem.ensure_controller().read_debug_info())
-    context.register_command("motion.home", lambda *axes: subsystem.ensure_controller().home(*axes))
-
-    def move(axes: dict[str, float]):
-        subsystem.ensure_controller().move(**axes)
-
-    context.register_command("motion.move", move)
-    context.register_command("motion.safe_z", lambda: subsystem.ensure_controller().safe_z())
-    context.register_command("motion.finish_moves", lambda: subsystem.ensure_controller().finish_moves())
-    context.register_command("motion.read_position", lambda: subsystem.ensure_controller().read_position())
-    context.register_command("motion.enable_movement", lambda: subsystem.ensure_controller().enable_movement())
-    context.register_command("motion.disable_movement", lambda: subsystem.ensure_controller().disable_movement())
-    context.register_command(
-        "motion.set_light", lambda which, color: subsystem.ensure_controller().set_light(which, color)
-    )
-    context.register_command("motion.enable_pump", lambda which: subsystem.ensure_controller().enable_pump(which))
-    context.register_command("motion.disable_pump", lambda which: subsystem.ensure_controller().disable_pump(which))
-    context.register_command("motion.enable_valve", lambda which: subsystem.ensure_controller().enable_valve(which))
-    context.register_command("motion.disable_valve", lambda which: subsystem.ensure_controller().disable_valve(which))
-    context.register_command("motion.read_pressure", lambda which: subsystem.ensure_controller().read_pressure(which))
+    context.register_command("motion.read_firmware_info", subsystem.controller.read_firmware_info)
+    context.register_command("motion.read_debug_info", subsystem.controller.read_debug_info)
+    context.register_command("motion.home", subsystem.controller.home)
+    context.register_command("motion.move", subsystem.controller.move)
+    context.register_command("motion.safe_z", subsystem.controller.safe_z)
+    context.register_command("motion.finish_moves", subsystem.controller.finish_moves)
+    context.register_command("motion.read_position", subsystem.controller.read_position)
+    context.register_command("motion.enable_movement", subsystem.controller.enable_movement)
+    context.register_command("motion.disable_movement", subsystem.controller.disable_movement)
+    context.register_command("motion.set_light", subsystem.controller.set_light)
+    context.register_command("motion.enable_pump", subsystem.controller.enable_pump)
+    context.register_command("motion.disable_pump", subsystem.controller.disable_pump)
+    context.register_command("motion.enable_valve", subsystem.controller.enable_valve)
+    context.register_command("motion.disable_valve", subsystem.controller.disable_valve)
+    context.register_command("motion.read_pressure", subsystem.controller.read_pressure)

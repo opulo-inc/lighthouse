@@ -47,14 +47,14 @@ def test_reset(simulator, controller: AbstractMotionController) -> None:
 
 
 def test_move(simulator, controller: AbstractMotionController):
-    controller.home(*controller.state.axes)
+    controller.home(list(controller.state.axes.keys()))
 
     for axis_name in ["x", "y", "z", "a", "b"]:
         axis = controller.state.axes[axis_name]
         assert axis.homed
         assert axis.position == 0
 
-    controller.move(x=42, y=37)
+    controller.move(dict(x=42, y=37))
 
     assert controller.state.axes["x"].position == 42
     assert controller.state.axes["y"].position == 37
@@ -68,27 +68,27 @@ def test_move(simulator, controller: AbstractMotionController):
 
 
 def test_move_virtual_z(simulator, controller: AbstractMotionController):
-    controller.home(*controller.state.axes)
+    controller.home(list(controller.state.axes.keys()))
 
-    controller.move(z_left=37)
+    controller.move(dict(z_left=37))
     assert controller.state.axes["z"].position == 37
     assert controller.state.axes["z_left"].position == 37
     assert controller.state.axes["z_right"].position == 63 - 37
 
-    controller.move(z_right=37)
+    controller.move(dict(z_right=37))
     assert controller.state.axes["z"].position == 63 - 37
     assert controller.state.axes["z_left"].position == 63 - 37
     assert controller.state.axes["z_right"].position == 37
 
 
 def test_move_virtual_r(simulator, controller: AbstractMotionController):
-    controller.home(*controller.state.axes)
+    controller.home(list(controller.state.axes.keys()))
 
-    controller.move(r_left=360)
+    controller.move(dict(r_left=360))
     assert controller.state.axes["a"].position == 360
     assert controller.state.axes["r_left"].position == 360
 
-    controller.move(r_right=-360)
+    controller.move(dict(r_right=-360))
     assert controller.state.axes["b"].position == -360
     assert controller.state.axes["r_right"].position == -360
 

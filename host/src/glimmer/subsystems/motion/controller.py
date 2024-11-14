@@ -75,11 +75,11 @@ class AbstractMotionController(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def home(self, *axes: str) -> None:
+    def home(self, axes: list[str]) -> None:
         raise NotImplementedError
 
     @abc.abstractmethod
-    def move(self, **axes: float) -> None:
+    def move(self, axes: dict[str, float]) -> None:
         raise NotImplementedError
 
     @abc.abstractmethod

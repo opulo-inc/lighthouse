@@ -76,11 +76,11 @@ class FuraPickAndPlaceIO(IPickAndPlaceIO):
 
     @override
     def home_xy(self) -> None:
-        self._execute_command("motion.home", "x", "y").result()
+        self._execute_command("motion.home", axes=["x", "y"]).result()
 
     @override
     def home_z(self) -> None:
-        self._execute_command("motion.home", "z").result()
+        self._execute_command("motion.home", axes=["z"]).result()
 
     @override
     def enable_vacuum(self, nozzle: str) -> None:
