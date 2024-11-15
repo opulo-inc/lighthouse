@@ -6,16 +6,27 @@
 
 from typing import Protocol, override
 
+import pydantic
+
 from glimmer.common.events import Emitter, Event
+from glimmer.common.pydantic import ExceptionAsStr
+from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
+
+
+class GCodeIOState(pydantic.BaseModel):
+    connected: bool = False
+    port: str | None = None
+    error: ExceptionAsStr | None = None
 
 
 class IGCodeIO(Protocol):
     on_connected: Event[str]
     on_disconnected: Event[Exception | None]
+    on_state_changed: Event[GCodeIOState]
 
-    def is_connected(self) -> bool: ...
-    def port_name(self) -> str | None: ...
+    def state(self) -> GCodeIOState: ...
+
     def send(self, cmd: str) -> Promise[str]: ...
 
 
@@ -48,14 +59,7 @@ class GCodeIOStub(IGCodeIO):
         self.responses = []
         self.on_connected, self.notify_on_connected = Emitter.pair()
         self.on_disconnected, self.notify_on_disconnected = Emitter.pair()
-
-    @override
-    def is_connected(self) -> bool:
-        return True
-
-    @override
-    def port_name(self) -> str | None:
-        return "stub"
+        self.state, _, _, self.on_state_changed = SimpleObservableState.create(GCodeIOState())
 
     @override
     def send(self, cmd: str) -> Promise[str]:

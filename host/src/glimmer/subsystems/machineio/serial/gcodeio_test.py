@@ -16,8 +16,9 @@ from .gcodeio import SerialGCodeIO
 def test_initial_state():
     gcodeio = SerialGCodeIO()
 
-    assert not gcodeio.is_connected()
-    assert gcodeio.port_name() is None
+    assert not gcodeio.state().connected
+    assert gcodeio.state().port is None
+    assert gcodeio.state().error is None
 
     with pytest.raises(NotConnectedError):
         gcodeio.send("hello").result()
@@ -35,10 +36,11 @@ def test_connect():
     gcodeio.on_connected(connected_callback)
     gcodeio.on_disconnected(disconnected_callback)
 
-    gcodeio.connect(serialio)
+    gcodeio.connect_to_io(serialio)
 
-    assert gcodeio.is_connected()
-    assert gcodeio.port_name() == "stub"
+    assert gcodeio.state().connected
+    assert gcodeio.state().port == "stub"
+    assert gcodeio.state().error is None
     connected_callback.assert_called_once_with("stub")
     disconnected_callback.assert_not_called()
 
@@ -50,7 +52,8 @@ def test_connect():
     assert p1.result() == "world"
 
     gcodeio.disconnect()
-    assert not gcodeio.is_connected()
+    assert not gcodeio.state().connected
+    assert gcodeio.state().error is None
     disconnected_callback.assert_called_with(None)
 
 
@@ -65,19 +68,21 @@ def test_gcodeio_reconnect():
     serial1 = SerialTextIOStub("1")
     serial2 = SerialTextIOStub("2")
 
-    gcodeio.connect(serial1)
+    gcodeio.connect_to_io(serial1)
 
-    assert gcodeio.is_connected()
-    assert gcodeio.port_name() == "1"
+    assert gcodeio.state().connected
+    assert gcodeio.state().port == "1"
+    assert gcodeio.state().error is None
     connected_callback.assert_called_once_with("1")
 
     # Connect to new port while already connected.
     connected_callback.reset_mock()
 
-    gcodeio.connect(serial2)
+    gcodeio.connect_to_io(serial2)
 
-    assert gcodeio.is_connected()
-    assert gcodeio.port_name() == "2"
+    assert gcodeio.state().connected
+    assert gcodeio.state().port == "2"
+    assert gcodeio.state().error is None
     connected_callback.assert_called_once_with("2")
     disconnected_callback.assert_called_once_with(None)
 
@@ -89,7 +94,7 @@ def test_gcodeio_error():
 
     serialio = SerialTextIOStub()
     gcodeio = SerialGCodeIO()
-    gcodeio.connect(serialio)
+    gcodeio.connect_to_io(serialio)
     gcodeio.on_disconnected(disconnected_callback)
 
     p1 = gcodeio.send("G0")
@@ -99,8 +104,11 @@ def test_gcodeio_error():
     with pytest.raises(promise.CancelledError):
         _ = p1.result()
 
-    assert not gcodeio.is_connected()
+    assert not gcodeio.state().connected
+    assert gcodeio.state().error is not None
+
     disconnected_callback.assert_called_once()
     err = disconnected_callback.call_args[0][0]
+    assert gcodeio.state().error is err
     assert isinstance(err, OSError)
     assert "read error" in err.args[0]

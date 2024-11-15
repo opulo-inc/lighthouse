@@ -5,16 +5,21 @@
 import threading
 from typing import override
 
+from serial import SerialException
+
+from glimmer.common import logging
 from glimmer.common.events import Emitter
+from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
-from glimmer.subsystems.machineio.types.gcodeio import IGCodeIO, NotConnectedError
+from glimmer.subsystems.machineio.types.gcodeio import GCodeIOState, IGCodeIO, NotConnectedError
 from glimmer.subsystems.machineio.types.serialio import ISerialTextIO
 
 from .gcodeio_connection import SerialGCodeIOConnection
+from .pyserialio import PySerialTextIO
 
 
 class SerialGCodeIO(IGCodeIO):
-    """Implementation of GCode I/O over serial.
+    """Implementation of GCode I/O over serial using PySerial.
 
     Given a serial port, it handles creating a connection, managing connection threads, and ferrying requests and
     responses.
@@ -25,20 +30,16 @@ class SerialGCodeIO(IGCodeIO):
 
     def __init__(self):
         super().__init__()
-        self.on_connected, self._on_connected = Emitter[str].pair()
-        self.on_disconnected, self._on_disconnected = Emitter[Exception | None].pair()
+        self._log = logging.bind(prefix="gcodeio")
         self._connected = False
         self._serialio: ISerialTextIO | None = None
         self._connection: SerialGCodeIOConnection | None = None
         self._lock = threading.Lock()
 
-    @override
-    def is_connected(self) -> bool:
-        return self._connected
+        self.state, _, self._update_state, self.on_state_changed = SimpleObservableState.create(GCodeIOState())
 
-    @override
-    def port_name(self) -> str | None:
-        return self._serialio.name if self._serialio is not None else None
+        self.on_connected, self._on_connected = Emitter[str].pair()
+        self.on_disconnected, self._on_disconnected = Emitter[Exception | None].pair()
 
     @override
     def send(self, cmd: str) -> Promise[str]:
@@ -46,8 +47,31 @@ class SerialGCodeIO(IGCodeIO):
             return Promise.from_error(NotConnectedError())
         return self._connection.send(cmd)
 
-    def connect(self, serial: ISerialTextIO):
-        if self.is_connected():
+    def connect_to_port(self, port: str):
+        state = self.state()
+        if state.port == port:
+            self._log.info(f"already connected to {port}, doing nothing")
+            return True
+
+        if self._connected:
+            self.disconnect()
+
+        self._log.info(f"connecting to {port}...")
+
+        try:
+            serialio = PySerialTextIO.open(port)
+            self.connect_to_io(serialio)
+
+        except (SerialException, OSError, RuntimeError) as error:
+            self._log.error(f"could not connect to {port}", error=error)
+            self._update_state(connected=False, port=port, error=error)
+            return False
+
+        self._log.success(f"connected to port {port}")
+        return True
+
+    def connect_to_io(self, serial: ISerialTextIO):
+        if self._connected:
             self.disconnect()
 
         self._serialio = serial
@@ -57,6 +81,7 @@ class SerialGCodeIO(IGCodeIO):
         self._connection.promise.add_settled_callback(self._handle_connection_settled)
 
         self._connected = True
+        self._update_state(connected=self._connected, port=self._serialio.name, error=None)
         self._on_connected(serial.name)
 
     def disconnect(self, reason: Exception | None = None):
@@ -66,6 +91,10 @@ class SerialGCodeIO(IGCodeIO):
         with self._lock:
             was_connected = self._connected
             self._connected = False
+            self._update_state(
+                connected=self._connected,
+                error=reason,
+            )
 
             if self._connection:
                 self._connection.stop()

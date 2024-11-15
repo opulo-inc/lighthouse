@@ -5,7 +5,7 @@
 
 """Interfaces for machine-related I/O."""
 
-from .gcodeio import GCodeIOError, GCodeIOStub, IGCodeIO
+from .gcodeio import CommandError, FatalError, GCodeIOError, GCodeIOStub, IGCodeIO, NotConnectedError
 from .i2cio import II2CIO, I2CError, I2CIOStub
 from .rs485io import (
     IRS485IO,
@@ -19,6 +19,8 @@ from .rs485io import (
 from .serialio import ISerialTextIO
 
 __all__ = [
+    "CommandError",
+    "FatalError",
     "GCodeIOError",
     "GCodeIOStub",
     "I2CError",
@@ -27,6 +29,7 @@ __all__ = [
     "II2CIO",
     "IRS485IO",
     "ISerialTextIO",
+    "NotConnectedError",
     "RS485Error",
     "RS485IOStub",
     "RS485ReadError",
