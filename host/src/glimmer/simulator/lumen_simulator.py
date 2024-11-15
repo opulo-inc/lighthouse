@@ -173,6 +173,9 @@ class LumenSimulator:
                 self.cmd_i2c_send(cmd)
             case "M261":
                 self.cmd_i2c_request(cmd)
+            case "M400":
+                # Finish moves.
+                self._reply(ok=True)
             case "M485":
                 self.cmd_rs485(cmd)
             case "SIMULATE_ERROR":
