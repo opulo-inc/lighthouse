@@ -10,7 +10,7 @@ from glimmer.common import logging
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.subsystems.machineio import II2CIO, PCA9545A, XGZP6857D, IGCodeIO, gcode
 
-from .types import AxisState, IMotionController, LightRGBA, MotionControllerState
+from .motion_controller import AxisState, IMotionController, LightRGBA, MotionControllerState
 
 _DEFAULT_TOP_LIGHT = (255, 255, 255, 255)
 _DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 255)
@@ -25,7 +25,7 @@ _PRESSURE_MAP = dict(left=0, right=1)
 _LIGHT_MAP = dict(bottom=0, top=1)
 
 
-class LumenController(IMotionController):
+class LumenMotionController(IMotionController):
     def __init__(self, gcodeio: IGCodeIO, i2cio: II2CIO):
         super().__init__()
         self._log = logging.bind(prefix="motion")

@@ -7,14 +7,14 @@
 
 import pytest
 
-from .lumen import LumenController
-from .types import IMotionController
+from .lumen_motion_controller import LumenMotionController
+from .motion_controller import IMotionController
 
 
 @pytest.fixture
 def controller(simulator, simulator_gcodeio, simulator_i2cio) -> IMotionController:
     simulator.reset()
-    return LumenController(simulator_gcodeio, simulator_i2cio)
+    return LumenMotionController(simulator_gcodeio, simulator_i2cio)
 
 
 def test_get_firmware_info(controller: IMotionController):

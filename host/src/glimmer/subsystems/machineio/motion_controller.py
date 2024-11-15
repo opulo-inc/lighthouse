@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """A MotionController is the lowest-level abstraction for communicating with and
-controlling a machine.
+controlling the complete machine.
 
 Although at the moment Glimmer only supports the Lumen, other machines and even
 future revisions of the Lumen could necessitate differences in how and what to

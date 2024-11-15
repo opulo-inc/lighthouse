@@ -5,8 +5,10 @@
 from .gcode import Command, encode, parse, parse_position_report
 from .gcodeio import CommandError, FatalError, GCodeIOError, GCodeIOState, GCodeIOStub, IGCodeIO, NotConnectedError
 from .i2cio import II2CIO, I2CError, I2CIOStub
+from .lumen_motion_controller import LumenMotionController
 from .marlin_i2cio import MarlinI2CIO
 from .marlin_rs485io import MarlinRS485IO
+from .motion_controller import AxisState, IMotionController, LightRGBA, MotionControllerState
 from .pca9545a import PCA9545A
 from .pyserialio import PySerialTextIO
 from .rs485io import (
@@ -23,6 +25,7 @@ from .serialio import ISerialTextIO
 from .xgzp6857d import XGZP6857D, PressureRange
 
 __all__ = [
+    "AxisState",
     "Command",
     "CommandError",
     "encode",
@@ -34,10 +37,14 @@ __all__ = [
     "I2CIOStub",
     "IGCodeIO",
     "II2CIO",
+    "IMotionController",
     "IRS485IO",
     "ISerialTextIO",
+    "LightRGBA",
+    "LumenMotionController",
     "MarlinI2CIO",
     "MarlinRS485IO",
+    "MotionControllerState",
     "NotConnectedError",
     "parse_position_report",
     "parse",

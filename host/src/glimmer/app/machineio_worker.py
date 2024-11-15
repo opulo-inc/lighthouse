@@ -6,8 +6,7 @@ from typing import Any
 
 from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
-from glimmer.subsystems.machineio import MarlinI2CIO, MarlinRS485IO, SerialGCodeIO
-from glimmer.subsystems.motion import LumenController
+from glimmer.subsystems.machineio import LumenMotionController, MarlinI2CIO, MarlinRS485IO, SerialGCodeIO
 from glimmer.subsystems.photonio import Photon
 from glimmer.subsystems.settings import use_settings_section
 
@@ -18,7 +17,7 @@ def setup(worker: IWorkerContext):
     i2cio = MarlinI2CIO(gcodeio)
     rs485io = MarlinRS485IO(gcodeio)
     photonio = Photon(rs485io)
-    motion = LumenController(gcodeio, i2cio)
+    motion = LumenMotionController(gcodeio, i2cio)
 
     # TODO: This is a little less tidy than I like. `motion.connect` can't be passed directly to gcodeio.on_connected
     # because it gets called from a different thread (typically the serial reader/writer thread). Ferrying it through
