@@ -48,12 +48,11 @@ class SerialGCodeIO(IGCodeIO):
         return self._connection.send(cmd)
 
     def connect_to_port(self, port: str):
-        state = self.state()
-        if state.port == port:
-            self._log.info(f"already connected to {port}, doing nothing")
-            return True
-
         if self._connected:
+            if self.state().port == port:
+                self._log.info(f"already connected to {port}, doing nothing")
+                return True
+
             self.disconnect()
 
         self._log.info(f"connecting to {port}...")
