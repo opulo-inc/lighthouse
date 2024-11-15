@@ -10,9 +10,9 @@ from glimmer.common import logging
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.subsystems.machineio import II2CIO, IGCodeIO, gcode
 
-from ._drivers.pca9545a import PCA9545A
-from ._drivers.xgzp6857d import XGZP6857D
-from .controller import AxisState, IMotionController, LightRGBA, MotionControllerState
+from .drivers.pca9545a import PCA9545A
+from .drivers.xgzp6857d import XGZP6857D
+from .types import AxisState, IMotionController, LightRGBA, MotionControllerState
 
 _DEFAULT_TOP_LIGHT = (255, 255, 255, 255)
 _DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 255)

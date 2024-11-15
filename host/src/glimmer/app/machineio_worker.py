@@ -7,7 +7,7 @@ from typing import Any
 from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
 from glimmer.subsystems.machineio import MarlinI2CIO, MarlinRS485IO, SerialGCodeIO
-from glimmer.subsystems.motion._lumen_controller import LumenController
+from glimmer.subsystems.motion import LumenController
 from glimmer.subsystems.photonio import Photon
 from glimmer.subsystems.settings import use_settings_section
 

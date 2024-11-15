@@ -7,9 +7,8 @@
 
 import pytest
 
-from glimmer.subsystems.motion.controller import IMotionController
-
-from ._lumen_controller import LumenController
+from .lumen import LumenController
+from .types import IMotionController
 
 
 @pytest.fixture
