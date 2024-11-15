@@ -63,9 +63,9 @@ class PhotonState(pydantic.BaseModel):
 class Photon:
     """Handles communication with Photon feeders over RS-485"""
 
-    def __init__(self, io: IRS485IO):
+    def __init__(self, rs485io: IRS485IO):
         super().__init__()
-        self.io = io
+        self.io = rs485io
         self.state = PhotonState()
         self._on_state_changed = Emitter[PhotonState]()
         self.on_state_changed = self._on_state_changed.event
