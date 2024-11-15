@@ -4,10 +4,43 @@
 
 """Pydantic helpers."""
 
-from typing import Annotated, Any
+from typing import Annotated, Any, overload
 
 import pydantic
 from pydantic_core import core_schema
+
+
+@overload
+def model_replace[T: pydantic.BaseModel](val: T, /, **kwargs) -> T: ...
+@overload
+def model_replace[T: pydantic.BaseModel](val: T, _partial: T, /) -> T: ...
+def model_replace[T: pydantic.BaseModel](val: T, _partial: T | None = None, /, **kwargs) -> T:
+    """Helper for copying a model instance while replacing some fields.
+
+    This is similar to pydantic's `model_copy`, but has some extra features & behaviors that make it more useful in
+    practice.
+
+    The first form updates fields from `**kwargs`:
+
+    ```python
+    result = model_replace(val, a=42, b="hello")
+    ```
+
+    This will copy `val` and update _only_ fields `a` and `b`. Unlike `model_copy`, it validates the new values.
+
+    The second form updates fields from another instance:
+
+    ```python
+    result = model_replace(val, Example(a=42))
+    ```
+
+    This will copy `val` and update _only_ field `a`. Only the fields explicitly set will be updated. This is most
+    useful for models that have defaults for every field.
+    """
+    if _partial:
+        return val.model_copy(update=_partial.model_dump(exclude_unset=True, round_trip=True))
+
+    return type(val).model_validate(val.model_dump(round_trip=True) | kwargs)
 
 
 class _ExceptionAsStrSchema:
