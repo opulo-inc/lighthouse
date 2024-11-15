@@ -36,7 +36,7 @@ def setup(worker: IWorkerContext):
     worker.register_command("gcodeio.get_state", gcodeio.state)
     worker.register_command("gcodeio.connect", gcodeio.connect_to_port)
     worker.register_command("gcodeio.disconnect", lambda: gcodeio.disconnect())
-    worker.register_command("gcodeio.send", gcodeio.send)
+    worker.register_command("gcodeio.send", lambda cmd: gcodeio.send(cmd).result())
     worker.listen("on_stop", gcodeio.disconnect)
 
     # PhotonIO
