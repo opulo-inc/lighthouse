@@ -34,8 +34,8 @@ def setup_subsystem(context: IWorkerContext):
     context.register_command("pnp.place", unwrapped(pnp.place))
     context.register_command("pnp.discard", unwrapped(pnp.discard))
 
-    context.listen("machineio.on_connected", lambda *_, **__: pnp.handle_machine_connected())
-    context.listen("machineio.on_disconnected", lambda *_, **__: pnp.handle_machine_disconnected())
+    context.listen("gcodeio.on_connected", lambda *_, **__: pnp.handle_machine_connected())
+    context.listen("gcodeio.on_disconnected", lambda *_, **__: pnp.handle_machine_disconnected())
 
     pnp.on_state_changed(lambda state: context.fire_event("pnp.on_state_changed", state))
 
