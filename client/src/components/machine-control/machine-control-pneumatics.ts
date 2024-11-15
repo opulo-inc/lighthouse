@@ -17,11 +17,7 @@ export class GlMachineControlPneumatics extends GlimmerElement {
 
     private _pneumatics = useSelector(
         this,
-        motionStore.select(({ controller }) => ({
-            pumps: controller?.pumps,
-            valves: controller?.valves,
-            pressures: controller?.pressures,
-        })),
+        motionStore.select(({ pumps, valves, pressures }) => ({ pumps, valves, pressures })),
     );
 
     protected override render() {

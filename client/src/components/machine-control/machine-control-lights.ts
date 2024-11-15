@@ -17,7 +17,7 @@ export class GlMachineControlLights extends GlimmerElement {
 
     private _lights = useSelector(
         this,
-        motionStore.select(({ controller }) => controller?.lights ?? {}),
+        motionStore.select(({ lights }) => lights),
     );
 
     override render() {

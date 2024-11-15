@@ -6,7 +6,7 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { machineioStore } from "@glimmer/stores/machineio";
+import { gcodeioStore } from "@glimmer/stores/gcodeio";
 import { motionStore } from "@glimmer/stores/motion";
 
 import "./machine-connection";
@@ -14,8 +14,8 @@ import "./machine-connection";
 export default {
     "not connected": {
         setup({ stub, notify }) {
-            machineioStore.set({ connected: false, error: null, port: null });
-            motionStore.set({ ready: false });
+            gcodeioStore.set({ connected: false, error: null, port: null });
+            motionStore.set({ connected: false });
 
             stub<Record<string, string>>("machineio.connect", ({ port }) => {
                 notify({
@@ -35,10 +35,10 @@ export default {
     },
     connected: {
         setup() {
-            machineioStore.set({ connected: true, error: null, port: "/dev/example" });
+            gcodeioStore.set({ connected: true, error: null, port: "/dev/example" });
             motionStore.set({
-                ready: true,
-                controller: { ...motionStore.get().controller!, firmware_info: "Example firmware info" },
+                connected: true,
+                firmware_info: "Example firmware info",
             });
         },
         render() {
@@ -47,8 +47,8 @@ export default {
     },
     error: {
         setup() {
-            machineioStore.set({ connected: false, error: "Example error", port: "/dev/example" });
-            motionStore.set({ ready: false });
+            gcodeioStore.set({ connected: false, error: "Example error", port: "/dev/example" });
+            motionStore.set({ connected: false });
         },
         render() {
             return html`<gl-settings-workbench-machine-connection></gl-settings-workbench-machine-connection>`;

@@ -6,7 +6,7 @@
 
 import { GlimmerElement, GlTextInput } from "@glimmer/elements";
 import { element, html, nothing, query } from "@glimmer/lit";
-import { photonStore, type FeederState, type PhotonActions } from "@glimmer/stores/photon";
+import { photonioStore, type FeederState, type PhotonIOActions } from "@glimmer/stores/photonio";
 import styles from "./feeder-control-feeder.styles";
 
 import { useSelector } from "@glimmer/common/yrsa";
@@ -18,7 +18,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
 
     private _feeder = useSelector(
         this,
-        photonStore.select(({ getSelected }) => getSelected()),
+        photonioStore.select(({ getSelected }) => getSelected()),
     );
 
     @query("[name=distance]")
@@ -112,12 +112,12 @@ export class GlFeederControlFeeder extends GlimmerElement {
         </gl-panel>`;
     }
 
-    private async _action(fn: (feeder: FeederState, actions: PhotonActions) => Promise<void>) {
+    private async _action(fn: (feeder: FeederState, actions: PhotonIOActions) => Promise<void>) {
         const feeder = this._feeder.get();
         if (!feeder) {
             return;
         }
-        return await fn(feeder, photonStore.get());
+        return await fn(feeder, photonioStore.get());
     }
 
     private async _handleRefreshUuid() {

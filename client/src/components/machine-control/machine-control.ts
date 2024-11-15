@@ -21,7 +21,7 @@ export class GlMachineControl extends GlimmerElement {
 
     private _connected = useSelector(
         this,
-        motionStore.select(({ ready: connected }) => connected),
+        motionStore.select(({ connected }) => connected),
     );
 
     override render() {

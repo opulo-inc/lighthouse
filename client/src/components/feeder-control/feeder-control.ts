@@ -6,7 +6,7 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
-import { photonStore } from "@glimmer/stores/photon";
+import { photonioStore } from "@glimmer/stores/photonio";
 import styles from "./feeder-control.styles";
 
 import { useSelector } from "@glimmer/common/yrsa";
@@ -20,7 +20,7 @@ export class GlFeederControl extends GlimmerElement {
 
     private _ready = useSelector(
         this,
-        photonStore.select(({ ready }) => ready),
+        photonioStore.select(({ connected: ready }) => ready),
     );
 
     override render() {

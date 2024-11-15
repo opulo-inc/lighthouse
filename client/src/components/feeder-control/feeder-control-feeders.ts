@@ -7,17 +7,17 @@
 import { useStore } from "@glimmer/common/yrsa";
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
 import { element, html } from "@glimmer/lit";
-import { photonStore } from "@glimmer/stores/photon";
+import { photonioStore } from "@glimmer/stores/photonio";
 import styles from "./feeder-control-feeders.styles";
 
 @element
 export class GlFeederControlFeeders extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    private _photon = useStore(this, photonStore);
+    private _photon = useStore(this, photonioStore);
 
     override render() {
-        const { feeders, ready, scanning } = this._photon.get();
+        const { feeders, connected: ready, scanning } = this._photon.get();
 
         if (!ready) {
             return html`<gl-panel>
@@ -45,7 +45,7 @@ export class GlFeederControlFeeders extends GlimmerElement {
     }
 
     private async _handleScan() {
-        await photonStore.get().scan(1, 50);
+        await photonioStore.get().scan(1, 50);
     }
 
     private _handleFeederSelect(e: ButtonClickEvent) {
@@ -54,6 +54,6 @@ export class GlFeederControlFeeders extends GlimmerElement {
             return;
         }
 
-        photonStore.get().setSelected(parseInt(addr, 10));
+        photonioStore.get().setSelected(parseInt(addr, 10));
     }
 }

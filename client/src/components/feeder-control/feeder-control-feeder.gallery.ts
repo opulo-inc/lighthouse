@@ -6,13 +6,13 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { photonStore } from "@glimmer/stores/photon";
+import { photonioStore } from "@glimmer/stores/photonio";
 import "./feeder-control-feeder";
 
 export default {
     "no selection": {
         setup() {
-            photonStore.set({ selectedAddr: null });
+            photonioStore.set({ selectedAddr: null });
         },
         render() {
             return html`<gl-feeder-control-feeder></gl-feeder-control-feeder>`;
@@ -20,7 +20,7 @@ export default {
     },
     "not present": {
         setup() {
-            photonStore.set({
+            photonioStore.set({
                 selectedAddr: 42,
                 feeders: {
                     42: {
@@ -41,7 +41,7 @@ export default {
     },
     present: {
         setup() {
-            photonStore.set({
+            photonioStore.set({
                 selectedAddr: 42,
                 feeders: {
                     42: {
@@ -62,7 +62,7 @@ export default {
     },
     ready: {
         setup() {
-            photonStore.set({
+            photonioStore.set({
                 selectedAddr: 42,
                 feeders: {
                     42: {
@@ -83,7 +83,7 @@ export default {
     },
     feeding: {
         setup() {
-            photonStore.set({
+            photonioStore.set({
                 selectedAddr: 42,
                 feeders: {
                     42: {

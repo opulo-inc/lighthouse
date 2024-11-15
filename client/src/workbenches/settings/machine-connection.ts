@@ -7,7 +7,7 @@
 import { useSelector, useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, live, nothing, query, state } from "@glimmer/lit";
-import { machineioStore } from "@glimmer/stores/machineio";
+import { gcodeioStore } from "@glimmer/stores/gcodeio";
 import { motionStore } from "@glimmer/stores/motion";
 import styles from "./machine-connection.styles";
 
@@ -26,10 +26,10 @@ export class GlSettingsWorkbenchMachineConnection extends GlimmerElement {
 
     _firmwareInfo = useSelector(
         this,
-        motionStore.select(({ controller }) => controller?.firmware_info ?? ""),
+        motionStore.select(({ firmware_info }) => firmware_info),
     );
 
-    _machineio = useStore(this, machineioStore);
+    _machineio = useStore(this, gcodeioStore);
 
     override render() {
         const { connected, port, error } = this._machineio.get();
@@ -69,7 +69,7 @@ export class GlSettingsWorkbenchMachineConnection extends GlimmerElement {
 
     private async _handleConnect(e: Event) {
         e.preventDefault();
-        const { connect } = machineioStore.get();
+        const { connect } = gcodeioStore.get();
 
         const data = new FormData(this._connectForm);
         const port = data.get("port") as string;

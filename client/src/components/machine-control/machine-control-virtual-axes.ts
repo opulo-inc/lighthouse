@@ -27,7 +27,7 @@ export class GlMachineControlVirtualAxes extends GlimmerElement {
 
     private _axes = useSelector(
         this,
-        motionStore.select((state) => state.controller?.axes ?? {}),
+        motionStore.select(({ axes }) => axes),
     );
 
     protected override render() {

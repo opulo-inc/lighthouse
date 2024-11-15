@@ -6,16 +6,16 @@
 
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
-import { makeExampleState, photonStore } from "@glimmer/stores/photon";
+import { makeExampleState, photonioStore } from "@glimmer/stores/photonio";
 import "./feeder-control-floor-programmer";
 
 export default {
     default: {
         setup({ stub }) {
-            stub("photon.find_uninitialized", () => {
+            stub("photonio.find_uninitialized", () => {
                 return { result: "MOCKED_UUID" };
             });
-            stub<[string, number]>("photon.program_floor_address", ([uuid, addr]) => {
+            stub<[string, number]>("photonio.program_floor_address", ([uuid, addr]) => {
                 console.log("called with", uuid, addr);
 
                 if (addr == 42) {
@@ -25,7 +25,7 @@ export default {
                 return {};
             });
 
-            photonStore.set(makeExampleState());
+            photonioStore.set(makeExampleState());
         },
         render() {
             return html`

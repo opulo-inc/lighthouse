@@ -7,7 +7,7 @@
 import { isString } from "@glimmer/common/types";
 import { GlimmerElement, type GlConsoleOutput } from "@glimmer/elements";
 import { element, html, query } from "@glimmer/lit";
-import { machineioStore } from "@glimmer/stores/machineio";
+import { gcodeioStore } from "@glimmer/stores/gcodeio";
 import styles from "./gcode-console.styles";
 
 @element
@@ -35,7 +35,7 @@ export class GlGcodeConsole extends GlimmerElement {
 
         let result: string;
         try {
-            const { send } = machineioStore.get();
+            const { send } = gcodeioStore.get();
             result = await send(gcode);
         } catch (err) {
             if (err instanceof Error) {
