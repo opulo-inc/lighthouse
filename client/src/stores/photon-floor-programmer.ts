@@ -24,7 +24,8 @@ export type FloorProgrammerActions = {
 export type FloorProgrammerStore = FloorProgrammerState & FloorProgrammerActions;
 
 export const floorProgrammerStore = create<FloorProgrammerStore>(({ get, set, getInitial }) => {
-    const findUninitialized = async (): Promise<string | null> => await connectionCall("photon.find_uninitialized", []);
+    const findUninitialized = async (): Promise<string | null> =>
+        await connectionCall("photonio.find_uninitialized", []);
     const programFloorAddress = async (uuid: string, addr: number) =>
         await connectionCall("photon.program_floor_address", [uuid, addr]);
 

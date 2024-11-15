@@ -6,6 +6,7 @@
 
 import { create } from "@glimmer/common/yrsa";
 import { connectionCall, subscribeOnConnect } from "./connection";
+import * as gcodeio from "./gcodeio";
 
 export interface ControllerState {
     axes: Record<string, AxisState>;
@@ -30,10 +31,9 @@ export type LightRGBA = [number, number, number, number];
 
 export type PositionReport = Record<string, number>;
 
-export type MotionState = {
-    ready: boolean;
-    controller: ControllerState | null;
-};
+export interface MotionState extends ControllerState {
+    connected: boolean;
+}
 
 export type MotionActions = {
     getState: () => Promise<MotionState>;
@@ -67,9 +67,20 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
         },
     );
 
+    // When gcodeio's connection state changes, update it here, too. This lets users of this store not have to also
+    // use the gcodeioStore to get connectivity info.
+    gcodeio.selectConnected.subscribe((connected) => set({ connected }));
+
     return {
-        ready: false,
-        controller: null,
+        connected: false,
+        axes: {},
+        firmware_info: "",
+        debug_info: "",
+        movement_enabled: false,
+        pumps: {},
+        valves: {},
+        lights: {},
+        pressures: {},
 
         // Actions
         // Note: many of the RPC methods will cause the server to send a `motion.on_stage_changed` notification
@@ -80,8 +91,8 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
         },
         readFirmwareInfo: async () => await connectionCall("motion.read_firmware_info"),
         readDebugInfo: async () => await connectionCall("motion.read_debug_info"),
-        home: async (axes = {}) => await connectionCall("motion.home", Object.keys(axes)),
-        move: async (axes = {}) => await connectionCall("motion.move", [axes]),
+        home: async (axes = {}) => await connectionCall("motion.home", { axes: Object.keys(axes) }),
+        move: async (axes = {}) => await connectionCall("motion.move", { axes: axes }),
         finishMoves: async () => await connectionCall("motion.finish_moves"),
         readPosition: async () => await connectionCall("motion.read_position"),
         enableMovement: async () => await connectionCall("motion.enable_movement"),
@@ -98,30 +109,28 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
 
 /* Helpers */
 
-export const selectReady = motionStore.select(({ ready }) => ready);
+export const selectConnected = motionStore.select(({ connected }) => connected);
 
 export function makeExampleState(): MotionState {
     return {
-        ready: true,
-        controller: {
-            axes: {
-                x: { position: 100, reported_position: 0, homed: false, kind: "linear", virtual: false },
-                y: { position: 200, reported_position: 0, homed: false, kind: "linear", virtual: false },
-                z: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: false },
-                a: { position: 180, reported_position: 0, homed: false, kind: "rotational", virtual: false },
-                b: { position: -180, reported_position: 0, homed: false, kind: "rotational", virtual: false },
-                z_left: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: true },
-                z_right: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: true },
-                r_left: { position: 180, reported_position: 0, homed: false, kind: "rotational", virtual: true },
-                r_right: { position: -180, reported_position: 0, homed: false, kind: "rotational", virtual: true },
-            },
-            firmware_info: "Example firmware",
-            debug_info: "",
-            movement_enabled: true,
-            pumps: { left: true, right: false },
-            valves: { left: false, right: true },
-            lights: { top: [255, 0, 0, 255], bottom: [0, 0, 255, 255] },
-            pressures: { left: 123, right: 356 },
+        connected: true,
+        axes: {
+            x: { position: 100, reported_position: 0, homed: false, kind: "linear", virtual: false },
+            y: { position: 200, reported_position: 0, homed: false, kind: "linear", virtual: false },
+            z: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: false },
+            a: { position: 180, reported_position: 0, homed: false, kind: "rotational", virtual: false },
+            b: { position: -180, reported_position: 0, homed: false, kind: "rotational", virtual: false },
+            z_left: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: true },
+            z_right: { position: 50, reported_position: 0, homed: false, kind: "linear", virtual: true },
+            r_left: { position: 180, reported_position: 0, homed: false, kind: "rotational", virtual: true },
+            r_right: { position: -180, reported_position: 0, homed: false, kind: "rotational", virtual: true },
         },
+        firmware_info: "Example firmware",
+        debug_info: "",
+        movement_enabled: true,
+        pumps: { left: true, right: false },
+        valves: { left: false, right: true },
+        lights: { top: [255, 0, 0, 255], bottom: [0, 0, 255, 255] },
+        pressures: { left: 123, right: 356 },
     };
 }
