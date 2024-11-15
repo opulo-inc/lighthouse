@@ -2,8 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .worker import setup_worker
+from .protocol import Photon
 
 __all__ = [
-    "setup_worker",
+    "Photon",
 ]
