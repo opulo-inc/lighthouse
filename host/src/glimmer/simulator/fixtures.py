@@ -45,7 +45,7 @@ def simulator_gcodeio(virtual_serial_port, simulator):
     _, client_port_name = virtual_serial_port
     client_port = PySerialTextIO.open(client_port_name)
 
-    gcodeio.connect(client_port)
+    gcodeio.connect_to_io(client_port)
     try:
         yield gcodeio
     finally:
