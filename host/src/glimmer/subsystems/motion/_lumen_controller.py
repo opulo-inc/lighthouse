@@ -6,11 +6,13 @@
 
 from typing import override
 
+from glimmer.common import logging
+from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.subsystems.machineio import II2CIO, IGCodeIO, gcode
 
 from ._drivers.pca9545a import PCA9545A
 from ._drivers.xgzp6857d import XGZP6857D
-from .controller import AbstractMotionController, AxisState, LightRGBA
+from .controller import AxisState, IMotionController, LightRGBA, MotionControllerState
 
 _DEFAULT_TOP_LIGHT = (255, 255, 255, 255)
 _DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 255)
@@ -25,9 +27,10 @@ _PRESSURE_MAP = dict(left=0, right=1)
 _LIGHT_MAP = dict(bottom=0, top=1)
 
 
-class LumenController(AbstractMotionController):
+class LumenController(IMotionController):
     def __init__(self, gcodeio: IGCodeIO, i2cio: II2CIO):
         super().__init__()
+        self._log = logging.bind(prefix="motion")
         self._gcodeio = gcodeio
         self._i2cio = i2cio
         self._pressure_sensor = XGZP6857D(self._i2cio)
@@ -38,58 +41,84 @@ class LumenController(AbstractMotionController):
         self._z_axis_limit = _DEFAULT_Z_AXIS_LIMIT
         self._z_axis_safe = _DEFAULT_Z_SAFE
 
-        self.__reset_state()
+        self.state, self._set_state, self._update_state, self.on_state_changed = SimpleObservableState.create(
+            MotionControllerState()
+        )
+        self._reset_state()
 
-    def __reset_state(self):
+    def _reset_state(self):
+        state = MotionControllerState()
+
         # Physical axes
-        self.state.axes["x"] = AxisState(kind="linear")
-        self.state.axes["y"] = AxisState(kind="linear")
-        self.state.axes["z"] = AxisState(kind="linear")
-        self.state.axes["a"] = AxisState(kind="rotational", homed=True)
-        self.state.axes["b"] = AxisState(kind="rotational", homed=True)
+        state.axes["x"] = AxisState(kind="linear")
+        state.axes["y"] = AxisState(kind="linear")
+        state.axes["z"] = AxisState(kind="linear")
+        state.axes["a"] = AxisState(kind="rotational", homed=True)
+        state.axes["b"] = AxisState(kind="rotational", homed=True)
 
         # Virtual axes
-        self.state.axes["z_left"] = AxisState(kind="linear", virtual=True)
-        self.state.axes["z_right"] = AxisState(kind="linear", virtual=True)
-        self.state.axes["r_left"] = AxisState(kind="rotational", homed=True, virtual=True)
-        self.state.axes["r_right"] = AxisState(kind="rotational", homed=True, virtual=True)
+        state.axes["z_left"] = AxisState(kind="linear", virtual=True)
+        state.axes["z_right"] = AxisState(kind="linear", virtual=True)
+        state.axes["r_left"] = AxisState(kind="rotational", homed=True, virtual=True)
+        state.axes["r_right"] = AxisState(kind="rotational", homed=True, virtual=True)
 
         # Actuators/effectors
-        self.state.lights["top"] = _DEFAULT_TOP_LIGHT
-        self.state.lights["bottom"] = _DEFAULT_BOTTOM_LIGHT
-        self.state.pumps["left"] = False
-        self.state.pumps["right"] = False
-        self.state.valves["left"] = False
-        self.state.valves["right"] = False
-        self.state.pressures["left"] = 0
-        self.state.pressures["right"] = 0
+        state.lights["top"] = _DEFAULT_TOP_LIGHT
+        state.lights["bottom"] = _DEFAULT_BOTTOM_LIGHT
+        state.pumps["left"] = False
+        state.pumps["right"] = False
+        state.valves["left"] = False
+        state.valves["right"] = False
+        state.pressures["left"] = 0
+        state.pressures["right"] = 0
+
+        self._set_state(state)
 
     def _update_virtual_axes_state(self):
+        state = self.state()
+        axes = state.axes
+
         # For the Lumen, z_left and z_right are mapped to the single physical z axis. z_left is simply the same as z,
         # while z_right is "inverted" - when the left nozzle goes down, the right goes up and vice-versa.
-        self.state.axes["z_left"].position = self.state.axes["z"].position
-        self.state.axes["z_left"].reported_position = self.state.axes["z"].reported_position
-        self.state.axes["z_left"].homed = self.state.axes["z"].homed
+        axes["z_left"].position = axes["z"].position
+        axes["z_left"].reported_position = axes["z"].reported_position
+        axes["z_left"].homed = axes["z"].homed
 
-        self.state.axes["z_right"].position = self._z_axis_limit - self.state.axes["z"].position
-        self.state.axes["z_right"].reported_position = self._z_axis_limit - self.state.axes["z"].reported_position
-        self.state.axes["z_right"].homed = self.state.axes["z"].homed
+        axes["z_right"].position = self._z_axis_limit - axes["z"].position
+        axes["z_right"].reported_position = self._z_axis_limit - axes["z"].reported_position
+        axes["z_right"].homed = axes["z"].homed
 
         # r_left and r_right are direct aliases to a and b respectively. This is done to maintain orthogonal for all
         # axes & actuators used for each nozzle.
-        self.state.axes["r_left"].position = self.state.axes["a"].position
-        self.state.axes["r_left"].reported_position = self.state.axes["a"].reported_position
+        axes["r_left"].position = axes["a"].position
+        axes["r_left"].reported_position = axes["a"].reported_position
 
-        self.state.axes["r_right"].position = self.state.axes["b"].position
-        self.state.axes["r_right"].reported_position = self.state.axes["b"].reported_position
+        axes["r_right"].position = axes["b"].position
+        axes["r_right"].reported_position = axes["b"].reported_position
+
+        self._update_state(axes=axes)
 
     @override
     def gcode(self, command: str) -> str:
         return self._gcodeio.send(command).result()
 
     @override
+    def connect(self):
+        self._reset_state()
+
+        try:
+            firmware_info = self.read_firmware_info()
+            self._log.success("connected", firmware_info=logging.shorten(firmware_info))
+        except TimeoutError as err:
+            self._log.error("timeout while reading firmware info, connection invalid?", err=err)
+            raise
+
+        self.reset()
+        self._log.success("controller reset, ready for commands")
+
+    @override
     def reset(self):
-        self.__reset_state()
+        self._reset_state()
 
         # Set host keepalive
         _ = self.gcode(gcode.encode(m=113, s=2))
@@ -104,9 +133,9 @@ class LumenController(AbstractMotionController):
         self.set_light("top", _DEFAULT_TOP_LIGHT)
         self.set_light("bottom", _DEFAULT_BOTTOM_LIGHT)
 
-        for k in self.state.pumps:
+        for k in self.state().pumps:
             self.disable_pump(k)
-        for k in self.state.valves:
+        for k in self.state().valves:
             self.disable_valve(k)
 
         # Enable steppers
@@ -114,8 +143,6 @@ class LumenController(AbstractMotionController):
 
         # Set default acceleration and feedrate
         self.set_movement_speed()
-
-        self.notify_state_changed()
 
     @override
     def set_movement_speed(self, velocity_mm_s: float | None = None, acceleration_mm_s2: float | None = None):
@@ -133,8 +160,7 @@ class LumenController(AbstractMotionController):
     @override
     def read_firmware_info(self) -> str:
         res = self.gcode(gcode.encode(m=115))
-        self.state.firmware_info = res
-        self.notify_state_changed()
+        self._update_state(firmware_info=res)
         return res
 
     def _read_trinamic_info(self) -> str:
@@ -143,8 +169,7 @@ class LumenController(AbstractMotionController):
     @override
     def read_debug_info(self) -> str:
         trinamic_info = self._read_trinamic_info()
-        self.state.debug_info = trinamic_info
-        self.notify_state_changed()
+        self._update_state(debug_info=trinamic_info)
         return trinamic_info
 
     @override
@@ -168,8 +193,9 @@ class LumenController(AbstractMotionController):
 
         _ = self.gcode(gcode.encode(g=28, **{axis: True for axis in axes}))
 
+        state = self.state()
         for k in axes:
-            axis = self.state.axes[k]
+            axis = state.axes[k]
             axis.homed = True
             axis.position = 0
             axis.reported_position = 0
@@ -191,12 +217,12 @@ class LumenController(AbstractMotionController):
         if "r_right" in axes:
             axes["b"] = axes.pop("r_right")
 
+        state = self.state()
         for k, v in axes.items():
-            axis = self.state.axes[k]
+            axis = state.axes[k]
             axis.position = v
 
         self._update_virtual_axes_state()
-        self.notify_state_changed()
         _ = self.gcode(gcode.encode(g=0, **axes))
 
     @override
@@ -212,29 +238,27 @@ class LumenController(AbstractMotionController):
         result = self.gcode(gcode.encode(m=114))
         report = gcode.parse_position_report(result)
 
+        state = self.state()
         for axis_name in self._physical_axes:
-            axis = self.state.axes[axis_name]
+            axis = state.axes[axis_name]
             pos = report.get(axis_name, None)
             if pos is not None:
                 axis.position = axis.reported_position = pos
 
-        # Handle virtual axes
+        # Handle virtual axes, also calls _update_state()
         self._update_virtual_axes_state()
-        self.notify_state_changed()
 
-        return {name: axis.reported_position for name, axis in self.state.axes.items()}
+        return {name: axis.reported_position for name, axis in self.state().axes.items()}
 
     @override
     def enable_movement(self) -> None:
         _ = self.gcode(gcode.encode(m=17))
-        self.state.movement_enabled = True
-        self.notify_state_changed()
+        self._update_state(movement_enabled=True)
 
     @override
     def disable_movement(self) -> None:
         _ = self.gcode(gcode.encode(m=18))
-        self.state.movement_enabled = False
-        self.notify_state_changed()
+        self._update_state(movement_enabled=False)
 
     @override
     def set_light(self, which: str, color: LightRGBA = (255, 255, 255, 255)) -> None:
@@ -243,8 +267,9 @@ class LumenController(AbstractMotionController):
 
         _ = self.gcode(gcode.encode(m=150, p=a, r=r, u=g, b=b, s=s))
 
-        self.state.lights[which] = color
-        self.notify_state_changed()
+        lights = self.state().lights
+        lights[which] = color
+        self._update_state(lights=lights)
 
     @override
     def enable_pump(self, which: str) -> None:
@@ -252,8 +277,9 @@ class LumenController(AbstractMotionController):
 
         _ = self.gcode(gcode.encode(m=106, p=pump_idx, s=255))
 
-        self.state.pumps[which] = True
-        self.notify_state_changed()
+        pumps = self.state().pumps
+        pumps[which] = True
+        self._update_state(pumps=pumps)
 
     @override
     def disable_pump(self, which: str) -> None:
@@ -261,8 +287,9 @@ class LumenController(AbstractMotionController):
 
         _ = self.gcode(gcode.encode(m=107, p=pump_idx))
 
-        self.state.pumps[which] = False
-        self.notify_state_changed()
+        pumps = self.state().pumps
+        pumps[which] = False
+        self._update_state(pumps=pumps)
 
     @override
     def enable_valve(self, which: str) -> None:
@@ -270,8 +297,9 @@ class LumenController(AbstractMotionController):
 
         _ = self.gcode(gcode.encode(m=106, p=valve_idx, s=255))
 
-        self.state.valves[which] = True
-        self.notify_state_changed()
+        valves = self.state().valves
+        valves[which] = True
+        self._update_state(valves=valves)
 
     @override
     def disable_valve(self, which: str) -> None:
@@ -279,8 +307,9 @@ class LumenController(AbstractMotionController):
 
         _ = self.gcode(gcode.encode(m=107, p=valve_idx))
 
-        self.state.valves[which] = False
-        self.notify_state_changed()
+        valves = self.state().valves
+        valves[which] = False
+        self._update_state(valves=valves)
 
     @override
     def read_pressure(self, which: str) -> float:
@@ -289,6 +318,8 @@ class LumenController(AbstractMotionController):
 
         pressure = self._pressure_sensor.read_pressure()
 
-        self.state.pressures[which] = pressure
-        self.notify_state_changed()
+        pressures = self.state().pressures
+        pressures[which] = pressure
+        self._update_state(pressures=pressures)
+
         return pressure

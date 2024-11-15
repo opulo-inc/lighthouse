@@ -7,25 +7,25 @@
 
 import pytest
 
-from glimmer.subsystems.motion.controller import AbstractMotionController
+from glimmer.subsystems.motion.controller import IMotionController
 
 from ._lumen_controller import LumenController
 
 
 @pytest.fixture
-def controller(simulator, simulator_gcodeio, simulator_i2cio) -> AbstractMotionController:
+def controller(simulator, simulator_gcodeio, simulator_i2cio) -> IMotionController:
     simulator.reset()
     return LumenController(simulator_gcodeio, simulator_i2cio)
 
 
-def test_get_firmware_info(controller: AbstractMotionController):
+def test_get_firmware_info(controller: IMotionController):
     fw_info = controller.read_firmware_info()
 
     assert "Marlin" in fw_info
-    assert fw_info == controller.state.firmware_info
+    assert fw_info == controller.state().firmware_info
 
 
-def test_reset(simulator, controller: AbstractMotionController) -> None:
+def test_reset(simulator, controller: IMotionController) -> None:
     sim_state = simulator.state
     sim_state.top_leds = (1, 2, 3, 4)
     sim_state.bottom_leds = (4, 5, 6, 7)
@@ -46,54 +46,54 @@ def test_reset(simulator, controller: AbstractMotionController) -> None:
     assert sim_state.steppers_enabled
 
 
-def test_move(simulator, controller: AbstractMotionController):
-    controller.home(list(controller.state.axes.keys()))
+def test_move(simulator, controller: IMotionController):
+    controller.home(list(controller.state().axes.keys()))
 
     for axis_name in ["x", "y", "z", "a", "b"]:
-        axis = controller.state.axes[axis_name]
+        axis = controller.state().axes[axis_name]
         assert axis.homed
         assert axis.position == 0
 
     controller.move(dict(x=42, y=37))
 
-    assert controller.state.axes["x"].position == 42
-    assert controller.state.axes["y"].position == 37
-    assert controller.state.axes["z"].position == 0
-    assert controller.state.axes["z_left"].position == 0
-    assert controller.state.axes["z_right"].position == 63
+    assert controller.state().axes["x"].position == 42
+    assert controller.state().axes["y"].position == 37
+    assert controller.state().axes["z"].position == 0
+    assert controller.state().axes["z_left"].position == 0
+    assert controller.state().axes["z_right"].position == 63
 
     assert simulator.state.x_axis == 42
     assert simulator.state.y_axis == 37
     assert simulator.state.z_axis == 0
 
 
-def test_move_virtual_z(simulator, controller: AbstractMotionController):
-    controller.home(list(controller.state.axes.keys()))
+def test_move_virtual_z(simulator, controller: IMotionController):
+    controller.home(list(controller.state().axes.keys()))
 
     controller.move(dict(z_left=37))
-    assert controller.state.axes["z"].position == 37
-    assert controller.state.axes["z_left"].position == 37
-    assert controller.state.axes["z_right"].position == 63 - 37
+    assert controller.state().axes["z"].position == 37
+    assert controller.state().axes["z_left"].position == 37
+    assert controller.state().axes["z_right"].position == 63 - 37
 
     controller.move(dict(z_right=37))
-    assert controller.state.axes["z"].position == 63 - 37
-    assert controller.state.axes["z_left"].position == 63 - 37
-    assert controller.state.axes["z_right"].position == 37
+    assert controller.state().axes["z"].position == 63 - 37
+    assert controller.state().axes["z_left"].position == 63 - 37
+    assert controller.state().axes["z_right"].position == 37
 
 
-def test_move_virtual_r(simulator, controller: AbstractMotionController):
-    controller.home(list(controller.state.axes.keys()))
+def test_move_virtual_r(simulator, controller: IMotionController):
+    controller.home(list(controller.state().axes.keys()))
 
     controller.move(dict(r_left=360))
-    assert controller.state.axes["a"].position == 360
-    assert controller.state.axes["r_left"].position == 360
+    assert controller.state().axes["a"].position == 360
+    assert controller.state().axes["r_left"].position == 360
 
     controller.move(dict(r_right=-360))
-    assert controller.state.axes["b"].position == -360
-    assert controller.state.axes["r_right"].position == -360
+    assert controller.state().axes["b"].position == -360
+    assert controller.state().axes["r_right"].position == -360
 
 
-def test_report_position(simulator, controller: AbstractMotionController):
+def test_report_position(simulator, controller: IMotionController):
     simulator.state.x_axis = 1.23
     simulator.state.y_axis = 3.145
     simulator.state.z_axis = 4.2
@@ -102,20 +102,20 @@ def test_report_position(simulator, controller: AbstractMotionController):
 
     report = controller.read_position()
 
-    assert controller.state.axes["x"].position == report["x"] == 1.23
-    assert controller.state.axes["y"].position == report["y"] == 3.145
-    assert controller.state.axes["z"].position == report["z"] == 4.2
-    assert controller.state.axes["a"].position == report["a"] == 3.3
-    assert controller.state.axes["b"].position == report["b"] == 178.01
+    assert controller.state().axes["x"].position == report["x"] == 1.23
+    assert controller.state().axes["y"].position == report["y"] == 3.145
+    assert controller.state().axes["z"].position == report["z"] == 4.2
+    assert controller.state().axes["a"].position == report["a"] == 3.3
+    assert controller.state().axes["b"].position == report["b"] == 178.01
 
     # Virtual axes
-    assert controller.state.axes["z_left"].position == 4.2
-    assert controller.state.axes["z_right"].position == 58.8
-    assert controller.state.axes["r_left"].position == 3.3
-    assert controller.state.axes["r_right"].position == 178.01
+    assert controller.state().axes["z_left"].position == 4.2
+    assert controller.state().axes["z_right"].position == 58.8
+    assert controller.state().axes["r_left"].position == 3.3
+    assert controller.state().axes["r_right"].position == 178.01
 
 
-def test_peripherals(simulator, controller: AbstractMotionController):
+def test_peripherals(simulator, controller: IMotionController):
     controller.set_light("top", (255, 127, 0, 255))
     controller.set_light("bottom", (0, 127, 255, 255))
     controller.enable_pump("left")
@@ -123,12 +123,12 @@ def test_peripherals(simulator, controller: AbstractMotionController):
     controller.enable_pump("right")
     controller.enable_valve("right")
 
-    assert controller.state.lights["top"] == (255, 127, 0, 255)
-    assert controller.state.lights["bottom"] == (0, 127, 255, 255)
-    assert controller.state.pumps["left"] is True
-    assert controller.state.pumps["right"] is True
-    assert controller.state.valves["left"] is True
-    assert controller.state.valves["right"] is True
+    assert controller.state().lights["top"] == (255, 127, 0, 255)
+    assert controller.state().lights["bottom"] == (0, 127, 255, 255)
+    assert controller.state().pumps["left"] is True
+    assert controller.state().pumps["right"] is True
+    assert controller.state().valves["left"] is True
+    assert controller.state().valves["right"] is True
 
     assert simulator.state.top_leds == (255, 127, 0, 255)
     assert simulator.state.bottom_leds == (0, 127, 255, 255)
@@ -144,12 +144,12 @@ def test_peripherals(simulator, controller: AbstractMotionController):
     controller.disable_pump("right")
     controller.disable_valve("right")
 
-    assert controller.state.lights["top"] == (0, 0, 0, 0)
-    assert controller.state.lights["bottom"] == (0, 0, 0, 0)
-    assert controller.state.pumps["left"] is False
-    assert controller.state.pumps["right"] is False
-    assert controller.state.valves["left"] is False
-    assert controller.state.valves["right"] is False
+    assert controller.state().lights["top"] == (0, 0, 0, 0)
+    assert controller.state().lights["bottom"] == (0, 0, 0, 0)
+    assert controller.state().pumps["left"] is False
+    assert controller.state().pumps["right"] is False
+    assert controller.state().valves["left"] is False
+    assert controller.state().valves["right"] is False
 
     assert simulator.state.top_leds == (0, 0, 0, 0)
     assert simulator.state.bottom_leds == (0, 0, 0, 0)
@@ -159,9 +159,9 @@ def test_peripherals(simulator, controller: AbstractMotionController):
     assert simulator.state.right_valve is False
 
 
-def test_pressure(simulator, controller: AbstractMotionController):
-    assert controller.state.pressures["left"] == 0
-    assert controller.state.pressures["right"] == 0
+def test_pressure(simulator, controller: IMotionController):
+    assert controller.state().pressures["left"] == 0
+    assert controller.state().pressures["right"] == 0
 
     simulator.state.left_pressure = 1234
     simulator.state.right_pressure = 5678
@@ -169,9 +169,9 @@ def test_pressure(simulator, controller: AbstractMotionController):
     resp = controller.read_pressure("left")
     assert simulator.state.i2c_mux == 1
     assert resp == 1234
-    assert controller.state.pressures["left"] == 1234
+    assert controller.state().pressures["left"] == 1234
 
     resp = controller.read_pressure("right")
     assert simulator.state.i2c_mux == 2
     assert resp == 5678
-    assert controller.state.pressures["right"] == 5678
+    assert controller.state().pressures["right"] == 5678
