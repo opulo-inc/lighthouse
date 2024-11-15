@@ -22,7 +22,7 @@ def setup_subsystem(context: IWorkerContext):
     io = FuraPickAndPlaceIO(context.execute_command)
     pnp = PickAndPlace(io=io)
 
-    context.register_command("pnp.get_state", lambda: pnp.state)
+    context.register_command("pnp.get_state", lambda: pnp.state())
     context.register_command("pnp.uncalibrated_move", unwrapped(pnp.uncalibrated_move))
     context.register_command("pnp.move", unwrapped(pnp.move))
     context.register_command("pnp.move_nozzle", unwrapped(pnp.move_nozzle))
