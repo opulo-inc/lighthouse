@@ -4,19 +4,21 @@
 
 from .gcode import Command, encode, parse, parse_position_report
 from .marlin import MarlinI2CIO, MarlinRS485IO
+from .peripherals import PCA9545A, XGZP6857D, PressureRange
 from .serial import PySerialTextIO, SerialGCodeIO
-from .types.gcodeio import (
+from .types import (
+    II2CIO,
+    IRS485IO,
     CommandError,
     FatalError,
     GCodeIOError,
     GCodeIOState,
     GCodeIOStub,
+    I2CError,
+    I2CIOStub,
     IGCodeIO,
+    ISerialTextIO,
     NotConnectedError,
-)
-from .types.i2cio import II2CIO, I2CError, I2CIOStub
-from .types.rs485io import (
-    IRS485IO,
     RS485Error,
     RS485IOStub,
     RS485ReadError,
@@ -24,7 +26,6 @@ from .types.rs485io import (
     RS485UnexpectedPacketError,
     RS485WriteError,
 )
-from .types.serialio import ISerialTextIO
 
 __all__ = [
     "Command",
@@ -45,12 +46,15 @@ __all__ = [
     "NotConnectedError",
     "parse_position_report",
     "parse",
+    "PCA9545A",
+    "PressureRange",
+    "PySerialTextIO",
     "RS485Error",
     "RS485IOStub",
     "RS485ReadError",
     "RS485TimeoutError",
     "RS485UnexpectedPacketError",
     "RS485WriteError",
-    "PySerialTextIO",
     "SerialGCodeIO",
+    "XGZP6857D",
 ]

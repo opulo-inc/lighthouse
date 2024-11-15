@@ -7,7 +7,7 @@
 See https://www.nxp.com/docs/en/data-sheet/PCA9545A_45B_45C.pdf
 """
 
-from glimmer.subsystems.machineio import II2CIO
+from glimmer.subsystems.machineio.types.i2cio import II2CIO
 
 
 class PCA9545A:
