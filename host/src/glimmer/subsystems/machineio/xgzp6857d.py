@@ -10,7 +10,7 @@ See https://cfsensor.com/wp-content/uploads/2022/11/XGZP6857D-Pressure-Sensor-V2
 import enum
 import time
 
-from glimmer.subsystems.machineio.types.i2cio import II2CIO, I2CError
+from .i2cio import II2CIO, I2CError
 
 _I2C_ADDR = 0x6D
 _REG_DATA = (0x06, 0x07, 0x08)

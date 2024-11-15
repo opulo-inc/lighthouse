@@ -7,10 +7,10 @@ from unittest import mock
 import pytest
 
 from glimmer.common.threading import promise
-from glimmer.subsystems.machineio.types.gcodeio import NotConnectedError
-from glimmer.subsystems.machineio.types.serialio import SerialTextIOStub
 
-from .gcodeio import SerialGCodeIO
+from .gcodeio import NotConnectedError
+from .serial_gcodeio import SerialGCodeIO
+from .serialio import SerialTextIOStub
 
 
 def test_initial_state():

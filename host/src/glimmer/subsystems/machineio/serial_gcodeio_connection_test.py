@@ -8,10 +8,10 @@ import pytest
 
 from glimmer.common.threading import promise
 from glimmer.common.timeout import Timeout
-from glimmer.subsystems.machineio.types.gcodeio import CommandError, FatalError
-from glimmer.subsystems.machineio.types.serialio import SerialTextIOStub
 
-from .gcodeio_connection import SerialGCodeIOConnection
+from .gcodeio import CommandError, FatalError
+from .serial_gcodeio_connection import SerialGCodeIOConnection
+from .serialio import SerialTextIOStub
 
 
 @pytest.fixture

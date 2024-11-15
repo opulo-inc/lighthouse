@@ -13,9 +13,9 @@ See:
 import re
 from typing import override
 
-from glimmer.subsystems.machineio import gcode
-from glimmer.subsystems.machineio.types.gcodeio import IGCodeIO
-from glimmer.subsystems.machineio.types.i2cio import II2CIO, I2CError
+from . import gcode
+from .gcodeio import IGCodeIO
+from .i2cio import II2CIO, I2CError
 
 
 class MarlinI2CIO(II2CIO):

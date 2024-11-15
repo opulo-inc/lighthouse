@@ -11,11 +11,11 @@ from glimmer.common import logging
 from glimmer.common.events import Emitter
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
-from glimmer.subsystems.machineio.types.gcodeio import GCodeIOState, IGCodeIO, NotConnectedError
-from glimmer.subsystems.machineio.types.serialio import ISerialTextIO
 
-from .gcodeio_connection import SerialGCodeIOConnection
+from .gcodeio import GCodeIOState, IGCodeIO, NotConnectedError
 from .pyserialio import PySerialTextIO
+from .serial_gcodeio_connection import SerialGCodeIOConnection
+from .serialio import ISerialTextIO
 
 
 class SerialGCodeIO(IGCodeIO):

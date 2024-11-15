@@ -8,7 +8,7 @@ from typing import override
 
 import serial
 
-from glimmer.subsystems.machineio.types.serialio import ISerialTextIO
+from .serialio import ISerialTextIO
 
 
 class PySerialTextIO(ISerialTextIO):

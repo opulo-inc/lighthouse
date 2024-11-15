@@ -12,8 +12,9 @@ See:
 from typing import override
 
 from glimmer.common import logging
-from glimmer.subsystems.machineio.types.gcodeio import IGCodeIO
-from glimmer.subsystems.machineio.types.rs485io import (
+
+from .gcodeio import IGCodeIO
+from .rs485io import (
     IRS485IO,
     RS485Error,
     RS485ReadError,

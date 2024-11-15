@@ -4,15 +4,14 @@
 
 import pytest
 
-from glimmer.subsystems.machineio.types.gcodeio import GCodeIOStub
-from glimmer.subsystems.machineio.types.rs485io import (
+from .gcodeio import GCodeIOStub
+from .marlin_rs485io import MarlinRS485IO
+from .rs485io import (
     RS485ReadError,
     RS485TimeoutError,
     RS485UnexpectedPacketError,
     RS485WriteError,
 )
-
-from .rs485io import MarlinRS485IO
 
 type SessionAndRS485 = tuple[GCodeIOStub, MarlinRS485IO]
 
