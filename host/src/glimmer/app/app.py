@@ -9,9 +9,6 @@ import time
 from loglady.threading import thread_emoji
 
 import glimmer.subsystems.cameraio
-import glimmer.subsystems.machineio
-import glimmer.subsystems.motion
-import glimmer.subsystems.photonio
 import glimmer.subsystems.pnp
 import glimmer.subsystems.project
 import glimmer.subsystems.rpc
@@ -21,6 +18,8 @@ from glimmer.common.fura import Fura, create_thread_worker
 from glimmer.common.fura.async_worker import create_async_worker
 from glimmer.common.system_info import system_info
 from glimmer.common.threading.base import active_threads
+
+from . import machineio_worker
 
 log = logging.bind(prefix="app")
 
@@ -57,10 +56,8 @@ class App:
         # NOTE: MachineIO, Motion, and Photon all share a single worker, and therefore a single thread.
         # While they could live in separate threads and communicate strictly though commands, sharing a single
         # thread makes using gcodeio/i2cio/etc. directly a bit easier.
-        machine_worker = create_thread_worker(self.fura, "machine")
-        machineio = glimmer.subsystems.machineio.setup_worker(machine_worker)
-        glimmer.subsystems.motion.setup_subsystem(machine_worker, machineio)
-        glimmer.subsystems.photonio.setup_worker(machine_worker, machineio)
+        machineio_context = create_thread_worker(self.fura, "machine")
+        machineio_worker.setup(machineio_context)
 
         # NOTE: Project and settings share a single worker, and therefore a single thread.
         # This isn't as strictly necessary as the machine worker, but it does make sense that everything
