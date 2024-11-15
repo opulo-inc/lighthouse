@@ -55,7 +55,7 @@ def setup(worker: IWorkerContext):
 
     # Motion
     motion.on_state_changed(lambda state: worker.fire_event("motion.on_state_changed", state))
-    worker.register_command("motion.get_state", lambda: motion.state)
+    worker.register_command("motion.get_state", motion.state)
     worker.register_command("motion.read_firmware_info", motion.read_firmware_info)
     worker.register_command("motion.read_debug_info", motion.read_debug_info)
     worker.register_command("motion.home", motion.home)
