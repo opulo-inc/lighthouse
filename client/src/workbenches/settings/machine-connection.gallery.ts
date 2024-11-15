@@ -17,9 +17,9 @@ export default {
             gcodeioStore.set({ connected: false, error: null, port: null });
             motionStore.set({ connected: false });
 
-            stub<Record<string, string>>("machineio.connect", ({ port }) => {
+            stub<Record<string, string>>("gcodeio.connect", ({ port }) => {
                 notify({
-                    method: "machineio.on_state_changed",
+                    method: "gcodeio.on_state_changed",
                     params: [{ connected: true, error: null, port: port || "" }],
                 });
                 notify({
