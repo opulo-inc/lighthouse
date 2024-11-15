@@ -27,7 +27,7 @@ class SimpleObservableState[T: pydantic.BaseModel]:
     _emitter: Emitter[T]
 
     @classmethod
-    def create(cls, default: T) -> tuple[Getter[T], Setter[T], Updater[T], Event[T]]:
+    def create[S: pydantic.BaseModel](cls, default: S) -> tuple[Getter[S], Setter[S], Updater[S], Event[S]]:
         """Convenience constructor that returns a tuple with the getter, setter, updater, and event.
 
         Example:
@@ -37,7 +37,7 @@ class SimpleObservableState[T: pydantic.BaseModel]:
             self.state, self._set_state, self._update_state, self.on_state_changed = SimpleObservableState.create(ExampleModel())
         ```
         """
-        instance = cls(default)
+        instance = SimpleObservableState[S](default)
         return instance.get, instance.set, instance.update, instance.on_changed
 
     def __init__(self, default: T):
