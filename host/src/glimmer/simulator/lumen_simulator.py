@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from glimmer.common import logging
-from glimmer.subsystems.machineio import gcode
+from glimmer.machineio import gcode
 
 from .photon_simulator import PhotonSimulator
 

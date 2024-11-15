@@ -4,7 +4,7 @@
 
 import pytest
 
-from glimmer.subsystems.machineio import RS485Error, RS485IOStub, RS485ReadError, RS485TimeoutError
+from glimmer.machineio import RS485Error, RS485IOStub, RS485ReadError, RS485TimeoutError
 
 from . import Photon
 from .packets import Command, GetFeederUUIDCommand, Response, ResponseStatus

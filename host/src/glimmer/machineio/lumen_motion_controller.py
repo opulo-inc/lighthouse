@@ -8,9 +8,13 @@ from typing import override
 
 from glimmer.common import logging
 from glimmer.common.simple_observable_state import SimpleObservableState
-from glimmer.subsystems.machineio import II2CIO, PCA9545A, XGZP6857D, IGCodeIO, gcode
 
+from . import gcode
+from .gcodeio import IGCodeIO
+from .i2cio import II2CIO
 from .motion_controller import AxisState, IMotionController, LightRGBA, MotionControllerState
+from .pca9545a import PCA9545A
+from .xgzp6857d import XGZP6857D
 
 _DEFAULT_TOP_LIGHT = (255, 255, 255, 255)
 _DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 255)

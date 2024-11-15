@@ -2,8 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.subsystems.machineio import GCodeIOStub
-
+from .gcodeio import GCodeIOStub
 from .marlin_i2cio import MarlinI2CIO
 
 
