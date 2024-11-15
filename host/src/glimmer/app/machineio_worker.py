@@ -42,7 +42,7 @@ def setup(worker: IWorkerContext):
 
     # PhotonIO
     photonio.on_state_changed(lambda state: worker.fire_event("photonio.on_state_changed", state))
-    worker.register_command("photonio.get_state", lambda: photonio.state)
+    worker.register_command("photonio.get_state", photonio.state)
     worker.register_command("photonio.get_uuid", photonio.get_uuid)
     worker.register_command("photonio.scan", photonio.scan)
     worker.register_command("photonio.get_protocol_version", photonio.get_protocol_version)

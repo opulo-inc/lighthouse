@@ -14,7 +14,7 @@ from collections.abc import Mapping
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.events import Emitter
+from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.subsystems.machineio import IRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
 
 from . import packets
@@ -66,17 +66,21 @@ class Photon:
     def __init__(self, rs485io: IRS485IO):
         super().__init__()
         self.io = rs485io
-        self.state = PhotonState()
-        self._on_state_changed = Emitter[PhotonState]()
-        self.on_state_changed = self._on_state_changed.event
+
+        self.state, self._set_state, self._update_state, self.on_state_changed = SimpleObservableState.create(
+            PhotonState()
+        )
+
         self._packet_id = 0
         self._log = logging.bind(prefix="photon")
 
-    def notify_state_changed(self):
-        self._on_state_changed.fire(self.state)
+    def _get_feeder(self, addr: int | str):
+        return self.state().feeders[str(addr)]
 
-    def _feeder(self, addr: int | str):
-        return self.state.feeders[str(addr)]
+    def _update_feeder(self, addr: int | str, feeder):
+        feeders = self.state().feeders
+        feeders[str(addr)] = feeder
+        self._update_state(feeders=feeders)
 
     def send[T: packets.Response](self, command: packets.Command, response_type: type[T]) -> T:
         command.packet_id = self._packet_id
@@ -110,7 +114,7 @@ class Photon:
         return response
 
     def get_uuid(self, addr: int) -> str | None:
-        feeder = self._feeder(addr)
+        feeder = self._get_feeder(addr)
 
         try:
             resp = self.send(
@@ -124,7 +128,7 @@ class Photon:
             self._log.info(f"no feeder at 0x{addr:02x}")
             feeder.present = False
             feeder.uuid = None
-            self.notify_state_changed()
+            self._update_feeder(addr, feeder)
             return None
 
         uuid = resp.uuid.hex()
@@ -132,7 +136,7 @@ class Photon:
 
         feeder.present = True
         feeder.uuid = uuid
-        self.notify_state_changed()
+        self._update_feeder(addr, feeder)
 
         return uuid
 
@@ -160,9 +164,9 @@ class Photon:
             self._log.info(f"no feeder at 0x{addr:02x}")
             return None
 
-        feeder = self._feeder(addr)
+        feeder = self._get_feeder(addr)
         feeder.protocol_version = resp.version
-        self.notify_state_changed()
+        self._update_feeder(addr, feeder)
 
         return resp.version
 
@@ -180,9 +184,9 @@ class Photon:
             msg = f"feeder at 0x{addr:02x} could not be initialized: {resp.status.name}"
             raise PhotonFeederError(msg)
 
-        feeder = self._feeder(addr)
+        feeder = self._get_feeder(addr)
         feeder.initialized = True
-        self.notify_state_changed()
+        self._update_feeder(addr, feeder)
 
     def identify(self, uuid: str):
         _ = self.send(
@@ -212,11 +216,11 @@ class Photon:
 
         self._log.info(f"feeder {uuid} is at 0x{addr:02x}")
 
-        feeder = self._feeder(addr)
+        feeder = self._get_feeder(addr)
         feeder.reset()
         feeder.present = True
         feeder.uuid = uuid
-        self.notify_state_changed()
+        self._update_feeder(addr, feeder)
 
         return resp.from_addr
 
@@ -245,11 +249,11 @@ class Photon:
             packets.Response,
         )
 
-        feeder = self._feeder(addr)
+        feeder = self._get_feeder(addr)
         feeder.reset()
         feeder.present = True
         feeder.uuid = uuid
-        self.notify_state_changed()
+        self._update_feeder(addr, feeder)
 
         self._log.success("programmed feeder floor 0x{addr:02x} from feeder {uuid}")
 
@@ -267,10 +271,10 @@ class Photon:
             packets.MoveResponse,
         )
 
-        feeder = self._feeder(addr)
+        feeder = self._get_feeder(addr)
         feeder.feeding = True
         feeder.distance_fed += distance
-        self.notify_state_changed()
+        self._update_feeder(addr, feeder)
 
         return resp.expected_time
 
@@ -286,8 +290,8 @@ class Photon:
         except PhotonFeederError:
             return False
 
-        feeder = self._feeder(addr)
+        feeder = self._get_feeder(addr)
         feeder.feeding = False
-        self.notify_state_changed()
+        self._update_feeder(addr, feeder)
 
         return True
