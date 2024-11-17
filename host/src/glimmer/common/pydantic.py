@@ -36,6 +36,11 @@ def model_replace[T: pydantic.BaseModel](val: T, _partial: T | None = None, /, *
 
     This will copy `val` and update _only_ field `a`. Only the fields explicitly set will be updated. This is most
     useful for models that have defaults for every field.
+
+    Refs:
+    - https://github.com/pydantic/pydantic/discussions/3139
+    - https://github.com/pydantic/pydantic/discussions/3416
+    - https://github.com/pydantic/pydantic/discussions/8960
     """
     if _partial:
         return val.model_copy(update=_partial.model_dump(exclude_unset=True, round_trip=True))
