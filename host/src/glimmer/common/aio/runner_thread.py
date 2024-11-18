@@ -85,7 +85,6 @@ class RunnerThread(BaseThread):
             super().stop(timeout=timeout)
         finally:
             # Release references
-            del self.loop
             del self._main_task
 
     def run_in_loop[T](self, coro: CoroutineLike[T]) -> T:
