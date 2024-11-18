@@ -60,6 +60,10 @@ class SettingsSubsystem:
         return self.settings.sections.get(name, {})
 
     def set_section(self, name: str, section: SettingsSection, *, merge: bool = True) -> SettingsSection:
+        # If this didn't actually change anything, don't bother saving the file and notifying listeners.
+        if self.get_section(name) == section:
+            return section
+
         if not merge:
             dst = section
         else:
