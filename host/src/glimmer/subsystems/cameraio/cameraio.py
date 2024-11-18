@@ -14,9 +14,10 @@ from glimmer.common.events import Emitter
 from glimmer.common.pydantic import model_validate_default
 from glimmer.common.simple_observable_state import SimpleObservableState
 
-from ._cameras import CameraManager, CameraSettings, ControlValues, VirtualCamera
-from ._cameras.types import CameraManagerState
+from .camera_manager import CameraManager
+from .types import CameraManagerState, CameraSettings, ControlValues
 from .v4l2 import DeviceInfo, list_devices
+from .virtual_camera import VirtualCamera
 
 CAMERAS = (
     "top",
