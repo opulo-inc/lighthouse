@@ -9,7 +9,7 @@ from glimmer.common.fura import AsyncWorkerContext
 from glimmer.subsystems.settings import async_use_settings_section
 
 
-def setup_worker(context: AsyncWorkerContext):
+def setup(context: AsyncWorkerContext):
     cameraio = CameraIO()
     context.run_soon(cameraio.run())
 
