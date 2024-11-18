@@ -134,7 +134,7 @@ class SnapshotError(CameraError):
 
 
 class ControlError(CameraError):
-    """Error occured while reading or writing controls"""
+    """Error occurred while reading or writing controls"""
 
 
 class ControlsNotSupportedError(ControlError):
