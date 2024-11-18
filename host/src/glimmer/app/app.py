@@ -10,7 +10,6 @@ from loglady.threading import thread_emoji
 
 import glimmer.subsystems.pnp
 import glimmer.subsystems.project
-import glimmer.subsystems.rpc
 import glimmer.subsystems.settings
 from glimmer.common import logging
 from glimmer.common.fura import Fura, create_thread_worker

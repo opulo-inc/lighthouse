@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from glimmer.common.fura import AsyncWorkerContext, Fura
 from glimmer.common.system_info import system_info
-from glimmer.subsystems.rpc.fura_bridge import create_jsonrpc_webapp, setup_jsonrpc_fura_bridge
+from glimmer.rpc.fura_bridge import create_jsonrpc_webapp, setup_jsonrpc_fura_bridge
 
 
 def setup(fura: Fura, context: AsyncWorkerContext):
