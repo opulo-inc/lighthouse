@@ -10,7 +10,8 @@ import pydantic
 
 from glimmer.common.events import Event
 from glimmer.common.result import Result
-from glimmer.subsystems.cameraio import v4l2
+
+from . import v4l2
 
 ControlValues = v4l2.ControlValues
 ControlInfo = v4l2.ControlInfo

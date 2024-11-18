@@ -15,10 +15,10 @@ from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.mjpeg import MJPEGStream
 from glimmer.common.result import Err, Ok, Result
 from glimmer.common.web.runner import WebAppRunner
-from glimmer.subsystems.cameraio.v4l2.controls import make_example_controls
 
 from ._base_camera import BaseCamera
 from .types import CameraError, CameraSettings, CameraState, ControlInfo, Controls, ControlValues, SnapshotError
+from .v4l2.controls import make_example_controls
 
 
 class VirtualCamera(BaseCamera):

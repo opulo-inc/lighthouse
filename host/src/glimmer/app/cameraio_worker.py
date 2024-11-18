@@ -4,8 +4,8 @@
 
 from typing import Any
 
+from glimmer.cameraio import CameraIO
 from glimmer.common.fura import AsyncWorkerContext
-from glimmer.subsystems.cameraio import CameraIO
 from glimmer.subsystems.settings import async_use_settings_section
 
 

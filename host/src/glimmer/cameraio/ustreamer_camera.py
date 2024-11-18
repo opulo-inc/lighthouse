@@ -14,8 +14,8 @@ import numpy as np
 
 from glimmer.common.aio.process import Process
 from glimmer.common.result import Err, Ok, Result, is_err
-from glimmer.subsystems.cameraio import v4l2
 
+from . import v4l2
 from ._base_camera import BaseCamera
 from .types import CameraError, CameraSettings, ControlError, Controls, ControlValues, SnapshotError
 
