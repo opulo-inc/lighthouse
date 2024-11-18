@@ -9,7 +9,7 @@ Photon feeder simulator
 from dataclasses import dataclass
 
 from glimmer.common import logging
-from glimmer.subsystems.photonio import packets
+from glimmer.photonio import packets
 
 # All UUIDs for simulated feeders are "FEEDFACE00000000000000XX" where XX is the floor address.
 SIMULATED_FEEDER_UUID_PREFIX = [0xFE, 0xED, 0xFA, 0xCE, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
