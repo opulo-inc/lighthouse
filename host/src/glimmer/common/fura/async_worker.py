@@ -79,11 +79,6 @@ class AsyncWorker(IWorker):
         return self.run_soon(runner())
 
     def run_soon(self, coro: Coroutine) -> Promise:
-        if self.is_stopped or self.thread.loop.is_closed():
-            p = Promise()
-            _ = p.cancel("event loop closed")
-            return p
-
         fut = self.thread.run_in_loop_future(coro)
         return Promise.from_future(fut)
 
