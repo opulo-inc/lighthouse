@@ -2,8 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .subsystem import setup_subsystem
+from .cameraio import CameraIO
 
 __all__ = [
-    "setup_subsystem",
+    "CameraIO",
 ]
