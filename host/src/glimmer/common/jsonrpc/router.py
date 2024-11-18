@@ -49,6 +49,10 @@ class Router:
     def methods(self) -> MappingProxyType[str, Method]:
         return MappingProxyType(self._methods)
 
+    @property
+    def method_schemas(self) -> dict[str, dict]:
+        return {k: v.schema() for k, v in self._methods.items()}
+
     async def dispatch(self, req: Request) -> Response | None:
         method = self._methods.get(req.method)
 
