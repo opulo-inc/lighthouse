@@ -18,7 +18,7 @@ from glimmer.common.fura.async_worker import create_async_worker
 from glimmer.common.system_info import system_info
 from glimmer.common.threading.base import active_threads
 
-from . import cameraio_worker, machineio_worker
+from . import cameraio_worker, machineio_worker, rpc_worker
 
 log = logging.bind(prefix="app")
 
@@ -71,12 +71,12 @@ class App:
 
         # NOTE: The Camera and RPC workers are currently the only ones that uses asyncio, since both use aiohttp.
         cameraio_context = create_async_worker(self.fura, "cameraio")
-        cameraio_worker.setup_worker(cameraio_context)
+        cameraio_worker.setup(cameraio_context)
 
-        # NOTE: The RPC worker also needs the Fura instance so it can introspect available commands
-        # and tap into events to relay between the client and host.
-        rpc_worker = create_async_worker(self.fura, "rpc")
-        glimmer.subsystems.rpc.setup_worker(self.fura, rpc_worker)
+        # NOTE: The RPC worker needs the Fura instance so it can introspect available commands and tap into events
+        # # to relay between the client and host.
+        rpc_context = create_async_worker(self.fura, "rpc")
+        rpc_worker.setup(self.fura, rpc_context)
 
         # This is used for development purposes only. It enables an interactive REPL in the console. This is messy
         # since there's a lot of stuff going on in the background that logs to the console as well, but it's useful
