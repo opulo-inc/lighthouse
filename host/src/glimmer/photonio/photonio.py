@@ -18,49 +18,16 @@ from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
 
 from . import packets
+from .types import FeederState, PhotonFeederError, PhotonNoReplyError, PhotonProtocolError
 
 
-class PhotonError(RuntimeError):
-    pass
-
-
-class PhotonProtocolError(PhotonError):
-    """An error from the protocol-level, typically not recoverable"""
-
-
-class PhotonNoReplyError(PhotonError):
-    """No feeder replied to the command"""
-
-
-class PhotonFeederError(PhotonError):
-    """There's an issue with a specific feeder"""
-
-
-class FeederState(pydantic.BaseModel):
-    address: int = 0
-    present: bool = False
-    uuid: str | None = None
-    initialized: bool = False
-    protocol_version: int | None = None
-    feeding: bool = False
-    distance_fed: int = 0
-
-    def reset(self):
-        self.present = False
-        self.uuid = None
-        self.initialized = False
-        self.protocol_version = None
-        self.feeding = False
-        self.distance_fed = 0
-
-
-class PhotonState(pydantic.BaseModel):
+class PhotonIOState(pydantic.BaseModel):
     feeders: dict[str, FeederState] = pydantic.Field(
         default_factory=lambda: {str(k): FeederState(address=k) for k in range(1, 51)}
     )
 
 
-class Photon:
+class PhotonIO:
     """Handles communication with Photon feeders over RS-485"""
 
     def __init__(self, rs485io: IRS485IO):
@@ -68,7 +35,7 @@ class Photon:
         self.io = rs485io
 
         self.state, self._set_state, self._update_state, self.on_state_changed = SimpleObservableState.create(
-            PhotonState()
+            PhotonIOState()
         )
 
         self._packet_id = 0
