@@ -48,6 +48,18 @@ def model_replace[T: pydantic.BaseModel](val: T, _partial: T | None = None, /, *
     return type(val).model_validate(val.model_dump(round_trip=True) | kwargs)
 
 
+def model_validate_default[T: pydantic.BaseModel](
+    model: type[T], value: T | dict | None, default: T
+) -> tuple[T, Exception | None]:
+    """Like `model_validate`, but uses the given default if validation fails."""
+    if value is None:
+        return default, None
+    try:
+        return model.model_validate(value), None
+    except pydantic.ValidationError as err:
+        return default, err
+
+
 class _ExceptionAsStrSchema:
     @classmethod
     def __get_pydantic_core_schema__(
