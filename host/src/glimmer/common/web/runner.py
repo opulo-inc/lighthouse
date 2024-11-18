@@ -42,6 +42,7 @@ class WebAppRunner:
             self.app,
             handle_signals=is_main_thread,
             shutdown_timeout=self.shutdown_timeout,
+            handler_cancellation=True,
         )
 
         await runner.setup()
@@ -78,5 +79,6 @@ class WebAppRunner:
             if self.log:
                 self.log.debug(f"stopping server on {site.name}, {stop_reason}")
 
+            await site.stop()
             await runner.cleanup()
             self.ready.clear()

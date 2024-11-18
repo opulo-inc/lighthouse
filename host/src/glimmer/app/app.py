@@ -76,7 +76,7 @@ class App:
         # NOTE: The RPC worker also needs the Fura instance so it can introspect available commands
         # and tap into events to relay between the client and host.
         rpc_worker = create_async_worker(self.fura, "rpc")
-        glimmer.subsystems.rpc.setup_subsystem(self.fura, rpc_worker)
+        glimmer.subsystems.rpc.setup_worker(self.fura, rpc_worker)
 
         # This is used for development purposes only. It enables an interactive REPL in the console. This is messy
         # since there's a lot of stuff going on in the background that logs to the console as well, but it's useful
@@ -95,13 +95,14 @@ class App:
     def start(self):
         log.info("starting all subsystems...")
         self.fura.start()
-        self.fura.fire_event("on_start")
-        self.fura.fire_event("on_started")
-
         log.debug("subsystem threads:")
         for thread in active_threads().values():
             emoji = thread_emoji(thread.id)
             log.debug(f"{emoji} - {thread.name} - {thread.id}")
+        logging.flush()
+
+        self.fura.fire_event("on_start")
+        self.fura.fire_event("on_started")
 
     def run(self):
         log.success("ready!")
