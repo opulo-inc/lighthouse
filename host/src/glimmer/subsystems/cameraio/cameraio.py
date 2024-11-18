@@ -16,7 +16,7 @@ from glimmer.common.simple_observable_state import SimpleObservableState
 
 from ._cameras import CameraManager, CameraSettings, ControlValues, VirtualCamera
 from ._cameras.types import CameraManagerState
-from ._v4l2 import DeviceInfo, list_devices
+from .v4l2 import DeviceInfo, list_devices
 
 CAMERAS = (
     "top",

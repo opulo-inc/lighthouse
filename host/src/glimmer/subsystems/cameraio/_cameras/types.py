@@ -10,11 +10,11 @@ import pydantic
 
 from glimmer.common.events import Event
 from glimmer.common.result import Result
-from glimmer.subsystems.cameraio import _v4l2
+from glimmer.subsystems.cameraio import v4l2
 
-ControlValues = _v4l2.ControlValues
-ControlInfo = _v4l2.ControlInfo
-Controls = _v4l2.Controls
+ControlValues = v4l2.ControlValues
+ControlInfo = v4l2.ControlInfo
+Controls = v4l2.Controls
 
 
 class ICamera(Protocol):

@@ -14,7 +14,7 @@ import numpy as np
 
 from glimmer.common.aio.process import Process
 from glimmer.common.result import Err, Ok, Result, is_err
-from glimmer.subsystems.cameraio import _v4l2
+from glimmer.subsystems.cameraio import v4l2
 
 from ._base_camera import BaseCamera
 from .types import CameraError, CameraSettings, ControlError, Controls, ControlValues, SnapshotError
@@ -126,7 +126,7 @@ class UstreamerCamera(BaseCamera):
         if self.settings.device is None:
             return Err(ControlError("settings.device not set"))
 
-        result = _v4l2.read_device_controls(self.settings.device)
+        result = v4l2.read_device_controls(self.settings.device)
 
         if is_err(result):
             return Err(ControlError.wrap("unable to read controls", result.unwrap_err()))
@@ -144,7 +144,7 @@ class UstreamerCamera(BaseCamera):
             current_values = ControlValues.from_controls(self.state.controls)
             values = current_values.changed_only(values)
 
-        result = _v4l2.write_device_controls(self.settings.device, values)
+        result = v4l2.write_device_controls(self.settings.device, values)
 
         if is_err(result):
             return Err(ControlError.wrap("unable to write controls", result.unwrap_err()))
