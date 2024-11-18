@@ -13,15 +13,19 @@ from .runner import WebAppRunner
 
 
 @pytest.fixture
-def patched_loop(event_loop: asyncio.AbstractEventLoop) -> asyncio.AbstractEventLoop:
-    # Borrowed from https://github.com/aio-libs/aiohttp/blob/0e91eb0bd94298e501084f245df44cc1772c49e5/tests/test_run_app.py#L62-L63
-    server = mock.Mock()
-    server.wait_closed = mock.AsyncMock()
-    event_loop.create_server = mock.AsyncMock(return_value=server)
-    unix_server = mock.Mock()
-    unix_server.wait_closed = mock.AsyncMock(None)
-    event_loop.create_unix_server = mock.AsyncMock(return_value=unix_server)
-    return event_loop
+def patched_loop(event_loop: asyncio.AbstractEventLoop):
+    # Borrowed from https://github.com/aio-libs/aiohttp/blob/master/tests/test_run_app.py
+    server = mock.create_autospec(asyncio.Server, spec_set=True, instance=True)
+    server.wait_closed.return_value = None
+    server_patch = mock.patch.object(event_loop, "create_server", autospec=True, spec_set=True, return_value=server)
+    unix_server = mock.create_autospec(asyncio.Server, spec_set=True, instance=True)
+    unix_server.wait_closed.return_value = None
+    unix_server_patch = mock.patch.object(
+        event_loop, "create_unix_server", autospec=True, spec_set=True, return_value=unix_server
+    )
+
+    with server_patch, unix_server_patch:
+        yield event_loop
 
 
 def make_app():
@@ -36,10 +40,10 @@ def make_app():
 def test_run(patched_loop):
     app, startup, cleanup = make_app()
 
-    runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=web.GracefulExit()), port=81222)
+    runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=asyncio.CancelledError()), port=81222)
     task = patched_loop.create_task(runner())
 
-    with pytest.raises(web.GracefulExit):
+    with pytest.raises(asyncio.CancelledError):
         patched_loop.run_until_complete(task)
 
     patched_loop.create_server.assert_called_with(
