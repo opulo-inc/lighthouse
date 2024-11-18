@@ -11,7 +11,7 @@ import aiohttp
 from glimmer.common.aio.tasks import sleep_forever
 
 from ._base_camera import BaseCamera
-from .types import CameraSettings, SnapshotError
+from .types import CameraSettings, NoDeviceSnapshotError, SnapshotError
 
 
 class HTTPCamera(BaseCamera):
@@ -46,12 +46,15 @@ class HTTPCamera(BaseCamera):
     @override
     async def snapshot(self) -> bytes:
         if self._session is None or not self.state.snapshot_url:
-            msg = "not connected"
-            raise SnapshotError(msg)
+            raise NoDeviceSnapshotError()
 
         async with self._session.get(self.state.snapshot_url) as resp:
             if resp.status != 200:
-                msg = f"request failed, status code {resp.status}"
-                raise SnapshotError()
+                raise HTTPRequestSnapshotError(resp.status)
 
             return await resp.read()
+
+
+class HTTPRequestSnapshotError(SnapshotError):
+    def __init__(self, status):
+        super().__init__(f"Snapshot failed due to http error: {status}")

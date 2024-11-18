@@ -190,8 +190,19 @@ class PowerLineFrequency(IntEnum):
 
 
 class V4L2Error(Exception):
-    @classmethod
-    def wrap(cls, msg: str, other: Exception) -> Self:
-        err = cls(f"{msg}: {other}")
-        err.__cause__ = other
-        return err
+    pass
+
+
+class V4L2DeviceReadError(V4L2Error):
+    def __init__(self, device: str, err: str | None):
+        super().__init__("could not read info for {device}: {err}")
+
+
+class V4L2ControlReadError(V4L2Error):
+    def __init__(self, device: str, err: str | None):
+        super().__init__("could not read controls for {device}: {err}")
+
+
+class V4L2ControlWriteError(V4L2Error):
+    def __init__(self, device: str, err: str | None):
+        super().__init__("could not write controls for {device}: {err}")

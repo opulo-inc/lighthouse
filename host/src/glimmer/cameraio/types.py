@@ -122,20 +122,35 @@ class CameraManagerState(pydantic.BaseModel):
 class CameraError(Exception):
     """Base class for all camera-related errors"""
 
-    @classmethod
-    def wrap(cls, msg: str, other: Exception) -> Self:
-        err = cls(f"{msg}: {other}")
-        err.__cause__ = other
-        return err
+    def __init__(self, msg: str | None = None, *args):
+        if msg is None:
+            msg = self.__doc__
+        super().__init__(msg, *args)
 
 
 class SnapshotError(CameraError):
     """Error occurred during snapshot()"""
 
 
+class NoDeviceSnapshotError(SnapshotError):
+    """Can't snapshot, no device connected"""
+
+
 class ControlError(CameraError):
     """Error occurred while reading or writing controls"""
 
 
+class NoDeviceControlError(ControlError):
+    """Device not connected, controls unavailable"""
+
+
 class ControlsNotSupportedError(ControlError):
     """The camera doesn't support controls"""
+
+
+class ControlReadError(ControlError):
+    """Error while reading device controls"""
+
+
+class ControlWriteError(ControlError):
+    """Error while writing device controls"""

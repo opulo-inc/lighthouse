@@ -2,13 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import contextlib
 from collections.abc import Generator
 from pathlib import Path
 
-from glimmer.common.result import Err, Ok, Result, is_err
-
 from ._linuxpy import v4l2
-from .types import DeviceInfo, FormatInfo, V4L2Error
+from .types import DeviceInfo, FormatInfo, V4L2DeviceReadError
 
 _V4L_BY_PATH = Path("/dev/v4l/by-path")
 
@@ -19,26 +18,23 @@ def list_devices() -> list[DeviceInfo]:
     device_paths = _V4L_BY_PATH.glob("*")
 
     for path in device_paths:
-        result = get_device_info(path)
-
-        if is_err(result):
-            continue
-
-        results.append(result.unwrap())
+        with contextlib.suppress(V4L2DeviceReadError):
+            result = get_device_info(path)
+            results.append(result)
 
     return results
 
 
-def get_device_info(path: Path) -> Result[DeviceInfo, V4L2Error]:
+def get_device_info(path: Path) -> DeviceInfo:
     dev = v4l2.Device(path, read_write=False)
 
     try:
         with dev:
             if dev.info is None:
-                return Err(V4L2Error(f"no info available for {path}"))
+                raise V4L2DeviceReadError(str(path), "no info available")
 
             if len(dev.info.inputs) == 0:
-                return Err(V4L2Error(f"no inputs for {path}"))
+                raise V4L2DeviceReadError(str(path), "device has no inputs")
 
             formats = list(_iter_device_formats(dev))
             info = DeviceInfo(
@@ -47,11 +43,10 @@ def get_device_info(path: Path) -> Result[DeviceInfo, V4L2Error]:
                 name=dev.info.card,
                 formats=formats,
             )
-
-            return Ok(info)
+            return info
 
     except OSError as err:
-        return Err(V4L2Error.wrap(f"couldn't read device info for {path}", err))
+        raise V4L2DeviceReadError(str(path), err.strerror) from err
 
 
 def _iter_device_formats(dev: v4l2.Device) -> Generator[FormatInfo]:

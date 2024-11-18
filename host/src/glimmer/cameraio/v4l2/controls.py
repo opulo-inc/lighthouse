@@ -10,7 +10,7 @@ from rich import print
 
 from . import _lowlevel
 from ._linuxpy import v4l2
-from .types import ControlInfo, Controls, ControlValues, V4L2Error
+from .types import ControlInfo, Controls, ControlValues, V4L2ControlReadError, V4L2ControlWriteError
 
 
 def read_device_controls(path: str) -> Controls:
@@ -25,8 +25,7 @@ def read_device_controls(path: str) -> Controls:
             return result
 
     except OSError as err:
-        msg = f"couldn't read controls for {path}"
-        raise V4L2Error.wrap(msg, err) from err
+        raise V4L2ControlReadError(path, err.strerror) from err
 
 
 def write_device_controls(path: str, values: ControlValues) -> Controls:
@@ -47,8 +46,7 @@ def write_device_controls(path: str, values: ControlValues) -> Controls:
             for k, v in v4l2_values.items():
                 writer.write(k, v)
     except OSError as err:
-        msg = f"couldn't set controls for {path}"
-        raise V4L2Error.wrap(msg, err) from err
+        raise V4L2ControlWriteError(path, err.strerror) from err
 
     return read_device_controls(path)
 

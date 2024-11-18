@@ -12,12 +12,22 @@ import aiohttp
 import cv2
 import numpy as np
 
+from glimmer.cameraio.http_camera import HTTPRequestSnapshotError
 from glimmer.cameraio.v4l2.types import V4L2Error
 from glimmer.common.aio.process import Process
 
 from . import v4l2
 from ._base_camera import BaseCamera
-from .types import CameraError, CameraSettings, ControlError, Controls, ControlValues, SnapshotError
+from .types import (
+    CameraError,
+    CameraSettings,
+    ControlReadError,
+    Controls,
+    ControlValues,
+    ControlWriteError,
+    NoDeviceControlError,
+    NoDeviceSnapshotError,
+)
 
 
 class UstreamerCamera(BaseCamera):
@@ -37,11 +47,10 @@ class UstreamerCamera(BaseCamera):
             assert self._process is not None
             result = await self._process.run()
 
-            err = CameraError(
-                f"ustreamer process exited unexpectedly with code {result}, see {self._ustreamer_log_file}"
-            )
+            raise UnexpectedExitError(result, self._ustreamer_log_file)  # noqa: TRY301
+
+        except Exception as err:  # noqa: BLE001
             self.update_state(error=str(err))
-            raise err
 
         finally:
             self.update_state(connected=False)
@@ -72,9 +81,7 @@ class UstreamerCamera(BaseCamera):
 
         except (OSError, ValueError, SubprocessError) as err:
             self.log.error("error while starting ustreamer", err=err)
-            wrapped_err = CameraError.wrap("error while starting ustreamer", err)
-            self.update_state(error=str(err))
-            raise wrapped_err from err
+            raise StartupError() from err
 
         self._session = aiohttp.ClientSession()
 
@@ -96,13 +103,11 @@ class UstreamerCamera(BaseCamera):
     @override
     async def snapshot(self) -> bytes:
         if self._session is None or not self.state.snapshot_url:
-            msg = "not connected"
-            raise SnapshotError(msg)
+            raise NoDeviceSnapshotError()
 
         async with self._session.get(self.state.snapshot_url) as resp:
             if resp.status != 200:
-                msg = f"request failed, status code {resp.status}"
-                raise SnapshotError(msg)
+                raise HTTPRequestSnapshotError(resp.status)
 
             snapshot = await resp.read()
 
@@ -120,14 +125,12 @@ class UstreamerCamera(BaseCamera):
     @override
     async def read_controls(self) -> Controls:
         if self.settings.device is None:
-            msg = "settings.device not set"
-            raise ControlError(msg)
+            raise NoDeviceControlError()
 
         try:
             controls = v4l2.read_device_controls(self.settings.device)
         except V4L2Error as err:
-            msg = "unable to read controls"
-            raise ControlError.wrap(msg, err) from err
+            raise ControlReadError() from err
 
         self.update_state(controls=controls)
         return controls
@@ -135,8 +138,7 @@ class UstreamerCamera(BaseCamera):
     @override
     async def write_controls(self, values: ControlValues, force_all=False) -> Controls:
         if self.settings.device is None:
-            msg = "settings.device not set"
-            raise ControlError(msg)
+            raise NoDeviceControlError()
 
         if not force_all and self.state.controls is not None:
             current_values = ControlValues.from_controls(self.state.controls)
@@ -145,11 +147,20 @@ class UstreamerCamera(BaseCamera):
         try:
             controls = v4l2.write_device_controls(self.settings.device, values)
         except V4L2Error as err:
-            msg = "unable to write controls"
-            raise ControlError.wrap(msg, err) from err
+            raise ControlWriteError() from err
 
         self.update_state(controls=controls)
         return controls
+
+
+class UnexpectedExitError(CameraError):
+    def __init__(self, code, logfile):
+        super().__init__(f"Ustreamer process exited unexpectedly with code {code}, see {logfile}")
+
+
+class StartupError(CameraError):
+    def __init__(self):
+        super().__init__("Error while starting ustreamer")
 
 
 def _settings_to_command_line(settings: CameraSettings) -> list[str]:

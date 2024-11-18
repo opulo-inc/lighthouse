@@ -16,7 +16,14 @@ from glimmer.common.web.runner import WebAppRunner
 
 from ._base_camera import BaseCamera
 from .mjpeg import MJPEGStream
-from .types import CameraSettings, CameraState, ControlInfo, Controls, ControlValues, SnapshotError
+from .types import (
+    CameraSettings,
+    CameraState,
+    ControlInfo,
+    Controls,
+    ControlValues,
+    NoDeviceSnapshotError,
+)
 from .v4l2.controls import make_example_controls
 
 
@@ -68,8 +75,7 @@ class VirtualCamera(BaseCamera):
     @override
     async def snapshot(self) -> bytes:
         if not self.state.connected:
-            msg = "not running"
-            raise SnapshotError(msg)
+            raise NoDeviceSnapshotError()
 
         return bytes(self._manager.frame)
 

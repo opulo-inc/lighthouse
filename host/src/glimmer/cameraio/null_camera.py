@@ -9,7 +9,7 @@ from typing import override
 from glimmer.common.aio.tasks import sleep_forever
 
 from ._base_camera import BaseCamera
-from .types import CameraError
+from .types import NoDeviceSnapshotError
 
 
 class NullCamera(BaseCamera):
@@ -19,5 +19,4 @@ class NullCamera(BaseCamera):
 
     @override
     async def snapshot(self) -> bytes:
-        msg = "not configured"
-        raise CameraError(msg)
+        raise NoDeviceSnapshotError()
