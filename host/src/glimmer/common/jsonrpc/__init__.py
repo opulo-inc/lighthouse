@@ -4,20 +4,23 @@
 
 from .messages import Error, ErrorCodes, Notification, Request, Response, Unset, ValidationError, unset
 from .router import Router, RPCError, abort, current_request
-from .websocket_handler import JSONRPCHandler
+from .websocket import WSJSONRPCHandler, WSJSONRPCPlugin, make_ws_jsonrpc_handler, setup_ws_jsonrpc
 
 __all__ = [
     "abort",
     "current_request",
     "Error",
     "ErrorCodes",
-    "JSONRPCHandler",
+    "make_ws_jsonrpc_handler",
     "Notification",
     "Request",
     "Response",
     "Router",
     "RPCError",
+    "setup_ws_jsonrpc",
     "unset",
     "Unset",
     "ValidationError",
+    "WSJSONRPCHandler",
+    "WSJSONRPCPlugin",
 ]
