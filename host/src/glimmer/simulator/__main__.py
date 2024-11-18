@@ -9,8 +9,8 @@ Lumen motherboard simulator used for testing and such.
 import os
 import pty
 
+from glimmer.cameraio.mjpeg import MJPEGMultiStream
 from glimmer.common import logging
-from glimmer.common.mjpeg import MJPEGMultiStream
 
 from .lumen_simulator import LumenSimulator
 from .visualizer import Config, Visualizer
