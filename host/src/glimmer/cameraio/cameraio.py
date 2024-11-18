@@ -117,8 +117,7 @@ class CameraIO:
 
     async def get_snapshot(self, camera: CameraName) -> bytes | None:
         mgr = self.camera_mgrs[camera]
-        result = await mgr.camera.snapshot()
-        return result.unwrap()
+        return await mgr.camera.snapshot()
 
     async def _debug_task(self):
         # TODO: This is debug code to help with testing out this subsystem

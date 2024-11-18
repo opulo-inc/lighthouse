@@ -9,10 +9,9 @@ from typing import override
 import aiohttp
 
 from glimmer.common.aio.tasks import sleep_forever
-from glimmer.common.result import Err, Ok, Result
 
 from ._base_camera import BaseCamera
-from .types import CameraError, CameraSettings, SnapshotError
+from .types import CameraSettings, SnapshotError
 
 
 class HTTPCamera(BaseCamera):
@@ -25,7 +24,7 @@ class HTTPCamera(BaseCamera):
         self._session = None
 
     @override
-    async def run(self) -> Result[None, CameraError]:
+    async def run(self):
         self.reset_state()
 
         self._session = aiohttp.ClientSession()
@@ -44,15 +43,15 @@ class HTTPCamera(BaseCamera):
             await self._session.close()
             self._session = None
 
-        return Ok()
-
     @override
-    async def snapshot(self) -> Result[bytes, SnapshotError]:
+    async def snapshot(self) -> bytes:
         if self._session is None or not self.state.snapshot_url:
-            return Err(SnapshotError("not connected"))
+            msg = "not connected"
+            raise SnapshotError(msg)
 
         async with self._session.get(self.state.snapshot_url) as resp:
             if resp.status != 200:
-                return Err(SnapshotError(f"request failed, status code {resp.status}"))
+                msg = f"request failed, status code {resp.status}"
+                raise SnapshotError()
 
-            return Ok(await resp.read())
+            return await resp.read()

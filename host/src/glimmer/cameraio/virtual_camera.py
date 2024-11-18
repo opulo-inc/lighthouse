@@ -12,12 +12,11 @@ from aiohttp import web
 
 from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
-from glimmer.common.result import Err, Ok, Result
 from glimmer.common.web.runner import WebAppRunner
 
 from ._base_camera import BaseCamera
 from .mjpeg import MJPEGStream
-from .types import CameraError, CameraSettings, CameraState, ControlInfo, Controls, ControlValues, SnapshotError
+from .types import CameraSettings, CameraState, ControlInfo, Controls, ControlValues, SnapshotError
 from .v4l2.controls import make_example_controls
 
 
@@ -35,7 +34,7 @@ class VirtualCamera(BaseCamera):
         self._thread: RunnerThread = RunnerThread(runner, name=f"cameraio:{self.name}")
 
     @override
-    async def run(self) -> Result[None, CameraError]:
+    async def run(self):
         thread = self._thread
 
         self.reset_state()
@@ -66,14 +65,13 @@ class VirtualCamera(BaseCamera):
             else:
                 self.update_state(error=None)
 
-        return Ok()
-
     @override
-    async def snapshot(self) -> Result[bytes, SnapshotError]:
+    async def snapshot(self) -> bytes:
         if not self.state.connected:
-            return Err(SnapshotError("not running"))
+            msg = "not running"
+            raise SnapshotError(msg)
 
-        return Ok(bytes(self._manager.frame))
+        return bytes(self._manager.frame)
 
     async def send_frame(self, frame: ByteString):
         if not self._thread or not self._thread.is_alive:
@@ -83,14 +81,14 @@ class VirtualCamera(BaseCamera):
         self._thread.run_in_loop(self._manager.send_frame(frame))
 
     @override
-    async def read_controls(self) -> Result[Controls, CameraError]:
+    async def read_controls(self) -> Controls:
         if self.state.controls is None:
             self.update_state(controls=make_example_controls())
         assert self.state.controls is not None
-        return Ok(self.state.controls)
+        return self.state.controls
 
     @override
-    async def write_controls(self, values: ControlValues) -> Result[Controls, CameraError]:
+    async def write_controls(self, values: ControlValues) -> Controls:
         controls = self.state.controls or make_example_controls()
 
         for name, _ in Controls.model_fields.items():

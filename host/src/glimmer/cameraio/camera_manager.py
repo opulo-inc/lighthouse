@@ -10,11 +10,10 @@ from typing import Literal
 from glimmer.common import logging
 from glimmer.common.aio.restartable import Restartable
 from glimmer.common.events import Emitter, Event
-from glimmer.common.result import is_err
 
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraManagerState, CameraSettings, CameraState, ControlValues
+from .types import CameraError, CameraManagerState, CameraSettings, CameraState, ControlValues
 from .ustreamer_camera import UstreamerCamera
 from .virtual_camera import VirtualCamera
 
@@ -81,8 +80,7 @@ class CameraManager:
         self.camera.on_state_changed(self._handle_camera_state_changed)
 
         try:
-            result = await self.camera.run()
-            self._log.error(msg="camera.run() returned", result=result)
+            await self.camera.run()
 
         except CancelledError:
             self._log.debug(msg="exiting, cancelled")
@@ -95,10 +93,10 @@ class CameraManager:
         self._log.debug(msg="exiting via return")
 
     async def _try_write_controls(self, values: ControlValues):
-        result = await self.camera.write_controls(values)
-
-        if is_err(result):
-            self._log.warning("couldn't write controls", err=result.unwrap_err())
+        try:
+            await self.camera.write_controls(values)
+        except CameraError as err:
+            self._log.warning("couldn't write controls", err=err)
             return
 
         self.state.settings.controls = values

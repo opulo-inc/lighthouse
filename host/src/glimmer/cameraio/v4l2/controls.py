@@ -8,14 +8,12 @@ Helpers for working with v4l2 user/device controls.
 
 from rich import print
 
-from glimmer.common.result import Err, Ok, Result
-
 from . import _lowlevel
 from ._linuxpy import v4l2
 from .types import ControlInfo, Controls, ControlValues, V4L2Error
 
 
-def read_device_controls(path: str) -> Result[Controls, V4L2Error]:
+def read_device_controls(path: str) -> Controls:
     result = []
 
     camera = v4l2.Device(path)
@@ -24,13 +22,14 @@ def read_device_controls(path: str) -> Result[Controls, V4L2Error]:
         with camera:
             assert camera.controls is not None
             result = _lowlevel.v4l2_controls_to_controls(camera.controls)
-            return Ok(result)
+            return result
 
     except OSError as err:
-        return Err(V4L2Error.wrap(f"couldn't read controls for {path}", err))
+        msg = f"couldn't read controls for {path}"
+        raise V4L2Error.wrap(msg, err) from err
 
 
-def write_device_controls(path: str, values: ControlValues) -> Result[Controls, V4L2Error]:
+def write_device_controls(path: str, values: ControlValues) -> Controls:
     """Writes control values to the given device.
 
     Note: Due to how the underlying v4l2 API works, it's possible that specified values aren't completely applied or
@@ -48,7 +47,8 @@ def write_device_controls(path: str, values: ControlValues) -> Result[Controls, 
             for k, v in v4l2_values.items():
                 writer.write(k, v)
     except OSError as err:
-        return Err(V4L2Error.wrap(f"couldn't set controls for {path}", err))
+        msg = f"couldn't set controls for {path}"
+        raise V4L2Error.wrap(msg, err) from err
 
     return read_device_controls(path)
 
@@ -95,7 +95,7 @@ def make_example_controls() -> Controls:
         exposure_dynamic_framerate=ControlInfo(
             id=_lowlevel.CommonControlIDs.exposure_dynamic_framerate,
             name="exposure_dynamic_framerate",
-            description="When auto exposre mode is set to 'auto' or 'aperture priority', this control determines if the device may dynamically vary the frame rate. By default this feature is disabled and the frame rate must remain constant.",
+            description="When auto exposure mode is set to 'auto' or 'aperture priority', this control determines if the device may dynamically vary the frame rate. By default this feature is disabled and the frame rate must remain constant.",
             type="bool",
             default=False,
             value=False,
@@ -232,7 +232,7 @@ def _main():
     devices = list_devices()
 
     for device in devices:
-        controls = read_device_controls(device.path).unwrap()
+        controls = read_device_controls(device.path)
         print()
         print(
             _lowlevel.controls_to_rich_table(

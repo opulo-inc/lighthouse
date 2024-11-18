@@ -12,8 +12,8 @@ import aiohttp
 import cv2
 import numpy as np
 
+from glimmer.cameraio.v4l2.types import V4L2Error
 from glimmer.common.aio.process import Process
-from glimmer.common.result import Err, Ok, Result, is_err
 
 from . import v4l2
 from ._base_camera import BaseCamera
@@ -30,13 +30,10 @@ class UstreamerCamera(BaseCamera):
         self._ustreamer_log_file = Path(f"./{self.name}-ustreamer.log")
 
     @override
-    async def run(self) -> Result[None, CameraError]:
-        result = await self._start()
-
-        if is_err(result):
-            return result
-
+    async def run(self):
         try:
+            await self._start()
+
             assert self._process is not None
             result = await self._process.run()
 
@@ -44,7 +41,7 @@ class UstreamerCamera(BaseCamera):
                 f"ustreamer process exited unexpectedly with code {result}, see {self._ustreamer_log_file}"
             )
             self.update_state(error=str(err))
-            return Err(err)
+            raise err
 
         finally:
             self.update_state(connected=False)
@@ -55,9 +52,7 @@ class UstreamerCamera(BaseCamera):
 
             self._process = None
 
-        return Ok()
-
-    async def _start(self) -> Result[None, CameraError]:
+    async def _start(self):
         self.reset_state()
 
         command_options = _settings_to_command_line(self.settings)
@@ -74,11 +69,12 @@ class UstreamerCamera(BaseCamera):
 
         try:
             await self._process.start()
+
         except (OSError, ValueError, SubprocessError) as err:
             self.log.error("error while starting ustreamer", err=err)
+            wrapped_err = CameraError.wrap("error while starting ustreamer", err)
             self.update_state(error=str(err))
-
-            return Err(CameraError(f"error while starting ustreamer: {err}"))
+            raise wrapped_err from err
 
         self._session = aiohttp.ClientSession()
 
@@ -91,22 +87,22 @@ class UstreamerCamera(BaseCamera):
         self.log.success(f"streaming {self.settings.device} to http://0.0.0.0:{self.settings.port} via ustreamer")
 
         # Attempt to write controls after startup
-        result = await self.write_controls(self.settings.controls, force_all=True)
-        if is_err(result):
-            self.log.warning("couldn't write controls", err=result.unwrap_err())
-        else:
+        try:
+            await self.write_controls(self.settings.controls, force_all=True)
             self.log.success("wrote and read-back controls")
-
-        return Ok()
+        except CameraError as err:
+            self.log.warning("couldn't write controls", err=err)
 
     @override
-    async def snapshot(self) -> Result[bytes, SnapshotError]:
+    async def snapshot(self) -> bytes:
         if self._session is None or not self.state.snapshot_url:
-            return Err(SnapshotError("not connected"))
+            msg = "not connected"
+            raise SnapshotError(msg)
 
         async with self._session.get(self.state.snapshot_url) as resp:
             if resp.status != 200:
-                return Err(SnapshotError(f"request failed, status code {resp.status}"))
+                msg = f"request failed, status code {resp.status}"
+                raise SnapshotError(msg)
 
             snapshot = await resp.read()
 
@@ -119,39 +115,41 @@ class UstreamerCamera(BaseCamera):
                 rotation=self.settings.rotation,
             )
 
-            return Ok(snapshot)
+            return snapshot
 
     @override
-    async def read_controls(self) -> Result[Controls, CameraError]:
+    async def read_controls(self) -> Controls:
         if self.settings.device is None:
-            return Err(ControlError("settings.device not set"))
+            msg = "settings.device not set"
+            raise ControlError(msg)
 
-        result = v4l2.read_device_controls(self.settings.device)
+        try:
+            controls = v4l2.read_device_controls(self.settings.device)
+        except V4L2Error as err:
+            msg = "unable to read controls"
+            raise ControlError.wrap(msg, err) from err
 
-        if is_err(result):
-            return Err(ControlError.wrap("unable to read controls", result.unwrap_err()))
-
-        controls = result.unwrap()
         self.update_state(controls=controls)
-        return Ok(controls)
+        return controls
 
     @override
-    async def write_controls(self, values: ControlValues, force_all=False) -> Result[Controls, CameraError]:
+    async def write_controls(self, values: ControlValues, force_all=False) -> Controls:
         if self.settings.device is None:
-            return Err(ControlError("settings.device not set"))
+            msg = "settings.device not set"
+            raise ControlError(msg)
 
         if not force_all and self.state.controls is not None:
             current_values = ControlValues.from_controls(self.state.controls)
             values = current_values.changed_only(values)
 
-        result = v4l2.write_device_controls(self.settings.device, values)
+        try:
+            controls = v4l2.write_device_controls(self.settings.device, values)
+        except V4L2Error as err:
+            msg = "unable to write controls"
+            raise ControlError.wrap(msg, err) from err
 
-        if is_err(result):
-            return Err(ControlError.wrap("unable to write controls", result.unwrap_err()))
-
-        controls = result.unwrap()
         self.update_state(controls=controls)
-        return Ok(controls)
+        return controls
 
 
 def _settings_to_command_line(settings: CameraSettings) -> list[str]:
