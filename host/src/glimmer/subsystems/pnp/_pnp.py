@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import time
 
+from glimmer import vision
 from glimmer.common import logging
 from glimmer.common.events import Event
 from glimmer.common.math import Vec2D
@@ -14,8 +15,7 @@ from glimmer.common.math.vec3d import Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.result import Err, Ok, Result, is_err
 from glimmer.common.simple_observable_state import SimpleObservableState
-from glimmer.subsystems import vision
-from glimmer.subsystems.vision.fiducial_detection import (
+from glimmer.vision.fiducial_detection import (
     FiducialMeasurement,
     ImageAnnotations,
     annotate_fiducials,
