@@ -264,9 +264,23 @@ class ConnectionManager[T: AbstractHandler]:
 
     def __init__(self):
         super().__init__()
+        self._is_closed = False
         self._connections = set()
 
+    def is_closed(self):
+        return self._is_closed
+
+    def setup_app(self, app: web.Application):
+        async def shutdown_websockets(app):
+            await self.close()
+
+        app.on_shutdown.append(shutdown_websockets)
+
     def create(self, request: web.Request, handler: T):
+        if self._is_closed:
+            msg = "can't create a new websocket connection after close()"
+            raise RuntimeError(msg)
+
         self.connection_count += 1
         conn = Connection(
             self,
@@ -287,7 +301,8 @@ class ConnectionManager[T: AbstractHandler]:
     def connections(self):
         return list(self._connections)
 
-    async def close_all(self):
+    async def close(self):
+        self._is_closed = True
         connections = list(self._connections)
         logging.debug(f"closing {len(connections)} websocket connections")
         for conn in connections:
