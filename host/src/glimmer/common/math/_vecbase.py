@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Sequence
 from itertools import zip_longest
-from math import sqrt
+from math import isclose, sqrt
 from typing import Any, Self, override
 
 import pydantic
@@ -53,6 +53,9 @@ class VecBase:
     def scale(self, other: Self) -> Self:
         result = (an * bn for an, bn in zip(self, other, strict=True))
         return self.__class__(*result)
+
+    def is_close(self, other: Iterable[float], rel=1e-09, abs=0.0) -> bool:  # noqa: A002
+        return all(isclose(an, bn, rel_tol=rel, abs_tol=abs) for an, bn in zip(self, other, strict=False))
 
     @override
     def __eq__(self, other: object) -> bool:
