@@ -12,8 +12,6 @@ from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
 from glimmer.common.math.bbox3d import BBox3D
 
-from .errors import NotCalibratedError, NotConnectedError, NotHomedError
-
 
 class PickAndPlaceConfig(pydantic.BaseModel):
     axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
@@ -44,19 +42,6 @@ class PickAndPlaceState(pydantic.BaseModel):
     nozzles: dict[str, NozzleState] = pydantic.Field(
         default_factory=lambda: dict(left=NozzleState(), right=NozzleState())
     )
-
-    def check_connected(self):
-        if not self.connected:
-            raise NotConnectedError()
-
-    def check_homed(self):
-        if not self.homed:
-            raise NotHomedError()
-
-    def check_xy_calibrated(self) -> Vec2D:
-        if not self.xy_calibrated:
-            raise NotCalibratedError()
-        return self.xy_offset
 
 
 class ICameraIO(Protocol):

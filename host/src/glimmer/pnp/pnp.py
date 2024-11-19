@@ -25,6 +25,9 @@ from .errors import (
     HomingFiducialNotFoundError,
     InvalidNozzleError,
     MeasurementError,
+    NotCalibratedError,
+    NotConnectedError,
+    NotHomedError,
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
 )
@@ -68,14 +71,25 @@ class PickAndPlace:
             head_location=Vec2D(0, 0),
         )
 
+    def _check(self, *, connected=True, homed=False, xy_calibrated=False, nozzle: str | None = None):
+        state = self.state()
+        if connected and not state.connected:
+            raise NotConnectedError()
+        if homed and not state.homed:
+            raise NotHomedError()
+        if xy_calibrated and not state.xy_calibrated:
+            raise NotCalibratedError()
+        if nozzle is not None:
+            nozzles = self.config.nozzle_offsets
+            if nozzle not in nozzles:
+                raise InvalidNozzleError(nozzle, nozzles)
+
     def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         motion = self.machineio
         config = self.config
-        state = self.state()
         destination = Vec2D(x, y)
 
-        state.check_connected()
-        state.check_homed()
+        self._check(homed=True)
 
         motion.set_movement_speed(config.velocity_mm_s, config.acceleration_mm_s2)
 
@@ -95,28 +109,17 @@ class PickAndPlace:
         return destination
 
     def move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
-        offset = self.state().check_xy_calibrated()
+        self._check(xy_calibrated=True)
 
         destination = Vec2D(x, y)
-        destination = destination + offset
+        destination = destination + self.state().xy_offset
 
         result = self.uncalibrated_move(*destination, safe_z=safe_z)
 
         return result
 
-    def _check_valid_nozzle(self, nozzle: str):
-        collection = self.config.nozzle_offsets
-        if nozzle not in collection:
-            raise InvalidNozzleError(nozzle, collection)
-
-    def _nozzle_z_axis(self, nozzle: str):
-        return f"z_{nozzle}"
-
-    def _nozzle_r_axis(self, nozzle: str):
-        return f"r_{nozzle}"
-
     def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
-        self._check_valid_nozzle(nozzle)
+        self._check(nozzle=nozzle)
 
         destination = Vec2D(x, y)
         destination = destination - self.config.nozzle_offsets[nozzle]
@@ -124,11 +127,7 @@ class PickAndPlace:
         return self.move(*destination, safe_z=safe_z)
 
     def move_nozzle_z(self, nozzle: str, z: float) -> float:
-        state = self.state()
-
-        state.check_connected()
-        state.check_homed()
-        self._check_valid_nozzle(nozzle)
+        self._check(homed=True, nozzle=nozzle)
 
         self.machineio.move_nozzle_z(nozzle, z)
         self.machineio.finish_moves()
@@ -140,11 +139,7 @@ class PickAndPlace:
         return z
 
     def rotate_nozzle(self, nozzle: str, angle: Angle) -> Angle:
-        state = self.state()
-
-        state.check_connected()
-        state.check_homed()
-        self._check_valid_nozzle(nozzle)
+        self._check(homed=True, nozzle=nozzle)
 
         self.machineio.move_nozzle_r(nozzle, angle)
         self.machineio.finish_moves()
@@ -156,8 +151,7 @@ class PickAndPlace:
         return angle
 
     def home(self) -> None:
-        state = self.state()
-        state.check_connected()
+        self._check(connected=True)
 
         # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
         # safe Z zone. Figure out how to handle this.
@@ -176,11 +170,9 @@ class PickAndPlace:
         )
 
     def calibrate_xy(self) -> Vec2D:
-        state = self.state()
+        self._check(connected=True)
 
-        state.check_connected()
-
-        if not state.homed:
+        if not self.state().homed:
             self.home()
 
         self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
@@ -264,16 +256,16 @@ class PickAndPlace:
         return fids[0]
 
     def enable_vacuum(self, nozzle: str) -> None:
-        self.state().check_connected()
-        self._check_valid_nozzle(nozzle)
+        self._check(nozzle=nozzle)
         self.machineio.enable_vacuum(nozzle)
 
     def disable_vacuum(self, nozzle: str) -> None:
-        self.state().check_connected()
-        self._check_valid_nozzle(nozzle)
+        self._check(nozzle=nozzle)
         self.machineio.disable_vacuum(nozzle)
 
     def pick(self, nozzle: str, x: float, y: float, z: float) -> None:
+        self._check(nozzle=nozzle)
+
         if self.state().nozzles[nozzle].has_part:
             raise NozzleAlreadyHasPartError(nozzle)
 
@@ -289,6 +281,8 @@ class PickAndPlace:
         self._update_state(nozzles=nozzles)
 
     def place(self, nozzle: str, x: float, y: float, z: float, rotation: Angle) -> None:
+        self._check(nozzle=nozzle)
+
         if not self.state().nozzles[nozzle].has_part:
             raise NozzleDoesntHavePartError(nozzle)
 
@@ -304,6 +298,8 @@ class PickAndPlace:
         self._update_state(nozzles=nozzles)
 
     def discard(self, nozzle: str) -> None:
+        self._check(nozzle=nozzle)
+
         location = self.config.discard_location
 
         self.move_nozzle(nozzle, *location)
