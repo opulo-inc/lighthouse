@@ -12,14 +12,15 @@ from glimmer.common.math.angle import Angle
 from glimmer.common.threading import Promise
 
 from .pnp import PickAndPlace
-from .types import IPickAndPlaceIO
+from .types import ICameraIO, IMachineIO
 
 log = logging.bind(prefix="pnp")
 
 
 def setup_subsystem(context: IWorkerContext):
-    io = FuraPickAndPlaceIO(context.execute_command)
-    pnp = PickAndPlace(io=io)
+    machineio = FuraMachineIO(context.execute_command)
+    cameraio = FuraCameraIO(context.execute_command)
+    pnp = PickAndPlace(machineio=machineio, cameraio=cameraio)
 
     context.register_command("pnp.get_state", lambda: pnp.state())
     context.register_command("pnp.uncalibrated_move", pnp.uncalibrated_move)
@@ -41,19 +42,26 @@ def setup_subsystem(context: IWorkerContext):
     log.success("setup", config=pnp.config)
 
 
-class FuraPickAndPlaceIO(IPickAndPlaceIO):
+class FuraMachineIO(IMachineIO):
     def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
         self._execute_command = execute_command
 
     @override
-    def apply_velocity_and_acceleration(self, velocity: float, acceleration: float) -> None:
-        # TODO: Actually apply velocity and acceleration.
-        pass
+    def set_movement_speed(self, velocity_mm_s: float, acceleration_mm_s2: float) -> None:
+        self._execute_command(
+            "motion.set_movement_speed",
+            velocity_mm_s=velocity_mm_s,
+            acceleration_mm_s2=acceleration_mm_s2,
+        )
 
     @override
-    def finish_moves(self) -> None:
-        self._execute_command("motion.finish_moves").result()
+    def home_xy(self) -> None:
+        self._execute_command("motion.home", axes=["x", "y"]).result()
+
+    @override
+    def home_z(self) -> None:
+        self._execute_command("motion.home", axes=["z"]).result()
 
     @override
     def move_safe_z(self) -> None:
@@ -69,17 +77,13 @@ class FuraPickAndPlaceIO(IPickAndPlaceIO):
         self._execute_command("motion.move", axes={axis: z}).result()
 
     @override
-    def rotate_nozzle(self, nozzle: str, angle: Angle) -> None:
+    def move_nozzle_r(self, nozzle: str, angle: Angle) -> None:
         axis = f"r_{nozzle}"
         self._execute_command("motion.move", axes={axis: angle.degrees}).result()
 
     @override
-    def home_xy(self) -> None:
-        self._execute_command("motion.home", axes=["x", "y"]).result()
-
-    @override
-    def home_z(self) -> None:
-        self._execute_command("motion.home", axes=["z"]).result()
+    def finish_moves(self) -> None:
+        self._execute_command("motion.finish_moves").result()
 
     @override
     def enable_vacuum(self, nozzle: str) -> None:
@@ -90,6 +94,16 @@ class FuraPickAndPlaceIO(IPickAndPlaceIO):
     def disable_vacuum(self, nozzle: str) -> None:
         self._execute_command("motion.disable_pump", nozzle).result()
         self._execute_command("motion.disable_valve", nozzle).result()
+
+    @override
+    def read_pressure(self, nozzle: str) -> float:
+        return self._execute_command("motion.read_pressure", nozzle).result()
+
+
+class FuraCameraIO(ICameraIO):
+    def __init__(self, execute_command: Callable[..., Promise]):
+        super().__init__()
+        self._execute_command = execute_command
 
     @override
     def get_top_camera_snapshot(self) -> bytes:

@@ -8,7 +8,6 @@ import time
 
 from glimmer import vision
 from glimmer.common import logging
-from glimmer.common.events import Event
 from glimmer.common.math import Vec2D
 from glimmer.common.math.angle import Angle
 from glimmer.common.math.vec3d import Vec3D
@@ -24,8 +23,9 @@ from glimmer.vision.fiducial_detection import (
 from .types import (
     FiducialNotFoundError,
     HomingFiducialNotFoundError,
+    ICameraIO,
+    IMachineIO,
     InvalidNozzleError,
-    IPickAndPlaceIO,
     MeasurementError,
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
@@ -35,13 +35,10 @@ from .types import (
 
 
 class PickAndPlace:
-    config: PickAndPlaceConfig
-    on_state_changed: Event[PickAndPlaceState]
-    io: IPickAndPlaceIO
-
-    def __init__(self, *, io: IPickAndPlaceIO):
+    def __init__(self, *, machineio: IMachineIO, cameraio: ICameraIO):
         super().__init__()
-        self.io = io
+        self.machineio = machineio
+        self.cameraio = cameraio
         self.config = PickAndPlaceConfig()
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
 
@@ -70,7 +67,7 @@ class PickAndPlace:
         )
 
     def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
-        io = self.io
+        motion = self.machineio
         config = self.config
         state = self.state()
         destination = Vec2D(x, y)
@@ -78,18 +75,18 @@ class PickAndPlace:
         state.check_connected()
         state.check_homed()
 
-        io.apply_velocity_and_acceleration(config.velocity_mm_s, config.acceleration_mm_s2)
+        motion.set_movement_speed(config.velocity_mm_s, config.acceleration_mm_s2)
 
         # TODO: Should motion handle this?
         destination = config.axes_limits.constrain_point(destination)
 
         if safe_z:
-            io.move_safe_z()
+            motion.move_safe_z()
 
-        io.move_xy(*destination)
+        motion.move_xy(*destination)
 
         # Note: this is blocking. We might consider making this async.
-        io.finish_moves()
+        motion.finish_moves()
 
         self._update_state(machine_location=destination)
 
@@ -110,6 +107,12 @@ class PickAndPlace:
         if nozzle not in collection:
             raise InvalidNozzleError(nozzle, collection)
 
+    def _nozzle_z_axis(self, nozzle: str):
+        return f"z_{nozzle}"
+
+    def _nozzle_r_axis(self, nozzle: str):
+        return f"r_{nozzle}"
+
     def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         self._check_valid_nozzle(nozzle)
 
@@ -120,14 +123,13 @@ class PickAndPlace:
 
     def move_nozzle_z(self, nozzle: str, z: float) -> float:
         state = self.state()
-        io = self.io
 
         state.check_connected()
         state.check_homed()
         self._check_valid_nozzle(nozzle)
 
-        io.move_nozzle_z(nozzle, z)
-        io.finish_moves()
+        self.machineio.move_nozzle_z(nozzle, z)
+        self.machineio.finish_moves()
 
         nozzles = self.state().nozzles
         nozzles[nozzle].location = Vec3D(*nozzles[nozzle].location.xy, z)
@@ -137,14 +139,13 @@ class PickAndPlace:
 
     def rotate_nozzle(self, nozzle: str, angle: Angle) -> Angle:
         state = self.state()
-        io = self.io
 
         state.check_connected()
         state.check_homed()
         self._check_valid_nozzle(nozzle)
 
-        io.rotate_nozzle(nozzle, angle)
-        io.finish_moves()
+        self.machineio.move_nozzle_r(nozzle, angle)
+        self.machineio.finish_moves()
 
         nozzles = self.state().nozzles
         nozzles[nozzle].rotation = angle
@@ -154,18 +155,16 @@ class PickAndPlace:
 
     def home(self) -> None:
         state = self.state()
-        io = self.io
-
         state.check_connected()
 
         # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
         # safe Z zone. Figure out how to handle this.
 
         # TODO: Handle homing errors
-        io.home_xy()
-        io.home_z()
-        io.move_safe_z()
-        io.finish_moves()
+        self.machineio.home_xy()
+        self.machineio.home_z()
+        self.machineio.move_safe_z()
+        self.machineio.finish_moves()
 
         self._update_state(
             homed=True,
@@ -195,7 +194,7 @@ class PickAndPlace:
             time.sleep(0.2)
 
             # TODO: Handle snapshot error
-            snapshot = self.io.get_top_camera_snapshot()
+            snapshot = self.cameraio.get_top_camera_snapshot()
 
             try:
                 measurement = self.measure_fiducial(
@@ -265,12 +264,12 @@ class PickAndPlace:
     def enable_vacuum(self, nozzle: str) -> None:
         self.state().check_connected()
         self._check_valid_nozzle(nozzle)
-        self.io.enable_vacuum(nozzle)
+        self.machineio.enable_vacuum(nozzle)
 
     def disable_vacuum(self, nozzle: str) -> None:
         self.state().check_connected()
         self._check_valid_nozzle(nozzle)
-        self.io.disable_vacuum(nozzle)
+        self.machineio.disable_vacuum(nozzle)
 
     def pick(self, nozzle: str, x: float, y: float, z: float) -> None:
         if self.state().nozzles[nozzle].has_part:
