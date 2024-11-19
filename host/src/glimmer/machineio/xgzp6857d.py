@@ -44,7 +44,7 @@ class XGZP6857D:
         self.i2c = i2c
         self.pressure_range = pressure_range
 
-    def read_pressure(self):
+    def read_pressure(self) -> float:
         """Read the current pressure from the device. The result is in Pascals."""
         io = self.i2c
 
