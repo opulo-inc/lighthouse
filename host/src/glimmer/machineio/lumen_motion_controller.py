@@ -109,6 +109,8 @@ class LumenMotionController(IMotionController):
         self._reset_state()
 
         try:
+            # Try to read the firmware info to validate the connection as sometimes the port will open and look valid
+            # but actually trying to communicate will cause a timeout.
             firmware_info = self.read_firmware_info()
             self._log.success("connected", firmware_info=logging.shorten(firmware_info))
         except TimeoutError as err:
@@ -122,14 +124,17 @@ class LumenMotionController(IMotionController):
     def reset(self):
         self._reset_state()
 
+        # Read firmware info
+        self.read_firmware_info()
+
         # Set host keepalive
-        _ = self.gcode(gcode.encode(m=113, s=2))
+        self.gcode(gcode.encode(m=113, s=2))
         # Absolute positioning
-        _ = self.gcode(gcode.encode(g=90))
+        self.gcode(gcode.encode(g=90))
         # Millimeter units
-        _ = self.gcode(gcode.encode(g=21))
-        # Disable inactivity timeout
-        _ = self.gcode(gcode.encode(m=85, s=0))
+        self.gcode(gcode.encode(g=21))
+        # Set a long inactivity timeout (2 hours)
+        self.gcode(gcode.encode(m=85, s=2 * 60 * 60))
 
         # Reset all lights, pumps, and valves
         self.set_light("top", _DEFAULT_TOP_LIGHT)
@@ -155,9 +160,9 @@ class LumenMotionController(IMotionController):
 
         velocity_mm_m = velocity_mm_s * 60
 
-        _ = self.gcode(gcode.encode(g=0, f=velocity_mm_m))
-        _ = self.gcode(gcode.encode(g=1, f=velocity_mm_m))
-        _ = self.gcode(gcode.encode(m=204, p=acceleration_mm_s2, t=acceleration_mm_s2, r=acceleration_mm_s2))
+        self.gcode(gcode.encode(g=0, f=velocity_mm_m))
+        self.gcode(gcode.encode(g=1, f=velocity_mm_m))
+        self.gcode(gcode.encode(m=204, p=acceleration_mm_s2, t=acceleration_mm_s2, r=acceleration_mm_s2))
 
     @override
     def read_firmware_info(self) -> str:
@@ -177,7 +182,7 @@ class LumenMotionController(IMotionController):
     @override
     def emergency_stop(self) -> None:
         # TODO: This should jump the command queue.
-        _ = self.gcode(gcode.encode(m=112))
+        self.gcode(gcode.encode(m=112))
 
     @override
     def home(self, axes: list[str]) -> None:
@@ -193,7 +198,7 @@ class LumenMotionController(IMotionController):
         # Remove any virtual axes from the set.
         axes = tuple(x for x in axes if x in self._physical_axes)
 
-        _ = self.gcode(gcode.encode(g=28, **{axis: True for axis in axes}))
+        self.gcode(gcode.encode(g=28, **{axis: True for axis in axes}))
 
         state = self.state()
         for k in axes:
@@ -205,7 +210,7 @@ class LumenMotionController(IMotionController):
         self._update_virtual_axes_state()
 
         # Update reported_position for all axes
-        _ = self.read_position()
+        self.read_position()
 
     @override
     def move(self, axes: dict[str, float]) -> None:
@@ -225,7 +230,7 @@ class LumenMotionController(IMotionController):
             axis.position = v
 
         self._update_virtual_axes_state()
-        _ = self.gcode(gcode.encode(g=0, **axes))
+        self.gcode(gcode.encode(g=0, **axes))
 
     @override
     def safe_z(self) -> None:
@@ -233,7 +238,7 @@ class LumenMotionController(IMotionController):
 
     @override
     def finish_moves(self) -> None:
-        _ = self.gcode(gcode.encode(m=400))
+        self.gcode(gcode.encode(m=400))
 
     @override
     def read_position(self) -> dict[str, float]:
@@ -254,12 +259,12 @@ class LumenMotionController(IMotionController):
 
     @override
     def enable_movement(self) -> None:
-        _ = self.gcode(gcode.encode(m=17))
+        self.gcode(gcode.encode(m=17))
         self._update_state(movement_enabled=True)
 
     @override
     def disable_movement(self) -> None:
-        _ = self.gcode(gcode.encode(m=18))
+        self.gcode(gcode.encode(m=18))
         self._update_state(movement_enabled=False)
 
     @override
@@ -267,7 +272,7 @@ class LumenMotionController(IMotionController):
         r, g, b, a = color
         s = _LIGHT_MAP[which]
 
-        _ = self.gcode(gcode.encode(m=150, p=a, r=r, u=g, b=b, s=s))
+        self.gcode(gcode.encode(m=150, p=a, r=r, u=g, b=b, s=s))
 
         lights = self.state().lights
         lights[which] = color
@@ -277,7 +282,7 @@ class LumenMotionController(IMotionController):
     def enable_pump(self, which: str) -> None:
         pump_idx = _PUMP_MAP[which]
 
-        _ = self.gcode(gcode.encode(m=106, p=pump_idx, s=255))
+        self.gcode(gcode.encode(m=106, p=pump_idx, s=255))
 
         pumps = self.state().pumps
         pumps[which] = True
@@ -287,7 +292,7 @@ class LumenMotionController(IMotionController):
     def disable_pump(self, which: str) -> None:
         pump_idx = _PUMP_MAP[which]
 
-        _ = self.gcode(gcode.encode(m=107, p=pump_idx))
+        self.gcode(gcode.encode(m=107, p=pump_idx))
 
         pumps = self.state().pumps
         pumps[which] = False
@@ -297,7 +302,7 @@ class LumenMotionController(IMotionController):
     def enable_valve(self, which: str) -> None:
         valve_idx = _VALVE_MAP[which]
 
-        _ = self.gcode(gcode.encode(m=106, p=valve_idx, s=255))
+        self.gcode(gcode.encode(m=106, p=valve_idx, s=255))
 
         valves = self.state().valves
         valves[which] = True
@@ -307,7 +312,7 @@ class LumenMotionController(IMotionController):
     def disable_valve(self, which: str) -> None:
         valve_idx = _VALVE_MAP[which]
 
-        _ = self.gcode(gcode.encode(m=107, p=valve_idx))
+        self.gcode(gcode.encode(m=107, p=valve_idx))
 
         valves = self.state().valves
         valves[which] = False
