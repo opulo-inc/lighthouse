@@ -46,6 +46,7 @@ class PickAndPlace:
         self.cameraio = cameraio
         self.config = PickAndPlaceConfig()
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
+        self._update_state()
 
     def _update_state(self, **kwargs):
         state = model_replace(self.state(), **kwargs)
@@ -91,8 +92,6 @@ class PickAndPlace:
 
         self._check(homed=True)
 
-        motion.set_movement_speed(config.velocity_mm_s, config.acceleration_mm_s2)
-
         # TODO: Should motion handle this?
         destination = config.axes_limits.constrain_point(destination)
 
@@ -112,19 +111,21 @@ class PickAndPlace:
         self._check(xy_calibrated=True)
 
         destination = Vec2D(x, y)
-        destination = destination + self.state().xy_offset
+        adjusted = destination + self.state().xy_offset
 
-        result = self.uncalibrated_move(*destination, safe_z=safe_z)
+        self.uncalibrated_move(*adjusted, safe_z=safe_z)
 
-        return result
+        return destination
 
     def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         self._check(nozzle=nozzle)
 
         destination = Vec2D(x, y)
-        destination = destination - self.config.nozzle_offsets[nozzle]
+        adjusted = destination - self.config.nozzle_offsets[nozzle]
 
-        return self.move(*destination, safe_z=safe_z)
+        self.move(*adjusted, safe_z=safe_z)
+
+        return destination
 
     def move_nozzle_z(self, nozzle: str, z: float) -> float:
         self._check(homed=True, nozzle=nozzle)
@@ -138,9 +139,10 @@ class PickAndPlace:
 
         return z
 
-    def rotate_nozzle(self, nozzle: str, angle: Angle) -> Angle:
+    def rotate_nozzle(self, nozzle: str, degrees: float) -> Angle:
         self._check(homed=True, nozzle=nozzle)
 
+        angle = Angle.from_degrees(degrees)
         self.machineio.move_nozzle_r(nozzle, angle)
         self.machineio.finish_moves()
 
@@ -152,15 +154,18 @@ class PickAndPlace:
 
     def home(self) -> None:
         self._check(connected=True)
+        machineio = self.machineio
+        config = self.config
 
         # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
         # safe Z zone. Figure out how to handle this.
 
         # TODO: Handle homing errors
-        self.machineio.home_xy()
-        self.machineio.home_z()
-        self.machineio.move_safe_z()
-        self.machineio.finish_moves()
+        machineio.set_movement_speed(config.velocity_mm_s, config.acceleration_mm_s2)
+        machineio.home_xy()
+        machineio.home_z()
+        machineio.move_safe_z()
+        machineio.finish_moves()
 
         self._update_state(
             homed=True,
@@ -269,29 +274,28 @@ class PickAndPlace:
         if self.state().nozzles[nozzle].has_part:
             raise NozzleAlreadyHasPartError(nozzle)
 
-        self.rotate_nozzle(nozzle, Angle.from_degrees(0))
+        self.rotate_nozzle(nozzle, 0)
         self.move_nozzle(nozzle, x, y, safe_z=True)
         self.move_nozzle_z(nozzle, z)
         self.enable_vacuum(nozzle)
-
-        # TODO: Should this lift the nozzle?
+        self.move_nozzle(nozzle, x, y, safe_z=True)
 
         nozzles = self.state().nozzles
         nozzles[nozzle].has_part = True
         self._update_state(nozzles=nozzles)
 
-    def place(self, nozzle: str, x: float, y: float, z: float, rotation: Angle) -> None:
+    def place(self, nozzle: str, x: float, y: float, z: float, rotation_degrees: float) -> None:
         self._check(nozzle=nozzle)
 
         if not self.state().nozzles[nozzle].has_part:
             raise NozzleDoesntHavePartError(nozzle)
 
-        self.rotate_nozzle(nozzle, rotation)
+        self.rotate_nozzle(nozzle, rotation_degrees)
         self.move_nozzle(nozzle, x, y, safe_z=True)
         self.move_nozzle_z(nozzle, z)
         self.disable_vacuum(nozzle)
-
-        # TODO: Should this lift the nozzle?
+        self.move_nozzle(nozzle, x, y, safe_z=True)
+        self.rotate_nozzle(nozzle, 0)
 
         nozzles = self.state().nozzles
         nozzles[nozzle].has_part = False
