@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from typing import Protocol
 
 import pydantic
@@ -13,65 +12,7 @@ from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
 from glimmer.common.math.bbox3d import BBox3D
 
-
-class PickAndPlaceError(Exception):
-    """Base class for pick and place errors"""
-
-    def __init__(self, msg: str | None = None, *args):
-        if msg is None:
-            msg = self.__doc__
-        super().__init__(msg, *args)
-
-
-class InvalidStateError(PickAndPlaceError):
-    """Invalid state"""
-
-
-class NotConnectedError(InvalidStateError):
-    """Machine is not connected"""
-
-
-class NotHomedError(InvalidStateError):
-    """Machine has not been homed"""
-
-
-class NotCalibratedError(InvalidStateError):
-    """Machine has not been calibrated"""
-
-
-class InvalidActionError(PickAndPlaceError):
-    """Invalid action"""
-
-
-class InvalidNozzleError(InvalidActionError):
-    def __init__(self, actual: str, expected: Iterable[str], *args):
-        super().__init__(f"Nozzle must be one of {', '.join(expected)}, got {actual}", *args)
-
-
-class NozzleAlreadyHasPartError(InvalidActionError):
-    def __init__(self, nozzle: str, *args):
-        super().__init__(f"Can't pick, nozzle {nozzle} already has a part", *args)
-
-
-class NozzleDoesntHavePartError(InvalidActionError):
-    def __init__(self, nozzle: str, *args):
-        super().__init__(f"Can't place, nozzle {nozzle} does not have a part", *args)
-
-
-class CalibrationError(PickAndPlaceError):
-    """Calibration failed"""
-
-
-class HomingFiducialNotFoundError(CalibrationError):
-    """Could not calibrate X/Y offset, homing fiducial not found"""
-
-
-class MeasurementError(PickAndPlaceError):
-    """Measurement failed"""
-
-
-class FiducialNotFoundError(MeasurementError):
-    """Could not find fiducial"""
+from .errors import NotCalibratedError, NotConnectedError, NotHomedError
 
 
 class PickAndPlaceConfig(pydantic.BaseModel):

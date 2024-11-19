@@ -20,15 +20,17 @@ from glimmer.vision.fiducial_detection import (
     detect_fiducials,
 )
 
-from .types import (
+from .errors import (
     FiducialNotFoundError,
     HomingFiducialNotFoundError,
-    ICameraIO,
-    IMachineIO,
     InvalidNozzleError,
     MeasurementError,
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
+)
+from .types import (
+    ICameraIO,
+    IMachineIO,
     PickAndPlaceConfig,
     PickAndPlaceState,
 )
