@@ -6,8 +6,6 @@
 import pytest
 
 from glimmer.common.math import Vec2D
-from glimmer.common.math.angle import Angle
-from glimmer.common.math.vec3d import Vec3D
 
 from .errors import (
     InvalidNozzleError,
