@@ -102,7 +102,7 @@ def _mac_info():
 def _linux_info():
     info = platform.freedesktop_os_release()
     os_name = info["NAME"]
-    os_version = info["VERSION"]
+    os_version = info.get("VERSION", info.get("VERSION_CODENAME", "Unknown"))
 
     try:
         model = Path("/sys/firmware/devicetree/base/model").read_text()
