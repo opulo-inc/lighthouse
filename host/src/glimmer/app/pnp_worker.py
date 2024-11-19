@@ -6,22 +6,18 @@
 from collections.abc import Callable
 from typing import override
 
-from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.math.angle import Angle
 from glimmer.common.threading import Promise
-
-from .pnp import PickAndPlace
-from .types import ICameraIO, IMachineIO
-
-log = logging.bind(prefix="pnp")
+from glimmer.pnp import ICameraIO, IMachineIO, PickAndPlace
 
 
-def setup_subsystem(context: IWorkerContext):
-    machineio = FuraMachineIO(context.execute_command)
-    cameraio = FuraCameraIO(context.execute_command)
+def setup(context: IWorkerContext):
+    machineio = FuraMachineIOAdapter(context.execute_command)
+    cameraio = FuraCameraIOAdapter(context.execute_command)
     pnp = PickAndPlace(machineio=machineio, cameraio=cameraio)
 
+    pnp.on_state_changed(lambda state: context.fire_event("pnp.on_state_changed", state))
     context.register_command("pnp.get_state", lambda: pnp.state())
     context.register_command("pnp.uncalibrated_move", pnp.uncalibrated_move)
     context.register_command("pnp.move", pnp.move)
@@ -33,16 +29,11 @@ def setup_subsystem(context: IWorkerContext):
     context.register_command("pnp.pick", pnp.pick)
     context.register_command("pnp.place", pnp.place)
     context.register_command("pnp.discard", pnp.discard)
-
     context.listen("gcodeio.on_connected", lambda *_, **__: pnp.handle_machine_connected())
     context.listen("gcodeio.on_disconnected", lambda *_, **__: pnp.handle_machine_disconnected())
 
-    pnp.on_state_changed(lambda state: context.fire_event("pnp.on_state_changed", state))
 
-    log.success("setup", config=pnp.config)
-
-
-class FuraMachineIO(IMachineIO):
+class FuraMachineIOAdapter(IMachineIO):
     def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
         self._execute_command = execute_command
@@ -100,7 +91,7 @@ class FuraMachineIO(IMachineIO):
         return self._execute_command("motion.read_pressure", nozzle).result()
 
 
-class FuraCameraIO(ICameraIO):
+class FuraCameraIOAdapter(ICameraIO):
     def __init__(self, execute_command: Callable[..., Promise]):
         super().__init__()
         self._execute_command = execute_command

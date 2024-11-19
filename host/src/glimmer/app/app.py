@@ -8,7 +8,6 @@ import time
 
 from loglady.threading import thread_emoji
 
-import glimmer.pnp
 import glimmer.subsystems.project
 import glimmer.subsystems.settings
 from glimmer.common import logging
@@ -17,7 +16,7 @@ from glimmer.common.fura.async_worker import create_async_worker
 from glimmer.common.system_info import system_info
 from glimmer.common.threading.base import active_threads
 
-from . import cameraio_worker, machineio_worker, rpc_worker
+from . import cameraio_worker, machineio_worker, pnp_worker, rpc_worker
 
 log = logging.bind(prefix="app")
 
@@ -64,13 +63,13 @@ class App:
         glimmer.subsystems.project.setup_subsystem(persistence_worker)
         glimmer.subsystems.settings.setup_subsystem(persistence_worker)
 
-        # Pick and Place worker
-        pnp_worker = create_thread_worker(self.fura, "pnp")
-        glimmer.pnp.setup_subsystem(pnp_worker)
-
         # NOTE: The Camera and RPC workers are currently the only ones that uses asyncio, since both use aiohttp.
         cameraio_context = create_async_worker(self.fura, "cameraio")
         cameraio_worker.setup(cameraio_context)
+
+        # Pick and Place worker
+        pnp_context = create_thread_worker(self.fura, "pnp")
+        pnp_worker.setup(pnp_context)
 
         # NOTE: The RPC worker needs the Fura instance so it can introspect available commands and tap into events
         # # to relay between the client and host.
