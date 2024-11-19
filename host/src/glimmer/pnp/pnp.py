@@ -13,7 +13,6 @@ from glimmer.common.math import Vec2D
 from glimmer.common.math.angle import Angle
 from glimmer.common.math.vec3d import Vec3D
 from glimmer.common.pydantic import model_replace
-from glimmer.common.result import Err, Ok, Result, is_err
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.vision.fiducial_detection import (
     FiducialMeasurement,
@@ -22,12 +21,15 @@ from glimmer.vision.fiducial_detection import (
     detect_fiducials,
 )
 
-from ._types import (
-    InvalidActionError,
-    InvalidStateError,
+from .types import (
+    FiducialNotFoundError,
+    HomingFiducialNotFoundError,
+    InvalidNozzleError,
     IPickAndPlaceIO,
+    MeasurementError,
+    NozzleAlreadyHasPartError,
+    NozzleDoesntHavePartError,
     PickAndPlaceConfig,
-    PickAndPlaceError,
     PickAndPlaceState,
 )
 
@@ -67,14 +69,14 @@ class PickAndPlace:
             head_location=Vec2D(0, 0),
         )
 
-    def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True):
+    def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         io = self.io
         config = self.config
         state = self.state()
         destination = Vec2D(x, y)
 
-        if is_err(err := state.check_homed()):
-            return err
+        state.check_connected()
+        state.check_homed()
 
         io.apply_velocity_and_acceleration(config.velocity_mm_s, config.acceleration_mm_s2)
 
@@ -91,81 +93,79 @@ class PickAndPlace:
 
         self._update_state(machine_location=destination)
 
-        return Ok(destination)
+        return destination
 
-    def move(self, x: float, y: float, *, safe_z: bool = True) -> Result[Vec2D, PickAndPlaceError]:
-        result = self.state().check_xy_calibrated()
-        if is_err(result):
-            return result
+    def move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+        offset = self.state().check_xy_calibrated()
 
         destination = Vec2D(x, y)
-        offset = result.unwrap()
         destination = destination + offset
 
         result = self.uncalibrated_move(*destination, safe_z=safe_z)
 
         return result
 
-    def _check_valid_nozzle(self, nozzle: str) -> Result[None, InvalidActionError]:
-        if nozzle not in self.config.nozzle_offsets:
-            return Err(
-                InvalidActionError(
-                    f"nozzle must be one of {', '.join(self.config.nozzle_offsets.keys())}, got {nozzle}"
-                )
-            )
-        return Ok()
+    def _check_valid_nozzle(self, nozzle: str):
+        collection = self.config.nozzle_offsets
+        if nozzle not in collection:
+            raise InvalidNozzleError(nozzle, collection)
 
-    def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Result[Vec2D, PickAndPlaceError]:
-        if is_err(err := self._check_valid_nozzle(nozzle)):
-            return err
+    def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+        self._check_valid_nozzle(nozzle)
 
         destination = Vec2D(x, y)
         destination = destination - self.config.nozzle_offsets[nozzle]
 
         return self.move(*destination, safe_z=safe_z)
 
-    def move_nozzle_z(self, nozzle: str, z: float) -> Result[float, PickAndPlaceError]:
-        if is_err(err := self.state().check_connected()):
-            return err
-        if is_err(err := self._check_valid_nozzle(nozzle)):
-            return err
+    def move_nozzle_z(self, nozzle: str, z: float) -> float:
+        state = self.state()
+        io = self.io
 
-        self.io.move_nozzle_z(nozzle, z)
-        self.io.finish_moves()
+        state.check_connected()
+        state.check_homed()
+        self._check_valid_nozzle(nozzle)
+
+        io.move_nozzle_z(nozzle, z)
+        io.finish_moves()
 
         nozzles = self.state().nozzles
         nozzles[nozzle].location = Vec3D(*nozzles[nozzle].location.xy, z)
         self._update_state(nozzles=nozzles)
 
-        return Ok(z)
+        return z
 
-    def rotate_nozzle(self, nozzle: str, angle: Angle) -> Result[Angle, PickAndPlaceError]:
-        if is_err(err := self.state().check_connected()):
-            return err
-        if is_err(err := self._check_valid_nozzle(nozzle)):
-            return err
+    def rotate_nozzle(self, nozzle: str, angle: Angle) -> Angle:
+        state = self.state()
+        io = self.io
 
-        self.io.rotate_nozzle(nozzle, angle)
-        self.io.finish_moves()
+        state.check_connected()
+        state.check_homed()
+        self._check_valid_nozzle(nozzle)
+
+        io.rotate_nozzle(nozzle, angle)
+        io.finish_moves()
 
         nozzles = self.state().nozzles
         nozzles[nozzle].rotation = angle
         self._update_state(nozzles=nozzles)
 
-        return Ok(angle)
+        return angle
 
-    def home(self) -> Result[None, PickAndPlaceError]:
-        if is_err(err := self.state().check_connected()):
-            return err
+    def home(self) -> None:
+        state = self.state()
+        io = self.io
+
+        state.check_connected()
 
         # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
         # safe Z zone. Figure out how to handle this.
 
         # TODO: Handle homing errors
-        self.io.home_xy()
-        self.io.home_z()
-        self.io.move_safe_z()
-        self.io.finish_moves()
+        io.home_xy()
+        io.home_z()
+        io.move_safe_z()
+        io.finish_moves()
 
         self._update_state(
             homed=True,
@@ -174,13 +174,13 @@ class PickAndPlace:
             head_location=Vec2D(0, 0),
         )
 
-        return Ok()
+    def calibrate_xy(self) -> Vec2D:
+        state = self.state()
 
-    def calibrate_xy(self) -> Result[Vec2D, PickAndPlaceError]:
-        if is_err(err := self.state().check_connected()):
-            return err
-        if not self.state().homed and is_err(err := self.home()):
-            return err
+        state.check_connected()
+
+        if not state.homed:
+            self.home()
 
         self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
 
@@ -189,9 +189,7 @@ class PickAndPlace:
         expected_position = measurement_position = self.config.homing_fiducial_location
 
         for _ in range(3):
-            err = self.uncalibrated_move(*measurement_position, safe_z=True)
-            if is_err(err):
-                return err
+            self.uncalibrated_move(*measurement_position, safe_z=True)
 
             # TODO: This waits for the camera to settle, maybe this should be moved elsewhere?
             time.sleep(0.2)
@@ -199,31 +197,30 @@ class PickAndPlace:
             # TODO: Handle snapshot error
             snapshot = self.io.get_top_camera_snapshot()
 
-            result = self.measure_fiducial(
-                snapshot=snapshot,
-                diameter=1.0,
-                margin=0.25,
-                ppmm=ppmm,
-            )
-            if is_err(result):
-                return result
+            try:
+                measurement = self.measure_fiducial(
+                    snapshot=snapshot,
+                    diameter=1.0,
+                    margin=0.25,
+                    ppmm=ppmm,
+                )
+            except MeasurementError as err:
+                logging.warn("failed to measure fiducial", err=err)
+                continue
 
-            measurement = result.unwrap()
             offset = Vec2D(measurement.x, measurement.y)
             measurement_position += offset
             logging.info("measured fiducial", offset=offset)
             found = True
 
         if not found:
-            return Err(PickAndPlaceError("couldn't calibrate home, fiducial not found"))
+            raise HomingFiducialNotFoundError()
 
         overall_offset = measurement_position - expected_position
         self._update_state(xy_offset=overall_offset, xy_calibrated=True)
 
         # Perform one final movement to the expected location.
-        err = self.move(*expected_position, safe_z=True)
-        if is_err(err):
-            return err
+        self.move(*expected_position, safe_z=True)
 
         logging.success(
             "measured homing fiducial and calibrated x/y",
@@ -232,7 +229,7 @@ class PickAndPlace:
             offset=overall_offset,
         )
 
-        return Ok(overall_offset)
+        return overall_offset
 
     def measure_fiducial(
         self,
@@ -241,7 +238,7 @@ class PickAndPlace:
         diameter: float,
         margin: float,
         ppmm: float,
-    ) -> Result[FiducialMeasurement, PickAndPlaceError]:
+    ) -> FiducialMeasurement:
         src = vision.VisionImage.from_jpeg_bytes(snapshot)
         src.save("snapshot.jpg")
 
@@ -255,7 +252,7 @@ class PickAndPlace:
         logging.info(f"found {len(fids)} fiducials")
 
         if not len(fids):
-            return Err(PickAndPlaceError("couldn't find fiducial"))
+            raise FiducialNotFoundError()
 
         draw = ImageAnnotations(src)
         draw.draw_grid(spacing=ppmm)
@@ -263,42 +260,26 @@ class PickAndPlace:
         annotated = annotate_fiducials(draw, fids)
         annotated.save("snapshot-annotated.jpg")
 
-        return Ok(fids[0])
+        return fids[0]
 
-    def enable_vacuum(self, nozzle: str) -> Result[None, PickAndPlaceError]:
-        if is_err(err := self._check_valid_nozzle(nozzle)):
-            return err
-
+    def enable_vacuum(self, nozzle: str) -> None:
+        self.state().check_connected()
+        self._check_valid_nozzle(nozzle)
         self.io.enable_vacuum(nozzle)
 
-        return Ok()
-
-    def disable_vacuum(self, nozzle: str) -> Result[None, PickAndPlaceError]:
-        if is_err(err := self._check_valid_nozzle(nozzle)):
-            return err
-
+    def disable_vacuum(self, nozzle: str) -> None:
+        self.state().check_connected()
+        self._check_valid_nozzle(nozzle)
         self.io.disable_vacuum(nozzle)
 
-        return Ok()
-
-    def pick(self, nozzle: str, x: float, y: float, z: float):
-        if is_err(err := self._check_valid_nozzle(nozzle)):
-            return err
-
+    def pick(self, nozzle: str, x: float, y: float, z: float) -> None:
         if self.state().nozzles[nozzle].has_part:
-            return Err(InvalidStateError(f"Nozzle {nozzle} already has a part"))
+            raise NozzleAlreadyHasPartError(nozzle)
 
-        if is_err(err := self.rotate_nozzle(nozzle, Angle.from_degrees(0))):
-            return err
-
-        if is_err(err := self.move_nozzle(nozzle, x, y, safe_z=True)):
-            return err
-
-        if is_err(err := self.move_nozzle_z(nozzle, z)):
-            return err
-
-        if is_err(err := self.enable_vacuum(nozzle)):
-            return err
+        self.rotate_nozzle(nozzle, Angle.from_degrees(0))
+        self.move_nozzle(nozzle, x, y, safe_z=True)
+        self.move_nozzle_z(nozzle, z)
+        self.enable_vacuum(nozzle)
 
         # TODO: Should this lift the nozzle?
 
@@ -306,26 +287,14 @@ class PickAndPlace:
         nozzles[nozzle].has_part = True
         self._update_state(nozzles=nozzles)
 
-        return Ok()
-
-    def place(self, nozzle: str, x: float, y: float, z: float, rotation: Angle):
-        if is_err(err := self._check_valid_nozzle(nozzle)):
-            return err
-
+    def place(self, nozzle: str, x: float, y: float, z: float, rotation: Angle) -> None:
         if not self.state().nozzles[nozzle].has_part:
-            return Err(InvalidStateError(f"Nozzle {nozzle} does not have a part"))
+            raise NozzleDoesntHavePartError(nozzle)
 
-        if is_err(err := self.rotate_nozzle(nozzle, rotation)):
-            return err
-
-        if is_err(err := self.move_nozzle(nozzle, x, y, safe_z=True)):
-            return err
-
-        if is_err(err := self.move_nozzle_z(nozzle, z)):
-            return err
-
-        if is_err(err := self.disable_vacuum(nozzle)):
-            return err
+        self.rotate_nozzle(nozzle, rotation)
+        self.move_nozzle(nozzle, x, y, safe_z=True)
+        self.move_nozzle_z(nozzle, z)
+        self.disable_vacuum(nozzle)
 
         # TODO: Should this lift the nozzle?
 
@@ -333,22 +302,12 @@ class PickAndPlace:
         nozzles[nozzle].has_part = False
         self._update_state(nozzles=nozzles)
 
-        return Ok()
-
-    def discard(self, nozzle: str):
-        if is_err(err := self._check_valid_nozzle(nozzle)):
-            return err
-
+    def discard(self, nozzle: str) -> None:
         location = self.config.discard_location
 
-        if is_err(err := self.move_nozzle(nozzle, *location)):
-            return err
-
-        if is_err(err := self.disable_vacuum(nozzle)):
-            return err
+        self.move_nozzle(nozzle, *location)
+        self.disable_vacuum(nozzle)
 
         nozzles = self.state().nozzles
         nozzles[nozzle].has_part = False
         self._update_state(nozzles=nozzles)
-
-        return Ok()

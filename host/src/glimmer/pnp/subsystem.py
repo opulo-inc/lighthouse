@@ -9,11 +9,10 @@ from typing import override
 from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.math.angle import Angle
-from glimmer.common.result import unwrapped
 from glimmer.common.threading import Promise
 
-from ._pnp import PickAndPlace
-from ._types import IPickAndPlaceIO
+from .pnp import PickAndPlace
+from .types import IPickAndPlaceIO
 
 log = logging.bind(prefix="pnp")
 
@@ -23,16 +22,16 @@ def setup_subsystem(context: IWorkerContext):
     pnp = PickAndPlace(io=io)
 
     context.register_command("pnp.get_state", lambda: pnp.state())
-    context.register_command("pnp.uncalibrated_move", unwrapped(pnp.uncalibrated_move))
-    context.register_command("pnp.move", unwrapped(pnp.move))
-    context.register_command("pnp.move_nozzle", unwrapped(pnp.move_nozzle))
-    context.register_command("pnp.move_nozzle_z", unwrapped(pnp.move_nozzle_z))
-    context.register_command("pnp.rotate_nozzle", unwrapped(pnp.rotate_nozzle))
-    context.register_command("pnp.home", unwrapped(pnp.home))
-    context.register_command("pnp.calibrate_xy", unwrapped(pnp.calibrate_xy))
-    context.register_command("pnp.pick", unwrapped(pnp.pick))
-    context.register_command("pnp.place", unwrapped(pnp.place))
-    context.register_command("pnp.discard", unwrapped(pnp.discard))
+    context.register_command("pnp.uncalibrated_move", pnp.uncalibrated_move)
+    context.register_command("pnp.move", pnp.move)
+    context.register_command("pnp.move_nozzle", pnp.move_nozzle)
+    context.register_command("pnp.move_nozzle_z", pnp.move_nozzle_z)
+    context.register_command("pnp.rotate_nozzle", pnp.rotate_nozzle)
+    context.register_command("pnp.home", pnp.home)
+    context.register_command("pnp.calibrate_xy", pnp.calibrate_xy)
+    context.register_command("pnp.pick", pnp.pick)
+    context.register_command("pnp.place", pnp.place)
+    context.register_command("pnp.discard", pnp.discard)
 
     context.listen("gcodeio.on_connected", lambda *_, **__: pnp.handle_machine_connected())
     context.listen("gcodeio.on_disconnected", lambda *_, **__: pnp.handle_machine_disconnected())

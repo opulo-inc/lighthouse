@@ -4,26 +4,74 @@
 
 from __future__ import annotations
 
-from typing import Literal, Protocol
+from collections.abc import Iterable
+from typing import Protocol
 
 import pydantic
 
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
 from glimmer.common.math.bbox3d import BBox3D
-from glimmer.common.result import Err, Ok, Result
 
 
 class PickAndPlaceError(Exception):
-    pass
+    """Base class for pick and place errors"""
+
+    def __init__(self, msg: str | None = None, *args):
+        if msg is None:
+            msg = self.__doc__
+        super().__init__(msg, *args)
 
 
 class InvalidStateError(PickAndPlaceError):
-    pass
+    """Invalid state"""
+
+
+class NotConnectedError(InvalidStateError):
+    """Machine is not connected"""
+
+
+class NotHomedError(InvalidStateError):
+    """Machine has not been homed"""
+
+
+class NotCalibratedError(InvalidStateError):
+    """Machine has not been calibrated"""
 
 
 class InvalidActionError(PickAndPlaceError):
-    pass
+    """Invalid action"""
+
+
+class InvalidNozzleError(InvalidActionError):
+    def __init__(self, actual: str, expected: Iterable[str], *args):
+        super().__init__(f"Nozzle must be one of {', '.join(expected)}, got {actual}", *args)
+
+
+class NozzleAlreadyHasPartError(InvalidActionError):
+    def __init__(self, nozzle: str, *args):
+        super().__init__(f"Can't pick, nozzle {nozzle} already has a part", *args)
+
+
+class NozzleDoesntHavePartError(InvalidActionError):
+    def __init__(self, nozzle: str, *args):
+        super().__init__(f"Can't place, nozzle {nozzle} does not have a part", *args)
+
+
+class CalibrationError(PickAndPlaceError):
+    """Calibration failed"""
+
+
+class HomingFiducialNotFoundError(CalibrationError):
+    """Could not calibrate X/Y offset, homing fiducial not found"""
+
+
+class MeasurementError(PickAndPlaceError):
+    """Measurement failed"""
+
+
+class FiducialNotFoundError(MeasurementError):
+    """Could not find fiducial"""
 
 
 class PickAndPlaceConfig(pydantic.BaseModel):
@@ -56,20 +104,18 @@ class PickAndPlaceState(pydantic.BaseModel):
         default_factory=lambda: dict(left=NozzleState(), right=NozzleState())
     )
 
-    def check_connected(self) -> Result[Literal[True], InvalidStateError]:
-        if self.connected:
-            return Ok(value=True)
-        return Err(InvalidStateError("Machine not connected"))
+    def check_connected(self):
+        if not self.connected:
+            raise NotConnectedError()
 
-    def check_homed(self) -> Result[Literal[True], InvalidStateError]:
-        if self.homed:
-            return Ok(value=True)
-        return Err(InvalidStateError("Machine has not been homed"))
+    def check_homed(self):
+        if not self.homed:
+            raise NotHomedError()
 
-    def check_xy_calibrated(self) -> Result[Vec2D, InvalidStateError]:
-        if self.xy_calibrated:
-            return Ok(self.xy_offset)
-        return Err(InvalidStateError("X/Y offset not measured"))
+    def check_xy_calibrated(self) -> Vec2D:
+        if not self.xy_calibrated:
+            raise NotCalibratedError()
+        return self.xy_offset
 
 
 class IPickAndPlaceIO(Protocol):
