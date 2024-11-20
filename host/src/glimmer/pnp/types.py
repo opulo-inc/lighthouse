@@ -4,10 +4,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Protocol, override
+from typing import Protocol, override
 
 import pydantic
-from attr import dataclass
 
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
@@ -62,75 +61,3 @@ class CameraIOStub(ICameraIO):
             msg = "No snapshot available"
             raise ValueError(msg)
         return self.top_snapshot
-
-
-class IMachineIO(Protocol):
-    def set_movement_speed(self, velocity_mm_s: float, acceleration_mm_s2: float) -> None: ...
-    def home_xy(self) -> None: ...
-    def home_z(self) -> None: ...
-    def move_safe_z(self) -> None: ...
-    def move_xy(self, x: float, y: float) -> None: ...
-    def move_nozzle_z(self, nozzle: str, z: float) -> None: ...
-    def move_nozzle_r(self, nozzle: str, angle: Angle) -> None: ...
-    def finish_moves(self) -> None: ...
-    def enable_vacuum(self, nozzle: str) -> None: ...
-    def disable_vacuum(self, nozzle: str) -> None: ...
-    def read_pressure(self, nozzle: str) -> float: ...
-
-
-class MachineIOStub(IMachineIO):
-    @dataclass
-    class Event:
-        action: str
-        args: dict[str, Any]
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.events = []
-
-    @override
-    def set_movement_speed(self, velocity_mm_s: float, acceleration_mm_s2: float) -> None:
-        self.events.append(
-            self.Event("set_movement_speed", dict(velocity_mm_s=velocity_mm_s, acceleration_mm_s2=acceleration_mm_s2))
-        )
-
-    @override
-    def home_xy(self) -> None:
-        self.events.append(self.Event("home_xy", dict()))
-
-    @override
-    def home_z(self) -> None:
-        self.events.append(self.Event("home_z", dict()))
-
-    @override
-    def move_safe_z(self) -> None:
-        self.events.append(self.Event("move_safe_z", dict()))
-
-    @override
-    def move_xy(self, x: float, y: float) -> None:
-        self.events.append(self.Event("move_xy", dict(x=x, y=y)))
-
-    @override
-    def move_nozzle_z(self, nozzle: str, z: float) -> None:
-        self.events.append(self.Event("move_nozzle_z", dict(nozzle=nozzle, z=z)))
-
-    @override
-    def move_nozzle_r(self, nozzle: str, angle: Angle) -> None:
-        self.events.append(self.Event("move_nozzle_r", dict(nozzle=nozzle, angle=angle)))
-
-    @override
-    def finish_moves(self) -> None:
-        self.events.append(self.Event("finish_moves", dict()))
-
-    @override
-    def enable_vacuum(self, nozzle: str) -> None:
-        self.events.append(self.Event("enable_vacuum", dict(nozzle=nozzle)))
-
-    @override
-    def disable_vacuum(self, nozzle: str) -> None:
-        self.events.append(self.Event("disable_vacuum", dict(nozzle=nozzle)))
-
-    @override
-    def read_pressure(self, nozzle: str) -> float:
-        self.events.append(self.Event("read_pressure", dict(nozzle=nozzle)))
-        return 0
