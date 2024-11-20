@@ -50,12 +50,6 @@ class App:
 
         log.info("hang tight, setting up subsystems...")
 
-        # NOTE: MachineIO, Motion, and Photon all share a single worker, and therefore a single thread.
-        # While they could live in separate threads and communicate strictly though commands, sharing a single
-        # thread makes using gcodeio/i2cio/etc. directly a bit easier.
-        machineio_context = create_thread_worker(self.fura, "machine")
-        machineio_worker.setup(machineio_context)
-
         # NOTE: Project and settings share a single worker, and therefore a single thread.
         # This isn't as strictly necessary as the machine worker, but it does make sense that everything
         # that touches disk I/O lives together.
@@ -67,9 +61,16 @@ class App:
         cameraio_context = create_async_worker(self.fura, "cameraio")
         cameraio_worker.setup(cameraio_context)
 
-        # Pick and Place worker
-        pnp_context = create_thread_worker(self.fura, "pnp")
-        pnp_worker.setup(pnp_context)
+        # NOTE: MachineIO, Motion, and Photon all share a single worker, and therefore a single thread.
+        # While they could live in separate threads and communicate strictly though commands, sharing a single
+        # thread makes using gcodeio/i2cio/etc. directly a bit easier.
+        machineio_context = create_thread_worker(self.fura, "machine")
+        _, _, _, _, motion = machineio_worker.setup(machineio_context)
+
+        # NOTE: Right now pnp shares the name worker as machineio. This is fine for the time being but if we want to
+        # do fancier stuff we might need to separate them. Doing so would require implementing the IMotionController
+        # interface over Fura.
+        pnp_worker.setup(machineio_context, motion)
 
         # NOTE: The RPC worker needs the Fura instance so it can introspect available commands and tap into events
         # # to relay between the client and host.

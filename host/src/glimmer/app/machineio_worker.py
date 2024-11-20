@@ -92,3 +92,5 @@ def setup(worker: IWorkerContext):
 
     # Save the settings when the machine successfully connects.
     gcodeio.on_connected(lambda port: save_settings(dict(port=port)))
+
+    return gcodeio, i2cio, rs485io, photonio, motion
