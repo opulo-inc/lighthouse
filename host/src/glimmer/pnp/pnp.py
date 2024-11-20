@@ -47,12 +47,22 @@ class PickAndPlace:
     def _update_state(self, **kwargs):
         state = model_replace(self.state(), **kwargs)
 
+        # Derive some state from the motion controller.
+        motion_state = self.motion.state()
+        state.homed = motion_state.homed
+
+        motion_position = motion_state.position
+        state.machine_location = Vec2D(motion_position["x"], motion_position["y"])
+
+        # Derive head and nozzle locations from the machine location plus calibration and configuration.
         state.head_location = state.machine_location - state.xy_offset
 
-        for name, offset in self.config.nozzle_offsets.items():
-            adjusted = state.head_location + offset
-            location = state.nozzles[name].location
-            state.nozzles[name].location = Vec3D(*adjusted, location.z)
+        for name, nozzle in self.config.nozzles.items():
+            adjusted = state.head_location + nozzle.offset
+            z = motion_position[f"z_{name}"]
+            rotation = motion_position[f"r_{name}"]
+            state.nozzles[name].location = Vec3D(*adjusted, z)
+            state.nozzles[name].rotation = Angle.from_degrees(rotation)
 
         self._set_state(state)
 
@@ -76,10 +86,8 @@ class PickAndPlace:
             raise NotHomedError()
         if xy_calibrated and not state.xy_calibrated:
             raise NotCalibratedError()
-        if nozzle is not None:
-            nozzles = self.config.nozzle_offsets
-            if nozzle not in nozzles:
-                raise InvalidNozzleError(nozzle, nozzles)
+        if nozzle is not None and nozzle not in self.config.nozzles:
+            raise InvalidNozzleError(nozzle, self.config.nozzles)
 
     def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         motion = self.motion
@@ -122,7 +130,7 @@ class PickAndPlace:
         self._check(nozzle=nozzle)
 
         destination = Vec2D(x, y)
-        adjusted = destination - self.config.nozzle_offsets[nozzle]
+        adjusted = destination - self.config.nozzles[nozzle].offset
 
         self.move(*adjusted, safe_z=safe_z)
 
@@ -135,10 +143,7 @@ class PickAndPlace:
         self.motion.move(axes={nozzle_axis: z})
         self.motion.finish_moves()
 
-        nozzles = self.state().nozzles
-        nozzles[nozzle].location = Vec3D(*nozzles[nozzle].location.xy, z)
-        self._update_state(nozzles=nozzles)
-
+        self._update_state()
         return z
 
     def rotate_nozzle(self, nozzle: str, degrees: float) -> Angle:
@@ -170,10 +175,8 @@ class PickAndPlace:
         motion.finish_moves()
 
         self._update_state(
-            homed=True,
             xy_calibrated=False,
             xy_offset=Vec2D(0, 0),
-            head_location=Vec2D(0, 0),
         )
 
     def calibrate_xy(self) -> Vec2D:
