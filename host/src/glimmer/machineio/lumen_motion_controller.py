@@ -12,7 +12,7 @@ from glimmer.common.simple_observable_state import SimpleObservableState
 from . import gcode
 from .gcodeio import IGCodeIO
 from .i2cio import II2CIO
-from .motion_controller import AxisState, IMotionController, LightRGBA, MotionControllerState
+from .motion_controller import AxisState, IMotionController, MotionControllerState
 from .pca9545a import PCA9545A
 from .xgzp6857d import XGZP6857D
 
@@ -137,8 +137,8 @@ class LumenMotionController(IMotionController):
         self.gcode(gcode.encode(m=85, s=2 * 60 * 60))
 
         # Reset all lights, pumps, and valves
-        self.set_light("top", _DEFAULT_TOP_LIGHT)
-        self.set_light("bottom", _DEFAULT_BOTTOM_LIGHT)
+        self.set_light("top", *_DEFAULT_TOP_LIGHT)
+        self.set_light("bottom", *_DEFAULT_BOTTOM_LIGHT)
 
         for k in self.state().pumps:
             self.disable_pump(k)
@@ -268,14 +268,13 @@ class LumenMotionController(IMotionController):
         self._update_state(movement_enabled=False)
 
     @override
-    def set_light(self, which: str, color: LightRGBA = (255, 255, 255, 255)) -> None:
-        r, g, b, a = color
+    def set_light(self, which: str, r: int, g: int, b: int, a: int = 255) -> None:
         s = _LIGHT_MAP[which]
 
         self.gcode(gcode.encode(m=150, p=a, r=r, u=g, b=b, s=s))
 
         lights = self.state().lights
-        lights[which] = color
+        lights[which] = (r, g, b, a)
         self._update_state(lights=lights)
 
     @override
@@ -317,6 +316,16 @@ class LumenMotionController(IMotionController):
         valves = self.state().valves
         valves[which] = False
         self._update_state(valves=valves)
+
+    @override
+    def enable_vacuum(self, which: str) -> None:
+        self.enable_pump(which)
+        self.enable_valve(which)
+
+    @override
+    def disable_vacuum(self, which: str) -> None:
+        self.disable_pump(which)
+        self.disable_valve(which)
 
     @override
     def read_pressure(self, which: str) -> float:

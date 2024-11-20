@@ -115,8 +115,8 @@ def test_report_position(simulator, controller: IMotionController):
 
 
 def test_peripherals(simulator, controller: IMotionController):
-    controller.set_light("top", (255, 127, 0, 255))
-    controller.set_light("bottom", (0, 127, 255, 255))
+    controller.set_light("top", 255, 127, 0, 255)
+    controller.set_light("bottom", 0, 127, 255, 255)
     controller.enable_pump("left")
     controller.enable_valve("left")
     controller.enable_pump("right")
@@ -136,8 +136,8 @@ def test_peripherals(simulator, controller: IMotionController):
     assert simulator.state.left_valve is True
     assert simulator.state.right_valve is True
 
-    controller.set_light("top", (0, 0, 0, 0))
-    controller.set_light("bottom", (0, 0, 0, 0))
+    controller.set_light("top", 0, 0, 0, 0)
+    controller.set_light("bottom", 0, 0, 0, 0)
     controller.disable_pump("left")
     controller.disable_valve("left")
     controller.disable_pump("right")
