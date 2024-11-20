@@ -23,7 +23,7 @@ from .types import CameraIOStub
 def make_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D | None = None):
     motion = MotionControllerStub.create()
     cameraio = CameraIOStub()
-    pnp = PickAndPlace(machineio=motion, cameraio=cameraio)
+    pnp = PickAndPlace(motion=motion, cameraio=cameraio)
 
     if connected:
         pnp.handle_machine_connected()

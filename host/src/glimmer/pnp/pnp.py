@@ -36,9 +36,9 @@ from .types import ICameraIO, PickAndPlaceConfig, PickAndPlaceState
 
 
 class PickAndPlace:
-    def __init__(self, *, machineio: IMotionController, cameraio: ICameraIO):
+    def __init__(self, *, motion: IMotionController, cameraio: ICameraIO):
         super().__init__()
-        self.motion = machineio
+        self.motion = motion
         self.cameraio = cameraio
         self.config = PickAndPlaceConfig()
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
