@@ -6,7 +6,7 @@
 import pytest
 
 from glimmer.common.math import Vec2D
-from glimmer.machineio.motion_controller import MotionControllerStub
+from glimmer.machineio.motion_controller_stub import MotionControllerStub
 
 from .errors import (
     InvalidNozzleError,
@@ -21,15 +21,17 @@ from .types import CameraIOStub
 
 
 def make_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D | None = None):
-    motion = MotionControllerStub()
+    motion = MotionControllerStub.create()
     cameraio = CameraIOStub()
     pnp = PickAndPlace(machineio=motion, cameraio=cameraio)
 
     if connected:
         pnp.handle_machine_connected()
 
+    if homed:
+        motion.state_helper.update_homed(motion.state().physical_axes)
+
     pnp._update_state(  # pyright: ignore[reportPrivateUsage]
-        homed=homed,
         xy_calibrated=bool(xy_offset),
         xy_offset=xy_offset if xy_offset else Vec2D(0, 0),
     )
@@ -137,8 +139,8 @@ def test_move():
 
     state = pnp.state()
     assert state.head_location == result
-    assert state.nozzles["left"].location.xy == result + pnp.config.nozzle_offsets["left"]
-    assert state.nozzles["right"].location.xy == result + pnp.config.nozzle_offsets["right"]
+    assert state.nozzles["left"].location.xy == result + pnp.config.nozzles["left"].offset
+    assert state.nozzles["right"].location.xy == result + pnp.config.nozzles["right"].offset
 
     events = iter(motion.events)
     assert next(events) == "safe_z"
@@ -161,7 +163,7 @@ def test_move_nozzle():
     assert result == Vec2D(100, 100)
 
     state = pnp.state()
-    assert state.head_location == result - pnp.config.nozzle_offsets["left"]
+    assert state.head_location == result - pnp.config.nozzles["left"].offset
     assert state.nozzles["left"].location.is_close(result)
 
 
