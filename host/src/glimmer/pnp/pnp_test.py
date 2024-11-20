@@ -6,6 +6,7 @@
 import pytest
 
 from glimmer.common.math import Vec2D
+from glimmer.machineio.motion_controller import MotionControllerStub
 
 from .errors import (
     InvalidNozzleError,
@@ -16,13 +17,13 @@ from .errors import (
     NozzleDoesntHavePartError,
 )
 from .pnp import PickAndPlace
-from .types import CameraIOStub, MachineIOStub
+from .types import CameraIOStub
 
 
 def make_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D | None = None):
-    machineio = MachineIOStub()
+    motion = MotionControllerStub()
     cameraio = CameraIOStub()
-    pnp = PickAndPlace(machineio=machineio, cameraio=cameraio)
+    pnp = PickAndPlace(machineio=motion, cameraio=cameraio)
 
     if connected:
         pnp.handle_machine_connected()
@@ -33,7 +34,7 @@ def make_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D |
         xy_offset=xy_offset if xy_offset else Vec2D(0, 0),
     )
 
-    return pnp, machineio, cameraio
+    return pnp, motion, cameraio
 
 
 def test_construction_initial_state():
@@ -82,42 +83,42 @@ def test_uncalibrated_move_not_homed():
 
 
 def test_uncalibrated_move():
-    pnp, machineio, _ = make_pnp(connected=True, homed=True)
+    pnp, motion, _ = make_pnp(connected=True, homed=True)
 
     result = pnp.uncalibrated_move(1, 2)
 
     assert result == Vec2D(1, 2)
     assert pnp.state().head_location == result
 
-    events = iter(machineio.events)
-    assert next(events).action == "move_safe_z"
-    assert next(events).action == "move_xy"
-    assert next(events).action == "finish_moves"
+    events = iter(motion.events)
+    assert next(events) == "safe_z"
+    assert next(events) == "move"
+    assert next(events) == "finish_moves"
 
 
 def test_uncalibrated_move_no_safe_z():
-    pnp, machineio, _ = make_pnp(connected=True, homed=True)
+    pnp, motion, _ = make_pnp(connected=True, homed=True)
 
     result = pnp.uncalibrated_move(1, 2, safe_z=False)
 
     assert result == Vec2D(1, 2)
     assert pnp.state().head_location == result
 
-    events = iter(machineio.events)
-    assert next(events).action == "move_xy"
-    assert next(events).action == "finish_moves"
+    events = iter(motion.events)
+    assert next(events) == ("move", dict(axes=dict(x=1, y=2)))
+    assert next(events) == "finish_moves"
 
 
 def test_uncalibrated_move_constraints():
-    pnp, machineio, _ = make_pnp(connected=True, homed=True)
+    pnp, motion, _ = make_pnp(connected=True, homed=True)
 
     result = pnp.uncalibrated_move(1000, -20, safe_z=False)
 
     assert result == Vec2D(pnp.config.axes_limits.end.x, pnp.config.axes_limits.start.y)
     assert pnp.state().head_location == result
 
-    events = iter(machineio.events)
-    assert next(events) == MachineIOStub.Event("move_xy", dict(x=result.x, y=result.y))
+    events = iter(motion.events)
+    assert next(events) == ("move", dict(axes=dict(x=result.x, y=result.y)))
 
 
 def test_move_not_calibrated():
@@ -128,7 +129,7 @@ def test_move_not_calibrated():
 
 
 def test_move():
-    pnp, machineio, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(-1, 1))
+    pnp, motion, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(-1, 1))
 
     result = pnp.move(100, 100)
 
@@ -139,10 +140,10 @@ def test_move():
     assert state.nozzles["left"].location.xy == result + pnp.config.nozzle_offsets["left"]
     assert state.nozzles["right"].location.xy == result + pnp.config.nozzle_offsets["right"]
 
-    events = iter(machineio.events)
-    assert next(events).action == "move_safe_z"
-    assert next(events) == MachineIOStub.Event("move_xy", dict(x=100 - 1, y=100 + 1))
-    assert next(events).action == "finish_moves"
+    events = iter(motion.events)
+    assert next(events) == "safe_z"
+    assert next(events) == ("move", dict(axes=dict(x=100 - 1, y=100 + 1)))
+    assert next(events) == "finish_moves"
 
 
 def test_move_nozzle_invalid_nozzle():
@@ -165,7 +166,7 @@ def test_move_nozzle():
 
 
 def test_move_nozzle_z():
-    pnp, machineio, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, motion, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
 
     result = pnp.move_nozzle_z("left", 42)
 
@@ -174,13 +175,13 @@ def test_move_nozzle_z():
     state = pnp.state()
     assert state.nozzles["left"].location.z == result
 
-    events = iter(machineio.events)
-    assert next(events).action == "move_nozzle_z"
-    assert next(events).action == "finish_moves"
+    events = iter(motion.events)
+    assert next(events) == ("move", dict(axes=dict(z_left=42)))
+    assert next(events) == "finish_moves"
 
 
 def test_rotate_nozzle():
-    pnp, machineio, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, motion, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
 
     result = pnp.rotate_nozzle("left", 180)
 
@@ -189,9 +190,9 @@ def test_rotate_nozzle():
     state = pnp.state()
     assert state.nozzles["left"].rotation.degrees == 180
 
-    events = iter(machineio.events)
-    assert next(events).action == "move_nozzle_r"
-    assert next(events).action == "finish_moves"
+    events = iter(motion.events)
+    assert next(events) == ("move", dict(axes=dict(r_left=180)))
+    assert next(events) == "finish_moves"
 
 
 def test_home_not_connected():
@@ -202,7 +203,7 @@ def test_home_not_connected():
 
 
 def test_home():
-    pnp, machineio, _ = make_pnp(connected=True)
+    pnp, motion, _ = make_pnp(connected=True)
 
     pnp.home()
 
@@ -212,12 +213,12 @@ def test_home():
     assert state.xy_offset == Vec2D(0, 0)
     assert state.head_location == Vec2D(0, 0)
 
-    events = iter(machineio.events)
-    assert next(events).action == "set_movement_speed"
-    assert next(events).action == "home_xy"
-    assert next(events).action == "home_z"
-    assert next(events).action == "move_safe_z"
-    assert next(events).action == "finish_moves"
+    events = iter(motion.events)
+    assert next(events) == "set_movement_speed"
+    assert next(events) == ("home", dict(axes=["x", "y"]))
+    assert next(events) == ("home", dict(axes=["z"]))
+    assert next(events) == "safe_z"
+    assert next(events) == "finish_moves"
 
 
 def test_pick_already_has_part():
@@ -229,7 +230,7 @@ def test_pick_already_has_part():
 
 
 def test_pick():
-    pnp, machineio, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(-1, 1))
+    pnp, motion, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(-1, 1))
 
     pnp.pick("left", 100, 100, 10)
 
@@ -237,22 +238,23 @@ def test_pick():
     assert state.nozzles["left"].has_part
     assert state.nozzles["left"].location.is_close((100, 100, 10))
 
-    events = iter(machineio.events)
+    events = iter(motion.events)
+    # Safe Z
+    assert next(events) == "safe_z"
+    assert next(events) == "finish_moves"
     # Reset rotation
-    assert next(events).action == "move_nozzle_r"
-    assert next(events).action == "finish_moves"
-    # Move to safe z, then move to the pick location
-    assert next(events).action == "move_safe_z"
-    assert next(events).action == "move_xy"
-    assert next(events).action == "finish_moves"
+    assert next(events) == ("move", dict(axes=dict(r_left=0)))
+    assert next(events) == "finish_moves"
+    # Move to the pick location
+    assert next(events) == "move"
+    assert next(events) == "finish_moves"
     # Lower the nozzle and enable the vacuum
-    assert next(events).action == "move_nozzle_z"
-    assert next(events).action == "finish_moves"
-    assert next(events).action == "enable_vacuum"
+    assert next(events) == ("move", dict(axes=dict(z_left=10)))
+    assert next(events) == "finish_moves"
+    assert next(events) == ("enable_vacuum", dict(which="left"))
     # Pick up the nozzle
-    assert next(events).action == "move_safe_z"
-    assert next(events).action == "move_xy"
-    assert next(events).action == "finish_moves"
+    assert next(events) == "safe_z"
+    assert next(events) == "finish_moves"
 
 
 def test_place_no_part():
@@ -263,7 +265,7 @@ def test_place_no_part():
 
 
 def test_place():
-    pnp, machineio, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, motion, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
     pnp.state().nozzles["left"].has_part = True
 
     pnp.place("left", 100, 100, 10, 180)
@@ -273,21 +275,22 @@ def test_place():
     assert state.nozzles["left"].location.is_close((100, 100, 10))
     assert state.nozzles["left"].rotation.degrees == 0
 
-    events = iter(machineio.events)
+    events = iter(motion.events)
+    # Safe Z
+    assert next(events) == "safe_z"
+    assert next(events) == "finish_moves"
     # Rotate to destination
-    assert next(events).action == "move_nozzle_r"
-    assert next(events).action == "finish_moves"
-    # Move to safe z, then move to the place location
-    assert next(events).action == "move_safe_z"
-    assert next(events).action == "move_xy"
-    assert next(events).action == "finish_moves"
+    assert next(events) == ("move", dict(axes=dict(r_left=180)))
+    assert next(events) == "finish_moves"
+    # Move to the place location
+    assert next(events) == "move"
+    assert next(events) == "finish_moves"
     # Lower the nozzle and disable the vacuum
-    assert next(events).action == "move_nozzle_z"
-    assert next(events).action == "finish_moves"
-    assert next(events).action == "disable_vacuum"
+    assert next(events) == ("move", dict(axes=dict(z_left=10)))
+    assert next(events) == "finish_moves"
+    assert next(events) == "disable_vacuum"
     # Pick up the nozzle, reset rotation
-    assert next(events).action == "move_safe_z"
-    assert next(events).action == "move_xy"
-    assert next(events).action == "finish_moves"
-    assert next(events).action == "move_nozzle_r"
-    assert next(events).action == "finish_moves"
+    assert next(events) == "safe_z"
+    assert next(events) == "finish_moves"
+    assert next(events) == ("move", dict(axes=dict(r_left=0)))
+    assert next(events) == "finish_moves"

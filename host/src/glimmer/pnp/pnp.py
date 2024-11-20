@@ -13,6 +13,7 @@ from glimmer.common.math.angle import Angle
 from glimmer.common.math.vec3d import Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
+from glimmer.machineio.motion_controller import IMotionController
 from glimmer.vision.fiducial_detection import (
     FiducialMeasurement,
     ImageAnnotations,
@@ -31,18 +32,13 @@ from .errors import (
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
 )
-from .types import (
-    ICameraIO,
-    IMachineIO,
-    PickAndPlaceConfig,
-    PickAndPlaceState,
-)
+from .types import ICameraIO, PickAndPlaceConfig, PickAndPlaceState
 
 
 class PickAndPlace:
-    def __init__(self, *, machineio: IMachineIO, cameraio: ICameraIO):
+    def __init__(self, *, machineio: IMotionController, cameraio: ICameraIO):
         super().__init__()
-        self.machineio = machineio
+        self.motion = machineio
         self.cameraio = cameraio
         self.config = PickAndPlaceConfig()
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
@@ -86,26 +82,25 @@ class PickAndPlace:
                 raise InvalidNozzleError(nozzle, nozzles)
 
     def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
-        motion = self.machineio
+        motion = self.motion
         config = self.config
-        destination = Vec2D(x, y)
+        dest = Vec2D(x, y)
 
         self._check(homed=True)
 
         # TODO: Should motion handle this?
-        destination = config.axes_limits.constrain_point(destination)
+        dest = config.axes_limits.constrain_point(dest)
 
         if safe_z:
-            motion.move_safe_z()
+            motion.safe_z()
 
-        motion.move_xy(*destination)
-
-        # Note: this is blocking. We might consider making this async.
+        # TODO: Calls to motion are blocking. We might consider making this async.
+        motion.move(axes=dict(x=dest.x, y=dest.y))
         motion.finish_moves()
 
-        self._update_state(machine_location=destination)
+        self._update_state(machine_location=dest)
 
-        return destination
+        return dest
 
     def move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         self._check(xy_calibrated=True)
@@ -116,6 +111,12 @@ class PickAndPlace:
         self.uncalibrated_move(*adjusted, safe_z=safe_z)
 
         return destination
+
+    def move_safe_z(self):
+        self._check(homed=True)
+        self.motion.safe_z()
+        self.motion.finish_moves()
+        self._update_state()
 
     def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         self._check(nozzle=nozzle)
@@ -130,8 +131,9 @@ class PickAndPlace:
     def move_nozzle_z(self, nozzle: str, z: float) -> float:
         self._check(homed=True, nozzle=nozzle)
 
-        self.machineio.move_nozzle_z(nozzle, z)
-        self.machineio.finish_moves()
+        nozzle_axis = f"z_{nozzle}"
+        self.motion.move(axes={nozzle_axis: z})
+        self.motion.finish_moves()
 
         nozzles = self.state().nozzles
         nozzles[nozzle].location = Vec3D(*nozzles[nozzle].location.xy, z)
@@ -142,30 +144,30 @@ class PickAndPlace:
     def rotate_nozzle(self, nozzle: str, degrees: float) -> Angle:
         self._check(homed=True, nozzle=nozzle)
 
-        angle = Angle.from_degrees(degrees)
-        self.machineio.move_nozzle_r(nozzle, angle)
-        self.machineio.finish_moves()
+        nozzle_axis = f"r_{nozzle}"
+        self.motion.move(axes={nozzle_axis: degrees})
+        self.motion.finish_moves()
 
         nozzles = self.state().nozzles
-        nozzles[nozzle].rotation = angle
+        nozzles[nozzle].rotation = Angle.from_degrees(degrees)
         self._update_state(nozzles=nozzles)
 
-        return angle
+        return nozzles[nozzle].rotation
 
     def home(self) -> None:
         self._check(connected=True)
-        machineio = self.machineio
+        motion = self.motion
         config = self.config
 
         # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
         # safe Z zone. Figure out how to handle this.
 
         # TODO: Handle homing errors
-        machineio.set_movement_speed(config.velocity_mm_s, config.acceleration_mm_s2)
-        machineio.home_xy()
-        machineio.home_z()
-        machineio.move_safe_z()
-        machineio.finish_moves()
+        motion.set_movement_speed(config.velocity_mm_s, config.acceleration_mm_s2)
+        motion.home(["x", "y"])
+        motion.home(["z"])
+        motion.safe_z()
+        motion.finish_moves()
 
         self._update_state(
             homed=True,
@@ -262,11 +264,11 @@ class PickAndPlace:
 
     def enable_vacuum(self, nozzle: str) -> None:
         self._check(nozzle=nozzle)
-        self.machineio.enable_vacuum(nozzle)
+        self.motion.enable_vacuum(nozzle)
 
     def disable_vacuum(self, nozzle: str) -> None:
         self._check(nozzle=nozzle)
-        self.machineio.disable_vacuum(nozzle)
+        self.motion.disable_vacuum(nozzle)
 
     def pick(self, nozzle: str, x: float, y: float, z: float) -> None:
         self._check(nozzle=nozzle)
@@ -274,11 +276,12 @@ class PickAndPlace:
         if self.state().nozzles[nozzle].has_part:
             raise NozzleAlreadyHasPartError(nozzle)
 
+        self.move_safe_z()
         self.rotate_nozzle(nozzle, 0)
-        self.move_nozzle(nozzle, x, y, safe_z=True)
+        self.move_nozzle(nozzle, x, y, safe_z=False)
         self.move_nozzle_z(nozzle, z)
         self.enable_vacuum(nozzle)
-        self.move_nozzle(nozzle, x, y, safe_z=True)
+        self.move_safe_z()
 
         nozzles = self.state().nozzles
         nozzles[nozzle].has_part = True
@@ -290,11 +293,12 @@ class PickAndPlace:
         if not self.state().nozzles[nozzle].has_part:
             raise NozzleDoesntHavePartError(nozzle)
 
+        self.move_safe_z()
         self.rotate_nozzle(nozzle, rotation_degrees)
-        self.move_nozzle(nozzle, x, y, safe_z=True)
+        self.move_nozzle(nozzle, x, y, safe_z=False)
         self.move_nozzle_z(nozzle, z)
         self.disable_vacuum(nozzle)
-        self.move_nozzle(nozzle, x, y, safe_z=True)
+        self.move_safe_z()
         self.rotate_nozzle(nozzle, 0)
 
         nozzles = self.state().nozzles
