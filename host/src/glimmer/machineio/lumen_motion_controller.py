@@ -7,12 +7,12 @@
 from typing import override
 
 from glimmer.common import logging
-from glimmer.common.simple_observable_state import SimpleObservableState
 
 from . import gcode
 from .gcodeio import IGCodeIO
 from .i2cio import II2CIO
 from .motion_controller import AxisState, IMotionController, MotionControllerState
+from .motion_controller_helpers import StateHelper, VirtualAxis
 from .pca9545a import PCA9545A
 from .xgzp6857d import XGZP6857D
 
@@ -38,67 +38,72 @@ class LumenMotionController(IMotionController):
         self._pressure_sensor = XGZP6857D(self._i2cio)
         self._sensor_mux = PCA9545A(self._i2cio)
 
-        self._physical_axes = {"x", "y", "z", "a", "b"}
-        self._virtual_axes = {"z_left", "z_right", "r_left", "r_right"}
         self._z_axis_limit = _DEFAULT_Z_AXIS_LIMIT
         self._z_axis_safe = _DEFAULT_Z_SAFE
 
-        self.state, self._set_state, self._update_state, self.on_state_changed = SimpleObservableState.create(
-            MotionControllerState()
-        )
+        self._virtual_axes = [
+            # For the Lumen, z_left and z_right are mapped to the single physical z axis. z_left is simply the same as
+            # z, while z_right is "inverted" - when the left nozzle goes down, the right goes up and vice-versa.
+            VirtualAxis(
+                "z_left",
+                "z",
+                lambda position: position,
+                lambda position: position,
+            ),
+            VirtualAxis(
+                "z_right",
+                "z",
+                lambda position: self._z_axis_limit - position,
+                lambda position: self._z_axis_limit - position,
+            ),
+            # r_left and r_right are direct aliases to a and b respectively. This is done to maintain orthogonal names
+            # for all axes & actuators used for each nozzle.
+            VirtualAxis(
+                "r_left",
+                "a",
+            ),
+            VirtualAxis(
+                "r_right",
+                "b",
+            ),
+        ]
+
+        self._state_helper = StateHelper(MotionControllerState(), self._virtual_axes)
+        self.state = self._state_helper.state
+        self.on_state_changed = self._state_helper.on_state_changed
+
         self._reset_state()
 
     def _reset_state(self):
-        state = MotionControllerState()
-
-        # Physical axes
-        state.axes["x"] = AxisState(kind="linear")
-        state.axes["y"] = AxisState(kind="linear")
-        state.axes["z"] = AxisState(kind="linear")
-        state.axes["a"] = AxisState(kind="rotational", homed=True)
-        state.axes["b"] = AxisState(kind="rotational", homed=True)
-
-        # Virtual axes
-        state.axes["z_left"] = AxisState(kind="linear", virtual=True)
-        state.axes["z_right"] = AxisState(kind="linear", virtual=True)
-        state.axes["r_left"] = AxisState(kind="rotational", homed=True, virtual=True)
-        state.axes["r_right"] = AxisState(kind="rotational", homed=True, virtual=True)
-
-        # Actuators/effectors
-        state.lights["top"] = _DEFAULT_TOP_LIGHT
-        state.lights["bottom"] = _DEFAULT_BOTTOM_LIGHT
-        state.pumps["left"] = False
-        state.pumps["right"] = False
-        state.valves["left"] = False
-        state.valves["right"] = False
-        state.pressures["left"] = 0
-        state.pressures["right"] = 0
-
-        self._set_state(state)
-
-    def _update_virtual_axes_state(self):
-        state = self.state()
-        axes = state.axes
-
-        # For the Lumen, z_left and z_right are mapped to the single physical z axis. z_left is simply the same as z,
-        # while z_right is "inverted" - when the left nozzle goes down, the right goes up and vice-versa.
-        axes["z_left"].position = axes["z"].position
-        axes["z_left"].reported_position = axes["z"].reported_position
-        axes["z_left"].homed = axes["z"].homed
-
-        axes["z_right"].position = self._z_axis_limit - axes["z"].position
-        axes["z_right"].reported_position = self._z_axis_limit - axes["z"].reported_position
-        axes["z_right"].homed = axes["z"].homed
-
-        # r_left and r_right are direct aliases to a and b respectively. This is done to maintain orthogonal for all
-        # axes & actuators used for each nozzle.
-        axes["r_left"].position = axes["a"].position
-        axes["r_left"].reported_position = axes["a"].reported_position
-
-        axes["r_right"].position = axes["b"].position
-        axes["r_right"].reported_position = axes["b"].reported_position
-
-        self._update_state(axes=axes)
+        self._state_helper.set(
+            MotionControllerState(
+                # Physical axes
+                axes=dict(
+                    x=AxisState(kind="linear"),
+                    y=AxisState(kind="linear"),
+                    z=AxisState(kind="linear"),
+                    a=AxisState(kind="rotational", homed=True),
+                    b=AxisState(kind="rotational", homed=True),
+                ),
+                # Actuators and effectors
+                lights=dict(
+                    top=_DEFAULT_TOP_LIGHT,
+                    bottom=_DEFAULT_BOTTOM_LIGHT,
+                ),
+                pumps=dict(
+                    left=False,
+                    right=False,
+                ),
+                valves=dict(
+                    left=False,
+                    right=False,
+                ),
+                pressures=dict(
+                    left=0,
+                    right=0,
+                ),
+            )
+        )
 
     @override
     def gcode(self, command: str) -> str:
@@ -167,7 +172,7 @@ class LumenMotionController(IMotionController):
     @override
     def read_firmware_info(self) -> str:
         res = self.gcode(gcode.encode(m=115))
-        self._update_state(firmware_info=res)
+        self._state_helper.update(firmware_info=res)
         return res
 
     def _read_trinamic_info(self) -> str:
@@ -176,7 +181,7 @@ class LumenMotionController(IMotionController):
     @override
     def read_debug_info(self) -> str:
         trinamic_info = self._read_trinamic_info()
-        self._update_state(debug_info=trinamic_info)
+        self._state_helper.update(debug_info=trinamic_info)
         return trinamic_info
 
     @override
@@ -187,49 +192,23 @@ class LumenMotionController(IMotionController):
     @override
     def home(self, axes: list[str]) -> None:
         axes_set = set(axes)
+        for axis in self._virtual_axes:
+            axis.apply_home(axes_set)
 
-        # Handle virtual axes
-        if "z_left" in axes_set or "z_right" in axes_set:
-            axes_set.add("z")
+        self.gcode(gcode.encode(g=28, **{axis: True for axis in axes_set}))
 
-        return self._home(*axes_set)
-
-    def _home(self, *axes: str) -> None:
-        # Remove any virtual axes from the set.
-        axes = tuple(x for x in axes if x in self._physical_axes)
-
-        self.gcode(gcode.encode(g=28, **{axis: True for axis in axes}))
-
-        state = self.state()
-        for k in axes:
-            axis = state.axes[k]
-            axis.homed = True
-            axis.position = 0
-            axis.reported_position = 0
-
-        self._update_virtual_axes_state()
+        self._state_helper.update_homed(axes_set)
 
         # Update reported_position for all axes
         self.read_position()
 
     @override
     def move(self, axes: dict[str, float]) -> None:
-        # Handle virtual axes
-        if "z_left" in axes:
-            axes["z"] = axes.pop("z_left")
-        if "z_right" in axes:
-            axes["z"] = self._z_axis_limit - axes.pop("z_right")
-        if "r_left" in axes:
-            axes["a"] = axes.pop("r_left")
-        if "r_right" in axes:
-            axes["b"] = axes.pop("r_right")
+        for axis in self._virtual_axes:
+            axis.apply_move(axes)
 
-        state = self.state()
-        for k, v in axes.items():
-            axis = state.axes[k]
-            axis.position = v
+        self._state_helper.update_positions(axes)
 
-        self._update_virtual_axes_state()
         self.gcode(gcode.encode(g=0, **axes))
 
     @override
@@ -244,28 +223,17 @@ class LumenMotionController(IMotionController):
     def read_position(self) -> dict[str, float]:
         result = self.gcode(gcode.encode(m=114))
         report = gcode.parse_position_report(result)
-
-        state = self.state()
-        for axis_name in self._physical_axes:
-            axis = state.axes[axis_name]
-            pos = report.get(axis_name, None)
-            if pos is not None:
-                axis.position = axis.reported_position = pos
-
-        # Handle virtual axes, also calls _update_state()
-        self._update_virtual_axes_state()
-
-        return {name: axis.reported_position for name, axis in self.state().axes.items()}
+        return self._state_helper.update_reported_positions(report)
 
     @override
     def enable_movement(self) -> None:
         self.gcode(gcode.encode(m=17))
-        self._update_state(movement_enabled=True)
+        self._state_helper.update(movement_enabled=True)
 
     @override
     def disable_movement(self) -> None:
         self.gcode(gcode.encode(m=18))
-        self._update_state(movement_enabled=False)
+        self._state_helper.update(movement_enabled=False)
 
     @override
     def set_light(self, which: str, r: int, g: int, b: int, a: int = 255) -> None:
@@ -273,9 +241,7 @@ class LumenMotionController(IMotionController):
 
         self.gcode(gcode.encode(m=150, p=a, r=r, u=g, b=b, s=s))
 
-        lights = self.state().lights
-        lights[which] = (r, g, b, a)
-        self._update_state(lights=lights)
+        self._state_helper.update_light(which, r, g, b, a)
 
     @override
     def enable_pump(self, which: str) -> None:
@@ -283,9 +249,7 @@ class LumenMotionController(IMotionController):
 
         self.gcode(gcode.encode(m=106, p=pump_idx, s=255))
 
-        pumps = self.state().pumps
-        pumps[which] = True
-        self._update_state(pumps=pumps)
+        self._state_helper.update_pump(which, enabled=True)
 
     @override
     def disable_pump(self, which: str) -> None:
@@ -293,9 +257,7 @@ class LumenMotionController(IMotionController):
 
         self.gcode(gcode.encode(m=107, p=pump_idx))
 
-        pumps = self.state().pumps
-        pumps[which] = False
-        self._update_state(pumps=pumps)
+        self._state_helper.update_pump(which, enabled=False)
 
     @override
     def enable_valve(self, which: str) -> None:
@@ -303,9 +265,7 @@ class LumenMotionController(IMotionController):
 
         self.gcode(gcode.encode(m=106, p=valve_idx, s=255))
 
-        valves = self.state().valves
-        valves[which] = True
-        self._update_state(valves=valves)
+        self._state_helper.update_valve(which, enabled=True)
 
     @override
     def disable_valve(self, which: str) -> None:
@@ -313,9 +273,7 @@ class LumenMotionController(IMotionController):
 
         self.gcode(gcode.encode(m=107, p=valve_idx))
 
-        valves = self.state().valves
-        valves[which] = False
-        self._update_state(valves=valves)
+        self._state_helper.update_valve(which, enabled=False)
 
     @override
     def enable_vacuum(self, which: str) -> None:
@@ -334,8 +292,6 @@ class LumenMotionController(IMotionController):
 
         pressure = self._pressure_sensor.read_pressure()
 
-        pressures = self.state().pressures
-        pressures[which] = pressure
-        self._update_state(pressures=pressures)
+        self._state_helper.update_pressure(which, pressure)
 
         return pressure
