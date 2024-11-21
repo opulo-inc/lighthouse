@@ -92,13 +92,9 @@ class PickAndPlace:
 
     def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         motion = self.motion
-        config = self.config
         dest = Vec2D(x, y)
 
         self._check(homed=True)
-
-        # TODO: Should motion handle this?
-        dest = config.axes_limits.constrain_point(dest)
 
         if safe_z:
             motion.safe_z()
@@ -163,13 +159,11 @@ class PickAndPlace:
     def home(self) -> None:
         self._check(connected=True)
         motion = self.motion
-        config = self.config
 
         # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
         # safe Z zone. Figure out how to handle this.
 
         # TODO: Handle homing errors
-        motion.set_movement_speed(config.velocity_mm_s, config.acceleration_mm_s2)
         motion.home(["x", "y"])
         motion.home(["z"])
         motion.safe_z()

@@ -10,7 +10,6 @@ import pydantic
 
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
-from glimmer.common.math.bbox3d import BBox3D
 
 
 class NozzleConfig(pydantic.BaseModel):
@@ -18,9 +17,6 @@ class NozzleConfig(pydantic.BaseModel):
 
 
 class PickAndPlaceConfig(pydantic.BaseModel):
-    axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
-    velocity_mm_s: float = 150
-    acceleration_mm_s2: float = 3000
     park_location: Vec2D = Vec2D(0, 0)
     homing_fiducial_location: Vec2D = Vec2D(218.198, 187.419)
     discard_location: Vec2D = Vec2D(0, 0)

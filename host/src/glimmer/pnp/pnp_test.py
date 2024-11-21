@@ -111,18 +111,6 @@ def test_uncalibrated_move_no_safe_z():
     assert next(events) == "finish_moves"
 
 
-def test_uncalibrated_move_constraints():
-    pnp, motion, _ = make_pnp(connected=True, homed=True)
-
-    result = pnp.uncalibrated_move(1000, -20, safe_z=False)
-
-    assert result == Vec2D(pnp.config.axes_limits.end.x, pnp.config.axes_limits.start.y)
-    assert pnp.state().head_location == result
-
-    events = iter(motion.events)
-    assert next(events) == ("move", dict(axes=dict(x=result.x, y=result.y)))
-
-
 def test_move_not_calibrated():
     pnp, _, _ = make_pnp(connected=True, homed=True)
 
@@ -216,7 +204,6 @@ def test_home():
     assert state.head_location == Vec2D(0, 0)
 
     events = iter(motion.events)
-    assert next(events) == "set_movement_speed"
     assert next(events) == ("home", dict(axes=["x", "y"]))
     assert next(events) == ("home", dict(axes=["z"]))
     assert next(events) == "safe_z"
