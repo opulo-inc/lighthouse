@@ -14,7 +14,7 @@ from .motion_controller import IMotionController
 @pytest.fixture
 def controller(simulator, simulator_gcodeio, simulator_i2cio) -> IMotionController:
     simulator.reset()
-    return LumenMotionController(simulator_gcodeio, simulator_i2cio)
+    return LumenMotionController(gcodeio=simulator_gcodeio, i2cio=simulator_i2cio)
 
 
 def test_get_firmware_info(controller: IMotionController):
@@ -64,6 +64,18 @@ def test_move(simulator, controller: IMotionController):
     assert simulator.state.x_axis == 42
     assert simulator.state.y_axis == 37
     assert simulator.state.z_axis == 0
+
+
+def test_move_constrains_axes(simulator, controller):
+    controller.move(dict(x=4000, y=4000, z=4000))
+    assert controller.state().axes["x"].position < 1000
+    assert controller.state().axes["y"].position < 1000
+    assert controller.state().axes["z"].position < 100
+
+    controller.move(dict(x=-4000, y=-4000, z=-4000))
+    assert controller.state().axes["x"].position == 0
+    assert controller.state().axes["y"].position == 0
+    assert controller.state().axes["z"].position == 0
 
 
 def test_move_virtual_z(simulator, controller: IMotionController):

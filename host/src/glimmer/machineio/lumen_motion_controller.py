@@ -6,22 +6,18 @@
 
 from typing import override
 
+import pydantic
+
 from glimmer.common import logging
+from glimmer.common.math import BBox3D, Vec3D
 
 from . import gcode
 from .gcodeio import IGCodeIO
 from .i2cio import II2CIO
-from .motion_controller import AxisState, IMotionController, MotionControllerState
+from .motion_controller import AxisState, IMotionController, LightRGBA, MotionControllerState
 from .motion_controller_helpers import StateHelper, VirtualAxis
 from .pca9545a import PCA9545A
 from .xgzp6857d import XGZP6857D
-
-_DEFAULT_TOP_LIGHT = (255, 255, 255, 255)
-_DEFAULT_BOTTOM_LIGHT = (255, 255, 255, 255)
-_DEFAULT_VELOCITY_MM_S = 130
-_DEFAULT_ACCELERATION_MM_S2 = 3000
-_DEFAULT_Z_AXIS_LIMIT = 63
-_DEFAULT_Z_SAFE = 63 / 2
 
 _PUMP_MAP = dict(left=0, right=2)
 _VALVE_MAP = dict(left=1, right=3)
@@ -29,17 +25,28 @@ _PRESSURE_MAP = dict(left=0, right=1)
 _LIGHT_MAP = dict(bottom=0, top=1)
 
 
+class LumenMotionControllerConfig(pydantic.BaseModel):
+    axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
+    apply_axis_limits: bool = True
+    velocity_mm_s: float = 130
+    acceleration_mm_s2: float = 3000
+    safe_z: float = 63 / 2
+    default_top_light: LightRGBA = (255, 255, 255, 255)
+    default_bottom_light: LightRGBA = (255, 255, 255, 255)
+
+
 class LumenMotionController(IMotionController):
-    def __init__(self, gcodeio: IGCodeIO, i2cio: II2CIO):
+    def __init__(self, *, gcodeio: IGCodeIO, i2cio: II2CIO, config: LumenMotionControllerConfig | None = None):
         super().__init__()
+
+        self.config = config if config is not None else LumenMotionControllerConfig()
+
         self._log = logging.bind(prefix="motion")
+
         self._gcodeio = gcodeio
         self._i2cio = i2cio
         self._pressure_sensor = XGZP6857D(self._i2cio)
         self._sensor_mux = PCA9545A(self._i2cio)
-
-        self._z_axis_limit = _DEFAULT_Z_AXIS_LIMIT
-        self._z_axis_safe = _DEFAULT_Z_SAFE
 
         self._virtual_axes = [
             # For the Lumen, z_left and z_right are mapped to the single physical z axis. z_left is simply the same as
@@ -53,8 +60,8 @@ class LumenMotionController(IMotionController):
             VirtualAxis(
                 "z_right",
                 "z",
-                lambda position: self._z_axis_limit - position,
-                lambda position: self._z_axis_limit - position,
+                lambda position: self.config.axes_limits.end.z - position,
+                lambda position: self.config.axes_limits.end.z - position,
             ),
             # r_left and r_right are direct aliases to a and b respectively. This is done to maintain orthogonal names
             # for all axes & actuators used for each nozzle.
@@ -94,8 +101,8 @@ class LumenMotionController(IMotionController):
                 ),
                 # Actuators and effectors
                 lights=dict(
-                    top=_DEFAULT_TOP_LIGHT,
-                    bottom=_DEFAULT_BOTTOM_LIGHT,
+                    top=self.config.default_top_light,
+                    bottom=self.config.default_bottom_light,
                 ),
                 pumps=dict(
                     left=False,
@@ -148,8 +155,8 @@ class LumenMotionController(IMotionController):
         self.gcode(gcode.encode(m=85, s=2 * 60 * 60))
 
         # Reset all lights, pumps, and valves
-        self.set_light("top", *_DEFAULT_TOP_LIGHT)
-        self.set_light("bottom", *_DEFAULT_BOTTOM_LIGHT)
+        self.set_light("top", *self.config.default_top_light)
+        self.set_light("bottom", *self.config.default_bottom_light)
 
         for k in self.state().pumps:
             self.disable_pump(k)
@@ -167,9 +174,9 @@ class LumenMotionController(IMotionController):
     @override
     def set_movement_speed(self, velocity_mm_s: float | None = None, acceleration_mm_s2: float | None = None):
         if velocity_mm_s is None:
-            velocity_mm_s = _DEFAULT_VELOCITY_MM_S
+            velocity_mm_s = self.config.velocity_mm_s
         if acceleration_mm_s2 is None:
-            acceleration_mm_s2 = _DEFAULT_ACCELERATION_MM_S2
+            acceleration_mm_s2 = self.config.acceleration_mm_s2
 
         velocity_mm_m = velocity_mm_s * 60
 
@@ -215,13 +222,19 @@ class LumenMotionController(IMotionController):
         for axis in self._virtual_axes:
             axis.apply_move(axes)
 
+        # Constrain movement on primary x, y, and z axes
+        if self.config.apply_axis_limits:
+            for dim, axis in enumerate(("x", "y", "z")):
+                if axis in axes:
+                    axes[axis] = self.config.axes_limits.constrain_scalar(dim, axes[axis])
+
         self._state_helper.update_positions(axes)
 
         self.gcode(gcode.encode(g=0, **axes))
 
     @override
     def safe_z(self) -> None:
-        return self.move(dict(z=self._z_axis_safe))
+        return self.move(dict(z=self.config.safe_z))
 
     @override
     def finish_moves(self) -> None:
