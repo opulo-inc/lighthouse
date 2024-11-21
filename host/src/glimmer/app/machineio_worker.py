@@ -19,12 +19,6 @@ def setup(worker: IWorkerContext):
     photonio = PhotonIO(rs485io)
     motion = LumenMotionController(gcodeio, i2cio)
 
-    # TODO: This is a little less tidy than I like. `motion.connect` can't be passed directly to gcodeio.on_connected
-    # because it gets called from a different thread (typically the serial reader/writer thread). Ferrying it through
-    # context.call_soon ensures that it gets called from the worker's thread. Not sure how to tackle this, maybe making
-    # gcodeio's events buffered and manually pumped? Not sure.
-    gcodeio.on_connected(lambda port: worker.call_soon(motion.connect))
-
     #
     # Fura connections
     #
