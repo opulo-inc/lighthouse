@@ -117,6 +117,11 @@ class BBoxBase[VecT: VecBase]:
 
         return other.__class__(*result)
 
+    def constrain_scalar(self, dim: int, value: float):
+        low = self._start[dim]
+        high = self._end[dim]
+        return min(max(value, low), high)
+
     @override
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):

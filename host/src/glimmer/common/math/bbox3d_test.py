@@ -150,6 +150,17 @@ def test_constrain_point_2d():
     assert bb.constrain_point(Vec2D(2, 2)) == Vec2D(1, 1)
 
 
+def test_constrain_scalar():
+    bb = BBox3D(Vec3D(-1, -2, -3), Vec3D(1, 2, 3))
+
+    assert bb.constrain_scalar(0, -4) == -1
+    assert bb.constrain_scalar(0, 4) == 1
+    assert bb.constrain_scalar(1, -4) == -2
+    assert bb.constrain_scalar(1, 4) == 2
+    assert bb.constrain_scalar(2, -4) == -3
+    assert bb.constrain_scalar(2, 4) == 3
+
+
 def test_operations():
     assert BBox3D(Vec3D(0, 0, 0), Vec3D(1, 1, 1)) == BBox3D(Vec3D(0, 0, 0), Vec3D(1, 1, 1))
     assert BBox3D(Vec3D(0, 0, 0), Vec3D(1, 1, 1)) != BBox3D(Vec3D(0, 0, 0), Vec3D(1, 2, 3))
