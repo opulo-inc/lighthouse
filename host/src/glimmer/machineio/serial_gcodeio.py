@@ -24,7 +24,7 @@ class SerialGCodeIO(IGCodeIO):
     Given a serial port, it handles creating a connection, managing connection threads, and ferrying requests and
     responses.
 
-    Note: `on_connected()` and `on_disconnected()` will be called from different threads. Make sure your callbacks are
+    Note: `on_disconnected()` callbacks can be called by one of the background threads. Make sure your callbacks are
     thread-safe.
     """
 
