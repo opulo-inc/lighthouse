@@ -66,7 +66,6 @@ class SerialGCodeIO(IGCodeIO):
             self._update_state(connected=False, port=port, error=error)
             return False
 
-        self._log.success(f"connected to port {port}")
         return True
 
     def connect_to_io(self, serial: ISerialTextIO):
@@ -79,6 +78,7 @@ class SerialGCodeIO(IGCodeIO):
         self._connection.start()
         self._connection.promise.add_settled_callback(self._handle_connection_settled)
 
+        self._log.success(f"connected to port {serial.name}")
         self._connected = True
         self._update_state(connected=self._connected, port=self._serialio.name, error=None)
         self._on_connected(serial.name)

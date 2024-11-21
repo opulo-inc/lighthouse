@@ -90,7 +90,7 @@ class LumenMotionController(IMotionController):
     def _reset_state(self):
         self._state_helper.set(
             MotionControllerState(
-                connected=False,
+                connected=self._gcodeio.state().connected,
                 # Physical axes
                 axes=dict(
                     x=AxisState(kind="linear"),
@@ -121,7 +121,6 @@ class LumenMotionController(IMotionController):
 
     def handle_connected(self, port: str):
         self._log.info("gcodeio connected, initalizing")
-        self._state_helper.update(connected=True)
         self.reset()
 
     def handle_disconnected(self, err):
@@ -140,7 +139,7 @@ class LumenMotionController(IMotionController):
             # Try to read the firmware info to validate the connection as sometimes the port will open and look valid
             # but actually trying to communicate will cause a timeout.
             firmware_info = self.read_firmware_info()
-            self._log.success("connected", firmware_info=logging.shorten(firmware_info))
+            self._log.success("connected, configuring motion controller", firmware_info=logging.shorten(firmware_info))
         except TimeoutError as err:
             self._log.error("timeout while reading firmware info, connection invalid?", err=err)
             raise
@@ -169,7 +168,7 @@ class LumenMotionController(IMotionController):
         # Set default acceleration and feedrate
         self.set_movement_speed()
 
-        self._log.success("reset into known state, ready for commands")
+        self._log.success("ready for commands")
 
     @override
     def set_movement_speed(self, velocity_mm_s: float | None = None, acceleration_mm_s2: float | None = None):
