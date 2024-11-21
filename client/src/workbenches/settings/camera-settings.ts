@@ -209,8 +209,7 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
 
         this._settings = {
             ...settings,
-            driver: formData["driver"] as CameraSettings["driver"],
-            device: formData["device"] as string,
+            ...formData,
         };
     }
 }
