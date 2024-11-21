@@ -74,9 +74,16 @@ class LumenMotionController(IMotionController):
 
         self._reset_state()
 
+        # TODO: The on_disconnected event can execute from one of the serial IO background threads, which could cause
+        # some weird shit if we're not careful. Right now, these callbacks generally just reset state and don't try
+        # to do any I/O, so they seem fine for now.
+        self._gcodeio.on_connected(self.handle_connected)
+        self._gcodeio.on_disconnected(self.handle_disconnected)
+
     def _reset_state(self):
         self._state_helper.set(
             MotionControllerState(
+                connected=False,
                 # Physical axes
                 axes=dict(
                     x=AxisState(kind="linear"),
@@ -105,12 +112,21 @@ class LumenMotionController(IMotionController):
             )
         )
 
+    def handle_connected(self, port: str):
+        self._log.info("gcodeio connected, initalizing")
+        self._state_helper.update(connected=True)
+        self.reset()
+
+    def handle_disconnected(self, err):
+        self._log.info("gcodeio disconnected, resetting")
+        self._reset_state()
+
     @override
     def gcode(self, command: str) -> str:
         return self._gcodeio.send(command).result()
 
     @override
-    def connect(self):
+    def reset(self):
         self._reset_state()
 
         try:
@@ -121,16 +137,6 @@ class LumenMotionController(IMotionController):
         except TimeoutError as err:
             self._log.error("timeout while reading firmware info, connection invalid?", err=err)
             raise
-
-        self.reset()
-        self._log.success("controller reset, ready for commands")
-
-    @override
-    def reset(self):
-        self._reset_state()
-
-        # Read firmware info
-        self.read_firmware_info()
 
         # Set host keepalive
         self.gcode(gcode.encode(m=113, s=2))
@@ -155,6 +161,8 @@ class LumenMotionController(IMotionController):
 
         # Set default acceleration and feedrate
         self.set_movement_speed()
+
+        self._log.success("reset into known state, ready for commands")
 
     @override
     def set_movement_speed(self, velocity_mm_s: float | None = None, acceleration_mm_s2: float | None = None):

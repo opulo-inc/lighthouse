@@ -112,10 +112,6 @@ class MotionControllerStub(IMotionController):
         return ""
 
     @override
-    def connect(self):
-        self.__record(action="connect")
-
-    @override
     def reset(self):
         self.__record(action="reset")
         self.__reset()
