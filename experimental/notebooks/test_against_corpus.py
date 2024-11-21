@@ -6,11 +6,11 @@
 import random
 from pathlib import Path
 
-from fiducial_measurement import (
+from glimmer.vision import ImageAnnotations, VisionImage
+from glimmer.vision.fiducial_detection import (
     annotate_fiducials,
     detect_fiducials,
 )
-from vision_image import VisionAnnotate, VisionImage
 
 SRC_PATH = Path("/Users/stargirl/Desktop/top-images")
 ORIGINALS_PATH = SRC_PATH / "originals"
@@ -44,8 +44,8 @@ for n, source in enumerate(sources, 1):
 
     print(f"Found {len(fids)} fiducials")
 
-    draw = VisionAnnotate(img)
+    draw = ImageAnnotations(img)
     draw.draw_grid(spacing=PIXELS_PER_MM)
     draw.draw_crosshairs()
     annotated = annotate_fiducials(draw, fids)
-    annotated.get_snapshot().save(str(RESULTS_PATH / source.with_suffix(".png").name))
+    annotated.save(str(RESULTS_PATH / source.with_suffix(".png").name))

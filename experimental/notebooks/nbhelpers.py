@@ -1,5 +1,5 @@
 import ipywidgets
-from vision_image import VisionImage
+from glimmer.vision import VisionImage
 
 
 def image_grid(*imgs, columns=4):
