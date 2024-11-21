@@ -50,7 +50,7 @@ def model_replace[T: pydantic.BaseModel](val: T, _partial: T | None = None, /, *
 
 def model_validate_default[T: pydantic.BaseModel](
     model: type[T], value: T | dict | None, default: T
-) -> tuple[T, Exception | None]:
+) -> tuple[T, pydantic.ValidationError | None]:
     """Like `model_validate`, but uses the given default if validation fails."""
     if value is None:
         return default, None
