@@ -28,8 +28,6 @@ def setup(context: IWorkerContext, motion: IMotionController):
     context.register_command("pnp.pick", pnp.pick)
     context.register_command("pnp.place", pnp.place)
     context.register_command("pnp.discard", pnp.discard)
-    context.listen("gcodeio.on_connected", lambda *_, **__: pnp.handle_machine_connected())
-    context.listen("gcodeio.on_disconnected", lambda *_, **__: pnp.handle_machine_disconnected())
 
 
 class FuraCameraIOAdapter(ICameraIO):

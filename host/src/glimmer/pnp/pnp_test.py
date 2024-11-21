@@ -26,7 +26,7 @@ def make_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D |
     pnp = PickAndPlace(motion=motion, cameraio=cameraio)
 
     if connected:
-        pnp.handle_machine_connected()
+        motion.state_helper.update(connected=True)
 
     if homed:
         motion.state_helper.update_homed(motion.state().physical_axes)
@@ -50,9 +50,9 @@ def test_construction_initial_state():
 
 
 def test_connect_disconnect():
-    pnp, _, _ = make_pnp()
+    pnp, motion, _ = make_pnp()
 
-    pnp.handle_machine_connected()
+    motion.state_helper.update(connected=True)
 
     state = pnp.state()
     assert state.connected
@@ -61,7 +61,7 @@ def test_connect_disconnect():
     # force specific state so we can test disconnection.
     pnp._update_state(homed=True, xy_calibrated=True, xy_offset=Vec2D(-1, 2))  # pyright: ignore[reportPrivateUsage]
 
-    pnp.handle_machine_disconnected()
+    motion.state_helper.update(connected=False)
 
     state = pnp.state()
     assert not state.connected

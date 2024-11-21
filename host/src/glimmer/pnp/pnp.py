@@ -52,6 +52,7 @@ class PickAndPlace:
 
         # Derive some state from the motion controller.
         motion_state = self.motion.state()
+        state.connected = motion_state.connected
         state.homed = motion_state.homed
 
         motion_position = motion_state.position
@@ -67,19 +68,13 @@ class PickAndPlace:
             state.nozzles[name].location = Vec3D(*adjusted, z)
             state.nozzles[name].rotation = Angle.from_degrees(rotation)
 
+        # If not connected, clear any previous calibration
+        if not state.connected:
+            state.homed = False
+            state.xy_calibrated = False
+            state.xy_offset = Vec2D(0, 0)
+
         self._set_state(state)
-
-    def handle_machine_connected(self):
-        self._update_state(connected=True)
-
-    def handle_machine_disconnected(self):
-        self._update_state(
-            connected=False,
-            homed=False,
-            xy_calibrated=False,
-            xy_offset=Vec2D(0, 0),
-            head_location=Vec2D(0, 0),
-        )
 
     def _handle_motion_state_changed(self, state: MotionControllerState):
         self._update_state()
