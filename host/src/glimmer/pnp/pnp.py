@@ -13,7 +13,7 @@ from glimmer.common.math.angle import Angle
 from glimmer.common.math.vec3d import Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
-from glimmer.machineio.motion_controller import IMotionController
+from glimmer.machineio.motion_controller import IMotionController, MotionControllerState
 from glimmer.vision.fiducial_detection import (
     FiducialMeasurement,
     ImageAnnotations,
@@ -41,8 +41,11 @@ class PickAndPlace:
         self.motion = motion
         self.cameraio = cameraio
         self.config = PickAndPlaceConfig()
+
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
         self._update_state()
+
+        motion.on_state_changed(self._handle_motion_state_changed)
 
     def _update_state(self, **kwargs):
         state = model_replace(self.state(), **kwargs)
@@ -77,6 +80,9 @@ class PickAndPlace:
             xy_offset=Vec2D(0, 0),
             head_location=Vec2D(0, 0),
         )
+
+    def _handle_motion_state_changed(self, state: MotionControllerState):
+        self._update_state()
 
     def _check(self, *, connected=True, homed=False, xy_calibrated=False, nozzle: str | None = None):
         state = self.state()
