@@ -6,7 +6,6 @@
 
 import { create } from "@glimmer/common/yrsa";
 import { connectionCall, subscribeOnConnect } from "./connection";
-import * as gcodeio from "./gcodeio";
 
 export interface ControllerState {
     axes: Record<string, AxisState>;
@@ -66,10 +65,6 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
             await get().getState();
         },
     );
-
-    // When gcodeio's connection state changes, update it here, too. This lets users of this store not have to also
-    // use the gcodeioStore to get connectivity info.
-    gcodeio.selectConnected.subscribe((connected) => set({ connected }));
 
     return {
         connected: false,
