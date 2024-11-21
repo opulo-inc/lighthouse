@@ -68,12 +68,12 @@ class CameraSettings(pydantic.BaseModel):
             case "null":
                 pass
             case "http":
-                assert self.url is not None
+                assert self.url is not None, "http camera must have a url"
             case "virtual":
-                assert self.port is not None
+                assert self.port is not None, "virtual cameras must have a port"
             case "ustreamer":
-                assert self.device is not None
-                assert self.port is not None
+                assert self.device is not None, "ustreamer cameras must have a device"
+                assert self.port is not None, "ustreamer camera must have a port"
 
         return self
 

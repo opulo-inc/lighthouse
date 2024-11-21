@@ -82,10 +82,15 @@ class CameraIO:
         self._update_state(devices=devices)
         return devices
 
-    async def apply_settings(self, camera: CameraName, settings: CameraSettings | dict | None) -> CameraSettings:
+    async def apply_settings(
+        self, camera: CameraName, settings: CameraSettings | dict | None, *, use_default: bool = False
+    ) -> CameraSettings:
         settings_, err = model_validate_default(CameraSettings, settings, DEFAULT_SETTINGS[camera])
         if err:
-            self._log.warning(f"couldn't load settings for {camera}, using defaults")
+            if use_default:
+                self._log.warning(f"couldn't load settings for {camera}, using defaults", err=err)
+            else:
+                raise err
 
         mgr = self.camera_mgrs[camera]
 
@@ -105,7 +110,7 @@ class CameraIO:
         self._log.info("applying settings to multiple cameras")
         for camera in CAMERAS:
             settings = section.get(camera)
-            await self.apply_settings(camera, settings)
+            await self.apply_settings(camera, settings, use_default=True)
 
     def get_settings_combined(self) -> dict[str, dict[str, Any]]:
         return {name: mgr.state.settings.model_dump() for name, mgr in self.camera_mgrs.items()}
