@@ -17,7 +17,7 @@ def setup(worker: IWorkerContext):
     i2cio = MarlinI2CIO(gcodeio)
     rs485io = MarlinRS485IO(gcodeio)
     photonio = PhotonIO(rs485io)
-    motion = LumenMotionController(gcodeio, i2cio)
+    motion = LumenMotionController(gcodeio=gcodeio, i2cio=i2cio)
 
     #
     # Fura connections
