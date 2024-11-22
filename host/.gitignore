@@ -35,3 +35,4 @@ venv/
 wheels/
 settings.json
 *.log
+imagediff/
