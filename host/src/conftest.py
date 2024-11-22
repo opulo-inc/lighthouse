@@ -7,4 +7,5 @@ import glimmer.common.logging  # noqa: F401 # pyright: ignore[reportUnusedImport
 
 pytest_plugins = [
     "glimmer.simulator.fixtures",
+    "glimmer.common.testing.pytest_context",
 ]
