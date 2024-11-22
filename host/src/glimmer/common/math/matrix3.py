@@ -42,6 +42,10 @@ class Matrix3:
             return cls(cos, sin, 0, -sin, cos, 0)
         return cls(cos, -sin, 0, sin, cos, 0)
 
+    def inverse(self) -> Self:
+        inv = np.linalg.inv(self._mat())
+        return self.__class__(*inv.reshape(-1)[:6])
+
     @override
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):

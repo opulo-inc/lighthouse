@@ -44,6 +44,13 @@ def test_rotation():
     assert (m @ Vec2D(100, 0)) == pytest.approx(Vec2D(0, -100))
 
 
+def test_inverse():
+    m = Matrix3.translation(-100, 100)
+    mi = m.inverse()
+
+    assert m @ mi == Matrix3.identity()
+
+
 def test_matmul_identity():
     i = Matrix3.identity()
     t = Matrix3.translation(-100, 100)
