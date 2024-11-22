@@ -14,6 +14,18 @@ from .vec2d import Vec2D
 
 
 class Matrix3:
+    """A basic 3x2 2d transformation matrix.
+
+    Note that this is row-major order. Elements are arranged as:
+
+    ```
+        [0, 1, 2]
+        [3, 4, 5]
+    ```
+
+    The third row is implicitly always `[0, 0, 1]`.
+    """
+
     __slots__ = ("elements",)
 
     def __init__(self, a: float, b: float, c: float, d: float, e: float, f: float):
@@ -45,6 +57,10 @@ class Matrix3:
     def inverse(self) -> Self:
         inv = np.linalg.inv(self._mat())
         return self.__class__(*inv.reshape(-1)[:6])
+
+    def to_column_major(self) -> list[float]:
+        """Returns elements in column-major order, suitable to pass to pass to CSS's `matrix()` transform."""
+        return self.elements.reshape(2, 3).ravel(order="F").tolist()
 
     @override
     def __eq__(self, other: object) -> bool:

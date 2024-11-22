@@ -89,6 +89,11 @@ def test_matmul_combination():
     assert (s1 @ t1) @ Vec2D(0, 0) == Vec2D(200, 400)
 
 
+def test_column_major():
+    m = Matrix3(0, 1, 2, 3, 4, 5)
+    assert m.to_column_major() == [0, 3, 1, 4, 2, 5]
+
+
 def test_pydantic():
     m = Matrix3.identity()
     adapter = TypeAdapter(Matrix3)
