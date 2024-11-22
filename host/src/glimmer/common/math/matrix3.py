@@ -3,9 +3,11 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from typing import Literal, Self, overload, override
+from typing import Any, Literal, Self, overload, override
 
 import numpy as np
+import pydantic
+import pydantic_core
 
 from .angle import Angle
 from .vec2d import Vec2D
@@ -77,3 +79,22 @@ class Matrix3:
         return f"Matrix3({','.join(f'{n:.4G}' for n in self)})"
 
     __str__ = __repr__
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
+    ) -> pydantic_core.core_schema.CoreSchema:
+        elements_schema = pydantic_core.core_schema.tuple_schema([pydantic_core.core_schema.float_schema()] * 6)
+
+        schema = pydantic_core.core_schema.with_info_after_validator_function(
+            function=lambda v, _: cls(*v),
+            schema=elements_schema,
+            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
+                function=lambda v: v.elements.tolist()
+            ),
+        )
+
+        # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+        cls.__pydantic_serializer__ = pydantic_core.SchemaSerializer(schema)
+
+        return schema
