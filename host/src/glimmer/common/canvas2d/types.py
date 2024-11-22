@@ -20,9 +20,7 @@ import numpy
 type Color = int | tuple[float, float, float, float] | tuple[float, float, float]
 type LineDash = None | Sequence[float | int]
 type FillRule = Literal["nonzero", "evenodd"]
-type Matrix = tuple[
-    float, float, float, float, float, float, float, float, float, float, float, float, float, float, float, float
-]
+type Matrix3x2 = tuple[float, float, float, float, float, float]
 type TextAlign = Literal["left", "right", "center", "start", "end"]
 type TextBaseline = Literal["top", "hanging", "middle", "alphabetic", "ideographic", "bottom"]
 type GlobalCompositeOperation = Literal[
@@ -308,10 +306,17 @@ class CanvasRenderingContext2D(Protocol):
 
     # Transformations
 
-    def get_transform(self) -> Matrix:
+    def get_transform(self) -> Matrix3x2:
         """Retrieves the current transformation matrix being applied to the context.
 
         See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/getTransform
+        """
+        ...
+
+    def set_transform(self, a: float, b: float, c: float, d: float, e: float, f: float):
+        """Replaces the current transformation matrix.
+
+        See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/setTransform
         """
         ...
 

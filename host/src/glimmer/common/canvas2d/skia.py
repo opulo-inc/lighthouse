@@ -364,7 +364,16 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
 
     @override
     def transform(self, a: float, b: float, c: float, d: float, e: float, f: float):
-        raise NotImplementedError
+        # parameters are in column-major order.
+        mat = skia.Matrix()
+        mat.setAffine([a, b, c, d, e, f])
+        self._skcanvas.concat(mat)
+
+    @override
+    def set_transform(self, a: float, b: float, c: float, d: float, e: float, f: float):
+        mat = skia.Matrix()
+        mat.setAffine([a, b, c, d, e, f])
+        self._skcanvas.setMatrix(mat)
 
     @override
     def reset_transform(self):
