@@ -14,7 +14,8 @@ See:
 from __future__ import annotations
 
 from os import PathLike, fspath
-from typing import override
+from pathlib import Path
+from typing import Self, override
 
 import numpy
 import skia
@@ -64,6 +65,13 @@ class SkiaImageBitmap(ImageBitmap):
     @override
     def save(self, filename: PathLike | str):
         self.skia_image.save(fspath(filename), skia.kPNG)
+
+    @override
+    @classmethod
+    def load(cls, filename: str | PathLike) -> Self:
+        with Path(filename).open("rb") as fp:
+            skia_image = skia.Image.open(fp)
+        return cls(skia_image)
 
 
 def _ndarray_to_skia_image(src: numpy.ndarray, *, copy: bool = True):

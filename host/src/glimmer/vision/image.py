@@ -42,9 +42,10 @@ class VisionImage(canvas2d.ImageBitmap):
 
         self.colorspace = colorspace
 
+    @override
     @classmethod
-    def load(cls, path: PathLike | str) -> Self:
-        mat = cv2.imread(os.fspath(path))
+    def load(cls, filename: PathLike | str) -> Self:
+        mat = cv2.imread(os.fspath(filename))
         return cls(mat)
 
     @classmethod
