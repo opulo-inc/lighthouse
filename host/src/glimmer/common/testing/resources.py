@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from glimmer.common.canvas2d.skia import SkiaImageBitmap
+from glimmer.common.canvas2d import ImageBitmap
 
 from .pytest_context import get_context
 
@@ -48,4 +48,4 @@ def write_json(path_: str | Path, obj: Any, **kwargs):
 
 
 def read_image(path_: str | Path):
-    return SkiaImageBitmap.load(path(path_))
+    return ImageBitmap.load(path(path_))
