@@ -149,7 +149,7 @@ class CameraIO:
 
 
 def _generate_frame(text: str):
-    canvas = canvas2d.SkiaCanvas(640, 480)
+    canvas = canvas2d.Canvas(640, 480)
     ctx = canvas.get_context()
     ctx.fill_style = (0, 1, 1, 1)
     ctx.fill_rect(0, 0, 640, 480)
