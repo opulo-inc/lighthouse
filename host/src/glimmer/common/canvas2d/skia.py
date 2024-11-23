@@ -21,11 +21,11 @@ import numpy
 import skia
 
 from ._internals import Canvas2DState, FontInfo
-from .types import Canvas, CanvasRenderingContext2D, FillRule, GlobalCompositeOperation, ImageBitmap
+from .types import FillRule, GlobalCompositeOperation, ICanvas, ICanvasRenderingContext2D, IImageBitmap
 
 
-class SkiaImageBitmap(ImageBitmap):
-    def __init__(self, src: skia.Image | ImageBitmap | numpy.ndarray):
+class SkiaImageBitmap(IImageBitmap):
+    def __init__(self, src: skia.Image | IImageBitmap | numpy.ndarray):
         super().__init__()
 
         if isinstance(src, numpy.ndarray):
@@ -115,7 +115,7 @@ def _ndarray_to_skia_image(src: numpy.ndarray, *, copy: bool = True):
     raise ValueError(msg)
 
 
-class SkiaCanvas(Canvas):
+class SkiaCanvas(ICanvas):
     def __init__(
         self,
         width: int,
@@ -127,7 +127,7 @@ class SkiaCanvas(Canvas):
         self.height = height
 
     @classmethod
-    def from_image(cls, src: ImageBitmap | numpy.ndarray):
+    def from_image(cls, src: IImageBitmap | numpy.ndarray):
         if not isinstance(src, SkiaImageBitmap):
             src = SkiaImageBitmap(src)
 
@@ -146,7 +146,7 @@ class SkiaCanvas(Canvas):
         return SkiaImageBitmap(self.skia_surface.makeImageSnapshot())
 
 
-class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
+class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     def __init__(self, canvas: SkiaCanvas):
         super().__init__()
         self.canvas = canvas
@@ -404,7 +404,7 @@ class SkiaCanvasRenderingContext2D(CanvasRenderingContext2D):
     @override
     def draw_image(
         self,
-        image: Canvas | ImageBitmap | numpy.ndarray,
+        image: ICanvas | IImageBitmap | numpy.ndarray,
         *,
         dx: float = 0,
         dy: float = 0,

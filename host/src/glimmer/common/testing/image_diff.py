@@ -7,12 +7,12 @@ from pathlib import Path
 
 import numpy as np
 
-from glimmer.common.canvas2d import ImageBitmap, SkiaImageBitmap
+from glimmer.common.canvas2d import IImageBitmap, ImageBitmap
 
 from . import pytest_context, resources
 
 
-def assert_images(reference: str | Path | ImageBitmap, candidate: str | Path | ImageBitmap, tolerance: float = 1):
+def assert_images(reference: str | Path | IImageBitmap, candidate: str | Path | IImageBitmap, tolerance: float = 1):
     """Compares two images, raises an AssertionError if their mean squared error is higher than `tolerance`."""
     __tracebackhide__ = operator.methodcaller("errisinstance", ImageDiffAssertionError)
 
@@ -51,16 +51,16 @@ class ImageDiffAssertionError(AssertionError):
         self.paths = paths
 
 
-def _ensure_image(image_or_path: str | Path | ImageBitmap | SkiaImageBitmap) -> SkiaImageBitmap:
+def _ensure_image(image_or_path: str | Path | IImageBitmap | ImageBitmap) -> ImageBitmap:
     match image_or_path:
         case str():
-            return SkiaImageBitmap.load(resources.path(image_or_path))
+            return ImageBitmap.load(resources.path(image_or_path))
         case Path():
-            return SkiaImageBitmap.load(image_or_path)
-        case SkiaImageBitmap():
+            return ImageBitmap.load(image_or_path)
+        case ImageBitmap():
             return image_or_path
         case _:
-            return SkiaImageBitmap(image_or_path)
+            return ImageBitmap(image_or_path)
 
 
 class ImageDiff:
@@ -88,7 +88,7 @@ class ImageDiff:
         return np.mean(self.squared_error())
 
     def image(self):
-        return SkiaImageBitmap(self._clip_and_convert())
+        return ImageBitmap(self._clip_and_convert())
 
     def mask(self, threshold=10):
         return self.error() > threshold
@@ -100,11 +100,11 @@ class ImageDiff:
         data = np.full_like(self.data, black)
         mask = self.mask(threshold=threshold)
         data[mask] = white
-        return SkiaImageBitmap(data)
+        return ImageBitmap(data)
 
     def highlighted(self, threshold=10):
         data = self._clip_and_convert()
         ink = np.full(3, 255, dtype=np.uint8)
         mask = self.mask(threshold=threshold)
         data[mask, :3] ^= ink
-        return SkiaImageBitmap(data)
+        return ImageBitmap(data)

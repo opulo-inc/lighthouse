@@ -3,16 +3,16 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from .skia import SkiaCanvas, SkiaCanvasRenderingContext2D, SkiaImageBitmap
+from .default import Canvas, CanvasRenderingContext2D, ImageBitmap
 from .types import (
-    Canvas,
-    CanvasRenderingContext2D,
     Color,
     FillRule,
-    ImageBitmap,
+    ICanvas,
+    ICanvasRenderingContext2D,
+    IImageBitmap,
+    IPath2D,
     LineDash,
     Matrix3x2,
-    Path2D,
     TextAlign,
     TextBaseline,
 )
@@ -22,13 +22,13 @@ __all__ = [
     "CanvasRenderingContext2D",
     "Color",
     "FillRule",
+    "ICanvas",
+    "ICanvasRenderingContext2D",
+    "IImageBitmap",
     "ImageBitmap",
+    "IPath2D",
     "LineDash",
     "Matrix3x2",
-    "Path2D",
     "TextAlign",
     "TextBaseline",
-    "SkiaCanvas",
-    "SkiaCanvasRenderingContext2D",
-    "SkiaImageBitmap",
 ]

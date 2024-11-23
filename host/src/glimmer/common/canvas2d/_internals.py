@@ -2,11 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""Common implementation details that can be used for any Canvas2D implementations."""
 
 import dataclasses
 from typing import Literal, Self
 
-from .types import CanvasRenderingContext2D, Color, GlobalCompositeOperation, LineDash, TextAlign, TextBaseline
+from .types import Color, GlobalCompositeOperation, ICanvasRenderingContext2D, LineDash, TextAlign, TextBaseline
 
 
 @dataclasses.dataclass
@@ -36,12 +37,12 @@ class Canvas2DState:
     text_baseline: TextBaseline = "alphabetic"
 
     @classmethod
-    def from_context(cls, context: CanvasRenderingContext2D):
+    def from_context(cls, context: ICanvasRenderingContext2D):
         keys = [field.name for field in dataclasses.fields(cls)]
         data = {key: getattr(context, key) for key in keys if hasattr(context, key)}
         return cls(**data)
 
-    def to_context(self, context: CanvasRenderingContext2D):
+    def to_context(self, context: ICanvasRenderingContext2D):
         keys = [field.name for field in dataclasses.fields(self)]
         for key in keys:
             if not hasattr(context, key):

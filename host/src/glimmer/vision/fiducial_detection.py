@@ -92,7 +92,7 @@ def detect_fiducials(img: VisionImage, *, diameter_mm: float, ppmm: float, margi
     return fiducials
 
 
-def annotate_fiducials(dst: canvas2d.ImageBitmap, fiducials: list[FiducialMeasurement]) -> ImageAnnotations:
+def annotate_fiducials(dst: canvas2d.IImageBitmap, fiducials: list[FiducialMeasurement]) -> ImageAnnotations:
     draw = ImageAnnotations(dst)
     draw.context.font = "20px bold sans-serif"
     draw.context.fill_style = (0, 1, 0)

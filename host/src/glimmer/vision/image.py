@@ -17,7 +17,7 @@ from glimmer.common import canvas2d
 type Colorspace = Literal["BGR", "RGB", "RGBA", "GRAY"]
 
 
-class VisionImage(canvas2d.ImageBitmap):
+class VisionImage(canvas2d.IImageBitmap):
     data: MatLike
     height: int
     width: int
@@ -80,9 +80,9 @@ class VisionImage(canvas2d.ImageBitmap):
     def to_rgba(self):
         return self.to_colorspace("RGBA")
 
-    def as_canvas_image(self) -> canvas2d.SkiaImageBitmap:
+    def as_canvas_image(self) -> canvas2d.ImageBitmap:
         self.to_rgba()
-        return canvas2d.SkiaImageBitmap(self.data)
+        return canvas2d.ImageBitmap(self.data)
 
     @override
     def as_jpeg(self, quality: int = 80) -> bytes:

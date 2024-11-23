@@ -3,7 +3,10 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Type definitions for Canvas2D
+Type definitions for Canvas2D.
+
+While this mostly sticks to the Web API specs, there's a few changes that make this all easier to use in
+Python.
 
 See:
 - https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D
@@ -53,7 +56,7 @@ type GlobalCompositeOperation = Literal[
 ]
 
 
-class Path2D(Protocol):
+class IPath2D(Protocol):
     """Abstract Path2D
 
     See: https://developer.mozilla.org/en-US/docs/Web/API/Path2D
@@ -62,7 +65,7 @@ class Path2D(Protocol):
     # TODO: at some point we might want to actually put together an interface for this.
 
 
-class ImageBitmap(Protocol):
+class IImageBitmap(Protocol):
     """Abstract class for image bitmaps.
 
     See:
@@ -73,13 +76,13 @@ class ImageBitmap(Protocol):
     height: int
 
     @classmethod
-    def load(cls, filename: str | PathLike) -> ImageBitmap: ...
+    def load(cls, filename: str | PathLike) -> IImageBitmap: ...
 
+    def save(self, filename: str | PathLike): ...
     def as_bytes(self) -> bytes: ...
     def as_array(self) -> numpy.ndarray: ...
     def as_jpeg(self, quality: int = 80) -> bytes: ...
     def as_png(self) -> bytes: ...
-    def save(self, filename: str | PathLike): ...
 
     def _repr_png_(self) -> bytes | None:
         return self.as_png()
@@ -88,7 +91,7 @@ class ImageBitmap(Protocol):
         return self.as_jpeg()
 
 
-class Canvas(Protocol):
+class ICanvas(Protocol):
     """Abstract class for Canvas.
 
     See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement
@@ -97,17 +100,23 @@ class Canvas(Protocol):
     width: int
     height: int
 
-    def get_context(self) -> CanvasRenderingContext2D: ...
-    def get_snapshot(self) -> ImageBitmap: ...
+    def get_context(self) -> ICanvasRenderingContext2D: ...
+    def get_snapshot(self) -> IImageBitmap: ...
+
+    def _repr_png_(self) -> bytes | None:
+        return self.get_snapshot().as_png()
+
+    def _repr_jpeg_(self) -> bytes | None:
+        return self.get_snapshot().as_jpeg()
 
 
-class CanvasRenderingContext2D(Protocol):
+class ICanvasRenderingContext2D(Protocol):
     """Abstract class for the rendering context for Canvas.
 
     See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D
     """
 
-    canvas: Canvas
+    canvas: ICanvas
 
     # Drawing rectangles
 
@@ -293,14 +302,14 @@ class CanvasRenderingContext2D(Protocol):
 
     # Drawing paths
 
-    def fill(self, *, fill_rule: FillRule = "nonzero", path: Path2D | None = None):
+    def fill(self, *, fill_rule: FillRule = "nonzero", path: IPath2D | None = None):
         """Fills the current sub-paths with the current fill style.
 
         See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/fill
         """
         ...
 
-    def stroke(self, path: Path2D | None = None):
+    def stroke(self, path: IPath2D | None = None):
         """Strokes the current sub-paths with the current stroke style..
 
         See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/stroke
@@ -381,7 +390,7 @@ class CanvasRenderingContext2D(Protocol):
 
     def draw_image(
         self,
-        image: ImageBitmap | Canvas | numpy.ndarray,
+        image: IImageBitmap | ICanvas | numpy.ndarray,
         *,
         dx: float = 0,
         dy: float = 0,

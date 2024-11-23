@@ -18,18 +18,18 @@ from glimmer.common import canvas2d
 from .image import VisionImage
 
 
-class ImageAnnotations(canvas2d.ImageBitmap):
-    def __init__(self, src: canvas2d.ImageBitmap):
+class ImageAnnotations(canvas2d.IImageBitmap):
+    def __init__(self, src: canvas2d.IImageBitmap):
         super().__init__()
         match src:
             case ImageAnnotations():
                 self.canvas = src.canvas
             case VisionImage():
-                self.canvas = canvas2d.SkiaCanvas.from_image(src.as_canvas_image())
-            case canvas2d.SkiaImageBitmap():
-                self.canvas = canvas2d.SkiaCanvas.from_image(src)
+                self.canvas = canvas2d.Canvas.from_image(src.as_canvas_image())
+            case canvas2d.ImageBitmap():
+                self.canvas = canvas2d.Canvas.from_image(src)
             case _:
-                msg = f"src must be a Image, ImageAnnotations, or SkiaImageBitmap, got {src!r}"
+                msg = f"src must be a Image, ImageAnnotations, or ImageBitmap, got {src!r}"
                 raise ValueError(msg)
 
         self.width = self.canvas.width
@@ -37,8 +37,13 @@ class ImageAnnotations(canvas2d.ImageBitmap):
         self.context = self.canvas.get_context()
         self.context.font = "16px sans-serif"
 
-    def as_canvas_image(self) -> canvas2d.SkiaImageBitmap:
+    def as_canvas_image(self) -> canvas2d.ImageBitmap:
         return self.canvas.get_snapshot()
+
+    @override
+    @classmethod
+    def load(cls, filename: str | PathLike) -> Self:
+        return cls(canvas2d.ImageBitmap.load(filename))
 
     @override
     def as_jpeg(self, quality: int = 80) -> bytes:

@@ -5,7 +5,7 @@
 
 import dataclasses
 
-from glimmer.common.canvas2d import CanvasRenderingContext2D, Color, SkiaCanvas
+from glimmer.common.canvas2d import Canvas, CanvasRenderingContext2D, Color
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
 
 type Coord2D = tuple[float, float]
@@ -242,7 +242,7 @@ def _render_top_camera_frame(ctx: CanvasRenderingContext2D, cfg: Config, state: 
 
 
 def _setup_canvas_and_ctx(config: Config, size: tuple[int, int], camera: tuple[float, float, float, float]):
-    canvas = SkiaCanvas(*size)
+    canvas = Canvas(*size)
     ctx = canvas.get_context()
     _set_camera(ctx, config.workspace_size, *camera)
     return canvas, ctx
