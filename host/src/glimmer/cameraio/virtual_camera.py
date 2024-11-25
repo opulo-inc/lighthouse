@@ -77,7 +77,8 @@ class VirtualCamera(BaseCamera):
         if not self.state.connected:
             raise NoDeviceSnapshotError()
 
-        return bytes(self._manager.frame)
+        snapshot = bytes(self._manager.frame)
+        return super().apply_image_transforms(snapshot)
 
     async def send_frame(self, frame: ByteString):
         if not self._thread or not self._thread.is_alive:

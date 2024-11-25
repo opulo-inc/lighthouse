@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import override
 
-from glimmer.common import logging
+from glimmer.common import canvas2d, logging
 from glimmer.common.events import Emitter, Event
 
 from .types import CameraSettings, CameraState, Controls, ControlsNotSupportedError, ControlValues, ICamera
@@ -37,3 +37,11 @@ class BaseCamera(ICamera):
     @override
     async def write_controls(self, values: ControlValues) -> Controls:
         raise ControlsNotSupportedError()
+
+    def apply_image_transforms(self, snapshot: bytes) -> bytes:
+        if self.settings.transforms.is_default:
+            return snapshot
+
+        img = canvas2d.ImageBitmap.load(snapshot)
+        img = canvas2d.transform_image(img, self.settings.transforms.to_image_transforms())
+        return img.encode("jpg")

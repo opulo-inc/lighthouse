@@ -6,18 +6,15 @@ from __future__ import annotations
 
 from pathlib import Path
 from subprocess import SubprocessError
-from typing import Literal, override
+from typing import override
 
 import aiohttp
-import cv2
-import numpy as np
 
-from glimmer.cameraio.http_camera import HTTPRequestSnapshotError
-from glimmer.cameraio.v4l2.types import V4L2Error
 from glimmer.common.aio.process import Process
 
 from . import v4l2
 from ._base_camera import BaseCamera
+from .http_camera import HTTPRequestSnapshotError
 from .types import (
     CameraError,
     CameraSettings,
@@ -28,6 +25,7 @@ from .types import (
     NoDeviceControlError,
     NoDeviceSnapshotError,
 )
+from .v4l2.types import V4L2Error
 
 
 class UstreamerCamera(BaseCamera):
@@ -111,16 +109,7 @@ class UstreamerCamera(BaseCamera):
 
             snapshot = await resp.read()
 
-            # HACK: Because basically no cameras support hardware flip/rotation, we apply the flip and rotation manually
-            # here before handing the snapshot off. See the note in CameraSettings.
-            snapshot = _apply_rotation_and_flip(
-                snapshot,
-                hflip=self.settings.flip_horizontal,
-                vflip=self.settings.flip_vertical,
-                rotation=self.settings.rotation,
-            )
-
-            return snapshot
+        return super().apply_image_transforms(snapshot)
 
     @override
     async def read_controls(self) -> Controls:
@@ -184,33 +173,3 @@ def _settings_to_command_line(settings: CameraSettings) -> list[str]:
         out.append("--verbose")
 
     return out
-
-
-def _apply_rotation_and_flip(
-    src: bytes, *, hflip: bool = False, vflip: bool = False, rotation: Literal[0, 90, 180, 270] = 0
-) -> bytes:
-    if not hflip and not vflip and rotation == 0:
-        return src
-
-    src_array = np.frombuffer(src, np.uint8)
-    img = cv2.imdecode(src_array, cv2.IMREAD_UNCHANGED)
-
-    if hflip and vflip:
-        cv2.flip(img, -1, img)
-    elif hflip:
-        cv2.flip(img, 1, img)
-    elif vflip:
-        cv2.flip(img, 0, img)
-
-    match rotation:
-        case 0:
-            pass
-        case 90:
-            img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
-        case 180:
-            cv2.rotate(img, cv2.ROTATE_180, img)
-        case 270:
-            img = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
-
-    _, dst = cv2.imencode(".jpg", img)
-    return dst.tobytes()

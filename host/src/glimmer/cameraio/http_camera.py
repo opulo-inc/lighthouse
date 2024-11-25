@@ -52,7 +52,9 @@ class HTTPCamera(BaseCamera):
             if resp.status != 200:
                 raise HTTPRequestSnapshotError(resp.status)
 
-            return await resp.read()
+            snapshot = await resp.read()
+
+        return super().apply_image_transforms(snapshot)
 
 
 class HTTPRequestSnapshotError(SnapshotError):

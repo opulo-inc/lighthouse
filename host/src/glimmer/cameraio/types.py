@@ -8,7 +8,9 @@ from typing import Literal, Protocol, Self
 
 import pydantic
 
+from glimmer.common.canvas2d.helpers import ImageTransforms
 from glimmer.common.events import Event
+from glimmer.common.math import Matrix3, Vec2D
 
 from . import v4l2
 
@@ -27,6 +29,55 @@ class ICamera(Protocol):
     async def snapshot(self) -> bytes: ...
     async def read_controls(self) -> Controls: ...
     async def write_controls(self, values: ControlValues) -> Controls: ...
+
+
+class CameraImageTransforms(pydantic.BaseModel):
+    """A set of transformations applied to frames/snapshots from a given camera.
+
+    This is handled via `canvas2d.ImageTransforms`, which applies the transformations in the order flip, scale, rotate,
+    then translate.
+
+    Note that although some cameras have hardware support for these kinds of transformations, it isn't widely supported
+    or even supported on the cameras chosen for the Lumen. Our solution is to do these transformations in software
+    after capture, however, transforming every frame would be far too taxing on the host.
+
+    Therefore these transformations are not applied to the camera stream, only to `ICamera.get_snapshot()`. To
+    account for this, this information is used by the client to apply the transformations to the stream preview via
+    CSS. This vastly reduces the CPU load on the host.
+    """
+
+    flip_vertical: bool = False
+    flip_horizontal: bool = False
+    scale: Vec2D = Vec2D(1, 1)
+    rotate: Literal[0, 90, 180, 270] = 0
+    translate: Vec2D = Vec2D(0, 0)
+
+    @pydantic.computed_field
+    @property
+    def matrix3(self) -> Matrix3:
+        return self.to_image_transforms().matrix3()
+
+    @pydantic.computed_field
+    @property
+    def is_default(self) -> bool:
+        return (
+            self.flip_vertical is False
+            and self.flip_horizontal is False
+            and self.scale == Vec2D(1, 1)
+            and self.rotate == 0
+            and self.translate == Vec2D(0, 0)
+        )
+
+    def to_image_transforms(self):
+        return ImageTransforms(
+            flip_vertical=self.flip_vertical,
+            flip_horizontal=self.flip_horizontal,
+            scale_x=self.scale.x,
+            scale_y=self.scale.y,
+            rotate=self.rotate,
+            translate_x=self.translate.x,
+            translate_y=self.translate.y,
+        )
 
 
 class CameraSettings(pydantic.BaseModel):
@@ -52,14 +103,10 @@ class CameraSettings(pydantic.BaseModel):
     device_error_delay: int = 1
     verbose: bool = False
 
-    # HACK: although ustreamer has command-line flags for these settings, basically no cameras support them.
-    # therefore, this doesn't have an effect on the hardware side of things. Our present strategy is to have the client
-    # apply transformations to the preview image as needed. UstreamerCamera's snapshot() also does the rotation
-    # before handing off the image.
-    flip_vertical: bool = False
-    flip_horizontal: bool = False
-    rotation: Literal[0, 90, 180, 270] = 0
+    # Image transformations
+    transforms: CameraImageTransforms = pydantic.Field(default_factory=CameraImageTransforms)
 
+    # Camera controls
     controls: ControlValues = pydantic.Field(default_factory=ControlValues)
 
     @pydantic.model_validator(mode="after")
