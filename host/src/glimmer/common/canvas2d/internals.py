@@ -135,4 +135,4 @@ def default_encoded_image_quality(format: EncodedImageFormat):  # noqa: A002
         case "png" | "webp":
             return 1.0
         case "jpg":
-            return 0.8
+            return 0.95
