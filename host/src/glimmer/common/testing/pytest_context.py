@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import contextvars
-import importlib.resources
 from collections.abc import Callable
 from dataclasses import dataclass
 from types import ModuleType
@@ -31,8 +30,7 @@ _ctx = contextvars.ContextVar[PyTestContext]("pytest_context")
 
 
 @pytest.fixture(scope="function", autouse=True)  # noqa: PT003
-def _add_context(request: pytest.FixtureRequest):  # type: ignore
-    print("files", importlib.resources.files(request.module))
+def _add_function_context(request: pytest.FixtureRequest):  # type: ignore
     token = _ctx.set(
         PyTestContext(
             module=request.module,
