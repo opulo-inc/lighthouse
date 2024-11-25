@@ -6,17 +6,17 @@
 
 import cv2
 
-from .image import VisionImage
+from .opencv_image_bitmap import OpenCVImageBitmap
 
 
-def blur_median(img: VisionImage, ksize: int) -> VisionImage:
+def blur_median(img: OpenCVImageBitmap, ksize: int) -> OpenCVImageBitmap:
     ksize = ksize | 1  # Ensure ksize is an odd integer
-    cv2.medianBlur(src=img.data, ksize=ksize, dst=img.data)
+    cv2.medianBlur(src=img.mat, ksize=ksize, dst=img.mat)
     return img
 
 
 def detect_circles(
-    img: VisionImage,
+    img: OpenCVImageBitmap,
     blur: int = 5,
     min_dist: float = 50,
     threshold: int = 300,
@@ -25,7 +25,7 @@ def detect_circles(
     max_radius: float = 100,
     max_results: int = 20,
 ) -> list[tuple[float, float, float]]:
-    img.to_grayscale()
+    img = img.to_grayscale()
 
     if blur > 0:
         blur_median(img, blur)
@@ -35,7 +35,7 @@ def detect_circles(
     max_radius = round(max_radius)
 
     circles = cv2.HoughCircles(
-        img.data,
+        img.mat,
         method=cv2.HOUGH_GRADIENT_ALT,
         dp=1,
         minDist=min_dist,

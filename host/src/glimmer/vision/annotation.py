@@ -8,68 +8,31 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from math import ceil
-from os import PathLike
 from typing import Self, override
-
-from numpy import ndarray
 
 from glimmer.common import canvas2d
 
-from .image import VisionImage
 
-
-class ImageAnnotations(canvas2d.IImageBitmap):
-    def __init__(self, src: canvas2d.IImageBitmap):
+class ImageAnnotations(canvas2d.IHasImageData):
+    def __init__(self, src: canvas2d.IImageBitmap | canvas2d.IHasImageData | Self):
         super().__init__()
-        match src:
-            case ImageAnnotations():
-                self.canvas = src.canvas
-            case VisionImage():
-                self.canvas = canvas2d.Canvas.from_image(src.as_canvas_image())
-            case canvas2d.ImageBitmap():
-                self.canvas = canvas2d.Canvas.from_image(src)
-            case _:
-                msg = f"src must be a Image, ImageAnnotations, or ImageBitmap, got {src!r}"
-                raise ValueError(msg)
+
+        if isinstance(src, ImageAnnotations):
+            self.canvas = src.canvas
+        else:
+            self.canvas = canvas2d.Canvas.from_image(src)
 
         self.width = self.canvas.width
         self.height = self.canvas.height
         self.context = self.canvas.get_context()
         self.context.font = "16px sans-serif"
 
-    def as_canvas_image(self) -> canvas2d.ImageBitmap:
-        return self.canvas.get_snapshot()
+    def to_image(self) -> canvas2d.IImageBitmap:
+        return self.canvas.to_image()
 
     @override
-    @classmethod
-    def load(cls, filename: str | PathLike) -> Self:
-        return cls(canvas2d.ImageBitmap.load(filename))
-
-    @override
-    def as_jpeg(self, quality: int = 80) -> bytes:
-        return self.as_canvas_image().as_jpeg(quality=quality)
-
-    @override
-    def as_png(self) -> bytes:
-        return self.as_canvas_image().as_png()
-
-    @override
-    def as_array(self) -> ndarray:
-        return self.as_canvas_image().as_array()
-
-    @override
-    def as_bytes(self) -> bytes:
-        return self.as_array().tobytes()
-
-    @override
-    def save(self, filename: PathLike | str):
-        return self.as_canvas_image().save(filename)
-
-    def __copy__(self) -> Self:
-        return self.__class__(self.as_canvas_image())
-
-    def as_vision_image(self) -> VisionImage:
-        return VisionImage(self.canvas.get_snapshot().as_array(), colorspace="RGBA")
+    def __image_data__(self) -> canvas2d.ImageData:
+        return self.to_image().__image_data__()
 
     def draw_circle(
         self,

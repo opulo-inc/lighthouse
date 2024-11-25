@@ -4,10 +4,10 @@
 
 from . import ops
 from .annotation import ImageAnnotations
-from .image import VisionImage
+from .opencv_image_bitmap import OpenCVImageBitmap
 
 __all__ = [
     "ops",
     "ImageAnnotations",
-    "VisionImage",
+    "OpenCVImageBitmap",
 ]

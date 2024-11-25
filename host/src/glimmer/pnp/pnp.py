@@ -237,7 +237,7 @@ class PickAndPlace:
         margin: float,
         ppmm: float,
     ) -> FiducialMeasurement:
-        src = vision.VisionImage.from_jpeg_bytes(snapshot)
+        src = vision.OpenCVImageBitmap.load(snapshot)
         src.save("snapshot.jpg")
 
         fids = detect_fiducials(
@@ -256,7 +256,7 @@ class PickAndPlace:
         draw.draw_grid(spacing=ppmm)
         draw.draw_crosshairs()
         annotated = annotate_fiducials(draw, fids)
-        annotated.save("snapshot-annotated.jpg")
+        annotated.to_image().save("snapshot-annotated.jpg")
 
         return fids[0]
 

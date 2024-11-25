@@ -14,7 +14,7 @@ from glimmer.common import canvas2d
 
 from . import ops
 from .annotation import ImageAnnotations
-from .image import VisionImage
+from .opencv_image_bitmap import OpenCVImageBitmap
 
 
 class FiducialMeasurement(BaseModel):
@@ -61,7 +61,9 @@ class FiducialMeasurement(BaseModel):
         return math.sqrt(self.x**2 + self.y**2)
 
 
-def detect_fiducials(img: VisionImage, *, diameter_mm: float, ppmm: float, margin: float) -> list[FiducialMeasurement]:
+def detect_fiducials(
+    img: OpenCVImageBitmap, *, diameter_mm: float, ppmm: float, margin: float
+) -> list[FiducialMeasurement]:
     radius_px = diameter_mm * ppmm / 2
     min_radius_px = radius_px * (1.0 - margin)
     max_radius_px = radius_px * (1.2 + margin)
@@ -92,7 +94,7 @@ def detect_fiducials(img: VisionImage, *, diameter_mm: float, ppmm: float, margi
     return fiducials
 
 
-def annotate_fiducials(dst: canvas2d.IImageBitmap, fiducials: list[FiducialMeasurement]) -> ImageAnnotations:
+def annotate_fiducials(dst: canvas2d.IHasImageData, fiducials: list[FiducialMeasurement]) -> ImageAnnotations:
     draw = ImageAnnotations(dst)
     draw.context.font = "20px bold sans-serif"
     draw.context.fill_style = (0, 1, 0)
@@ -117,7 +119,7 @@ def annotate_fiducials(dst: canvas2d.IImageBitmap, fiducials: list[FiducialMeasu
 
 if __name__ == "__main__":
     filename = Path(sys.argv[1])
-    src = VisionImage.load(filename)
+    src = OpenCVImageBitmap.load(filename)
 
     mmpx = 0.01302083
     ppmm = 1 / mmpx
@@ -135,4 +137,4 @@ if __name__ == "__main__":
     draw.draw_grid(spacing=ppmm)
     draw.draw_crosshairs()
     annotated = annotate_fiducials(draw, fids)
-    annotated.save(filename.with_stem(filename.stem + "-annotated"))
+    annotated.to_image().save(filename.with_stem(filename.stem + "-annotated"))
