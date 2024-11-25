@@ -15,10 +15,10 @@ See:
 from __future__ import annotations
 
 from collections.abc import Sequence
-from os import PathLike
-from typing import Literal, Protocol
+from pathlib import Path
+from typing import Any, Literal, Protocol, override, runtime_checkable
 
-import numpy
+import numpy as np
 
 type Color = int | tuple[float, float, float, float] | tuple[float, float, float]
 type LineDash = None | Sequence[float | int]
@@ -65,7 +65,17 @@ class IPath2D(Protocol):
     # TODO: at some point we might want to actually put together an interface for this.
 
 
-class IImageBitmap(Protocol):
+type ImageData = np.ndarray[Any, np.dtype[np.uint8]]
+
+
+@runtime_checkable
+class IHasImageData(Protocol):
+    def __image_data__(self) -> ImageData:
+        """Returns image data as a numpy array. The array should be in RGBA8 format, in the shape of [height, width, 4]."""
+        ...
+
+
+class IImageBitmap(IHasImageData, Protocol):
     """Abstract class for image bitmaps.
 
     See:
@@ -76,22 +86,42 @@ class IImageBitmap(Protocol):
     height: int
 
     @classmethod
-    def load(cls, filename: str | PathLike) -> IImageBitmap: ...
+    def load(cls, filename_or_bytes: str | Path | bytes) -> IImageBitmap:
+        """Loads the image from a given filename or encoded bytes."""
+        ...
 
-    def save(self, filename: str | PathLike): ...
-    def as_bytes(self) -> bytes: ...
-    def as_array(self) -> numpy.ndarray: ...
-    def as_jpeg(self, quality: int = 80) -> bytes: ...
-    def as_png(self) -> bytes: ...
+    def save(self, filename: str | Path, quality: float | None = None):
+        """Encodes and saves the image to the given filename."""
+        ...
+
+    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:  # noqa: A002
+        """Encodes the image to the specified format.
+
+        Roughly the same as HTMLCanvasElement.toBlob()
+
+        Ref: https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob
+        """
+        ...
+
+    def data(self) -> ImageData:
+        """Returns a view or copy of the underlying RGBA data."""
+        ...
+
+    @override
+    def __image_data__(self) -> ImageData:
+        return self.data()
 
     def _repr_png_(self) -> bytes | None:
-        return self.as_png()
+        return self.encode("png")
 
     def _repr_jpeg_(self) -> bytes | None:
-        return self.as_jpeg()
+        return self.encode("jpg")
 
 
-class ICanvas(Protocol):
+type EncodedImageFormat = Literal["png", "jpg", "webp"]
+
+
+class ICanvas(IHasImageData, Protocol):
     """Abstract class for Canvas.
 
     See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement
@@ -101,13 +131,14 @@ class ICanvas(Protocol):
     height: int
 
     def get_context(self) -> ICanvasRenderingContext2D: ...
-    def get_snapshot(self) -> IImageBitmap: ...
+
+    def to_image(self) -> IImageBitmap: ...
 
     def _repr_png_(self) -> bytes | None:
-        return self.get_snapshot().as_png()
+        return self.to_image()._repr_png_()  # type: ignore
 
     def _repr_jpeg_(self) -> bytes | None:
-        return self.get_snapshot().as_jpeg()
+        return self.to_image()._repr_jpeg_()  # type: ignore
 
 
 class ICanvasRenderingContext2D(Protocol):
@@ -390,7 +421,7 @@ class ICanvasRenderingContext2D(Protocol):
 
     def draw_image(
         self,
-        image: IImageBitmap | ICanvas | numpy.ndarray,
+        image: IHasImageData | ImageData,
         *,
         dx: float = 0,
         dy: float = 0,

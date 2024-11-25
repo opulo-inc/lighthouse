@@ -13,31 +13,46 @@ See:
 
 from __future__ import annotations
 
-from os import PathLike, fspath
+import os
 from pathlib import Path
 from typing import Self, override
 
-import numpy
+import numpy as np
 import skia
 
-from ._internals import Canvas2DState, FontInfo
-from .types import FillRule, GlobalCompositeOperation, ICanvas, ICanvasRenderingContext2D, IImageBitmap
+from .internals import Canvas2DState, FontInfo, default_encoded_image_quality, encoded_image_format_from_path
+from .types import (
+    EncodedImageFormat,
+    FillRule,
+    GlobalCompositeOperation,
+    ICanvas,
+    ICanvasRenderingContext2D,
+    IHasImageData,
+    IImageBitmap,
+    ImageData,
+)
 
 
 class SkiaImageBitmap(IImageBitmap):
-    def __init__(self, src: skia.Image | IImageBitmap | numpy.ndarray):
+    def __init__(self, src: IHasImageData | ImageData | skia.Image):
         super().__init__()
 
-        if isinstance(src, numpy.ndarray):
-            src = _ndarray_to_skia_image(src)
-        elif isinstance(src, SkiaImageBitmap):
+        if isinstance(src, SkiaImageBitmap):
             src = src.skia_image
-        elif isinstance(src, skia.Image):
-            pass
-        elif hasattr(src, "as_array"):
-            src = _ndarray_to_skia_image(src.as_array())
-        else:
-            msg = "src must be either an ImageBitmap, a skia.Image, or a numpy.ndarray, got {src!r}"
+
+        if isinstance(src, IHasImageData):
+            src = src.__image_data__()
+
+        if isinstance(src, np.ndarray):
+            src = skia.Image.fromarray(
+                src,
+                colorType=skia.ColorType.kRGBA_8888_ColorType,
+                alphaType=skia.AlphaType.kOpaque_AlphaType,
+                copy=True,
+            )
+
+        if not isinstance(src, skia.Image):
+            msg = "src must be either one of IHasImageData, skia.Image, np.ndarray, got {src!r}"
             raise TypeError(msg)
 
         self.skia_image: skia.Image = src
@@ -45,74 +60,45 @@ class SkiaImageBitmap(IImageBitmap):
         self.height = self.skia_image.height()
 
     @override
-    def as_array(self) -> numpy.ndarray:
+    def data(self) -> ImageData:
         return self.skia_image.toarray()
 
     @override
-    def as_bytes(self) -> bytes:
-        return self.skia_image.tobytes()
-
-    @override
-    def as_jpeg(self, quality: int = 80) -> bytes:
-        data = self.skia_image.encodeToData(encodedImageFormat=skia.kJPEG, quality=quality)
-        return bytes(data.data())
-
-    @override
-    def as_png(self) -> bytes:
-        data = self.skia_image.encodeToData(encodedImageFormat=skia.kPNG, quality=100)
-        return bytes(data.data())
-
-    @override
-    def save(self, filename: PathLike | str):
-        self.skia_image.save(fspath(filename), skia.kPNG)
-
-    @override
     @classmethod
-    def load(cls, filename: str | PathLike) -> Self:
-        with Path(filename).open("rb") as fp:
-            skia_image = skia.Image.open(fp)
+    def load(cls, filename_or_bytes: str | Path | bytes) -> Self:
+        if isinstance(filename_or_bytes, str | Path):
+            skia_image = skia.Image.open(os.fspath(filename_or_bytes))
+        else:
+            data = skia.Data.MakeWithCopy(filename_or_bytes)
+            skia_image = skia.Image.MakeFromEncoded(data)
+
         return cls(skia_image)
 
+    @override
+    def save(self, filename: Path | str, quality: float | None = None):
+        filename = Path(filename)
+        img_format = encoded_image_format_from_path(filename)
+        encoded = self.encode(format=img_format, quality=quality)
+        filename.write_bytes(encoded)
 
-def _ndarray_to_skia_image(src: numpy.ndarray, *, copy: bool = True):
-    if len(src.shape) != 3:
-        msg = f"expected an array of [y, x, pixel], got {src.shape}"
-        raise ValueError(msg)
+    @override
+    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:
+        match format:
+            case "jpg":
+                skia_format = skia.kJPEG
+            case "png":
+                skia_format = skia.kPNG
+            case "webp":
+                skia_format = skia.kWEBP
 
-    bpp = src.shape[2]
+        if quality is None:
+            quality = default_encoded_image_quality(format)
 
-    # Assume grayscale image
-    if bpp == 1:
-        return skia.Image.fromarray(
-            src,
-            colorType=skia.ColorType.kRGBA_8888_ColorType,
-            alphaType=skia.AlphaType.kOpaque_AlphaType,
-            copy=copy,
-        )
+        quality = min(int(quality * 100), 100)
 
-    # Assume RGB
-    if bpp == 3:
-        # Skia doesn't have native support for 24-bit images like this, so convert it.
-        rgba = numpy.full(shape=[src.shape[0], src.shape[1], 4], fill_value=255, dtype=numpy.uint8)
-        rgba[:, :, :3] = src
-        return skia.Image.fromarray(
-            rgba,
-            colorType=skia.ColorType.kRGBA_8888_ColorType,
-            alphaType=skia.AlphaType.kOpaque_AlphaType,
-            copy=copy,
-        )
+        data = self.skia_image.encodeToData(encodedImageFormat=skia_format, quality=quality)
 
-    # Assume RGBA
-    if bpp == 4:
-        return skia.Image.fromarray(
-            src,
-            colorType=skia.ColorType.kRGBA_8888_ColorType,
-            alphaType=skia.AlphaType.kOpaque_AlphaType,
-            copy=copy,
-        )
-
-    msg = f"Unable to convert {src} to skia Image, unknown format or channel layout"
-    raise ValueError(msg)
+        return bytes(data.data())
 
 
 class SkiaCanvas(ICanvas):
@@ -127,7 +113,7 @@ class SkiaCanvas(ICanvas):
         self.height = height
 
     @classmethod
-    def from_image(cls, src: IImageBitmap | numpy.ndarray):
+    def from_image(cls, src: IHasImageData):
         if not isinstance(src, SkiaImageBitmap):
             src = SkiaImageBitmap(src)
 
@@ -142,8 +128,12 @@ class SkiaCanvas(ICanvas):
         return SkiaCanvasRenderingContext2D(self)
 
     @override
-    def get_snapshot(self) -> SkiaImageBitmap:
+    def to_image(self) -> SkiaImageBitmap:
         return SkiaImageBitmap(self.skia_surface.makeImageSnapshot())
+
+    @override
+    def __image_data__(self) -> ImageData:
+        return self.to_image().__image_data__()
 
 
 class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
@@ -171,7 +161,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
             Style=skia.Paint.kFill_Style,
             AntiAlias=True,
         )
-        paint.setBlendMode(_blendmode_from_global_composite_operation(self.global_composite_operation))
+        paint.setBlendMode(_CompositeOpToBlendMode[self.global_composite_operation])
         return paint
 
     def _make_stroke_paint(
@@ -187,7 +177,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         if self.line_dash:
             paint.setPathEffect(skia.DashPathEffect.Make(self.line_dash, self.line_dash_offset))
 
-        paint.setBlendMode(_blendmode_from_global_composite_operation(self.global_composite_operation))
+        paint.setBlendMode(_CompositeOpToBlendMode[self.global_composite_operation])
         return paint
 
     def _make_paragraph(self, text: str):
@@ -404,7 +394,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     @override
     def draw_image(
         self,
-        image: ICanvas | IImageBitmap | numpy.ndarray,
+        image: IHasImageData | ImageData,
         *,
         dx: float = 0,
         dy: float = 0,
@@ -415,14 +405,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         swidth: float | None = None,
         sheight: float | None = None,
     ):
-        # Duck-typing Canvas since it's a protocol.
-        if hasattr(image, "get_snapshot"):
-            image = image.get_snapshot()  # type: ignore
-
-        if not isinstance(image, SkiaImageBitmap):
-            image = SkiaImageBitmap(image)
-
-        skia_image = image.skia_image
+        skia_image = SkiaImageBitmap(image).skia_image
         w = skia_image.width()
         h = skia_image.height()
 
@@ -452,57 +435,31 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         raise NotImplementedError()
 
 
-def _blendmode_from_global_composite_operation(operation: GlobalCompositeOperation):
-    match operation:
-        case "source-over":
-            return skia.BlendMode.kSrcOver
-        case "source-in":
-            return skia.BlendMode.kSrcIn
-        case "source-out":
-            return skia.BlendMode.kSrcOut
-        case "source-atop":
-            return skia.BlendMode.kSrcATop
-        case "destination-over":
-            return skia.BlendMode.kDstOver
-        case "destination-in":
-            return skia.BlendMode.kDstIn
-        case "destination-out":
-            return skia.BlendMode.kDstOut
-        case "destination-atop":
-            return skia.BlendMode.kDstATop
-        case "lighter":
-            return skia.BlendMode.kPlus
-        case "copy":
-            return skia.BlendMode.kSrc
-        case "xor":
-            return skia.BlendMode.kXor
-        case "multiply":
-            return skia.BlendMode.kMultiply
-        case "screen":
-            return skia.BlendMode.kScreen
-        case "overlay":
-            return skia.BlendMode.kOverlay
-        case "darken":
-            return skia.BlendMode.kDarken
-        case "lighten":
-            return skia.BlendMode.kLighten
-        case "color-dodge":
-            return skia.BlendMode.kColorDodge
-        case "color-burn":
-            return skia.BlendMode.kColorBurn
-        case "hard-light":
-            return skia.BlendMode.kHardLight
-        case "soft-light":
-            return skia.BlendMode.kSoftLight
-        case "difference":
-            return skia.BlendMode.kDifference
-        case "exclusion":
-            return skia.BlendMode.kExclusion
-        case "hue":
-            return skia.BlendMode.kHue
-        case "saturation":
-            return skia.BlendMode.kSaturation
-        case "color":
-            return skia.BlendMode.kColor
-        case "luminosity":
-            return skia.BlendMode.kLuminosity
+_CompositeOpToBlendMode: dict[GlobalCompositeOperation, skia.BlendMode] = {
+    "source-over": skia.BlendMode.kSrcOver,
+    "source-in": skia.BlendMode.kSrcIn,
+    "source-out": skia.BlendMode.kSrcOut,
+    "source-atop": skia.BlendMode.kSrcATop,
+    "destination-over": skia.BlendMode.kDstOver,
+    "destination-in": skia.BlendMode.kDstIn,
+    "destination-out": skia.BlendMode.kDstOut,
+    "destination-atop": skia.BlendMode.kDstATop,
+    "lighter": skia.BlendMode.kPlus,
+    "copy": skia.BlendMode.kSrc,
+    "xor": skia.BlendMode.kXor,
+    "multiply": skia.BlendMode.kMultiply,
+    "screen": skia.BlendMode.kScreen,
+    "overlay": skia.BlendMode.kOverlay,
+    "darken": skia.BlendMode.kDarken,
+    "lighten": skia.BlendMode.kLighten,
+    "color-dodge": skia.BlendMode.kColorDodge,
+    "color-burn": skia.BlendMode.kColorBurn,
+    "hard-light": skia.BlendMode.kHardLight,
+    "soft-light": skia.BlendMode.kSoftLight,
+    "difference": skia.BlendMode.kDifference,
+    "exclusion": skia.BlendMode.kExclusion,
+    "hue": skia.BlendMode.kHue,
+    "saturation": skia.BlendMode.kSaturation,
+    "color": skia.BlendMode.kColor,
+    "luminosity": skia.BlendMode.kLuminosity,
+}

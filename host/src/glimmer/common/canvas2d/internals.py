@@ -2,12 +2,21 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""Common implementation details that can be used for any Canvas2D implementations."""
+"""Common implementation details that can be used for any Canvas2D implementation."""
 
 import dataclasses
+from pathlib import Path
 from typing import Literal, Self
 
-from .types import Color, GlobalCompositeOperation, ICanvasRenderingContext2D, LineDash, TextAlign, TextBaseline
+from .types import (
+    Color,
+    EncodedImageFormat,
+    GlobalCompositeOperation,
+    ICanvasRenderingContext2D,
+    LineDash,
+    TextAlign,
+    TextBaseline,
+)
 
 
 @dataclasses.dataclass
@@ -50,7 +59,7 @@ class Canvas2DState:
             setattr(context, key, getattr(self, key))
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(slots=True, frozen=True)
 class FontInfo:
     style: Literal["italic", "oblique", "normal"] = "normal"
     weight: Literal["light", "normal", "bold"] = "normal"
@@ -93,6 +102,8 @@ class FontInfo:
                         font_family = " ".join(parts[index + 1 :])
                     break
 
+        font_family = font_family.strip('"')
+
         if font_size:
             try:
                 font_size = float(font_size[:-2])
@@ -103,3 +114,25 @@ class FontInfo:
             font_size = 16
 
         return cls(style=font_style, weight=font_weight, family=font_family, size=font_size)
+
+
+def encoded_image_format_from_path(path: Path | str) -> EncodedImageFormat:
+    ext = Path(path).suffix.lower()
+    match ext:
+        case ".png":
+            return "png"
+        case ".jpg" | ".jpeg":
+            return "jpg"
+        case ".webp":
+            return "webp"
+        case _:
+            msg = f"Unsupported format {ext}"
+            raise ValueError(msg)
+
+
+def default_encoded_image_quality(format: EncodedImageFormat):  # noqa: A002
+    match format:
+        case "png" | "webp":
+            return 1.0
+        case "jpg":
+            return 0.8
