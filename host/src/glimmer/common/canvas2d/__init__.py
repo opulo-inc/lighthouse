@@ -4,6 +4,7 @@
 
 
 from .default import Canvas, CanvasRenderingContext2D, ImageBitmap
+from .helpers import transform_image
 from .types import (
     Color,
     EncodedImageFormat,
@@ -35,4 +36,5 @@ __all__ = [
     "Matrix3x2",
     "TextAlign",
     "TextBaseline",
+    "transform_image",
 ]

@@ -1,0 +1,70 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+
+from dataclasses import dataclass
+from typing import Literal
+
+from glimmer.common.math import Matrix3, Vec2D
+from glimmer.common.math.angle import Angle
+
+from .default import Canvas, ImageBitmap
+from .types import IHasImageData, IImageBitmap
+
+
+@dataclass(slots=True)
+class ImageTransforms:
+    """Helper for creating a matrix used to perform common image transformations.
+
+    Transformations are applied in the order flip, scale, rotate, then translate."""
+
+    flip_vertical: bool = False
+    flip_horizontal: bool = False
+    scale_x: float = 1
+    scale_y: float = 1
+    rotate: float = 0  # degrees
+    translate_x: float = 0
+    translate_y: float = 0
+
+    def matrix3(self) -> Matrix3:
+        m_flip = Matrix3.scaling(-1 if self.flip_horizontal else 1, -1 if self.flip_vertical else 1)
+        m_scale = Matrix3.scaling(self.scale_x, self.scale_y)
+        m_rotate = Matrix3.rotation(Angle.from_degrees(self.rotate), direction="counterclockwise")
+        m_translate = Matrix3.translation(self.translate_x, self.translate_y)
+
+        return m_translate @ m_rotate @ m_scale @ m_flip
+
+
+def transform_image(
+    src: IHasImageData, matrix_or_transforms: Matrix3 | ImageTransforms, origin: Vec2D | Literal["center"] = "center"
+) -> IImageBitmap:
+    """Given an image, apply the given image transforms or transformation matrix.
+
+    The `origin` essentially wraps the transform in a translation, exactly how CSS `transform` and `transform_origin`
+    work.
+    """
+    if not isinstance(src, ImageBitmap):
+        src = ImageBitmap(src)
+
+    if origin == "center":
+        origin = Vec2D(src.width / 2, src.height / 2)
+
+    if isinstance(matrix_or_transforms, ImageTransforms):
+        matrix = matrix_or_transforms.matrix3()
+    else:
+        matrix = matrix_or_transforms
+
+    mt = Matrix3.translation(*(-origin))
+    mti = mt.inverse()
+    m = mti @ matrix @ mt
+
+    # Note: not using .from_image() to avoid drawing the image twice.
+    canvas = Canvas(src.width, src.height)
+    ctx = canvas.get_context()
+
+    ctx.set_transform(*m.to_column_major())
+
+    ctx.draw_image(src)
+
+    return canvas.to_image()
