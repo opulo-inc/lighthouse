@@ -286,5 +286,5 @@ class Visualizer:
 if __name__ == "__main__":
     v = Visualizer(Config())
     state = LumenSimulatorState()
-    v.render_overview(state).get_snapshot().save("overview.png")
-    v.render_top_camera(state).get_snapshot().save("top_camera.png")
+    v.render_overview(state).to_image().save("overview.png")
+    v.render_top_camera(state).to_image().save("top_camera.png")
