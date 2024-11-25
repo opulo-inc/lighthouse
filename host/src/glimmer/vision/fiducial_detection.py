@@ -62,8 +62,10 @@ class FiducialMeasurement(BaseModel):
 
 
 def detect_fiducials(
-    img: OpenCVImageBitmap, *, diameter_mm: float, ppmm: float, margin: float
+    img: canvas2d.IHasImageData, *, diameter_mm: float, ppmm: float, margin: float
 ) -> list[FiducialMeasurement]:
+    img = OpenCVImageBitmap(img)
+
     radius_px = diameter_mm * ppmm / 2
     min_radius_px = radius_px * (1.0 - margin)
     max_radius_px = radius_px * (1.2 + margin)
@@ -118,7 +120,11 @@ def annotate_fiducials(dst: canvas2d.IHasImageData, fiducials: list[FiducialMeas
 
 
 if __name__ == "__main__":
-    filename = Path(sys.argv[1])
+    if len(sys.argv) > 1:
+        filename = Path(sys.argv[1])
+    else:
+        filename = Path(__file__).parent / "resources/fiducial.webp"
+
     src = OpenCVImageBitmap.load(filename)
 
     mmpx = 0.01302083
