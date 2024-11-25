@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from glimmer.common.canvas2d import IImageBitmap, ImageBitmap
+from glimmer.common.canvas2d.types import IHasImageData
 
 from . import pytest_context, resources
 
@@ -15,6 +16,8 @@ from . import pytest_context, resources
 def assert_images(reference: str | Path | IImageBitmap, candidate: str | Path | IImageBitmap, tolerance: float = 1):
     """Compares two images, raises an AssertionError if their mean squared error is higher than `tolerance`."""
     __tracebackhide__ = operator.methodcaller("errisinstance", ImageDiffAssertionError)
+
+    calling_fn = pytest_context.get_context().function
 
     ref_img = _ensure_image(reference)
     cand_img = _ensure_image(candidate)
@@ -25,7 +28,7 @@ def assert_images(reference: str | Path | IImageBitmap, candidate: str | Path | 
 
     dst = resources.path("imagediff")
     dst.mkdir(parents=True, exist_ok=True)
-    test_name = pytest_context.get_context().function.__name__
+    test_name = calling_fn.__name__
     ref_dst = dst / f"{test_name}.reference.png"
     cand_dst = dst / f"{test_name}.candidate.png"
     diff_dst = dst / f"{test_name}.diff.png"
@@ -51,7 +54,7 @@ class ImageDiffAssertionError(AssertionError):
         self.paths = paths
 
 
-def _ensure_image(image_or_path: str | Path | IImageBitmap | ImageBitmap) -> ImageBitmap:
+def _ensure_image(image_or_path: str | Path | ImageBitmap | IHasImageData) -> ImageBitmap:
     match image_or_path:
         case str():
             return ImageBitmap.load(resources.path(image_or_path))
@@ -69,10 +72,10 @@ class ImageDiff:
         self.data = data
 
     @classmethod
-    def from_images(cls, img1, img2):
-        img1 = img1.as_array().astype(np.float32)
-        img2 = img2.as_array().astype(np.float32)
-        diff = np.abs(img2 - img1)
+    def from_images(cls, img1: IImageBitmap, img2: IImageBitmap):
+        img1_data = img1.data().astype(np.float32)
+        img2_data = img2.data().astype(np.float32)
+        diff = np.abs(img2_data - img1_data)
         return cls(diff)
 
     def _clip_and_convert(self):
