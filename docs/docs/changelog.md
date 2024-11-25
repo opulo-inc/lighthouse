@@ -5,6 +5,182 @@
 ## Pre-release sprints
 
 
+### November 25th, 2024
+
+A long sprint means a long changelog, but goodness I didn't expect it to be quite this long. Highlights include:
+
+- A _huge_ revisit of "Subsystems" and reworking them into "Workers", removing direct dependencies on Fura and leading to a great deal of simplification. This makes Glimmer's bits far easier to use in other programs (like `leash`) and makes things easier to test and maintain. It should now be much easier to trace Glimmer's inner workings starting from `glimmer/app/app.py`.
+- A small shift in how we treat `GCodeIO` created a domino effect of simplifying every system that depends on it directly or indirectly. `GCodeIO` is now a long-lived instance instead of a transient object that's replaced every time the host connects to the controller, and this change in perspective allowed me to rip out entire stacks of code.
+- Improvements to `Canvas2D` spurned by supporting image transformation in `cameraio`. It's now much easier to work with `ImageBitmap`s - you can now freely use `SkiaImageBitmap` and `OpenCVImageBitmap` interchangably!
+- An absurd amount of code gardening, improving various aspects of the host codebase. It's a nicer place to be now.
+
+#### Host
+
+Common:
+
+- Removed `glimmer.common.result`, it was more trouble than it was worth.
+- Removed `IntrospectGenericBases`, all code that used this was refactored to use simpler `__init_subclass__` hooks.
+- Added `Emitter.pair()` helper constructor, which returns an `Emitter` and an `Event`.
+- Added `SimpleObservableState` helper, useful for managing a `state` variable and having `on_state_changed()` events.
+- Added `pydantic.model_replace()` helper.
+- Added `pydantic.model_validate_default()` helper.
+- Added `ExceptionAsStr` pydantic helper.
+- Fixed crash when `system_info` couldn't find the release version.
+
+Common/AIO:
+
+- Removed `call_periodically()` in favor of having the calling code invoke `create_task()`, updated `periodic()`'s type hints to use `AsyncFunction`.
+- Added `aio.types` with some useful type aliases.
+- Improved types for `RunnerThread.run_in_loop()` and `RunnerThread.run_in_loop_future()`.
+- Changed generic `Callable` argument to `CoroutineFunction` for `Restartable`.
+- Changed `aio.RunnerThread` to not needlessly delete the reference to the loop on shutdown.
+
+Common/Threading:
+
+- Added `Promise` class methods `from_value()`, `from_error()`, and `from_callable()` to help with creating promises synchronously.
+- Updated `SequentialDispatcher` to not use old `Promise.from_callable()`.
+- Removed unused `DeferredObjectProxy`.
+
+Common/Math:
+
+- Added `math.Matrix3` for 2d transformations.
+- Added `BBox.constrain_scalar()`.
+- Added `Vec2D.is_close()` / `Vec3D.is_close()` helpers for comparison, especially in tests.
+- Removed usage of `IntrospectBaseClasses` in the `Vec`/`BBox` classes in favor of simpler `__init_subclass__` hooks.
+
+Common/Web:
+
+- Reworked how `websocket.Connection.handle` manages its reading and writing tasks, fixing an issue where shutting down the host would result in a benign but annoying `InvalidStateError`.
+- Added `is_closed()` and `setup_app()` to `websocket.ConnectionManager`, renamed `close_all()` to `close()`.
+- Fixed `web/runner_test.py` to use `CancelledError` instead of private `web.GracefulExit` error.
+
+Common/JSON-RPC:
+
+- Removed unused `jsonrpc.group`.
+- Added `jsonrpc.Router.method_schemas()` helper.
+- Added `WSJSONRPCPlugin` which handles gluing `aiohttp` and `jsonrpc` together.
+
+Common/Fura:
+
+- Reworked some Fura terminology around "Host"/"Service" - "ServiceHost" becomes "Worker", likewise things named with "Host" or "Service" have been renamed to use "Worker".
+- Improved `fura.asyncio` - it now behaves more like its threaded sibling, where the event loop runs "forever". Additionally renamed `call_soon()` to `run_soon()` to be consistent with asyncio terminology.
+- Added `call_soon()` to Fura's `IWorker` and `IWorkerContext` interfaces, added tests for it in `thread_worker` and `async_worker`.
+- Removed Fura's `async_start()` and `async_stop()` callbacks
+- Removed `fura.global_context` as it wasn't used.
+- Removed special case in `AsyncWorker.call_soon()` where a closed loop would return a cancelled promise. This causes the coroutine to never get awaited and doesn't give the loop a chance to raise a RuntimeError.
+
+Common/Canvas2D:
+
+- Added `canvas2d.helpers.transform_image()`.
+- Simplied `IBitmapImage` interface with straightforward `load()`, `save()`, and `encode()` methods.
+- Added new `IHasImageData` interface to simplify dealing with different types of image sources, such as instances of `ImageBitmap`, `Canvas2D`, and other implementations (such as OpenCV).
+- Renamed `_internals.py` to `internals.py`, making it public so alternative implementations (such as OpenCV) can use the pieces in there.
+- Implemented `set_transform()` and `transform()` for `SkiaCanvasRenderingContext2D`
+- Reorganized Canvas2D so that consumers don't need to import `Skia*` types at all.
+- Added tests for `internals`, `SkiaBitmapImage`, and `SkiaCanvas`.
+- Added basic test for `SkiaCanvasRenderingContext2D`.
+
+Common/Testing:
+
+- Added `testing.pytest_context`, a foundational pytest plugin that provides access to the test function's context (module, class, etc.)
+- Added `testing.resources`, a pytest plugin that provides access to file resources that live alongside tests.
+- Added `testing.image_diff`, a pytest plugin that provides image comparison and similarity assertions.
+
+RPC:
+
+- Reworked `rpc` subsystem into simpler `rpc_worker` and `fura_bridge`. RPC is now set up in `app/rpc_worker.py`.
+- Lifted `glimmer/subsystems/rpc` up to `glimmer/rpc`.
+- Modified `fura_bridge` so that it logs available RPCs in alphabetical order.
+
+MachineIO:
+
+- Split `GCodeIOSession` in two and changed their behavior: `SerialGCodeIOConnection` now does most of what the old class does, and `SerialGCodeIO` now handles connection and re-connection logic.`SerialGCodeIO` removes the need for `MachineIO` to complete re-create the `GCodeIO` instance for every connection, making downstream users much simpler as they no longer have to worry about the `GCodeIO` instance changing underneath them.
+- Reworked state management for `GCodeIO` - added `GCodeIOState`, removed `is_connected()` and `port_name()` getters, and moved `connect_to_port()` into `SerialGCodeIO`.
+- Removed the `MachineIO` class and `MachineIOState`. Because `SerialGCodeIO` now handles re-connection logic it's no longer needed.
+- Added `app/machineio_worker.py`, which handles instantiating all machine I/O related classes and wiring them up to Fura. `machineio` itself has no dependency on Fura.
+- Lifted `machineio` out of `glimmer/subsystems` and into `glimmer/` and flattened the directory structure under `glimmer/machineio`.
+
+MachineIO/Motion:
+
+- Reworked `motion/subsystem.py` and eliminated it and `MachineIOSubsystem` as the new behavior of `SerialGCodeIO` removes the need for it. Motion is now initialized and wired up in `app/machineio_worker.py`.
+- Moved everything under `subsystems/motion` subsystem into `machineio/`, combining the motion and machineio packages.
+- Added `LumenMotionControllerConfig` and moved axis limit handling into `LumenMotionController`.
+- Reworked on `MotionController` handles connection and disconnection. It now listens directly for `gcodeio`'s `on_connected()`/`on_disconnected()` events and provides a `MotionControllerState.connected` property to make it easier for users of `MotionController` to check if the connection is valid without having to use `gcodeio` directly.
+- Removed `MotionController.connect()` and folded its behavior into `MotionController.reset()` and added a note on why the firmware info is read when connecting.
+- Added `MotionControllerStub` for testing.
+- Added `motion_controller_helpers` with `StateHelper` and `VirtualAxis` helpers and updated `LumenMotionController` to use those helpers, simplifying it a bit.
+- Updated  `LumenMotionController` to use `SimpleObservableState`.
+- Updated `IMotionController` to use `Protocol` over `abc.ABC`.
+
+PhotonIO:
+
+- Reworked `photo/subsystem.py` and eliminated it along with `_PhotonSubsystem` as the new behavior of `SerialGCodeIO` removes the need for it. Photon is now constructed and wired up in `app/machineio_worker.py`.
+- Renamed `photon` to `photonio`, moved files in `photonio/protocol` up to `photonio/`, and lifted `glimmer/subsystems/photonio` to `glimmer/photonio`.
+- Moved `struct` from `common` into `photon` since that's the only place that uses it, and cleaned up the way format specifiers are passed in.
+- Updated `Photon` to use `SimpleObservableState`
+- Renamed `Photon`'s `io` argument to `rs485io` to disambiguate.
+
+CameraIO:
+
+- Reworked `cameraio` based on the new Fura patterns to separate it from Fura implementation details. CameraIO RPCs now get wired up in `app/cameraio_worker.py`.
+- Added `CameraImageTransforms`, replacing the previously hacky implementation exclusive to `UstreamerCamera`. This makes it where all cameras can apply transforms during `get_snapshot()` and makes it possible to share transforms with the client so that CSS transforms can be used on the stream preview.
+- Reworked `cameraio` to drop usage of `Result` type.
+- Reworked exceptions in `cameraio` to use named exceptions with pre-set message strings.
+- Changed `CameraIO.apply_settings()` to raise validation errors if validation fails and default values aren't explicitly wanted.
+- Lifted files in `cameraio/_cameras/*` to just `cameraio/`
+- Lifted `glimmer/subsystems/cameraio` to `glimmer/cameraio`, moved `cameraio/_cameras/*` to `cameraio/`, and renamed `cameraio/_v4l2` to `cameraio/v4l2`.
+- Moved `glimmer.common.mjpeg` to `glimmer.cameraio.mjpeg`, since `cameraio` is the only thing that uses it.
+
+Pick and Place:
+
+- Reworked `IPickAndPlaceIO` so that `PickAndPlace` now uses `machineio.IMotionController` directly. `PickAndPlace` also accepts a `ICameraIO` instance, though that interface is unfinished.
+- Reworked `PickAndPlace` to utilize `IMotionController` functionality. It now listens for state changes on `MotionController` and derives some of its state directly from the motion controller state, reducing the need for us to manually duplicate and track state already covered by the motion controller.
+- Removed axis constraint handling from `PickAndPlace`, since `MotionController` now handles that.
+- Added `pnp.types.NozzleConfig` for `PickAndPlaceConfig.nozzles` instead of having `PickAndPlaceConfig.nozzle_offsets`.
+- Moved state checking from `PickAndPlaceState` to `PickAndPlace._check()`, keeping the state class simple.
+- Updated `PickAndPlace` to use `SimpleObservableState`.
+- Removed usage of `Result` throughout `pnp`, added named `Error` classes in `errors.py`.
+- Added basic tests for `PickAndPlace` using `MotionControllerStub` and `CameraIOStub`.
+- Reworked `PickAndPlaceService` into `glimmer/app/pnp_worker.py` and made it so the `pnp` and `machineio` run within the same worker.
+- Lifted `glimmer/subsystems/pnp` up to `glimmer/pnp`.
+
+Vision:
+
+- Lifted `glimmer/subsystems/vision` up to `glimmer/vision`.
+- Reworked `VisionImage` into `OpenCVImageBitmap` to match the new `canvas2d.IImageBitmap` interface and added tests.
+- Added very basic test for `fiducial_detection`.
+
+Settings:
+
+- Loosened return type for `UseSectionListener`, it didn't need to strictly be "None".
+- Modified settings so that it doesn't trigger a save unless the settings have actually changed.
+
+Simulator:
+
+- Implemented `M400` (finish moves) in the Lumen simulator.
+- Updated `simulator` to use new `ImageBitmap` and `Canvas2D` interface.
+
+Updated dependencies:
+
+- `aiohttp` to 3.11.7.
+- `numpy` from 2.1.2 to 2.1.3
+- `pydantic` from 2.9.0 to 2.10.0
+- `python-ulid` from 2.7.0 to 3.0.0
+- `rich` from 13.8.0 to 13.9.4
+- `skia-python` from 130b10 to 132.0b11
+- `v4l2py` 3.0.0 to `linuxpy` 0.20.0
+- `ruff`
+- `pytest`
+
+#### Client
+
+- Updated client stores to match host-side changes to machineio services.
+- Updated elements for changes to stores following host-side changes.
+- Fixed a few instances where `machineio` was used for RPC methods/events instead of `gcodeio`.
+- Removed now unnecessary use of `gcodeioStore.connected` in `motionStore`.
+- Fixed bug in `camera-settings.ts` that prevented all of the form data from being submitted.
+
+
 ### November 8th, 2024
 
 This sprint focused on cleaning up some tech tech in the frontend, and netted us better form handling, better input elements, a reduction in redunant code, and more tests. `<gl-field>` is now our general-purpose wrapper for any input element and takes care of layout, styling, labels, and displaying validation errors. An expanded `getFormData()` allows us to more easily pluck data from forms in a format ready to sent to the host.
