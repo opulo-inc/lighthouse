@@ -15,7 +15,10 @@ from .types import EncodedImageFormat, IHasImageData
 
 
 def make_skia_image():
-    return skia.Image.open(str(resources.path("resources/red-4x4.png")))
+    img = skia.Image.open(str(resources.path("resources/red-4x4.png")))
+    if img.colorType() == skia.ColorType.kBGRA_8888_ColorType:
+        img.convert(colorType=skia.kRGBA_8888_ColorType, alphaType=img.alphaType())
+    return img
 
 
 trans_black_4x4_pixels = np.array([[0, 0, 0, 0] * 16], dtype=np.uint8).reshape((4, 4, 4))
@@ -40,7 +43,8 @@ class TestSkiaImageBitmap:
         assert img.width == 4
         assert img.height == 4
         assert img.data().shape == (4, 4, 4)
-        assert img.skia_image is skia_img, "should not have copied the skia image"
+        assert np.all(img.data() == red_4x4_pixels)
+        assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_constructor_self(self):
         img1 = SkiaImageBitmap(make_skia_image())
@@ -56,6 +60,7 @@ class TestSkiaImageBitmap:
         assert img.height == 4
         assert img.data().shape == (4, 4, 4)
         assert np.all(img.data() == red_4x4_pixels)
+        assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_constructor_image_data(self):
         skia_img = make_skia_image()
@@ -68,6 +73,7 @@ class TestSkiaImageBitmap:
         assert img.data().shape == (4, 4, 4)
         assert np.all(img.data() == pixels)
         assert img.skia_image is not skia_img, "should have a unique skia image"
+        assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_load_str(self):
         src = str(resources.path("resources/red-4x4.png"))
@@ -75,6 +81,8 @@ class TestSkiaImageBitmap:
         assert img.width == 4
         assert img.height == 4
         assert img.data().shape == (4, 4, 4)
+        assert np.all(img.data() == red_4x4_pixels)
+        assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_load_path(self):
         src = resources.path("resources/red-4x4.png")
@@ -82,6 +90,8 @@ class TestSkiaImageBitmap:
         assert img.width == 4
         assert img.height == 4
         assert img.data().shape == (4, 4, 4)
+        assert np.all(img.data() == red_4x4_pixels)
+        assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_load_encoded_bytes(self):
         encoded = resources.path("resources/red-4x4.png").read_bytes()
@@ -89,6 +99,8 @@ class TestSkiaImageBitmap:
         assert img.width == 4
         assert img.height == 4
         assert img.data().shape == (4, 4, 4)
+        assert np.all(img.data() == red_4x4_pixels)
+        assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     @pytest.mark.parametrize(("format", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
     def test_encode(self, format: EncodedImageFormat, magic: str):  # noqa: A002
@@ -118,7 +130,8 @@ class TestSkiaCanvas:
 
         assert canvas.width == img.width == 4
         assert canvas.height == img.width == 4
-        assert np.all(canvas.to_image().data() == red_4x4_pixels)
+        result = canvas.to_image()
+        assert np.all(result.data() == red_4x4_pixels)
 
     def test_image_data(self):
         canvas = SkiaCanvas(4, 4)

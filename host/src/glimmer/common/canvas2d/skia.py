@@ -52,8 +52,10 @@ class SkiaImageBitmap(IImageBitmap):
             )
 
         if not isinstance(src, skia.Image):
-            msg = "src must be either one of IHasImageData, skia.Image, np.ndarray, got {src!r}"
+            msg = f"src must be either one of IHasImageData, skia.Image, np.ndarray, got {src!r}"
             raise TypeError(msg)
+
+        src = _force_rgba(src)
 
         self.skia_image: skia.Image = src
         self.width = self.skia_image.width()
@@ -67,12 +69,17 @@ class SkiaImageBitmap(IImageBitmap):
     @classmethod
     def load(cls, filename_or_bytes: str | Path | bytes) -> Self:
         if isinstance(filename_or_bytes, str | Path):
-            skia_image = skia.Image.open(os.fspath(filename_or_bytes))
+            img = skia.Image.open(os.fspath(filename_or_bytes))
         else:
             data = skia.Data.MakeWithCopy(filename_or_bytes)
-            skia_image = skia.Image.MakeFromEncoded(data)
+            img = skia.Image.MakeFromEncoded(data)
 
-        return cls(skia_image)
+        # Force colorType to RGBA, as on some platforms Skia will load images as BRGA instead.
+        if img.colorType() == skia.kBGRA_8888_ColorType:
+            img = img.makeRasterImage()
+            img.convert(colorType=skia.kRGBA_8888_ColorType, alphaType=skia.kUnpremul_AlphaType)
+
+        return cls(img)
 
     @override
     def save(self, filename: Path | str, quality: float | None = None):
@@ -101,6 +108,32 @@ class SkiaImageBitmap(IImageBitmap):
         return bytes(data.data())
 
 
+def _force_rgba(src: skia.Image):
+    # Force RGBA colortype since by default, skia-python will load images using N32 which can be BGRA on some platforms.
+    #
+    # See:
+    # - https://github.com/kyamagu/skia-python/issues/191
+    # - https://github.com/google/skia/blob/main/include/core/SkColorType.h#L58-L62
+    if src.colorType() == skia.kRGBA_8888_ColorType:
+        return src
+    img_info = skia.ImageInfo.Make(
+        width=src.width(),
+        height=src.height(),
+        ct=skia.ColorType.kRGBA_8888_ColorType,
+        at=src.alphaType(),
+        cs=src.colorSpace(),
+    )
+    dst = bytearray(img_info.computeMinByteSize())
+    src.readPixels(img_info, dst, img_info.minRowBytes(), 0, 0)
+    return skia.Image.frombytes(
+        dst,
+        (img_info.width(), img_info.height()),
+        img_info.colorType(),
+        img_info.alphaType(),
+        img_info.colorSpace(),
+    )
+
+
 class SkiaCanvas(ICanvas):
     def __init__(
         self,
@@ -108,7 +141,17 @@ class SkiaCanvas(ICanvas):
         height: int,
     ):
         super().__init__()
-        self.skia_surface = skia.Surface(width, height)
+        # Force RGBA colortype since by default, skia-python will use N32 which can be BGRA on some platforms.
+        # See:
+        # - https://github.com/kyamagu/skia-python/issues/191
+        # - https://github.com/google/skia/blob/main/include/core/SkColorType.h#L58-L62
+        img_info = skia.ImageInfo.Make(
+            width=width,
+            height=height,
+            ct=skia.ColorType.kRGBA_8888_ColorType,
+            at=skia.AlphaType.kPremul_AlphaType,
+        )
+        self.skia_surface = skia.Surfaces.MakeRaster(img_info)
         self.width = width
         self.height = height
 
