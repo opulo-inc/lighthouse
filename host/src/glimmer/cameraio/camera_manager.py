@@ -42,7 +42,7 @@ class CameraManager:
         self._runner = Restartable(self._run)
         return await self._runner()
 
-    def handle_settings_changed(self, settings: CameraSettings) -> _RestartAction:
+    async def handle_settings_changed(self, settings: CameraSettings) -> _RestartAction:
         action = self._determine_restart_action(settings)
 
         match action:
@@ -50,22 +50,22 @@ class CameraManager:
                 self._log.debug("settings haven't changed, doing nothing")
             case "device":
                 self._log.debug("device settings changed, restarting", settings=settings.summary())
-                self._runner.restart(settings)
+                await self._runner.restart(settings)
             case "controls":
-                self.write_controls(settings.controls)
+                await self.write_controls(settings.controls)
             case "transforms":
-                self.set_transforms(settings.transforms)
+                await self.set_transforms(settings.transforms)
 
         self._update_state(settings=settings)
         return action
 
-    def write_controls(self, values: ControlValues):
+    async def write_controls(self, values: ControlValues):
         self._log.debug("applying device controls")
-        return self._runner.create_task(self._try_write_controls(values))
+        await self._runner.create_task(self._try_write_controls(values))
 
-    def set_transforms(self, transforms: CameraImageTransforms):
+    async def set_transforms(self, transforms: CameraImageTransforms):
         self._log.debug("updating transforms")
-        self._runner.create_task(self._try_set_transforms(transforms))
+        await self._runner.create_task(self._try_set_transforms(transforms))
 
     # Internals
 

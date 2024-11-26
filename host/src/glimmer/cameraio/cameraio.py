@@ -45,6 +45,8 @@ class CameraIO:
         super().__init__()
         self._log = logging.bind(prefix="cameraio")
 
+        self._lock = asyncio.Lock()
+
         self.state, _, self._update_state, self.on_state_changed = SimpleObservableState.create(CameraIOState())
         self.on_settings_changed, self._on_settings_changed = Emitter.pair()
         self.on_controls_changed, self._on_controls_changed = Emitter.pair()
@@ -88,7 +90,7 @@ class CameraIO:
         settings_, err = model_validate_default(CameraSettings, settings, DEFAULT_SETTINGS[camera])
         if err:
             if use_default:
-                self._log.warning(f"couldn't load settings for {camera}, using defaults", err=err)
+                self._log.warning(f"couldn't load settings for {camera} camera, using defaults", err=err)
             else:
                 raise err
 
@@ -97,20 +99,21 @@ class CameraIO:
         if not settings_.controls:
             settings_.controls = mgr.state().settings.controls
 
-        mgr.handle_settings_changed(settings_)
+        await mgr.handle_settings_changed(settings_)
         self._on_settings_changed()
 
-        self._log.info(f"applied settings to {camera}")
+        self._log.info(f"applied settings for {camera} camera")
 
         return settings_
 
     async def apply_settings_combined(self, section: dict[str, Any]):
         # TODO: I don't love the name of this method. It's used to load from the full settings file,
         # see cameraio_worker.py.
-        self._log.info("applying settings to multiple cameras")
-        for camera in CAMERAS:
-            settings = section.get(camera)
-            await self.apply_settings(camera, settings, use_default=True)
+        async with self._lock:
+            self._log.info("loading settings for all cameras...")
+            for camera in CAMERAS:
+                settings = section.get(camera)
+                await self.apply_settings(camera, settings, use_default=True)
 
     def get_settings_combined(self) -> dict[str, dict[str, Any]]:
         return {name: mgr.state().settings.model_dump() for name, mgr in self.camera_mgrs.items()}
