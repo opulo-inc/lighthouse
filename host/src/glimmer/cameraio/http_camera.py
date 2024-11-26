@@ -17,11 +17,7 @@ from .types import CameraSettings
 
 class HTTPCamera(BaseCamera):
     def __init__(self, name: str, settings: CameraSettings):
-        super().__init__(
-            name,
-            settings,
-            device=f"{settings.url}",
-        )
+        super().__init__(name, settings)
         self._session = None
 
     @override
@@ -32,8 +28,8 @@ class HTTPCamera(BaseCamera):
 
         self.update_state(
             connected=True,
-            snapshot_url=f"{self.settings.url}/snapshot",
-            stream_url=f"{self.settings.url}/stream",
+            snapshot_url=f"{self.settings.driver.url}/snapshot",
+            stream_url=f"{self.settings.driver.url}/stream",
         )
 
         try:
@@ -46,10 +42,11 @@ class HTTPCamera(BaseCamera):
 
     @override
     async def snapshot(self) -> bytes:
-        if self._session is None or not self.state.snapshot_url:
+        ss_url = self.state().snapshot_url
+        if self._session is None or not ss_url:
             raise NoDeviceSnapshotError()
 
-        async with self._session.get(self.state.snapshot_url) as resp:
+        async with self._session.get(ss_url) as resp:
             if resp.status != 200:
                 raise HTTPRequestSnapshotError(resp.status)
 

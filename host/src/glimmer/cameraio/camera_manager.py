@@ -9,17 +9,18 @@ from typing import Literal
 
 from glimmer.common import logging
 from glimmer.common.aio.restartable import Restartable
+from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .errors import CameraError
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraImageTransforms, CameraManagerState, CameraSettings, CameraState, ControlValues
+from .types import CameraControlValues, CameraDriverConfig, CameraManagerState, CameraSettings, CameraTransforms
 from .ustreamer_camera import UstreamerCamera
 from .virtual_camera import VirtualCamera
 
 type CameraTypes = HTTPCamera | NullCamera | UstreamerCamera | VirtualCamera
-type _RestartAction = Literal["device", "controls", "transforms", "nothing"]
+type _SettingsChangeAction = Literal["driver", "controls", "transforms", "nothing"]
 
 
 class CameraManager:
@@ -33,7 +34,6 @@ class CameraManager:
         )
 
         self._runner: Restartable
-
         self._log = logging.bind(prefix=f"cameraio:{name}:manager")
 
     # Public methods
@@ -43,43 +43,54 @@ class CameraManager:
         self._runner = Restartable(self._run)
         return await self._runner()
 
-    async def handle_settings_changed(self, settings: CameraSettings) -> _RestartAction:
-        action = self._determine_restart_action(settings)
+    async def set_settings(self, settings: CameraSettings) -> _SettingsChangeAction:
+        action = self._determine_settings_change(settings)
 
         match action:
             case "nothing":
                 self._log.debug("settings haven't changed, doing nothing")
-            case "device":
-                self._log.debug("device settings changed, restarting", settings=settings.summary())
-                await self._runner.restart(settings)
+            case "driver":
+                await self.set_driver(settings.driver)
             case "controls":
-                await self.write_controls(settings.controls)
+                await self.set_controls(settings.controls)
             case "transforms":
                 await self.set_transforms(settings.transforms)
 
-        self._update_state(settings=settings)
         return action
 
-    async def write_controls(self, values: ControlValues):
-        self._log.debug("applying device controls")
-        await self._runner.create_task(self._try_write_controls(values))
+    async def set_driver(self, driver: CameraDriverConfig):
+        self._log.debug("driver config changed, restarting...", settings=driver.summary())
 
-    async def set_transforms(self, transforms: CameraImageTransforms):
-        self._log.debug("updating transforms")
-        await self._runner.create_task(self._try_set_transforms(transforms))
+        settings = self._update_settings(driver=driver)
+        await self._runner.restart(settings)
+
+    async def set_controls(self, controls: CameraControlValues):
+        self._log.debug("setting device controls...")
+
+        try:
+            await self.camera.set_controls(controls)
+            self._log.success("wrote controls")
+        except CameraError as err:
+            self._log.warning("couldn't write controls", err=err)
+            return
+
+        self._update_settings(controls=controls)
+
+    async def set_transforms(self, transforms: CameraTransforms):
+        self._log.debug("updating transforms...")
+
+        await self.camera.set_transforms(transforms)
+        self._update_settings(transforms=transforms)
 
     # Internals
 
-    def _handle_camera_state_changed(self, state: CameraState):
-        self._update_state(camera=state)
-
     async def _run(self, settings: CameraSettings):
         self._update_state(settings=settings)
-        self._log.debug("starting camera", settings=settings.summary())
+        self._log.debug("starting camera...", settings=settings.driver.summary())
 
         # Create camera from settings
         self.camera = _create_camera_from_settings(self.name, settings)
-        self.camera.on_state_changed(self._handle_camera_state_changed)
+        self.camera.on_state_changed(lambda state: self._update_state(camera=state))
 
         try:
             await self.camera.run()
@@ -94,47 +105,38 @@ class CameraManager:
 
         self._log.debug(msg="exiting via return")
 
-    async def _try_write_controls(self, values: ControlValues):
-        try:
-            await self.camera.write_controls(values)
-            self._log.success("wrote controls")
-        except CameraError as err:
-            self._log.warning("couldn't write controls", err=err)
-            return
-
-        settings = self.state().settings
-        settings.controls = values
-        self._update_state(settings=settings)
-
-    async def _try_set_transforms(self, transforms: CameraImageTransforms):
-        try:
-            await self.camera.set_transforms(transforms)
-        except CameraError as err:
-            self._log.warning("couldn't set transforms", err=err)
-            return
-
-    def _determine_restart_action(self, new_settings: CameraSettings) -> _RestartAction:
-        if not self._runner.is_running():
-            return "device"
-
+    def _determine_settings_change(self, new_settings: CameraSettings) -> _SettingsChangeAction:
         current_settings = self.state().settings
+
+        if not self._runner.is_running():
+            # If the camera isn't running, always try to restart it. This handles the case where the settings didn't
+            # change, but the user hit "save" to try to get a camera to re-connect.
+            return "driver"
 
         if current_settings == new_settings:
             return "nothing"
 
-        changed = current_settings.compare(new_settings)
+        if current_settings.driver != new_settings.driver:
+            return "driver"
 
-        if changed == {"controls"}:
+        if current_settings.controls != new_settings.controls:
             return "controls"
 
-        if changed == {"transforms"}:
+        if current_settings.transforms != new_settings.transforms:
             return "transforms"
 
-        return "device"
+        # If for some reason we make it here, just restart the whole camera.
+        return "driver"
+
+    def _update_settings(self, **kwargs):
+        settings = self.state().settings
+        settings = model_replace(settings, **kwargs)
+        self._update_state(settings=settings)
+        return settings
 
 
 def _create_camera_from_settings(name: str, settings: CameraSettings) -> CameraTypes:
-    match settings.driver:
+    match settings.driver.driver:
         case "null":
             return NullCamera(name, settings)
         case "http":

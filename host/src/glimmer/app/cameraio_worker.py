@@ -18,8 +18,10 @@ def setup(context: AsyncWorkerContext):
     #
     context.register_command("cameraio.get_state", cameraio.state)
     context.register_command("cameraio.list_devices", cameraio.list_devices)
-    context.register_command("cameraio.apply_settings", cameraio.apply_settings)
-    context.register_command("cameraio.write_controls", cameraio.write_controls)
+    context.register_command("cameraio.set_settings", cameraio.set_settings)
+    context.register_command("cameraio.set_driver", cameraio.set_driver)
+    context.register_command("cameraio.set_controls", cameraio.set_controls)
+    context.register_command("cameraio.set_transforms", cameraio.set_transforms)
     context.register_command("cameraio.get_snapshot", cameraio.get_snapshot)
     cameraio.on_state_changed(lambda state: context.fire_event("cameraio.on_state_changed", state))
 
@@ -31,12 +33,11 @@ def setup(context: AsyncWorkerContext):
     listen_settings, save_settings = async_use_settings_section(context, "cameraio")
 
     async def handle_settings(section: dict[str, Any]):
-        await cameraio.apply_settings_combined(section)
+        await cameraio.load_settings(section)
 
     listen_settings(handle_settings)
 
     def get_and_save_settings(*args, **kwargs):
-        save_settings(cameraio.get_settings_combined())
+        save_settings(cameraio.save_settings())
 
-    cameraio.on_settings_changed(get_and_save_settings)
-    cameraio.on_controls_changed(get_and_save_settings)
+    cameraio.on_state_changed(get_and_save_settings)

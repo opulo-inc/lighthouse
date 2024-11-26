@@ -13,7 +13,7 @@ from glimmer.common.aio.tasks import cancel_and_wait
 from .camera_manager import CameraManager
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraManagerState, CameraSettings
+from .types import CameraDriverConfig, CameraManagerState, CameraSettings
 
 
 @pytest.mark.asyncio
@@ -26,8 +26,8 @@ async def test_basics():
     await asyncio.sleep(0)
 
     # Since the camera hasn't been started, loading settings for a NullCamera should cause it to start the camera task.
-    will_restart = await mgr.handle_settings_changed(CameraSettings())
-    assert will_restart == "device"
+    will_restart = await mgr.set_settings(CameraSettings())
+    assert will_restart == "driver"
 
     await asyncio.sleep(0)
     assert mgr._runner.is_running()  # type: ignore
@@ -43,14 +43,18 @@ async def test_basics():
 
     mgr.on_state_changed(handle_state_change)
 
-    will_restart = await mgr.handle_settings_changed(CameraSettings(driver="http", url="http://localhost"))
-    assert will_restart == "device"
+    will_restart = await mgr.set_settings(
+        CameraSettings(driver=CameraDriverConfig(driver="http", url="http://localhost"))
+    )
+    assert will_restart == "driver"
 
     await did_connect.wait()
     assert isinstance(mgr.camera, HTTPCamera)
 
     # Applying the same settings shouldn't cause the camera to change at all.
-    will_restart = await mgr.handle_settings_changed(CameraSettings(driver="http", url="http://localhost"))
+    will_restart = await mgr.set_settings(
+        CameraSettings(driver=CameraDriverConfig(driver="http", url="http://localhost"))
+    )
     assert will_restart == "nothing"
 
     await cancel_and_wait(mgr_task)

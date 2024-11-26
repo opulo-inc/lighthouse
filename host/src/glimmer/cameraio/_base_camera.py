@@ -7,46 +7,44 @@ from __future__ import annotations
 from typing import override
 
 from glimmer.common import canvas2d, logging
-from glimmer.common.events import Emitter, Event
+from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .errors import ControlsNotSupportedError
-from .types import CameraImageTransforms, CameraSettings, CameraState, Controls, ControlValues, ICamera
+from .types import CameraControls, CameraControlValues, CameraSettings, CameraState, CameraTransforms, ICamera
 
 
 class BaseCamera(ICamera):
-    def __init__(self, name: str, settings: CameraSettings, **kwargs):
+    def __init__(self, name: str, settings: CameraSettings):
         super().__init__()
         self.name = name
         self.settings = settings
-        self.state = CameraState(**kwargs)
-        self._on_state_changed = Emitter[CameraState]()
-        self.on_state_changed: Event[CameraState] = self._on_state_changed.event
         self.log = logging.bind(prefix=f"cameraio:{self.name}")
+        self.state, self.set_state, self.update_state, self.on_state_changed = SimpleObservableState.create(
+            CameraState()
+        )
+        self.reset_state()
 
     def reset_state(self):
-        self.state.reset()
-        self._on_state_changed.fire(self.state)
-
-    def update_state(self, **kwargs):
-        self.state = self.state.model_copy(update=kwargs)
-        self._on_state_changed.fire(self.state)
+        self.set_state(CameraState(device=self.settings.driver.summary()))
 
     @override
-    async def read_controls(self) -> Controls:
+    async def get_controls(self) -> CameraControls:
         raise ControlsNotSupportedError()
 
     @override
-    async def write_controls(self, values: ControlValues) -> Controls:
+    async def set_controls(self, values: CameraControlValues) -> CameraControls:
         raise ControlsNotSupportedError()
 
     @override
-    async def set_transforms(self, transforms: CameraImageTransforms):
+    async def set_transforms(self, transforms: CameraTransforms):
+        self.settings.transforms = transforms
         self.update_state(transforms=transforms)
 
     def apply_image_transforms(self, snapshot: bytes) -> bytes:
-        if self.settings.transforms.is_default:
+        transforms = self.state().transforms
+        if transforms.is_default:
             return snapshot
 
         img = canvas2d.ImageBitmap.load(snapshot)
-        img = canvas2d.transform_image(img, self.settings.transforms.to_image_transforms())
+        img = canvas2d.transform_image(img, transforms.to_image_transforms())
         return img.encode("jpg")

@@ -9,15 +9,14 @@ from typing import Any, Literal
 
 import pydantic
 
-from glimmer.common import canvas2d, logging
-from glimmer.common.events import Emitter
+from glimmer.common import logging
 from glimmer.common.pydantic import model_validate_default
 from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .camera_manager import CameraManager
-from .types import CameraManagerState, CameraSettings, ControlValues
+from .errors import CameraError
+from .types import CameraControlValues, CameraDriverConfig, CameraManagerState, CameraSettings, CameraTransforms
 from .v4l2 import DeviceInfo, list_devices
-from .virtual_camera import VirtualCamera
 
 CAMERAS = (
     "top",
@@ -26,9 +25,9 @@ CAMERAS = (
 )
 type CameraName = Literal["top", "bottom", "vision"]
 DEFAULT_SETTINGS: dict[CameraName, CameraSettings] = {
-    "vision": CameraSettings(driver="virtual", port=9010),
-    "top": CameraSettings(driver="null"),
-    "bottom": CameraSettings(driver="null"),
+    "vision": CameraSettings(driver=CameraDriverConfig(driver="virtual", port=9010)),
+    "top": CameraSettings(driver=CameraDriverConfig(driver="null", port=9011)),
+    "bottom": CameraSettings(driver=CameraDriverConfig(driver="null", port=9012)),
 }
 
 
@@ -48,8 +47,6 @@ class CameraIO:
         self._lock = asyncio.Lock()
 
         self.state, _, self._update_state, self.on_state_changed = SimpleObservableState.create(CameraIOState())
-        self.on_settings_changed, self._on_settings_changed = Emitter.pair()
-        self.on_controls_changed, self._on_controls_changed = Emitter.pair()
 
         self.camera_mgrs: dict[CameraName, CameraManager] = {
             "vision": CameraManager(name="vision"),
@@ -77,85 +74,49 @@ class CameraIO:
             for mgr in self.camera_mgrs.values():
                 tg.create_task(mgr())
 
-            tg.create_task(self._debug_task())
-
     async def list_devices(self) -> list[DeviceInfo]:
         devices = list_devices()
         self._update_state(devices=devices)
         return devices
 
-    async def apply_settings(
-        self, camera: CameraName, settings: CameraSettings | dict | None, *, use_default: bool = False
-    ) -> CameraSettings:
-        settings_, err = model_validate_default(CameraSettings, settings, DEFAULT_SETTINGS[camera])
-        if err:
-            if use_default:
-                self._log.warning(f"couldn't load settings for {camera} camera, using defaults", err=err)
-            else:
-                raise err
-
+    async def set_driver(self, camera: CameraName, driver: CameraDriverConfig):
         mgr = self.camera_mgrs[camera]
+        await mgr.set_driver(driver)
 
-        if not settings_.controls:
-            settings_.controls = mgr.state().settings.controls
-
-        await mgr.handle_settings_changed(settings_)
-        self._on_settings_changed()
-
-        self._log.info(f"applied settings for {camera} camera")
-
-        return settings_
-
-    async def apply_settings_combined(self, section: dict[str, Any]):
-        # TODO: I don't love the name of this method. It's used to load from the full settings file,
-        # see cameraio_worker.py.
-        async with self._lock:
-            self._log.info("loading settings for all cameras...")
-            for camera in CAMERAS:
-                settings = section.get(camera)
-                await self.apply_settings(camera, settings, use_default=True)
-
-    def get_settings_combined(self) -> dict[str, dict[str, Any]]:
-        return {name: mgr.state().settings.model_dump() for name, mgr in self.camera_mgrs.items()}
-
-    async def write_controls(self, camera: CameraName, values: ControlValues):
+    async def set_controls(self, camera: CameraName, controls: CameraControlValues):
         mgr = self.camera_mgrs[camera]
-        await mgr.write_controls(values)
-        self._on_controls_changed()
+        await mgr.set_controls(controls)
+
+    async def set_transforms(self, camera: CameraName, transforms: CameraTransforms):
+        mgr = self.camera_mgrs[camera]
+        await mgr.set_transforms(transforms)
+
+    async def set_settings(self, camera: CameraName, settings: CameraSettings):
+        mgr = self.camera_mgrs[camera]
+        await mgr.set_settings(settings)
 
     async def get_snapshot(self, camera: CameraName) -> bytes | None:
         mgr = self.camera_mgrs[camera]
         return await mgr.camera.snapshot()
 
-    async def _debug_task(self):
-        # TODO: This is debug code to help with testing out this subsystem
+    async def load_settings(self, section: dict[str, Any]):
+        if self._lock.locked():
+            # Don't try to re-apply settings while we're in the process of applying them.
+            return
 
-        # last_state = None
-        frames = [_generate_frame(f"{n}") for n in range(1, 10)]
-        frame_idx = 0
+        async with self._lock:
+            self._log.info("loading settings...")
 
-        mgr = self.camera_mgrs["vision"]
+            for camera, mgr in self.camera_mgrs.items():
+                settings_dict = section.get(camera)
+                settings, err = model_validate_default(CameraSettings, settings_dict, DEFAULT_SETTINGS[camera])
+                if err:
+                    self._log.warning(f"couldn't load settings for {camera} camera, using defaults", err=err)
 
-        while True:
-            await asyncio.sleep(1)
+                try:
+                    await mgr.set_settings(settings)
+                except CameraError as err:
+                    self._log.exception(f"failed to load settings for {camera}")
 
-            # if last_state != self.state:
-            #     last_state = self.state.model_copy()
-            #     log.info("cameraio state", state=last_state)
-
-            if not isinstance(mgr.camera, VirtualCamera):
-                continue
-
-            frame = frames[frame_idx % len(frames)]
-            await mgr.camera.send_frame(frame)
-            frame_idx += 1
-
-
-def _generate_frame(text: str):
-    canvas = canvas2d.Canvas(640, 480)
-    ctx = canvas.get_context()
-    ctx.fill_style = (0, 1, 1, 1)
-    ctx.fill_rect(0, 0, 640, 480)
-    ctx.fill_style = (0, 0, 0, 1)
-    ctx.fill_text(text, 100, 240)
-    return canvas.to_image().encode("jpg")
+    def save_settings(self) -> dict[str, dict[str, Any]]:
+        return {camera: mgr.state().settings.model_dump() for camera, mgr in self.camera_mgrs.items()}

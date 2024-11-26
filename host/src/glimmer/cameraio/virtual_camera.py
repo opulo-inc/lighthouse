@@ -10,32 +10,29 @@ from typing import override
 
 from aiohttp import web
 
-from glimmer.common import logging
 from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.web.runner import WebAppRunner
 
 from ._base_camera import BaseCamera
 from .errors import NoDeviceSnapshotError
 from .mjpeg import MJPEGStream
-from .types import CameraSettings, CameraState, ControlInfo, Controls, ControlValues
+from .types import CameraControlInfo, CameraControls, CameraControlValues, CameraSettings
 from .v4l2.controls import make_example_controls
 
 
 class VirtualCamera(BaseCamera):
     def __init__(self, name: str, settings: CameraSettings):
         super().__init__(name, settings)
-        self.state = CameraState(device=self.name)
 
-        self._log = logging.bind(prefix=f"cameraio:{self.name}")
-        self._manager = MJPEGStream(log=self._log)
-
+        self._manager = MJPEGStream(log=self.log)
         app = web.Application()
         _ = app.add_routes(self._manager.routes())
-        runner = WebAppRunner(app, log=self._log, port=self.settings.port or 9090)
+        runner = WebAppRunner(app, log=self.log, port=self.settings.driver.port or 9090)
         self._thread: RunnerThread = RunnerThread(runner, name=f"cameraio:{self.name}")
 
     @override
     async def run(self):
+        driver = self.settings.driver
         thread = self._thread
 
         self.reset_state()
@@ -44,11 +41,11 @@ class VirtualCamera(BaseCamera):
 
         self.update_state(
             connected=True,
-            stream_url=f"http://0.0.0.0:{self.settings.port}/stream",
-            snapshot_url=f"http://0.0.0.0:{self.settings.port}/snapshot",
+            stream_url=f"http://0.0.0.0:{driver.port}/stream",
+            snapshot_url=f"http://0.0.0.0:{driver.port}/snapshot",
         )
 
-        _ = await self.write_controls(self.settings.controls)
+        _ = await self.set_controls(self.settings.controls)
 
         try:
             # Note: shield is needed to prevent the thread's promise from being tainted by CancelledError
@@ -61,14 +58,14 @@ class VirtualCamera(BaseCamera):
                 thread.stop()
 
             if thread.promise.rejected:
-                self._log.error("serving thread failed", error=thread.promise.error)
+                self.log.error("serving thread failed", error=thread.promise.error)
                 self.update_state(error=str(thread.promise.error))
             else:
                 self.update_state(error=None)
 
     @override
     async def snapshot(self) -> bytes:
-        if not self.state.connected:
+        if not self.state().connected:
             raise NoDeviceSnapshotError()
 
         snapshot = bytes(self._manager.frame)
@@ -82,24 +79,25 @@ class VirtualCamera(BaseCamera):
         self._thread.run_in_loop(self._manager.send_frame(frame))
 
     @override
-    async def read_controls(self) -> Controls:
-        if self.state.controls is None:
+    async def get_controls(self) -> CameraControls:
+        state = self.state()
+        if state.controls is None:
             self.update_state(controls=make_example_controls())
-        assert self.state.controls is not None
-        return self.state.controls
+        assert state.controls is not None
+        return state.controls
 
     @override
-    async def write_controls(self, values: ControlValues) -> Controls:
-        controls = self.state.controls or make_example_controls()
+    async def set_controls(self, values: CameraControlValues) -> CameraControls:
+        controls = self.state().controls or make_example_controls()
 
-        for name, _ in Controls.model_fields.items():
+        for name, _ in CameraControls.model_fields.items():
             if name == "other":
                 for k, info in controls.other.items():
                     info.value = values.other.get(k, info.value)
                 continue
 
-            info: ControlInfo = getattr(controls, name)
+            info: CameraControlInfo = getattr(controls, name)
             info.value = getattr(values, name, info.value)
 
         self.update_state(controls=controls)
-        return await self.read_controls()
+        return await self.get_controls()

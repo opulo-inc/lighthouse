@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, Protocol, Self
+from typing import Literal, Protocol
 
 import pydantic
 
@@ -14,25 +14,25 @@ from glimmer.common.math import Vec2D
 
 from . import v4l2
 
-ControlValues = v4l2.ControlValues
-ControlInfo = v4l2.ControlInfo
-Controls = v4l2.Controls
+CameraControlValues = v4l2.ControlValues
+CameraControlInfo = v4l2.ControlInfo
+CameraControls = v4l2.Controls
 
 
 class ICamera(Protocol):
     name: str
-    state: CameraState
     on_state_changed: Event[CameraState]
     settings: CameraSettings
 
+    def state(self) -> CameraState: ...
     async def run(self) -> None: ...
     async def snapshot(self) -> bytes: ...
-    async def read_controls(self) -> Controls: ...
-    async def write_controls(self, values: ControlValues) -> Controls: ...
-    async def set_transforms(self, transforms: CameraImageTransforms): ...
+    async def get_controls(self) -> CameraControls: ...
+    async def set_controls(self, values: CameraControlValues) -> CameraControls: ...
+    async def set_transforms(self, transforms: CameraTransforms): ...
 
 
-class CameraImageTransforms(pydantic.BaseModel):
+class CameraTransforms(pydantic.BaseModel):
     """A set of transformations applied to frames/snapshots from a given camera.
 
     This is handled via `canvas2d.ImageTransforms`, which applies the transformations in the order flip, scale, rotate,
@@ -84,10 +84,9 @@ class CameraImageTransforms(pydantic.BaseModel):
         )
 
 
-class CameraSettings(pydantic.BaseModel):
-    # Note: these used to be separate models for each type of camera, but it made serialization more complicated with
-    # little gain.
-
+class CameraDriverConfig(pydantic.BaseModel):
+    # Note: these used to be separate models for each type of camera driver, but it made serialization more complicated
+    # with little gain, so they're all just together here.
     driver: Literal["null", "http", "virtual", "ustreamer"] = "null"
 
     # HTTP settings
@@ -97,6 +96,7 @@ class CameraSettings(pydantic.BaseModel):
     device: str | None = None
     port: int | None = None
 
+    # Ustreamer settings
     resolution: str = "1280x720"
     format: str = "MJPEG"
     desired_fps: int = 15
@@ -106,12 +106,6 @@ class CameraSettings(pydantic.BaseModel):
     device_timeout: int = 10
     device_error_delay: int = 1
     verbose: bool = False
-
-    # Image transformations
-    transforms: CameraImageTransforms = pydantic.Field(default_factory=CameraImageTransforms)
-
-    # Camera controls
-    controls: ControlValues = pydantic.Field(default_factory=ControlValues)
 
     @pydantic.model_validator(mode="after")
     def validate_driver(self):
@@ -131,22 +125,19 @@ class CameraSettings(pydantic.BaseModel):
     def summary(self):
         match self.driver:
             case "null":
-                return "Null()"
+                return "null://"
             case "http":
-                return f"HTTP(url={self.url})"
+                return f"{self.url}"
             case "virtual":
-                return f"Virtual(port={self.port})"
+                return f"virtual://:{self.port}"
             case "ustreamer":
-                return f"Ustreamer(device={self.device}, port={self.port})"
+                return f"ustreamer://{self.device}:{self.port}"
 
-    def compare(self, other: Self) -> set[str]:
-        changed = set()
-        model_fields = type(self).model_fields.keys()
-        for field in model_fields:
-            if getattr(self, field) != getattr(other, field):
-                changed.add(field)
 
-        return changed
+class CameraSettings(pydantic.BaseModel):
+    driver: CameraDriverConfig = pydantic.Field(default_factory=CameraDriverConfig)
+    transforms: CameraTransforms = pydantic.Field(default_factory=CameraTransforms)
+    controls: CameraControlValues = pydantic.Field(default_factory=CameraControlValues)
 
 
 class CameraState(pydantic.BaseModel):
@@ -155,14 +146,8 @@ class CameraState(pydantic.BaseModel):
     error: str | None = None
     snapshot_url: str | None = None
     stream_url: str | None = None
-    controls: Controls | None = None
-
-    def reset(self):
-        self.connected = False
-        self.error = None
-        self.snapshot_url = None
-        self.stream_url = None
-        self.controls = None
+    controls: CameraControls | None = None
+    transforms: CameraTransforms = pydantic.Field(default_factory=CameraTransforms)
 
 
 class CameraManagerState(pydantic.BaseModel):
