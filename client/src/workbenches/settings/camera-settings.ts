@@ -9,7 +9,7 @@ import { useStore } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, live, nothing, property, query, state, type TemplateResult } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
-import { cameraioStore, type CameraManagerState, type CameraSettings } from "@glimmer/stores/cameraio";
+import { cameraioStore, type CameraDriverConfig } from "@glimmer/stores/cameraio";
 
 @element
 export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
@@ -18,54 +18,46 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
     @property()
     which?: "top" | "bottom" | "vision";
 
-    private get _state(): CameraManagerState | null {
+    private get _driver(): CameraDriverConfig | null {
         if (!this.which) {
             return null;
         }
-        return this._cameraio.get()[this.which];
+        return this._cameraio.get()[this.which].settings.driver;
     }
 
     @state()
-    private _settings: CameraSettings | null = null;
-
-    @state()
-    private _modified: boolean = false;
+    _localState: CameraDriverConfig | undefined;
 
     override render() {
-        if (!this._settings) {
-            this._settings = this._state?.settings ?? null;
-        }
-
-        const settings = this._settings;
-        if (!settings) {
+        if (!this._driver) {
             return nothing;
         }
-
-        const driver = settings.driver ?? "null";
+        if (!this._localState) {
+            this._localState = this._driver;
+        }
+        const driver = { ...this._driver, ...this._localState };
 
         let driverForm: TemplateResult | typeof nothing = nothing;
-        switch (driver) {
+        switch (driver.driver ?? "null") {
             case "null":
-                driverForm = this._renderNullForm(settings);
+                driverForm = this._renderNullForm(driver);
                 break;
             case "ustreamer":
-                driverForm = this._renderUstreamerForm(settings);
+                driverForm = this._renderUstreamerForm(driver);
                 break;
             case "http":
-                driverForm = this._renderHTTPForm(settings);
+                driverForm = this._renderHTTPForm(driver);
                 break;
             case "virtual":
-                driverForm = this._renderVirtualForm(settings);
+                driverForm = this._renderVirtualForm(driver);
                 break;
         }
-
-        const canSave = this._modified || !this._state?.camera.connected;
 
         return html`
             <form @change=${this._handleFormChange} @submit=${this._handleFormSubmit}>
                 <gl-stack>
                     <gl-field label="Driver">
-                        <gl-combobox name="driver" .value=${live(driver ?? "null")}>
+                        <gl-combobox name="driver" .value=${live(driver.driver ?? "null")}>
                             <gl-menu-item value="null">None</gl-menu-item>
                             <gl-menu-item value="ustreamer">USB camera</gl-menu-item>
                             <gl-menu-item value="http">HTTP camera</gl-menu-item>
@@ -74,21 +66,21 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
                     </gl-field>
                     ${driverForm}
                     <gl-button-group align="right">
-                        <gl-button type="submit" ?disabled=${!canSave}>Save & apply</gl-button>
+                        <gl-button type="submit">Save & apply</gl-button>
                     </gl-button-group>
                 </gl-stack>
             </form>
         `;
     }
 
-    private _renderNullForm(settings: CameraSettings) {
+    private _renderNullForm(driver: CameraDriverConfig) {
         return html``;
     }
 
-    private _renderUstreamerForm(settings: CameraSettings) {
+    private _renderUstreamerForm(driver: CameraDriverConfig) {
         const { devices } = this._cameraio.get();
 
-        const currentDevice = devices.filter((d) => d.path === settings.device).at(0);
+        const currentDevice = devices.filter((d) => d.path === driver.device).at(0);
         const resolutions = sortedUsingNumeric(
             unique(currentDevice?.formats.map((f) => `${f.width}x${f.height}`)),
         ).reverse();
@@ -99,7 +91,7 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
 
         return html`
             <gl-field label="Device">
-                <gl-combobox name="device" .value=${live(settings.device ?? "")} freeform>
+                <gl-combobox name="device" .value=${live(driver.device ?? "")} freeform>
                     <gl-menu-item value=""><strong>No device</strong></gl-menu-item>
                     ${devices.map(
                         (device) => html`
@@ -112,76 +104,55 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
                 </gl-combobox>
             </gl-field>
             <gl-field label="Port">
-                <gl-text-input name="port" type="number" .value=${live(settings.port ?? "")}></gl-text-input>
+                <gl-text-input name="port" type="number" .value=${live(driver.port ?? "")}></gl-text-input>
             </gl-field>
             <gl-field label="Resolution">
-                <gl-combobox name="resolution" .value=${live(settings.resolution ?? "")} freeform>
+                <gl-combobox name="resolution" .value=${live(driver.resolution ?? "")} freeform>
                     ${resolutionOptions}
                 </gl-combobox>
             </gl-field>
             <gl-field label="Format">
-                <gl-combobox name="format" .value=${live(settings.format ?? "MJPEG")} freeform>
+                <gl-combobox name="format" .value=${live(driver.format ?? "MJPEG")} freeform>
                     ${formatOptions}
                 </gl-combobox>
             </gl-field>
-            ${this._renderTransformsForm(settings)}
             <gl-field label="Minimum frame size">
-                <gl-text-input name="min_frame_size" .value=${live(settings.min_frame_size ?? "")}></gl-text-input>
+                <gl-text-input name="min_frame_size" .value=${live(driver.min_frame_size ?? "")}></gl-text-input>
             </gl-field>
             <gl-field label="Persistent">
-                <gl-switch name="persistent" ?checked=${settings.persistent}></gl-switch>
+                <gl-switch name="persistent" ?checked=${driver.persistent}></gl-switch>
             </gl-field>
             <gl-field label="Quality">
-                <gl-text-input name="quality" .value=${live(settings.quality ?? "")}></gl-text-input>
+                <gl-text-input name="quality" .value=${live(driver.quality ?? "")}></gl-text-input>
             </gl-field>
             <gl-field label="Device timeout">
                 <gl-text-input
                     name="device_timeout"
                     type="number"
-                    .value=${live(settings.device_timeout ?? "")}></gl-text-input>
+                    .value=${live(driver.device_timeout ?? "")}></gl-text-input>
             </gl-field>
             <gl-field label="Device error delay">
                 <gl-text-input
                     name="device_error_delay"
                     type="number"
-                    .value=${live(settings.device_error_delay ?? "")}></gl-text-input>
+                    .value=${live(driver.device_error_delay ?? "")}></gl-text-input>
             </gl-field>
             <gl-field label="Verbose logging">
-                <gl-switch name="verbose" ?checked=${settings.verbose}></gl-switch>
+                <gl-switch name="verbose" ?checked=${driver.verbose}></gl-switch>
             </gl-field>
         `;
     }
 
-    private _renderHTTPForm(settings: CameraSettings) {
+    private _renderHTTPForm(driver: CameraDriverConfig) {
         return html`<gl-field label="URL">
-            <gl-text-input name="url" .value=${live(settings.url ?? "")}></gl-text-input>
-            ${this._renderTransformsForm(settings)}
+            <gl-text-input name="url" .value=${live(driver.url ?? "")}></gl-text-input>
         </gl-field>`;
     }
 
-    private _renderVirtualForm(settings: CameraSettings) {
+    private _renderVirtualForm(driver: CameraDriverConfig) {
         return html`<gl-field label="Port">
-            <gl-text-input name="port" type="number" .value=${live(settings.port ?? "")}></gl-text-input>
-            ${this._renderTransformsForm(settings)}
+            <gl-text-input name="port" type="number" .value=${live(driver.port ?? "")}></gl-text-input>
         </gl-field>`;
-    }
-
-    private _renderTransformsForm(settings: CameraSettings) {
-        const transforms = settings.transforms;
-        return html`<gl-field label="Flip horizontal">
-                <gl-switch name="transforms.flip_horizontal" ?checked=${transforms?.flip_horizontal}></gl-switch>
-            </gl-field>
-            <gl-field label="Flip vertical">
-                <gl-switch name="transforms.flip_vertical" ?checked=${transforms?.flip_vertical}></gl-switch>
-            </gl-field>
-            <gl-field label="Rotation">
-                <gl-combobox name="transforms.rotate" .value=${live(transforms?.rotate ?? 0)}>
-                    <gl-menu-item value="0">0</gl-menu-item>
-                    <gl-menu-item value="90">90</gl-menu-item>
-                    <gl-menu-item value="180">180</gl-menu-item>
-                    <gl-menu-item value="270">270</gl-menu-item>
-                </gl-combobox>
-            </gl-field>`;
     }
 
     @query("form", true)
@@ -198,27 +169,17 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
         }
 
         const formData = getFormData(this._form);
-        const settings = { ...this._settings, ...formData } as CameraSettings;
+        const driver = { ...this._driver, ...formData } as CameraDriverConfig;
 
-        const { applySettings } = this._cameraio.get();
-        this._settings = await applySettings(this.which, settings);
-        this._modified = false;
+        const { setDriver } = this._cameraio.get();
+
+        // TODO: Handle errors here.
+        await setDriver(this.which, driver);
+        this._localState = undefined;
     }
 
     _handleFormChange(e: Event) {
-        const settings = this._settings;
-        if (!settings) {
-            return;
-        }
-
-        this._modified = true;
         const formData = getFormData(this._form);
-
-        console.log(formData);
-
-        this._settings = {
-            ...settings,
-            ...formData,
-        };
+        this._localState = { ...this._driver, ...formData } as CameraDriverConfig;
     }
 }

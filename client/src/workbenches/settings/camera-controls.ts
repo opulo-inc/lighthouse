@@ -112,9 +112,10 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
         }
 
         const formData = getFormData(this._form);
+        const controls = { ...formData } as ControlValues;
 
-        const { writeControls } = this._cameraio.get();
-        await writeControls(this.which, formData as ControlValues);
+        const { setControls } = this._cameraio.get();
+        await setControls(this.which, controls);
     }
 
     async _handleRangeTextChange(e: Event) {

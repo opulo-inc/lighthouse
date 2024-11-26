@@ -12,6 +12,7 @@ import "./camera-controls";
 import "./camera-preview";
 import "./camera-settings";
 import "./camera-status";
+import "./camera-transforms";
 
 @element
 export class GlSettingsWorkbenchCameras extends GlimmerElement {
@@ -35,6 +36,7 @@ export class GlSettingsWorkbenchCameras extends GlimmerElement {
                         <gl-tabnav>
                             <gl-tabnav-item value="controls">Controls</gl-tabnav-item>
                             <gl-tabnav-item value="settings">Settings</gl-tabnav-item>
+                            <gl-tabnav-item value="transforms">Transforms</gl-tabnav-item>
                         </gl-tabnav>
                         <gl-tab-panels part="panels">
                             <gl-tab-panel name="controls">
@@ -44,6 +46,10 @@ export class GlSettingsWorkbenchCameras extends GlimmerElement {
                             <gl-tab-panel name="settings">
                                 <gl-settings-workbench-camera-settings
                                     which="${this.which}"></gl-settings-workbench-camera-settings>
+                            </gl-tab-panel>
+                            <gl-tab-panel name="transforms">
+                                <gl-settings-workbench-camera-transforms
+                                    which="${this.which}"></gl-settings-workbench-camera-transforms>
                             </gl-tab-panel>
                         </gl-tab-panels>
                     </gl-tab-group>
