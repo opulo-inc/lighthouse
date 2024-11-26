@@ -56,7 +56,7 @@ class App:
         # that touches disk I/O lives together.
         if "persistence" in _enabled_workers:
             persistence_worker = create_thread_worker(self.fura, "persistence")
-            # glimmer.subsystems.project.setup_subsystem(persistence_worker)
+            glimmer.subsystems.project.setup_subsystem(persistence_worker)
             glimmer.subsystems.settings.setup_subsystem(persistence_worker)
 
         # CameraIO runs in its own worker, as it manages long-running, I/O blocking tasks.
