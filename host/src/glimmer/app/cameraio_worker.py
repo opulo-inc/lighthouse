@@ -21,6 +21,7 @@ def setup(context: AsyncWorkerContext):
     context.register_command("cameraio.apply_settings", cameraio.apply_settings)
     context.register_command("cameraio.write_controls", cameraio.write_controls)
     context.register_command("cameraio.get_snapshot", cameraio.get_snapshot)
+    cameraio.on_state_changed(lambda state: context.fire_event("cameraio.on_state_changed", state))
 
     #
     # Settings
