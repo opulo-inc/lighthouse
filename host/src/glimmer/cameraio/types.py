@@ -10,7 +10,7 @@ import pydantic
 
 from glimmer.common.canvas2d.helpers import ImageTransforms
 from glimmer.common.events import Event
-from glimmer.common.math import Matrix3, Vec2D
+from glimmer.common.math import Vec2D
 
 from . import v4l2
 
@@ -29,6 +29,7 @@ class ICamera(Protocol):
     async def snapshot(self) -> bytes: ...
     async def read_controls(self) -> Controls: ...
     async def write_controls(self, values: ControlValues) -> Controls: ...
+    async def set_transforms(self, transforms: CameraImageTransforms): ...
 
 
 class CameraImageTransforms(pydantic.BaseModel):
@@ -49,13 +50,16 @@ class CameraImageTransforms(pydantic.BaseModel):
     flip_vertical: bool = False
     flip_horizontal: bool = False
     scale: Vec2D = Vec2D(1, 1)
-    rotate: Literal[0, 90, 180, 270] = 0
     translate: Vec2D = Vec2D(0, 0)
+
+    # Note: this would be annotated as Literal[0, 90, 180, 270], but Pydantic doesn't try to coerce strings to numbers
+    # for Literal fields, so we just accept any number here.
+    rotate: float = 0
 
     @pydantic.computed_field
     @property
-    def matrix3(self) -> Matrix3:
-        return self.to_image_transforms().matrix3()
+    def matrix(self) -> list[float]:
+        return self.to_image_transforms().matrix3().to_column_major()
 
     @pydantic.computed_field
     @property

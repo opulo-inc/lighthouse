@@ -9,7 +9,15 @@ from typing import override
 from glimmer.common import canvas2d, logging
 from glimmer.common.events import Emitter, Event
 
-from .types import CameraSettings, CameraState, Controls, ControlsNotSupportedError, ControlValues, ICamera
+from .types import (
+    CameraImageTransforms,
+    CameraSettings,
+    CameraState,
+    Controls,
+    ControlsNotSupportedError,
+    ControlValues,
+    ICamera,
+)
 
 
 class BaseCamera(ICamera):
@@ -37,6 +45,10 @@ class BaseCamera(ICamera):
     @override
     async def write_controls(self, values: ControlValues) -> Controls:
         raise ControlsNotSupportedError()
+
+    @override
+    async def set_transforms(self, transforms: CameraImageTransforms):
+        self.update_state(transforms=transforms)
 
     def apply_image_transforms(self, snapshot: bytes) -> bytes:
         if self.settings.transforms.is_default:

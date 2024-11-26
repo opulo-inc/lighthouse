@@ -9,15 +9,16 @@ from typing import Literal
 
 from glimmer.common import logging
 from glimmer.common.aio.restartable import Restartable
-from glimmer.common.events import Emitter, Event
+from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraError, CameraManagerState, CameraSettings, CameraState, ControlValues
+from .types import CameraError, CameraImageTransforms, CameraManagerState, CameraSettings, CameraState, ControlValues
 from .ustreamer_camera import UstreamerCamera
 from .virtual_camera import VirtualCamera
 
 type CameraTypes = HTTPCamera | NullCamera | UstreamerCamera | VirtualCamera
+type _RestartAction = Literal["device", "controls", "transforms", "nothing"]
 
 
 class CameraManager:
@@ -26,9 +27,9 @@ class CameraManager:
         self.name: str = name
         self.camera: CameraTypes = NullCamera(name=name, settings=CameraSettings())
 
-        self.state = CameraManagerState()
-        self._on_state_changed = Emitter[CameraManagerState]()
-        self.on_state_changed: Event[CameraManagerState] = self._on_state_changed.event
+        self.state, self._set_state, self._update_state, self.on_state_changed = SimpleObservableState.create(
+            CameraManagerState()
+        )
 
         self._runner: Restartable
 
@@ -41,7 +42,7 @@ class CameraManager:
         self._runner = Restartable(self._run)
         return await self._runner()
 
-    def handle_settings_changed(self, settings: CameraSettings) -> Literal["device", "controls", "nothing"]:
+    def handle_settings_changed(self, settings: CameraSettings) -> _RestartAction:
         action = self._determine_restart_action(settings)
 
         match action:
@@ -52,27 +53,27 @@ class CameraManager:
                 self._runner.restart(settings)
             case "controls":
                 self.write_controls(settings.controls)
+            case "transforms":
+                self.set_transforms(settings.transforms)
 
-        self.state.settings = settings
-        self._notify_state_changed()
+        self._update_state(settings=settings)
         return action
 
     def write_controls(self, values: ControlValues):
         self._log.debug("applying device controls")
         return self._runner.create_task(self._try_write_controls(values))
 
+    def set_transforms(self, transforms: CameraImageTransforms):
+        self._log.debug("updating transforms")
+        self._runner.create_task(self._try_set_transforms(transforms))
+
     # Internals
 
-    def _notify_state_changed(self):
-        self._on_state_changed.fire(self.state)
-
     def _handle_camera_state_changed(self, state: CameraState):
-        self.state.camera = state
-        self._notify_state_changed()
+        self._update_state(camera=state)
 
     async def _run(self, settings: CameraSettings):
-        self.state.settings = settings
-        self._notify_state_changed()
+        self._update_state(settings=settings)
         self._log.debug("starting camera", settings=settings.summary())
 
         # Create camera from settings
@@ -95,19 +96,27 @@ class CameraManager:
     async def _try_write_controls(self, values: ControlValues):
         try:
             await self.camera.write_controls(values)
+            self._log.success("wrote controls")
         except CameraError as err:
             self._log.warning("couldn't write controls", err=err)
             return
 
-        self.state.settings.controls = values
-        self._notify_state_changed()
-        self._log.success("wrote controls")
+        settings = self.state().settings
+        settings.controls = values
+        self._update_state(settings=settings)
 
-    def _determine_restart_action(self, new_settings: CameraSettings) -> Literal["device", "controls", "nothing"]:
+    async def _try_set_transforms(self, transforms: CameraImageTransforms):
+        try:
+            await self.camera.set_transforms(transforms)
+        except CameraError as err:
+            self._log.warning("couldn't set transforms", err=err)
+            return
+
+    def _determine_restart_action(self, new_settings: CameraSettings) -> _RestartAction:
         if not self._runner.is_running():
             return "device"
 
-        current_settings = self.state.settings
+        current_settings = self.state().settings
 
         if current_settings == new_settings:
             return "nothing"
@@ -116,6 +125,9 @@ class CameraManager:
 
         if changed == {"controls"}:
             return "controls"
+
+        if changed == {"transforms"}:
+            return "transforms"
 
         return "device"
 

@@ -60,9 +60,9 @@ class CameraIO:
 
     def update_state(self):
         self._update_state(
-            top=self.camera_mgrs["top"].state,
-            bottom=self.camera_mgrs["bottom"].state,
-            vision=self.camera_mgrs["vision"].state,
+            top=self.camera_mgrs["top"].state(),
+            bottom=self.camera_mgrs["bottom"].state(),
+            vision=self.camera_mgrs["vision"].state(),
         )
 
     async def run(self):
@@ -95,7 +95,7 @@ class CameraIO:
         mgr = self.camera_mgrs[camera]
 
         if not settings_.controls:
-            settings_.controls = mgr.state.settings.controls
+            settings_.controls = mgr.state().settings.controls
 
         mgr.handle_settings_changed(settings_)
         self._on_settings_changed()
@@ -113,7 +113,7 @@ class CameraIO:
             await self.apply_settings(camera, settings, use_default=True)
 
     def get_settings_combined(self) -> dict[str, dict[str, Any]]:
-        return {name: mgr.state.settings.model_dump() for name, mgr in self.camera_mgrs.items()}
+        return {name: mgr.state().settings.model_dump() for name, mgr in self.camera_mgrs.items()}
 
     async def write_controls(self, camera: CameraName, values: ControlValues):
         mgr = self.camera_mgrs[camera]
