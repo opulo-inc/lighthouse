@@ -124,20 +124,7 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
                     ${formatOptions}
                 </gl-combobox>
             </gl-field>
-            <gl-field label="Flip horizontal">
-                <gl-switch name="flip_horizontal" ?checked=${settings.flip_horizontal}></gl-switch>
-            </gl-field>
-            <gl-field label="Flip vertical">
-                <gl-switch name="flip_vertical" ?checked=${settings.flip_vertical}></gl-switch>
-            </gl-field>
-            <gl-field label="Rotation">
-                <gl-combobox name="rotation" .value=${live(settings.rotation ?? 0)}>
-                    <gl-menu-item value="0">0</gl-menu-item>
-                    <gl-menu-item value="90">90</gl-menu-item>
-                    <gl-menu-item value="180">180</gl-menu-item>
-                    <gl-menu-item value="270">270</gl-menu-item>
-                </gl-combobox>
-            </gl-field>
+            ${this._renderTransformsForm(settings)}
             <gl-field label="Minimum frame size">
                 <gl-text-input name="min_frame_size" .value=${live(settings.min_frame_size ?? "")}></gl-text-input>
             </gl-field>
@@ -168,13 +155,33 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
     private _renderHTTPForm(settings: CameraSettings) {
         return html`<gl-field label="URL">
             <gl-text-input name="url" .value=${live(settings.url ?? "")}></gl-text-input>
+            ${this._renderTransformsForm(settings)}
         </gl-field>`;
     }
 
     private _renderVirtualForm(settings: CameraSettings) {
         return html`<gl-field label="Port">
             <gl-text-input name="port" type="number" .value=${live(settings.port ?? "")}></gl-text-input>
+            ${this._renderTransformsForm(settings)}
         </gl-field>`;
+    }
+
+    private _renderTransformsForm(settings: CameraSettings) {
+        const transforms = settings.transforms;
+        return html`<gl-field label="Flip horizontal">
+                <gl-switch name="transforms.flip_horizontal" ?checked=${transforms?.flip_horizontal}></gl-switch>
+            </gl-field>
+            <gl-field label="Flip vertical">
+                <gl-switch name="transforms.flip_vertical" ?checked=${transforms?.flip_vertical}></gl-switch>
+            </gl-field>
+            <gl-field label="Rotation">
+                <gl-combobox name="transforms.rotate" .value=${live(transforms?.rotate ?? 0)}>
+                    <gl-menu-item value="0">0</gl-menu-item>
+                    <gl-menu-item value="90">90</gl-menu-item>
+                    <gl-menu-item value="180">180</gl-menu-item>
+                    <gl-menu-item value="270">270</gl-menu-item>
+                </gl-combobox>
+            </gl-field>`;
     }
 
     @query("form", true)
@@ -206,6 +213,8 @@ export class GlSettingsWorkbenchCameraSettings extends GlimmerElement {
 
         this._modified = true;
         const formData = getFormData(this._form);
+
+        console.log(formData);
 
         this._settings = {
             ...settings,

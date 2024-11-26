@@ -82,6 +82,16 @@ export type FormatInfo = {
     max_fps: number;
 };
 
+export type CameraImageTransforms = {
+    flip_vertical: boolean;
+    flip_horizontal: boolean;
+    scale: [number, number];
+    rotate: 0 | 90 | 180 | 270;
+    translate: [number, number];
+    matrix: [number, number, number, number, number, number];
+    is_default: boolean;
+};
+
 export type CameraSettings = {
     driver: "null" | "http" | "virtual" | "ustreamer";
     url: string | null;
@@ -96,9 +106,7 @@ export type CameraSettings = {
     device_timeout: number | null;
     device_error_delay: number | null;
     verbose: boolean | null;
-    flip_horizontal: boolean | null;
-    flip_vertical: boolean | null;
-    rotation: 0 | 90 | 180 | 270 | null;
+    transforms: CameraImageTransforms | null;
     controls: ControlValues | null;
 };
 
@@ -131,9 +139,7 @@ export function makeCameraManagerState(): CameraManagerState {
             device_timeout: null,
             device_error_delay: null,
             verbose: null,
-            flip_horizontal: null,
-            flip_vertical: null,
-            rotation: null,
+            transforms: null,
             controls: null,
         },
     };
