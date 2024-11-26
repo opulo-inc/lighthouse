@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
@@ -125,10 +126,13 @@ class UseSectionSetter(Protocol):
 def async_use_settings_section(
     context: AsyncWorkerContext, name: str
 ) -> tuple[AsyncUseSectionListener, UseSectionSetter]:
+    lock = asyncio.Lock()
+
     def listen(callback):
         async def handle_settings_changed(settings):
             section = settings.sections.get(name, {})
-            await callback(section)
+            async with lock:
+                await callback(section)
 
         context.listen("settings.on_changed", handle_settings_changed)
 
