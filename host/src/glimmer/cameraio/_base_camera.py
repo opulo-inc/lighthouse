@@ -9,15 +9,8 @@ from typing import override
 from glimmer.common import canvas2d, logging
 from glimmer.common.events import Emitter, Event
 
-from .types import (
-    CameraImageTransforms,
-    CameraSettings,
-    CameraState,
-    Controls,
-    ControlsNotSupportedError,
-    ControlValues,
-    ICamera,
-)
+from .errors import ControlsNotSupportedError
+from .types import CameraImageTransforms, CameraSettings, CameraState, Controls, ControlValues, ICamera
 
 
 class BaseCamera(ICamera):

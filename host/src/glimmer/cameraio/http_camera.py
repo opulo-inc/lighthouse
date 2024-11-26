@@ -11,7 +11,8 @@ import aiohttp
 from glimmer.common.aio.tasks import sleep_forever
 
 from ._base_camera import BaseCamera
-from .types import CameraSettings, NoDeviceSnapshotError, SnapshotError
+from .errors import NoDeviceSnapshotError, SnapshotError
+from .types import CameraSettings
 
 
 class HTTPCamera(BaseCamera):

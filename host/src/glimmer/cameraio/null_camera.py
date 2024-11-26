@@ -9,7 +9,7 @@ from typing import override
 from glimmer.common.aio.tasks import sleep_forever
 
 from ._base_camera import BaseCamera
-from .types import NoDeviceSnapshotError
+from .errors import NoDeviceSnapshotError
 
 
 class NullCamera(BaseCamera):

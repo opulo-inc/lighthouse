@@ -15,15 +15,9 @@ from glimmer.common.aio.runner_thread import RunnerThread
 from glimmer.common.web.runner import WebAppRunner
 
 from ._base_camera import BaseCamera
+from .errors import NoDeviceSnapshotError
 from .mjpeg import MJPEGStream
-from .types import (
-    CameraSettings,
-    CameraState,
-    ControlInfo,
-    Controls,
-    ControlValues,
-    NoDeviceSnapshotError,
-)
+from .types import CameraSettings, CameraState, ControlInfo, Controls, ControlValues
 from .v4l2.controls import make_example_controls
 
 

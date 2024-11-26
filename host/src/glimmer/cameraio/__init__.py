@@ -4,9 +4,10 @@
 
 from .camera_manager import CameraManager
 from .cameraio import CameraIO
+from .errors import CameraError, ControlError, SnapshotError
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraError, CameraSettings, CameraState, ControlValues, ICamera, SnapshotError
+from .types import CameraSettings, CameraState, ControlValues, ICamera
 from .ustreamer_camera import UstreamerCamera
 from .virtual_camera import VirtualCamera
 
@@ -16,6 +17,7 @@ __all__ = [
     "CameraManager",
     "CameraSettings",
     "CameraState",
+    "ControlError",
     "ControlValues",
     "HTTPCamera",
     "ICamera",

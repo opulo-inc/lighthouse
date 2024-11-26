@@ -11,9 +11,10 @@ from glimmer.common import logging
 from glimmer.common.aio.restartable import Restartable
 from glimmer.common.simple_observable_state import SimpleObservableState
 
+from .errors import CameraError
 from .http_camera import HTTPCamera
 from .null_camera import NullCamera
-from .types import CameraError, CameraImageTransforms, CameraManagerState, CameraSettings, CameraState, ControlValues
+from .types import CameraImageTransforms, CameraManagerState, CameraSettings, CameraState, ControlValues
 from .ustreamer_camera import UstreamerCamera
 from .virtual_camera import VirtualCamera
 

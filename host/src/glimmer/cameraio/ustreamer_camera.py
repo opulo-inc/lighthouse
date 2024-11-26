@@ -14,17 +14,9 @@ from glimmer.common.aio.process import Process
 
 from . import v4l2
 from ._base_camera import BaseCamera
+from .errors import CameraError, ControlReadError, ControlWriteError, NoDeviceControlError, NoDeviceSnapshotError
 from .http_camera import HTTPRequestSnapshotError
-from .types import (
-    CameraError,
-    CameraSettings,
-    ControlReadError,
-    Controls,
-    ControlValues,
-    ControlWriteError,
-    NoDeviceControlError,
-    NoDeviceSnapshotError,
-)
+from .types import CameraSettings, Controls, ControlValues
 from .v4l2.types import V4L2Error
 
 
