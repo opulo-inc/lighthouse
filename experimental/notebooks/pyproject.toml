@@ -4,7 +4,12 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["glimmer", "jupyter>=1.1.1", "pillow>=10.4.0"]
+dependencies = [
+    "glimmer",
+    "jupyter>=1.1.1",
+    "pillow>=10.4.0",
+    "scikit-image>=0.24.0",
+]
 
 [tool.uv.sources]
 glimmer = { path = "../../host", editable = true }
