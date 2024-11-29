@@ -12,6 +12,7 @@ import pty
 from glimmer.cameraio.mjpeg import MJPEGMultiStream
 from glimmer.common import logging
 
+from .dotrun import set_running_instance
 from .lumen_simulator import LumenSimulator
 from .visualizer import Config, Visualizer
 
@@ -19,6 +20,8 @@ from .visualizer import Config, Visualizer
 def _main():
     server_fd, client_fd = pty.openpty()
     client_fn = os.ttyname(client_fd)
+
+    set_running_instance(client_fn)
 
     simulator = LumenSimulator(fd=server_fd)
     visualizer = Visualizer(config=Config())
