@@ -18,7 +18,7 @@ classifiers = [
 ]
 dependencies = [
     "aiohttp==3.11.7",
-    "loglady==2024.11.26",
+    "loglady==2024.11.29",
     "numpy==2.1.3",
     "opencv-python==4.10.0.84",
     "pydantic==2.10.0",
