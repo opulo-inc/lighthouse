@@ -7,6 +7,7 @@
 from pathlib import Path
 
 import pydantic
+from rich import print
 
 from glimmer.common import system_info
 
@@ -68,3 +69,8 @@ def _try_read_text(path: Path, default: str = ""):
         path.read_text().strip()
     except OSError:
         return default
+
+
+if __name__ == "__main__":
+    for device in list_devices():
+        print(device)
