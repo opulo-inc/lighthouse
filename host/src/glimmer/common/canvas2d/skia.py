@@ -223,6 +223,13 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         paint.setBlendMode(_CompositeOpToBlendMode[self.global_composite_operation])
         return paint
 
+    def _make_image_paint(self) -> skia.Paint:
+        paint = skia.Paint(
+            Color=skia.Color4f(0, 0, 0, self.global_alpha),
+        )
+        paint.setBlendMode(_CompositeOpToBlendMode[self.global_composite_operation])
+        return paint
+
     def _make_paragraph(self, text: str):
         font_info = FontInfo.from_css(self.font)
         weight = dict(
@@ -454,11 +461,13 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
         srect = skia.Rect.MakeXYWH(sx or 0, sy or 0, swidth or w, sheight or h)
         drect = skia.Rect.MakeXYWH(dx, dy, dwidth or w, dheight or h)
+        paint = self._make_image_paint()
 
         self._skcanvas.drawImageRect(
             image=skia_image,
             src=srect,
             dst=drect,
+            paint=paint,
         )
 
     # State
