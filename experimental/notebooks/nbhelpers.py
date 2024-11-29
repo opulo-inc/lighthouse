@@ -1,5 +1,5 @@
 import ipywidgets
-from glimmer.vision import VisionImage
+from glimmer.common.canvas2d import IImageBitmap, ImageBitmap
 
 
 def image_grid(*imgs, columns=4):
@@ -11,8 +11,10 @@ def image_grid(*imgs, columns=4):
     for img in imgs:
         if hasattr(img, "_repr_png_"):
             converted_images.append(img)
+        if isinstance(img, IImageBitmap):
+            converted_images.append(img)
         else:
-            converted_images.append(VisionImage(img))
+            converted_images.append(ImageBitmap(img))
 
     widget_layout = ipywidgets.Layout(
         margin="0", width=f"calc({1 / columns * 100:0.2f}% - 1px)"
