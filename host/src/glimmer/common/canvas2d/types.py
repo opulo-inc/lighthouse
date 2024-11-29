@@ -75,6 +75,7 @@ class IHasImageData(Protocol):
         ...
 
 
+@runtime_checkable
 class IImageBitmap(IHasImageData, Protocol):
     """Abstract class for image bitmaps.
 
