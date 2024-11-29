@@ -28,10 +28,13 @@ def setup(worker: IWorkerContext):
     # Fura connections
     #
 
+    # Misc
+
     # GCodeIO
     gcodeio.on_state_changed(lambda state: worker.fire_event("gcodeio.on_state_changed", state))
     gcodeio.on_connected(lambda port: worker.fire_event("gcodeio.on_connected", port))
     gcodeio.on_disconnected(lambda error: worker.fire_event("gcodeio.on_disconnected", error))
+    worker.register_command("gcodeio.list_devices", gcodeio.list_devices)
     worker.register_command("gcodeio.get_state", gcodeio.state)
     worker.register_command("gcodeio.connect", gcodeio.connect_to_port)
     worker.register_command("gcodeio.disconnect", lambda: gcodeio.disconnect())
