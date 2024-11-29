@@ -68,11 +68,9 @@ def system_info():
         python_info=python_info(),
     )
 
-    kernel_name = platform.system()
-
-    if kernel_name == "Darwin":
+    if is_macos():
         info.update(_mac_info())
-    elif kernel_name == "Linux":
+    elif is_linux():
         info.update(_linux_info())
     else:
         msg = f"Platform {platform.platform()} not supported"
@@ -145,6 +143,14 @@ def _linux_info():
         cpu_freq=cpu_speed,
         memory=ram,
     )
+
+
+def is_linux():
+    return platform.system() == "Linux"
+
+
+def is_macos():
+    return platform.system() == "Darwin"
 
 
 if __name__ == "__main__":
