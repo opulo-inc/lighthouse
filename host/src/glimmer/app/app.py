@@ -16,7 +16,7 @@ from glimmer.common.fura.async_worker import create_async_worker
 from glimmer.common.system_info import system_info
 from glimmer.common.threading.base import active_threads
 
-from . import cameraio_worker, machineio_worker, pnp_worker, rpc_worker
+from . import cameraio_worker, machineio_worker, rpc_worker
 
 log = logging.bind(prefix="app")
 _enabled_workers = {"persistence", "cameraio", "machineio", "rpc"}
@@ -68,13 +68,11 @@ class App:
         # While they could live in separate threads and communicate strictly though commands, sharing a single
         # thread makes using gcodeio/i2cio/etc. directly a bit easier.
         if "machineio" in _enabled_workers:
-            machineio_context = create_thread_worker(self.fura, "machine")
-            _, _, _, _, motion = machineio_worker.setup(machineio_context)
-
             # NOTE: Right now pnp shares the name worker as machineio. This is fine for the time being but if we want to
             # do fancier stuff we might need to separate them. Doing so would require implementing the IMotionController
             # interface over Fura.
-            pnp_worker.setup(machineio_context, motion)
+            machineio_context = create_thread_worker(self.fura, "machine")
+            machineio_worker.setup(machineio_context)
 
         # NOTE: The RPC worker needs the Fura instance so it can introspect available commands and tap into events
         # # to relay between the client and host.

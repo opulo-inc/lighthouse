@@ -2,22 +2,27 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, override
 
 from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
+from glimmer.common.threading import Promise
 from glimmer.machineio import LumenMotionController, MarlinI2CIO, MarlinRS485IO, SerialGCodeIO
 from glimmer.photonio import PhotonIO
+from glimmer.pnp import ICameraIO, PickAndPlace
 from glimmer.subsystems.settings import use_settings_section
 
 
 def setup(worker: IWorkerContext):
-    # MachineIO is gcodeio, rs485io, i2cio, photonio, and motion
+    # MachineIO is gcodeio, rs485io, i2cio, photonio, motion, and for now, pnp
     gcodeio = SerialGCodeIO()
     i2cio = MarlinI2CIO(gcodeio)
     rs485io = MarlinRS485IO(gcodeio)
     photonio = PhotonIO(rs485io)
     motion = LumenMotionController(gcodeio=gcodeio, i2cio=i2cio)
+    cameraio = FuraCameraIOAdapter(worker.execute_command)
+    pnp = PickAndPlace(motion=motion, cameraio=cameraio)
 
     #
     # Fura connections
@@ -66,6 +71,20 @@ def setup(worker: IWorkerContext):
     worker.register_command("motion.disable_valve", motion.disable_valve)
     worker.register_command("motion.read_pressure", motion.read_pressure)
 
+    # PNP
+    pnp.on_state_changed(lambda state: worker.fire_event("pnp.on_state_changed", state))
+    worker.register_command("pnp.get_state", pnp.state)
+    worker.register_command("pnp.uncalibrated_move", pnp.uncalibrated_move)
+    worker.register_command("pnp.move", pnp.move)
+    worker.register_command("pnp.move_nozzle", pnp.move_nozzle)
+    worker.register_command("pnp.move_nozzle_z", pnp.move_nozzle_z)
+    worker.register_command("pnp.rotate_nozzle", pnp.rotate_nozzle)
+    worker.register_command("pnp.home", pnp.home)
+    worker.register_command("pnp.calibrate_xy", pnp.calibrate_xy)
+    worker.register_command("pnp.pick", pnp.pick)
+    worker.register_command("pnp.place", pnp.place)
+    worker.register_command("pnp.discard", pnp.discard)
+
     #
     # Settings
     #
@@ -88,3 +107,15 @@ def setup(worker: IWorkerContext):
     gcodeio.on_connected(lambda port: save_settings(dict(port=port)))
 
     return gcodeio, i2cio, rs485io, photonio, motion
+
+
+class FuraCameraIOAdapter(ICameraIO):
+    """Adapter for PNP's cameraio interface to invoke commands over fura."""
+
+    def __init__(self, execute_command: Callable[..., Promise]):
+        super().__init__()
+        self._execute_command = execute_command
+
+    @override
+    def get_top_camera_snapshot(self) -> bytes:
+        return self._execute_command("cameraio.get_snapshot", camera="top").result()
