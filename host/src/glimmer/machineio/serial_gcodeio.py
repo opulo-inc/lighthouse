@@ -13,6 +13,7 @@ from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
 
 from .gcodeio import GCodeIOState, IGCodeIO, NotConnectedError
+from .pyserial_list_devices import SerialDeviceInfo, list_devices
 from .pyserialio import PySerialTextIO
 from .serial_gcodeio_connection import SerialGCodeIOConnection
 from .serialio import ISerialTextIO
@@ -27,6 +28,10 @@ class SerialGCodeIO(IGCodeIO):
     Note: `on_disconnected()` callbacks can be called by one of the background threads. Make sure your callbacks are
     thread-safe.
     """
+
+    @classmethod
+    def list_devices(cls) -> list[SerialDeviceInfo]:
+        return list_devices()
 
     def __init__(self):
         super().__init__()
