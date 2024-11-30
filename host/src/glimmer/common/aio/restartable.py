@@ -62,15 +62,16 @@ class Restartable:
         assert self._started.is_set()
         return self._group.create_task(coro)
 
-    async def __call__(self) -> NoReturn:
-        return await self._coro()
+    async def __call__(self, *args, **kwargs) -> NoReturn:
+        return await self._coro(*args, **kwargs)
 
     # Internals
 
-    async def _coro(self) -> NoReturn:
+    async def _coro(self, *args, **kwargs) -> NoReturn:
         async with self._group:
             self._started.set()
             self._group.create_task(self._sentinel())
+            await self._restart(*args, **kwargs)
 
     async def _restart(self, *args, **kwargs) -> None:
         # TODO: Handle _restart() already running?

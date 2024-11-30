@@ -13,7 +13,7 @@ from .restartable import Restartable
 
 
 class RunFn:
-    def __init__(self):
+    def __init__(self, *, ignore_first: bool = False):
         super().__init__()
         self.call_args = None
         self.started = asyncio.Event()
@@ -21,6 +21,7 @@ class RunFn:
         self.cancelled = asyncio.Event()
         self.exited = asyncio.Event()
         self.exception: Exception | None = None
+        self.ignore_first = ignore_first
 
     def reset(self):
         self.call_args = None
@@ -30,6 +31,10 @@ class RunFn:
         self.exited.clear()
 
     async def __call__(self, *args, **kwargs):
+        if self.ignore_first:
+            self.ignore_first = False
+            return None
+
         self.call_args = (args, kwargs)
         self.started.set()
 
@@ -58,8 +63,8 @@ async def test_initial_state():
     task = asyncio.create_task(runner())
     await runner.ready()
 
-    # No task has been started, so this should be false.
-    assert not runner.is_running()
+    # The initial task should be running.
+    assert runner.is_running()
 
     await cancel_and_wait(task)
 
@@ -82,7 +87,7 @@ async def test_within_taskgroup():
 
 @pytest.mark.asyncio
 async def test_start_and_normal_return():
-    fn = RunFn()
+    fn = RunFn(ignore_first=True)
     runner = Restartable(fn)
     task = asyncio.create_task(runner())
     await runner.ready()
@@ -109,7 +114,7 @@ async def test_start_and_normal_return():
 
 @pytest.mark.asyncio
 async def test_start_and_stop():
-    fn = RunFn()
+    fn = RunFn(ignore_first=True)
     runner = Restartable(fn)
     task = asyncio.create_task(runner())
     await runner.ready()
@@ -134,7 +139,7 @@ async def test_start_and_stop():
 
 @pytest.mark.asyncio
 async def test_start_and_restart():
-    fn = RunFn()
+    fn = RunFn(ignore_first=True)
     runner = Restartable(fn)
     task = asyncio.create_task(runner())
     await runner.ready()
@@ -159,7 +164,7 @@ async def test_start_and_restart():
 
 @pytest.mark.asyncio
 async def test_start_and_throws_exception():
-    fn = RunFn()
+    fn = RunFn(ignore_first=True)
     runner = Restartable(fn)
     task = asyncio.create_task(runner())
     await runner.ready()
