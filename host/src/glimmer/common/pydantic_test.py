@@ -5,7 +5,7 @@
 import pydantic
 import pytest
 
-from .pydantic import model_replace
+from .pydantic import model_diff, model_replace
 
 
 class ExampleState(pydantic.BaseModel):
@@ -37,3 +37,21 @@ class TestModelUpdate:
         assert result is not val
         assert result.a == 42
         assert result.b == dict(three="four")
+
+
+class ExampleDiff(pydantic.BaseModel):
+    a: int = 1
+    b: str = "2"
+    c: list[str] = ["3", "4"]
+
+
+class TestModelDiff:
+    def test_model_diff_same(self):
+        a = ExampleDiff()
+        b = ExampleDiff()
+        assert model_diff(a, b) == {}
+
+    def test_model_diff_partially_different(self):
+        a = ExampleDiff()
+        b = ExampleDiff(b="3", c=["5"])
+        assert model_diff(a, b) == dict(b="3", c=["5"])

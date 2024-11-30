@@ -60,6 +60,15 @@ def model_validate_default[T: pydantic.BaseModel](
         return default, err
 
 
+def model_diff[T: pydantic.BaseModel](a: T, b: T) -> dict[str, Any]:
+    """Returns the values from b where b differs from a."""
+    result = {}
+    for name in a.model_fields:
+        if getattr(a, name) != getattr(b, name):
+            result[name] = getattr(b, name)
+    return result
+
+
 class _ExceptionAsStrSchema:
     @classmethod
     def __get_pydantic_core_schema__(
