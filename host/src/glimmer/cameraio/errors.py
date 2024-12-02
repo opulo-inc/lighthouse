@@ -18,16 +18,12 @@ class SnapshotError(CameraError):
     """Error occurred during snapshot()"""
 
 
-class NoDeviceSnapshotError(SnapshotError):
-    """Can't snapshot, no device connected"""
+class SnapshotNotSupportedError(SnapshotError):
+    """The camera doesn't support snapshots or configuration is invalid."""
 
 
 class ControlError(CameraError):
     """Error occurred while reading or writing controls"""
-
-
-class NoDeviceControlError(ControlError):
-    """Device not connected, controls unavailable"""
 
 
 class ControlsNotSupportedError(ControlError):
@@ -40,3 +36,11 @@ class ControlReadError(ControlError):
 
 class ControlWriteError(ControlError):
     """Error while writing device controls"""
+
+
+class StreamingError(CameraError):
+    """Error while streaming camera"""
+
+
+class StreamingNotSupportedError(StreamingError):
+    """The camera does not support streaming."""

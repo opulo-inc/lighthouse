@@ -5,39 +5,48 @@
 from typing import Any
 
 from glimmer.cameraio import CameraIO
-from glimmer.common.fura import AsyncWorkerContext
-from glimmer.subsystems.settings import async_use_settings_section
+from glimmer.cameraio.cameraio import CameraIOState
+from glimmer.common.fura import IWorkerContext
+from glimmer.subsystems.settings import use_settings_section
 
 
-def setup(context: AsyncWorkerContext):
+def setup(worker: IWorkerContext):
     cameraio = CameraIO()
-    context.run_soon(cameraio.run())
+
+    # Hmmm
+    worker.call_soon(cameraio.startup)
 
     #
     # Fura connections
     #
-    context.register_command("cameraio.get_state", cameraio.state)
-    context.register_command("cameraio.list_devices", cameraio.list_devices)
-    context.register_command("cameraio.set_settings", cameraio.set_settings)
-    context.register_command("cameraio.set_driver", cameraio.set_driver)
-    context.register_command("cameraio.set_controls", cameraio.set_controls)
-    context.register_command("cameraio.set_transforms", cameraio.set_transforms)
-    context.register_command("cameraio.get_snapshot", cameraio.get_snapshot)
-    cameraio.on_state_changed(lambda state: context.fire_event("cameraio.on_state_changed", state))
+    worker.register_command("cameraio.get_state", cameraio.state)
+    worker.register_command("cameraio.list_devices", cameraio.list_devices)
+    worker.register_command("cameraio.set_settings", cameraio.set_settings)
+    worker.register_command("cameraio.set_config", cameraio.set_config)
+    worker.register_command("cameraio.set_controls", cameraio.set_controls)
+    worker.register_command("cameraio.set_transforms", cameraio.set_transforms)
+    worker.register_command("cameraio.get_snapshot", cameraio.take_snapshot)
+    cameraio.on_state_changed(lambda state: worker.fire_event("cameraio.on_state_changed", state))
+    worker.listen("on_stop", cameraio.shutdown)
 
     #
     # Settings
     #
 
-    # Set up cameras once settings get loaded.
-    listen_settings, save_settings = async_use_settings_section(context, "cameraio")
+    # Try to set up cameras once settings get loaded.
+    listen_settings, save_settings = use_settings_section(worker, "cameraio")
+    listener = None
 
-    async def handle_settings(section: dict[str, Any]):
-        await cameraio.load_settings(section)
-
-    listen_settings(handle_settings)
-
-    def get_and_save_settings(*args, **kwargs):
+    def get_and_save_settings(state: CameraIOState):
         save_settings(cameraio.save_settings())
 
-    cameraio.on_state_changed(get_and_save_settings)
+    def handle_settings(section: dict[str, Any]):
+        cameraio.load_settings(section)
+
+        # TODO: This is a hack to prevent a dumb loop where loading the settings causes them to save, which causes them
+        # to load again, etc. Once the settings system has been revisited this should go away.
+        nonlocal listener
+        if not listener:
+            listener = cameraio.on_state_changed(get_and_save_settings)
+
+    listen_settings(handle_settings)

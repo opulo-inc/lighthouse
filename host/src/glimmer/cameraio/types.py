@@ -4,13 +4,14 @@
 
 from __future__ import annotations
 
-from typing import Literal, Protocol
+from typing import Literal, Protocol, Self
 
 import pydantic
 
 from glimmer.common.canvas2d.helpers import ImageTransforms
 from glimmer.common.events import Event
 from glimmer.common.math import Vec2D
+from glimmer.common.pydantic import ExceptionAsStr, model_replace
 
 from . import v4l2
 
@@ -22,14 +23,17 @@ CameraControls = v4l2.Controls
 class ICamera(Protocol):
     name: str
     on_state_changed: Event[CameraState]
-    settings: CameraSettings
 
     def state(self) -> CameraState: ...
-    async def run(self) -> None: ...
-    async def snapshot(self) -> bytes: ...
-    async def get_controls(self) -> CameraControls: ...
-    async def set_controls(self, values: CameraControlValues) -> CameraControls: ...
-    async def set_transforms(self, transforms: CameraTransforms): ...
+    def supports_streaming(self) -> bool: ...
+    def supports_controls(self) -> bool: ...
+    def is_streaming(self) -> bool: ...
+    def start_streaming(self) -> None: ...
+    def stop_streaming(self) -> None: ...
+    def list_controls(self) -> CameraControls: ...
+    def set_controls(self, values: CameraControlValues, *, force_all: bool = False) -> CameraControls: ...
+    def set_transforms(self, transforms: CameraTransforms) -> None: ...
+    def take_snapshot(self) -> bytes: ...
 
 
 class CameraTransforms(pydantic.BaseModel):
@@ -84,10 +88,12 @@ class CameraTransforms(pydantic.BaseModel):
         )
 
 
-class CameraDriverConfig(pydantic.BaseModel):
+class CameraConfig(pydantic.BaseModel):
+    """Camera configuration is the low-level options that determine how to talk to the camera."""
+
     # Note: these used to be separate models for each type of camera driver, but it made serialization more complicated
     # with little gain, so they're all just together here.
-    driver: Literal["null", "http", "virtual", "ustreamer"] = "null"
+    type: Literal["null", "external", "virtual", "ustreamer"] = "null"
 
     # HTTP settings
     url: str | None = None
@@ -108,11 +114,11 @@ class CameraDriverConfig(pydantic.BaseModel):
     verbose: bool = False
 
     @pydantic.model_validator(mode="after")
-    def validate_driver(self):
-        match self.driver:
+    def validate_type(self):
+        match self.type:
             case "null":
                 pass
-            case "http":
+            case "external":
                 assert self.url is not None, "http camera must have a url"
             case "virtual":
                 assert self.port is not None, "virtual cameras must have a port"
@@ -122,11 +128,13 @@ class CameraDriverConfig(pydantic.BaseModel):
 
         return self
 
-    def summary(self):
-        match self.driver:
+    @pydantic.computed_field()
+    @property
+    def summary(self) -> str:
+        match self.type:
             case "null":
                 return "null://"
-            case "http":
+            case "external":
                 return f"{self.url}"
             case "virtual":
                 return f"virtual://:{self.port}"
@@ -134,22 +142,60 @@ class CameraDriverConfig(pydantic.BaseModel):
                 return f"ustreamer://{self.device}:{self.port}"
 
 
+class CameraState(pydantic.BaseModel):
+    config: CameraConfig = pydantic.Field(default_factory=CameraConfig)
+    transforms: CameraTransforms = pydantic.Field(default_factory=CameraTransforms)
+
+    supports_controls: bool = False
+    controls: CameraControls | None = None
+
+    supports_streaming: bool = False
+    is_streaming: bool = False
+    stream_url: str | None = None
+    stream_error: ExceptionAsStr | None = None
+
+
 class CameraSettings(pydantic.BaseModel):
-    driver: CameraDriverConfig = pydantic.Field(default_factory=CameraDriverConfig)
+    """Camera settings encompass the camera's low-level configuration, image transformations, and controls
+    (exposure, contrast, etc.)"""
+
+    config: CameraConfig = pydantic.Field(default_factory=CameraConfig)
     transforms: CameraTransforms = pydantic.Field(default_factory=CameraTransforms)
     controls: CameraControlValues = pydantic.Field(default_factory=CameraControlValues)
 
+    @classmethod
+    def from_camera_state(cls, state: CameraState) -> Self:
+        kw = {}
+        if state.supports_controls and state.controls is not None:
+            kw = dict(controls=CameraControlValues.from_controls(state.controls))
 
-class CameraState(pydantic.BaseModel):
-    device: str | None = None
-    connected: bool = False
-    error: str | None = None
-    snapshot_url: str | None = None
-    stream_url: str | None = None
-    controls: CameraControls | None = None
-    transforms: CameraTransforms = pydantic.Field(default_factory=CameraTransforms)
+        return cls(config=state.config.model_copy(), transforms=state.transforms.model_copy(), **kw)
+
+    def replace_from_camera_state(self, state: CameraState) -> Self:
+        updated = self.from_camera_state(state)
+        return model_replace(self, updated)
 
 
-class CameraManagerState(pydantic.BaseModel):
-    camera: CameraState = pydantic.Field(default_factory=CameraState)
-    settings: CameraSettings = pydantic.Field(default_factory=CameraSettings)
+class ICameraStreamer(Protocol):
+    """A streamer is responsible for starting and stopping video capture and streaming over HTTP."""
+
+    on_stream_stopped: Event[Exception | None]
+
+    def is_streaming(self) -> bool: ...
+    def stream_url(self) -> str: ...
+    def start(self) -> None: ...
+    def stop(self) -> None: ...
+    def error(self) -> Exception | None: ...
+
+
+class ICameraSnapshotter(Protocol):
+    """A snapshotter is responsible for grabbing a single frame from the camera and returning it as jpeg bytes."""
+
+    def take_snapshot(self) -> bytes: ...
+
+
+class ICameraController(Protocol):
+    """A controller is responsible for reading and modifying camera controls (exposure, contrast, etc.)"""
+
+    def list_controls(self) -> CameraControls: ...
+    def set_controls(self, values: CameraControlValues) -> CameraControls: ...
