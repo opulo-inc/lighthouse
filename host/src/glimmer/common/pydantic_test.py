@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
+
 import pydantic
 import pytest
 
@@ -11,9 +13,10 @@ from .pydantic import model_diff, model_replace
 class ExampleState(pydantic.BaseModel):
     a: int = 1
     b: dict[str, str] = pydantic.Field(default_factory=dict)
+    c: ExampleState | None = None
 
 
-class TestModelUpdate:
+class TestModelReplace:
     def test_kwargs(self):
         val = ExampleState(b=dict(three="four"))
 
@@ -37,6 +40,15 @@ class TestModelUpdate:
         assert result is not val
         assert result.a == 42
         assert result.b == dict(three="four")
+
+    def test_partial_nested_models(self):
+        val = ExampleState(a=2, c=ExampleState(a=4))
+
+        result = model_replace(val, ExampleState(c=ExampleState(a=5)))
+
+        assert result.a == 2
+        assert result.c is not None
+        assert result.c.a == 5
 
 
 class ExampleDiff(pydantic.BaseModel):

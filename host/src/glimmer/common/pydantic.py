@@ -43,7 +43,7 @@ def model_replace[T: pydantic.BaseModel](val: T, _partial: T | None = None, /, *
     - https://github.com/pydantic/pydantic/discussions/8960
     """
     if _partial:
-        return val.model_copy(update=_partial.model_dump(exclude_unset=True, round_trip=True))
+        return val.model_copy(update={field: getattr(_partial, field) for field in _partial.model_fields_set})
 
     return type(val).model_validate(val.model_dump(round_trip=True) | kwargs)
 
