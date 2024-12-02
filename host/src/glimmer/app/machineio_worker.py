@@ -101,8 +101,12 @@ def setup(worker: IWorkerContext):
         if not port or port == state.port:
             return
 
-        logging.bind(prefix="gcodeio").debug(f"connecting to port {port} from settings")
-        gcodeio.connect_to_port(port=port)
+        logging.bind(prefix="gcodeio:settings").debug(f"connecting to port {port} from settings")
+
+        try:
+            gcodeio.connect_to_port(port=port)
+        except Exception as err:  # noqa: BLE001
+            logging.bind(prefix="gcodeio:settings").error("failed to connect from settings", err=err)
 
     listen_settings(handle_settings)
 
