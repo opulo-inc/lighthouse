@@ -9,14 +9,30 @@ import { create } from "@glimmer/common/yrsa";
 import { connectionCall, subscribeOnConnect } from "./connection";
 
 export type CameraState = {
-    device: string | null;
-    connected: boolean;
-    error: string | null;
-    snapshot_url: string | null;
-    stream_url: string | null;
-    controls: CameraControls | null;
+    config: CameraConfig;
     transforms: CameraTransforms;
+
+    supports_controls: boolean;
+    controls: CameraControls | null;
+
+    supports_streaming: boolean;
+    is_streaming: boolean;
+    stream_url: string | null;
+    stream_error: string | null;
 };
+
+export function makeCameraState(): CameraState {
+    return {
+        config: makeCameraConfig(),
+        transforms: makeCameraTransforms(),
+        supports_controls: false,
+        controls: null,
+        supports_streaming: false,
+        is_streaming: false,
+        stream_url: null,
+        stream_error: null,
+    };
+}
 
 export type CameraControls = {
     auto_exposure_mode: ControlInfo | null;
@@ -93,8 +109,8 @@ export type CameraTransforms = {
     is_default: boolean;
 };
 
-export type CameraDriverConfig = {
-    driver: "null" | "http" | "virtual" | "ustreamer";
+export type CameraConfig = {
+    type: "null" | "external" | "virtual" | "ustreamer";
     url: string | null;
     device: string | null;
     port: number | null;
@@ -107,17 +123,13 @@ export type CameraDriverConfig = {
     device_timeout: number | null;
     device_error_delay: number | null;
     verbose: boolean | null;
+    summary: string | null;
 };
 
 export type CameraSettings = {
-    driver: CameraDriverConfig;
+    config: CameraConfig;
     transforms: CameraTransforms;
     controls: ControlValues;
-};
-
-export type CameraManagerState = {
-    camera: CameraState;
-    settings: CameraSettings;
 };
 
 export function makeCameraTransforms(): CameraTransforms {
@@ -132,9 +144,9 @@ export function makeCameraTransforms(): CameraTransforms {
     };
 }
 
-export function makeCameraDriverConfig(): CameraDriverConfig {
+export function makeCameraConfig(): CameraConfig {
     return {
-        driver: "null",
+        type: "null",
         url: null,
         device: null,
         port: null,
@@ -147,6 +159,7 @@ export function makeCameraDriverConfig(): CameraDriverConfig {
         device_timeout: null,
         device_error_delay: null,
         verbose: null,
+        summary: "null://",
     };
 }
 
@@ -170,29 +183,18 @@ export function makeCameraControlValues(): ControlValues {
     };
 }
 
-export function makeCameraManagerState(): CameraManagerState {
+export function makeCameraSettings(): CameraSettings {
     return {
-        camera: {
-            connected: false,
-            device: null,
-            error: null,
-            snapshot_url: null,
-            stream_url: null,
-            controls: null,
-            transforms: makeCameraTransforms(),
-        },
-        settings: {
-            driver: makeCameraDriverConfig(),
-            transforms: makeCameraTransforms(),
-            controls: makeCameraControlValues(),
-        },
+        config: makeCameraConfig(),
+        transforms: makeCameraTransforms(),
+        controls: makeCameraControlValues(),
     };
 }
 
 export type CameraIOState = {
-    top: CameraManagerState;
-    bottom: CameraManagerState;
-    vision: CameraManagerState;
+    top: CameraState;
+    bottom: CameraState;
+    vision: CameraState;
     devices: DeviceInfo[];
 };
 
@@ -201,10 +203,10 @@ export type CameraName = "top" | "bottom" | "vision";
 export type CameraIOActions = {
     getState: () => Promise<CameraIOState>;
     listDevices: () => Promise<DeviceInfo[]>;
-    setDriver: (camera: CameraName, driver: CameraDriverConfig) => Promise<void> | void;
+    setSettings: (camera: CameraName, settings: CameraSettings) => Promise<void> | void;
+    setConfig: (camera: CameraName, config: CameraConfig) => Promise<void> | void;
     setControls: (camera: CameraName, controls: ControlValues) => Promise<void> | void;
     setTransforms: (camera: CameraName, transforms: CameraTransforms) => Promise<void> | void;
-    setSettings: (camera: CameraName, settings: CameraSettings) => Promise<void> | void;
 };
 
 export type CameraIOStore = CameraIOState & CameraIOActions;
@@ -225,9 +227,9 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
     }, 100);
 
     return {
-        top: makeCameraManagerState(),
-        bottom: makeCameraManagerState(),
-        vision: makeCameraManagerState(),
+        top: makeCameraState(),
+        bottom: makeCameraState(),
+        vision: makeCameraState(),
         devices: [],
         getState: async () => {
             set(await connectionCall<CameraIOState>("cameraio.get_state"));
@@ -236,8 +238,8 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
         listDevices: async () => {
             return await connectionCall<DeviceInfo[]>("cameraio.list_devices");
         },
-        setDriver: async (camera, driver) => {
-            return await connectionCall<void>("cameraio.set_driver", { camera, driver });
+        setConfig: async (camera, driver) => {
+            return await connectionCall<void>("cameraio.set_config", { camera, driver });
         },
         setControls,
         setTransforms: async (camera, transforms) => {

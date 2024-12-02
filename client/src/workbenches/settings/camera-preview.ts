@@ -21,7 +21,7 @@ export class GlSettingsWorkbenchCameraPreview extends GlimmerElement {
 
     _cameraio = useStore(this, cameraioStore);
 
-    private get _state() {
+    private get _camera() {
         if (!this.which) {
             return null;
         }
@@ -29,19 +29,17 @@ export class GlSettingsWorkbenchCameraPreview extends GlimmerElement {
     }
 
     override render() {
-        const state = this._state;
-        if (!state) {
+        const camera = this._camera;
+        if (!camera) {
             return nothing;
         }
 
-        let {
-            camera: { stream_url },
-            settings: { transforms },
-        } = state;
+        let { is_streaming, stream_url, transforms } = camera;
 
-        console.log(stream_url, transforms);
+        if (!is_streaming || !stream_url) {
+            return html` <div part="base">No stream available</div> `;
+        }
 
-        stream_url ??= "about:blank";
         stream_url = fixupHostname(stream_url).toString();
 
         let cssTransforms = undefined;

@@ -24,7 +24,7 @@ export class GlSettingsWorkbenchCameraControls extends GlimmerElement {
         if (!this.which) {
             return null;
         }
-        return this._cameraio.get()[this.which].camera;
+        return this._cameraio.get()[this.which];
     }
 
     override render() {

@@ -21,7 +21,7 @@ export class GlSettingsWorkbenchCameraTransforms extends GlimmerElement {
         if (!this.which) {
             return null;
         }
-        return this._cameraio.get()[this.which].settings.transforms;
+        return this._cameraio.get()[this.which].transforms;
     }
 
     override render() {

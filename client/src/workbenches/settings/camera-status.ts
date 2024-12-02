@@ -19,7 +19,7 @@ export class GlSettingsWorkbenchCameraStatus extends GlimmerElement {
 
     _cameraio = useStore(this, cameraioStore);
 
-    private get _state() {
+    private get _camera() {
         if (!this.which) {
             return null;
         }
@@ -27,16 +27,20 @@ export class GlSettingsWorkbenchCameraStatus extends GlimmerElement {
     }
 
     override render() {
-        const state = this._state;
-        if (!state) {
+        const camera = this._camera;
+        if (!camera) {
             return nothing;
         }
 
-        const { connected, error, device } = state.camera;
-        const errorTmpl = error ? html`<gl-message variant="danger">${error}</gl-message>` : nothing;
+        const {
+            config: { summary },
+            is_streaming,
+            stream_error,
+        } = camera;
+        const errorTmpl = stream_error ? html`<gl-message variant="danger">${stream_error}</gl-message>` : nothing;
 
-        const connectedTmpl = connected
-            ? html`<gl-message variant="success">Connected to <code>${device}</code><br /></gl-message>`
+        const connectedTmpl = is_streaming
+            ? html`<gl-message variant="success">Streaming <code>${summary}</code><br /></gl-message>`
             : nothing;
 
         return html`${errorTmpl} ${connectedTmpl}`;
