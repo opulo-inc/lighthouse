@@ -121,6 +121,7 @@ class Camera(ICamera):
         if not force_all and state.controls is not None:
             current_values = CameraControlValues.from_controls(state.controls)
             values = current_values.changed_only(values)
+            self._log.debug("writing only changed controls", changed=values.model_fields_set)
 
         controls = self._controller.set_controls(values)
 

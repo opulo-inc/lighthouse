@@ -5,9 +5,9 @@
 from glimmer.cameraio.camera import Camera
 from glimmer.cameraio.external_streamer import ExternalStreamer
 from glimmer.cameraio.http_snapshotter import HTTPSnapshotter
-from glimmer.cameraio.stub_controller import StubController
 from glimmer.cameraio.types import CameraConfig, CameraSettings
 from glimmer.cameraio.ustreamer_streamer import UstreamerStreamer
+from glimmer.cameraio.v4l2_controller import V4L2Controller
 from glimmer.cameraio.virtual_streamer import VirtualStreamer
 from glimmer.common.pydantic import model_diff
 
@@ -39,7 +39,7 @@ def create_camera_from_config(name: str, config: CameraConfig | None = None):
 def create_ustreamer_and_v4l2_camera(name: str, config: CameraConfig):
     streamer = UstreamerStreamer(name, config)
     snapshotter = HTTPSnapshotter(streamer.snapshot_url())
-    controller = StubController(name)
+    controller = V4L2Controller(name, config)
     return Camera(name, config=config, streamer=streamer, snapshotter=snapshotter, controller=controller)
 
 
@@ -71,7 +71,7 @@ def apply_settings_or_replace_camera(camera: Camera, settings: CameraSettings) -
     if diff:
         return replace_camera(camera, settings), True
 
-    apply_transforms_and_controls_to_camera(camera, settings)
+    apply_transforms_and_controls_to_camera(camera, settings, force_all_controls=True)
 
     return camera, False
 
