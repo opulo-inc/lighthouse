@@ -51,7 +51,7 @@ def write_device_controls(path: str, values: ControlValues) -> Controls:
     return read_device_controls(path)
 
 
-def make_example_controls() -> Controls:
+def create_example_controls() -> Controls:
     return Controls(
         power_line_frequency=ControlInfo(
             id=_lowlevel.CommonControlIDs.power_line_frequency,
