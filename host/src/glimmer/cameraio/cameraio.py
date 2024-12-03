@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal
+from typing import Literal, Protocol, override
 
 import pydantic
 
@@ -15,7 +15,7 @@ from glimmer.common import logging
 from glimmer.common.pydantic import model_validate_default
 from glimmer.common.simple_observable_state import SimpleObservableState
 
-from .errors import CameraError
+from .errors import CameraError, SnapshotError
 from .managed_camera import ManagedCamera
 from .types import CameraConfig, CameraControlValues, CameraSettings, CameraState, CameraTransforms
 from .v4l2 import DeviceInfo, list_devices
@@ -40,7 +40,43 @@ class CameraIOState(pydantic.BaseModel):
     devices: list[DeviceInfo] = pydantic.Field(default_factory=list)
 
 
-class CameraIO:
+class ICameraIO(Protocol):
+    def state(self) -> CameraIOState: ...
+    def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
+    def take_snapshot(self, camera: CameraName) -> bytes: ...
+
+
+class CameraIOStub(ICameraIO):
+    def __init__(self):
+        super().__init__()
+        self.state, self.set_state, self.update_state, self.on_state_changed = SimpleObservableState.create(
+            CameraIOState()
+        )
+        self.top_snapshot: bytes | None = None
+        self.bottom_snapshot: bytes | None = None
+        self.vision_snapshot: bytes | None = None
+
+    @override
+    def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
+        raise NotImplementedError
+
+    @override
+    def take_snapshot(self, camera: CameraName) -> bytes:
+        match camera:
+            case "top":
+                snapshot = self.top_snapshot
+            case "bottom":
+                snapshot = self.bottom_snapshot
+            case "vision":
+                snapshot = self.vision_snapshot
+
+        if not snapshot:
+            raise SnapshotError()
+
+        return snapshot
+
+
+class CameraIO(ICameraIO):
     def __init__(self):
         super().__init__()
         self._log = logging.bind(prefix="cameraio")
@@ -98,12 +134,14 @@ class CameraIO:
     def set_config(self, camera: CameraName, config: CameraConfig):
         self.cameras[camera].set_config(config)
 
-    def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
-        return self.cameras[camera].set_controls(controls)
-
     def set_transforms(self, camera: CameraName, transforms: CameraTransforms):
         return self.cameras[camera].set_transforms(transforms)
 
+    @override
+    def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
+        return self.cameras[camera].set_controls(controls)
+
+    @override
     def take_snapshot(self, camera: CameraName) -> bytes:
         return self.cameras[camera].take_snapshot()
 
