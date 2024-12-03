@@ -64,9 +64,9 @@ def list_devices_linux() -> list[SerialDeviceInfo]:
     return devices
 
 
-def _try_read_text(path: Path, default: str = ""):
+def _try_read_text(path: Path, default: str = "") -> str:
     try:
-        path.read_text().strip()
+        return path.read_text().strip()
     except OSError:
         return default
 
