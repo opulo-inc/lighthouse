@@ -77,7 +77,7 @@ class CameraIO:
         else:
             self._log.warning("no camera devices found")
 
-        self._load_settings(settings.get_section("cameraio", {}))
+        self._load_settings()
         self._start_streams()
 
     def shutdown(self):
@@ -107,22 +107,23 @@ class CameraIO:
     def take_snapshot(self, camera: CameraName) -> bytes:
         return self.cameras[camera].take_snapshot()
 
-    def _load_settings(self, section: settings.SettingsSection):
+    def _load_settings(self):
         self._log.info("loading settings...")
 
+        section = settings.get_section("cameraio", {}).unwrap()
+
         for name, cam in self.cameras.items():
-            settings_dict = section.get(name)
-            settings, err = model_validate_default(CameraSettings, settings_dict, DEFAULT_SETTINGS[name])
+            cam_settings, err = model_validate_default(CameraSettings, section.get(name), DEFAULT_SETTINGS[name])
             if err:
                 self._log.warning(f"couldn't load settings for {name} camera, using defaults", err=err)
 
             try:
-                cam.set_settings(settings)
+                cam.set_settings(cam_settings)
 
             except CameraError as err:
-                self._log.exception(f"failed to apply settings for {name} camera")
+                self._log.exception(f"failed to load settings for {name} camera")
 
-            self._log.success(f"applied settings for {name} camera")
+            self._log.success(f"loaded settings for {name} camera")
 
     def _save_settings(self) -> settings.SettingsSection:
         data = {
@@ -139,3 +140,19 @@ class CameraIO:
                 cam.start_streaming()
 
         self._log.success("streams started")
+
+
+if __name__ == "__main__":
+    import time
+
+    cameraio = CameraIO()
+
+    cameraio.startup()
+
+    try:
+        while True:
+            time.sleep(60)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        cameraio.shutdown()
