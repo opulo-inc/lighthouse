@@ -4,17 +4,20 @@
 
 from .builders import create_camera_from_settings
 from .camera import Camera
-from .cameraio import CameraIO, CameraIOStub, ICameraIO
+from .cameraio import CameraIO, CameraIOState, CameraIOStub, CameraName, ICameraIO
 from .errors import CameraError, ControlError, SnapshotError
 from .managed_camera import ManagedCamera
-from .types import CameraControlValues, CameraSettings, CameraState
+from .types import CameraControls, CameraControlValues, CameraSettings, CameraState
 
 __all__ = [
     "Camera",
+    "CameraControls",
     "CameraControlValues",
     "CameraError",
     "CameraIO",
+    "CameraIOState",
     "CameraIOStub",
+    "CameraName",
     "CameraSettings",
     "CameraState",
     "ControlError",

@@ -4,11 +4,10 @@
 
 from .errors import CalibrationError, InvalidActionError, InvalidStateError, MeasurementError, PickAndPlaceError
 from .pnp import PickAndPlace
-from .types import ICameraIO, NozzleState, PickAndPlaceConfig, PickAndPlaceState
+from .types import NozzleState, PickAndPlaceConfig, PickAndPlaceState
 
 __all__ = [
     "CalibrationError",
-    "ICameraIO",
     "InvalidActionError",
     "InvalidStateError",
     "MeasurementError",

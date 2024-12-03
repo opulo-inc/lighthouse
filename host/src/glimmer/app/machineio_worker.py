@@ -2,22 +2,17 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from collections.abc import Callable
-from typing import override
-
 from glimmer.common.fura import IWorkerContext
-from glimmer.common.threading import Promise
-from glimmer.machineio import (
-    IMachineIO,
-    LumenMachineIO,
-)
-from glimmer.pnp import ICameraIO, PickAndPlace
+from glimmer.machineio import IMachineIO, LumenMachineIO
+from glimmer.pnp import PickAndPlace
+
+from .cameraio_worker import CameraIOViaFuraAdapter
 
 
 def setup(worker: IWorkerContext) -> IMachineIO:
     # MachineIO is gcodeio, rs485io, i2cio, photonio, motion, and for now, pnp
     machineio = LumenMachineIO()
-    cameraio = FuraCameraIOAdapter(worker.execute_command)
+    cameraio = CameraIOViaFuraAdapter(worker.execute_command)
     pnp = PickAndPlace(motion=machineio.motion(), cameraio=cameraio)
 
     worker.call_soon(machineio.startup)
@@ -88,15 +83,3 @@ def setup(worker: IWorkerContext) -> IMachineIO:
     worker.register_command("pnp.discard", pnp.discard)
 
     return machineio
-
-
-class FuraCameraIOAdapter(ICameraIO):
-    """Adapter for PNP's cameraio interface to invoke commands over fura."""
-
-    def __init__(self, execute_command: Callable[..., Promise]):
-        super().__init__()
-        self._execute_command = execute_command
-
-    @override
-    def get_top_camera_snapshot(self) -> bytes:
-        return self._execute_command("cameraio.get_snapshot", camera="top").result()
