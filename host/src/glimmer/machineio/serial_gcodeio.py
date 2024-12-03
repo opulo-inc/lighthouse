@@ -12,7 +12,7 @@ from glimmer.common.events import Emitter
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
 
-from .gcodeio import GCodeIOState, IGCodeIO, NotConnectedError
+from .gcodeio import FatalError, GCodeIOState, IGCodeIO, NotConnectedError
 from .pyserial_list_devices import SerialDeviceInfo, list_devices
 from .pyserialio import PySerialTextIO
 from .serial_gcodeio_connection import SerialGCodeIOConnection
@@ -59,7 +59,7 @@ class SerialGCodeIO(IGCodeIO):
         if self._connected:
             if self.state().port == port:
                 self._log.info(f"already connected to {port}, doing nothing")
-                return True
+                return
 
             self.disconnect()
 
@@ -69,12 +69,11 @@ class SerialGCodeIO(IGCodeIO):
             serialio = PySerialTextIO.open(port)
             self.connect_to_io(serialio)
 
-        except (SerialException, OSError, RuntimeError) as error:
-            self._log.error(f"could not connect to {port}", error=error)
-            self._update_state(connected=False, port=port, error=error)
-            return False
-
-        return True
+        except (SerialException, OSError, RuntimeError) as err:
+            self._log.error(f"could not connect to {port}", error=err)
+            self._update_state(connected=False, port=port, error=err)
+            msg = f"could not connected to {port}"
+            raise FatalError(msg) from err
 
     def connect_to_io(self, serial: ISerialTextIO):
         if self._connected:
