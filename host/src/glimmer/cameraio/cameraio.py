@@ -116,14 +116,17 @@ class CameraIO:
             cam_settings, err = model_validate_default(CameraSettings, section.get(name), DEFAULT_SETTINGS[name])
             if err:
                 self._log.warning(f"couldn't load settings for {name} camera, using defaults", err=err)
+            else:
+                self._log.debug(f"loaded settings for {name} camera", settings=cam_settings)
 
             try:
                 cam.set_settings(cam_settings)
 
             except CameraError as err:
-                self._log.exception(f"failed to load settings for {name} camera")
+                self._log.exception(f"failed to apply settings for {name} camera")
 
-            self._log.success(f"loaded settings for {name} camera")
+            else:
+                self._log.success(f"loaded and applied settings for {name} camera")
 
     def _save_settings(self) -> settings.SettingsSection:
         data = {
