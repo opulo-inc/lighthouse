@@ -53,7 +53,7 @@ class Settings:
 
         return _ensure_table(result)
 
-    def update_section(self, name: str, section: SettingsSectionLike, *, replace: bool = False) -> SettingsSection:
+    def update_section(self, name: str, section: SettingsSectionLike) -> SettingsSection:
         if not self._loaded:
             self.load()
 
