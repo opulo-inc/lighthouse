@@ -11,6 +11,7 @@ from .machineio import IMachineIO
 from .marlin_i2cio import MarlinI2CIO
 from .marlin_rs485io import MarlinRS485IO
 from .motion_controller import AxisState, IMotionController, LightRGBA, MotionControllerState
+from .motion_controller_stub import MotionControllerStub
 from .pca9545a import PCA9545A
 from .pyserialio import PySerialTextIO
 from .rs485io import (
@@ -49,6 +50,7 @@ __all__ = [
     "MarlinI2CIO",
     "MarlinRS485IO",
     "MotionControllerState",
+    "MotionControllerStub",
     "NotConnectedError",
     "parse_position_report",
     "parse",
