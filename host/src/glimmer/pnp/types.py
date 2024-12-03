@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from typing import Protocol, override
-
 import pydantic
 
 from glimmer.common.math import Vec2D, Vec3D
@@ -45,22 +43,3 @@ class PickAndPlaceState(pydantic.BaseModel):
     nozzles: dict[str, NozzleState] = pydantic.Field(
         default_factory=lambda: dict(left=NozzleState(), right=NozzleState())
     )
-
-
-class ICameraIO(Protocol):
-    def get_top_camera_snapshot(self) -> bytes: ...
-
-
-class CameraIOStub(ICameraIO):
-    top_snapshot: bytes | None = None
-
-    def __init__(self):
-        super().__init__()
-        self.top_snapshot = None
-
-    @override
-    def get_top_camera_snapshot(self) -> bytes:
-        if self.top_snapshot is None:
-            msg = "No snapshot available"
-            raise ValueError(msg)
-        return self.top_snapshot

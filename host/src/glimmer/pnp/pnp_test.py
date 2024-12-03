@@ -5,8 +5,9 @@
 
 import pytest
 
+from glimmer.cameraio import CameraIOStub
 from glimmer.common.math import Vec2D
-from glimmer.machineio.motion_controller_stub import MotionControllerStub
+from glimmer.machineio import MotionControllerStub
 
 from .errors import (
     InvalidNozzleError,
@@ -17,7 +18,6 @@ from .errors import (
     NozzleDoesntHavePartError,
 )
 from .pnp import PickAndPlace
-from .types import CameraIOStub
 
 
 def make_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D | None = None):

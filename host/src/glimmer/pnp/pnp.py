@@ -7,13 +7,14 @@ from __future__ import annotations
 import time
 
 from glimmer import vision
+from glimmer.cameraio import ICameraIO
 from glimmer.common import logging
 from glimmer.common.math import Vec2D
 from glimmer.common.math.angle import Angle
 from glimmer.common.math.vec3d import Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
-from glimmer.machineio.motion_controller import IMotionController, MotionControllerState
+from glimmer.machineio import IMotionController, MotionControllerState
 from glimmer.vision.fiducial_detection import (
     FiducialMeasurement,
     ImageAnnotations,
@@ -32,7 +33,7 @@ from .errors import (
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
 )
-from .types import ICameraIO, PickAndPlaceConfig, PickAndPlaceState
+from .types import PickAndPlaceConfig, PickAndPlaceState
 
 
 class PickAndPlace:
@@ -193,7 +194,7 @@ class PickAndPlace:
             time.sleep(0.2)
 
             # TODO: Handle snapshot error
-            snapshot = self.cameraio.get_top_camera_snapshot()
+            snapshot = self.cameraio.take_snapshot("top")
 
             try:
                 measurement = self.measure_fiducial(
