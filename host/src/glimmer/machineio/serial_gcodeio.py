@@ -52,6 +52,9 @@ class SerialGCodeIO(IGCodeIO):
             return Promise.from_error(NotConnectedError())
         return self._connection.send(cmd)
 
+    def connected(self) -> bool:
+        return self._connected
+
     def connect_to_port(self, port: str):
         if self._connected:
             if self.state().port == port:

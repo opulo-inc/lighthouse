@@ -5,32 +5,30 @@
 from collections.abc import Callable
 from typing import override
 
-from glimmer import settings
-from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.threading import Promise
-from glimmer.machineio import LumenMotionController, MarlinI2CIO, MarlinRS485IO, SerialGCodeIO
-from glimmer.photonio import PhotonIO
+from glimmer.machineio import (
+    IMachineIO,
+    LumenMachineIO,
+)
 from glimmer.pnp import ICameraIO, PickAndPlace
 
 
-def setup(worker: IWorkerContext):
+def setup(worker: IWorkerContext) -> IMachineIO:
     # MachineIO is gcodeio, rs485io, i2cio, photonio, motion, and for now, pnp
-    gcodeio = SerialGCodeIO()
-    i2cio = MarlinI2CIO(gcodeio)
-    rs485io = MarlinRS485IO(gcodeio)
-    photonio = PhotonIO(rs485io)
-    motion = LumenMotionController(gcodeio=gcodeio, i2cio=i2cio)
+    machineio = LumenMachineIO()
     cameraio = FuraCameraIOAdapter(worker.execute_command)
-    pnp = PickAndPlace(motion=motion, cameraio=cameraio)
+    pnp = PickAndPlace(motion=machineio.motion(), cameraio=cameraio)
 
-    worker.call_soon(startup, gcodeio)
+    worker.call_soon(machineio.startup)
+    worker.listen("on_stop", machineio.shutdown)
 
     #
     # Fura connections
     #
 
     # GCodeIO
+    gcodeio = machineio.gcodeio()
     gcodeio.on_state_changed(lambda state: worker.fire_event("gcodeio.on_state_changed", state))
     gcodeio.on_connected(lambda port: worker.fire_event("gcodeio.on_connected", port))
     gcodeio.on_disconnected(lambda error: worker.fire_event("gcodeio.on_disconnected", error))
@@ -39,9 +37,9 @@ def setup(worker: IWorkerContext):
     worker.register_command("gcodeio.connect", gcodeio.connect_to_port)
     worker.register_command("gcodeio.disconnect", lambda: gcodeio.disconnect())
     worker.register_command("gcodeio.send", lambda cmd: gcodeio.send(cmd).result())
-    worker.listen("on_stop", gcodeio.disconnect)
 
     # PhotonIO
+    photonio = machineio.photonio()
     photonio.on_state_changed(lambda state: worker.fire_event("photonio.on_state_changed", state))
     worker.register_command("photonio.get_state", photonio.state)
     worker.register_command("photonio.get_uuid", photonio.get_uuid)
@@ -56,6 +54,7 @@ def setup(worker: IWorkerContext):
     worker.register_command("photonio.feed_status", photonio.feed_status)
 
     # Motion
+    motion = machineio.motion()
     motion.on_state_changed(lambda state: worker.fire_event("motion.on_state_changed", state))
     worker.register_command("motion.get_state", motion.state)
     worker.register_command("motion.read_firmware_info", motion.read_firmware_info)
@@ -88,25 +87,7 @@ def setup(worker: IWorkerContext):
     worker.register_command("pnp.place", pnp.place)
     worker.register_command("pnp.discard", pnp.discard)
 
-    return gcodeio, i2cio, rs485io, photonio, motion
-
-
-def startup(gcodeio):
-    log = logging.bind(prefix="machineio")
-
-    gcodeio_settings = settings.get_section("gcodeio", {})
-    port = gcodeio_settings.get("port", None)
-
-    if port is not None:
-        log.info(f"connecting to port {port} from settings")
-
-        try:
-            gcodeio.connect_to_port(port=port)
-        except Exception as err:  # noqa: BLE001
-            log.error("failed to connect from settings", err=err)
-
-    # Save the settings whenever the machine successfully connects.
-    gcodeio.on_connected(lambda port: settings.update_section("gcodeio", dict(port=port)))
+    return machineio
 
 
 class FuraCameraIOAdapter(ICameraIO):

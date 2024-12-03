@@ -15,7 +15,7 @@ import pydantic
 
 from glimmer.common import logging
 from glimmer.common.simple_observable_state import SimpleObservableState
-from glimmer.machineio import IRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
+from glimmer.machineio.rs485io import IRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
 
 from . import packets
 from .types import FeederState, PhotonFeederError, PhotonNoReplyError, PhotonProtocolError

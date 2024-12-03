@@ -9,12 +9,13 @@ from glimmer.common.fura import IWorkerContext
 def setup(worker: IWorkerContext):
     cameraio = CameraIO()
 
-    # Hmmm
     worker.call_soon(cameraio.startup)
+    worker.listen("on_stop", cameraio.shutdown)
 
     #
     # Fura connections
     #
+
     worker.register_command("cameraio.get_state", cameraio.state)
     worker.register_command("cameraio.list_devices", cameraio.list_devices)
     worker.register_command("cameraio.set_settings", cameraio.set_settings)
@@ -23,4 +24,3 @@ def setup(worker: IWorkerContext):
     worker.register_command("cameraio.set_transforms", cameraio.set_transforms)
     worker.register_command("cameraio.get_snapshot", cameraio.take_snapshot)
     cameraio.on_state_changed(lambda state: worker.fire_event("cameraio.on_state_changed", state))
-    worker.listen("on_stop", cameraio.shutdown)
