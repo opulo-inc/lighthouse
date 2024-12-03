@@ -106,7 +106,7 @@ def startup(gcodeio):
             log.error("failed to connect from settings", err=err)
 
     # Save the settings whenever the machine successfully connects.
-    gcodeio.on_connected(lambda port: settings.set_section("gcodeio", dict(port=port)))
+    gcodeio.on_connected(lambda port: settings.update_section("gcodeio", dict(port=port)))
 
 
 class FuraCameraIOAdapter(ICameraIO):

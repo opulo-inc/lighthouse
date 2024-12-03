@@ -8,7 +8,7 @@ from . import globals as settings
 
 
 def _main():
-    data = settings.load()
+    data = settings.load().unwrap()
     print(data)
 
 

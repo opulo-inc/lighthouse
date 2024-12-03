@@ -7,7 +7,7 @@
 from pathlib import Path
 from threading import Lock
 
-from .settings import Settings, SettingsData, SettingsSection
+from .settings import Settings, SettingsData, SettingsSection, SettingsSectionLike
 
 _settings = Settings()
 _lock = Lock()
@@ -27,11 +27,16 @@ def save():
         return _settings.save()
 
 
-def get_section(name: str, default: SettingsSection | None = None) -> SettingsSection:
+def get_section(name: str, default: SettingsSectionLike | None = None) -> SettingsSection:
     with _lock:
         return _settings.get_section(name, default)
 
 
-def set_section(name: str, section: SettingsSection, *, merge: bool = True) -> SettingsSection:
+def update_section(name: str, section: SettingsSectionLike) -> SettingsSection:
     with _lock:
-        return _settings.set_section(name, section, merge=merge)
+        return _settings.update_section(name, section)
+
+
+def replace_section(name: str, section: SettingsSectionLike) -> SettingsSection:
+    with _lock:
+        return _settings.replace_section(name, section)

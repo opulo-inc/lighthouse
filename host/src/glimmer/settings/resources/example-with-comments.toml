@@ -1,0 +1,8 @@
+[section1]
+# this is a comment
+a = 1
+b = "hello"
+
+[section2]
+c = 42
+# another comment

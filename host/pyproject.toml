@@ -27,6 +27,7 @@ dependencies = [
     "rich==13.9.4",
     "skia-python==132.0b11",
     "linuxpy==0.20.0",
+    "tomlkit==0.13.2",
 ]
 
 [project.urls]

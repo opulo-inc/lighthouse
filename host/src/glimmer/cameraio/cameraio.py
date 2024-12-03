@@ -125,8 +125,10 @@ class CameraIO:
             self._log.success(f"applied settings for {name} camera")
 
     def _save_settings(self) -> settings.SettingsSection:
-        data = {name: cam.get_settings().model_dump(mode="json") for name, cam in self.cameras.items()}
-        settings.set_section("cameraio", data)
+        data = {
+            name: cam.get_settings().model_dump(mode="json", exclude_none=True) for name, cam in self.cameras.items()
+        }
+        data = settings.update_section("cameraio", data)
         return data
 
     def _start_streams(self):

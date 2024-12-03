@@ -4,18 +4,22 @@
 
 from __future__ import annotations
 
-import json
+from collections.abc import Mapping, MutableMapping
 from pathlib import Path
 from typing import Any
 
+import tomlkit
+import tomlkit.exceptions
+import tomlkit.items
 from loglady import Logger
 
 from glimmer.common import logging
 
-_DEFAULT_SETTINGS_PATH = Path("./settings.json")
+_DEFAULT_SETTINGS_PATH = Path("./settings.toml")
 
-type SettingsSection = dict[str, Any]
-type SettingsData = dict[str, SettingsSection]
+type SettingsSection = tomlkit.items.Table
+type SettingsSectionLike = SettingsSection | Mapping[str, Any]
+type SettingsData = tomlkit.TOMLDocument
 
 
 class Settings:
@@ -23,7 +27,7 @@ class Settings:
         super().__init__()
         self.path = path
         self._log = logging.bind(prefix="settings")
-        self._data = {}
+        self._data: SettingsData = tomlkit.document()
         self._loaded = False
 
     def load(self):
@@ -32,33 +36,48 @@ class Settings:
         return self._data
 
     def save(self):
-        # TODO: Limit how often the flushing settings to the actual file happens, since we don't want to thrash the
-        # poor Raspberry Pi SD card.
-        _save_to_file(self._data, self.path)
-        self._log.success("saved", path=str(self.path))
-
-    def get_section(self, name: str, default: SettingsSection | None = None) -> SettingsSection:
         if not self._loaded:
             self.load()
 
-        result = self._data.get(name, None)
+        # TODO: Limit how often the flushing settings to the actual file happens, since we don't want to thrash the
+        # poor Raspberry Pi SD card.
+        _save_to_file(self._data, self.path, self._log)
+
+    def get_section(self, name: str, default: SettingsSectionLike | None = None) -> SettingsSection:
+        if not self._loaded:
+            self.load()
+
+        result = self._data.get(name, default)
         if result is None:
-            if default is None:
-                raise SettingsSectionError(name)
-            result = default
-        return result
+            raise SettingsSectionNotFoundError(name)
 
-    def set_section(self, name: str, section: SettingsSection, *, merge: bool = True) -> SettingsSection:
+        return _ensure_table(result)
+
+    def update_section(self, name: str, section: SettingsSectionLike, *, replace: bool = False) -> SettingsSection:
+        if not self._loaded:
+            self.load()
+
+        section = _ensure_table(section)
+        current = self.get_section(name, tomlkit.table())
+
         # If this didn't actually change anything, don't bother saving the file.
-        if self.get_section(name, {}) == section:
-            return section
+        if current == section:
+            return _ensure_table(section)
 
-        if merge:
-            current = self.get_section(name, {})
-            if current:
-                section = current | section
+        current.update(section)
 
-        self._data[name] = section
+        self._data[name] = _strip_none(current)
+        self.save()
+
+        return section
+
+    def replace_section(self, name: str, section: SettingsSectionLike) -> SettingsSection:
+        if not self._loaded:
+            self.load()
+
+        section = _ensure_table(section)
+
+        self._data[name] = _strip_none(section)
         self.save()
 
         return section
@@ -68,7 +87,7 @@ class SettingsError(Exception):
     pass
 
 
-class SettingsSectionError(SettingsError):
+class SettingsSectionNotFoundError(SettingsError):
     def __init__(self, section):
         super().__init__(f"{section} not in settings")
 
@@ -83,14 +102,36 @@ class SettingsSaveError(SettingsError):
         super().__init__(f"could save settings to {path}")
 
 
+def _ensure_table(value: Mapping[str, Any] | tomlkit.items.Table | None) -> tomlkit.items.Table:
+    if value is None:
+        return tomlkit.table()
+
+    if isinstance(value, tomlkit.items.Table):
+        return value
+
+    table = tomlkit.table()
+    table.update(value)
+    return table
+
+
+def _strip_none(value: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
+    for k in list(value.keys()):
+        v = value[k]
+        if v is None:
+            del value[k]
+        if isinstance(v, MutableMapping):
+            value[k] = _strip_none(v)
+    return value
+
+
 def _load_from_file(path: Path, log: Logger) -> SettingsData:
     if not path.exists():
         log.warning(f"{path} doesn't exist, using empty settings")
-        return {}
+        return tomlkit.document()
 
     try:
         contents = path.read_text()
-        result = json.loads(contents)
+        result = tomlkit.loads(contents)
 
     except FileNotFoundError as err:
         log.error(f"couldn't load from {path}, file not found even though it passed .exists()?")
@@ -100,15 +141,16 @@ def _load_from_file(path: Path, log: Logger) -> SettingsData:
         log.error(f"couldn't load from {path}, saw", err=err)
         raise SettingsLoadError(path, err.strerror) from err
 
-    except json.JSONDecodeError as err:
-        log.error(f"couldn't load from {path}, invalid json", err=err)
-        raise SettingsLoadError(path, "invalid json") from err
+    except tomlkit.exceptions.ParseError as err:
+        log.error(f"couldn't load from {path}, invalid syntax", err=err)
+        raise SettingsLoadError(path, "invalid syntax") from err
 
     else:
         log.success(f"loaded from {path}")
         return result
 
 
-def _save_to_file(data: SettingsData, path: Path):
-    encoded = json.dumps(data, indent=2)
+def _save_to_file(data: SettingsData, path: Path, log: Logger):
+    encoded = tomlkit.dumps(data)
     _ = path.write_text(encoded)
+    log.success(f"saved to {path}")
