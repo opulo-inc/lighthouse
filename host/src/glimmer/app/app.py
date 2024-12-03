@@ -9,7 +9,6 @@ import time
 from loglady.threading import thread_emoji
 
 import glimmer.subsystems.project
-import glimmer.subsystems.settings
 from glimmer.common import logging
 from glimmer.common.fura import Fura, create_thread_worker
 from glimmer.common.fura.async_worker import create_async_worker
@@ -25,11 +24,11 @@ _enabled_workers = {"persistence", "cameraio", "machineio", "rpc"}
 class App:
     """The top-level application class for Glimmer.
 
-    This is the main task overseeing *all* of Glimmer's various subsystems. App
+    This is the main task overseeing *all* of Glimmer's various workers. App
     is responsible for:
     - Configuring any application-wide settings, such as logging and data persistence
     - Starting the RPC server
-    - Starting all other subsystems, including motion, vision, and persistence
+    - Starting all other workers, including motion, vision, and persistence
     - Managing all background threads
     """
 
@@ -49,15 +48,13 @@ class App:
             memory=sysinfo.memory,
         )
 
-        log.info("hang tight, setting up subsystems...")
+        log.info("hang tight, setting up workers...")
 
-        # NOTE: Project and settings share a single worker, and therefore a single thread.
-        # This isn't as strictly necessary as the machine worker, but it does make sense that everything
-        # that touches disk I/O lives together.
+        # TODO: The projects "subsystem" has been untouched by refactoring, it likely needs a bunch of rework once
+        # we're ready to start integrating project data.
         if "persistence" in _enabled_workers:
             persistence_worker = create_thread_worker(self.fura, "persistence")
             glimmer.subsystems.project.setup_subsystem(persistence_worker)
-            glimmer.subsystems.settings.setup_subsystem(persistence_worker)
 
         # CameraIO runs in its own worker, as it manages long-running, I/O blocking tasks.
         if "cameraio" in _enabled_workers:
@@ -95,9 +92,9 @@ class App:
             code.interact(local=dict(context=context, log=log))
 
     def start(self):
-        log.info("starting all subsystems...")
+        log.info("starting workers...")
         self.fura.start()
-        log.debug("subsystem threads:")
+        log.debug("worker threads:")
         for thread in active_threads().values():
             emoji = thread_emoji(thread.id)
             log.debug(f"{emoji} - {thread.name} - {thread.id}")
@@ -117,9 +114,9 @@ class App:
             time.sleep(3)
 
     def stop(self):
-        log.info("stopping all subsystems...")
+        log.info("stopping all workers...")
 
         self.fura.fire_event("on_stop")
         self.fura.stop()
 
-        log.success("all subsystems shutdown successfully")
+        log.success("all workers shutdown successfully")

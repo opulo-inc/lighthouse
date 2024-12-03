@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, Literal
+from typing import Literal
 
 import pydantic
 
+from glimmer import settings
 from glimmer.cameraio.types import CameraControls
 from glimmer.common import logging
 from glimmer.common.pydantic import model_validate_default
@@ -59,8 +60,6 @@ class CameraIO:
         for cam in self.cameras.values():
             cam.on_state_changed(lambda _: self.update_state())
 
-        self._is_stopping = False
-
     def update_state(self):
         self._update_state(
             top=self.top_camera.state(),
@@ -70,14 +69,19 @@ class CameraIO:
 
     def startup(self):
         devices = self.list_devices()
-        self._log.info("camera devices found:")
-        for device in devices:
-            self._log.info(f"- {device.path}: {device.name}")
 
-        self._log.debug("waiting for settings before starting cameras")
+        if devices:
+            self._log.info("camera devices found:")
+            for device in devices:
+                self._log.info(f"- {device.path}: {device.name}")
+        else:
+            self._log.warning("no camera devices found")
+
+        self._load_settings(settings.get_section("cameraio", {}))
+        self._start_streams()
 
     def shutdown(self):
-        self._is_stopping = True
+        self._save_settings()
         self._log.debug("shutting down streams...")
         for cam in self.cameras.values():
             cam.stop_streaming()
@@ -87,32 +91,6 @@ class CameraIO:
         devices = list_devices()
         self._update_state(devices=devices)
         return devices
-
-    def load_settings(self, section: dict[str, Any]):
-        if self._is_stopping:
-            return
-
-        self._log.info("loading settings...")
-
-        for name, cam in self.cameras.items():
-            settings_dict = section.get(name)
-            settings, err = model_validate_default(CameraSettings, settings_dict, DEFAULT_SETTINGS[name])
-            if err:
-                self._log.warning(f"couldn't load settings for {name} camera, using defaults", err=err)
-
-            try:
-                cam.set_settings(settings)
-
-            except CameraError as err:
-                self._log.exception(f"failed to load settings for {name}")
-
-        self._log.info("settings loaded, starting streams...")
-        for _, cam in self.cameras.items():
-            if cam.supports_streaming():
-                cam.start_streaming()
-
-    def save_settings(self) -> dict[str, dict[str, Any]]:
-        return {name: cam.get_settings().model_dump(mode="json") for name, cam in self.cameras.items()}
 
     def set_settings(self, camera: CameraName, settings: CameraSettings):
         self.cameras[camera].set_settings(settings)
@@ -128,3 +106,34 @@ class CameraIO:
 
     def take_snapshot(self, camera: CameraName) -> bytes:
         return self.cameras[camera].take_snapshot()
+
+    def _load_settings(self, section: settings.SettingsSection):
+        self._log.info("loading settings...")
+
+        for name, cam in self.cameras.items():
+            settings_dict = section.get(name)
+            settings, err = model_validate_default(CameraSettings, settings_dict, DEFAULT_SETTINGS[name])
+            if err:
+                self._log.warning(f"couldn't load settings for {name} camera, using defaults", err=err)
+
+            try:
+                cam.set_settings(settings)
+
+            except CameraError as err:
+                self._log.exception(f"failed to apply settings for {name} camera")
+
+            self._log.success(f"applied settings for {name} camera")
+
+    def _save_settings(self) -> settings.SettingsSection:
+        data = {name: cam.get_settings().model_dump(mode="json") for name, cam in self.cameras.items()}
+        settings.set_section("cameraio", data)
+        return data
+
+    def _start_streams(self):
+        self._log.info("starting streams...")
+
+        for _, cam in self.cameras.items():
+            if cam.supports_streaming():
+                cam.start_streaming()
+
+        self._log.success("streams started")

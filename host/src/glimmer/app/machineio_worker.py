@@ -3,15 +3,15 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from collections.abc import Callable
-from typing import Any, override
+from typing import override
 
+from glimmer import settings
 from glimmer.common import logging
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.threading import Promise
 from glimmer.machineio import LumenMotionController, MarlinI2CIO, MarlinRS485IO, SerialGCodeIO
 from glimmer.photonio import PhotonIO
 from glimmer.pnp import ICameraIO, PickAndPlace
-from glimmer.subsystems.settings import use_settings_section
 
 
 def setup(worker: IWorkerContext):
@@ -24,11 +24,11 @@ def setup(worker: IWorkerContext):
     cameraio = FuraCameraIOAdapter(worker.execute_command)
     pnp = PickAndPlace(motion=motion, cameraio=cameraio)
 
+    worker.call_soon(startup, gcodeio)
+
     #
     # Fura connections
     #
-
-    # Misc
 
     # GCodeIO
     gcodeio.on_state_changed(lambda state: worker.fire_event("gcodeio.on_state_changed", state))
@@ -88,32 +88,25 @@ def setup(worker: IWorkerContext):
     worker.register_command("pnp.place", pnp.place)
     worker.register_command("pnp.discard", pnp.discard)
 
-    #
-    # Settings
-    #
+    return gcodeio, i2cio, rs485io, photonio, motion
 
-    # Try to connect to the port specified in settings when they get loaded.
-    listen_settings, save_settings = use_settings_section(worker, "machineio")
 
-    def handle_settings(section: dict[str, Any]):
-        state = gcodeio.state()
-        port = section.get("port", state.port)
-        if not port or port == state.port:
-            return
+def startup(gcodeio):
+    log = logging.bind(prefix="machineio")
 
-        logging.bind(prefix="gcodeio:settings").debug(f"connecting to port {port} from settings")
+    gcodeio_settings = settings.get_section("gcodeio", {})
+    port = gcodeio_settings.get("port", None)
+
+    if port is not None:
+        log.info(f"connecting to port {port} from settings")
 
         try:
             gcodeio.connect_to_port(port=port)
         except Exception as err:  # noqa: BLE001
-            logging.bind(prefix="gcodeio:settings").error("failed to connect from settings", err=err)
+            log.error("failed to connect from settings", err=err)
 
-    listen_settings(handle_settings)
-
-    # Save the settings when the machine successfully connects.
-    gcodeio.on_connected(lambda port: save_settings(dict(port=port)))
-
-    return gcodeio, i2cio, rs485io, photonio, motion
+    # Save the settings whenever the machine successfully connects.
+    gcodeio.on_connected(lambda port: settings.set_section("gcodeio", dict(port=port)))
 
 
 class FuraCameraIOAdapter(ICameraIO):
