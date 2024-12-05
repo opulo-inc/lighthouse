@@ -4,7 +4,7 @@
 
 
 from .default import Canvas, CanvasRenderingContext2D, ImageBitmap
-from .helpers import transform_image
+from .helpers import ImageTransforms, transform_image
 from .types import (
     Color,
     EncodedImageFormat,
@@ -33,6 +33,7 @@ __all__ = [
     "IImageBitmap",
     "ImageBitmap",
     "ImageData",
+    "ImageTransforms",
     "IPath2D",
     "LineDash",
     "Matrix3x2",
