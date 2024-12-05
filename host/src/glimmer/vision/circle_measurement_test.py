@@ -6,16 +6,16 @@ import pytest
 
 from glimmer.common.testing import resources
 
-from .fiducial_detection import detect_fiducials
+from .circle_measurement import find_circles_with_known_diameter
 
 
-def test_detect_fiducials():
+def test_measure_circles():
     src = resources.read_image("resources/fiducial.webp")
 
     mmpx = 0.01302083
     ppmm = 1 / mmpx
 
-    result = detect_fiducials(
+    result = find_circles_with_known_diameter(
         src,
         diameter_mm=1.0,
         ppmm=ppmm,

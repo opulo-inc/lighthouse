@@ -7,6 +7,7 @@ import math
 import sys
 from copy import copy
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -17,7 +18,7 @@ from .annotation import ImageAnnotations
 from .opencv_image_bitmap import OpenCVImageBitmap
 
 
-class FiducialMeasurement(BaseModel):
+class CircleMeasurement(BaseModel):
     # Coordinates in mm in relative world space, where (0, 0) is the center
     # of the camera's view and y+ is up.
     x: float = 0
@@ -61,23 +62,38 @@ class FiducialMeasurement(BaseModel):
         return math.sqrt(self.x**2 + self.y**2)
 
 
-def detect_fiducials(
-    img: canvas2d.IHasImageData, *, diameter_mm: float, ppmm: float, margin: float
-) -> list[FiducialMeasurement]:
-    img = OpenCVImageBitmap(img)
+def find_circles_with_known_diameter(
+    img: canvas2d.IHasImageData,
+    *,
+    diameter_mm: float,
+    ppmm: float,
+    margin: float,
+    blur: int | None = None,
+    sort: Literal["distance_from_center", "diameter_error"] = "distance_from_center",
+    **kwargs,
+) -> list[CircleMeasurement]:
+    img = copy(OpenCVImageBitmap(img))
 
-    radius_px = diameter_mm * ppmm / 2
+    diameter_px = diameter_mm * ppmm
+    radius_px: float = diameter_px / 2
     min_radius_px = radius_px * (1.0 - margin)
-    max_radius_px = radius_px * (1.2 + margin)
+    max_radius_px = radius_px * (1.0 + margin)
 
-    circles = ops.detect_circles(
-        copy(img),
+    # Guess the blur factor based on the diameter of the circle. So far it appears that a factor of 25% of the diameter
+    # works well.
+    if blur is None:
+        blur = max(7, int(diameter_px * 0.25) | 1)
+
+    px_circles = ops.detect_circles(
+        img,
         min_radius=min_radius_px,
         max_radius=max_radius_px,
+        blur=blur,
+        **kwargs,
     )
 
-    fiducials = [
-        FiducialMeasurement.from_image_space(
+    measured_circles = [
+        CircleMeasurement.from_image_space(
             x=x,
             y=y,
             diameter=r * 2,
@@ -85,28 +101,34 @@ def detect_fiducials(
             height=img.height,
             ppmm=ppmm,
         )
-        for (x, y, r) in circles
+        for (x, y, r) in px_circles
     ]
 
-    # Sort circles based on how close they are to the center of the image.
-    # Their x,y coords are now relative to the center of the image, so we can use the
-    # squared distance of (x, y) as a vector.
-    fiducials.sort(key=lambda fid: fid.distance_from_center())
+    match sort:
+        # Sort circles based on how close they are to the center of the image.
+        # Their x,y coords are now relative to the center of the image, so we can use the
+        # squared distance of (x, y) as a vector.
+        case "distance_from_center":
+            measured_circles.sort(key=lambda c: c.distance_from_center())
 
-    return fiducials
+        # Sort circles by much their diameter differs from the expected diameter.
+        case "diameter_error":
+            measured_circles.sort(key=lambda c: abs(diameter_mm - c.diameter))
+
+    return measured_circles
 
 
-def annotate_fiducials(dst: canvas2d.IHasImageData, fiducials: list[FiducialMeasurement]) -> ImageAnnotations:
+def annotate_circles(dst: canvas2d.IHasImageData, circles: list[CircleMeasurement]) -> ImageAnnotations:
     draw = ImageAnnotations(dst)
     draw.context.font = "20px bold sans-serif"
     draw.context.fill_style = (0, 1, 0)
 
-    for n, fiducial in enumerate(fiducials):
-        x_mm, y_mm, r_mm = fiducial.x, fiducial.y, fiducial.diameter / 2
+    for n, circle in enumerate(circles):
+        x_mm, y_mm, r_mm = circle.x, circle.y, circle.diameter / 2
         x_px, y_px, r_px = (
-            fiducial.image_x,
-            fiducial.image_y,
-            fiducial.image_diameter / 2,
+            circle.image_x,
+            circle.image_y,
+            circle.image_diameter / 2,
         )
 
         draw.draw_circle(x_px, y_px, r_px)
@@ -130,17 +152,16 @@ if __name__ == "__main__":
     mmpx = 0.01302083
     ppmm = 1 / mmpx
 
-    fids = detect_fiducials(
+    circles = find_circles_with_known_diameter(
         src,
         diameter_mm=1.0,
         ppmm=ppmm,
         margin=0.25,
     )
 
-    print(f"Found {len(fids)} fiducials")
+    print(f"Found {len(circles)} circles")
 
-    draw = ImageAnnotations(src)
-    draw.draw_grid(spacing=ppmm)
-    draw.draw_crosshairs()
-    annotated = annotate_fiducials(draw, fids)
-    annotated.to_image().save(filename.with_stem(filename.stem + "-annotated"))
+    ann = ImageAnnotations(src)
+    ann.annotate_camera(ppmm)
+    ann = annotate_circles(ann, circles)
+    ann.to_image().save(filename.with_stem(filename.stem + "-annotated"))
