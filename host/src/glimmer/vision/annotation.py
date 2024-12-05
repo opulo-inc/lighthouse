@@ -76,6 +76,13 @@ class ImageAnnotations(canvas2d.IHasImageData):
         for n, circle in enumerate(circles):
             self.annotate_circle(*circle, label=f"{n}")
 
+    def annotate_camera(self, ppmm: float, *, draw_grid=True, draw_crosshairs=True):
+        if draw_grid:
+            self.draw_grid(spacing=ppmm)
+        if draw_crosshairs:
+            self.draw_crosshairs()
+        return self
+
     def draw_label(self, text: str, x: float, y: float, *, color: canvas2d.Color = (1, 1, 1, 1)):
         self.context.fill_style = color
         self.context.global_composite_operation = "difference"
