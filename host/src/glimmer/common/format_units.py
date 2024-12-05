@@ -11,7 +11,9 @@ import functools
 from decimal import Decimal
 from typing import override
 
-type Quantity = int | float | Decimal
+import numpy
+
+type Quantity = int | float | Decimal | numpy.floating
 
 
 def _parse_format_spec(spec: str):
@@ -62,10 +64,10 @@ class _Unit:
 class _Quantity:
     __slots__ = ["unit", "value"]
 
-    def __init__(self, unit: _Unit, value: Quantity):
+    def __init__(self, unit: _Unit, value: Quantity, *, shift: float = 1):
         super().__init__()
         self.unit = unit
-        self.value = value
+        self.value: float = float(value) * shift
 
     @override
     def __format__(self, spec: str) -> str:
@@ -74,6 +76,10 @@ class _Quantity:
 
     @override
     def __str__(self):
+        return self.__format__("")
+
+    @override
+    def __repr__(self):
         return self.__format__("")
 
 
@@ -127,15 +133,16 @@ _SECONDS = _Unit(
 )
 
 
-meters = functools.partial(_Quantity, _METERS)
-grams = functools.partial(_Quantity, _GRAMS)
-degrees_c = functools.partial(_Quantity, _DEG_C)
-hertz = functools.partial(_Quantity, _HERTZ)
-volts = functools.partial(_Quantity, _VOLTS)
-watts = functools.partial(_Quantity, _WATTS)
-ohms = functools.partial(_Quantity, _OHMS)
-amps = functools.partial(_Quantity, _AMPS)
-farads = functools.partial(_Quantity, _FARADS)
-henry = functools.partial(_Quantity, _HENRY)
-pascal = functools.partial(_Quantity, _PASCAL)
-seconds = functools.partial(_Quantity, _SECONDS)
+m = meter = meters = functools.partial(_Quantity, _METERS)
+mm = millimeter = millimeters = functools.partial(_Quantity, _METERS, shift=10**-3)
+g = gram = grams = functools.partial(_Quantity, _GRAMS)
+c = degrees_c = functools.partial(_Quantity, _DEG_C)
+Hz = hertz = functools.partial(_Quantity, _HERTZ)
+V = Volt = Volts = volts = volt = functools.partial(_Quantity, _VOLTS)
+W = Watt = Watts = watts = watt = functools.partial(_Quantity, _WATTS)
+Ohms = Ohm = ohms = ohm = functools.partial(_Quantity, _OHMS)
+A = Amps = Amp = amps = amp = functools.partial(_Quantity, _AMPS)
+F = Farads = Farad = farads = farad = functools.partial(_Quantity, _FARADS)
+H = Henry = henry = functools.partial(_Quantity, _HENRY)
+Pa = Pascals = Pascal = pascals = pascal = functools.partial(_Quantity, _PASCAL)
+s = seconds = second = functools.partial(_Quantity, _SECONDS)
