@@ -7,7 +7,6 @@ from typing import override
 
 import pytest
 
-from glimmer.common.canvas2d import ImageBitmap
 from glimmer.common.testing import image_diff
 from glimmer.common.testing.resources import read_image
 
@@ -81,9 +80,8 @@ def test_snapshot():
     cam = Camera("test", config=config, snapshotter=snapshotter)
 
     result = cam.take_snapshot()
-    result_img = ImageBitmap.load(result)
 
-    image_diff.assert_images(img, result_img, 2)
+    image_diff.assert_images(img, result, 2)
 
 
 def test_snapshot_with_transforms():
@@ -95,6 +93,5 @@ def test_snapshot_with_transforms():
 
     cam.set_transforms(CameraTransforms(flip_vertical=True))
     result = cam.take_snapshot()
-    result_img = ImageBitmap.load(result)
 
-    image_diff.assert_images(img_flipped, result_img, 2)
+    image_diff.assert_images(img_flipped, result, 2)
