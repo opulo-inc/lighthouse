@@ -150,8 +150,10 @@ class LumenMotionController(IMotionController):
         self.gcode(gcode.encode(g=90))
         # Millimeter units
         self.gcode(gcode.encode(g=21))
-        # Set a long inactivity timeout (2 hours)
-        self.gcode(gcode.encode(m=85, s=2 * 60 * 60))
+        # Disable printer inactivity timeout
+        self.gcode(gcode.encode(m=85, s=0))
+        # Set a reasonable stepper idle time (1 hour)
+        self.gcode(gcode.encode(m=18, s=60 * 60))
 
         # Reset all lights, pumps, and valves
         self.set_light("top", *self.config.default_top_light)
