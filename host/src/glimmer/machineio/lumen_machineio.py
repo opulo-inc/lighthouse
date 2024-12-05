@@ -90,8 +90,9 @@ class LumenMachineIO(IMachineIO):
         # Finally, check for the lumen motherboard by USB ID.
         for device in list_devices():
             if device.usb_id in _LUMEN_MOBO_USB_IDS:
+                port = device.path
                 self._log.success(f"found Lumen motherboard serial port at {port}")
-                return device.path
+                return port
 
         self._log.warning("no serial port specified and unable to find Lumen motherboard serial port automatically")
         return None
