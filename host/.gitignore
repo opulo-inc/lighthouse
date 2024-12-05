@@ -36,6 +36,7 @@ wheels/
 settings.json
 *.log
 imagediff/
-snapshot.jpg
-snapshot-annotated.jpg
 settings.toml
+*snapshot*.jpg
+*snapshot*.webp
+*shapshot*.png
