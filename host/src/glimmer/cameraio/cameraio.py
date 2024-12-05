@@ -12,6 +12,7 @@ import pydantic
 from glimmer import settings
 from glimmer.cameraio.types import CameraControls
 from glimmer.common import logging
+from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.pydantic import model_validate_default
 from glimmer.common.simple_observable_state import SimpleObservableState
 
@@ -43,7 +44,7 @@ class CameraIOState(pydantic.BaseModel):
 class ICameraIO(Protocol):
     def state(self) -> CameraIOState: ...
     def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
-    def take_snapshot(self, camera: CameraName) -> bytes: ...
+    def take_snapshot(self, camera: CameraName) -> IImageBitmap: ...
 
 
 class CameraIOStub(ICameraIO):
@@ -52,16 +53,16 @@ class CameraIOStub(ICameraIO):
         self.state, self.set_state, self.update_state, self.on_state_changed = SimpleObservableState.create(
             CameraIOState()
         )
-        self.top_snapshot: bytes | None = None
-        self.bottom_snapshot: bytes | None = None
-        self.vision_snapshot: bytes | None = None
+        self.top_snapshot: IImageBitmap | None = None
+        self.bottom_snapshot: IImageBitmap | None = None
+        self.vision_snapshot: IImageBitmap | None = None
 
     @override
     def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
         raise NotImplementedError
 
     @override
-    def take_snapshot(self, camera: CameraName) -> bytes:
+    def take_snapshot(self, camera: CameraName) -> IImageBitmap:
         match camera:
             case "top":
                 snapshot = self.top_snapshot
@@ -142,7 +143,7 @@ class CameraIO(ICameraIO):
         return self.cameras[camera].set_controls(controls)
 
     @override
-    def take_snapshot(self, camera: CameraName) -> bytes:
+    def take_snapshot(self, camera: CameraName) -> IImageBitmap:
         return self.cameras[camera].take_snapshot()
 
     def _load_settings(self):

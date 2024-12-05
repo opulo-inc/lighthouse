@@ -7,13 +7,11 @@ from __future__ import annotations
 from typing import override
 
 from glimmer.common import logging
+from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 
-from .builders import (
-    apply_settings_or_replace_camera,
-    create_null_camera,
-)
+from .builders import apply_settings_or_replace_camera, create_null_camera
 from .camera import Camera
 from .types import (
     CameraConfig,
@@ -117,5 +115,5 @@ class ManagedCamera(ICamera):
         return self.camera.set_transforms(transforms)
 
     @override
-    def take_snapshot(self) -> bytes:
+    def take_snapshot(self) -> IImageBitmap:
         return self.camera.take_snapshot()

@@ -8,7 +8,7 @@ from typing import Literal, Protocol, Self
 
 import pydantic
 
-from glimmer.common.canvas2d.helpers import ImageTransforms
+from glimmer.common.canvas2d import IImageBitmap, ImageTransforms
 from glimmer.common.events import Event
 from glimmer.common.math import Vec2D
 from glimmer.common.pydantic import ExceptionAsStr, model_replace
@@ -33,7 +33,7 @@ class ICamera(Protocol):
     def list_controls(self) -> CameraControls: ...
     def set_controls(self, values: CameraControlValues, *, force_all: bool = False) -> CameraControls: ...
     def set_transforms(self, transforms: CameraTransforms) -> None: ...
-    def take_snapshot(self) -> bytes: ...
+    def take_snapshot(self) -> IImageBitmap: ...
 
 
 class CameraTransforms(pydantic.BaseModel):

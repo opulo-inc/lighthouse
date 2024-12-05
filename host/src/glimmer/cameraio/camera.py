@@ -134,21 +134,16 @@ class Camera(ICamera):
         self._update_state(transforms=transforms)
 
     @override
-    def take_snapshot(self) -> bytes:
+    def take_snapshot(self) -> canvas2d.IImageBitmap:
         if not self._snapshotter:
             raise SnapshotNotSupportedError()
 
-        snapshot = self._snapshotter.take_snapshot()
-        snapshot = self._apply_image_transforms(snapshot)
+        snapshot_encoded = self._snapshotter.take_snapshot()
+        snapshot = canvas2d.ImageBitmap.load(snapshot_encoded)
+
+        transforms = self.state().transforms
+        if not transforms.is_default:
+            snapshot = canvas2d.transform_image(snapshot, transforms.to_image_transforms())
 
         self._log.success("took snapshot")
         return snapshot
-
-    def _apply_image_transforms(self, snapshot: bytes) -> bytes:
-        transforms = self.state().transforms
-        if transforms.is_default:
-            return snapshot
-
-        img = canvas2d.ImageBitmap.load(snapshot)
-        img = canvas2d.transform_image(img, transforms.to_image_transforms())
-        return img.encode("jpg")
