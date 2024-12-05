@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import operator
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -17,22 +18,26 @@ def assert_images(reference: str | Path | IImageBitmap, candidate: str | Path | 
     """Compares two images, raises an AssertionError if their mean squared error is higher than `tolerance`."""
     __tracebackhide__ = operator.methodcaller("errisinstance", ImageDiffAssertionError)
 
-    calling_fn = pytest_context.get_context().function
+    if ctx := pytest_context.try_context():
+        calling_fn = ctx.function.__name__
+        path_lookup = resources.path
+    else:
+        calling_fn = "unknown"
+        path_lookup = Path().absolute().joinpath
 
-    ref_img = _ensure_image(reference)
-    cand_img = _ensure_image(candidate)
+    ref_img = _ensure_image(reference, lookup=path_lookup)
+    cand_img = _ensure_image(candidate, lookup=path_lookup)
     diff = ImageDiff.from_images(ref_img, cand_img)
 
     if diff.mean_squared_error() < tolerance:
         return True
 
-    dst = resources.path("imagediff")
+    dst = path_lookup("imagediff")
     dst.mkdir(parents=True, exist_ok=True)
-    test_name = calling_fn.__name__
-    ref_dst = dst / f"{test_name}.reference.png"
-    cand_dst = dst / f"{test_name}.candidate.png"
-    diff_dst = dst / f"{test_name}.diff.png"
-    hl_dst = dst / f"{test_name}.highlight.png"
+    ref_dst = dst / f"{calling_fn}.reference.png"
+    cand_dst = dst / f"{calling_fn}.candidate.png"
+    diff_dst = dst / f"{calling_fn}.diff.png"
+    hl_dst = dst / f"{calling_fn}.highlight.png"
 
     ref_img.save(ref_dst)
     cand_img.save(cand_dst)
@@ -54,10 +59,12 @@ class ImageDiffAssertionError(AssertionError):
         self.paths = paths
 
 
-def _ensure_image(image_or_path: str | Path | ImageBitmap | IHasImageData) -> ImageBitmap:
+def _ensure_image(
+    image_or_path: str | Path | ImageBitmap | IHasImageData, lookup: Callable[[str], Path] = Path
+) -> ImageBitmap:
     match image_or_path:
         case str():
-            return ImageBitmap.load(resources.path(image_or_path))
+            return ImageBitmap.load(lookup(image_or_path))
         case Path():
             return ImageBitmap.load(image_or_path)
         case ImageBitmap():
@@ -111,3 +118,11 @@ class ImageDiff:
         mask = self.mask(threshold=threshold)
         data[mask, :3] ^= ink
         return ImageBitmap(data)
+
+
+if __name__ == "__main__":
+    import sys
+
+    img1, img2 = sys.argv[1:]
+
+    assert_images(img1, img2)
