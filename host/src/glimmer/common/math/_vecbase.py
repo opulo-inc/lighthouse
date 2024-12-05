@@ -50,8 +50,11 @@ class VecBase:
 
         return self.__class__(*result)
 
-    def scale(self, other: Self) -> Self:
-        result = (an * bn for an, bn in zip(self, other, strict=True))
+    def scale(self, other: Iterable[float] | float) -> Self:
+        if isinstance(other, Iterable):
+            result = (an * bn for an, bn in zip(self, other, strict=True))
+        else:
+            result = (a * other for a in self)
         return self.__class__(*result)
 
     def is_close(self, other: Iterable[float], rel=1e-09, abs=0.0) -> bool:  # noqa: A002
