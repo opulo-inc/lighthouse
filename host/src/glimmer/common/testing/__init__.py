@@ -4,10 +4,11 @@
 
 from . import resources
 from .image_diff import assert_images
-from .pytest_context import get_context
+from .pytest_context import get_context, try_context
 
 __all__ = [
     "assert_images",
     "get_context",
+    "try_context",
     "resources",
 ]

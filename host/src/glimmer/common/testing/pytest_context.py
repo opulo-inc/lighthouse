@@ -19,6 +19,14 @@ def get_context() -> PyTestContext:
     return _ctx.get()
 
 
+def try_context() -> PyTestContext | None:
+    """Try to get the current context, or return None"""
+    try:
+        return _ctx.get()
+    except LookupError:
+        return None
+
+
 @dataclass(slots=True)
 class PyTestContext:
     module: ModuleType
