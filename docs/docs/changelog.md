@@ -5,6 +5,127 @@
 ## Pre-release sprints
 
 
+### December 6th, 2024
+
+
+Inspired by the previous sprint's focus on simplicity and ensuring the Glimmer can be used as an application and from a scripting context (like leash), this sprint further simplified the codebase and brought large improvements to how things fit together. Highlights include:
+
+- An all new `CameraIO` re-built from the ground up. It's now much simpler to construct and use, and it's now possible to use it from scripting contexts. The more composable implementation now makes it easier for us to support different strategies for streaming, controlling, and snapshotting cameras.
+- The introduction of `glimmer.leash`, a module designed specifically to be used for scripting. The idea is to "absorb" [opulo-inc/leash](https://github.com/opulo-inc/leash) into Glimmer, not only unifying the codebases but providing a means to test and experiment with Glimmer's functionality. Presently most of the functionality is tucked away in nested variables (for example, `lumen.machineio.motion.set_light(...)`) but we'll add shortcuts in time. `glimmer.leash` has already proven to be extremely helpful in testing out vision algorithms.
+- A re-write of the `settings` subsystem into a much simpler implementation and a switch from `json` to `toml` files. Toml is useful because it lets us have comments and whitespace in settings files, and Glimmer takes special care to preserve those when saving.
+
+#### Host
+
+Common:
+
+- Added `is_linux()` and `is_macos()` helpers for `system_info`.
+- Added `pydantic.model_diff()` helper.
+- Fixed a bug in `model_replace()` when using nested models.
+- Remove unused `aio.restartable`.
+- Added additional aliases for `format_units`, such as `mm` for millimeters.
+- Added `pytest_context.try_context()` helper.
+- Updated `image_diff` with the ability for it to run via command-line using `python3 -m glimmer.common.testing.image_diff img1.jpg img2.jpg`, for testing.
+- Support scalars in `Vec2D`/`Vec3D`'s `scale()`
+- Implemented proper support for alpha and blend mode in `SkiaCanvasRenderingContext2D.draw_image()`.
+- Made the `IImageBitmap` interface runtime checkable.
+- Added `ImageTransforms` to `canvas2d`'s exports.
+
+App:
+
+- Added a simple way to disable various workers in `app.py` to aid with debugging.
+- Combined `pnp_worker.py` into `machineio_worker.py`.
+- Modified `machineio_worker`'s settings callback to not explode if connecting to the port fails.
+- Updated workers to use the new `glimmer.settings` over the old settings subsystem, simplifying a bit of their startup logic.
+- Updated `cameraio_worker` and `machineio_worker` to work with the new `PickAndPlace` <-> `CameraIO` connection.
+
+Leash:
+
+- Added initial, incomplete `glimmer.leash`.
+- Updated leash to work to with `cameraio`, meaning that it's now possible to connect to the machine, start the cameras, and perform a x/y calibration via leash!
+
+MachineIO:
+
+- Added `pyserial_list_devices.py`, which handles listing relevant serial ports on Linux.
+- Added a simple `main()` to `pyserial_list_devices.py` to help with testing it on real hardware.
+- Fixed an issue where `pyserial_list_devices()` couldn't read any info because I forgot to return a string.
+- Added `SerialGCodeIO.list_devices` as an alias to `pyserial_list_devices.list_devices`.
+- Wired up `gcodeio.list_devices` RPC for Fura.
+- Added `machineio.find_lumen_serial_port()` helper.
+- Added `IMachineIO` interface and `LumenMachineIO` implementation, which gathers some of the common elements of `machineio_worker` and `leash` together.
+- Moved `find_port` from `leash` into `LumenMachineIO`, allowing both the host and leash to automatically discover and connect to the lumen motherboard and simulator.
+- Fixed small bug where `_find_serial_port()` didn't correctly print the auto-discovered port.
+- Added `MotionControllerStub` to `machineio/__init__.py`.
+- Modified the startup gcode to set a stepper idle timeout instead of an overall printer timeout, since the printer timeout totally kills the "printer" and makes it impossible to reconnect to the motherboard without physically resetting it.
+
+CameraIO:
+
+- Significantly reworked `cameraio`:
+  - Replaced the `ICamera` interface and `BaseCamera` class with a new `Camera` class with a focus on simplicity. It's now possible to do all necessary camera operations with just a `Camera` instance, including starting and stopping camera streaming. Instead of relying on concrete subclasses of `Camera`, it now uses role-specific `CameraStreamer`, `CameraSnapshotter`, and `CameraController` interfaces that allow a great deal of flexibility while simplifying integration with our various options for camera streaming and control.
+  - Reworked concrete functionality in the various old `BaseCamera` subclasses into role-specific `CameraStreamer`, `CameraSnapshotter`, and `CameraController` classes:
+    - Reworked `UstreamerCamera` into `UstreamerStreamer` which solely handles streaming and `V4L2Controller` which handles camera controls.
+    - Reworked `VirtualCamera` into `VirtualStreamer` to handle the streaming aspect and `StubController` to handle the pretend camera controls aspect.
+    - Reworked `HttpCamera` into `HTTPSnapshotter`, which solely handles grabbing snapshots from `ustreamer`-compatible camera feeds.
+    - Removed `NullCamera`, it's no longer needed.
+  - Reworked `CameraManager` into `ManagedCamera`, whose role is to provide a long-lived wrapper over the emphermal `Camera` instances. This allows us to change camera configuration and have Glimmer re-construct the camera without needing to teardown and restart the whole program.
+  - Reworked some type names and roles:
+    - Renamed `CameraDriverConfig` to just `CameraConfig`.
+    - Renamed `CameraConfig.driver` to just `type`.
+    - Renamed the ambiguous `http` type to `external`.
+    - `CameraState` now includes `CameraConfig` instead of the ambiguous `device` field.
+    - Removed `CameraManagerState`.
+  - Reworked `CameraIO` around the new `ManagedCamera` interface, simplifying it significantly.
+  - Updated `camera_worker.py` to use the updated `CameraIO` interface.
+  - Removed usage of `asyncio` throughout, making all I/O synchronous and simplifying the mental model of execution.
+  - Added tests for `camera.py`, `managed_camera.py`, `virtual_streamer.py`, and `types.py`.
+  - Moved errors from `cameraio/types.py` to `cameraio/errors.py`.
+- Modified `cameraio` to avoid changing settings concurrently.
+- Renamed `make_example_controls()` to `create_example_controls()`.
+- Fixed `create_ustreamer_and_v4l2_camera()` to use `V4L2Controller` instead of `StubController`
+- Fixed up validation errors in camera settings caused by pydantic being grumpy about toml containers.
+- Tweaked logging in `cameraio` a little bit.
+- Added limited `ICameraIO` interface and `CameraIOStub`.
+- Updated `cameraio`'s `take_snapshot()` to return an `ImageBitmap` instead of unnecessarily re-encoding it to bytes.
+- Fixed camera tests to accommodate `take_snapshot()` returning an image instead of encoded bytes.
+
+Pick and Place:
+
+- Updated `pnp` to use `cameraio`'s `ICameraIO` interface instead of its own.
+
+Vision:
+
+- Modified `detect_circles` to use gaussian blur and updated the default values, this leads to better results with circle detection.
+- Added `ImageAnnotations.annotate_camera()` helper.
+- Renamed `fiducial_detection` to `circle_measurement` and renamed `detect_fiducials` to `find_circles_with_known_diameter`.
+
+Simulator:
+
+- Added `simulator.dotrun`, which allows the host to automatically connect to the simulator if it's running.
+
+Settings:
+
+- Added `glimmer.settings` to replace `glimmer.subsystem.settings` with a much simpler implementation.
+- Removed the old, now unused `glimmer.subsystems.settings`.
+- Switched settings from json to toml, allowing us to have comments and such in `settings.toml`.
+- Removed unused `replace` argument to `Settings.update_section()`
+
+Updated dependencies:
+
+- Updated `loglady` dependency to `2024.11.29`
+
+Misc:
+
+- Added debug snapshot images to host's `.gitignore`.
+
+
+
+#### Client
+
+- Wired up camera image transforms on the client, including CSS matrix transforms on the camera preview.
+- Updated client-side `cameraio` with new changes from host, added new `camera-transforms` element to controlling camera rotation/mirror.
+- Patched up client-side to work with new changes to `cameraio`.
+
+
+
 ### November 25th, 2024
 
 A long sprint means a long changelog, but goodness I didn't expect it to be quite this long. Highlights include:
