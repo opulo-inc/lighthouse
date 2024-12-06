@@ -34,6 +34,12 @@ class ImageAnnotations(canvas2d.IHasImageData):
     def __image_data__(self) -> canvas2d.ImageData:
         return self.to_image().__image_data__()
 
+    def _repr_png_(self) -> bytes | None:
+        return self.to_image().encode("png")
+
+    def _repr_jpeg_(self) -> bytes | None:
+        return self.to_image().encode("jpg")
+
     def draw_circle(
         self,
         x: float,
