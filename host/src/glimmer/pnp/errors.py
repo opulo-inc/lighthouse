@@ -63,5 +63,9 @@ class MeasurementError(PickAndPlaceError):
     """Measurement failed"""
 
 
+class VisualSeekError(PickAndPlaceError):
+    """Visually seeking to a target failed"""
+
+
 class FiducialNotFoundError(MeasurementError):
     """Could not find fiducial"""
