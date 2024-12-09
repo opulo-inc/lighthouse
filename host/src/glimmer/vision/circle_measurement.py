@@ -118,8 +118,15 @@ def find_circles_with_known_diameter(
     return measured_circles
 
 
-def annotate_circles(dst: canvas2d.IHasImageData, circles: list[CircleMeasurement]) -> ImageAnnotations:
+def annotate_circles(
+    dst: canvas2d.IHasImageData, circles: list[CircleMeasurement], *, draw_camera=False
+) -> ImageAnnotations:
     draw = ImageAnnotations(dst)
+
+    if draw_camera and circles:
+        ppmm = circles[0].ppmm
+        draw.annotate_camera(ppmm, draw_grid=True, draw_crosshairs=True)
+
     draw.context.font = "20px bold sans-serif"
     draw.context.fill_style = (0, 1, 0)
 
