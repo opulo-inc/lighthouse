@@ -90,6 +90,9 @@ def test_operations():
     assert tuple(Vec2D(1, 2)) == (1, 2)
     assert Vec2D(1, 1).is_close((1, 1))
     assert not Vec2D(1, 1).is_close((2, 2))
+    assert Vec2D(1, 2) == (1, 2)
+    assert Vec2D(1, 2) != (1,)
+    assert Vec2D(1, 2) != (1, 2, 3)
 
 
 def test_pydantic():

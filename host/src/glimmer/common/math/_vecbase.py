@@ -62,10 +62,13 @@ class VecBase:
 
     @override
     def __eq__(self, other: object) -> bool:
-        if not isinstance(other, self.__class__):
-            return NotImplemented
-
-        return self._elements == other._elements
+        match other:
+            case VecBase():
+                return self._elements == other._elements
+            case Sequence():
+                return self._elements == other
+            case _:
+                return NotImplemented
 
     def __lt__(self, other: Self) -> bool:
         return tuple(self) < tuple(other._elements)
