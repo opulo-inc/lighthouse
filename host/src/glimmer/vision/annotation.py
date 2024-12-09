@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from math import ceil
+from pathlib import Path
 from typing import Self, override
 
 from glimmer.common import canvas2d
@@ -30,15 +31,21 @@ class ImageAnnotations(canvas2d.IHasImageData):
     def to_image(self) -> canvas2d.IImageBitmap:
         return self.canvas.to_image()
 
+    def save(self, filename: str | Path, quality: float | None = None):
+        return self.to_image().save(filename, quality=quality)
+
+    def encode(self, format: canvas2d.EncodedImageFormat, quality: float | None = None) -> bytes:  # noqa: A002
+        return self.to_image().encode(format, quality=quality)
+
     @override
     def __image_data__(self) -> canvas2d.ImageData:
         return self.to_image().__image_data__()
 
     def _repr_png_(self) -> bytes | None:
-        return self.to_image().encode("png")
+        return self.encode("png")
 
     def _repr_jpeg_(self) -> bytes | None:
-        return self.to_image().encode("jpg")
+        return self.encode("jpg")
 
     def draw_circle(
         self,
