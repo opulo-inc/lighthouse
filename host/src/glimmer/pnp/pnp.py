@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import time
 
-from glimmer import vision
 from glimmer.cameraio import ICameraIO
 from glimmer.common import logging
 from glimmer.common.math import Vec2D
@@ -15,18 +14,11 @@ from glimmer.common.math.vec3d import Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
-from glimmer.vision.fiducial_detection import (
-    FiducialMeasurement,
-    ImageAnnotations,
-    annotate_fiducials,
-    detect_fiducials,
-)
+from glimmer.vision.circle_measurement import annotate_circles, find_circles_with_known_diameter
 
 from .errors import (
     FiducialNotFoundError,
-    HomingFiducialNotFoundError,
     InvalidNozzleError,
-    MeasurementError,
     NotCalibratedError,
     NotConnectedError,
     NotHomedError,
@@ -34,6 +26,7 @@ from .errors import (
     NozzleDoesntHavePartError,
 )
 from .types import PickAndPlaceConfig, PickAndPlaceState
+from .visual_seek import VisualSeeker, VisualSeekResult
 
 
 class PickAndPlace:
@@ -42,6 +35,8 @@ class PickAndPlace:
         self.motion = motion
         self.cameraio = cameraio
         self.config = PickAndPlaceConfig()
+
+        self._log = logging.bind(prefix="pnp")
 
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
         self._update_state()
@@ -175,7 +170,7 @@ class PickAndPlace:
             xy_offset=Vec2D(0, 0),
         )
 
-    def calibrate_xy(self) -> Vec2D:
+    def calibrate_xy(self, *, iterations: int = 4) -> VisualSeekResult:
         self._check(connected=True)
 
         if not self.state().homed:
@@ -183,83 +178,53 @@ class PickAndPlace:
 
         self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
 
-        found = False
-        ppmm = self.config.top_camera_ppmm
-        expected_position = measurement_position = self.config.homing_fiducial_location
+        expected_location = self.config.homing_fiducial_location
 
-        for _ in range(3):
-            self.uncalibrated_move(*measurement_position, safe_z=True)
+        result = self.seek_fiducial(expected_location=expected_location, uncalibrated_move=True, iterations=iterations)
 
+        self._update_state(xy_offset=result.offset_from_start, xy_calibrated=True)
+
+        self._log.success(
+            "measured homing fiducial and calibrated x/y",
+            real_location=result.final_location,
+            offset=result.offset_from_start,
+        )
+
+        return result
+
+    def seek_fiducial(
+        self, expected_location: Vec2D, *, diameter=1, margin=0.25, uncalibrated_move: bool = False, iterations: int = 4
+    ) -> VisualSeekResult:
+        def move_fn(x: float, y: float):
+            if uncalibrated_move:
+                return self.uncalibrated_move(x, y, safe_z=True)
+            return self.move(x, y, safe_z=True)
+
+        def measure_fn():
+            # TODO: This is probably a good candiate to be broken out into something else.
             # TODO: This waits for the camera to settle, maybe this should be moved elsewhere?
             time.sleep(0.2)
-
-            # TODO: Handle snapshot error
             snapshot = self.cameraio.take_snapshot("top")
+            snapshot.save("snapshot.jpg")
 
-            try:
-                measurement = self.measure_fiducial(
-                    snapshot=snapshot,
-                    diameter=1.0,
-                    margin=0.25,
-                    ppmm=ppmm,
-                )
-            except MeasurementError as err:
-                logging.warn("failed to measure fiducial", err=err)
-                continue
+            fids = find_circles_with_known_diameter(
+                img=snapshot,
+                diameter_mm=diameter,
+                ppmm=self.config.top_camera_ppmm,
+                margin=margin,
+            )
+            self._log.info(f"found {len(fids)} fiducials")
 
-            offset = Vec2D(measurement.x, measurement.y)
-            measurement_position += offset
-            logging.info("measured fiducial", offset=offset)
-            found = True
+            if not fids:
+                raise FiducialNotFoundError()
 
-        if not found:
-            raise HomingFiducialNotFoundError()
+            annotate_circles(snapshot, fids, draw_camera=True).save("snapshot-annotated.jpg")
 
-        overall_offset = measurement_position - expected_position
-        self._update_state(xy_offset=overall_offset, xy_calibrated=True)
+            return Vec2D(fids[0].x, fids[0].y)
 
-        # Perform one final movement to the expected location.
-        self.move(*expected_position, safe_z=True)
+        seeker = VisualSeeker(move=move_fn, measure=measure_fn)
 
-        logging.success(
-            "measured homing fiducial and calibrated x/y",
-            expected=expected_position,
-            measured=measurement_position,
-            offset=overall_offset,
-        )
-
-        return overall_offset
-
-    def measure_fiducial(
-        self,
-        *,
-        snapshot: bytes,
-        diameter: float,
-        margin: float,
-        ppmm: float,
-    ) -> FiducialMeasurement:
-        src = vision.OpenCVImageBitmap.load(snapshot)
-        src.save("snapshot.jpg")
-
-        fids = detect_fiducials(
-            src,
-            diameter_mm=diameter,
-            ppmm=ppmm,
-            margin=margin,
-        )
-
-        logging.info(f"found {len(fids)} fiducials")
-
-        if not len(fids):
-            raise FiducialNotFoundError()
-
-        draw = ImageAnnotations(src)
-        draw.draw_grid(spacing=ppmm)
-        draw.draw_crosshairs()
-        annotated = annotate_fiducials(draw, fids)
-        annotated.to_image().save("snapshot-annotated.jpg")
-
-        return fids[0]
+        return seeker.seek(starting_location=expected_location, iterations=iterations)
 
     def enable_vacuum(self, nozzle: str) -> None:
         self._check(nozzle=nozzle)
