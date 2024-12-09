@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import override
 
 from glimmer.cameraio import CameraControls, CameraControlValues, CameraIO, CameraIOState, CameraName, ICameraIO
+from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.threading.promise import Promise
 
@@ -46,5 +47,5 @@ class CameraIOViaFuraAdapter(ICameraIO):
         return self._execute_command("cameraio.set_controls", camera=camera, controls=controls).result()
 
     @override
-    def take_snapshot(self, camera: CameraName) -> bytes:
+    def take_snapshot(self, camera: CameraName) -> IImageBitmap:
         return self._execute_command("cameraio.take_snapshot", camera=camera).result()
