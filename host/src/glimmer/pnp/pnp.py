@@ -6,11 +6,10 @@ from __future__ import annotations
 
 import time
 
-from glimmer.cameraio import ICameraIO
+from glimmer.cameraio import CameraName, ICameraIO
 from glimmer.common import logging
-from glimmer.common.math import Vec2D
-from glimmer.common.math.angle import Angle
-from glimmer.common.math.vec3d import Vec3D
+from glimmer.common.canvas2d.types import IImageBitmap
+from glimmer.common.math import Angle, Vec2D, Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
@@ -170,6 +169,20 @@ class PickAndPlace:
             xy_offset=Vec2D(0, 0),
         )
 
+    def take_snapshot(
+        self, camera: CameraName, *, settle_time: float = 0.2, save_as: str | None = None
+    ) -> IImageBitmap:
+        # TODO: We only need to sleep if the machine moved recently enough to cause the camera image to not yet be
+        # stable.
+        time.sleep(settle_time)
+
+        snapshot = self.cameraio.take_snapshot(camera)
+
+        if save_as is not None:
+            snapshot.save(save_as)
+
+        return snapshot
+
     def calibrate_xy(self, *, iterations: int = 4) -> VisualSeekResult:
         self._check(connected=True)
 
@@ -201,11 +214,8 @@ class PickAndPlace:
             return self.move(x, y, safe_z=True)
 
         def measure_fn():
-            # TODO: This is probably a good candiate to be broken out into something else.
-            # TODO: This waits for the camera to settle, maybe this should be moved elsewhere?
-            time.sleep(0.2)
-            snapshot = self.cameraio.take_snapshot("top")
-            snapshot.save("snapshot.jpg")
+            # TODO: This is probably a good candidate to be broken out into something else.
+            snapshot = self.take_snapshot("top", save_as="snapshot.webp")
 
             fids = find_circles_with_known_diameter(
                 img=snapshot,
@@ -218,7 +228,7 @@ class PickAndPlace:
             if not fids:
                 raise FiducialNotFoundError()
 
-            annotate_circles(snapshot, fids, draw_camera=True).save("snapshot-annotated.jpg")
+            annotate_circles(snapshot, fids, draw_camera=True).save("snapshot-annotated.webp")
 
             return Vec2D(fids[0].x, fids[0].y)
 
