@@ -56,6 +56,7 @@ class CircleMeasurement(BaseModel):
             x=(x - cx) / ppmm,
             y=(cy - y) / ppmm,
             diameter=diameter / ppmm,
+            ppmm=ppmm,
         )
 
     def distance_from_center(self):
