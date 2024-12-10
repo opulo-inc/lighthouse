@@ -55,17 +55,25 @@ class CalibrationError(PickAndPlaceError):
     """Calibration failed"""
 
 
-class HomingFiducialNotFoundError(CalibrationError):
-    """Could not calibrate X/Y offset, homing fiducial not found"""
+class InvalidStateCalibrationError(CalibrationError):
+    """The machine isn't in the correct state to perform this calibration"""
 
 
-class MeasurementError(PickAndPlaceError):
-    """Measurement failed"""
+class XYCalibrationError(CalibrationError):
+    """Could not calibrate X/Y offset"""
 
 
 class VisualSeekError(PickAndPlaceError):
     """Visually seeking to a target failed"""
 
 
+class MeasurementError(PickAndPlaceError):
+    """Measurement failed"""
+
+
 class FiducialNotFoundError(MeasurementError):
     """Could not find fiducial"""
+
+
+class MarkNotFoundError(MeasurementError):
+    """Could not find mark"""
