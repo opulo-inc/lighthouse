@@ -19,10 +19,12 @@ class PickAndPlaceConfig(pydantic.BaseModel):
     homing_fiducial_location: Vec2D = Vec2D(218.198, 187.419)
     discard_location: Vec2D = Vec2D(0, 0)
     top_camera_ppmm: float = 76.80001966080503
+    staging_plate_z: float = -5
+    workplane_z: float = 5
     nozzles: dict[str, NozzleConfig] = pydantic.Field(
         default_factory=lambda: dict(
-            left=NozzleConfig(offset=Vec2D(-23.54, -70.36)),
-            right=NozzleConfig(offset=Vec2D(23.54, -70.35)),
+            left=NozzleConfig(offset=Vec2D(-23.117, -70.262)),
+            right=NozzleConfig(offset=Vec2D(23.117, -70.350)),
         )
     )
 
