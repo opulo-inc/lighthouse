@@ -14,7 +14,11 @@ from glimmer.common.canvas2d.types import IHasImageData
 from . import pytest_context, resources
 
 
-def assert_images(reference: str | Path | IImageBitmap, candidate: str | Path | IImageBitmap, tolerance: float = 1):
+def assert_images(
+    reference: str | Path | IImageBitmap | IHasImageData,
+    candidate: str | Path | IImageBitmap | IHasImageData,
+    tolerance: float = 1,
+):
     """Compares two images, raises an AssertionError if their mean squared error is higher than `tolerance`."""
     __tracebackhide__ = operator.methodcaller("errisinstance", ImageDiffAssertionError)
 
