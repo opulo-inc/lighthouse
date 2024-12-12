@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Literal, Protocol, override, runtime_checkable
+from typing import Any, Literal, Protocol, Self, override, runtime_checkable
 
 import numpy as np
 
@@ -85,6 +85,11 @@ class IImageBitmap(IHasImageData, Protocol):
 
     width: int
     height: int
+
+    @classmethod
+    def create(cls, width: int, height: int, fill: Color = (0, 0, 0, 1)) -> Self:
+        """Creates a blank image with the given dimensions"""
+        ...
 
     @classmethod
     def load(cls, filename_or_bytes: str | Path | bytes) -> IImageBitmap:

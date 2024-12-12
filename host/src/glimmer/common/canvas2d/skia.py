@@ -20,8 +20,15 @@ from typing import Self, override
 import numpy as np
 import skia
 
-from .internals import Canvas2DState, FontInfo, default_encoded_image_quality, encoded_image_format_from_path
+from .internals import (
+    Canvas2DState,
+    FontInfo,
+    create_blank_image_data,
+    default_encoded_image_quality,
+    encoded_image_format_from_path,
+)
 from .types import (
+    Color,
     EncodedImageFormat,
     FillRule,
     GlobalCompositeOperation,
@@ -64,6 +71,12 @@ class SkiaImageBitmap(IImageBitmap):
     @override
     def data(self) -> ImageData:
         return self.skia_image.toarray()
+
+    @override
+    @classmethod
+    def create(cls, width: int, height: int, fill: Color = (0, 0, 0, 1)) -> Self:
+        data = create_blank_image_data(width, height, fill)
+        return cls(data)
 
     @override
     @classmethod
