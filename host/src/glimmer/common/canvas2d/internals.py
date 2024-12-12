@@ -8,11 +8,14 @@ import dataclasses
 from pathlib import Path
 from typing import Literal, Self
 
+import numpy as np
+
 from .types import (
     Color,
     EncodedImageFormat,
     GlobalCompositeOperation,
     ICanvasRenderingContext2D,
+    ImageData,
     LineDash,
     TextAlign,
     TextBaseline,
@@ -136,3 +139,8 @@ def default_encoded_image_quality(format: EncodedImageFormat):  # noqa: A002
             return 1.0
         case "jpg":
             return 0.95
+
+
+def create_blank_image_data(width: int, height: int, fill: Color = (0, 0, 0, 1)) -> ImageData:
+    fill_uint8 = (np.array(fill) * 255).astype(dtype=np.uint8)
+    return np.full((height, width, 4), fill_value=fill_uint8, dtype=np.uint8)

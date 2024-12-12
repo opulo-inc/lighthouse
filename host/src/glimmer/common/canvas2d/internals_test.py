@@ -4,7 +4,8 @@
 
 import pytest
 
-from .internals import FontInfo, encoded_image_format_from_path
+from .internals import FontInfo, create_blank_image_data, encoded_image_format_from_path
+from .skia import SkiaImageBitmap
 
 
 def test_font_info():
@@ -55,3 +56,10 @@ def test_encoded_image_format_from_path():
 
     with pytest.raises(ValueError, match=".mp4"):
         encoded_image_format_from_path("test.mp4")
+
+
+def test_create_blank_image_data():
+    data = create_blank_image_data(10, 20, (1, 0, 1, 1))
+    img = SkiaImageBitmap(data)
+    assert img.width == 10
+    assert img.height == 20
