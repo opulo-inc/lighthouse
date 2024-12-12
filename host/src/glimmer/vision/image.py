@@ -15,30 +15,30 @@ from cv2.typing import MatLike
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import (
+    create_blank_image_data,
     default_encoded_image_quality,
     encoded_image_format_from_path,
 )
-from glimmer.common.canvas2d.types import IHasImageData
 
 type ColorSpace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
 
 
-class OpenCVImageBitmap(canvas2d.IImageBitmap):
+class VisionImage(canvas2d.IImageBitmap):
     mat: MatLike
-    height: int
-    width: int
     colorspace: ColorSpace
 
     def __init__(
-        self, src: MatLike | canvas2d.IHasImageData | canvas2d.ImageData, colorspace: ColorSpace | None = None
+        self,
+        src: MatLike | canvas2d.IHasImageData | canvas2d.ImageData,
+        colorspace: ColorSpace | None = None,
     ):
         super().__init__()
 
-        if isinstance(src, OpenCVImageBitmap):
+        if isinstance(src, VisionImage):
             colorspace = src.colorspace
             src = src.mat
 
-        elif isinstance(src, IHasImageData):
+        elif isinstance(src, canvas2d.IHasImageData):
             colorspace = "RGBA"
             src = src.__image_data__()
 
@@ -58,6 +58,12 @@ class OpenCVImageBitmap(canvas2d.IImageBitmap):
         if self.colorspace == "RGBA":
             return cast(canvas2d.ImageData, self.mat)
         return copy(self).to_colorspace("RGBA").data()
+
+    @override
+    @classmethod
+    def create(cls, width: int, height: int, fill: canvas2d.Color = (0, 0, 0, 1)) -> Self:
+        data = create_blank_image_data(width, height, fill)
+        return cls(data)
 
     @override
     @classmethod
