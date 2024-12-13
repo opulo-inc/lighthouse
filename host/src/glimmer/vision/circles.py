@@ -16,7 +16,7 @@ from glimmer.common.math import Vec2D
 
 from .annotation import Annotator
 from .camera_space import CameraSpace
-from .filter import blur_gaussian
+from .filters import blur_gaussian
 from .image import VisionImage
 
 type X_Y_Radius = tuple[float, float, float]

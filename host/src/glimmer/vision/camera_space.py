@@ -85,7 +85,7 @@ class CameraSpace(pydantic.BaseModel):
     @pydantic.computed_field
     @cached_property
     def pixels_per_mm(self) -> float:
-        return float(np.mean(np.abs([self.matrix.get_scale_x(), self.matrix.get_scale_y()])))
+        return float(np.mean(np.abs([self.matrix[0], self.matrix[4]])))
 
     @pydantic.computed_field
     @cached_property

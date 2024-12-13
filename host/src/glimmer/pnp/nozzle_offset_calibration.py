@@ -33,9 +33,7 @@ To perform this calibration:
 from glimmer.common import logging
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.math import Vec2D, Vec3D
-from glimmer.vision.circle_measurement import annotate_circles, find_circles_with_known_diameter
-from glimmer.vision.opencv_image_bitmap import OpenCVImageBitmap
-from glimmer.vision.ops import threshold_sauvola
+from glimmer.vision import Annotator, VisionImage, find_circles_with_known_diameter_mm, threshold_sauvola
 
 from .errors import InvalidStateCalibrationError, MarkNotFoundError
 from .pnp import PickAndPlace
@@ -106,27 +104,27 @@ class NozzleOffsetCalibration:
         return self.measured_nozzle_offset
 
     def measure_mark(self, snapshot: IImageBitmap):
-        snapshot = OpenCVImageBitmap(snapshot)
+        snapshot = VisionImage(snapshot)
 
-        ppmm = self.pnp.config.top_camera_ppmm
+        camera_space = self.pnp.config.top_camera.camera_space()
         mark_diameter = 1.0
 
-        # Apply local thresholding to the image first to accomodate lower-contrast images.
+        # Apply local thresholding to the image first to accommodate lower-contrast images.
         # The image can be rather low contrast due to the exposure being set for finding clear white, silver, or gold
-        # on black, wheras this is a black mark on white/yellow paper. The sauvola technique is really good for text
+        # on black, whereas this is a black mark on white/yellow paper. The Sauvola technique is really good for text
         # and therefore good for our little ink mark.
         snapshot = threshold_sauvola(
             snapshot,
-            # Using a window size of rougly twice the size of the mark results in pretty good local
+            # Using a window size of roughly twice the size of the mark results in pretty good local
             # contrast for the mark.
-            window_size=int(mark_diameter * ppmm * 2),
+            window_size=int(camera_space.mm_to_pixels(mark_diameter * 2)),
             k=0.2,
         )
 
-        marks = find_circles_with_known_diameter(
+        marks = find_circles_with_known_diameter_mm(
             snapshot,
+            camera_space,
             diameter_mm=1,
-            ppmm=self.pnp.config.top_camera_ppmm,
             margin=0.2,
             circularity=0.6,
             blur=21,
@@ -137,9 +135,12 @@ class NozzleOffsetCalibration:
         if not marks:
             raise MarkNotFoundError()
 
-        annotate_circles(snapshot, marks, draw_camera=True).save("snapshot-mark-annotated.webp")
+        ann = Annotator(snapshot)
+        ann.annotate(camera_space)
+        ann.annotate(marks)
+        ann.save("snapshot-mark-annotated.webp")
 
-        return Vec2D(marks[0].x, marks[0].y)
+        return marks[0].location
 
     def step_3_apply_results(self):
         if self.measured_nozzle_offset is None:

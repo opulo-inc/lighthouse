@@ -8,19 +8,58 @@ import pydantic
 
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
+from glimmer.common.math.matrix3 import Matrix3
+from glimmer.vision import CameraSpace
 
 
 class NozzleConfig(pydantic.BaseModel):
     offset: Vec2D = Vec2D(0, 0)
 
 
+class CameraConfig(pydantic.BaseModel):
+    matrix: Matrix3 | None = None
+    image_size: tuple[int, int] = (1280, 720)
+    location: Vec2D = Vec2D(0, 0)
+    pixels_per_mm: float = 1
+    flip_y: bool = True
+
+    @classmethod
+    def create_default_top(cls) -> CameraConfig:
+        return CameraConfig(
+            image_size=(1280, 720),
+            location=Vec2D(0, 0),
+            pixels_per_mm=76.800,
+            flip_y=True,
+        )
+
+    @classmethod
+    def create_default_bottom(cls) -> CameraConfig:
+        return CameraConfig(
+            image_size=(1280, 720),
+            location=Vec2D(243, 212),
+            pixels_per_mm=30.950,
+            flip_y=True,
+        )
+
+    def camera_space(self) -> CameraSpace:
+        if self.matrix is not None:
+            return CameraSpace(matrix=self.matrix, image_size=self.image_size)
+        return CameraSpace.create_from_known_properties(
+            image_size=self.image_size,
+            world_location=self.location,
+            pixels_per_mm=self.pixels_per_mm,
+            flip_y=self.flip_y,
+        )
+
+
 class PickAndPlaceConfig(pydantic.BaseModel):
     park_location: Vec2D = Vec2D(0, 0)
-    homing_fiducial_location: Vec2D = Vec2D(218.198, 187.419)
+    homing_fiducial_location: Vec2D = Vec2D(218, 187)
     discard_location: Vec2D = Vec2D(0, 0)
-    top_camera_ppmm: float = 76.80001966080503
     staging_plate_z: float = -5
     workplane_z: float = 5
+    top_camera: CameraConfig = pydantic.Field(default_factory=CameraConfig.create_default_top)
+    bottom_camera: CameraConfig = pydantic.Field(default_factory=CameraConfig.create_default_bottom)
     nozzles: dict[str, NozzleConfig] = pydantic.Field(
         default_factory=lambda: dict(
             left=NozzleConfig(offset=Vec2D(-23.117, -70.262)),

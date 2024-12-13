@@ -8,12 +8,11 @@ import time
 
 from glimmer.cameraio import CameraName, ICameraIO
 from glimmer.common import logging
-from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.math import Angle, Vec2D, Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
-from glimmer.vision.circle_measurement import annotate_circles, find_circles_with_known_diameter
+from glimmer.vision import Annotator, VisionImage, find_circles_with_known_diameter_mm
 
 from .errors import (
     FiducialNotFoundError,
@@ -169,14 +168,12 @@ class PickAndPlace:
             xy_offset=Vec2D(0, 0),
         )
 
-    def take_snapshot(
-        self, camera: CameraName, *, settle_time: float = 0.2, save_as: str | None = None
-    ) -> IImageBitmap:
+    def take_snapshot(self, camera: CameraName, *, settle_time: float = 0.2, save_as: str | None = None) -> VisionImage:
         # TODO: We only need to sleep if the machine moved recently enough to cause the camera image to not yet be
         # stable.
         time.sleep(settle_time)
 
-        snapshot = self.cameraio.take_snapshot(camera)
+        snapshot = VisionImage(self.cameraio.take_snapshot(camera))
 
         if save_as is not None:
             snapshot.save(save_as)
@@ -216,11 +213,12 @@ class PickAndPlace:
         def measure_fn():
             # TODO: This is probably a good candidate to be broken out into something else.
             snapshot = self.take_snapshot("top", save_as="snapshot.webp")
+            camera_space = self.config.top_camera.camera_space()
 
-            fids = find_circles_with_known_diameter(
+            fids = find_circles_with_known_diameter_mm(
                 img=snapshot,
+                camera=camera_space,
                 diameter_mm=diameter,
-                ppmm=self.config.top_camera_ppmm,
                 margin=margin,
             )
             self._log.info(f"found {len(fids)} fiducials")
@@ -228,9 +226,12 @@ class PickAndPlace:
             if not fids:
                 raise FiducialNotFoundError()
 
-            annotate_circles(snapshot, fids, draw_camera=True).save("snapshot-annotated.webp")
+            ann = Annotator(snapshot)
+            ann.annotate(camera_space)
+            ann.annotate(fids)
+            ann.save("snapshot-annotated.webp")
 
-            return Vec2D(fids[0].x, fids[0].y)
+            return fids[0].location
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
 
