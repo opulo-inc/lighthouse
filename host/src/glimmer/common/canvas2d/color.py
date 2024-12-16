@@ -5,6 +5,7 @@
 """Helpers for dealing with color values."""
 
 import colorsys
+import functools
 import math
 import re
 from typing import Literal
@@ -14,7 +15,7 @@ from .types import Color4f, ColorValue
 
 def ensure_color4f(color: Color4f | ColorValue) -> Color4f:
     if isinstance(color, str):
-        return css_color_to_rgba(color)
+        return css_color_to_rgba_cached(color)
     return color
 
 
@@ -153,6 +154,11 @@ def css_color_to_rgba(value: str) -> Color4f:
 
     msg = f"invalid color {value}, expected either RGB hex or color function value"
     raise ValueError(msg)
+
+
+@functools.lru_cache(maxsize=128)
+def css_color_to_rgba_cached(value: str) -> Color4f:
+    return css_color_to_rgba(value)
 
 
 def _css_rgb_color_func(r: str, g: str, b: str, a: str) -> Color4f:
