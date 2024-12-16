@@ -20,7 +20,7 @@ from aiohttp import MultipartWriter, web
 from loglady import Logger
 from multidict import CIMultiDict
 
-from glimmer.common import color
+from glimmer.common import colormaps
 
 from ._resources import NO_SIGNAL_JPEG
 
@@ -50,7 +50,7 @@ class MJPEGStreamHandler:
         self._frame = initial_frame if initial_frame is not None else NO_SIGNAL_JPEG
         self._frame_num = initial_frame_number
 
-        log_color = color.hsvf_to_hex(self.id / 16)
+        log_color = colormaps.wheel(self.id, step=15)
         self._log = log.bind(prefix=f"{log.context.get("prefix", "")} [{log_color}]{self.id}[/]")
         self._log_frames = log_frames
 

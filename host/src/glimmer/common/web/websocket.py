@@ -22,8 +22,7 @@ import functools
 
 from aiohttp import WSCloseCode, WSMessage, WSMsgType, web
 
-from glimmer.common import logging
-from glimmer.common.color import hsvf_to_hex
+from glimmer.common import colormaps, logging
 
 
 class AbstractHandler(abc.ABC):
@@ -106,7 +105,7 @@ class Connection[T: AbstractHandler]:
         self._send_queue: asyncio.Queue = asyncio.Queue()
         self._socket: web.WebSocketResponse | None = None
 
-        color = hsvf_to_hex(self.id / 16)
+        color = colormaps.wheel(self.id, step=15)
         self._log = logging.bind(prefix=f"ws [{color}]{self.id}[/]")
         self.log_messages = log_messages
 
