@@ -63,6 +63,10 @@ class Annotator(canvas2d.IHasImageData):
             kwargs["n"] = n
             item.__annotate__(self, **kwargs)
 
+    def darken(self, amount: float):
+        self.context.fill_style = (0, 0, 0, amount)
+        self.context.fill_rect(0, 0, self.width, self.height)
+
     def draw_label(self, text: str, x: float, y: float, *, color: canvas2d.Color = (1, 1, 1, 1)):
         self.context.fill_style = color
         self.context.global_composite_operation = "difference"
