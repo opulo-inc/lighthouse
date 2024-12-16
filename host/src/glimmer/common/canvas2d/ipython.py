@@ -9,11 +9,13 @@ try:
 except ImportError:
     ipywidgets = None
 
+from collections.abc import Sequence
+
 from .default import ImageBitmap
 from .types import IImageBitmap
 
 
-def image_grid(*imgs, columns=4):
+def image_grid(*imgs, columns=4, labels: Sequence[str] | None = None):
     """Displays images in a dense grid, making it easier to compare and review."""
     if ipywidgets is None:
         msg = "ipywidgets is unavailable"
@@ -30,8 +32,28 @@ def image_grid(*imgs, columns=4):
         else:
             converted_images.append(ImageBitmap(img))
 
-    widget_layout = ipywidgets.Layout(margin="0", width=f"calc({1 / columns * 100:0.2f}% - 1px)")
-    widgets = [ipywidgets.Image(value=img._repr_png_(), format="png", layout=widget_layout) for img in imgs]
+    widget_layout = ipywidgets.Layout(
+        margin="0",
+        width=f"calc({1 / columns * 100:0.2f}% - 1px)",
+        display="flex",
+        flex_flow="column",
+        justify_content="center",
+    )
+
+    if not labels:
+        widgets = [ipywidgets.Image(value=img._repr_png_(), format="png", layout=widget_layout) for img in imgs]
+
+    else:
+        widgets = [
+            ipywidgets.Box(
+                children=[
+                    ipywidgets.Image(value=img._repr_png_(), format="png"),
+                    ipywidgets.Label(value=label),
+                ],
+                layout=widget_layout,
+            )
+            for img, label in zip(imgs, labels, strict=True)
+        ]
 
     box_layout = ipywidgets.Layout(
         display="flex",
