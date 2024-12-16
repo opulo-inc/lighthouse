@@ -120,6 +120,7 @@ class FontInfo:
 
 
 def encoded_image_format_from_path(path: Path | str) -> EncodedImageFormat:
+    """Returns the expected encoded image format given a path, for example, "image.jpeg" would return "jpg"."""
     ext = Path(path).suffix.lower()
     match ext:
         case ".png":
@@ -134,6 +135,7 @@ def encoded_image_format_from_path(path: Path | str) -> EncodedImageFormat:
 
 
 def default_encoded_image_quality(format: EncodedImageFormat):  # noqa: A002
+    """Returns the default encoding quality for the given image format."""
     match format:
         case "png" | "webp":
             return 1.0
@@ -142,5 +144,6 @@ def default_encoded_image_quality(format: EncodedImageFormat):  # noqa: A002
 
 
 def create_blank_image_data(width: int, height: int, fill: Color = (0, 0, 0, 1)) -> ImageData:
+    """Creates an raw image data with the given width and height and fill."""
     fill_uint8 = (np.array(fill) * 255).astype(dtype=np.uint8)
     return np.full((height, width, 4), fill_value=fill_uint8, dtype=np.uint8)
