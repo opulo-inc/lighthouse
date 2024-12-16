@@ -152,3 +152,11 @@ class TestSkiaCanvasContext:
 
         ctx.clear_rect(0, 0, 4, 4)
         assert np.all(canvas.to_image().data() == trans_black_4x4_pixels)
+
+    def test_css_colors(self):
+        canvas = SkiaCanvas(4, 4)
+        ctx = canvas.get_context()
+
+        ctx.fill_style = "#F00"
+        ctx.fill_rect(0, 0, 4, 4)
+        assert np.all(canvas.to_image().data() == red_4x4_pixels)

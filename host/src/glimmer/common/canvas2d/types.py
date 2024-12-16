@@ -20,7 +20,11 @@ from typing import Any, Literal, Protocol, Self, override, runtime_checkable
 
 import numpy as np
 
-type Color = int | tuple[float, float, float, float] | tuple[float, float, float]
+type Color4f = tuple[float, float, float, float]
+"""An RGBA color represented as four values between 0 and 1."""
+type ColorValue = str
+"""A CSS color value"""
+type Color = ColorValue | Color4f
 type LineDash = None | Sequence[float | int]
 type FillRule = Literal["nonzero", "evenodd"]
 type Matrix3x2 = tuple[float, float, float, float, float, float]

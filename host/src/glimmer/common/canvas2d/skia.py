@@ -20,6 +20,7 @@ from typing import Self, override
 import numpy as np
 import skia
 
+from .color import ensure_color4f
 from .internals import (
     Canvas2DState,
     FontInfo,
@@ -204,10 +205,11 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
     # Internals
 
-    def _color_with_global_alpha(self, value):
-        color = skia.Color4f(value)
-        color.fA = color.fA * self.global_alpha
-        return color
+    def _color_with_global_alpha(self, value: Color) -> skia.Color4f:
+        color4f = ensure_color4f(value)
+        skia_color = skia.Color4f(color4f)
+        skia_color.fA = skia_color.fA * self.global_alpha
+        return skia_color
 
     def _make_fill_paint(
         self,

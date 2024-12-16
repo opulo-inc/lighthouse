@@ -80,9 +80,9 @@ class Annotator(canvas2d.IHasImageData):
         radius: float,
         *,
         label: str | None = None,
-        outline_color: canvas2d.Color = (1, 0, 0),
+        outline_color: canvas2d.Color = (1, 0, 0, 1),
         fill_color: canvas2d.Color = (1, 0, 0, 0.2),
-        center_color: canvas2d.Color = (0, 1, 0),
+        center_color: canvas2d.Color = (0, 1, 0, 1),
         label_color: canvas2d.Color = (1, 1, 1, 1),
         thickness: float = 2,
     ):
@@ -117,7 +117,13 @@ class Annotator(canvas2d.IHasImageData):
         for circle in circles:
             self.draw_circle(*circle, **kwargs)
 
-    def draw_crosshairs(self, *, center: Vec2D | None = None, color: canvas2d.Color = (0, 1, 1), thickness: float = 2):
+    def draw_crosshairs(
+        self,
+        *,
+        center: Vec2D | None = None,
+        color: canvas2d.Color = (0, 1, 1, 1),
+        thickness: float = 2,
+    ):
         w = self.canvas.width
         h = self.canvas.height
         if center is None:
