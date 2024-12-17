@@ -5,6 +5,7 @@
 import operator
 from collections.abc import Callable
 from pathlib import Path
+from warnings import warn
 
 import numpy as np
 
@@ -18,6 +19,8 @@ def assert_images(
     reference: str | Path | IImageBitmap | IHasImageData,
     candidate: str | Path | IImageBitmap | IHasImageData,
     tolerance: float = 1,
+    *,
+    create_missing: bool = True,
 ):
     """Compares two images, raises an AssertionError if their mean squared error is higher than `tolerance`."""
     __tracebackhide__ = operator.methodcaller("errisinstance", ImageDiffAssertionError)
@@ -29,8 +32,15 @@ def assert_images(
         calling_fn = "unknown"
         path_lookup = Path().absolute().joinpath
 
-    ref_img = _ensure_image(reference, lookup=path_lookup)
     cand_img = _ensure_image(candidate, lookup=path_lookup)
+
+    ref_path = path_lookup(reference) if isinstance(reference, str | Path) else None
+    if create_missing and ref_path is not None and not ref_path.exists():
+        cand_img.save(ref_path)
+        warn(f"reference image {reference} did not exist, it was re-created from the candidate", stacklevel=2)
+        return True
+
+    ref_img = _ensure_image(reference, lookup=path_lookup)
     diff = ImageDiff.from_images(ref_img, cand_img)
 
     if diff.mean_squared_error() < tolerance:
@@ -68,7 +78,8 @@ def _ensure_image(
 ) -> ImageBitmap:
     match image_or_path:
         case str():
-            return ImageBitmap.load(lookup(image_or_path))
+            path = lookup(image_or_path)
+            return ImageBitmap.load(path)
         case Path():
             return ImageBitmap.load(image_or_path)
         case ImageBitmap():
