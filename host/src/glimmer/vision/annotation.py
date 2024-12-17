@@ -7,11 +7,21 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass, field
 from math import ceil
 from pathlib import Path
 from typing import Protocol, Self, override, runtime_checkable
 
-from glimmer.common import canvas2d
+from glimmer.common import colormaps
+from glimmer.common.canvas2d import (
+    Canvas,
+    Color,
+    EncodedImageFormat,
+    GlobalCompositeOperation,
+    IHasImageData,
+    IImageBitmap,
+    ImageData,
+)
 from glimmer.common.math import Vec2D
 
 
@@ -21,31 +31,50 @@ class IHasAnnotate(Protocol):
         pass
 
 
-class Annotator(canvas2d.IHasImageData):
-    def __init__(self, src: canvas2d.IImageBitmap | canvas2d.IHasImageData | Self):
+@dataclass(slots=True)
+class AnnotationStyles:
+    label_font = "16px sans-serif"
+    label_color: Color = "#FFFFFF"
+    grid_color: Color = "rgb(0% 100% 100% / 30%)"
+    grid_thickness: float = 1
+    grid_blend: GlobalCompositeOperation = "source-over"
+    crosshair_color: Color = "rgb(0% 80% 80% / 90%)"
+    crosshair_thickness: float = 3
+    crosshair_blend: GlobalCompositeOperation = "source-over"
+    circle_thickness: float = 3
+    circle_center_thickness: float = 4
+    circle_stroke_alpha: float = 0.8
+    circle_fill_alpha: float = 0.1
+
+    qualitative_colormap: list[str] = field(default_factory=colormaps.qualitative_light)
+
+
+class Annotator(IHasImageData):
+    def __init__(self, src: IImageBitmap | IHasImageData | Self):
         super().__init__()
 
         if isinstance(src, Annotator):
             self.canvas = src.canvas
         else:
-            self.canvas = canvas2d.Canvas.from_image(src)
+            self.canvas = Canvas.from_image(src)
 
         self.width = self.canvas.width
         self.height = self.canvas.height
         self.context = self.canvas.get_context()
-        self.context.font = "16px sans-serif"
+        self.styles = AnnotationStyles()
+        self._n = 0
 
-    def to_image(self) -> canvas2d.IImageBitmap:
+    def to_image(self) -> IImageBitmap:
         return self.canvas.to_image()
 
     def save(self, filename: str | Path, quality: float | None = None):
         return self.to_image().save(filename, quality=quality)
 
-    def encode(self, format: canvas2d.EncodedImageFormat, quality: float | None = None) -> bytes:  # noqa: A002
+    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:  # noqa: A002
         return self.to_image().encode(format, quality=quality)
 
     @override
-    def __image_data__(self) -> canvas2d.ImageData:
+    def __image_data__(self) -> ImageData:
         return self.to_image().__image_data__()
 
     def _repr_png_(self) -> bytes | None:
@@ -53,6 +82,11 @@ class Annotator(canvas2d.IHasImageData):
 
     def _repr_jpeg_(self) -> bytes | None:
         return self.encode("jpg")
+
+    def next_qualitative_color(self):
+        color = colormaps.nth(self.styles.qualitative_colormap, self._n)
+        self._n += 1
+        return color
 
     def annotate(self, other: IHasAnnotate | Iterable[IHasAnnotate], **kwargs):
         if isinstance(other, IHasAnnotate):
@@ -67,11 +101,18 @@ class Annotator(canvas2d.IHasImageData):
         self.context.fill_style = (0, 0, 0, amount)
         self.context.fill_rect(0, 0, self.width, self.height)
 
-    def draw_label(self, text: str, x: float, y: float, *, color: canvas2d.Color = (1, 1, 1, 1)):
-        self.context.fill_style = color
-        self.context.global_composite_operation = "difference"
+    def draw_label(
+        self,
+        text: str,
+        x: float,
+        y: float,
+        *,
+        color: Color | None,
+        font: str | None = None,
+    ):
+        self.context.font = font if font else self.styles.label_font
+        self.context.fill_style = color if color else self.styles.label_color
         self.context.fill_text(text, x, y)
-        self.context.global_composite_operation = "source-over"
 
     def draw_circle(
         self,
@@ -80,49 +121,56 @@ class Annotator(canvas2d.IHasImageData):
         radius: float,
         *,
         label: str | None = None,
-        outline_color: canvas2d.Color = (1, 0, 0, 1),
-        fill_color: canvas2d.Color = (1, 0, 0, 0.2),
-        center_color: canvas2d.Color = (0, 1, 0, 1),
-        label_color: canvas2d.Color = (1, 1, 1, 1),
-        thickness: float = 2,
+        color: Color | None = None,
+        thickness: float | None = None,
+        center_thickness: float | None = None,
+        stroke_alpha: float | None = None,
+        fill_alpha: float | None = None,
     ):
+        color = color if color else self.next_qualitative_color()
+        thickness = thickness if thickness is not None else self.styles.circle_thickness
+        center_thickness = center_thickness if center_thickness is not None else self.styles.circle_center_thickness
+        stroke_alpha = stroke_alpha if stroke_alpha is not None else self.styles.circle_stroke_alpha
+        fill_alpha = fill_alpha if fill_alpha is not None else self.styles.circle_fill_alpha
+
         self.context.line_width = thickness
-        self.context.fill_style = fill_color
-        self.context.stroke_style = outline_color
+        self.context.fill_style = color
+        self.context.stroke_style = color
+
         self.context.begin_path()
         self.context.circle(x, y, radius)
+
+        self.context.global_alpha = fill_alpha
         self.context.fill()
+
+        self.context.global_alpha = stroke_alpha
         self.context.stroke()
 
-        self.context.stroke_style = outline_color
         self.context.begin_path()
         self.context.line_segment(x - radius, y, x + radius, y)
         self.context.line_segment(x, y - radius, x, y + radius)
         self.context.stroke()
 
-        self.context.fill_style = center_color
         self.context.begin_path()
-        self.context.circle(x, y, thickness * 2)
+        self.context.circle(x, y, center_thickness)
         self.context.fill()
 
+        self.context.global_alpha = 1
         if label:
             self.draw_label(
                 label,
-                x + radius,
-                y + radius / 2,
-                color=label_color,
+                x + radius * 3 / 4,
+                y + radius * 3 / 4,
+                color=color,
             )
-
-    def draw_circles(self, circles: Iterable[tuple[float, float, float]], **kwargs):
-        for circle in circles:
-            self.draw_circle(*circle, **kwargs)
 
     def draw_crosshairs(
         self,
         *,
         center: Vec2D | None = None,
-        color: canvas2d.Color = (0, 1, 1, 1),
-        thickness: float = 2,
+        color: Color | None = None,
+        thickness: float | None = None,
+        blend: GlobalCompositeOperation | None = None,
     ):
         w = self.canvas.width
         h = self.canvas.height
@@ -131,9 +179,9 @@ class Annotator(canvas2d.IHasImageData):
         cx, cy = center
 
         self.context.save()
-        self.context.global_composite_operation = "difference"
-        self.context.line_width = thickness
-        self.context.stroke_style = color
+        self.context.global_composite_operation = blend if blend else self.styles.crosshair_blend
+        self.context.line_width = thickness if thickness else self.styles.crosshair_thickness
+        self.context.stroke_style = color if color else self.styles.crosshair_color
         self.context.begin_path()
         self.context.line_segment(cx, 0, cx, h)
         self.context.line_segment(0, cy, w, cy)
@@ -145,8 +193,9 @@ class Annotator(canvas2d.IHasImageData):
         *,
         center: Vec2D | None = None,
         spacing: float = 10,
-        color: canvas2d.Color = (0.5, 1, 1, 0.4),
-        thickness: float = 1,
+        color: Color | None = None,
+        thickness: float | None = None,
+        blend: GlobalCompositeOperation | None = None,
     ):
         w = self.canvas.width
         h = self.canvas.height
@@ -158,9 +207,9 @@ class Annotator(canvas2d.IHasImageData):
         v_steps = ceil(h / spacing) // 2
 
         self.context.save()
-        self.context.global_composite_operation = "difference"
-        self.context.line_width = thickness
-        self.context.stroke_style = color
+        self.context.global_composite_operation = blend if blend else self.styles.grid_blend
+        self.context.line_width = thickness if thickness else self.styles.grid_thickness
+        self.context.stroke_style = color if color else self.styles.grid_color
         self.context.begin_path()
 
         for n in range(-h_steps, h_steps + 1):
