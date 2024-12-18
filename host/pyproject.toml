@@ -43,18 +43,17 @@ path = "src/glimmer/__about__.py"
 
 [tool.hatch.envs.default]
 dependencies = [
-    "coverage[toml]==7.6.7",
-    "pyright==v1.1.389",
+    "pyright==v1.1.391",
     "pytest-aiohttp==1.0.5",
-    "pytest-asyncio==0.24.0",
-    "pytest==8.3.3",
-    "ruff==0.7.4",
+    "pytest-asyncio==0.25.0",
+    "pytest==8.3.4",
+    "ruff==0.8.3",
 ]
 
 [tool.hatch.envs.default.scripts]
 cov = ["test-cov", "cov-report"]
 cov-report = ["- coverage combine", "coverage report"]
-format = ["ruff format --fix {args:src}"]
+format = ["ruff format {args:src}"]
 lint = ["style", "typing"]
 style = ["ruff check {args:src}"]
 test = "pytest {args:src}"
@@ -74,10 +73,14 @@ line-length = 120
 
 [tool.ruff.lint]
 select = [
-    # Note: these are ordered to match https://beta.ruff.rs/docs/rules/
-    "F",     # PyFlakes
-    "E",     # pycodestyle errors
-    "W",     # pycodestyle warnings
+    # Note: these are ordered to match https://docs.astral.sh/ruff/rules/
+    # Ruff's defaults are ["E4", "E7", "E9", "F"]    #
+    "F",     # pyflakes
+    "E101",  # pycodestyle - mixed tabs/spaces
+    "E4",    # pycodestyle - import styles
+    "E7",    # pycodestyle - comparison and statements
+    "E9",    # pycodestyle - syntax errors
+    "W",     # pycodestyle - warnings, mostly around whitespace
     "I",     # isort
     "N",     # pep8-naming
     "UP",    # pyupgrade
@@ -91,7 +94,10 @@ select = [
     "DTZ",   # flake8-datetimez
     "T10",   # flake8-debugger
     "EM",    # flake8-errmsg
+    "FA",    # flake8-future-annotations
+    "ICN",   # flake8-import-conventions
     "ISC",   # flake8-implicit-str-concat
+    "INP",   # flake8-no-pep420
     "PIE",   # flake8-pie
     "PT",    # flake8-pytest-style
     "Q",     # flake8-quotes
@@ -101,14 +107,19 @@ select = [
     "TID",   # flake8-tidy-imports
     "PTH",   # flake8-pathlib
     "TD",    # flake8-todo
-    "PL",    # PyLint
+    "ERA",   # eradicate
+    "PLC",   # pylint conventions
+    "PLE",   # pylint errors
+    "PLR",   # pylint refactor
+    "PLW",   # pylint warnings
     "TRY",   # tryceratops
     "NPY",   # NumPy
+    "FURB",  # Refurb
     "RUF",   # Ruff
 ]
 ignore = [
-    #----- Rules recommended by https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules
-    "W191",   # tab-identation
+    # Rules recommended by https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules
+    "W191",   # tab-indentation
     "E111",   # indentation-with-invalid-multiple
     "E114",   # indentation-with-invalid-multiple-comment
     "E117",   # over-indented
@@ -123,28 +134,33 @@ ignore = [
     "COM819", # prohibited-trailing-comma
     "ISC001", # single-line-implicit-string-concatenation
     "ISC002", # multi-line-implicit-string-concatenation
-    #-----
-    "A003",   # builtin-attribute-shadowing
-    "TD002",  # missing-todo-author
-    "TD003",  # missing-todo-link
-    "SIM108", # if-else-block-instead-of-if-exp
-    "C408",   # unnecessary-collection-call
-    "UP012",  # unnecessary-encode-utf8
-    "RET504", # unnecessary-assign
-    #-----
-    "TRY400", # error-instead-of-exception, as we use loglody this doesn't apply
-    # PyLint too aggressive about too many args, statements, branches, and
-    # returns
+    # ---
+    # PyLint is too aggressive about too many args, statements, branches, and returns.
     "PLR0904", # too-many-public-methods
     "PLR0911", # too-many-return-statements
     "PLR0912", # too-many-branches
     "PLR0913", # too-many-arguments
     "PLR0915", # too-many-statements
     "PLR2004", # magic-value-comparison
+    # ----
+    # "A003",   # builtin-attribute-shadowing
+    # Don't yell about missing author/link in TODO statements
+    "TD002", # missing-todo-author
+    "TD003", # missing-todo-link
+    # Don't force ternary usage, it can lead to less readable code.
+    "SIM108", # if-else-block-instead-of-if-exp
+    # Don't force usage of dict literals when "dict(k=v)" might be more readable.
+    "C408", # unnecessary-collection-call
+    # Don't force "return expr" when assignment to a temporary name can provide useful context.
+    "RET504", # unnecessary-assign
+    # Don't yell about unnecessary "pass" in empty functions.
+    "PIE790", # unnecessary-placeholder
+    # Don't yell about logging.exception, as we use loglady and not the standard logging module.
+    "TRY400", # error-instead-of-exception
 ]
 unfixable = [
     # Don't touch unused imports
-    "F401",
+    "F401", # unused-import
 ]
 
 [tool.ruff.lint.isort]
@@ -153,27 +169,24 @@ known-first-party = ["glimmer"]
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "parents"
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"turtle".msg = "You almost certainly meant to import something from glimmer.common.math"
+
+[tool.ruff.lint.flake8-builtins]
+# `id` is often used as by function arguments.
+# `type` is often shadowed by function arguments.
+# `input` is often shadowed by function arguments.
+# `format` is often shadowed by function arguments.
+# `print` is often shadowed by `from rich import print`.
+builtins-ignorelist = ["id", "print", "type", "input", "format"]
+builtins-allowed-modules = ["print"]
+
 [tool.ruff.lint.per-file-ignores]
-# Tests can use magic values, assertions, and relative imports
-# Tests have relaxed rules compared to package code.
-"tests/**/*" = [
-    "PLR2004", # magic-value-comparison
-    "S101",    # assert
-    "TID252",  # relative-imports
-    "ARG001",  # unused-arguments
+# Tests have relaxed rules.
+"*_test.py" = [
+    "E731", # lambda-assignment
 ]
 
-[tool.coverage.run]
-source_pkgs = ["glimmer"]
-branch = true
-parallel = true
-omit = ["src/glimmer/__about__.py"]
-
-[tool.coverage.paths]
-glimmer = ["src/glimmer", "*/glimmer/src/glimmer"]
-
-[tool.coverage.report]
-exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
 
 [tool.pyright]
 include = ["src"]
