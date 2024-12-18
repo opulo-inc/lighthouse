@@ -7,13 +7,13 @@ name = "glimmer"
 dynamic = ["version"]
 description = ''
 readme = "../README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 license = "MPL-2.0"
 keywords = []
 authors = [{ name = "Opulo Inc", email = "support@opulo.io" }]
 classifiers = [
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: Implementation :: CPython",
 ]
 dependencies = [
