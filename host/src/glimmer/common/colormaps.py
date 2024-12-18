@@ -14,6 +14,7 @@ Refs:
 
 import functools
 import importlib.resources
+from typing import cast
 
 import numpy as np
 
@@ -25,7 +26,10 @@ _files = importlib.resources.files()
 def take(colormap: list[str], num: int) -> list[str]:
     """Selects `num` equally-spaced colors from the colormap."""
     indexes = np.linspace(start=0, stop=len(colormap) - 1, num=num, dtype=int)
-    return np.array(colormap)[indexes].tolist()
+    colormap_as_array = np.array(colormap)
+    selected = colormap_as_array[indexes]
+    selected = cast(np.ndarray[tuple[int], np.dtype[np.str_]], selected)
+    return selected.tolist()
 
 
 def nth(colormap: list[str], n: int) -> str:

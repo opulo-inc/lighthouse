@@ -8,6 +8,7 @@ from pathlib import Path
 from warnings import warn
 
 import numpy as np
+import numpy.typing as npt
 
 from glimmer.common.canvas2d import IImageBitmap, ImageBitmap
 from glimmer.common.canvas2d.types import IHasImageData
@@ -42,8 +43,9 @@ def assert_images(
 
     ref_img = _ensure_image(reference, lookup=path_lookup)
     diff = ImageDiff.from_images(ref_img, cand_img)
+    mse = diff.mean_squared_error()
 
-    if diff.mean_squared_error() < tolerance:
+    if mse < tolerance:
         return True
 
     dst = path_lookup("imagediff")
@@ -61,7 +63,7 @@ def assert_images(
     cwd = Path.cwd()
     rel_paths = [p.relative_to(cwd) for p in (ref_dst, cand_dst, diff_dst, hl_dst)]
 
-    raise ImageDiffAssertionError(expected_error=tolerance, observed_error=diff.mean_squared_error(), paths=rel_paths)
+    raise ImageDiffAssertionError(expected_error=tolerance, observed_error=mse, paths=rel_paths)
 
 
 class ImageDiffAssertionError(AssertionError):
@@ -89,14 +91,14 @@ def _ensure_image(
 
 
 class ImageDiff:
-    def __init__(self, data):
+    def __init__(self, data: npt.NDArray[np.float64]):
         super().__init__()
         self.data = data
 
     @classmethod
     def from_images(cls, img1: IImageBitmap, img2: IImageBitmap):
-        img1_data = img1.data().astype(np.float32)
-        img2_data = img2.data().astype(np.float32)
+        img1_data = img1.data().astype(np.float64)
+        img2_data = img2.data().astype(np.float64)
         diff = np.abs(img2_data - img1_data)
         return cls(diff)
 
@@ -104,13 +106,13 @@ class ImageDiff:
         return np.clip(self.data, 0.0, 255.0).astype(np.uint8)
 
     def error(self):
-        return np.sum(self.data, axis=-1, dtype=np.float32)
+        return np.sum(self.data, axis=-1)
 
     def squared_error(self):
-        return self.error() ** 2
+        return np.pow(self.error(), 2)
 
-    def mean_squared_error(self):
-        return np.mean(self.squared_error())
+    def mean_squared_error(self) -> np.float64:
+        return np.mean(self.squared_error(), dtype=np.float64)
 
     def image(self):
         return ImageBitmap(self._clip_and_convert())
