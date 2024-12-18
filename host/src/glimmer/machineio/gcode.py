@@ -43,7 +43,12 @@ def encode(**pairs) -> str:
 class Command:
     """A single G-code command, typically created by parse()"""
 
-    __slots__ = ("cmd", "params", "message", "comment")
+    __slots__ = (
+        "cmd",
+        "comment",
+        "message",
+        "params",
+    )
 
     def __init__(
         self,

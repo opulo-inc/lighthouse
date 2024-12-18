@@ -142,7 +142,7 @@ class Response(_Base):
     def create_error(
         cls,
         *,
-        id: int | str | None,  # noqa: A002
+        id: int | str | None,
         code: int,
         message: str = "",
         data: ErrorDataType = None,
@@ -168,7 +168,7 @@ class Response(_Base):
     @classmethod
     def create_invalid_request(
         cls,
-        id: IDType,  # noqa: A002
+        id: IDType,
         message: str = "",
         data: ErrorDataType = None,
     ):

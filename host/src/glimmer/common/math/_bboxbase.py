@@ -16,7 +16,11 @@ from ._vecbase import VecBase
 
 
 class BBoxBase[VecT: VecBase]:
-    __slots__ = ("_start", "_end", "_vectype")
+    __slots__ = (
+        "_end",
+        "_start",
+        "_vectype",
+    )
     _vectype: type[VecT]  # pyright: ignore[reportUninitializedInstanceVariable]
     _start: VecT
     _end: VecT

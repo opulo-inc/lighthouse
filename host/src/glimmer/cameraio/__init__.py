@@ -11,8 +11,8 @@ from .types import CameraControls, CameraControlValues, CameraSettings, CameraSt
 
 __all__ = [
     "Camera",
-    "CameraControls",
     "CameraControlValues",
+    "CameraControls",
     "CameraError",
     "CameraIO",
     "CameraIOState",
@@ -21,8 +21,8 @@ __all__ = [
     "CameraSettings",
     "CameraState",
     "ControlError",
-    "create_camera_from_settings",
     "ICameraIO",
     "ManagedCamera",
     "SnapshotError",
+    "create_camera_from_settings",
 ]

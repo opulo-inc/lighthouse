@@ -6,6 +6,6 @@ from .multi import MJPEGMultiStream
 from .stream import MJPEGStream
 
 __all__ = [
-    "MJPEGStream",
     "MJPEGMultiStream",
+    "MJPEGStream",
 ]

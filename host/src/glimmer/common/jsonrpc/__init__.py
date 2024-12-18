@@ -7,20 +7,20 @@ from .router import Router, RPCError, abort, current_request
 from .websocket import WSJSONRPCHandler, WSJSONRPCPlugin, make_ws_jsonrpc_handler, setup_ws_jsonrpc
 
 __all__ = [
-    "abort",
-    "current_request",
     "Error",
     "ErrorCodes",
-    "make_ws_jsonrpc_handler",
     "Notification",
+    "RPCError",
     "Request",
     "Response",
     "Router",
-    "RPCError",
-    "setup_ws_jsonrpc",
-    "unset",
     "Unset",
     "ValidationError",
     "WSJSONRPCHandler",
     "WSJSONRPCPlugin",
+    "abort",
+    "current_request",
+    "make_ws_jsonrpc_handler",
+    "setup_ws_jsonrpc",
+    "unset",
 ]

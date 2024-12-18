@@ -133,8 +133,7 @@ def test_validate_single_dict_param():
 
 @pytest.mark.asyncio
 async def test_lambda_nullary():
-    nullary_fn = lambda: "hello"  # noqa: E731
-
+    nullary_fn = lambda: "hello"
     m = Method(nullary_fn)
 
     assert m.name == "<lambda>"
@@ -146,7 +145,7 @@ async def test_lambda_nullary():
 
 @pytest.mark.asyncio
 async def test_positional_lambda():
-    pos_fn = lambda a, b, /: a + b  # noqa: E731
+    pos_fn = lambda a, b, /: a + b
 
     m = Method(pos_fn)
     assert m.param_style == Method.POSITIONAL
@@ -157,7 +156,7 @@ async def test_positional_lambda():
 
 @pytest.mark.asyncio
 async def test_named_lambda():
-    pos_fn = lambda *, a, b: a + b  # noqa: E731
+    pos_fn = lambda *, a, b: a + b
 
     m = Method(pos_fn)
     assert m.param_style == Method.NAMED
@@ -168,7 +167,7 @@ async def test_named_lambda():
 
 @pytest.mark.asyncio
 async def test_args_lambda():
-    pos_fn = lambda *args: sum(args)  # noqa: E731
+    pos_fn = lambda *args: sum(args)
 
     m = Method(pos_fn)
     assert m.param_style == Method.POSITIONAL
@@ -179,7 +178,7 @@ async def test_args_lambda():
 
 @pytest.mark.asyncio
 async def test_kwargs_lambda():
-    pos_fn = lambda **kwargs: sum(kwargs.values())  # noqa: E731
+    pos_fn = lambda **kwargs: sum(kwargs.values())
 
     m = Method(pos_fn)
     assert m.param_style == Method.NAMED

@@ -19,8 +19,8 @@ class SimpleObservableState[T: pydantic.BaseModel]:
     """A basic helper for observing changes to an instance of a Pydantic Model."""
 
     __slots__ = (
-        "_value",
         "_emitter",
+        "_value",
     )
 
     _value: T

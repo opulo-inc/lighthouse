@@ -70,7 +70,7 @@ class Annotator(IHasImageData):
     def save(self, filename: str | Path, quality: float | None = None):
         return self.to_image().save(filename, quality=quality)
 
-    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:  # noqa: A002
+    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:
         return self.to_image().encode(format, quality=quality)
 
     @override

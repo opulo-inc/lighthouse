@@ -91,7 +91,7 @@ class Matrix3:
                 return self.__class__(*result.reshape(-1)[:6])
             case Vec2D():
                 return Vec2D(*(self._mat() @ (*other, 1))[:2])
-            case _:  # type: ignore
+            case _:
                 raise TypeError
 
     @override

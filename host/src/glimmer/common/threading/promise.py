@@ -68,13 +68,13 @@ class Promise[T: Any]:
     """
 
     __slots__ = [
-        "_was_observed",
-        "_track_unhandled_rejection",
-        "_state",
-        "_value",
-        "_cond",
-        "_callbacks",
         "__weakref__",
+        "_callbacks",
+        "_cond",
+        "_state",
+        "_track_unhandled_rejection",
+        "_value",
+        "_was_observed",
     ]
 
     def __init__(self):

@@ -67,7 +67,7 @@ class LumenSimulator:
     def _writeln(self, line: str):
         __tracebackhide__ = True
         self._gcode_log.debug(line, icon="🡲")
-        _ = os.write(self.fd, f"{line}\n".encode("utf-8"))
+        _ = os.write(self.fd, f"{line}\n".encode("utf-8"))  # noqa: UP012
 
     def _reply(self, resp: str = "", *, ok: bool = False):
         __tracebackhide__ = True

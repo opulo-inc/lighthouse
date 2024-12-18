@@ -104,7 +104,7 @@ class IImageBitmap(IHasImageData, Protocol):
         """Encodes and saves the image to the given filename."""
         ...
 
-    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:  # noqa: A002
+    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:
         """Encodes the image to the specified format.
 
         Roughly the same as HTMLCanvasElement.toBlob()

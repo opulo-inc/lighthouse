@@ -8,13 +8,13 @@ from .types import ControlInfo, Controls, ControlValues, DeviceInfo, FormatInfo
 
 __all__ = [
     "ControlInfo",
-    "Controls",
     "ControlValues",
+    "Controls",
     "DeviceInfo",
     "FormatInfo",
-    "get_device_info",
-    "read_device_controls",
-    "list_devices",
-    "write_device_controls",
     "create_example_controls",
+    "get_device_info",
+    "list_devices",
+    "read_device_controls",
+    "write_device_controls",
 ]

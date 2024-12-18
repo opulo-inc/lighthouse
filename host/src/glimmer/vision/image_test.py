@@ -101,7 +101,7 @@ def test_load_encoded_bytes():
 
 
 @pytest.mark.parametrize(("format", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
-def test_encode(format: EncodedImageFormat, magic: str):  # noqa: A002
+def test_encode(format: EncodedImageFormat, magic: str):
     img = VisionImage(make_cv_img())
     encoded = img.encode(format)
     assert encoded.startswith(bytes.fromhex(magic))

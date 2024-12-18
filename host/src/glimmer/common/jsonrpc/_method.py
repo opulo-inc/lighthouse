@@ -17,7 +17,13 @@ type MethodFnType = _AsyncMethodFnType | _SyncMethodFnType
 
 
 class Method:
-    __slots__ = ("name", "_fn", "_signature", "_model", "param_style")
+    __slots__ = (
+        "_fn",
+        "_model",
+        "_signature",
+        "name",
+        "param_style",
+    )
 
     POSITIONAL = "positional"
     NAMED = "named"

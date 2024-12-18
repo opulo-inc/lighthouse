@@ -76,16 +76,15 @@ class Connection[T: AbstractHandler]:
     """
 
     __slots__ = (
-        "manager",
-        "id",
-        "request",
-        "handler",
-        "log_messages",
+        "__dict__",  # Required for @cached_property
+        "_log",
         "_send_queue",
         "_socket",
-        "_log",
-        # Required for @cached_property
-        "__dict__",
+        "handler",
+        "id",
+        "log_messages",
+        "manager",
+        "request",
     )
 
     def __init__(

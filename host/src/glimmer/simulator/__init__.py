@@ -7,8 +7,8 @@ from .lumen_simulator import LumenSimulator, LumenSimulatorState
 from .photon_simulator import PhotonSimulator
 
 __all__ = [
-    "get_running_instance",
     "LumenSimulator",
     "LumenSimulatorState",
     "PhotonSimulator",
+    "get_running_instance",
 ]

@@ -38,7 +38,7 @@ _ctx = contextvars.ContextVar[PyTestContext]("pytest_context")
 
 
 @pytest.fixture(scope="function", autouse=True)  # noqa: PT003
-def _add_function_context(request: pytest.FixtureRequest):  # type: ignore
+def _add_function_context(request: pytest.FixtureRequest):  # pyright: ignore[reportUnusedFunction]
     token = _ctx.set(
         PyTestContext(
             module=request.module,

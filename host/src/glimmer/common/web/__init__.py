@@ -6,8 +6,8 @@ from .runner import WebAppRunner
 from .websocket import AbstractHandler, Connection, ConnectionManager
 
 __all__ = [
-    "WebAppRunner",
+    "AbstractHandler",
     "Connection",
     "ConnectionManager",
-    "AbstractHandler",
+    "WebAppRunner",
 ]

@@ -6,12 +6,12 @@ from .globals import get_section, load, replace_section, save, update_section
 from .settings import Settings, SettingsData, SettingsSection
 
 __all__ = [
+    "Settings",
+    "SettingsData",
+    "SettingsSection",
     "get_section",
     "load",
     "replace_section",
     "save",
-    "Settings",
-    "SettingsData",
-    "SettingsSection",
     "update_section",
 ]

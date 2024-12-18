@@ -52,12 +52,6 @@ def _linear_rgb_to_srgb(x):
     return 12.92 * x
 
 
-# def _linear_rgb_to_srgb_inv(x):
-#     if x >= 0.04045:
-#         return ((x + 0.055) / (1 + 0.055)) ** 2.4
-#     return x / 12.92
-
-
 def rgba_to_hex(r: float, g: float, b: float, a: float) -> str:
     """Converts a Color4f to an RGBA hex string."""
     ri, gi, bi, ai = (int(c * 255) for c in (r, g, b, a))

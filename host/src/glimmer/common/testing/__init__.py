@@ -9,6 +9,6 @@ from .pytest_context import get_context, try_context
 __all__ = [
     "assert_images",
     "get_context",
-    "try_context",
     "resources",
+    "try_context",
 ]

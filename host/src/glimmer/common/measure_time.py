@@ -37,5 +37,5 @@ class MeasureTime:
         self.start()
         return self
 
-    def __exit__(self, type, value, traceback) -> None:  # noqa: A002
+    def __exit__(self, type, value, traceback) -> None:
         _ = self.end()

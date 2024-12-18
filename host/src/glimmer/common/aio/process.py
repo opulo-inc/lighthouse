@@ -47,7 +47,7 @@ class Process:
         log_args = " ".join(self.args)[:1024]
         self._log.success(f"started {self.program} {log_args}", **extra_log)
 
-    async def run(self, *, input=None):  # noqa: A002
+    async def run(self, *, input=None):
         if self._process is None:
             await self.start()
 

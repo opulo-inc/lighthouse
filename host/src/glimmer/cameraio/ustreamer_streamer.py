@@ -49,7 +49,7 @@ class UstreamerStreamer(ICameraStreamer):
         try:
             await self._process.start()
         except (OSError, ValueError, SubprocessError) as err:
-            # self._log.error("error while starting ustreamer", err=err)
+            self._log.error("error while starting ustreamer", err=err)
             msg = "could not start ustreamer"
             stream_err = StreamingError(msg)
             self._started.reject(stream_err)

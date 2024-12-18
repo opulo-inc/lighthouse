@@ -39,9 +39,6 @@ __all__ = [
     "AsyncWorkerContext",
     "CommandHandler",
     "CommandNotFoundError",
-    "create_async_worker",
-    "create_sync_worker",
-    "create_thread_worker",
     "EventHandler",
     "Fura",
     "FuraError",
@@ -50,4 +47,7 @@ __all__ = [
     "IWorkerContext",
     "WorkerStartError",
     "WorkerStopError",
+    "create_async_worker",
+    "create_sync_worker",
+    "create_thread_worker",
 ]

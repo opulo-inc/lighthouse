@@ -134,7 +134,7 @@ def encoded_image_format_from_path(path: Path | str) -> EncodedImageFormat:
             raise ValueError(msg)
 
 
-def default_encoded_image_quality(format: EncodedImageFormat):  # noqa: A002
+def default_encoded_image_quality(format: EncodedImageFormat) -> float:
     """Returns the default encoding quality for the given image format."""
     match format:
         case "png" | "webp":

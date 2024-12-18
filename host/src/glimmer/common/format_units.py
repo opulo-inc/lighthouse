@@ -11,9 +11,9 @@ import functools
 from decimal import Decimal
 from typing import override
 
-import numpy
+import numpy as np
 
-type Quantity = int | float | Decimal | numpy.floating
+type Quantity = int | float | Decimal | np.floating
 
 
 def _parse_format_spec(spec: str):
@@ -38,7 +38,7 @@ def _parse_format_spec(spec: str):
 
 
 class _Unit:
-    __slots__ = ["name", "symbol", "decades"]
+    __slots__ = ["decades", "name", "symbol"]
 
     def __init__(self, name: str, symbol: str, decades):
         super().__init__()

@@ -4,7 +4,7 @@
 
 """Base classes and common methods for data modeling persistence"""
 
-# from __future__ import annotations
+from __future__ import annotations
 
 from contextvars import ContextVar
 from typing import Any, Protocol, runtime_checkable
@@ -70,7 +70,7 @@ class Registry:
         self.activate()
         return self
 
-    def __exit__(self, type, value, traceback) -> None:  # noqa: A002
+    def __exit__(self, type, value, traceback) -> None:
         return self.deactivate()
 
 

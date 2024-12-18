@@ -153,4 +153,3 @@ def make_example_project():
 if __name__ == "__main__":
     reg, project = make_example_project()
     print(project.part_defns)
-    # print(project_file.model_dump_json(indent=2))

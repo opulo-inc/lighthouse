@@ -61,6 +61,6 @@ def test_call_soon():
     assert call_info["kwargs"] == dict(three=4)
 
     # TODO: Figure out a better way to get at the thread info.
-    assert call_info["thread_id"] == list(fura._workers)[0].thread.id  # type: ignore  # noqa: RUF015
+    assert call_info["thread_id"] == next(iter(fura._workers)).thread.id  # pyright: ignore[reportAttributeAccessIssue, reportPrivateUsage]
 
     fura.stop()
