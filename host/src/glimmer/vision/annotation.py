@@ -33,7 +33,7 @@ class IHasAnnotate(Protocol):
 
 @dataclass(slots=True)
 class AnnotationStyles:
-    label_font = "16px sans-serif"
+    label_font = "16px Roboto, sans-serif"
     label_color: Color = "#FFFFFF"
     grid_color: Color = "rgb(0% 100% 100% / 30%)"
     grid_thickness: float = 1
