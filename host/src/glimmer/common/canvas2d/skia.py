@@ -198,10 +198,14 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         super().__init__()
         self.canvas = canvas
         self._skcanvas = canvas.skia_surface.getCanvas()
-
         self._state_stack: list[Canvas2DState] = []
         self._path: skia.Path | None = None
+
         self._font: skia.Font | None = None
+        self._font_mgr = skia.FontMgr()
+        self._font_collection = skia.textlayout.FontCollection()
+        self._font_collection.setDefaultFontManager(self._font_mgr)
+        self._icu = skia.Unicodes.ICU.Make()
 
     # Internals
 
@@ -245,7 +249,9 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         paint.setBlendMode(_CompositeOpToBlendMode[self.global_composite_operation])
         return paint
 
-    def _make_paragraph(self, text: str):
+    # Text drawing internals
+
+    def _make_text_style(self) -> skia.textlayout.TextStyle:
         font_info = FontInfo.from_css(self.font)
         weight = dict(
             normal=skia.FontStyle.Weight.kNormal_Weight,
@@ -258,24 +264,26 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         ).get(font_info.style, skia.FontStyle.Slant.kUpright_Slant)
         font_style = skia.FontStyle(weight, skia.FontStyle.Width.kNormal_Width, slant)
 
-        fontmgr = skia.FontMgr()
-
-        font_collection = skia.textlayout.FontCollection()
-        font_collection.setDefaultFontManager(fontmgr)
-
         text_style = skia.textlayout.TextStyle()
-        text_style.setFontFamilies([font_info.family, "san-serif"])
+        text_style.setFontFamilies([*font_info.families, "Roboto", "san-serif"])
         text_style.setForegroundColor(self._make_fill_paint())
         text_style.setFontSize(font_info.size)
         text_style.setFontStyle(font_style)
+
+        return text_style
+
+    def _make_paragraph(self, text: str):
+        text_style = self._make_text_style()
 
         paragraph_style = skia.textlayout.ParagraphStyle()
         paragraph_style.setTextStyle(text_style)
         paragraph_style.setTextAlign(skia.textlayout.TextAlign.kStart)
 
-        skia_unicode = skia.Unicodes.ICU.Make()
-
-        paragraph_builder = skia.textlayout.ParagraphBuilder.make(paragraph_style, font_collection, skia_unicode)
+        paragraph_builder = skia.textlayout.ParagraphBuilder.make(
+            paragraph_style,
+            self._font_collection,
+            self._icu,
+        )
         paragraph_builder.addText(text)
         paragraph = paragraph_builder.Build()
 
