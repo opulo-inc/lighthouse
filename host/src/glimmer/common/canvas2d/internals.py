@@ -66,7 +66,7 @@ class Canvas2DState:
 class FontInfo:
     style: Literal["italic", "oblique", "normal"] = "normal"
     weight: Literal["light", "normal", "bold"] = "normal"
-    family: str = "Arial"
+    families: list[str] = dataclasses.field(default_factory=list)
     size: float = 16
 
     @classmethod
@@ -79,6 +79,7 @@ class FontInfo:
         - `bold 10px Arial`                    font-weight font-size font-family
         - `italic 10px Arial`                  font-style font-size font-family
         - `italic bold 10px Arial`             font-style font-weight font-size font-family
+        - `italic bold 10px Arial, Roboto`     font-style font-weight font-size font-family
 
         See:
         - https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/font
@@ -105,7 +106,7 @@ class FontInfo:
                         font_family = " ".join(parts[index + 1 :])
                     break
 
-        font_family = font_family.strip('"')
+        font_families = [f.strip().strip('"') for f in font_family.split(",")]
 
         if font_size:
             try:
@@ -116,7 +117,7 @@ class FontInfo:
         if not font_size:
             font_size = 16
 
-        return cls(style=font_style, weight=font_weight, family=font_family, size=font_size)
+        return cls(style=font_style, weight=font_weight, families=font_families, size=font_size)
 
 
 def encoded_image_format_from_path(path: Path | str) -> EncodedImageFormat:

@@ -12,37 +12,43 @@ def test_font_info():
     assert FontInfo.from_css("10px Arial") == FontInfo(
         style="normal",
         weight="normal",
-        family="Arial",
+        families=["Arial"],
         size=10,
     )
     assert FontInfo.from_css("10px Times New Roman") == FontInfo(
         style="normal",
         weight="normal",
-        family="Times New Roman",
+        families=["Times New Roman"],
         size=10,
     )
     assert FontInfo.from_css('10px "Times New Roman"') == FontInfo(
         style="normal",
         weight="normal",
-        family="Times New Roman",
+        families=["Times New Roman"],
         size=10,
     )
     assert FontInfo.from_css("bold 10px Arial") == FontInfo(
         style="normal",
         weight="bold",
-        family="Arial",
+        families=["Arial"],
         size=10,
     )
     assert FontInfo.from_css("italic bold 10px Arial") == FontInfo(
         style="italic",
         weight="bold",
-        family="Arial",
+        families=["Arial"],
         size=10,
     )
     assert FontInfo.from_css("italic 10px Arial") == FontInfo(
         style="italic",
         weight="normal",
-        family="Arial",
+        families=["Arial"],
+        size=10,
+    )
+    assert FontInfo.from_css('10px Arial, Roboto, "Times New Roman"') == FontInfo(
+        style="normal",
+        weight="normal",
+        families=["Arial", "Roboto", "Times New Roman"],
         size=10,
     )
 
