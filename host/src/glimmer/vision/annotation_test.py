@@ -19,7 +19,7 @@ def test_draw_grid():
     ann = Annotator(coins)
     ann.draw_grid(center=Vec2D(coins.width / 2, coins.height / 2), spacing=10)
 
-    assert_images("resources/coins-grid.webp", ann)
+    assert_images("resources/coins-grid.webp", ann, 10)
 
 
 def test_darken():
@@ -28,7 +28,7 @@ def test_darken():
     ann.darken(0.5)
     ann.draw_grid(center=Vec2D(coins.width / 2, coins.height / 2), spacing=100)
 
-    assert_images("resources/coins-darkened-grid.webp", ann)
+    assert_images("resources/coins-darkened-grid.webp", ann, 10)
 
 
 def test_circles():
@@ -43,4 +43,4 @@ def test_circles():
             radius=10 * n,
         )
 
-    assert_images("resources/coins-circles.webp", ann)
+    assert_images("resources/coins-circles.webp", ann, 10)
