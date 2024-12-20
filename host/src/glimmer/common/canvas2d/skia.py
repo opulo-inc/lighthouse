@@ -13,6 +13,7 @@ See:
 
 from __future__ import annotations
 
+import importlib.resources
 import os
 from pathlib import Path
 from typing import Self, override
@@ -201,10 +202,9 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         self._state_stack: list[Canvas2DState] = []
         self._path: skia.Path | None = None
 
-        self._font: skia.Font | None = None
-        self._font_mgr = skia.FontMgr()
+        self._font_mgr = _create_fontmgr()
         self._font_collection = skia.textlayout.FontCollection()
-        self._font_collection.setDefaultFontManager(self._font_mgr)
+        self._font_collection.setDefaultFontManager(self._font_mgr, "Noto Sans")
         self._icu = skia.Unicodes.ICU.Make()
 
     # Internals
@@ -265,7 +265,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         font_style = skia.FontStyle(weight, skia.FontStyle.Width.kNormal_Width, slant)
 
         text_style = skia.textlayout.TextStyle()
-        text_style.setFontFamilies([*font_info.families, "Roboto", "san-serif"])
+        text_style.setFontFamilies([*font_info.families, "Noto Sans"])
         text_style.setForegroundColor(self._make_fill_paint())
         text_style.setFontSize(font_info.size)
         text_style.setFontStyle(font_style)
@@ -508,6 +508,14 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     @override
     def reset(self):
         raise NotImplementedError()
+
+
+def _create_fontmgr():
+    # TODO: For the time being, we only support a single font - Noto Sans with Noto's math symbols added. Once
+    # skia-python is able to support SkFontMgr_New_Custom_Directory() we can use that instead.
+    # https://github.com/kyamagu/skia-python/issues/291
+    _files = importlib.resources.files()
+    return skia.FontMgr.OneFontMgr(str(_files / "resources/NotoSans+NotoSansMath-Regular.ttf"))
 
 
 _CompositeOpToBlendMode: dict[GlobalCompositeOperation, skia.BlendMode] = {
