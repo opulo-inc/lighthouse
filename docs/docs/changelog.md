@@ -4,303 +4,392 @@
 
 ## Pre-release sprints
 
+### December 20th, 2024
+
+The last two weeks have been focused on **measurement and calibration**, specifically, calibrating the critical dimensions of the machine needed to perform basic pick and place operations. We're already able to measure the homing fiducial and calibrate the machine's X/Y motion, so the next two calibrations on my radar is the *nozzle top camera offset* and the *bottom camera position*.
+
+For *nozzle top camera offset*, I've added `NozzleOffsetCalibration` which handles calibration via a "mark-and-measure" strategy. It has the user apply ink to the nozzle tip and then uses the tip to mark a piece of masking tape. The top camera then measures the mark to refine the nozzle's offset. This is working well in tests with the actual machine.
+
+For *bottom camera position*, we've got a different challenge. We need to figure out the camera's position *and* rotation in machine space, since small misalignments can cause issues when measuring and aligning parts. My current thinking is to use the nozzle to indirectly measure the camera's properties. The theory is:
+
+- We can figure out the camera's position by doing a visual seek to the nozzle tip.
+- Rotation and pixels/mm can be figured out by by taking a series of images of the nozzle tip, detecting their location, and determining an homography between camera space and machine space. The homography yields us a "camera matrix" with we can use to freely translate between machine and camera space.
+
+Sounds easy enough, but the challenge is in detecting the nozzle tip. The nozzle appears to the camera as essentially a series of concentric circles, which happens to be the worst-case scenario for the naive Hough Circle Transformation approach. I've been working on a different approach using contours that's showing promising results, but it's not quite ready- what I have so far is in the `via_contours.ipynb` notebook.
+
+Beyond researching and experimenting with various calibration and machine vision techniques, this spring also brings some significant improvements to aspects of the codebase. Highlights include a much improved `glimmer.vision` and `canvas2d` along with upgrading to Python 3.13. Taking the time to implement `leash` last spring has paid dividends as it's enabled me to more easily iterate on vision ideas and capture reference images for offline analysis.
+
+Canvas2D:
+
+-   Added `canvas2d.internals.create_blank_image_data()` helper.
+-   Added `IImageBitmap.create()` for creating a blank image of a given size.
+-   Changed `assert_images()` to accept `IHasImageData` types.
+-   Added `glimmer.common.canvas2d.ipython` with `image_grid` helper for notebooks.
+-   Added `labels` argument to `ipython.image_grid()`, which lets us label each image when we use the image grid helper.
+-   Added some docstrings to `canvas2d/internals.py`
+-   Added support for CSS colors in Canvas2D.
+-   Added `css_color_to_rgba_cached`, using LRU cache to avoid re-calculating colorspace transformations.
+-   Added `GlobalCompositeOperation` to `canvas2d`'s `__init__.py`.
+-   Added support for multiple font families in `FontInfo`.
+-   Updated `skia` canvas2d implementation to use multiple font families and fallback to Roboto.
+
+Common:
+
+-   Added `common.colormaps`, which provides colormaps and utilities for visualizing data.
+-   Changed instances of `ColorWheel` to use `colormaps.wheel` instead.
+-   Removed now unused `glimmer.color`.
+-   Modified `VecBase` to allow equality tests against tuple, e.g. `Vec2D(1,2) == (1,2)`.
+-   Added `create_missing` parameter to `image_diff` to make it easier to create reference images.
+
+Vision:
+
+-   Significant rework of `glimmer.vision` to make it easier to work between camera space and machine space.
+    -   Added `CameraSpace`, which manages transforming between world space and image space.
+    -   Added tests for `CameraSpace`.
+    -   Reworked `circle_measurement.py` into `circles.py`.
+    -   Reworked `CircleMeasurement` and `annotate_circles()` into `WorldSpaceCircle` and `ImageSpaceCircle`.
+    -   Reworked `find_circles_with_known_diameter()` into `find_circles_with_known_diameter_mm()` and `find_circles_with_known_diameter_px()`.
+    -   Added tests for `find_circles_with_known_diameter_mm()`.
+    -   Reworked `ops.py` into `filters.py`.
+    -   Added tests for `blur_gaussian()` and `threshold_sauvola()`.
+    -   Renamed `ImageAnnotations` to `Annotator`.
+    -   Added `IHasAnnotate` interface for types that can be used by `Annotator` to draw stuff on images.
+    -   Added `Annotator.annotate()`, which takes an item or list of items and uses them to annotate the image.
+    -   Renamed `OpenCVBitmapImage` to `VisionImage` and also renamed `opencv_image_bitmap.py` to `image.py`.
+-   Added `Annotator._repr_png_` to make it easier to use in notebooks.
+-   Modified `annotate_circles` to annotate the camera's grid and crosshairs as well.
+-   Added `save()` and `encode()` helpers to `Annotator`.
+-   Added `Annotator.darken()` helper.
+-   Added `AnnotationStyles` for `Annotator`, making it easier to control how features are drawn. Additionally incorporated `colormap` support when drawing circles, making it easier to tell different circles apart.
+-   Updated `Annotator` to default to Roboto font.
+-   Loosened image diff tolerance for annotation tests, since the generated images can vary slightly across different platforms.
+-   Updated `fiducial-world-space-circles.webp` reference image since I changed the font to Roboto.
+-   Added `threshold_sauvola()` for local thresholding.
+-   Fixed a bug in `CircleMeasurement.from_image_space()` where it didn't save the ppmm.
+
+Pick and Place:
+
+-   Added `VisualSeeker` along with tests, it's used to move the machine over a target using vision.
+-   Updated `PickAndPlace.calibrate_xy()` to use `VisualSeeker`.
+-   Initial version of `NozzleOffsetCalibration`, which can measure the real nozzle offset from the top camera using a mark-and-measure approach.
+-   Updated `pnp` to work with new vision stuff, integrated `CameraSpace` into `PickAndPlaceConfig`.
+-   Added `PickAndPlace.take_snapshot()` as a shortcut for `self.cameraio.take_snapshot()`.
+-   Added `staging_plate_z` and `workplane_z` to `PickAndPlaceConfig`.
+-   Renamed a few errors in `pnp.errors`.
+
+CameraIO:
+
+-   Fixed type annotation in `cameraio_worker`'s `CameraIOViaFuraAdapter.take_snapshot()` method
+
+Meta:
+
+-   Updated to Python 3.13.
+-   Switched from `opencv-python` to `opencv-python-contrib-headless` which gives us access to additional OpenCV functionality.
+-   Fixed some small type hinting issues with numpy arrays.
+-   Updated Ruff configuration for new version.
+-   Fixed up lint issues identified by new Ruff version.
+-   Updated host and tooling dependencies:
+    | package       | old      | new      |
+    | ------------- | -------- | -------- |
+    |pyright        | v1.1.389 | v1.1.391 |
+    |pytest-asyncio | 0.24.0   | 0.25.0   |
+    |pytes          | 8.3.3    | 8.3.4    |
+    |ruff           | 0.7.4    | 0.8.3    |
+    | aiohttp       | 3.11.7   | 3.11.10  |
+    | numpy         | 2.1.3    | 2.2.0    |
+    | pydantic      | 2.10.0   | 2.10.3   |
+
 
 ### December 6th, 2024
 
-
 Inspired by the previous sprint's focus on simplicity and ensuring the Glimmer can be used as an application and from a scripting context (like leash), this sprint further simplified the codebase and brought large improvements to how things fit together. Highlights include:
 
-- An all new `CameraIO` re-built from the ground up. It's now much simpler to construct and use, and it's now possible to use it from scripting contexts. The more composable implementation now makes it easier for us to support different strategies for streaming, controlling, and snapshotting cameras.
-- The introduction of `glimmer.leash`, a module designed specifically to be used for scripting. The idea is to "absorb" [opulo-inc/leash](https://github.com/opulo-inc/leash) into Glimmer, not only unifying the codebases but providing a means to test and experiment with Glimmer's functionality. Presently most of the functionality is tucked away in nested variables (for example, `lumen.machineio.motion.set_light(...)`) but we'll add shortcuts in time. `glimmer.leash` has already proven to be extremely helpful in testing out vision algorithms.
-- A re-write of the `settings` subsystem into a much simpler implementation and a switch from `json` to `toml` files. Toml is useful because it lets us have comments and whitespace in settings files, and Glimmer takes special care to preserve those when saving.
+-   An all new `CameraIO` re-built from the ground up. It's now much simpler to construct and use, and it's now possible to use it from scripting contexts. The more composable implementation now makes it easier for us to support different strategies for streaming, controlling, and snapshotting cameras.
+-   The introduction of `glimmer.leash`, a module designed specifically to be used for scripting. The idea is to "absorb" [opulo-inc/leash](https://github.com/opulo-inc/leash) into Glimmer, not only unifying the codebases but providing a means to test and experiment with Glimmer's functionality. Presently most of the functionality is tucked away in nested variables (for example, `lumen.machineio.motion.set_light(...)`) but we'll add shortcuts in time. `glimmer.leash` has already proven to be extremely helpful in testing out vision algorithms.
+-   A re-write of the `settings` subsystem into a much simpler implementation and a switch from `json` to `toml` files. Toml is useful because it lets us have comments and whitespace in settings files, and Glimmer takes special care to preserve those when saving.
 
 #### Host
 
 Common:
 
-- Added `is_linux()` and `is_macos()` helpers for `system_info`.
-- Added `pydantic.model_diff()` helper.
-- Fixed a bug in `model_replace()` when using nested models.
-- Remove unused `aio.restartable`.
-- Added additional aliases for `format_units`, such as `mm` for millimeters.
-- Added `pytest_context.try_context()` helper.
-- Updated `image_diff` with the ability for it to run via command-line using `python3 -m glimmer.common.testing.image_diff img1.jpg img2.jpg`, for testing.
-- Support scalars in `Vec2D`/`Vec3D`'s `scale()`
-- Implemented proper support for alpha and blend mode in `SkiaCanvasRenderingContext2D.draw_image()`.
-- Made the `IImageBitmap` interface runtime checkable.
-- Added `ImageTransforms` to `canvas2d`'s exports.
+-   Added `is_linux()` and `is_macos()` helpers for `system_info`.
+-   Added `pydantic.model_diff()` helper.
+-   Fixed a bug in `model_replace()` when using nested models.
+-   Remove unused `aio.restartable`.
+-   Added additional aliases for `format_units`, such as `mm` for millimeters.
+-   Added `pytest_context.try_context()` helper.
+-   Updated `image_diff` with the ability for it to run via command-line using `python3 -m glimmer.common.testing.image_diff img1.jpg img2.jpg`, for testing.
+-   Support scalars in `Vec2D`/`Vec3D`'s `scale()`
+-   Implemented proper support for alpha and blend mode in `SkiaCanvasRenderingContext2D.draw_image()`.
+-   Made the `IImageBitmap` interface runtime checkable.
+-   Added `ImageTransforms` to `canvas2d`'s exports.
 
 App:
 
-- Added a simple way to disable various workers in `app.py` to aid with debugging.
-- Combined `pnp_worker.py` into `machineio_worker.py`.
-- Modified `machineio_worker`'s settings callback to not explode if connecting to the port fails.
-- Updated workers to use the new `glimmer.settings` over the old settings subsystem, simplifying a bit of their startup logic.
-- Updated `cameraio_worker` and `machineio_worker` to work with the new `PickAndPlace` <-> `CameraIO` connection.
+-   Added a simple way to disable various workers in `app.py` to aid with debugging.
+-   Combined `pnp_worker.py` into `machineio_worker.py`.
+-   Modified `machineio_worker`'s settings callback to not explode if connecting to the port fails.
+-   Updated workers to use the new `glimmer.settings` over the old settings subsystem, simplifying a bit of their startup logic.
+-   Updated `cameraio_worker` and `machineio_worker` to work with the new `PickAndPlace` <-> `CameraIO` connection.
 
 Leash:
 
-- Added initial, incomplete `glimmer.leash`.
-- Updated leash to work to with `cameraio`, meaning that it's now possible to connect to the machine, start the cameras, and perform a x/y calibration via leash!
+-   Added initial, incomplete `glimmer.leash`.
+-   Updated leash to work to with `cameraio`, meaning that it's now possible to connect to the machine, start the cameras, and perform a x/y calibration via leash!
 
 MachineIO:
 
-- Added `pyserial_list_devices.py`, which handles listing relevant serial ports on Linux.
-- Added a simple `main()` to `pyserial_list_devices.py` to help with testing it on real hardware.
-- Fixed an issue where `pyserial_list_devices()` couldn't read any info because I forgot to return a string.
-- Added `SerialGCodeIO.list_devices` as an alias to `pyserial_list_devices.list_devices`.
-- Wired up `gcodeio.list_devices` RPC for Fura.
-- Added `machineio.find_lumen_serial_port()` helper.
-- Added `IMachineIO` interface and `LumenMachineIO` implementation, which gathers some of the common elements of `machineio_worker` and `leash` together.
-- Moved `find_port` from `leash` into `LumenMachineIO`, allowing both the host and leash to automatically discover and connect to the lumen motherboard and simulator.
-- Fixed small bug where `_find_serial_port()` didn't correctly print the auto-discovered port.
-- Added `MotionControllerStub` to `machineio/__init__.py`.
-- Modified the startup gcode to set a stepper idle timeout instead of an overall printer timeout, since the printer timeout totally kills the "printer" and makes it impossible to reconnect to the motherboard without physically resetting it.
+-   Added `pyserial_list_devices.py`, which handles listing relevant serial ports on Linux.
+-   Added a simple `main()` to `pyserial_list_devices.py` to help with testing it on real hardware.
+-   Fixed an issue where `pyserial_list_devices()` couldn't read any info because I forgot to return a string.
+-   Added `SerialGCodeIO.list_devices` as an alias to `pyserial_list_devices.list_devices`.
+-   Wired up `gcodeio.list_devices` RPC for Fura.
+-   Added `machineio.find_lumen_serial_port()` helper.
+-   Added `IMachineIO` interface and `LumenMachineIO` implementation, which gathers some of the common elements of `machineio_worker` and `leash` together.
+-   Moved `find_port` from `leash` into `LumenMachineIO`, allowing both the host and leash to automatically discover and connect to the lumen motherboard and simulator.
+-   Fixed small bug where `_find_serial_port()` didn't correctly print the auto-discovered port.
+-   Added `MotionControllerStub` to `machineio/__init__.py`.
+-   Modified the startup gcode to set a stepper idle timeout instead of an overall printer timeout, since the printer timeout totally kills the "printer" and makes it impossible to reconnect to the motherboard without physically resetting it.
 
 CameraIO:
 
-- Significantly reworked `cameraio`:
-  - Replaced the `ICamera` interface and `BaseCamera` class with a new `Camera` class with a focus on simplicity. It's now possible to do all necessary camera operations with just a `Camera` instance, including starting and stopping camera streaming. Instead of relying on concrete subclasses of `Camera`, it now uses role-specific `CameraStreamer`, `CameraSnapshotter`, and `CameraController` interfaces that allow a great deal of flexibility while simplifying integration with our various options for camera streaming and control.
-  - Reworked concrete functionality in the various old `BaseCamera` subclasses into role-specific `CameraStreamer`, `CameraSnapshotter`, and `CameraController` classes:
-    - Reworked `UstreamerCamera` into `UstreamerStreamer` which solely handles streaming and `V4L2Controller` which handles camera controls.
-    - Reworked `VirtualCamera` into `VirtualStreamer` to handle the streaming aspect and `StubController` to handle the pretend camera controls aspect.
-    - Reworked `HttpCamera` into `HTTPSnapshotter`, which solely handles grabbing snapshots from `ustreamer`-compatible camera feeds.
-    - Removed `NullCamera`, it's no longer needed.
-  - Reworked `CameraManager` into `ManagedCamera`, whose role is to provide a long-lived wrapper over the emphermal `Camera` instances. This allows us to change camera configuration and have Glimmer re-construct the camera without needing to teardown and restart the whole program.
-  - Reworked some type names and roles:
-    - Renamed `CameraDriverConfig` to just `CameraConfig`.
-    - Renamed `CameraConfig.driver` to just `type`.
-    - Renamed the ambiguous `http` type to `external`.
-    - `CameraState` now includes `CameraConfig` instead of the ambiguous `device` field.
-    - Removed `CameraManagerState`.
-  - Reworked `CameraIO` around the new `ManagedCamera` interface, simplifying it significantly.
-  - Updated `camera_worker.py` to use the updated `CameraIO` interface.
-  - Removed usage of `asyncio` throughout, making all I/O synchronous and simplifying the mental model of execution.
-  - Added tests for `camera.py`, `managed_camera.py`, `virtual_streamer.py`, and `types.py`.
-  - Moved errors from `cameraio/types.py` to `cameraio/errors.py`.
-- Modified `cameraio` to avoid changing settings concurrently.
-- Renamed `make_example_controls()` to `create_example_controls()`.
-- Fixed `create_ustreamer_and_v4l2_camera()` to use `V4L2Controller` instead of `StubController`
-- Fixed up validation errors in camera settings caused by pydantic being grumpy about toml containers.
-- Tweaked logging in `cameraio` a little bit.
-- Added limited `ICameraIO` interface and `CameraIOStub`.
-- Updated `cameraio`'s `take_snapshot()` to return an `ImageBitmap` instead of unnecessarily re-encoding it to bytes.
-- Fixed camera tests to accommodate `take_snapshot()` returning an image instead of encoded bytes.
+-   Significantly reworked `cameraio`:
+    -   Replaced the `ICamera` interface and `BaseCamera` class with a new `Camera` class with a focus on simplicity. It's now possible to do all necessary camera operations with just a `Camera` instance, including starting and stopping camera streaming. Instead of relying on concrete subclasses of `Camera`, it now uses role-specific `CameraStreamer`, `CameraSnapshotter`, and `CameraController` interfaces that allow a great deal of flexibility while simplifying integration with our various options for camera streaming and control.
+    -   Reworked concrete functionality in the various old `BaseCamera` subclasses into role-specific `CameraStreamer`, `CameraSnapshotter`, and `CameraController` classes:
+        -   Reworked `UstreamerCamera` into `UstreamerStreamer` which solely handles streaming and `V4L2Controller` which handles camera controls.
+        -   Reworked `VirtualCamera` into `VirtualStreamer` to handle the streaming aspect and `StubController` to handle the pretend camera controls aspect.
+        -   Reworked `HttpCamera` into `HTTPSnapshotter`, which solely handles grabbing snapshots from `ustreamer`-compatible camera feeds.
+        -   Removed `NullCamera`, it's no longer needed.
+    -   Reworked `CameraManager` into `ManagedCamera`, whose role is to provide a long-lived wrapper over the emphermal `Camera` instances. This allows us to change camera configuration and have Glimmer re-construct the camera without needing to teardown and restart the whole program.
+    -   Reworked some type names and roles:
+        -   Renamed `CameraDriverConfig` to just `CameraConfig`.
+        -   Renamed `CameraConfig.driver` to just `type`.
+        -   Renamed the ambiguous `http` type to `external`.
+        -   `CameraState` now includes `CameraConfig` instead of the ambiguous `device` field.
+        -   Removed `CameraManagerState`.
+    -   Reworked `CameraIO` around the new `ManagedCamera` interface, simplifying it significantly.
+    -   Updated `camera_worker.py` to use the updated `CameraIO` interface.
+    -   Removed usage of `asyncio` throughout, making all I/O synchronous and simplifying the mental model of execution.
+    -   Added tests for `camera.py`, `managed_camera.py`, `virtual_streamer.py`, and `types.py`.
+    -   Moved errors from `cameraio/types.py` to `cameraio/errors.py`.
+-   Modified `cameraio` to avoid changing settings concurrently.
+-   Renamed `make_example_controls()` to `create_example_controls()`.
+-   Fixed `create_ustreamer_and_v4l2_camera()` to use `V4L2Controller` instead of `StubController`
+-   Fixed up validation errors in camera settings caused by pydantic being grumpy about toml containers.
+-   Tweaked logging in `cameraio` a little bit.
+-   Added limited `ICameraIO` interface and `CameraIOStub`.
+-   Updated `cameraio`'s `take_snapshot()` to return an `ImageBitmap` instead of unnecessarily re-encoding it to bytes.
+-   Fixed camera tests to accommodate `take_snapshot()` returning an image instead of encoded bytes.
 
 Pick and Place:
 
-- Updated `pnp` to use `cameraio`'s `ICameraIO` interface instead of its own.
+-   Updated `pnp` to use `cameraio`'s `ICameraIO` interface instead of its own.
 
 Vision:
 
-- Modified `detect_circles` to use gaussian blur and updated the default values, this leads to better results with circle detection.
-- Added `ImageAnnotations.annotate_camera()` helper.
-- Renamed `fiducial_detection` to `circle_measurement` and renamed `detect_fiducials` to `find_circles_with_known_diameter`.
+-   Modified `detect_circles` to use gaussian blur and updated the default values, this leads to better results with circle detection.
+-   Added `ImageAnnotations.annotate_camera()` helper.
+-   Renamed `fiducial_detection` to `circle_measurement` and renamed `detect_fiducials` to `find_circles_with_known_diameter`.
 
 Simulator:
 
-- Added `simulator.dotrun`, which allows the host to automatically connect to the simulator if it's running.
+-   Added `simulator.dotrun`, which allows the host to automatically connect to the simulator if it's running.
 
 Settings:
 
-- Added `glimmer.settings` to replace `glimmer.subsystem.settings` with a much simpler implementation.
-- Removed the old, now unused `glimmer.subsystems.settings`.
-- Switched settings from json to toml, allowing us to have comments and such in `settings.toml`.
-- Removed unused `replace` argument to `Settings.update_section()`
+-   Added `glimmer.settings` to replace `glimmer.subsystem.settings` with a much simpler implementation.
+-   Removed the old, now unused `glimmer.subsystems.settings`.
+-   Switched settings from json to toml, allowing us to have comments and such in `settings.toml`.
+-   Removed unused `replace` argument to `Settings.update_section()`
 
 Updated dependencies:
 
-- Updated `loglady` dependency to `2024.11.29`
+-   Updated `loglady` dependency to `2024.11.29`
 
 Misc:
 
-- Added debug snapshot images to host's `.gitignore`.
-
-
+-   Added debug snapshot images to host's `.gitignore`.
 
 #### Client
 
-- Wired up camera image transforms on the client, including CSS matrix transforms on the camera preview.
-- Updated client-side `cameraio` with new changes from host, added new `camera-transforms` element to controlling camera rotation/mirror.
-- Patched up client-side to work with new changes to `cameraio`.
-
-
+-   Wired up camera image transforms on the client, including CSS matrix transforms on the camera preview.
+-   Updated client-side `cameraio` with new changes from host, added new `camera-transforms` element to controlling camera rotation/mirror.
+-   Patched up client-side to work with new changes to `cameraio`.
 
 ### November 25th, 2024
 
 A long sprint means a long changelog, but goodness I didn't expect it to be quite this long. Highlights include:
 
-- A _huge_ revisit of "Subsystems" and reworking them into "Workers", removing direct dependencies on Fura and leading to a great deal of simplification. This makes Glimmer's bits far easier to use in other programs (like `leash`) and makes things easier to test and maintain. It should now be much easier to trace Glimmer's inner workings starting from `glimmer/app/app.py`.
-- A small shift in how we treat `GCodeIO` created a domino effect of simplifying every system that depends on it directly or indirectly. `GCodeIO` is now a long-lived instance instead of a transient object that's replaced every time the host connects to the controller, and this change in perspective allowed me to rip out entire stacks of code.
-- Improvements to `Canvas2D` spurned by supporting image transformation in `cameraio`. It's now much easier to work with `ImageBitmap`s - you can now freely use `SkiaImageBitmap` and `OpenCVImageBitmap` interchangably!
-- An absurd amount of code gardening, improving various aspects of the host codebase. It's a nicer place to be now.
+-   A _huge_ revisit of "Subsystems" and reworking them into "Workers", removing direct dependencies on Fura and leading to a great deal of simplification. This makes Glimmer's bits far easier to use in other programs (like `leash`) and makes things easier to test and maintain. It should now be much easier to trace Glimmer's inner workings starting from `glimmer/app/app.py`.
+-   A small shift in how we treat `GCodeIO` created a domino effect of simplifying every system that depends on it directly or indirectly. `GCodeIO` is now a long-lived instance instead of a transient object that's replaced every time the host connects to the controller, and this change in perspective allowed me to rip out entire stacks of code.
+-   Improvements to `Canvas2D` spurned by supporting image transformation in `cameraio`. It's now much easier to work with `ImageBitmap`s - you can now freely use `SkiaImageBitmap` and `OpenCVImageBitmap` interchangably!
+-   An absurd amount of code gardening, improving various aspects of the host codebase. It's a nicer place to be now.
 
 #### Host
 
 Common:
 
-- Removed `glimmer.common.result`, it was more trouble than it was worth.
-- Removed `IntrospectGenericBases`, all code that used this was refactored to use simpler `__init_subclass__` hooks.
-- Added `Emitter.pair()` helper constructor, which returns an `Emitter` and an `Event`.
-- Added `SimpleObservableState` helper, useful for managing a `state` variable and having `on_state_changed()` events.
-- Added `pydantic.model_replace()` helper.
-- Added `pydantic.model_validate_default()` helper.
-- Added `ExceptionAsStr` pydantic helper.
-- Fixed crash when `system_info` couldn't find the release version.
+-   Removed `glimmer.common.result`, it was more trouble than it was worth.
+-   Removed `IntrospectGenericBases`, all code that used this was refactored to use simpler `__init_subclass__` hooks.
+-   Added `Emitter.pair()` helper constructor, which returns an `Emitter` and an `Event`.
+-   Added `SimpleObservableState` helper, useful for managing a `state` variable and having `on_state_changed()` events.
+-   Added `pydantic.model_replace()` helper.
+-   Added `pydantic.model_validate_default()` helper.
+-   Added `ExceptionAsStr` pydantic helper.
+-   Fixed crash when `system_info` couldn't find the release version.
 
 Common/AIO:
 
-- Removed `call_periodically()` in favor of having the calling code invoke `create_task()`, updated `periodic()`'s type hints to use `AsyncFunction`.
-- Added `aio.types` with some useful type aliases.
-- Improved types for `RunnerThread.run_in_loop()` and `RunnerThread.run_in_loop_future()`.
-- Changed generic `Callable` argument to `CoroutineFunction` for `Restartable`.
-- Changed `aio.RunnerThread` to not needlessly delete the reference to the loop on shutdown.
+-   Removed `call_periodically()` in favor of having the calling code invoke `create_task()`, updated `periodic()`'s type hints to use `AsyncFunction`.
+-   Added `aio.types` with some useful type aliases.
+-   Improved types for `RunnerThread.run_in_loop()` and `RunnerThread.run_in_loop_future()`.
+-   Changed generic `Callable` argument to `CoroutineFunction` for `Restartable`.
+-   Changed `aio.RunnerThread` to not needlessly delete the reference to the loop on shutdown.
 
 Common/Threading:
 
-- Added `Promise` class methods `from_value()`, `from_error()`, and `from_callable()` to help with creating promises synchronously.
-- Updated `SequentialDispatcher` to not use old `Promise.from_callable()`.
-- Removed unused `DeferredObjectProxy`.
+-   Added `Promise` class methods `from_value()`, `from_error()`, and `from_callable()` to help with creating promises synchronously.
+-   Updated `SequentialDispatcher` to not use old `Promise.from_callable()`.
+-   Removed unused `DeferredObjectProxy`.
 
 Common/Math:
 
-- Added `math.Matrix3` for 2d transformations.
-- Added `BBox.constrain_scalar()`.
-- Added `Vec2D.is_close()` / `Vec3D.is_close()` helpers for comparison, especially in tests.
-- Removed usage of `IntrospectBaseClasses` in the `Vec`/`BBox` classes in favor of simpler `__init_subclass__` hooks.
+-   Added `math.Matrix3` for 2d transformations.
+-   Added `BBox.constrain_scalar()`.
+-   Added `Vec2D.is_close()` / `Vec3D.is_close()` helpers for comparison, especially in tests.
+-   Removed usage of `IntrospectBaseClasses` in the `Vec`/`BBox` classes in favor of simpler `__init_subclass__` hooks.
 
 Common/Web:
 
-- Reworked how `websocket.Connection.handle` manages its reading and writing tasks, fixing an issue where shutting down the host would result in a benign but annoying `InvalidStateError`.
-- Added `is_closed()` and `setup_app()` to `websocket.ConnectionManager`, renamed `close_all()` to `close()`.
-- Fixed `web/runner_test.py` to use `CancelledError` instead of private `web.GracefulExit` error.
+-   Reworked how `websocket.Connection.handle` manages its reading and writing tasks, fixing an issue where shutting down the host would result in a benign but annoying `InvalidStateError`.
+-   Added `is_closed()` and `setup_app()` to `websocket.ConnectionManager`, renamed `close_all()` to `close()`.
+-   Fixed `web/runner_test.py` to use `CancelledError` instead of private `web.GracefulExit` error.
 
 Common/JSON-RPC:
 
-- Removed unused `jsonrpc.group`.
-- Added `jsonrpc.Router.method_schemas()` helper.
-- Added `WSJSONRPCPlugin` which handles gluing `aiohttp` and `jsonrpc` together.
+-   Removed unused `jsonrpc.group`.
+-   Added `jsonrpc.Router.method_schemas()` helper.
+-   Added `WSJSONRPCPlugin` which handles gluing `aiohttp` and `jsonrpc` together.
 
 Common/Fura:
 
-- Reworked some Fura terminology around "Host"/"Service" - "ServiceHost" becomes "Worker", likewise things named with "Host" or "Service" have been renamed to use "Worker".
-- Improved `fura.asyncio` - it now behaves more like its threaded sibling, where the event loop runs "forever". Additionally renamed `call_soon()` to `run_soon()` to be consistent with asyncio terminology.
-- Added `call_soon()` to Fura's `IWorker` and `IWorkerContext` interfaces, added tests for it in `thread_worker` and `async_worker`.
-- Removed Fura's `async_start()` and `async_stop()` callbacks
-- Removed `fura.global_context` as it wasn't used.
-- Removed special case in `AsyncWorker.call_soon()` where a closed loop would return a cancelled promise. This causes the coroutine to never get awaited and doesn't give the loop a chance to raise a RuntimeError.
+-   Reworked some Fura terminology around "Host"/"Service" - "ServiceHost" becomes "Worker", likewise things named with "Host" or "Service" have been renamed to use "Worker".
+-   Improved `fura.asyncio` - it now behaves more like its threaded sibling, where the event loop runs "forever". Additionally renamed `call_soon()` to `run_soon()` to be consistent with asyncio terminology.
+-   Added `call_soon()` to Fura's `IWorker` and `IWorkerContext` interfaces, added tests for it in `thread_worker` and `async_worker`.
+-   Removed Fura's `async_start()` and `async_stop()` callbacks
+-   Removed `fura.global_context` as it wasn't used.
+-   Removed special case in `AsyncWorker.call_soon()` where a closed loop would return a cancelled promise. This causes the coroutine to never get awaited and doesn't give the loop a chance to raise a RuntimeError.
 
 Common/Canvas2D:
 
-- Added `canvas2d.helpers.transform_image()`.
-- Simplied `IBitmapImage` interface with straightforward `load()`, `save()`, and `encode()` methods.
-- Added new `IHasImageData` interface to simplify dealing with different types of image sources, such as instances of `ImageBitmap`, `Canvas2D`, and other implementations (such as OpenCV).
-- Renamed `_internals.py` to `internals.py`, making it public so alternative implementations (such as OpenCV) can use the pieces in there.
-- Implemented `set_transform()` and `transform()` for `SkiaCanvasRenderingContext2D`
-- Reorganized Canvas2D so that consumers don't need to import `Skia*` types at all.
-- Added tests for `internals`, `SkiaBitmapImage`, and `SkiaCanvas`.
-- Added basic test for `SkiaCanvasRenderingContext2D`.
+-   Added `canvas2d.helpers.transform_image()`.
+-   Simplied `IBitmapImage` interface with straightforward `load()`, `save()`, and `encode()` methods.
+-   Added new `IHasImageData` interface to simplify dealing with different types of image sources, such as instances of `ImageBitmap`, `Canvas2D`, and other implementations (such as OpenCV).
+-   Renamed `_internals.py` to `internals.py`, making it public so alternative implementations (such as OpenCV) can use the pieces in there.
+-   Implemented `set_transform()` and `transform()` for `SkiaCanvasRenderingContext2D`
+-   Reorganized Canvas2D so that consumers don't need to import `Skia*` types at all.
+-   Added tests for `internals`, `SkiaBitmapImage`, and `SkiaCanvas`.
+-   Added basic test for `SkiaCanvasRenderingContext2D`.
 
 Common/Testing:
 
-- Added `testing.pytest_context`, a foundational pytest plugin that provides access to the test function's context (module, class, etc.)
-- Added `testing.resources`, a pytest plugin that provides access to file resources that live alongside tests.
-- Added `testing.image_diff`, a pytest plugin that provides image comparison and similarity assertions.
+-   Added `testing.pytest_context`, a foundational pytest plugin that provides access to the test function's context (module, class, etc.)
+-   Added `testing.resources`, a pytest plugin that provides access to file resources that live alongside tests.
+-   Added `testing.image_diff`, a pytest plugin that provides image comparison and similarity assertions.
 
 RPC:
 
-- Reworked `rpc` subsystem into simpler `rpc_worker` and `fura_bridge`. RPC is now set up in `app/rpc_worker.py`.
-- Lifted `glimmer/subsystems/rpc` up to `glimmer/rpc`.
-- Modified `fura_bridge` so that it logs available RPCs in alphabetical order.
+-   Reworked `rpc` subsystem into simpler `rpc_worker` and `fura_bridge`. RPC is now set up in `app/rpc_worker.py`.
+-   Lifted `glimmer/subsystems/rpc` up to `glimmer/rpc`.
+-   Modified `fura_bridge` so that it logs available RPCs in alphabetical order.
 
 MachineIO:
 
-- Split `GCodeIOSession` in two and changed their behavior: `SerialGCodeIOConnection` now does most of what the old class does, and `SerialGCodeIO` now handles connection and re-connection logic.`SerialGCodeIO` removes the need for `MachineIO` to complete re-create the `GCodeIO` instance for every connection, making downstream users much simpler as they no longer have to worry about the `GCodeIO` instance changing underneath them.
-- Reworked state management for `GCodeIO` - added `GCodeIOState`, removed `is_connected()` and `port_name()` getters, and moved `connect_to_port()` into `SerialGCodeIO`.
-- Removed the `MachineIO` class and `MachineIOState`. Because `SerialGCodeIO` now handles re-connection logic it's no longer needed.
-- Added `app/machineio_worker.py`, which handles instantiating all machine I/O related classes and wiring them up to Fura. `machineio` itself has no dependency on Fura.
-- Lifted `machineio` out of `glimmer/subsystems` and into `glimmer/` and flattened the directory structure under `glimmer/machineio`.
+-   Split `GCodeIOSession` in two and changed their behavior: `SerialGCodeIOConnection` now does most of what the old class does, and `SerialGCodeIO` now handles connection and re-connection logic.`SerialGCodeIO` removes the need for `MachineIO` to complete re-create the `GCodeIO` instance for every connection, making downstream users much simpler as they no longer have to worry about the `GCodeIO` instance changing underneath them.
+-   Reworked state management for `GCodeIO` - added `GCodeIOState`, removed `is_connected()` and `port_name()` getters, and moved `connect_to_port()` into `SerialGCodeIO`.
+-   Removed the `MachineIO` class and `MachineIOState`. Because `SerialGCodeIO` now handles re-connection logic it's no longer needed.
+-   Added `app/machineio_worker.py`, which handles instantiating all machine I/O related classes and wiring them up to Fura. `machineio` itself has no dependency on Fura.
+-   Lifted `machineio` out of `glimmer/subsystems` and into `glimmer/` and flattened the directory structure under `glimmer/machineio`.
 
 MachineIO/Motion:
 
-- Reworked `motion/subsystem.py` and eliminated it and `MachineIOSubsystem` as the new behavior of `SerialGCodeIO` removes the need for it. Motion is now initialized and wired up in `app/machineio_worker.py`.
-- Moved everything under `subsystems/motion` subsystem into `machineio/`, combining the motion and machineio packages.
-- Added `LumenMotionControllerConfig` and moved axis limit handling into `LumenMotionController`.
-- Reworked on `MotionController` handles connection and disconnection. It now listens directly for `gcodeio`'s `on_connected()`/`on_disconnected()` events and provides a `MotionControllerState.connected` property to make it easier for users of `MotionController` to check if the connection is valid without having to use `gcodeio` directly.
-- Removed `MotionController.connect()` and folded its behavior into `MotionController.reset()` and added a note on why the firmware info is read when connecting.
-- Added `MotionControllerStub` for testing.
-- Added `motion_controller_helpers` with `StateHelper` and `VirtualAxis` helpers and updated `LumenMotionController` to use those helpers, simplifying it a bit.
-- Updated  `LumenMotionController` to use `SimpleObservableState`.
-- Updated `IMotionController` to use `Protocol` over `abc.ABC`.
+-   Reworked `motion/subsystem.py` and eliminated it and `MachineIOSubsystem` as the new behavior of `SerialGCodeIO` removes the need for it. Motion is now initialized and wired up in `app/machineio_worker.py`.
+-   Moved everything under `subsystems/motion` subsystem into `machineio/`, combining the motion and machineio packages.
+-   Added `LumenMotionControllerConfig` and moved axis limit handling into `LumenMotionController`.
+-   Reworked on `MotionController` handles connection and disconnection. It now listens directly for `gcodeio`'s `on_connected()`/`on_disconnected()` events and provides a `MotionControllerState.connected` property to make it easier for users of `MotionController` to check if the connection is valid without having to use `gcodeio` directly.
+-   Removed `MotionController.connect()` and folded its behavior into `MotionController.reset()` and added a note on why the firmware info is read when connecting.
+-   Added `MotionControllerStub` for testing.
+-   Added `motion_controller_helpers` with `StateHelper` and `VirtualAxis` helpers and updated `LumenMotionController` to use those helpers, simplifying it a bit.
+-   Updated `LumenMotionController` to use `SimpleObservableState`.
+-   Updated `IMotionController` to use `Protocol` over `abc.ABC`.
 
 PhotonIO:
 
-- Reworked `photo/subsystem.py` and eliminated it along with `_PhotonSubsystem` as the new behavior of `SerialGCodeIO` removes the need for it. Photon is now constructed and wired up in `app/machineio_worker.py`.
-- Renamed `photon` to `photonio`, moved files in `photonio/protocol` up to `photonio/`, and lifted `glimmer/subsystems/photonio` to `glimmer/photonio`.
-- Moved `struct` from `common` into `photon` since that's the only place that uses it, and cleaned up the way format specifiers are passed in.
-- Updated `Photon` to use `SimpleObservableState`
-- Renamed `Photon`'s `io` argument to `rs485io` to disambiguate.
+-   Reworked `photo/subsystem.py` and eliminated it along with `_PhotonSubsystem` as the new behavior of `SerialGCodeIO` removes the need for it. Photon is now constructed and wired up in `app/machineio_worker.py`.
+-   Renamed `photon` to `photonio`, moved files in `photonio/protocol` up to `photonio/`, and lifted `glimmer/subsystems/photonio` to `glimmer/photonio`.
+-   Moved `struct` from `common` into `photon` since that's the only place that uses it, and cleaned up the way format specifiers are passed in.
+-   Updated `Photon` to use `SimpleObservableState`
+-   Renamed `Photon`'s `io` argument to `rs485io` to disambiguate.
 
 CameraIO:
 
-- Reworked `cameraio` based on the new Fura patterns to separate it from Fura implementation details. CameraIO RPCs now get wired up in `app/cameraio_worker.py`.
-- Added `CameraImageTransforms`, replacing the previously hacky implementation exclusive to `UstreamerCamera`. This makes it where all cameras can apply transforms during `get_snapshot()` and makes it possible to share transforms with the client so that CSS transforms can be used on the stream preview.
-- Reworked `cameraio` to drop usage of `Result` type.
-- Reworked exceptions in `cameraio` to use named exceptions with pre-set message strings.
-- Changed `CameraIO.apply_settings()` to raise validation errors if validation fails and default values aren't explicitly wanted.
-- Lifted files in `cameraio/_cameras/*` to just `cameraio/`
-- Lifted `glimmer/subsystems/cameraio` to `glimmer/cameraio`, moved `cameraio/_cameras/*` to `cameraio/`, and renamed `cameraio/_v4l2` to `cameraio/v4l2`.
-- Moved `glimmer.common.mjpeg` to `glimmer.cameraio.mjpeg`, since `cameraio` is the only thing that uses it.
+-   Reworked `cameraio` based on the new Fura patterns to separate it from Fura implementation details. CameraIO RPCs now get wired up in `app/cameraio_worker.py`.
+-   Added `CameraImageTransforms`, replacing the previously hacky implementation exclusive to `UstreamerCamera`. This makes it where all cameras can apply transforms during `get_snapshot()` and makes it possible to share transforms with the client so that CSS transforms can be used on the stream preview.
+-   Reworked `cameraio` to drop usage of `Result` type.
+-   Reworked exceptions in `cameraio` to use named exceptions with pre-set message strings.
+-   Changed `CameraIO.apply_settings()` to raise validation errors if validation fails and default values aren't explicitly wanted.
+-   Lifted files in `cameraio/_cameras/*` to just `cameraio/`
+-   Lifted `glimmer/subsystems/cameraio` to `glimmer/cameraio`, moved `cameraio/_cameras/*` to `cameraio/`, and renamed `cameraio/_v4l2` to `cameraio/v4l2`.
+-   Moved `glimmer.common.mjpeg` to `glimmer.cameraio.mjpeg`, since `cameraio` is the only thing that uses it.
 
 Pick and Place:
 
-- Reworked `IPickAndPlaceIO` so that `PickAndPlace` now uses `machineio.IMotionController` directly. `PickAndPlace` also accepts a `ICameraIO` instance, though that interface is unfinished.
-- Reworked `PickAndPlace` to utilize `IMotionController` functionality. It now listens for state changes on `MotionController` and derives some of its state directly from the motion controller state, reducing the need for us to manually duplicate and track state already covered by the motion controller.
-- Removed axis constraint handling from `PickAndPlace`, since `MotionController` now handles that.
-- Added `pnp.types.NozzleConfig` for `PickAndPlaceConfig.nozzles` instead of having `PickAndPlaceConfig.nozzle_offsets`.
-- Moved state checking from `PickAndPlaceState` to `PickAndPlace._check()`, keeping the state class simple.
-- Updated `PickAndPlace` to use `SimpleObservableState`.
-- Removed usage of `Result` throughout `pnp`, added named `Error` classes in `errors.py`.
-- Added basic tests for `PickAndPlace` using `MotionControllerStub` and `CameraIOStub`.
-- Reworked `PickAndPlaceService` into `glimmer/app/pnp_worker.py` and made it so the `pnp` and `machineio` run within the same worker.
-- Lifted `glimmer/subsystems/pnp` up to `glimmer/pnp`.
+-   Reworked `IPickAndPlaceIO` so that `PickAndPlace` now uses `machineio.IMotionController` directly. `PickAndPlace` also accepts a `ICameraIO` instance, though that interface is unfinished.
+-   Reworked `PickAndPlace` to utilize `IMotionController` functionality. It now listens for state changes on `MotionController` and derives some of its state directly from the motion controller state, reducing the need for us to manually duplicate and track state already covered by the motion controller.
+-   Removed axis constraint handling from `PickAndPlace`, since `MotionController` now handles that.
+-   Added `pnp.types.NozzleConfig` for `PickAndPlaceConfig.nozzles` instead of having `PickAndPlaceConfig.nozzle_offsets`.
+-   Moved state checking from `PickAndPlaceState` to `PickAndPlace._check()`, keeping the state class simple.
+-   Updated `PickAndPlace` to use `SimpleObservableState`.
+-   Removed usage of `Result` throughout `pnp`, added named `Error` classes in `errors.py`.
+-   Added basic tests for `PickAndPlace` using `MotionControllerStub` and `CameraIOStub`.
+-   Reworked `PickAndPlaceService` into `glimmer/app/pnp_worker.py` and made it so the `pnp` and `machineio` run within the same worker.
+-   Lifted `glimmer/subsystems/pnp` up to `glimmer/pnp`.
 
 Vision:
 
-- Lifted `glimmer/subsystems/vision` up to `glimmer/vision`.
-- Reworked `VisionImage` into `OpenCVImageBitmap` to match the new `canvas2d.IImageBitmap` interface and added tests.
-- Added very basic test for `fiducial_detection`.
+-   Lifted `glimmer/subsystems/vision` up to `glimmer/vision`.
+-   Reworked `VisionImage` into `OpenCVImageBitmap` to match the new `canvas2d.IImageBitmap` interface and added tests.
+-   Added very basic test for `fiducial_detection`.
 
 Settings:
 
-- Loosened return type for `UseSectionListener`, it didn't need to strictly be "None".
-- Modified settings so that it doesn't trigger a save unless the settings have actually changed.
+-   Loosened return type for `UseSectionListener`, it didn't need to strictly be "None".
+-   Modified settings so that it doesn't trigger a save unless the settings have actually changed.
 
 Simulator:
 
-- Implemented `M400` (finish moves) in the Lumen simulator.
-- Updated `simulator` to use new `ImageBitmap` and `Canvas2D` interface.
+-   Implemented `M400` (finish moves) in the Lumen simulator.
+-   Updated `simulator` to use new `ImageBitmap` and `Canvas2D` interface.
 
 Updated dependencies:
 
-- `aiohttp` to 3.11.7.
-- `numpy` from 2.1.2 to 2.1.3
-- `pydantic` from 2.9.0 to 2.10.0
-- `python-ulid` from 2.7.0 to 3.0.0
-- `rich` from 13.8.0 to 13.9.4
-- `skia-python` from 130b10 to 132.0b11
-- `v4l2py` 3.0.0 to `linuxpy` 0.20.0
-- `ruff`
-- `pytest`
+-   `aiohttp` to 3.11.7.
+-   `numpy` from 2.1.2 to 2.1.3
+-   `pydantic` from 2.9.0 to 2.10.0
+-   `python-ulid` from 2.7.0 to 3.0.0
+-   `rich` from 13.8.0 to 13.9.4
+-   `skia-python` from 130b10 to 132.0b11
+-   `v4l2py` 3.0.0 to `linuxpy` 0.20.0
+-   `ruff`
+-   `pytest`
 
 #### Client
 
-- Updated client stores to match host-side changes to machineio services.
-- Updated elements for changes to stores following host-side changes.
-- Fixed a few instances where `machineio` was used for RPC methods/events instead of `gcodeio`.
-- Removed now unnecessary use of `gcodeioStore.connected` in `motionStore`.
-- Fixed bug in `camera-settings.ts` that prevented all of the form data from being submitted.
-
+-   Updated client stores to match host-side changes to machineio services.
+-   Updated elements for changes to stores following host-side changes.
+-   Fixed a few instances where `machineio` was used for RPC methods/events instead of `gcodeio`.
+-   Removed now unnecessary use of `gcodeioStore.connected` in `motionStore`.
+-   Fixed bug in `camera-settings.ts` that prevented all of the form data from being submitted.
 
 ### November 8th, 2024
 
@@ -308,101 +397,97 @@ This sprint focused on cleaning up some tech tech in the frontend, and netted us
 
 Other fun bits include the beginnings of the wiring up the `pnp` subsystem to the client. There's still a lot to do, but it's exciting to be able to push a button on the client and watch the machine move and perform vision!
 
-
 #### Host
 
-- Moved nozzle state from `PickAndPlaceState.nozzle_*` properties to separate `NozzleState` class, made `PickAndPlace` calculate nozzle and head locations automatically during `notify_state_changed`. (38ad4b4)
-- Wired up state change events for the `pnp` subsystem. (62ac034)
-- Removed usage of `Decimal` throughout the codebase, replacing it with `float`. We don't need the additional precision & stability that `Decimal` brings, Python and TypeScript's double-precision `float`/`Number` are sufficient. (beb0bcad, f3b536c6)
-- Renamed the virtual `z1`, `z2` axes to `z_left`, `z_right` and added virtual `r_left` and `r_right` axes to make nozzle-related axes have a common, consistent naming scheme. (c418092)
-- Changed settings to save `settings.json` with indentation and whitespace so it's easier to read/modify as a human. (020c32c)
-- Modified the simulator visualizer's starting ports to avoid collision with the host's default vision stream port. (641b5f6)
+-   Moved nozzle state from `PickAndPlaceState.nozzle_*` properties to separate `NozzleState` class, made `PickAndPlace` calculate nozzle and head locations automatically during `notify_state_changed`. (38ad4b4)
+-   Wired up state change events for the `pnp` subsystem. (62ac034)
+-   Removed usage of `Decimal` throughout the codebase, replacing it with `float`. We don't need the additional precision & stability that `Decimal` brings, Python and TypeScript's double-precision `float`/`Number` are sufficient. (beb0bcad, f3b536c6)
+-   Renamed the virtual `z1`, `z2` axes to `z_left`, `z_right` and added virtual `r_left` and `r_right` axes to make nozzle-related axes have a common, consistent naming scheme. (c418092)
+-   Changed settings to save `settings.json` with indentation and whitespace so it's easier to read/modify as a human. (020c32c)
+-   Modified the simulator visualizer's starting ports to avoid collision with the host's default vision stream port. (641b5f6)
 
 #### Client
 
 Pick & place debugging:
 
-- Added barebones `pnp` store and debug workbench, currently just dumps the pick and place state. (37cd43b)
-- Added `pnp` RPC methods to `pnpStore`. (18af09b)
-- Added `NozzleState` to `pnpStore` and `<gl-pnp-debug>`. (535dc9e)
+-   Added barebones `pnp` store and debug workbench, currently just dumps the pick and place state. (37cd43b)
+-   Added `pnp` RPC methods to `pnpStore`. (18af09b)
+-   Added `NozzleState` to `pnpStore` and `<gl-pnp-debug>`. (535dc9e)
 
 Improvements to machine & camera controls:
 
-- Simplified some of the aspects of `machine-control-axes`. (e8cc89b)
-- Added `machine-control-virtual-axes` element to display the state of and control virtual axes. (3da4c7c)
-- Tweaked `camera-controls` to reduce code repetition a little bit. (87518ea)
-- Modified `camera-controls` to bind values to `<gl-combobox>` as a string. (f40070d)
+-   Simplified some of the aspects of `machine-control-axes`. (e8cc89b)
+-   Added `machine-control-virtual-axes` element to display the state of and control virtual axes. (3da4c7c)
+-   Tweaked `camera-controls` to reduce code repetition a little bit. (87518ea)
+-   Modified `camera-controls` to bind values to `<gl-combobox>` as a string. (f40070d)
 
 Introducing `<gl-field>`, improvements to input elements, and removal of redunant code:
 
-- Added initial implementation of `<gl-field>` container for form fields. (f88a37e)
-- Added basic tests for `<gl-field>`. (e3c686e)
-- Added `<gl-field horizontal>` to layout fields horizontally. (5790eaf)
-- Modified `<gl-field>` to completely elide the label and label-addon parts when they're empty. (eacfc02)
-- Modified `<gl-field>` to set `ariaLabel` on the primary control element. (f90e8e4)
-- Made small adjustments to `<gl-field>` styling. (266d180, ccf89cd)
-- Replaced `field-group` with `field` in `elements/index.ts`. (323e43d)
-- Removed `<gl-field-group>`, as `<gl-field>` has all of its functionality. (8b4d17e, 5132d93)
-- Removed `form.gallery.ts`, `field.gallery.ts` serves the same role. (993e63b)
-- Renamed `<gl-text-field>` to `<gl-text-input>` (fadba98)
-- Updated all instances of `<gl-text-field>` to use `<gl-text-input>` as well as wrapped all form controls in `<gl-field>`. (7420a1b)
-- Removed `label`, `requiredIndicator`, and error message display from `<gl-text-field>`. (b7739de)
-- Removed `label`, `requiredIndicator` and such from `<gl-switch>`. (4b6b14a)
-- Removed `label`, error display, and stuff from `<gl-combobox>`. (ae104fc)
-- Removed `label` and such from `<gl-range>`. (963bd04)
-- Renamed `<gl-range>` to `<gl-slider>`. (a2e8872)
-- Added `role` to `combobox`. (bda0e52)
-- Fixed `<gl-combobox>` having the wrong role. (3ad5498)
-- Removed now unused custom `--invalid` event. (2aa9e75)
-- Removed unused `text-field/helpers.ts` (2ac918f)
-- Fixed a bug in `<gl-combobox>` where options that are generated wouldn't properly work with `.value`. (c790652)
-- Added support for `readonly` property on `<gl-switch>` (f1300d1)
-- Made small improvements to `<gl-switch>`, including adding support for an "on" icon. (aca9b0c)
-- Tweaked disabled input background for better contrast. (24ab5f7)
+-   Added initial implementation of `<gl-field>` container for form fields. (f88a37e)
+-   Added basic tests for `<gl-field>`. (e3c686e)
+-   Added `<gl-field horizontal>` to layout fields horizontally. (5790eaf)
+-   Modified `<gl-field>` to completely elide the label and label-addon parts when they're empty. (eacfc02)
+-   Modified `<gl-field>` to set `ariaLabel` on the primary control element. (f90e8e4)
+-   Made small adjustments to `<gl-field>` styling. (266d180, ccf89cd)
+-   Replaced `field-group` with `field` in `elements/index.ts`. (323e43d)
+-   Removed `<gl-field-group>`, as `<gl-field>` has all of its functionality. (8b4d17e, 5132d93)
+-   Removed `form.gallery.ts`, `field.gallery.ts` serves the same role. (993e63b)
+-   Renamed `<gl-text-field>` to `<gl-text-input>` (fadba98)
+-   Updated all instances of `<gl-text-field>` to use `<gl-text-input>` as well as wrapped all form controls in `<gl-field>`. (7420a1b)
+-   Removed `label`, `requiredIndicator`, and error message display from `<gl-text-field>`. (b7739de)
+-   Removed `label`, `requiredIndicator` and such from `<gl-switch>`. (4b6b14a)
+-   Removed `label`, error display, and stuff from `<gl-combobox>`. (ae104fc)
+-   Removed `label` and such from `<gl-range>`. (963bd04)
+-   Renamed `<gl-range>` to `<gl-slider>`. (a2e8872)
+-   Added `role` to `combobox`. (bda0e52)
+-   Fixed `<gl-combobox>` having the wrong role. (3ad5498)
+-   Removed now unused custom `--invalid` event. (2aa9e75)
+-   Removed unused `text-field/helpers.ts` (2ac918f)
+-   Fixed a bug in `<gl-combobox>` where options that are generated wouldn't properly work with `.value`. (c790652)
+-   Added support for `readonly` property on `<gl-switch>` (f1300d1)
+-   Made small improvements to `<gl-switch>`, including adding support for an "on" icon. (aca9b0c)
+-   Tweaked disabled input background for better contrast. (24ab5f7)
 
 Improved form helpers:
 
-- Moved `getFormData()` to `glimmer/lit/forms` and expanded its functionality and added tests. (62d5c44)
-- Added `collectValidationMessages` and `predicates` to `@glimmer/lit/forms` (2c5fbc1)
-- Updated all uses of old `getFormData()` to use the new one in `@glimmer/lit/form`. (cc2c3e2)
-- Made `getFormData`'s types more specific (5094e82)
-- Modified `text-field` to be compatible with `getFormData()` and added tests for that. (46ffb23)
-- Updated `switch` to be compatible with `getFormData()` and added basic tests. (f176850)
-- Updated `range` to be compatible with `getFormData()` and added basic tests. (68202f9)
-- Added basic test for `<gl-combobox>`'s compatibility with `getFormData`. (b7ce7b3)
-- Modified instances where we bind to a form control `value` to use the `live()` directive (37ad5db)
-- Added simple tests for `element-internals`. (2e5073c)
+-   Moved `getFormData()` to `glimmer/lit/forms` and expanded its functionality and added tests. (62d5c44)
+-   Added `collectValidationMessages` and `predicates` to `@glimmer/lit/forms` (2c5fbc1)
+-   Updated all uses of old `getFormData()` to use the new one in `@glimmer/lit/form`. (cc2c3e2)
+-   Made `getFormData`'s types more specific (5094e82)
+-   Modified `text-field` to be compatible with `getFormData()` and added tests for that. (46ffb23)
+-   Updated `switch` to be compatible with `getFormData()` and added basic tests. (f176850)
+-   Updated `range` to be compatible with `getFormData()` and added basic tests. (68202f9)
+-   Added basic test for `<gl-combobox>`'s compatibility with `getFormData`. (b7ce7b3)
+-   Modified instances where we bind to a form control `value` to use the `live()` directive (37ad5db)
+-   Added simple tests for `element-internals`. (2e5073c)
 
 Improvements to design tokens & css:
 
-- Removed `--gl-` prefix from design tokens. (b10482d)
-- Added base `--size-{n}` design tokens. (6602f64)
-- Added gallery for `size` tokens and updated gallery for `spacing` tokens. (a82e7a3)
-- Updated typography tokens to use new `--size` tokens. (d321625)
-- Replaced more instances of raw sizes with base size design tokens. (e93846a)
-- Added `designTokenStyles` directly to `<gl-gallery>` so that design tokens can be properly looked up by gallery entries using just `host`. (f08dc88)
-- Added `--size-container-{n}` design tokens and replaced usage of raw `px` values. (4d4805b)
-- Added `stylelint-value-no-unknown-custom-properties` plugin to keep us from using non-defined css variables. (1bd011c, 0021269)
-- Fixed small styelint issues (8227410, d1387c2)
-
+-   Removed `--gl-` prefix from design tokens. (b10482d)
+-   Added base `--size-{n}` design tokens. (6602f64)
+-   Added gallery for `size` tokens and updated gallery for `spacing` tokens. (a82e7a3)
+-   Updated typography tokens to use new `--size` tokens. (d321625)
+-   Replaced more instances of raw sizes with base size design tokens. (e93846a)
+-   Added `designTokenStyles` directly to `<gl-gallery>` so that design tokens can be properly looked up by gallery entries using just `host`. (f08dc88)
+-   Added `--size-container-{n}` design tokens and replaced usage of raw `px` values. (4d4805b)
+-   Added `stylelint-value-no-unknown-custom-properties` plugin to keep us from using non-defined css variables. (1bd011c, 0021269)
+-   Fixed small styelint issues (8227410, d1387c2)
 
 Other stuff:
 
-- Added overload to `object.unflatten` that can preserve the type for the values. (893ce41, 26e305f, 4c9e147)
-- Limited maximum recursion for `<gl-debug-show-object>`. (f6716c1)
-- Removed usage of `IsAnchorLike` in `<gl-sidenav-item>`, it wasn't really needed. (9ae7077)
-- Removed `lit/anchor.ts`, it's unused (c75b59f)
-- Removed usage of `@watch` and `IsWatchable` from `<gl-icon>` (8f83ff5)
-- Removed `lit/watch.ts`, it's now unused. (b92fb74)
-- Fixed popover having a white background, visible when opening the combobox menu. (82179c7)
-- Fixed combobox menu colors. (acd9b9a)
-- Fixed direction of animation for `<gl-dialog>`'s left & right variants. (b132d06)
-- Fixed a few instances where the client assumed a `Decimal` type from the host. (afee0421)
-- Updated client dependencies, mostly just tooling-related. (0f4466c)
+-   Added overload to `object.unflatten` that can preserve the type for the values. (893ce41, 26e305f, 4c9e147)
+-   Limited maximum recursion for `<gl-debug-show-object>`. (f6716c1)
+-   Removed usage of `IsAnchorLike` in `<gl-sidenav-item>`, it wasn't really needed. (9ae7077)
+-   Removed `lit/anchor.ts`, it's unused (c75b59f)
+-   Removed usage of `@watch` and `IsWatchable` from `<gl-icon>` (8f83ff5)
+-   Removed `lit/watch.ts`, it's now unused. (b92fb74)
+-   Fixed popover having a white background, visible when opening the combobox menu. (82179c7)
+-   Fixed combobox menu colors. (acd9b9a)
+-   Fixed direction of animation for `<gl-dialog>`'s left & right variants. (b132d06)
+-   Fixed a few instances where the client assumed a `Decimal` type from the host. (afee0421)
+-   Updated client dependencies, mostly just tooling-related. (0f4466c)
 
 #### Unsorted
-
-
 
 ### October 29th, 2024
 
@@ -417,78 +502,86 @@ I'm also reflecting on the use of the `Result` type in practice, as I'm not sure
 #### Host
 
 PNP:
-- Re-worked `pnp` subsystem, simplifying and flattening the code.
-- Implemented a basic version of `calibrate_xy()`.
-- Flattened `Vec2D/Vec3D` parameters for `PickAndPlaceService` into primitive coordinates, simplifying the interface boundary.
-- Started the process of pushing the virtual Z1/Z2 axes into `motion` subsystem. `pnp` now expects each nozzle to have an independent axis.
-- Updated `pnp` subsystem to use new virtual axes in `motion`.
-- Moved shared types from `_pnp.py` to `_types.py`.
-- Switched `pnp` from using integer indexes for nozzles to using strings (`left`/`right`) like `motion` does.
+
+-   Re-worked `pnp` subsystem, simplifying and flattening the code.
+-   Implemented a basic version of `calibrate_xy()`.
+-   Flattened `Vec2D/Vec3D` parameters for `PickAndPlaceService` into primitive coordinates, simplifying the interface boundary.
+-   Started the process of pushing the virtual Z1/Z2 axes into `motion` subsystem. `pnp` now expects each nozzle to have an independent axis.
+-   Updated `pnp` subsystem to use new virtual axes in `motion`.
+-   Moved shared types from `_pnp.py` to `_types.py`.
+-   Switched `pnp` from using integer indexes for nozzles to using strings (`left`/`right`) like `motion` does.
 
 Motion:
-- Modified `motion`'s logging so it doesn't spit out a super long string with the firmware info.
-- Modified `MotionSubsystem` to call `controller.reset()` upon successful connection.
-- Added `AbstractMotionController.set_movement_speed()` and implemented it for `LumenController`.
-- Implemented `M204` gcode command (set acceleration) for the simulator and updated tests.
-- Fixed default light colors not working because their alpha component was `0`.
-- Pushed virtual z axes and safe z into the `motion` subsystem.
-- Added `AbstractMotionController.safe_z()` method.
-- Implemented virtual `z1` and `z2` axes in `LumenController`.
+
+-   Modified `motion`'s logging so it doesn't spit out a super long string with the firmware info.
+-   Modified `MotionSubsystem` to call `controller.reset()` upon successful connection.
+-   Added `AbstractMotionController.set_movement_speed()` and implemented it for `LumenController`.
+-   Implemented `M204` gcode command (set acceleration) for the simulator and updated tests.
+-   Fixed default light colors not working because their alpha component was `0`.
+-   Pushed virtual z axes and safe z into the `motion` subsystem.
+-   Added `AbstractMotionController.safe_z()` method.
+-   Implemented virtual `z1` and `z2` axes in `LumenController`.
 
 Vision:
-- Added `VisionDraw.draw_crosshairs()` and `draw_grid()`.
-- Updated `VisionDraw` to use "difference" blending for the crosshair and grid to make it easier to see.
-- Renamed `VisionDraw` to `VisionAnnotate`.
-- Moved `detect_circles()` into `VisionOps`.
-- Modified `VisionOps.detect_circles()` to always return a list and limit the max number of results.
-- Changed `VisionAnnotate.__init__()` so that it can be created using basically any other class in the `vision_image` module.
-- Added `VisionAnnotate.annotate_circle()`, `annotate_circles()`, and `draw_label()`.
-- Prototyped `detect_fiducials()` and `annotate_fiducials()` in the vision notebook.
-- Moved fiducial measurement prototype to `fiducial_measurement` module, added `FiducialMeasurement` class to simplify working with measurement results.
-- Created `test_against_corpus.py` script for testing fiducial detection against reference images.
-- Started on moving vision prototype code into `glimmer.subsystems.vision`.
-- Added `VisionImage.from_jpeg_bytes()`.
+
+-   Added `VisionDraw.draw_crosshairs()` and `draw_grid()`.
+-   Updated `VisionDraw` to use "difference" blending for the crosshair and grid to make it easier to see.
+-   Renamed `VisionDraw` to `VisionAnnotate`.
+-   Moved `detect_circles()` into `VisionOps`.
+-   Modified `VisionOps.detect_circles()` to always return a list and limit the max number of results.
+-   Changed `VisionAnnotate.__init__()` so that it can be created using basically any other class in the `vision_image` module.
+-   Added `VisionAnnotate.annotate_circle()`, `annotate_circles()`, and `draw_label()`.
+-   Prototyped `detect_fiducials()` and `annotate_fiducials()` in the vision notebook.
+-   Moved fiducial measurement prototype to `fiducial_measurement` module, added `FiducialMeasurement` class to simplify working with measurement results.
+-   Created `test_against_corpus.py` script for testing fiducial detection against reference images.
+-   Started on moving vision prototype code into `glimmer.subsystems.vision`.
+-   Added `VisionImage.from_jpeg_bytes()`.
 
 CameraIO:
-- Added `flip_horizontal`, `flip_vertical`, and `rotation` fields to `CameraSettings`.
-- Changed `UstreamerCamera.snapshot()` to apply rotation and flip settings.
-- Added note about rotation/orientation being hacky in `UstreamerCamera.snapshot()`.
-- Added `cameraio.snapshot()` method to `cameraio`'s Fura service.
+
+-   Added `flip_horizontal`, `flip_vertical`, and `rotation` fields to `CameraSettings`.
+-   Changed `UstreamerCamera.snapshot()` to apply rotation and flip settings.
+-   Added note about rotation/orientation being hacky in `UstreamerCamera.snapshot()`.
+-   Added `cameraio.snapshot()` method to `cameraio`'s Fura service.
 
 Canvas2D:
-- Added `global_alpha` and `global_composite_operation` support to `SkiaCanvasContext2D`
-- Changed `SkiaCanvas2DContext.draw_text()` to use Skia's experimental text layout interface, allowing it to properly draw unicode characters.
-- Updated dependency on `skia-python` for the host.
-- Added support for creating a `canvas2d.SkiaImageBitmap` from any `canvas2d.ImageBitmap`.
-- Added support for passing a `PathLike` to `canvas2d.ImageBitmap.save()`
+
+-   Added `global_alpha` and `global_composite_operation` support to `SkiaCanvasContext2D`
+-   Changed `SkiaCanvas2DContext.draw_text()` to use Skia's experimental text layout interface, allowing it to properly draw unicode characters.
+-   Updated dependency on `skia-python` for the host.
+-   Added support for creating a `canvas2d.SkiaImageBitmap` from any `canvas2d.ImageBitmap`.
+-   Added support for passing a `PathLike` to `canvas2d.ImageBitmap.save()`
 
 Common & other:
-- Added `numpy` and `opencv-python` to host dependencies
-- Bumped `pyright` version to `v1.1.385`
-- Changed `websocket.Connection()` to not log every message unless asked.
-- Added ability to spawn a repl in the glimmer host to help with development and debugging
-- Moved runtime dependencies from `tool.hatch.envs.default` to `project`.
+
+-   Added `numpy` and `opencv-python` to host dependencies
+-   Bumped `pyright` version to `v1.1.385`
+-   Changed `websocket.Connection()` to not log every message unless asked.
+-   Added ability to spawn a repl in the glimmer host to help with development and debugging
+-   Moved runtime dependencies from `tool.hatch.envs.default` to `project`.
 
 #### Client
 
 Removed remaining usage of Shoelace and dropped the dependency:
-- Removed usage of `<gl-color-picker>`.
-- Removed remaining Shoelace-related code.
-- Removed `@shoelace-style/shoelace` from `package.json`.
+
+-   Removed usage of `<gl-color-picker>`.
+-   Removed remaining Shoelace-related code.
+-   Removed `@shoelace-style/shoelace` from `package.json`.
 
 Updated camera controls:
-- Added camera flip and rotation settings to client.
-- Fixed `change`/`input` event behavior in `<gl-range>`, which was incorrectly emitting `change` events during dragging.
-- Added linked number fields to range fields in `camera-controls`, making it easier to set controls to specific values.
-- Fixed missing padding on camera controls.
+
+-   Added camera flip and rotation settings to client.
+-   Fixed `change`/`input` event behavior in `<gl-range>`, which was incorrectly emitting `change` events during dragging.
+-   Added linked number fields to range fields in `camera-controls`, making it easier to set controls to specific values.
+-   Fixed missing padding on camera controls.
 
 Improved debugging:
-- Changed `connectionStore` to set `window.glimmerRpc` to make it easier to interact with RPC services via browser devtools.
-- Added `connectionDebugStore` and re-implemented `<gl-debug-rpc>` to use it, fixing a long-standing issue where the RPC debug screen couldn't track RPCs that happened while not looking at the screen.
-- Changed `jsonrpc.Connection` to fire _either_ `onResponseRecv` or `onNotification`, never both.
-- Added `BoundedDeque.clear()`.
-- Modified how `machine-connection` shows firmware details to make it more concise.
 
+-   Changed `connectionStore` to set `window.glimmerRpc` to make it easier to interact with RPC services via browser devtools.
+-   Added `connectionDebugStore` and re-implemented `<gl-debug-rpc>` to use it, fixing a long-standing issue where the RPC debug screen couldn't track RPCs that happened while not looking at the screen.
+-   Changed `jsonrpc.Connection` to fire _either_ `onResponseRecv` or `onNotification`, never both.
+-   Added `BoundedDeque.clear()`.
+-   Modified how `machine-connection` shows firmware details to make it more concise.
 
 ### October 11th, 2024
 
@@ -497,98 +590,100 @@ Highlights from this sprint include finishing up the camera control user interfa
 #### Host
 
 Vision experiments:
-- Created `experimental/notebooks/vision.ipynb`, a notebook for prototyping some of the vision functionality.
-- Prototyped various aspects of vision, including `VisionImage` to wrap OpenCV image data, `VisionOps` to make it easier to apply OpenCV operations, and `VisionDraw` for visualizing features.
+
+-   Created `experimental/notebooks/vision.ipynb`, a notebook for prototyping some of the vision functionality.
+-   Prototyped various aspects of vision, including `VisionImage` to wrap OpenCV image data, `VisionOps` to make it easier to apply OpenCV operations, and `VisionDraw` for visualizing features.
 
 Canvas2D:
-- Moved `canvas2d` into `glimmer.common` and created proper interface types for it.
-- Added `canvas2d.ImageBitmap` and implemented `draw_image()` functionality.
-- Updated `canvas2d.Color` to allow an `(r, g, b)` tuple in addition to an `(r, g, b, a)` tuple.
-- Added extended support for converting `ndarray`s (like those from OpenCV) to `SkiaImageBitmap`s.
+
+-   Moved `canvas2d` into `glimmer.common` and created proper interface types for it.
+-   Added `canvas2d.ImageBitmap` and implemented `draw_image()` functionality.
+-   Updated `canvas2d.Color` to allow an `(r, g, b)` tuple in addition to an `(r, g, b, a)` tuple.
+-   Added extended support for converting `ndarray`s (like those from OpenCV) to `SkiaImageBitmap`s.
 
 CameraIO:
-- Fixed cameraio's `save_settings()` so that it properly saves the vision stream's settings.
-- Added `_linuxpy_stub` to allow imports to work on non-Linux hosts.
+
+-   Fixed cameraio's `save_settings()` so that it properly saves the vision stream's settings.
+-   Added `_linuxpy_stub` to allow imports to work on non-Linux hosts.
 
 Common & other:
-- Added the `experimental/` directory.
-- Moved vignettes under the `experimental/` directory.
-- Updated Python build instructions for Python 3.12.6.
-- Fixed tests for `web_runner`, as they didn't account for the new behavior where exceptions are no longer swallowed.
-- Fixed `aio.runner_thread` so it doesn't unnecessarily repeat exceptions during shutdown.
-- Fixed use of `turtle.Vec2D` instead of our `Vec2D` in `vec3d_test.py`.
-- Upgraded pyright to `v1.1.384`.
+
+-   Added the `experimental/` directory.
+-   Moved vignettes under the `experimental/` directory.
+-   Updated Python build instructions for Python 3.12.6.
+-   Fixed tests for `web_runner`, as they didn't account for the new behavior where exceptions are no longer swallowed.
+-   Fixed `aio.runner_thread` so it doesn't unnecessarily repeat exceptions during shutdown.
+-   Fixed use of `turtle.Vec2D` instead of our `Vec2D` in `vec3d_test.py`.
+-   Upgraded pyright to `v1.1.384`.
 
 #### Client
 
-- Finished wiring up basic camera control and settings UI in `GlSettingsWorkbenchCameras`.
-- Added new elements `<gl-tab-group>`, `<gl-tab-list>`, `<gl-tab>`, `<gl-tab-panels>`, and `<gl-tab-panel>`, altogether encompassing basic functionality for tabbed views. This allows some of our elements to use markup instead of a `RouteController` to swap between views.
-- Added `<gl-tabnav>` and `<gl-tabnav-item>` which provide a visual tab navigation for `<gl-tab-group>` and friends.
-- Improvements to `selectable`'s mixins, allowing `SelectionControllerOptions` and `KeyboardNavigationOptions` to be customized on mixed-in classes.
-- Improvements to `keyboard-navigation`, including preventing duplicate events, reducing attribute changes, adding new events for when navigation is enabled and disabled, and "automatic" activation behavior.
-- Upgraded client dependencies.
-- Fixed up some minor lint issues.
-- Removed test groups for now, since it caused some tests to be run multiple times and there isn't an easy way to solve it.
-
+-   Finished wiring up basic camera control and settings UI in `GlSettingsWorkbenchCameras`.
+-   Added new elements `<gl-tab-group>`, `<gl-tab-list>`, `<gl-tab>`, `<gl-tab-panels>`, and `<gl-tab-panel>`, altogether encompassing basic functionality for tabbed views. This allows some of our elements to use markup instead of a `RouteController` to swap between views.
+-   Added `<gl-tabnav>` and `<gl-tabnav-item>` which provide a visual tab navigation for `<gl-tab-group>` and friends.
+-   Improvements to `selectable`'s mixins, allowing `SelectionControllerOptions` and `KeyboardNavigationOptions` to be customized on mixed-in classes.
+-   Improvements to `keyboard-navigation`, including preventing duplicate events, reducing attribute changes, adding new events for when navigation is enabled and disabled, and "automatic" activation behavior.
+-   Upgraded client dependencies.
+-   Fixed up some minor lint issues.
+-   Removed test groups for now, since it caused some tests to be run multiple times and there isn't an easy way to solve it.
 
 ### September 27th, 2024
 
-This sprint focused on finishing up `cameraio` and starting on the UI for configuring cameras. This includes a high-level `v4l2` wrapper along with a `ustreamer`-backed camera implementation. Other interesting bits include a full `ustreamer` *simulator* and improvements to foundational `asyncio` code.
+This sprint focused on finishing up `cameraio` and starting on the UI for configuring cameras. This includes a high-level `v4l2` wrapper along with a `ustreamer`-backed camera implementation. Other interesting bits include a full `ustreamer` _simulator_ and improvements to foundational `asyncio` code.
 
 #### Host
 
 CameraIO:
 
-- Implemented new RPC commands `cameraio.apply_settings()`, `cameraio.write_controls()`, and `cameraio.list_devices()`.
-- Implemented `UstreamerCamera`, which uses `ustreamer` to provide camera streams to the application.
-- Implemented *camera controls* throughout `CameraManager` and concrete `ICamera` classes, with `UstreamerCamera` using `v4l2`.
-- Implemented settings saving and loading, which saves and loads both device settings and camera controls.
-- Added `v4l2` wrapper library for handling listing camera devices and reading & writing camera controls for V4L2 devices, with its interface consisting of `list_devices()`, `get_device_info()`, `list_device_controls()`, `read_device_controls()`, and `write_device_controls()` and providing the `DeviceInfo`, `Controls`, and `ControlValues` types.
-- Reworked parts of `CameraManager` and `CameraSettings` to simplify implementation along with adding basic tests for `CameraManager`.
-- Reworked the `ICamera` interface and concrete classes around a single `run()` command instead of separate `start()/stop()`.
-- Reworked `CameraIOSubsystem` to simplify how it manages tasks.
-- Added `BaseCamera` to simplify implementation of `ICamera` classes.
+-   Implemented new RPC commands `cameraio.apply_settings()`, `cameraio.write_controls()`, and `cameraio.list_devices()`.
+-   Implemented `UstreamerCamera`, which uses `ustreamer` to provide camera streams to the application.
+-   Implemented _camera controls_ throughout `CameraManager` and concrete `ICamera` classes, with `UstreamerCamera` using `v4l2`.
+-   Implemented settings saving and loading, which saves and loads both device settings and camera controls.
+-   Added `v4l2` wrapper library for handling listing camera devices and reading & writing camera controls for V4L2 devices, with its interface consisting of `list_devices()`, `get_device_info()`, `list_device_controls()`, `read_device_controls()`, and `write_device_controls()` and providing the `DeviceInfo`, `Controls`, and `ControlValues` types.
+-   Reworked parts of `CameraManager` and `CameraSettings` to simplify implementation along with adding basic tests for `CameraManager`.
+-   Reworked the `ICamera` interface and concrete classes around a single `run()` command instead of separate `start()/stop()`.
+-   Reworked `CameraIOSubsystem` to simplify how it manages tasks.
+-   Added `BaseCamera` to simplify implementation of `ICamera` classes.
 
 MJPEG:
 
-- Moved `mjpeg` from `glimmer.common.web` to a new package in `glimmer.common.mjpeg`.
-- Fully implemented `python3 -m glimmer.common.mjpeg` as a `ustreamer` simulator, allowing us to use `mjpeg` as a virtual camera for production and testing.
+-   Moved `mjpeg` from `glimmer.common.web` to a new package in `glimmer.common.mjpeg`.
+-   Fully implemented `python3 -m glimmer.common.mjpeg` as a `ustreamer` simulator, allowing us to use `mjpeg` as a virtual camera for production and testing.
 
 Common & other:
 
-- Added `glimmer.common.events` to replace `blinker` dependency
-- Added `aio.Restartable` to help simplify the implementation of long-running, restartable tasks.
-- Improvements to `aio.Process`'s logging, making it easier to debug.
-- Improvements to `aio.RunnerThread` to make sure its main task is properly done before existing.
-- Added `aio.tasks.shield_until_complete()`, `aio.tasks.cancel_and_wait()`, `aio.tasks.sleep_forever` helpers.
-- Improvements to `WebAppRunner` to properly handle cancellation and running on the main thread.
-- Fixed bug in `Canvas2D.as_jpeg()` where the underlying data buffer would be freed before a copy could be made by the calling code.
-- Fixed up `system_info` to work on linux machines that aren't a Raspberry Pi.
+-   Added `glimmer.common.events` to replace `blinker` dependency
+-   Added `aio.Restartable` to help simplify the implementation of long-running, restartable tasks.
+-   Improvements to `aio.Process`'s logging, making it easier to debug.
+-   Improvements to `aio.RunnerThread` to make sure its main task is properly done before existing.
+-   Added `aio.tasks.shield_until_complete()`, `aio.tasks.cancel_and_wait()`, `aio.tasks.sleep_forever` helpers.
+-   Improvements to `WebAppRunner` to properly handle cancellation and running on the main thread.
+-   Fixed bug in `Canvas2D.as_jpeg()` where the underlying data buffer would be freed before a copy could be made by the calling code.
+-   Fixed up `system_info` to work on linux machines that aren't a Raspberry Pi.
 
 Tooling:
 
-- Remove pylance's `reportUnusedCallResult`, since it is too prone to false positives.
-- Add log files to gitignore
-- Fix vscode's test discovery for the host
+-   Remove pylance's `reportUnusedCallResult`, since it is too prone to false positives.
+-   Add log files to gitignore
+-   Fix vscode's test discovery for the host
 
 #### Client
 
 Began implementing the UI for configuring and controlling cameras:
 
-- Added `cameraioStore`.
-- Added `<...camera-status>`, `<...camera-settings>`, and `<...camera-preview>` elements.
+-   Added `cameraioStore`.
+-   Added `<...camera-status>`, `<...camera-settings>`, and `<...camera-preview>` elements.
 
 Other changes:
 
-- Added `throttle()` helper.
-- Added `Array.unique` helper.
-- Added `fixupHostname()` helper.
-- Add `nobuttons` for `<gl-dynamic-tabs>`
-- Allow icons, `<strong>`, and `<code>` inside of `<gl-menu-item>`
-- Add `<gl-menu horizontal>`
-- Fixed up `Connection` to correctly connect to host running on separate machine.
-- Fixed up `bundle.ts` to create the `dist/` directory if needed.
-
+-   Added `throttle()` helper.
+-   Added `Array.unique` helper.
+-   Added `fixupHostname()` helper.
+-   Add `nobuttons` for `<gl-dynamic-tabs>`
+-   Allow icons, `<strong>`, and `<code>` inside of `<gl-menu-item>`
+-   Add `<gl-menu horizontal>`
+-   Fixed up `Connection` to correctly connect to host running on separate machine.
+-   Fixed up `bundle.ts` to create the `dist/` directory if needed.
 
 ### September 12th, 2024
 
@@ -600,52 +695,51 @@ So far, the basics of `cameraio`'s structure and operation has been built, inclu
 
 CameraIO:
 
-- Created `glimmer.common.web.mjpeg_stream`, a module that manages MJPEG streaming of host-generated images based on work from the `vision` vignette. It also mimics `ustreamer`'s HTTP API, making it possible for the client to treat it exactly the same as a `ustreamer` source and making it a suitable stub for `ustreamer` in tests. Also fixed a fun bug where `mjpeg_stream` would send exponentially more frames due to re-using the `aiohttp` writer, which has been present since our earliest prototypes! :D
-- Created basic `cameraio` subsystem along with the `ICamera` interface.
-- Created the `InternalFeed` implementation of `ICamera` which wraps `mjpeg_stream` to allow the host to send generated images to the to the client.
-- Added a small bit of code that uses `InternalFeed` to create an image with the current timestamp every second to test out the `cameraio` subsystem.
-- Created the `HTTPCamera` implementation of `ICamera` which uses `aiohttp` to talk to any `ustreamer`-like camera. This will serve as the basis for the eventual `UStreamerCamera` implementation.
-- Created `CameraManager` and `CameraSettings`, which is responsible for creating `ICamera` implementations based on settings, and can handle re-creating cameras when settings change.
-- Started on `CameraControlsSettings`, which will eventually be used to expose and persist camera controls (contrast, brightness, exposure, etc).
+-   Created `glimmer.common.web.mjpeg_stream`, a module that manages MJPEG streaming of host-generated images based on work from the `vision` vignette. It also mimics `ustreamer`'s HTTP API, making it possible for the client to treat it exactly the same as a `ustreamer` source and making it a suitable stub for `ustreamer` in tests. Also fixed a fun bug where `mjpeg_stream` would send exponentially more frames due to re-using the `aiohttp` writer, which has been present since our earliest prototypes! :D
+-   Created basic `cameraio` subsystem along with the `ICamera` interface.
+-   Created the `InternalFeed` implementation of `ICamera` which wraps `mjpeg_stream` to allow the host to send generated images to the to the client.
+-   Added a small bit of code that uses `InternalFeed` to create an image with the current timestamp every second to test out the `cameraio` subsystem.
+-   Created the `HTTPCamera` implementation of `ICamera` which uses `aiohttp` to talk to any `ustreamer`-like camera. This will serve as the basis for the eventual `UStreamerCamera` implementation.
+-   Created `CameraManager` and `CameraSettings`, which is responsible for creating `ICamera` implementations based on settings, and can handle re-creating cameras when settings change.
+-   Started on `CameraControlsSettings`, which will eventually be used to expose and persist camera controls (contrast, brightness, exposure, etc).
 
 Canvas2D:
 
-- Created `glimmer.simulator.canvas2d` (soon to move to `glimmer.common.canvas2d`), a basic (and incomplete) implementation of the Canvas 2D Web API in Python. This makes it easier to "draw" images on the host side, and will eventually be available to vision scripts to help draw debug information during image processing. I chose to implement the browser API so that adapting any code that uses this should be easier.
-- Added dependency on `Skia` to implement `canvas2d`'s functionality.
+-   Created `glimmer.simulator.canvas2d` (soon to move to `glimmer.common.canvas2d`), a basic (and incomplete) implementation of the Canvas 2D Web API in Python. This makes it easier to "draw" images on the host side, and will eventually be available to vision scripts to help draw debug information during image processing. I chose to implement the browser API so that adapting any code that uses this should be easier.
+-   Added dependency on `Skia` to implement `canvas2d`'s functionality.
 
 Simulator:
 
-- Split the overly large `simulator.py` into separate `lumen_simulator.py` and `photon_simulator.py` files.
-- Created a rough implementation of a "visualizer" for the simulator. This uses `canvas2d` to draw a representation of the simulator's state from the point of view of the top and bottom cameras. It then uses `mjpeg_stream` to expose those viewports as a continuous video stream. This essentially allows the simulator to simulate the cameras in addition to simulating the motherboard.
+-   Split the overly large `simulator.py` into separate `lumen_simulator.py` and `photon_simulator.py` files.
+-   Created a rough implementation of a "visualizer" for the simulator. This uses `canvas2d` to draw a representation of the simulator's state from the point of view of the top and bottom cameras. It then uses `mjpeg_stream` to expose those viewports as a continuous video stream. This essentially allows the simulator to simulate the cameras in addition to simulating the motherboard.
 
 Common & other:
 
-- Added `settings.async_use_settings` which is an async version of the `use_settings` helper that works with async Fura services.
-- Lowered the default shutdown timeout for `glimmer.common.web.WebAppRunner` from `60s` to `0.5s`. This was set during initial prototyping to debug shutdown issues, but it's no longer necessary for it to be that high and causes `mjpeg_stream` to take a while to shut down if any clients are connected.
-- Changed how `glimmer.common.aio.RunnerThread` releases references to be more consistent with other parts of the codebase.
-- Added a check to see if `fura.AsyncIOServiceHost`'s thread is still alive before scheduling coroutines during `call_soon()`, fixing an issue where coroutines would be scheduled on a closed loop during shutdown.
-- Trace unhandled promise rejections in Fura's `run_event_handlers_with_executor()` for the `Promise.all()` instead of just the individual promises.
-- Added `promise.enable_raise_on_callback_errors()` to help debug issues where promise callbacks raised errors that were silently ignored.
-- Fixed a bug where `Promise.all()` would silently fail when the last promise was rejected or cancelled.
-- Added a special case to handle calling `Promise.trace_unhandled_exception()` on a Promise that was already rejected.
+-   Added `settings.async_use_settings` which is an async version of the `use_settings` helper that works with async Fura services.
+-   Lowered the default shutdown timeout for `glimmer.common.web.WebAppRunner` from `60s` to `0.5s`. This was set during initial prototyping to debug shutdown issues, but it's no longer necessary for it to be that high and causes `mjpeg_stream` to take a while to shut down if any clients are connected.
+-   Changed how `glimmer.common.aio.RunnerThread` releases references to be more consistent with other parts of the codebase.
+-   Added a check to see if `fura.AsyncIOServiceHost`'s thread is still alive before scheduling coroutines during `call_soon()`, fixing an issue where coroutines would be scheduled on a closed loop during shutdown.
+-   Trace unhandled promise rejections in Fura's `run_event_handlers_with_executor()` for the `Promise.all()` instead of just the individual promises.
+-   Added `promise.enable_raise_on_callback_errors()` to help debug issues where promise callbacks raised errors that were silently ignored.
+-   Fixed a bug where `Promise.all()` would silently fail when the last promise was rejected or cancelled.
+-   Added a special case to handle calling `Promise.trace_unhandled_exception()` on a Promise that was already rejected.
 
 Tooling:
 
-- Updated and **pinned** host dependencies.
-- Explicitly set `asyncio_default_fixture_loop_scope` in `pyproject.toml` for `pytest-asyncio`.
-- Made a few small tweaks so that tests work with `loglady`'s new pytest plugin.
+-   Updated and **pinned** host dependencies.
+-   Explicitly set `asyncio_default_fixture_loop_scope` in `pyproject.toml` for `pytest-asyncio`.
+-   Made a few small tweaks so that tests work with `loglady`'s new pytest plugin.
 
 #### Client
 
-- Updated client dependencies, including upgrading to TypeScript 5.6.
-- Fixed some small lint issues found by newer TypeScript, ESLint, and Prettier.
-
+-   Updated client dependencies, including upgrading to TypeScript 5.6.
+-   Fixed some small lint issues found by newer TypeScript, ESLint, and Prettier.
 
 ### August 15th, 2024
 
-This sprint brings us an initial look at the high-level pick and place functionality. The new `pnp` subsystem composes the services exposed via Fura to provide **high-level** actions needed to execute the pick and place workflow- actions like "measure", "pick" and "place" now have a definition and an (incomplete) implementation. This is exciting, as it's now possible to see the machine do things like *calibrated* movement, moving the camera and nozzle over the same spot, and even picking something at a specific location.
+This sprint brings us an initial look at the high-level pick and place functionality. The new `pnp` subsystem composes the services exposed via Fura to provide **high-level** actions needed to execute the pick and place workflow- actions like "measure", "pick" and "place" now have a definition and an (incomplete) implementation. This is exciting, as it's now possible to see the machine do things like _calibrated_ movement, moving the camera and nozzle over the same spot, and even picking something at a specific location.
 
-New in this sprint is the introduction of the `Result` types `Ok` and `Err`, inspired by [Railway Oriented Programming]. The key thing I wanted to solve with this is to make errors *explicit* and handle them gracefully. Python has no way of saying "this function will throw these kinds of errors", so we use the `Result` type to communicate that instead, which informs callers on what sort of errors to expect and deal with:
+New in this sprint is the introduction of the `Result` types `Ok` and `Err`, inspired by [Railway Oriented Programming]. The key thing I wanted to solve with this is to make errors _explicit_ and handle them gracefully. Python has no way of saying "this function will throw these kinds of errors", so we use the `Result` type to communicate that instead, which informs callers on what sort of errors to expect and deal with:
 
 ```
 
@@ -663,7 +757,7 @@ def might_fail_in_known_ways() -> Result[int, RuntimeError]:
 
 ```
 
-This is especially useful when implementing these high-level pick and place workflows, since explicit errors make it easier for us to write *robust* code that handles all error cases.
+This is especially useful when implementing these high-level pick and place workflows, since explicit errors make it easier for us to write _robust_ code that handles all error cases.
 
 [Railway Oriented Programming]: https://blog.logrocket.com/what-is-railway-oriented-programming/
 
@@ -673,47 +767,43 @@ Looking towards the next sprint, it might be time to start implementing the came
 
 Common:
 
-- Added the `glimmer.common.result` module along with `Result`, `Ok`, and `Err` types. These are helpful for explicitly communicating, typing, and handling errors.
-- Added the `glimmer.common.math` package with specialized `Vec2D`, `Vec3D`, `BBox2D`, `BBox3D`, and `Angle` classes that use `Decimal` as the underlying numeric type.
-- Added the `glimmer.common.typing` module and `IntrospectGenericBases` helper, which is used to aid metaprogramming via generic type arguments, which is used by the math classes.
-
+-   Added the `glimmer.common.result` module along with `Result`, `Ok`, and `Err` types. These are helpful for explicitly communicating, typing, and handling errors.
+-   Added the `glimmer.common.math` package with specialized `Vec2D`, `Vec3D`, `BBox2D`, `BBox3D`, and `Angle` classes that use `Decimal` as the underlying numeric type.
+-   Added the `glimmer.common.typing` module and `IntrospectGenericBases` helper, which is used to aid metaprogramming via generic type arguments, which is used by the math classes.
 
 Pick and place subsystem:
 
-- Initial work on the pick and place subsystem, covering bits of functionality for high-level actions including moving around, homing, calibrating the xy offset, picking, placing, and discarding.
+-   Initial work on the pick and place subsystem, covering bits of functionality for high-level actions including moving around, homing, calibrating the xy offset, picking, placing, and discarding.
 
 App:
 
-- Made it so the app lists out subsystem thread names and icons after startup.
-- Added a note about which subsystems share contexts.
-- Hoisted the `rpc` subsystem's call to `create_asyncio_service` into `App.setup()`.
+-   Made it so the app lists out subsystem thread names and icons after startup.
+-   Added a note about which subsystems share contexts.
+-   Hoisted the `rpc` subsystem's call to `create_asyncio_service` into `App.setup()`.
 
 Tooling:
 
-- Updated `ruff` to `0.6.0` and fixed some new lint issues.
-- Updated dependencies `aiohttp`, `pydantic`, `pyright`, `pytest-asyncio`, `pytest`, and `python-ulid`.
-- Removed `settings.json` and added it to `.gitignore`.
-
+-   Updated `ruff` to `0.6.0` and fixed some new lint issues.
+-   Updated dependencies `aiohttp`, `pydantic`, `pyright`, `pytest-asyncio`, `pytest`, and `python-ulid`.
+-   Removed `settings.json` and added it to `.gitignore`.
 
 #### Client
 
-- Modified the gallery so it shows workbench elements in their own section.
-- Relaxed the `@typescript-eslint/no-non-null-assertion` lint rule in gallery files.
-- Added `machine-connection.gallery.ts`, based on `machine-control-connection.gallery.ts`.
-- Removed `machine-control-connection`, since it's now handled by the Settings workbench.
-- Fixed text not being vertically aligned correctly in `<gl-text-field>`.
-
+-   Modified the gallery so it shows workbench elements in their own section.
+-   Relaxed the `@typescript-eslint/no-non-null-assertion` lint rule in gallery files.
+-   Added `machine-connection.gallery.ts`, based on `machine-control-connection.gallery.ts`.
+-   Removed `machine-control-connection`, since it's now handled by the Settings workbench.
+-   Fixed text not being vertically aligned correctly in `<gl-text-field>`.
 
 #### Docs
 
-- Added a report on the the ZCGD cameras.
-
+-   Added a report on the the ZCGD cameras.
 
 ### August 2nd, 2024
 
 If last sprint was the re-forging of the client architecture, this sprint is the same for the host. The newly minted `Fura` is the host's event bus and service manager, which now takes care of wrangling the subsystems and facilitating communication between them.
 
-Fura takes inspiration from VSCode's extension API and Home Assistant's event bus. Moving the existing subsystems on top of Fura allowed us to simplify and improve the existing subsystems as Fura handles common patterns, lifecycle, and communication. Fura's design also led to the entire RPC subsystem being re-written to *relay* events and commands through Fura instead of requiring every subsystem to define a class for RPC methods, removing a bunch of glue code!
+Fura takes inspiration from VSCode's extension API and Home Assistant's event bus. Moving the existing subsystems on top of Fura allowed us to simplify and improve the existing subsystems as Fura handles common patterns, lifecycle, and communication. Fura's design also led to the entire RPC subsystem being re-written to _relay_ events and commands through Fura instead of requiring every subsystem to define a class for RPC methods, removing a bunch of glue code!
 
 With a clear and concise service, event, and command bus we've opened the door for higher-level workflows like, y'know, picking and placing. 🙂
 
@@ -721,60 +811,59 @@ With a clear and concise service, event, and command bus we've opened the door f
 
 Fura:
 
-* Added `glimmer.common.fura`, a centralized service manager and event bus.
-* Moved all subsystems from the ad-hoc patterns based on `Registry` and `blinker` to Fura.
+-   Added `glimmer.common.fura`, a centralized service manager and event bus.
+-   Moved all subsystems from the ad-hoc patterns based on `Registry` and `blinker` to Fura.
 
 RPC:
 
-* Re-implemented the RPC subsystem to relay commands and events from Fura through `JSON-RPC` over websockets, removing the need to explicitly define RPC methods via `@service` and `@method`.
-* Removed all of the RPC `@service` classes from subsystems, as they're no longer needed!
-* Allow JSON-RPC's `Method` to work with lambda functions, making it easier to automatically expose Fura commands.
+-   Re-implemented the RPC subsystem to relay commands and events from Fura through `JSON-RPC` over websockets, removing the need to explicitly define RPC methods via `@service` and `@method`.
+-   Removed all of the RPC `@service` classes from subsystems, as they're no longer needed!
+-   Allow JSON-RPC's `Method` to work with lambda functions, making it easier to automatically expose Fura commands.
 
 MachineIO:
 
-* Renamed the `gcodeio` subsystem to `machineio`.
-* Made the `motion` and `photon` subsystems run within the same Fura service context as `machineio`, making it where these systems can more easily interact with each other as they all live in one thread now.
-* Simplified the way that the `photon` and `motion` subsystems get access to `gcodeio`, `i2cio`, and `rs485io`.
-* Made `machineio` save its `port` to settings whenever it successfully connects, removing the need for separately updating the settings.
-* Fixed an issue where the controller simulator test would fail due to using old types for `read_position`.
-* Fix bug where a port setting of "None" would cause weird behavior on startup.
+-   Renamed the `gcodeio` subsystem to `machineio`.
+-   Made the `motion` and `photon` subsystems run within the same Fura service context as `machineio`, making it where these systems can more easily interact with each other as they all live in one thread now.
+-   Simplified the way that the `photon` and `motion` subsystems get access to `gcodeio`, `i2cio`, and `rs485io`.
+-   Made `machineio` save its `port` to settings whenever it successfully connects, removing the need for separately updating the settings.
+-   Fixed an issue where the controller simulator test would fail due to using old types for `read_position`.
+-   Fix bug where a port setting of "None" would cause weird behavior on startup.
 
 Settings:
 
-* Reworked `settings` subsystem's commands to work on one section at a time, instead of forcing clients to deal with plucking out the section they need.
-* Reworked the `use_settings_section()` helper so that it returns both an event and a setter, making it easier for subsystems to consume settings.
+-   Reworked `settings` subsystem's commands to work on one section at a time, instead of forcing clients to deal with plucking out the section they need.
+-   Reworked the `use_settings_section()` helper so that it returns both an event and a setter, making it easier for subsystems to consume settings.
 
 Common:
 
-* Added `Promise.from_callable()` and `Promise.from_future()` helpers.
-* Added `Promise.trace_unhandled_rejection` to make it easier to report unhandled errors.
-* Prevent deadlocks caused by calling `SequentialDispatcher.defer()` recursively, that is, within the context of a currently running `defer()`ed call.
-* Removed `_DeferredCall` in favor of `Promise.from_callable()`.
-* Added `use_contextvars` and `use_contextvars_decorator` helpers.
-* When reporting lingering managed threads during shutdown, we now show the thread name instead of just the thread's native ID.
-* Use `logging.info()` instead of `print()` when reacting to a `KeyboardInterrupt`, which fixes some wonkiness with the console output when terminating Glimmer.
+-   Added `Promise.from_callable()` and `Promise.from_future()` helpers.
+-   Added `Promise.trace_unhandled_rejection` to make it easier to report unhandled errors.
+-   Prevent deadlocks caused by calling `SequentialDispatcher.defer()` recursively, that is, within the context of a currently running `defer()`ed call.
+-   Removed `_DeferredCall` in favor of `Promise.from_callable()`.
+-   Added `use_contextvars` and `use_contextvars_decorator` helpers.
+-   When reporting lingering managed threads during shutdown, we now show the thread name instead of just the thread's native ID.
+-   Use `logging.info()` instead of `print()` when reacting to a `KeyboardInterrupt`, which fixes some wonkiness with the console output when terminating Glimmer.
 
 Tooling:
 
-* Updated `pyright` and `pytest` and fix type issues identified by pyright.
+-   Updated `pyright` and `pytest` and fix type issues identified by pyright.
 
 #### Client
 
-* Updated stores to work with new RPC changes, mostly just updating the names of methods to match their host equivalents, including renaming `gcodeioStore` to `machineioStore`.
-* Updated `settingsStore` to match new host implementation.
-* Added new `<gl-settings-workbench-machine-connection>` element to handle configuring the machine's serial port and reporting connection status & issues.
-* Fixed an issue with the `bundle` script that silently prevented the final `glimmer.js` file from being produced.
-* Allow `subscribeOnConnect`'s callback to be `async`.
-* Fixed an issue where a `<gl-text-field>` with long `value` would cause add-ons like toggles and badges to overflow.
+-   Updated stores to work with new RPC changes, mostly just updating the names of methods to match their host equivalents, including renaming `gcodeioStore` to `machineioStore`.
+-   Updated `settingsStore` to match new host implementation.
+-   Added new `<gl-settings-workbench-machine-connection>` element to handle configuring the machine's serial port and reporting connection status & issues.
+-   Fixed an issue with the `bundle` script that silently prevented the final `glimmer.js` file from being produced.
+-   Allow `subscribeOnConnect`'s callback to be `async`.
+-   Fixed an issue where a `<gl-text-field>` with long `value` would cause add-ons like toggles and badges to overflow.
 
 #### Docs
 
-* Moved camera evaluations to their own page
-
+-   Moved camera evaluations to their own page
 
 ### July 20th, 2024
 
-This sprint is the beginning of my journey to implement *Settings*. Not surprisingly, this first step towards the host having persistence and state necessitated improving the overall architecture of the host. Therefore, most of the changes here are focused on moving the host architecture closer to its final state. Unfortunately, that side quest meant that the main quest didn't make as much progress, but we did make **some** progress.
+This sprint is the beginning of my journey to implement _Settings_. Not surprisingly, this first step towards the host having persistence and state necessitated improving the overall architecture of the host. Therefore, most of the changes here are focused on moving the host architecture closer to its final state. Unfortunately, that side quest meant that the main quest didn't make as much progress, but we did make **some** progress.
 
 The main highlights of this sprint are the new subsystems on the host side and the new state manager on the client side. These improvements to the core architecture of the app will pay dividends as we work towards more and more complex features.
 
@@ -782,450 +871,454 @@ The main highlights of this sprint are the new subsystems on the host side and t
 
 Settings:
 
-- Added initial `settingsStore` and workbench, along with skeleton components for machine and camera settings.
+-   Added initial `settingsStore` and workbench, along with skeleton components for machine and camera settings.
 
 Yrsa:
 
-- Implemented a new state manager, named `Yrsa`, to replace our previous barebones `Store` implementation. More details and further readings are [in the source](https://github.com/opulo-inc/lumen-control/blob/main/client/src/common/yrsa/index.ts). I also migrated all existing stores to Yrsa and removed the old implementation.
+-   Implemented a new state manager, named `Yrsa`, to replace our previous barebones `Store` implementation. More details and further readings are [in the source](https://github.com/opulo-inc/lumen-control/blob/main/client/src/common/yrsa/index.ts). I also migrated all existing stores to Yrsa and removed the old implementation.
 
 Bugfixes and improvements:
 
-- Added `onConnect()`, `subscribeOnConnect()`, and `connectionCall` helpers for downstream users of `connectionStore`.
-- Cleaned up initial creation of connection in `<GlApp>` and `<GlGallery>`.
-- Added `<gl-field-group label>` attribute, which allows a single label for a group of controls.
-- Fix RPC error when trying to call `photon.status` before the machine is connected.
-- Re-worked the `<gl-feeder-floor-programmer>` to use a store rather than tracking complex state within the component.
-- Fixed `<gl-feeder-control-feeder>`'s gallery.
+-   Added `onConnect()`, `subscribeOnConnect()`, and `connectionCall` helpers for downstream users of `connectionStore`.
+-   Cleaned up initial creation of connection in `<GlApp>` and `<GlGallery>`.
+-   Added `<gl-field-group label>` attribute, which allows a single label for a group of controls.
+-   Fix RPC error when trying to call `photon.status` before the machine is connected.
+-   Re-worked the `<gl-feeder-floor-programmer>` to use a store rather than tracking complex state within the component.
+-   Fixed `<gl-feeder-control-feeder>`'s gallery.
 
 Refactoring and cleanup:
 
-- Moved `glimmer/base` to `glimmer/common`.
-- Removed now unused `common/value-notifier.ts` and `common/observable.ts`.
-- Removed unused `core/glimmer.ts` and `Glimmer` class.
-- Removed unused `stores/root.ts`.
-- Removed unused `stores/index.ts`.
-- Split `stores/project.ts` into multiple files under `stores/project/`.
-- Renamed `stores/machine.ts` to `stores/motion.ts` to match host.
-- Added new `gcodeioStore` to match with the host-side `GCodeIOSubsystem`. Moved `motionStore`'s `connect` and `gcode_command` methods into the new store.
-- Moved `src/components/app` to `src/app`, this makes `src/app` and `src/gallery` the two main entrypoints.
-- Moved gallery styles from `gallery.ts` to separate `gallery.styles.ts`.
+-   Moved `glimmer/base` to `glimmer/common`.
+-   Removed now unused `common/value-notifier.ts` and `common/observable.ts`.
+-   Removed unused `core/glimmer.ts` and `Glimmer` class.
+-   Removed unused `stores/root.ts`.
+-   Removed unused `stores/index.ts`.
+-   Split `stores/project.ts` into multiple files under `stores/project/`.
+-   Renamed `stores/machine.ts` to `stores/motion.ts` to match host.
+-   Added new `gcodeioStore` to match with the host-side `GCodeIOSubsystem`. Moved `motionStore`'s `connect` and `gcode_command` methods into the new store.
+-   Moved `src/components/app` to `src/app`, this makes `src/app` and `src/gallery` the two main entrypoints.
+-   Moved gallery styles from `gallery.ts` to separate `gallery.styles.ts`.
 
 Tooling:
 
-- Updated all dependencies.
-- Ported all `scripts/` to TypeScript via `tsx`.
-- Organized `tsconfig.json` to match the order in the reference docs.
-- Revert `tsconfig.json` target to `es2022`, since `web-test-runner` doesn't seem to like `esnext`.
-- Removed unused `scripts/esbuild-plugins/css-minify.ts`.
-- Removed unused `typescript-lit-html-plugin`
-- Wired up VSCode completion for design token CSS variables using `scripts/build-design-tokens.ts`.
-- Reworked `stylelint` setup to be more useful and less obstructive:
-  - Only runs against `*.styles.ts` files.
-  - Swapped `stylelint-recess-order` with `stylelint-clean-order`, which better accommodates modern rules.
-  - Added `stylelint-declaration-block-no-ignored-properties` plugin to detect conflicting rules.
-  - Disabled VSCode's stylelint extension, since it unfortunately can't handle `.styles.ts` files correctly.
-  - Switch config from `json` to `js` and added some expanatory comments.
+-   Updated all dependencies.
+-   Ported all `scripts/` to TypeScript via `tsx`.
+-   Organized `tsconfig.json` to match the order in the reference docs.
+-   Revert `tsconfig.json` target to `es2022`, since `web-test-runner` doesn't seem to like `esnext`.
+-   Removed unused `scripts/esbuild-plugins/css-minify.ts`.
+-   Removed unused `typescript-lit-html-plugin`
+-   Wired up VSCode completion for design token CSS variables using `scripts/build-design-tokens.ts`.
+-   Reworked `stylelint` setup to be more useful and less obstructive:
+    -   Only runs against `*.styles.ts` files.
+    -   Swapped `stylelint-recess-order` with `stylelint-clean-order`, which better accommodates modern rules.
+    -   Added `stylelint-declaration-block-no-ignored-properties` plugin to detect conflicting rules.
+    -   Disabled VSCode's stylelint extension, since it unfortunately can't handle `.styles.ts` files correctly.
+    -   Switch config from `json` to `js` and added some expanatory comments.
 
 #### Host
 
 Architecture improvements:
 
-- Large refactor of subsystems, including how they're constructed, how they interact with each other, and how they expose RPCs.
-- The `App` now manages a `Registry` of all subsystems, this registry can be used by subservices to discover and talk to one another.
-- Subsystems are now constructed and configured via `setup_subsystem` hooks and global events like `on_start` and `on_stop`.
-- Subsystems expose global events (`blinker.Signal`s) for other subsystems to subscribe and react to.
-- All subsystems now live in `glimmer/subsystems`.
+-   Large refactor of subsystems, including how they're constructed, how they interact with each other, and how they expose RPCs.
+-   The `App` now manages a `Registry` of all subsystems, this registry can be used by subservices to discover and talk to one another.
+-   Subsystems are now constructed and configured via `setup_subsystem` hooks and global events like `on_start` and `on_stop`.
+-   Subsystems expose global events (`blinker.Signal`s) for other subsystems to subscribe and react to.
+-   All subsystems now live in `glimmer/subsystems`.
 
 Subsystems:
 
-- Dispatcher:
-  - Added `DispatcherSubsystem` to maintain a single dispatcher for dispatch RPCs into subsystems.
-  - Added global `defer()` helper that passes calls to `DispatcherSubsystem`.
-  - Remove use of `DeferredProxy` in other subsystems, since `defer()` can be used to push that logic out into the RPC handlers, which is an overall simpler approach.
-- GCodeIO:
-  - Moved all connection and gcode-sending logic out of the machine subsystem into a new `GCodeIOSubsystem`, which now has the `connect` and `send` methods.
-  - Created `on_connected` and `on_disconnected` events and reworked other subsystems to use them.
-  - Split `SerialGCodeIO` from `gcodeio.py` and into separate `_serial_gcodeio.py`.
-  - Split `SerialTextIO` from `serialio.py` and into separate `_pyserial_serialio.py`.
-  - Moved I2C functionality into the gcodeio subsystem and split `MarlinI2CIO` from `i2cio.py` into separate `_marlin_i2cio.py`.
-  - Moved RS485 functionality into the gcodeio subsystem and split `MarlinRS485IO` from `rs485io.py` into separate `_marlin_rs485io.py`
-  - Move i2c io into gcodeio subsystem
-  - Add SerialGCodeIO.promise for tracking the on-going status of the connection
-  - Use gcodeio.promise to watch for connection errors during operation
-- Photon
-  - Moved all photon-related logic out of the machine subsystem and in to a new `PhotonSubsystem`.
-- Motion
-  - Renamed machine subsystem to motion.
-  - Moved `pca9545a`, and `xgzp6857d` drivers in to a `_drivers` submodule.
-  - Split `LumenController` from `controller.py` and into separate `_lumen_controller.py`.
-- RPC:
-  - Added global `notify()` helper.
-  - Removed now unused `BaseRPCService` and `RPCServerContext`.
-  - Renamed all RPC `*Service` classes to `*RPC`, avoiding overloaded "service" terminology.
-- Settings:
-  - Initial, basic implemeation. Can save and load from a `.json` file and notify other subsystems when settings change.
-
+-   Dispatcher:
+    -   Added `DispatcherSubsystem` to maintain a single dispatcher for dispatch RPCs into subsystems.
+    -   Added global `defer()` helper that passes calls to `DispatcherSubsystem`.
+    -   Remove use of `DeferredProxy` in other subsystems, since `defer()` can be used to push that logic out into the RPC handlers, which is an overall simpler approach.
+-   GCodeIO:
+    -   Moved all connection and gcode-sending logic out of the machine subsystem into a new `GCodeIOSubsystem`, which now has the `connect` and `send` methods.
+    -   Created `on_connected` and `on_disconnected` events and reworked other subsystems to use them.
+    -   Split `SerialGCodeIO` from `gcodeio.py` and into separate `_serial_gcodeio.py`.
+    -   Split `SerialTextIO` from `serialio.py` and into separate `_pyserial_serialio.py`.
+    -   Moved I2C functionality into the gcodeio subsystem and split `MarlinI2CIO` from `i2cio.py` into separate `_marlin_i2cio.py`.
+    -   Moved RS485 functionality into the gcodeio subsystem and split `MarlinRS485IO` from `rs485io.py` into separate `_marlin_rs485io.py`
+    -   Move i2c io into gcodeio subsystem
+    -   Add SerialGCodeIO.promise for tracking the on-going status of the connection
+    -   Use gcodeio.promise to watch for connection errors during operation
+-   Photon
+    -   Moved all photon-related logic out of the machine subsystem and in to a new `PhotonSubsystem`.
+-   Motion
+    -   Renamed machine subsystem to motion.
+    -   Moved `pca9545a`, and `xgzp6857d` drivers in to a `_drivers` submodule.
+    -   Split `LumenController` from `controller.py` and into separate `_lumen_controller.py`.
+-   RPC:
+    -   Added global `notify()` helper.
+    -   Removed now unused `BaseRPCService` and `RPCServerContext`.
+    -   Renamed all RPC `*Service` classes to `*RPC`, avoiding overloaded "service" terminology.
+-   Settings:
+    -   Initial, basic implemeation. Can save and load from a `.json` file and notify other subsystems when settings change.
 
 Refactoring and cleanup:
 
-- Moved test files from `tests/**/*.py` into the source tree, so now tests live next to the file they're testing. This matches the client.
-- Moved `glimmer.machine.simulator` to `glimmer.simulator`.
+-   Moved test files from `tests/**/*.py` into the source tree, so now tests live next to the file they're testing. This matches the client.
+-   Moved `glimmer.machine.simulator` to `glimmer.simulator`.
 
 Bugfixes & improvements:
 
-- Allow passing a `Logger` instance into `WebAppRunner`.
-- Gracefully handle `LookupError`s during `__rich_repr__` for `Registry` items.
-- Fixed an issue where calling `notify()` during shutdown would raise an exception that prevented a clean exit.
--  Fixed an issue where `jsonrpc.Request` with a single dictionary parameter would be deserialized incorrectly.
-- Fixed an issue where `jsonrpc` incorrectly treated `ConnectionResetError` as fatal, since it happens normally during shutdown.
-- Added a `Notification()` helper for `jsonrpc`.
-- Removed the brittle, complex types in `jsonrpc`. While this change makes the JSON-RPC implementation less "sound", it is significantly less annoying to work. `jsonrpc` also has plenty of tests.
-- Renamed `jsonrpc`'s `@service` decorator to `@group`, avoiding the use of the overloaded "service" term
+-   Allow passing a `Logger` instance into `WebAppRunner`.
+-   Gracefully handle `LookupError`s during `__rich_repr__` for `Registry` items.
+-   Fixed an issue where calling `notify()` during shutdown would raise an exception that prevented a clean exit.
+-   Fixed an issue where `jsonrpc.Request` with a single dictionary parameter would be deserialized incorrectly.
+-   Fixed an issue where `jsonrpc` incorrectly treated `ConnectionResetError` as fatal, since it happens normally during shutdown.
+-   Added a `Notification()` helper for `jsonrpc`.
+-   Removed the brittle, complex types in `jsonrpc`. While this change makes the JSON-RPC implementation less "sound", it is significantly less annoying to work. `jsonrpc` also has plenty of tests.
+-   Renamed `jsonrpc`'s `@service` decorator to `@group`, avoiding the use of the overloaded "service" term
 
 Tooling:
 
-- Updated `pyright` and `ruff` and fixed a few minor issues they identified.
+-   Updated `pyright` and `ruff` and fixed a few minor issues they identified.
 
 #### Other
 
-- Investigated and added [a writeup](tech-reports/camera-evaluations.md#elp-usbfhd01-arducam-5mp-ov5648) on new ELP and Arducam cameras.
-
+-   Investigated and added [a writeup](tech-reports/camera-evaluations.md#elp-usbfhd01-arducam-5mp-ov5648) on new ELP and Arducam cameras.
 
 ### July 5th, 2024
 
 Major:
-- Common workbench functionality in `@glimmer/workbenches/base`
-  - `EditorPlugin` & `EditorState`: Common `Store` functionality for managing editor state
-  - `EditorController`: Common `LitElement` helpers for interacting with an editor
-  - `EditorGroupPlugin`: Common `Store` functionality for managing the state of editor groups
-  - `EditorGroupController`: Common `LitElement` helpers for interacting with groups of editors
-  - Render helpers `renderTable()`, `renderSaveButton()`, `renderCancelButton()`
-  - Event helper `makeItemActionHandler()`
-  - Layout helper `<gl-workbench-layout>`
-  - Replaced over use of custom `Event`s with store actions provided by the plugins
-- Progress on workbenches
-  - Finished up basic Boards workbench, including editing part and fiducial entries
-  - Added basic workbench for editing Fiducial definitions
-  - Added basic workbench for editing Vision scripts
-  - Began work on "Project" workbench, but deferring for now.
-  - Moved all workbenches into `@glimmer/workbenches`
-- Improvements to state management
-  - Changed `Store`'s constructor from `constructor(initial: Partial<T>)` to `constructor(initial: T)` which makes sure that stores always have a valid state, simplifying practical use as `store.state.property` can be used instead of `store.state?.property`
-  - Added `Store.attachStore()` and `detachStore()` to allow a store to depend on another
-  - Added `checkChangedKeys()` helper
-  - Added `dispose()` to both `Store` and `ValueNotifier` to automatically clean up their resources
-  - Added tests for `Store`
-  - Reworked `@useStore` to allow Store instances on `LitElement`s to be changed instead of only one-time assignment
-  - Removed `lit/external-state.ts` as it's now unused
-  - Various small improvements to `observable`, `value-notifier`, and `store`
-  - Updated all existing `Store`s to work with new changes
+
+-   Common workbench functionality in `@glimmer/workbenches/base`
+    -   `EditorPlugin` & `EditorState`: Common `Store` functionality for managing editor state
+    -   `EditorController`: Common `LitElement` helpers for interacting with an editor
+    -   `EditorGroupPlugin`: Common `Store` functionality for managing the state of editor groups
+    -   `EditorGroupController`: Common `LitElement` helpers for interacting with groups of editors
+    -   Render helpers `renderTable()`, `renderSaveButton()`, `renderCancelButton()`
+    -   Event helper `makeItemActionHandler()`
+    -   Layout helper `<gl-workbench-layout>`
+    -   Replaced over use of custom `Event`s with store actions provided by the plugins
+-   Progress on workbenches
+    -   Finished up basic Boards workbench, including editing part and fiducial entries
+    -   Added basic workbench for editing Fiducial definitions
+    -   Added basic workbench for editing Vision scripts
+    -   Began work on "Project" workbench, but deferring for now.
+    -   Moved all workbenches into `@glimmer/workbenches`
+-   Improvements to state management
+    -   Changed `Store`'s constructor from `constructor(initial: Partial<T>)` to `constructor(initial: T)` which makes sure that stores always have a valid state, simplifying practical use as `store.state.property` can be used instead of `store.state?.property`
+    -   Added `Store.attachStore()` and `detachStore()` to allow a store to depend on another
+    -   Added `checkChangedKeys()` helper
+    -   Added `dispose()` to both `Store` and `ValueNotifier` to automatically clean up their resources
+    -   Added tests for `Store`
+    -   Reworked `@useStore` to allow Store instances on `LitElement`s to be changed instead of only one-time assignment
+    -   Removed `lit/external-state.ts` as it's now unused
+    -   Various small improvements to `observable`, `value-notifier`, and `store`
+    -   Updated all existing `Store`s to work with new changes
 
 Added:
-- Added helpers `asSet`, `SetLike`, `hasAny`, `asMap`, and `MapLike`
-- Added scroll shadows to `<gl-miniscroll>`, used in `<gl-dynamic-tabs>`
-- Added `--button-click` event for `<gl-button>` to simplify event delegation
-- Added `checked-icon` for `<gl-button toggle>` to allow changing the icon when the button is active
-- Added styling for scrollbars
+
+-   Added helpers `asSet`, `SetLike`, `hasAny`, `asMap`, and `MapLike`
+-   Added scroll shadows to `<gl-miniscroll>`, used in `<gl-dynamic-tabs>`
+-   Added `--button-click` event for `<gl-button>` to simplify event delegation
+-   Added `checked-icon` for `<gl-button toggle>` to allow changing the icon when the button is active
+-   Added styling for scrollbars
 
 Improvements & misc:
-- Pulled common filler text used in test & gallery into `@glimmer/common/testing`
-- Tweaked `<gl-dialog>` animations
-- Changed Stylelint config to allow CSS variables to start with `_`, used to denote local/private variables
-- Relaxed Eslint's `prefer-const` rule to allow for destructuring like `let [ismodified, isconst] = ...`
-- Reworked `ProjectStore` to avoid using private `_state` from `Store`
-- Added some technical terms to the spelling dictionary
-- Various fixes to formatting and typos
 
+-   Pulled common filler text used in test & gallery into `@glimmer/common/testing`
+-   Tweaked `<gl-dialog>` animations
+-   Changed Stylelint config to allow CSS variables to start with `_`, used to denote local/private variables
+-   Relaxed Eslint's `prefer-const` rule to allow for destructuring like `let [ismodified, isconst] = ...`
+-   Reworked `ProjectStore` to avoid using private `_state` from `Store`
+-   Added some technical terms to the spelling dictionary
+-   Various fixes to formatting and typos
 
 ### June 20th, 2024
 
 #### Host
 
-- Added `BaseRPCService.setup()` to allow RPC services to setup `ContextVars` for async tasks.
-- Wired up `Project` "item updated" events to the RPC service.
-- Use a discriminated union for the `Project`'s item models, allowing them to be deserialized to the correct class.
+-   Added `BaseRPCService.setup()` to allow RPC services to setup `ContextVars` for async tasks.
+-   Wired up `Project` "item updated" events to the RPC service.
+-   Use a discriminated union for the `Project`'s item models, allowing them to be deserialized to the correct class.
 
 #### Client
 
 Major:
 
-- Reorganized existing functionality (connect to machine, gcode console, axes control, etc.) into a single "Debug" workbench.
-- First, rough pass at the "Parts" workbench, which lets the user manage part definitions within the project.
-- First, rough pass at the "Boards" workbench, which lets the user manage board definitions within in the project.
-- Started building common "Workbench" functionality and patterns.
+-   Reorganized existing functionality (connect to machine, gcode console, axes control, etc.) into a single "Debug" workbench.
+-   First, rough pass at the "Parts" workbench, which lets the user manage part definitions within the project.
+-   First, rough pass at the "Boards" workbench, which lets the user manage board definitions within in the project.
+-   Started building common "Workbench" functionality and patterns.
 
 Added:
-- Added `<gl-dynamic-tabs>`, which is designed to handle tabs that are created and changed based on user interaction, like those in a text editor.
-- Added `<gl-dialog>`, which is a modal dialog for alerts, confirmations, etc.
-- Added `<gl-field-group>`, which handles displaying multiple form fields together and displaying validation errors for the whole group.
-- Added `<gl-theme>`, which applies our design tokens as css variables.
-- Reduced dependency on Shoelace, replacing the following elements with new elements:
-  - `<sl-copy>` with `<gl-copy-to-clipboard>`
-  - `<sl-alert>` with `<gl-message>`
-  - `<sl-card>` with `<gl-panel>`
-  - `<sl-switch>` with `<gl-switch>`
-  - `<sl-range>` with `<gl-range>`
-  - `<sl-tab`>, `<sl-tab-group>`, & `<sl-tab-panel>`, as we no longer use tabbed navigation.
-- Implemented a variant of the Invokers proposal, giving buttons (& similar elements) the ability to invoke an action on another element, such as opening a dialog or toggling a submenu.
-- Added the `findTarget()`, `iterateRoots()`, and `getRootElement()` to help elements find other elements across shadow DOM boundaries, especially useful for Invokers.
-- Added the `spreadEvents` Lit directive, which makes mapping multiple events a little easier.
-- Added `unflatten()` to help with processing form data.
-- Added `isMap()` and `asMap()` helpers.
+
+-   Added `<gl-dynamic-tabs>`, which is designed to handle tabs that are created and changed based on user interaction, like those in a text editor.
+-   Added `<gl-dialog>`, which is a modal dialog for alerts, confirmations, etc.
+-   Added `<gl-field-group>`, which handles displaying multiple form fields together and displaying validation errors for the whole group.
+-   Added `<gl-theme>`, which applies our design tokens as css variables.
+-   Reduced dependency on Shoelace, replacing the following elements with new elements:
+    -   `<sl-copy>` with `<gl-copy-to-clipboard>`
+    -   `<sl-alert>` with `<gl-message>`
+    -   `<sl-card>` with `<gl-panel>`
+    -   `<sl-switch>` with `<gl-switch>`
+    -   `<sl-range>` with `<gl-range>`
+    -   `<sl-tab`>, `<sl-tab-group>`, & `<sl-tab-panel>`, as we no longer use tabbed navigation.
+-   Implemented a variant of the Invokers proposal, giving buttons (& similar elements) the ability to invoke an action on another element, such as opening a dialog or toggling a submenu.
+-   Added the `findTarget()`, `iterateRoots()`, and `getRootElement()` to help elements find other elements across shadow DOM boundaries, especially useful for Invokers.
+-   Added the `spreadEvents` Lit directive, which makes mapping multiple events a little easier.
+-   Added `unflatten()` to help with processing form data.
+-   Added `isMap()` and `asMap()` helpers.
 
 Improvements & misc:
-- Reorganized the project structure a little:
-  - Moved `src/base/lit` to `src/lit`
-  - Moved `src/base` to `src/common`
-  - Moved `src/core` to `src/stores`
-  - Moved `src/ui/elements` to `src/elements`
-  - Moved `src/ui/gallery` to `src/gallery`
-  - Moved `src/ui/design-tokens` to `src/design-tokens`
-  - Moved `src/ui/components` to `src/components`
-  - Moved `src/ui/glimmer-element` to `src/elements/base`
-  - Moved events out of element/component class files into their own `{component}.events.ts` files.
-- Split up `design-token` css and galleries into logical modules
-- Gallery automatically discovers `*.gallery.ts` files, removing the need to manually register new galleries.
-- Pulled common field functionality into `renderFieldLabel()` and `renderFieldError()` helpers.
-- Minor fixes/improvements to the gallery, `<gl-icon>`, `<gl-debug-rpc>`, `<gl-stack>`, `<gl-text-field>`, `<gl-combobox>`, `<gl-debug-show-object>`, `<gl-sidenav>`, `<gl-popover>`, `<gl-dropdown>`, `<gl-menu>`, `<gl-miniscroll>`, `<gl-button>`, `Selectable`, `RouteController`, `KeyboardNavigation`, `FormAssociated` ...
-- Removed styles for targeting now unused Shoelace elements.
-- Cleaned up references to Shoelace design tokens.
-- Cleaned up unused/underused code.
-- Cleaned up imports.
-- Fixed various stylelint issue, largely just related to the order of properties.
-- Fixed up our VSCode snippets.
-- Added dependency on `ulid` for generating ULIDs for new items on the client.
-- Upgraded dependencies, including upgrading to Node 22.3, TypeScript 5.2.2 and eslint 9.
+
+-   Reorganized the project structure a little:
+    -   Moved `src/base/lit` to `src/lit`
+    -   Moved `src/base` to `src/common`
+    -   Moved `src/core` to `src/stores`
+    -   Moved `src/ui/elements` to `src/elements`
+    -   Moved `src/ui/gallery` to `src/gallery`
+    -   Moved `src/ui/design-tokens` to `src/design-tokens`
+    -   Moved `src/ui/components` to `src/components`
+    -   Moved `src/ui/glimmer-element` to `src/elements/base`
+    -   Moved events out of element/component class files into their own `{component}.events.ts` files.
+-   Split up `design-token` css and galleries into logical modules
+-   Gallery automatically discovers `*.gallery.ts` files, removing the need to manually register new galleries.
+-   Pulled common field functionality into `renderFieldLabel()` and `renderFieldError()` helpers.
+-   Minor fixes/improvements to the gallery, `<gl-icon>`, `<gl-debug-rpc>`, `<gl-stack>`, `<gl-text-field>`, `<gl-combobox>`, `<gl-debug-show-object>`, `<gl-sidenav>`, `<gl-popover>`, `<gl-dropdown>`, `<gl-menu>`, `<gl-miniscroll>`, `<gl-button>`, `Selectable`, `RouteController`, `KeyboardNavigation`, `FormAssociated` ...
+-   Removed styles for targeting now unused Shoelace elements.
+-   Cleaned up references to Shoelace design tokens.
+-   Cleaned up unused/underused code.
+-   Cleaned up imports.
+-   Fixed various stylelint issue, largely just related to the order of properties.
+-   Fixed up our VSCode snippets.
+-   Added dependency on `ulid` for generating ULIDs for new items on the client.
+-   Upgraded dependencies, including upgrading to Node 22.3, TypeScript 5.2.2 and eslint 9.
 
 ### June 7th, 2024
 
 #### Host
 
-- Added dependency on `python-ulid` for data model primary keys.
-- Initial, incomplete pass at `datamodel` for the high-level `Project` container, including stub models for boards, parts, and fiducials and `ProjectActions` to encapsulate modifications to the `Project`'s data.
-- Added example `Project` data in `datamodel/demo.py`.
-- Initial, incomplete wiring of `Project` to the client via `ProjectSubsystem` and `ProjectRPCService`.
+-   Added dependency on `python-ulid` for data model primary keys.
+-   Initial, incomplete pass at `datamodel` for the high-level `Project` container, including stub models for boards, parts, and fiducials and `ProjectActions` to encapsulate modifications to the `Project`'s data.
+-   Added example `Project` data in `datamodel/demo.py`.
+-   Initial, incomplete wiring of `Project` to the client via `ProjectSubsystem` and `ProjectRPCService`.
 
 #### Client
 
-- Lit
-  - Improvements to keyboard focus, including events as well as scrolling focused items into view automatically, such as items in `<gl-menu>`.
-- Elements
-  - Improvements to `<gl-popover>`, such as automatically anchoring to the parent element, overlay transitions to avoid layout thrashing.
-  - Improvements to `<gl-menu>`, such as improved sub menu behavior.
-  - Added `<gl-dropdown-menu>`, combining `<gl-button>` with a `<gl-menu>`.
-  - Improvements to `<gl-button-group>`, including the `align` attribute and fixing a bug where it always thought it was a dropdown.
-  - Some minor tweaks to table styling.
-  - Some minor tweaks to shell elements (`<gl-shell>`, `<gl-title-bar>`, `<gl-activity-bar>`, etc.), including pulling out common design tokens, style modifications, and fixing some issues with overflow and scrolling.
-- Core
-  - Added `projectStore`, providing initial, incomplete wiring to host-side project data.
-- Components
-  - Added the shell elements (`<gl-shell>`, `<gl-title-bar>`, `<gl-activity-bar>`, etc.) to `<gl-app>`, as well as wired up basic routing.
-  - Added rudimentary `<project-*>` elements to display project data on the client. Very incomplete, very much not representative of the final UI or UX.
+-   Lit
+    -   Improvements to keyboard focus, including events as well as scrolling focused items into view automatically, such as items in `<gl-menu>`.
+-   Elements
+    -   Improvements to `<gl-popover>`, such as automatically anchoring to the parent element, overlay transitions to avoid layout thrashing.
+    -   Improvements to `<gl-menu>`, such as improved sub menu behavior.
+    -   Added `<gl-dropdown-menu>`, combining `<gl-button>` with a `<gl-menu>`.
+    -   Improvements to `<gl-button-group>`, including the `align` attribute and fixing a bug where it always thought it was a dropdown.
+    -   Some minor tweaks to table styling.
+    -   Some minor tweaks to shell elements (`<gl-shell>`, `<gl-title-bar>`, `<gl-activity-bar>`, etc.), including pulling out common design tokens, style modifications, and fixing some issues with overflow and scrolling.
+-   Core
+    -   Added `projectStore`, providing initial, incomplete wiring to host-side project data.
+-   Components
+    -   Added the shell elements (`<gl-shell>`, `<gl-title-bar>`, `<gl-activity-bar>`, etc.) to `<gl-app>`, as well as wired up basic routing.
+    -   Added rudimentary `<project-*>` elements to display project data on the client. Very incomplete, very much not representative of the final UI or UX.
 
 ### May 27th, 2024
 
 #### Host
 
-- Improvements to Photon protocol implemention, including feeder floor programming support in both the protocol library and simulator
-- Fixed an instance where tests would occasionally warn about cancelled tasks
+-   Improvements to Photon protocol implemention, including feeder floor programming support in both the protocol library and simulator
+-   Fixed an instance where tests would occasionally warn about cancelled tasks
 
 #### Client
 
 Meta:
 
-- Added list of recommended extensions for VSCode
-- Moved some items in `elements` to `components`, seperating baseline building-block elements and glimmer-specific application components.
-- Added `stylelint` configuration and linting
-- Added dependency on `@lit-labs/observer`, required by `<gl-miniscroll>`
-- Added dependency on `@floating-ui/dom`, required for `<gl-popover>`
-- Various bits of cleanup and reorganization
+-   Added list of recommended extensions for VSCode
+-   Moved some items in `elements` to `components`, seperating baseline building-block elements and glimmer-specific application components.
+-   Added `stylelint` configuration and linting
+-   Added dependency on `@lit-labs/observer`, required by `<gl-miniscroll>`
+-   Added dependency on `@floating-ui/dom`, required for `<gl-popover>`
+-   Various bits of cleanup and reorganization
 
 Base:
 
-- Added `eventSpy` test helper
+-   Added `eventSpy` test helper
 
 Lit:
 
-- Added shortcuts `@element`, `@attribute`, `@booleanAttribute`, and more
-- Added validity reporting to `form-associated`
-- Added `SlotPresenceController`
-- Added `KeyboardNavigationController`
-- Improved `selectable` to work with keyboard navigation, add `selectionCallback`, and prevent clicks on disabled and inert items
+-   Added shortcuts `@element`, `@attribute`, `@booleanAttribute`, and more
+-   Added validity reporting to `form-associated`
+-   Added `SlotPresenceController`
+-   Added `KeyboardNavigationController`
+-   Improved `selectable` to work with keyboard navigation, add `selectionCallback`, and prevent clicks on disabled and inert items
 
 Core:
 
-- Wired up feeder floor programming RPC methods
+-   Wired up feeder floor programming RPC methods
 
 Elements:
 
-- Added `design-tokens`, global style properties for controlling the overall visual appearance. Exposed a subset of these properties to both TypeScript and CSS, and a gallery page for viewing the tokens
-- Removed most usage of Shoelace design tokens, instead relying on our design tokens
-- Added a set of semantic and primitive color design tokens derived from Tailwind
-- Added `<gl-text-field>`, a customized text field supporting inline toggle and action buttons, along with comprehensive gallery and tests
-- Added `<gl-button>`, a customized button with Glimmer-specific functionality such as loading states, toggle states, semantic and functional variants, grouping with `<gl-button-group>`, popovers, and integration with `<gl-text-field>` and `<gl-icon>`
-- Replaced usage of `<sl-input>` and `<sl-button>` with `<gl-text-field>` and `<gl-button>` respectively
-- Exposed more flexbox options through `<gl-stack>`'s attributes, including `reverse`, `wrap`, `justify-content`, `align-content`, `align-items`, `align-self`, `grow`, and `shrink`.
-- Reworked how `Padding` and `Spacing` helper attributes work
-- Added `<gl-icon spin>` so that any icon can be animated as spinning, removing our dependency on `<sl-spinner>`
-- Added `<gl-badge>`, a customized text "badge" that integrates well with `<gl-text-input>` and removed usage of `<sl-badge>`
-- Added `<gl-sidenav-divider>` and `<gl-sidenav-header>`
-- Added `<gl-miniscroll>`, a utility element that provides scroll controls instead of a scrollbar
-- Initial, incomplete pass at UI shell, including `<gl-shell>`, `<gl-activity-bar>`, `<gl-status-bar>`, and `<gl-title-bar>`
-- Initial pass at `<gl-combobox>`, a form element for selection and autocomplete
-- Initial pass at `<gl-popover>`, used for dropdown menus, combobox selection, and any elements that need to "float" above the UI
-- Some improvements to `<gl-menu>` and `<gl-menu-item>`, though still incomplete.
+-   Added `design-tokens`, global style properties for controlling the overall visual appearance. Exposed a subset of these properties to both TypeScript and CSS, and a gallery page for viewing the tokens
+-   Removed most usage of Shoelace design tokens, instead relying on our design tokens
+-   Added a set of semantic and primitive color design tokens derived from Tailwind
+-   Added `<gl-text-field>`, a customized text field supporting inline toggle and action buttons, along with comprehensive gallery and tests
+-   Added `<gl-button>`, a customized button with Glimmer-specific functionality such as loading states, toggle states, semantic and functional variants, grouping with `<gl-button-group>`, popovers, and integration with `<gl-text-field>` and `<gl-icon>`
+-   Replaced usage of `<sl-input>` and `<sl-button>` with `<gl-text-field>` and `<gl-button>` respectively
+-   Exposed more flexbox options through `<gl-stack>`'s attributes, including `reverse`, `wrap`, `justify-content`, `align-content`, `align-items`, `align-self`, `grow`, and `shrink`.
+-   Reworked how `Padding` and `Spacing` helper attributes work
+-   Added `<gl-icon spin>` so that any icon can be animated as spinning, removing our dependency on `<sl-spinner>`
+-   Added `<gl-badge>`, a customized text "badge" that integrates well with `<gl-text-input>` and removed usage of `<sl-badge>`
+-   Added `<gl-sidenav-divider>` and `<gl-sidenav-header>`
+-   Added `<gl-miniscroll>`, a utility element that provides scroll controls instead of a scrollbar
+-   Initial, incomplete pass at UI shell, including `<gl-shell>`, `<gl-activity-bar>`, `<gl-status-bar>`, and `<gl-title-bar>`
+-   Initial pass at `<gl-combobox>`, a form element for selection and autocomplete
+-   Initial pass at `<gl-popover>`, used for dropdown menus, combobox selection, and any elements that need to "float" above the UI
+-   Some improvements to `<gl-menu>` and `<gl-menu-item>`, though still incomplete.
 
 Components:
 
-- Further implemented feeder controls, including:
-  - `<gl-feeder-control>` as a container
-  - `<gl-feeder-controls-feeders>` for discovering and picking feeders
-  - `<gl-feeder-control-feeder>` for controling a specific feeder
-  - `<gl-feeder-control-floor-programmer>` for programming feeder floor addresses
-
+-   Further implemented feeder controls, including:
+    -   `<gl-feeder-control>` as a container
+    -   `<gl-feeder-controls-feeders>` for discovering and picking feeders
+    -   `<gl-feeder-control-feeder>` for controling a specific feeder
+    -   `<gl-feeder-control-floor-programmer>` for programming feeder floor addresses
 
 ### May 10th, 2024
 
 #### Host
 
-- Added `RS485` implementation and tests, working from vignette code and Marlin.
-- Added `Photon` protocol implementation and tests, working from vignette code and Photon firmware.
-- Added `Photon` support to the simulator, along with extended commands `REMOVE_FEEDER`, `ADD_FEEDER`, `REMOVE_ALL_FEEDERS` and `ADD_ALL_FEEDERS`.
-- Added full simulator-based integration tests for `Photon`.
-- Added basic RPC service for `Photon`, along with `PhotonState` and `FeederState`.
-- Reworked `Controller`'s light control methods from separate `enable_light`/`disable_light` to a single `set_light` method.
-- Moved pytest fixtures for the simulator into `conftest.py` so they can be used by multiple test files.
-- Changed the JSONRPC `@method` decorator to more strictly type check the decoratored method's return value. This helps avoid some inscrutable errors when returning a type that can't be serialized to JSON.
-- Updated `pydantic` dependency to `2.7.1`.
+-   Added `RS485` implementation and tests, working from vignette code and Marlin.
+-   Added `Photon` protocol implementation and tests, working from vignette code and Photon firmware.
+-   Added `Photon` support to the simulator, along with extended commands `REMOVE_FEEDER`, `ADD_FEEDER`, `REMOVE_ALL_FEEDERS` and `ADD_ALL_FEEDERS`.
+-   Added full simulator-based integration tests for `Photon`.
+-   Added basic RPC service for `Photon`, along with `PhotonState` and `FeederState`.
+-   Reworked `Controller`'s light control methods from separate `enable_light`/`disable_light` to a single `set_light` method.
+-   Moved pytest fixtures for the simulator into `conftest.py` so they can be used by multiple test files.
+-   Changed the JSONRPC `@method` decorator to more strictly type check the decoratored method's return value. This helps avoid some inscrutable errors when returning a type that can't be serialized to JSON.
+-   Updated `pydantic` dependency to `2.7.1`.
 
 #### Client
 
 Meta:
 
-- Switched to package alias imports instead of nested relative imports, for example, `@glimmer/base/thing` instead of `../../base/thing`.
-- Silenced Lit's devmode warning when running tests, since we *want* Lit in devmode during tests.
-- Added test groups so we can run only specific tests, for example, `npm run test -- --group value-notifier`.
-- Added workaround for issue with running test concurrently.
-- Be more consistent about test suite names.
-- Added dependency on `@ctrl/tinycolor` for parsing and manipulating colors, which is also used by Shoelace.
-- Remove unneeded `event-typing` helpers, since it's easier and better practice to subclass `Event` than use `CustomEvent`.
-- Added `copyright`, `component`, `component-styles`, and `component-gallery` VSCode snippets to help with creating new files.
+-   Switched to package alias imports instead of nested relative imports, for example, `@glimmer/base/thing` instead of `../../base/thing`.
+-   Silenced Lit's devmode warning when running tests, since we _want_ Lit in devmode during tests.
+-   Added test groups so we can run only specific tests, for example, `npm run test -- --group value-notifier`.
+-   Added workaround for issue with running test concurrently.
+-   Be more consistent about test suite names.
+-   Added dependency on `@ctrl/tinycolor` for parsing and manipulating colors, which is also used by Shoelace.
+-   Remove unneeded `event-typing` helpers, since it's easier and better practice to subclass `Event` than use `CustomEvent`.
+-   Added `copyright`, `component`, `component-styles`, and `component-gallery` VSCode snippets to help with creating new files.
 
 Base:
 
-- Added `RecordNotifier`, which is used to provide change notifications on plain objects (`Record`s).
-- Added `@observableRecord` as sugar for having a property that's backed by `RecordNotifier`.
-- Added `Store` which builds on `RecordNotifier` to provide a basic reactive *store* base class.
-- Added `mouse` testing helper for simulating user-initiated mouse interactions.
+-   Added `RecordNotifier`, which is used to provide change notifications on plain objects (`Record`s).
+-   Added `@observableRecord` as sugar for having a property that's backed by `RecordNotifier`.
+-   Added `Store` which builds on `RecordNotifier` to provide a basic reactive _store_ base class.
+-   Added `mouse` testing helper for simulating user-initiated mouse interactions.
 
 Lit:
 
-- Made `@externalState()` work without specifying a specific property on the target state object.
-- Renamed `@externalState()`'s `changed` argument to `changedKey` for clarity and consistency with Lit.
-- Added `query.ts` helpers for access to the functionality in Lit's `@query`, `@queryAll`, `@queryAssignedElements`, etc. decorators without having to actually use the decorators.
-- Added `AnchorLike` mixin and `AnchorProxyController` to provide common properties and behavior for custom elements that act like `<a>` tags.
-- Added `SelectionController`, `HasSingleSelection`, `HasMultiSelection`, and `HasSingleOrMultiSelection` to provide common behavior for custom elements that have selectable children.
+-   Made `@externalState()` work without specifying a specific property on the target state object.
+-   Renamed `@externalState()`'s `changed` argument to `changedKey` for clarity and consistency with Lit.
+-   Added `query.ts` helpers for access to the functionality in Lit's `@query`, `@queryAll`, `@queryAssignedElements`, etc. decorators without having to actually use the decorators.
+-   Added `AnchorLike` mixin and `AnchorProxyController` to provide common properties and behavior for custom elements that act like `<a>` tags.
+-   Added `SelectionController`, `HasSingleSelection`, `HasMultiSelection`, and `HasSingleOrMultiSelection` to provide common behavior for custom elements that have selectable children.
 
 Core:
 
-- Re-organized `core` into a set of `Store`s (`HostStore`, `MachineStore`, etc.) to simplify state management.
-- Remove now unused `@glimmerState` decorator.
-- Reworked light control RPC methods from `enableLight()`/`disableLight()` to `setLight()`, matching the host.
-- Added `PhotonStore`.
+-   Re-organized `core` into a set of `Store`s (`HostStore`, `MachineStore`, etc.) to simplify state management.
+-   Remove now unused `@glimmerState` decorator.
+-   Reworked light control RPC methods from `enableLight()`/`disableLight()` to `setLight()`, matching the host.
+-   Added `PhotonStore`.
 
 Elements:
 
-- Reworked all elements that use Glimmer's state to use the new `Store`s.
-- Added helpers for elements that have a `spacing` or `padding` attribute, for example, `<gl-stack spacing="xs">`.
-- Hoisted external state out of `<gl-connecting-to-host>`, simplifying it.
-- Added incomplete `<gl-menu>`, which will eventually be used for selection menus.
-- Added `<gl-sidenav>`, a nestable, collapsable, vertically stacked navigation component.
-- Changed the element gallery to use `<gl-sidenav>` instead of `<sl-tree>`.
-- Added `<gl-machine-control-lights>` for controlling the camera lights.
-- Started on `<gl-feeder-control>` for interacting with feeders, very incomplete at this point.
+-   Reworked all elements that use Glimmer's state to use the new `Store`s.
+-   Added helpers for elements that have a `spacing` or `padding` attribute, for example, `<gl-stack spacing="xs">`.
+-   Hoisted external state out of `<gl-connecting-to-host>`, simplifying it.
+-   Added incomplete `<gl-menu>`, which will eventually be used for selection menus.
+-   Added `<gl-sidenav>`, a nestable, collapsable, vertically stacked navigation component.
+-   Changed the element gallery to use `<gl-sidenav>` instead of `<sl-tree>`.
+-   Added `<gl-machine-control-lights>` for controlling the camera lights.
+-   Started on `<gl-feeder-control>` for interacting with feeders, very incomplete at this point.
 
 ### April 26th, 2024
 
 #### Host
 
 Signals:
-- Added dependency on Blinker for Signals/events
-- Added signals for `MachineState` and `ControllerState` change
+
+-   Added dependency on Blinker for Signals/events
+-   Added signals for `MachineState` and `ControllerState` change
 
 RPC:
-- Added support for JSON-RPC notifications via `notify`
-- Added `RPCServerContext` with `notify()` so RPC methods can send notifications
-- Added `event.heartbeat` notification
-- Added `event.machine.state` notification
+
+-   Added support for JSON-RPC notifications via `notify`
+-   Added `RPCServerContext` with `notify()` so RPC methods can send notifications
+-   Added `event.heartbeat` notification
+-   Added `event.machine.state` notification
 
 I2C & pressure sensors:
-- Added `I2C` class for I2C communication over Marlin
-- Added `XGZP` pressure sensor driver
-- Added `PCA` I2C mux driver
-- Added `machine.pressure` RPC
-- Added I2C, PCA, and XGZP support in the simulator, along with the `SIMULATE_PRESSURE` command
+
+-   Added `I2C` class for I2C communication over Marlin
+-   Added `XGZP` pressure sensor driver
+-   Added `PCA` I2C mux driver
+-   Added `machine.pressure` RPC
+-   Added I2C, PCA, and XGZP support in the simulator, along with the `SIMULATE_PRESSURE` command
 
 #### Client
 
 Meta:
 
-- Moved tests alongside their files, e.g.: `jsonrpc/connection.ts`'s test is now at `jsonrpc/connection.test.ts`
-- Moved each element into its own folder with seperate styles. Element folders contain:
-  - `{element}.ts`: element class definition
-  - `{element}.styles.ts`: element styles
-  - `{element}.gallery.ts`: element gallery configuration
-  - `{element}.test.ts`: element tests
-  - `index.ts`: exports the element class
-- Tooling configuration changes
-  - Changed formatter line length to 120 characters
-  - Support package-relative imports
-- Cleaned up deeply nested relative imports to use package-relative imports, e.g., `../../base/string` becomes `base/string`.
+-   Moved tests alongside their files, e.g.: `jsonrpc/connection.ts`'s test is now at `jsonrpc/connection.test.ts`
+-   Moved each element into its own folder with seperate styles. Element folders contain:
+    -   `{element}.ts`: element class definition
+    -   `{element}.styles.ts`: element styles
+    -   `{element}.gallery.ts`: element gallery configuration
+    -   `{element}.test.ts`: element tests
+    -   `index.ts`: exports the element class
+-   Tooling configuration changes
+    -   Changed formatter line length to 120 characters
+    -   Support package-relative imports
+-   Cleaned up deeply nested relative imports to use package-relative imports, e.g., `../../base/string` becomes `base/string`.
 
 JSON-RPC:
 
-- Added support for notifications via `Connection.subscribe()`
-- Added the `ConnectionStub` helper to make testing easier
-- Made `call`, `subscribe`, and `stub` generic on the result type, eliminating typecasts in calling code
-- Refactored into multiple files
+-   Added support for notifications via `Connection.subscribe()`
+-   Added the `ConnectionStub` helper to make testing easier
+-   Made `call`, `subscribe`, and `stub` generic on the result type, eliminating typecasts in calling code
+-   Refactored into multiple files
 
 Base:
 
-- Added `Set` operations, some `String` helpers, and `Object` helpers
-- Added rudimentary `ValueNotifier` and `@observable` for attaching events to object properties
+-   Added `Set` operations, some `String` helpers, and `Object` helpers
+-   Added rudimentary `ValueNotifier` and `@observable` for attaching events to object properties
 
 Lit:
 
-- Added `HasElementInternals`, `IsFormAssociated`, and `HasSubForm` mixins for custom form control elements
-- Added `@watch` and `IsWatchable` for quick callbacks property changes
-- Added `@externalState` for binding Lit reactive properties to external state
-- Added `RouteController` for encapsulating the pattern of swapping out an element's content based on a "route" and `LocationHashSource` to tie it to the window's URL
-- Added typed `LitElement` mixins for better TypeScript integration when using mixins
-- Added `aliases` to make importing Lit stuff easier
+-   Added `HasElementInternals`, `IsFormAssociated`, and `HasSubForm` mixins for custom form control elements
+-   Added `@watch` and `IsWatchable` for quick callbacks property changes
+-   Added `@externalState` for binding Lit reactive properties to external state
+-   Added `RouteController` for encapsulating the pattern of swapping out an element's content based on a "route" and `LocationHashSource` to tie it to the window's URL
+-   Added typed `LitElement` mixins for better TypeScript integration when using mixins
+-   Added `aliases` to make importing Lit stuff easier
 
 Core:
 
-- Added element gallery (`/gallery.html`) for testing/demoing elements
-- Added `host` and `machine` RPC clients
-- Added base `GlimmerElement` class and styles which serves as the base class for all of our custom elements
-- Added `@glimmerState` for reacting to changes to `Glimmer`'s state
-- Added type helpers for `CustomEvent`/`GlEvent`
+-   Added element gallery (`/gallery.html`) for testing/demoing elements
+-   Added `host` and `machine` RPC clients
+-   Added base `GlimmerElement` class and styles which serves as the base class for all of our custom elements
+-   Added `@glimmerState` for reacting to changes to `Glimmer`'s state
+-   Added type helpers for `CustomEvent`/`GlEvent`
 
 Shoelace:
 
-- Added `<gl-icon>` support for buttons and inputs
-- Added common styles for form controls
-- Added common styles for tab groups
+-   Added `<gl-icon>` support for buttons and inputs
+-   Added common styles for form controls
+-   Added common styles for tab groups
 
 Elements:
 
-- `<gl-icon>` which provides Material Symbols
-- `<gl-list>`, `<gl-stack>`, `<gl-center>`, `<gl-columns>` for layout
-- `<gl-debug-show-object>` for debugging
-- `<gl-debug-rpc>` to show RPCs
-- `<gl-connecting-to-host>` to cover the screen until the client connects to the host
-- `<gl-console-output>` for debugging
-- `<gl-gcode-console>` for directly interacting with the controller
-- `<gl-machine-control>` as a host for all machine controls
-- `<gl-machine-control-connection>` for connecting to the controller
-- `<gl-machine-control-axes>` for controlling the machine's axes
-- `<gl-machine-control-pneumatics>` for controlling the machine's pneumatics
+-   `<gl-icon>` which provides Material Symbols
+-   `<gl-list>`, `<gl-stack>`, `<gl-center>`, `<gl-columns>` for layout
+-   `<gl-debug-show-object>` for debugging
+-   `<gl-debug-rpc>` to show RPCs
+-   `<gl-connecting-to-host>` to cover the screen until the client connects to the host
+-   `<gl-console-output>` for debugging
+-   `<gl-gcode-console>` for directly interacting with the controller
+-   `<gl-machine-control>` as a host for all machine controls
+-   `<gl-machine-control-connection>` for connecting to the controller
+-   `<gl-machine-control-axes>` for controlling the machine's axes
+-   `<gl-machine-control-pneumatics>` for controlling the machine's pneumatics
