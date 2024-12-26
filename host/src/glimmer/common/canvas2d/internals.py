@@ -7,7 +7,7 @@
 import dataclasses
 from binascii import b2a_base64
 from pathlib import Path
-from typing import Literal, Self
+from typing import Literal, Protocol, Self, override
 
 import numpy as np
 
@@ -15,10 +15,13 @@ from .types import (
     Color,
     GlobalCompositeOperation,
     ICanvasRenderingContext2D,
+    IImageBitmap,
     ImageData,
     ImageMIMETypeOrAlias,
     ImageMIMETypes,
     LineDash,
+    SupportsImageEncoding,
+    SupportsToImage,
     TextAlign,
     TextBaseline,
 )
@@ -120,6 +123,80 @@ class FontInfo:
             font_size = 16
 
         return cls(style=font_style, weight=font_weight, families=font_families, size=font_size)
+
+
+class ImageEncodingMixin(SupportsImageEncoding, Protocol):
+    """Helper mixin for SupportsImageEncoding allowing subclasses to just implement `encode()` to get all of the
+    functionality needed."""
+
+    @override
+    def save(self, filename: Path | str, quality: float | None = None):
+        filename = Path(filename)
+        mime_type = image_mime_type_from_path(filename)
+        encoded = self.encode(mime_type=mime_type, quality=quality)
+        filename.write_bytes(encoded)
+
+    @override
+    def to_data_url(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> str:
+        mime_type = ensure_image_mime_type(mime_type)
+        return create_data_url(mime_type=mime_type, data=self.encode(mime_type=mime_type, quality=quality))
+
+    @override
+    def _repr_png_(self) -> bytes | None:
+        return self.encode("png")
+
+    @override
+    def _repr_jpeg_(self) -> bytes | None:
+        return self.encode("jpg")
+
+
+class ImageEncodingWithToImageMixin(SupportsToImage, SupportsImageEncoding, Protocol):
+    """Helper mixin for SupportsImageEncoding allowing subclasses to just implement `to_image()` to get all of the
+    functionality needed."""
+
+    def __image_data__(self):
+        return self.to_image().__image_data__()
+
+    @override
+    def encode(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
+        return self.to_image().encode(mime_type=mime_type, quality=quality)
+
+    @override
+    def save(self, filename: Path | str, quality: float | None = None):
+        self.to_image().save(filename=filename, quality=quality)
+
+    @override
+    def to_data_url(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> str:
+        return self.to_image().to_data_url(mime_type=mime_type, quality=quality)
+
+    @override
+    def _repr_png_(self) -> bytes | None:
+        return self.to_image().encode("png")
+
+    @override
+    def _repr_jpeg_(self) -> bytes | None:
+        return self.to_image().encode("jpg")
+
+
+class BaseImageBitmap(ImageEncodingMixin, IImageBitmap, Protocol):
+    """Helper base class for IImageBitmap implementations that provides sensible default implementations for
+    a few methods."""
+
+    width: int
+    height: int
+
+    def __init__(self, *, width: int, height: int):
+        super().__init__()
+        self.width = width
+        self.height = height
+
+    @override
+    def data(self) -> ImageData:
+        return self.__image_data__()
+
+    @override
+    def copy(self) -> Self:
+        return self.__copy__()
 
 
 def ensure_image_mime_type(value: ImageMIMETypeOrAlias) -> ImageMIMETypes:

@@ -21,10 +21,8 @@ from glimmer.common.canvas2d import (
     ImageData,
     ImageMIMETypeOrAlias,
     SupportsImageData,
-    SupportsImageEncodeSave,
-    SupportsImageRepr,
-    SupportsToImage,
 )
+from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.math import Vec2D
 
 
@@ -52,7 +50,7 @@ class AnnotationStyles:
     qualitative_colormap: list[str] = field(default_factory=colormaps.qualitative_light)
 
 
-class Annotator(SupportsImageData, SupportsToImage, SupportsImageRepr, SupportsImageEncodeSave):
+class Annotator(ImageEncodingWithToImageMixin):
     def __init__(self, src: IImageBitmap | SupportsImageData | Self):
         super().__init__()
 

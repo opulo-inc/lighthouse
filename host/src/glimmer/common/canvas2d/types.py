@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Literal, Protocol, override, runtime_checkable
+from typing import Any, Literal, Protocol, Self, runtime_checkable
 
 import numpy as np
 
@@ -82,7 +82,8 @@ class SupportsImageData(Protocol):
         ...
 
 
-class SupportsImageEncodeSave(Protocol):
+@runtime_checkable
+class SupportsImageEncoding(Protocol):
     def save(self, filename: str | Path, quality: float | None = None):
         """Encodes and saves the image to the given filename."""
         ...
@@ -96,9 +97,6 @@ class SupportsImageEncodeSave(Protocol):
         """
         ...
 
-
-@runtime_checkable
-class SupportsToDataURL(Protocol):
     def to_data_url(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> str:
         """Encodes the image to the specified format.
 
@@ -108,15 +106,17 @@ class SupportsToDataURL(Protocol):
         """
         ...
 
+    def _repr_png_(self) -> bytes | None:
+        """Rich repr for IPython"""
+        return self.encode("image/png")
+
+    def _repr_jpeg_(self) -> bytes | None:
+        """Rich repr for IPython"""
+        return self.encode("image/jpeg")
+
 
 @runtime_checkable
-class SupportsImageRepr(Protocol):
-    def _repr_png_(self) -> bytes | None: ...
-    def _repr_jpeg_(self) -> bytes | None: ...
-
-
-@runtime_checkable
-class IImageBitmap(SupportsImageData, SupportsImageEncodeSave, SupportsToDataURL, SupportsImageRepr, Protocol):
+class IImageBitmap(SupportsImageData, SupportsImageEncoding, Protocol):
     """Abstract class for image bitmaps.
 
     See:
@@ -127,16 +127,14 @@ class IImageBitmap(SupportsImageData, SupportsImageEncodeSave, SupportsToDataURL
     height: int
 
     def data(self) -> ImageData:
-        """Returns a view or copy of the underlying RGBA data."""
-        return self.__image_data__()
+        """Returns a view or copy of the underlying RGBA data, should be equivalent to `__image_data__()`"""
+        ...
 
-    @override
-    def _repr_png_(self) -> bytes | None:
-        return self.encode("png")
+    def copy(self) -> Self:
+        """Returns a copy of this image, should be equivalent to `__copy__()`"""
+        ...
 
-    @override
-    def _repr_jpeg_(self) -> bytes | None:
-        return self.encode("jpg")
+    def __copy__(self) -> Self: ...
 
 
 class IImageBitmapCreator(Protocol):
@@ -158,7 +156,7 @@ class SupportsToImage(Protocol):
         ...
 
 
-class ICanvas(SupportsImageData, SupportsToImage, Protocol):
+class ICanvas(SupportsImageData, SupportsToImage, SupportsImageEncoding, Protocol):
     """Abstract class for Canvas.
 
     See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement
@@ -168,12 +166,6 @@ class ICanvas(SupportsImageData, SupportsToImage, Protocol):
     height: int
 
     def get_context(self) -> ICanvasRenderingContext2D: ...
-
-    def _repr_png_(self) -> bytes | None:
-        return self.to_image()._repr_png_()  # type: ignore
-
-    def _repr_jpeg_(self) -> bytes | None:
-        return self.to_image()._repr_jpeg_()  # type: ignore
 
 
 class ICanvasRenderingContext2D(Protocol):

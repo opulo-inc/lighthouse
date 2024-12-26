@@ -23,13 +23,13 @@ import skia
 
 from .color import ensure_color4f
 from .internals import (
+    BaseImageBitmap,
     Canvas2DState,
     FontInfo,
+    ImageEncodingWithToImageMixin,
     create_blank_image_data,
-    create_data_url,
     default_image_quality_for_mime_type,
     ensure_image_mime_type,
-    image_mime_type_from_path,
 )
 from .types import (
     Color,
@@ -37,7 +37,6 @@ from .types import (
     GlobalCompositeOperation,
     ICanvas,
     ICanvasRenderingContext2D,
-    IImageBitmap,
     IImageBitmapCreator,
     ImageData,
     ImageMIMETypeOrAlias,
@@ -46,10 +45,10 @@ from .types import (
 )
 
 
-class SkiaImageBitmap(IImageBitmap, IImageBitmapCreator):
-    def __init__(self, src: SupportsImageData | ImageData | SupportsToImage | skia.Image):
-        super().__init__()
+class SkiaImageBitmap(BaseImageBitmap, IImageBitmapCreator):
+    skia_image: skia.Image
 
+    def __init__(self, src: SupportsImageData | ImageData | SupportsToImage | skia.Image):
         if isinstance(src, SkiaImageBitmap):
             src = src.skia_image
 
@@ -71,15 +70,18 @@ class SkiaImageBitmap(IImageBitmap, IImageBitmapCreator):
             msg = f"src must be either one of IHasImageData, skia.Image, np.ndarray, got {src!r}"
             raise TypeError(msg)
 
-        src = _force_rgba(src)
+        src_skimg = _force_rgba(src)
 
-        self.skia_image: skia.Image = src
-        self.width = self.skia_image.width()
-        self.height = self.skia_image.height()
+        super().__init__(width=src_skimg.width(), height=src_skimg.height())
+        self.skia_image = src_skimg
 
     @override
     def __image_data__(self) -> ImageData:
         return self.skia_image.toarray()
+
+    @override
+    def __copy__(self):
+        return self.__class__(self.__image_data__())
 
     @override
     @classmethod
@@ -104,13 +106,6 @@ class SkiaImageBitmap(IImageBitmap, IImageBitmapCreator):
         return cls(img)
 
     @override
-    def save(self, filename: Path | str, quality: float | None = None):
-        filename = Path(filename)
-        mime_type = image_mime_type_from_path(filename)
-        encoded = self.encode(mime_type=mime_type, quality=quality)
-        filename.write_bytes(encoded)
-
-    @override
     def encode(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
         match ensure_image_mime_type(mime_type):
             case "image/jpeg":
@@ -129,13 +124,8 @@ class SkiaImageBitmap(IImageBitmap, IImageBitmapCreator):
 
         return bytes(data.data())
 
-    @override
-    def to_data_url(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> str:
-        mime_type = ensure_image_mime_type(mime_type)
-        return create_data_url(mime_type=mime_type, data=self.encode(mime_type=mime_type, quality=quality))
 
-
-def _force_rgba(src: skia.Image):
+def _force_rgba(src: skia.Image) -> skia.Image:
     # Force RGBA colortype since by default, skia-python will load images using N32 which can be BGRA on some platforms.
     #
     # See:
@@ -161,7 +151,7 @@ def _force_rgba(src: skia.Image):
     )
 
 
-class SkiaCanvas(ICanvas):
+class SkiaCanvas(ImageEncodingWithToImageMixin, ICanvas):
     def __init__(
         self,
         width: int,
@@ -200,10 +190,6 @@ class SkiaCanvas(ICanvas):
     @override
     def to_image(self) -> SkiaImageBitmap:
         return SkiaImageBitmap(self.skia_surface.makeImageSnapshot())
-
-    @override
-    def __image_data__(self) -> ImageData:
-        return self.to_image().__image_data__()
 
 
 class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):

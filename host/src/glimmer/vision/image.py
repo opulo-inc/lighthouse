@@ -16,8 +16,8 @@ from cv2.typing import MatLike
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import (
+    BaseImageBitmap,
     create_blank_image_data,
-    create_data_url,
     default_image_quality_for_mime_type,
     ensure_image_mime_type,
     image_mime_type_from_path,
@@ -28,15 +28,16 @@ from glimmer.common.paths import sanitize_path_name
 type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
 
 
-class _VisionImageCommon(canvas2d.IImageBitmap):
+class _BaseVisionImage(BaseImageBitmap):
     mat: MatLike
     colorspace: Colorspace
 
     def __init__(self, mat: MatLike, colorspace: Colorspace):
-        super().__init__()
+        width, height = mat.shape[:2]
+
+        super().__init__(width=width, height=height)
         self.mat = mat
         self.colorspace = colorspace
-        self.height, self.width = mat.shape[:2]
 
     @override
     def __image_data__(self) -> canvas2d.ImageData:
@@ -52,12 +53,11 @@ class _VisionImageCommon(canvas2d.IImageBitmap):
         return _mat_encode(mat=self.mat, mime_type=mime_type, quality=quality)
 
     @override
-    def to_data_url(self, mime_type: canvas2d.ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> str:
-        mime_type = ensure_image_mime_type(mime_type)
-        return create_data_url(mime_type=mime_type, data=self.encode(mime_type=mime_type, quality=quality))
+    def __copy__(self) -> Self:
+        return self.__class__(self.mat.copy(), colorspace=self.colorspace)
 
 
-class VisionImage(_VisionImageCommon, canvas2d.IImageBitmapCreator):
+class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     mat: MatLike
     colorspace: Colorspace
     checkpoints: list[VisionImageCheckpoint]
@@ -119,9 +119,6 @@ class VisionImage(_VisionImageCommon, canvas2d.IImageBitmapCreator):
     def to_rgba(self):
         return self.to_colorspace("RGBA")
 
-    def __copy__(self) -> Self:
-        return self.__class__(self.mat.copy(), colorspace=self.colorspace)
-
     def checkpoint(self, label: str | None = None, annotated: canvas2d.SupportsImageData | None = None):
         if label is None:
             label = f"{len(self.checkpoints)}"
@@ -153,7 +150,7 @@ class VisionImage(_VisionImageCommon, canvas2d.IImageBitmapCreator):
         self.checkpoints = VisionImageCheckpointList()
 
 
-class VisionImageCheckpoint(_VisionImageCommon):
+class VisionImageCheckpoint(_BaseVisionImage):
     label: str
     mat: MatLike
     colorspace: Colorspace

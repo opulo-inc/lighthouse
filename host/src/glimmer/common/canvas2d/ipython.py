@@ -12,7 +12,7 @@ except ImportError:
 from collections.abc import Sequence
 
 from .default import ImageBitmap
-from .types import SupportsImageRepr, SupportsToImage
+from .types import SupportsImageEncoding, SupportsToImage
 
 
 def image_grid(*imgs, columns=4, labels: Sequence[str] | None = None):
@@ -27,8 +27,7 @@ def image_grid(*imgs, columns=4, labels: Sequence[str] | None = None):
     for img in imgs:
         if isinstance(img, SupportsToImage):
             img = img.to_image()  # noqa: PLW2901
-
-        elif isinstance(img, SupportsImageRepr):
+        elif isinstance(img, SupportsImageEncoding):
             converted_images.append(img)
         else:
             converted_images.append(ImageBitmap(img))
