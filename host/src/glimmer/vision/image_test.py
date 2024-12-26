@@ -151,3 +151,22 @@ def test_to_canvas_image_bitmap():
     cv_img = VisionImage.load(resources.path("resources/red-4x4.png"))
     canvas_img = ImageBitmap(cv_img)
     assert np.all(canvas_img.data() == red_4x4_pixels)
+
+
+def test_checkpointing(tmp_path):
+    cv_img = VisionImage.load(resources.path("resources/red-4x4.png"))
+
+    assert len(cv_img.checkpoints) == 0
+
+    cv_img.checkpoint("initial")
+    cv_img.checkpoint("second checkpoint!", annotated=ImageBitmap.create(4, 4))
+    assert len(cv_img.checkpoints) == 2
+
+    # Save the checkpoints and check that it saves everything.
+    cv_img.save_checkpoints(tmp_path / "red.webp")
+
+    assert (tmp_path / "red-0-initial.webp").exists(), "initial checkpoint image should've been saved"
+    assert (tmp_path / "red-1-second-checkpoint.webp").exists(), "second checkpoint image should've been saved"
+    assert (
+        tmp_path / "red-1-second-checkpoint.annotated.webp"
+    ).exists(), "annotated second checkpoint image should've been saved"
