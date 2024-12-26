@@ -1,0 +1,54 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+
+import re
+import unicodedata
+from pathlib import Path
+
+
+def sanitize_filename(value: str, max_len: int | None = 200) -> str:
+    """Turn an arbitrary string into a valid filename.
+
+    - Converts from unicode to ASCII
+    - Converts spaces and repeated dashes into single dashes
+    - Removes characters that aren't alphanumeric, underscore, dot, or dash
+    - Converts to lowercase
+    - Strips leading/trailing whitespace, dashes, and underscores
+    - Limits length to `max_len`
+    - Preserves extension
+
+    Refs:
+    - https://github.com/django/django/blob/stable/5.1.x/django/utils/text.py#L452
+    """
+    # normalize to ASCII
+    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+
+    # remove any characters that aren't word characters, dash, or dot.
+    value = re.sub(r"[^\w\s\-\.]", "", value.lower())
+
+    # check for extension and remove it and hold onto it for later
+    ext_i = value.rfind(".")
+    if ext_i > 0:
+        value, ext = value[:ext_i], value[ext_i:]
+    else:
+        ext = ""
+
+    # remove repeated dashes and strip leading/trailing
+    value = re.sub(r"[-\s]+", "-", value).strip("-_")
+
+    # limit overall length, including extension
+    if max_len:
+        value = value[: max_len - len(ext)]
+
+    # add extension back
+    value += ext
+
+    return value
+
+
+def sanitize_path_name(value: str | Path, max_len: int | None = 200):
+    """Like `sanitize_filename`, but works with Path objects, sanitizing *only* Path.name."""
+    value = Path(value)
+    return value.with_name(sanitize_filename(value.name, max_len=max_len))
