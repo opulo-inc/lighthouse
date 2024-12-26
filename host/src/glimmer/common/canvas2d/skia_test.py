@@ -11,7 +11,7 @@ import skia
 from glimmer.common.testing import resources
 
 from .skia import SkiaCanvas, SkiaImageBitmap
-from .types import EncodedImageFormat, IHasImageData
+from .types import EncodedImageFormat, SupportsImageData
 
 
 def make_skia_image():
@@ -25,7 +25,7 @@ trans_black_4x4_pixels = np.array([[0, 0, 0, 0] * 16], dtype=np.uint8).reshape((
 red_4x4_pixels = np.array([[255, 0, 0, 255] * 16], dtype=np.uint8).reshape((4, 4, 4))
 
 
-class HasImageDataStub(IHasImageData):
+class HasImageDataStub(SupportsImageData):
     def __init__(self, data: np.ndarray):
         super().__init__()
         self.data = data

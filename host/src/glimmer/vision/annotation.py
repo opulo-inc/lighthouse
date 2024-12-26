@@ -18,9 +18,12 @@ from glimmer.common.canvas2d import (
     Color,
     EncodedImageFormat,
     GlobalCompositeOperation,
-    IHasImageData,
     IImageBitmap,
     ImageData,
+    SupportsImageData,
+    SupportsImageEncodeSave,
+    SupportsImageRepr,
+    SupportsToImage,
 )
 from glimmer.common.math import Vec2D
 
@@ -49,8 +52,8 @@ class AnnotationStyles:
     qualitative_colormap: list[str] = field(default_factory=colormaps.qualitative_light)
 
 
-class Annotator(IHasImageData):
-    def __init__(self, src: IImageBitmap | IHasImageData | Self):
+class Annotator(SupportsImageData, SupportsToImage, SupportsImageRepr, SupportsImageEncodeSave):
+    def __init__(self, src: IImageBitmap | SupportsImageData | Self):
         super().__init__()
 
         if isinstance(src, Annotator):
@@ -64,12 +67,15 @@ class Annotator(IHasImageData):
         self.styles = AnnotationStyles()
         self._n = 0
 
+    @override
     def to_image(self) -> IImageBitmap:
         return self.canvas.to_image()
 
+    @override
     def save(self, filename: str | Path, quality: float | None = None):
         return self.to_image().save(filename, quality=quality)
 
+    @override
     def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:
         return self.to_image().encode(format, quality=quality)
 
@@ -77,9 +83,11 @@ class Annotator(IHasImageData):
     def __image_data__(self) -> ImageData:
         return self.to_image().__image_data__()
 
+    @override
     def _repr_png_(self) -> bytes | None:
         return self.encode("png")
 
+    @override
     def _repr_jpeg_(self) -> bytes | None:
         return self.encode("jpg")
 

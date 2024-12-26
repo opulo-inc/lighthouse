@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import os
-from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Self, cast, override
@@ -22,20 +21,42 @@ from glimmer.common.canvas2d.internals import (
     default_encoded_image_quality,
     encoded_image_format_from_path,
 )
+from glimmer.common.canvas2d.types import SupportsImageData, SupportsImageEncodeSave
 from glimmer.common.paths import sanitize_path_name
 
-type ColorSpace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
+type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
 
 
-class VisionImage(canvas2d.IImageBitmap):
+class _VisionImageCommon(SupportsImageData, SupportsImageEncodeSave):
     mat: MatLike
-    colorspace: ColorSpace
+    colorspace: Colorspace
+
+    def data(self) -> canvas2d.ImageData:
+        return self.__image_data__()
+
+    @override
+    def __image_data__(self) -> canvas2d.ImageData:
+        mat, _ = _mat_convert_colorspace(self.mat, self.colorspace, "RGBA")
+        return cast(canvas2d.ImageData, mat)
+
+    @override
+    def save(self, filename: str | Path, quality: float | None = None):
+        return _mat_save(filename=filename, mat=self.mat, quality=quality)
+
+    @override
+    def encode(self, format: canvas2d.EncodedImageFormat, quality: float | None = None) -> bytes:
+        return _mat_encode(self.mat, format, quality)
+
+
+class VisionImage(_VisionImageCommon, canvas2d.IImageBitmap):
+    mat: MatLike
+    colorspace: Colorspace
     checkpoints: list[VisionImageCheckpoint]
 
     def __init__(
         self,
-        src: MatLike | canvas2d.IHasImageData | canvas2d.ImageData,
-        colorspace: ColorSpace | None = None,
+        src: MatLike | canvas2d.SupportsImageData | canvas2d.ImageData | canvas2d.SupportsToImage,
+        colorspace: Colorspace | None = None,
     ):
         super().__init__()
 
@@ -43,9 +64,13 @@ class VisionImage(canvas2d.IImageBitmap):
             colorspace = src.colorspace
             src = src.mat
 
-        elif isinstance(src, canvas2d.IHasImageData):
+        elif isinstance(src, canvas2d.SupportsImageData):
             colorspace = "RGBA"
             src = src.__image_data__()
+
+        elif isinstance(src, canvas2d.SupportsToImage):
+            colorspace = "RGBA"
+            src = src.to_image().__image_data__()
 
         elif src.shape[-1] == 4:
             if colorspace is None:
@@ -62,12 +87,6 @@ class VisionImage(canvas2d.IImageBitmap):
         self.checkpoints = []
 
     @override
-    def data(self) -> canvas2d.ImageData:
-        if self.colorspace == "RGBA":
-            return cast(canvas2d.ImageData, self.mat)
-        return copy(self).to_colorspace("RGBA").data()
-
-    @override
     @classmethod
     def create(cls, width: int, height: int, fill: canvas2d.Color = (0, 0, 0, 1)) -> Self:
         data = create_blank_image_data(width, height, fill)
@@ -78,27 +97,8 @@ class VisionImage(canvas2d.IImageBitmap):
     def load(cls, filename_or_bytes: str | Path | bytes) -> Self:
         return cls(*_mat_load(filename_or_bytes))
 
-    @override
-    def save(self, filename: str | Path, quality: float | None = None):
-        return _mat_save(filename=filename, mat=self.mat, quality=quality)
-
-    @override
-    def encode(self, format: canvas2d.EncodedImageFormat, quality: float | None = None) -> bytes:
-        return _mat_encode(self.mat, format, quality)
-
-    def to_colorspace(self, dst: ColorSpace):
-        src = self.colorspace
-        if src == dst:
-            return self
-
-        code = cv2.__dict__.get(f"COLOR_{src}2{dst}")
-
-        if not code:
-            msg = f"Can not convert from {src} to {dst}"
-            raise ValueError(msg)
-
-        self.mat = cv2.cvtColor(src=self.mat, code=code)
-        self.colorspace = dst
+    def to_colorspace(self, dst: Colorspace):
+        self.mat, self.colorspace = _mat_convert_colorspace(self.mat, self.colorspace, dst)
         return self
 
     def to_grayscale(self):
@@ -116,7 +116,7 @@ class VisionImage(canvas2d.IImageBitmap):
     def __copy__(self) -> Self:
         return self.__class__(self.mat.copy(), colorspace=self.colorspace)
 
-    def checkpoint(self, label: str | None = None, annotated: canvas2d.IHasImageData | None = None):
+    def checkpoint(self, label: str | None = None, annotated: canvas2d.SupportsImageData | None = None):
         if label is None:
             label = f"{len(self.checkpoints)}"
 
@@ -148,22 +148,23 @@ class VisionImage(canvas2d.IImageBitmap):
 
 
 @dataclass
-class VisionImageCheckpoint:
+class VisionImageCheckpoint(_VisionImageCommon):
     label: str
     mat: MatLike
-    colorspace: ColorSpace
+    colorspace: Colorspace
     annotated: canvas2d.IImageBitmap | None = None
 
-    def save(self, filename: str | Path, quality: float | None = None):
+    @override
+    def save(self, filename: str | Path, quality: float | None = None, *, include_annotated: bool = True):
         filename = Path(filename)
         _mat_save(filename=filename, mat=self.mat, quality=quality)
 
-        if self.annotated is not None:
+        if include_annotated and self.annotated is not None:
             annotated_filename = filename.with_suffix(f".annotated{filename.suffix}")
             self.annotated.save(annotated_filename)
 
 
-def _mat_guess_colorspace(mat: MatLike) -> ColorSpace:
+def _mat_guess_colorspace(mat: MatLike) -> Colorspace:
     channels = mat.shape[-1]
     match channels:
         case 1:
@@ -175,6 +176,20 @@ def _mat_guess_colorspace(mat: MatLike) -> ColorSpace:
         case _:
             msg = "couldn't determine colorspace automatically, expect 1, 3, or 4 channels."
             raise ValueError(msg)
+
+
+def _mat_convert_colorspace(mat: MatLike, src: Colorspace, dst: Colorspace):
+    if src == dst:
+        return mat, dst
+
+    code = cv2.__dict__.get(f"COLOR_{src}2{dst}")
+
+    if not code:
+        msg = f"Can not convert from {src} to {dst}"
+        raise ValueError(msg)
+
+    mat = cv2.cvtColor(src=mat, code=code)
+    return mat, dst
 
 
 def _mat_encode(mat: MatLike, format: canvas2d.EncodedImageFormat, quality: float | None = None) -> bytes:
@@ -196,7 +211,7 @@ def _mat_encode(mat: MatLike, format: canvas2d.EncodedImageFormat, quality: floa
     return result.tobytes()
 
 
-def _mat_load(filename_or_bytes: str | Path | bytes) -> tuple[MatLike, ColorSpace]:
+def _mat_load(filename_or_bytes: str | Path | bytes) -> tuple[MatLike, Colorspace]:
     flags = cv2.IMREAD_UNCHANGED
     if isinstance(filename_or_bytes, str | Path):
         mat = cv2.imread(os.fspath(filename_or_bytes), flags)

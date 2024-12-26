@@ -36,21 +36,25 @@ from .types import (
     GlobalCompositeOperation,
     ICanvas,
     ICanvasRenderingContext2D,
-    IHasImageData,
     IImageBitmap,
     ImageData,
+    SupportsImageData,
+    SupportsToImage,
 )
 
 
 class SkiaImageBitmap(IImageBitmap):
-    def __init__(self, src: IHasImageData | ImageData | skia.Image):
+    def __init__(self, src: SupportsImageData | ImageData | SupportsToImage | skia.Image):
         super().__init__()
 
         if isinstance(src, SkiaImageBitmap):
             src = src.skia_image
 
-        if isinstance(src, IHasImageData):
+        if isinstance(src, SupportsImageData):
             src = src.__image_data__()
+
+        if isinstance(src, SupportsToImage):
+            src = src.to_image().__image_data__()
 
         if isinstance(src, np.ndarray):
             src = skia.Image.fromarray(
@@ -71,7 +75,7 @@ class SkiaImageBitmap(IImageBitmap):
         self.height = self.skia_image.height()
 
     @override
-    def data(self) -> ImageData:
+    def __image_data__(self) -> ImageData:
         return self.skia_image.toarray()
 
     @override
@@ -171,7 +175,7 @@ class SkiaCanvas(ICanvas):
         self.height = height
 
     @classmethod
-    def from_image(cls, src: IHasImageData):
+    def from_image(cls, src: SupportsImageData):
         if not isinstance(src, SkiaImageBitmap):
             src = SkiaImageBitmap(src)
 
@@ -467,7 +471,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     @override
     def draw_image(
         self,
-        image: IHasImageData | ImageData,
+        image: SupportsImageData | ImageData,
         *,
         dx: float = 0,
         dy: float = 0,

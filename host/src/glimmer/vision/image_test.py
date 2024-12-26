@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 import pytest
 
-from glimmer.common.canvas2d import EncodedImageFormat, IHasImageData, ImageBitmap
+from glimmer.common.canvas2d import EncodedImageFormat, ImageBitmap, SupportsImageData
 from glimmer.common.testing import resources
 
 from .image import VisionImage
@@ -22,7 +22,7 @@ trans_black_4x4_pixels = np.array([[0, 0, 0, 0] * 16], dtype=np.uint8).reshape((
 red_4x4_pixels = np.array([[255, 0, 0, 255] * 16], dtype=np.uint8).reshape((4, 4, 4))
 
 
-class HasImageDataStub(IHasImageData):
+class HasImageDataStub(SupportsImageData):
     def __init__(self, data: np.ndarray):
         super().__init__()
         self.data = data

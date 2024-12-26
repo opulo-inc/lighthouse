@@ -11,14 +11,14 @@ import numpy as np
 import numpy.typing as npt
 
 from glimmer.common.canvas2d import IImageBitmap, ImageBitmap
-from glimmer.common.canvas2d.types import IHasImageData
+from glimmer.common.canvas2d.types import SupportsImageData
 
 from . import pytest_context, resources
 
 
 def assert_images(
-    reference: str | Path | IImageBitmap | IHasImageData,
-    candidate: str | Path | IImageBitmap | IHasImageData,
+    reference: str | Path | IImageBitmap | SupportsImageData,
+    candidate: str | Path | IImageBitmap | SupportsImageData,
     tolerance: float = 1,
     *,
     create_missing: bool = True,
@@ -76,7 +76,7 @@ class ImageDiffAssertionError(AssertionError):
 
 
 def _ensure_image(
-    image_or_path: str | Path | ImageBitmap | IHasImageData, lookup: Callable[[str], Path] = Path
+    image_or_path: str | Path | ImageBitmap | SupportsImageData, lookup: Callable[[str], Path] = Path
 ) -> ImageBitmap:
     match image_or_path:
         case str():

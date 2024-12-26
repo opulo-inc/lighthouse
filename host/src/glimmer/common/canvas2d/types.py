@@ -58,6 +58,7 @@ type GlobalCompositeOperation = Literal[
     "color",
     "luminosity",
 ]
+type EncodedImageFormat = Literal["png", "jpg", "webp"]
 
 
 class IPath2D(Protocol):
@@ -73,33 +74,25 @@ type ImageData = np.ndarray[Any, np.dtype[np.uint8]]
 
 
 @runtime_checkable
-class IHasImageData(Protocol):
+class SupportsImageData(Protocol):
     def __image_data__(self) -> ImageData:
         """Returns image data as a numpy array. The array should be in RGBA8 format, in the shape of [height, width, 4]."""
         ...
 
 
-@runtime_checkable
-class IImageBitmap(IHasImageData, Protocol):
-    """Abstract class for image bitmaps.
-
-    See:
-    - https://developer.mozilla.org/en-US/docs/Web/API/ImageBitmap
-    """
-
-    width: int
-    height: int
+class SupportsImageLoadCreate(Protocol):
+    @classmethod
+    def load(cls, filename_or_bytes: str | Path | bytes) -> IImageBitmap:
+        """Loads the image from a given filename or encoded bytes."""
+        ...
 
     @classmethod
     def create(cls, width: int, height: int, fill: Color = (0, 0, 0, 1)) -> Self:
         """Creates a blank image with the given dimensions"""
         ...
 
-    @classmethod
-    def load(cls, filename_or_bytes: str | Path | bytes) -> IImageBitmap:
-        """Loads the image from a given filename or encoded bytes."""
-        ...
 
+class SupportsImageEncodeSave(Protocol):
     def save(self, filename: str | Path, quality: float | None = None):
         """Encodes and saves the image to the given filename."""
         ...
@@ -113,25 +106,45 @@ class IImageBitmap(IHasImageData, Protocol):
         """
         ...
 
+
+@runtime_checkable
+class SupportsImageRepr(Protocol):
+    def _repr_png_(self) -> bytes | None: ...
+    def _repr_jpeg_(self) -> bytes | None: ...
+
+
+@runtime_checkable
+class IImageBitmap(SupportsImageData, SupportsImageLoadCreate, SupportsImageEncodeSave, SupportsImageRepr, Protocol):
+    """Abstract class for image bitmaps.
+
+    See:
+    - https://developer.mozilla.org/en-US/docs/Web/API/ImageBitmap
+    """
+
+    width: int
+    height: int
+
     def data(self) -> ImageData:
         """Returns a view or copy of the underlying RGBA data."""
-        ...
+        return self.__image_data__()
 
     @override
-    def __image_data__(self) -> ImageData:
-        return self.data()
-
     def _repr_png_(self) -> bytes | None:
         return self.encode("png")
 
+    @override
     def _repr_jpeg_(self) -> bytes | None:
         return self.encode("jpg")
 
 
-type EncodedImageFormat = Literal["png", "jpg", "webp"]
+@runtime_checkable
+class SupportsToImage(Protocol):
+    def to_image(self) -> IImageBitmap:
+        """Returns an ImageBitmap representation of an object's state."""
+        ...
 
 
-class ICanvas(IHasImageData, Protocol):
+class ICanvas(SupportsImageData, SupportsToImage, Protocol):
     """Abstract class for Canvas.
 
     See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement
@@ -141,8 +154,6 @@ class ICanvas(IHasImageData, Protocol):
     height: int
 
     def get_context(self) -> ICanvasRenderingContext2D: ...
-
-    def to_image(self) -> IImageBitmap: ...
 
     def _repr_png_(self) -> bytes | None:
         return self.to_image()._repr_png_()  # type: ignore
@@ -431,7 +442,7 @@ class ICanvasRenderingContext2D(Protocol):
 
     def draw_image(
         self,
-        image: IHasImageData | ImageData,
+        image: SupportsImageData | ImageData,
         *,
         dx: float = 0,
         dy: float = 0,

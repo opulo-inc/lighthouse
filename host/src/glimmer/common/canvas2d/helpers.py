@@ -10,7 +10,7 @@ from glimmer.common.math import Matrix3, Vec2D
 from glimmer.common.math.angle import Angle
 
 from .default import Canvas, ImageBitmap
-from .types import IHasImageData, IImageBitmap
+from .types import IImageBitmap, SupportsImageData
 
 
 @dataclass(slots=True)
@@ -37,7 +37,9 @@ class ImageTransforms:
 
 
 def transform_image(
-    src: IHasImageData, matrix_or_transforms: Matrix3 | ImageTransforms, origin: Vec2D | Literal["center"] = "center"
+    src: SupportsImageData,
+    matrix_or_transforms: Matrix3 | ImageTransforms,
+    origin: Vec2D | Literal["center"] = "center",
 ) -> IImageBitmap:
     """Given an image, apply the given image transforms or transformation matrix.
 
