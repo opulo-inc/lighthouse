@@ -58,7 +58,9 @@ type GlobalCompositeOperation = Literal[
     "color",
     "luminosity",
 ]
-type EncodedImageFormat = Literal["png", "jpg", "webp"]
+type ImageMIMETypes = Literal["image/png", "image/jpeg", "image/webp"]
+type ImageMIMEAliases = Literal["png", "jpg", "jpeg", "webp"]
+type ImageMIMETypeOrAlias = ImageMIMETypes | ImageMIMEAliases
 
 
 class IPath2D(Protocol):
@@ -85,12 +87,24 @@ class SupportsImageEncodeSave(Protocol):
         """Encodes and saves the image to the given filename."""
         ...
 
-    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:
+    def encode(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
         """Encodes the image to the specified format.
 
         Roughly the same as HTMLCanvasElement.toBlob()
 
         Ref: https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob
+        """
+        ...
+
+
+@runtime_checkable
+class SupportsToDataURL(Protocol):
+    def to_data_url(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> str:
+        """Encodes the image to the specified format.
+
+        Roughly the same as HTMLCanvasElement.toDataURL()
+
+        Ref: https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toDataURL
         """
         ...
 
@@ -102,7 +116,7 @@ class SupportsImageRepr(Protocol):
 
 
 @runtime_checkable
-class IImageBitmap(SupportsImageData, SupportsImageEncodeSave, SupportsImageRepr, Protocol):
+class IImageBitmap(SupportsImageData, SupportsImageEncodeSave, SupportsToDataURL, SupportsImageRepr, Protocol):
     """Abstract class for image bitmaps.
 
     See:

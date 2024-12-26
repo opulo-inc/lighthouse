@@ -7,7 +7,6 @@ from .default import Canvas, CanvasRenderingContext2D, ImageBitmap
 from .helpers import ImageTransforms, transform_image
 from .types import (
     Color,
-    EncodedImageFormat,
     FillRule,
     GlobalCompositeOperation,
     ICanvas,
@@ -15,6 +14,7 @@ from .types import (
     IImageBitmap,
     IImageBitmapCreator,
     ImageData,
+    ImageMIMETypeOrAlias,
     IPath2D,
     LineDash,
     Matrix3x2,
@@ -30,7 +30,6 @@ __all__ = [
     "Canvas",
     "CanvasRenderingContext2D",
     "Color",
-    "EncodedImageFormat",
     "FillRule",
     "GlobalCompositeOperation",
     "ICanvas",
@@ -40,6 +39,7 @@ __all__ = [
     "IPath2D",
     "ImageBitmap",
     "ImageData",
+    "ImageMIMETypeOrAlias",
     "ImageTransforms",
     "LineDash",
     "Matrix3x2",

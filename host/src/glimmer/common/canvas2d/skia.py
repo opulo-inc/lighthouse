@@ -26,12 +26,13 @@ from .internals import (
     Canvas2DState,
     FontInfo,
     create_blank_image_data,
-    default_encoded_image_quality,
-    encoded_image_format_from_path,
+    create_data_url,
+    default_image_quality_for_mime_type,
+    ensure_image_mime_type,
+    image_mime_type_from_path,
 )
 from .types import (
     Color,
-    EncodedImageFormat,
     FillRule,
     GlobalCompositeOperation,
     ICanvas,
@@ -39,6 +40,7 @@ from .types import (
     IImageBitmap,
     IImageBitmapCreator,
     ImageData,
+    ImageMIMETypeOrAlias,
     SupportsImageData,
     SupportsToImage,
 )
@@ -104,28 +106,33 @@ class SkiaImageBitmap(IImageBitmap, IImageBitmapCreator):
     @override
     def save(self, filename: Path | str, quality: float | None = None):
         filename = Path(filename)
-        img_format = encoded_image_format_from_path(filename)
-        encoded = self.encode(format=img_format, quality=quality)
+        mime_type = image_mime_type_from_path(filename)
+        encoded = self.encode(mime_type=mime_type, quality=quality)
         filename.write_bytes(encoded)
 
     @override
-    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:
-        match format:
-            case "jpg":
+    def encode(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
+        match ensure_image_mime_type(mime_type):
+            case "image/jpeg":
                 skia_format = skia.kJPEG
-            case "png":
+            case "image/png":
                 skia_format = skia.kPNG
-            case "webp":
+            case "image/webp":
                 skia_format = skia.kWEBP
 
         if quality is None:
-            quality = default_encoded_image_quality(format)
+            quality = default_image_quality_for_mime_type(mime_type)
 
         quality = min(int(quality * 100), 100)
 
         data = self.skia_image.encodeToData(encodedImageFormat=skia_format, quality=quality)
 
         return bytes(data.data())
+
+    @override
+    def to_data_url(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> str:
+        mime_type = ensure_image_mime_type(mime_type)
+        return create_data_url(mime_type=mime_type, data=self.encode(mime_type=mime_type, quality=quality))
 
 
 def _force_rgba(src: skia.Image):

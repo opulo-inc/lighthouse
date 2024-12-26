@@ -17,9 +17,12 @@ from cv2.typing import MatLike
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import (
     create_blank_image_data,
-    default_encoded_image_quality,
-    encoded_image_format_from_path,
+    create_data_url,
+    default_image_quality_for_mime_type,
+    ensure_image_mime_type,
+    image_mime_type_from_path,
 )
+from glimmer.common.canvas2d.ipython import image_grid
 from glimmer.common.paths import sanitize_path_name
 
 type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
@@ -45,8 +48,13 @@ class _VisionImageCommon(canvas2d.IImageBitmap):
         return _mat_save(filename=filename, mat=self.mat, quality=quality)
 
     @override
-    def encode(self, format: canvas2d.EncodedImageFormat, quality: float | None = None) -> bytes:
-        return _mat_encode(self.mat, format, quality)
+    def encode(self, mime_type: canvas2d.ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
+        return _mat_encode(mat=self.mat, mime_type=mime_type, quality=quality)
+
+    @override
+    def to_data_url(self, mime_type: canvas2d.ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> str:
+        mime_type = ensure_image_mime_type(mime_type)
+        return create_data_url(mime_type=mime_type, data=self.encode(mime_type=mime_type, quality=quality))
 
 
 class VisionImage(_VisionImageCommon, canvas2d.IImageBitmapCreator):
@@ -82,7 +90,7 @@ class VisionImage(_VisionImageCommon, canvas2d.IImageBitmapCreator):
 
         self.colorspace = colorspace
 
-        self.checkpoints = []
+        self.checkpoints = VisionImageCheckpointList()
 
     @override
     @classmethod
@@ -142,7 +150,7 @@ class VisionImage(_VisionImageCommon, canvas2d.IImageBitmapCreator):
             checkpoint.save(checkpoint_filename)
 
     def clear_checkpoints(self):
-        self.checkpoints = []
+        self.checkpoints = VisionImageCheckpointList()
 
 
 class VisionImageCheckpoint(_VisionImageCommon):
@@ -166,6 +174,11 @@ class VisionImageCheckpoint(_VisionImageCommon):
         if include_annotated and self.annotated is not None:
             annotated_filename = filename.with_suffix(f".annotated{filename.suffix}")
             self.annotated.save(annotated_filename)
+
+
+class VisionImageCheckpointList(list):
+    def _repr_html_(self):
+        return image_grid(*self, labels=[item.label for item in self])._repr_html_()
 
 
 def _mat_guess_colorspace(mat: MatLike) -> Colorspace:
@@ -196,21 +209,24 @@ def _mat_convert_colorspace(mat: MatLike, src: Colorspace, dst: Colorspace):
     return mat, dst
 
 
-def _mat_encode(mat: MatLike, format: canvas2d.EncodedImageFormat, quality: float | None = None) -> bytes:
+def _mat_encode(mat: MatLike, mime_type: canvas2d.ImageMIMETypeOrAlias, quality: float | None = None) -> bytes:
     if quality is None:
-        quality = default_encoded_image_quality(format)
+        quality = default_image_quality_for_mime_type(mime_type)
 
     quality = min(int(quality * 100), 100)
 
-    match format:
-        case "jpg":
+    match ensure_image_mime_type(mime_type):
+        case "image/jpeg":
+            ext = ".jpg"
             flags = [cv2.IMWRITE_JPEG_QUALITY, quality]
-        case "png":
+        case "image/png":
+            ext = ".png"
             flags = []
-        case "webp":
+        case "image/webp":
+            ext = ".webp"
             flags = [cv2.IMWRITE_WEBP_QUALITY, quality]
 
-    _, result = cv2.imencode(f".{format}", mat, flags)
+    _, result = cv2.imencode(ext, mat, flags)
 
     return result.tobytes()
 
@@ -230,6 +246,6 @@ def _mat_load(filename_or_bytes: str | Path | bytes) -> tuple[MatLike, Colorspac
 
 
 def _mat_save(filename: str | Path, mat: MatLike, quality: float | None = None):
-    img_format = encoded_image_format_from_path(filename)
+    img_format = image_mime_type_from_path(filename)
     encoded = _mat_encode(mat, img_format, quality)
     Path(filename).write_bytes(encoded)

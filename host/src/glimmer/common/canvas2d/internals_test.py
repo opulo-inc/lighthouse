@@ -4,7 +4,7 @@
 
 import pytest
 
-from .internals import FontInfo, create_blank_image_data, encoded_image_format_from_path
+from .internals import FontInfo, create_blank_image_data, image_mime_type_from_path
 from .skia import SkiaImageBitmap
 
 
@@ -53,15 +53,15 @@ def test_font_info():
     )
 
 
-def test_encoded_image_format_from_path():
-    assert encoded_image_format_from_path("test.png") == "png"
-    assert encoded_image_format_from_path("TEST.PNG") == "png"
-    assert encoded_image_format_from_path("test.jpg") == "jpg"
-    assert encoded_image_format_from_path("test.jpeg") == "jpg"
-    assert encoded_image_format_from_path("test.webp") == "webp"
+def test_image_mime_type_from_path():
+    assert image_mime_type_from_path("test.png") == "image/png"
+    assert image_mime_type_from_path("TEST.PNG") == "image/png"
+    assert image_mime_type_from_path("test.jpg") == "image/jpeg"
+    assert image_mime_type_from_path("test.jpeg") == "image/jpeg"
+    assert image_mime_type_from_path("test.webp") == "image/webp"
 
     with pytest.raises(ValueError, match=".mp4"):
-        encoded_image_format_from_path("test.mp4")
+        image_mime_type_from_path("test.mp4")
 
 
 def test_create_blank_image_data():

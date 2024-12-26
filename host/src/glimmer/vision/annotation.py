@@ -16,10 +16,10 @@ from glimmer.common import colormaps
 from glimmer.common.canvas2d import (
     Canvas,
     Color,
-    EncodedImageFormat,
     GlobalCompositeOperation,
     IImageBitmap,
     ImageData,
+    ImageMIMETypeOrAlias,
     SupportsImageData,
     SupportsImageEncodeSave,
     SupportsImageRepr,
@@ -76,8 +76,8 @@ class Annotator(SupportsImageData, SupportsToImage, SupportsImageRepr, SupportsI
         return self.to_image().save(filename, quality=quality)
 
     @override
-    def encode(self, format: EncodedImageFormat, quality: float | None = None) -> bytes:
-        return self.to_image().encode(format, quality=quality)
+    def encode(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
+        return self.to_image().encode(mime_type=mime_type, quality=quality)
 
     @override
     def __image_data__(self) -> ImageData:

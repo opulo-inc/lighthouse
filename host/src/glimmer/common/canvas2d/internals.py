@@ -5,6 +5,7 @@
 """Common implementation details that can be used for any Canvas2D implementation."""
 
 import dataclasses
+from binascii import b2a_base64
 from pathlib import Path
 from typing import Literal, Self
 
@@ -12,10 +13,11 @@ import numpy as np
 
 from .types import (
     Color,
-    EncodedImageFormat,
     GlobalCompositeOperation,
     ICanvasRenderingContext2D,
     ImageData,
+    ImageMIMETypeOrAlias,
+    ImageMIMETypes,
     LineDash,
     TextAlign,
     TextBaseline,
@@ -120,28 +122,44 @@ class FontInfo:
         return cls(style=font_style, weight=font_weight, families=font_families, size=font_size)
 
 
-def encoded_image_format_from_path(path: Path | str) -> EncodedImageFormat:
-    """Returns the expected encoded image format given a path, for example, "image.jpeg" would return "jpg"."""
+def ensure_image_mime_type(value: ImageMIMETypeOrAlias) -> ImageMIMETypes:
+    match value:
+        case "png" | "image/png":
+            return "image/png"
+        case "jpeg" | "jpg" | "image/jpeg":
+            return "image/jpeg"
+        case "webp" | "image/webp":
+            return "image/webp"
+
+
+def image_mime_type_from_path(path: Path | str) -> ImageMIMETypes:
+    """Returns the expected encoded image MIME type given a path, for example, "image.jpg" would return "image/jpeg"."""
     ext = Path(path).suffix.lower()
     match ext:
         case ".png":
-            return "png"
+            return "image/png"
         case ".jpg" | ".jpeg":
-            return "jpg"
+            return "image/jpeg"
         case ".webp":
-            return "webp"
+            return "image/webp"
         case _:
             msg = f"Unsupported format {ext}"
             raise ValueError(msg)
 
 
-def default_encoded_image_quality(format: EncodedImageFormat) -> float:
+def default_image_quality_for_mime_type(mime_type: ImageMIMETypeOrAlias) -> float:
     """Returns the default encoding quality for the given image format."""
-    match format:
-        case "png" | "webp":
+    match ensure_image_mime_type(mime_type):
+        case "image/png" | "image/webp":
             return 1.0
-        case "jpg":
+        case "image/jpeg":
             return 0.95
+
+
+def create_data_url(*, mime_type: str, data: bytes):
+    encoded = b2a_base64(data, newline=False).decode("ascii")
+    url = f"data:{mime_type};base64,{encoded}"
+    return url
 
 
 def create_blank_image_data(width: int, height: int, fill: Color = (0, 0, 0, 1)) -> ImageData:

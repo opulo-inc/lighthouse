@@ -11,7 +11,7 @@ import skia
 from glimmer.common.testing import resources
 
 from .skia import SkiaCanvas, SkiaImageBitmap
-from .types import EncodedImageFormat, SupportsImageData
+from .types import ImageMIMETypeOrAlias, SupportsImageData
 
 
 def make_skia_image():
@@ -102,10 +102,10 @@ class TestSkiaImageBitmap:
         assert np.all(img.data() == red_4x4_pixels)
         assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
-    @pytest.mark.parametrize(("format", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
-    def test_encode(self, format: EncodedImageFormat, magic: str):
+    @pytest.mark.parametrize(("mime_type", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
+    def test_encode(self, mime_type: ImageMIMETypeOrAlias, magic: str):
         img = SkiaImageBitmap(make_skia_image())
-        encoded = img.encode(format)
+        encoded = img.encode(mime_type)
         assert encoded.startswith(bytes.fromhex(magic))
 
     def test_save(self, tmp_path):

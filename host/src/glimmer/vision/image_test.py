@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 import pytest
 
-from glimmer.common.canvas2d import EncodedImageFormat, ImageBitmap, SupportsImageData
+from glimmer.common.canvas2d import ImageBitmap, ImageMIMETypeOrAlias, SupportsImageData
 from glimmer.common.testing import resources
 
 from .image import VisionImage
@@ -100,10 +100,10 @@ def test_load_encoded_bytes():
     assert np.all(img.data() == red_4x4_pixels)
 
 
-@pytest.mark.parametrize(("format", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
-def test_encode(format: EncodedImageFormat, magic: str):
+@pytest.mark.parametrize(("mime_type", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
+def test_encode(mime_type: ImageMIMETypeOrAlias, magic: str):
     img = VisionImage(make_cv_img())
-    encoded = img.encode(format)
+    encoded = img.encode(mime_type)
     assert encoded.startswith(bytes.fromhex(magic))
 
 
