@@ -37,13 +37,14 @@ from .types import (
     ICanvas,
     ICanvasRenderingContext2D,
     IImageBitmap,
+    IImageBitmapCreator,
     ImageData,
     SupportsImageData,
     SupportsToImage,
 )
 
 
-class SkiaImageBitmap(IImageBitmap):
+class SkiaImageBitmap(IImageBitmap, IImageBitmapCreator):
     def __init__(self, src: SupportsImageData | ImageData | SupportsToImage | skia.Image):
         super().__init__()
 

@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Self, cast, override
 
@@ -21,18 +20,20 @@ from glimmer.common.canvas2d.internals import (
     default_encoded_image_quality,
     encoded_image_format_from_path,
 )
-from glimmer.common.canvas2d.types import SupportsImageData, SupportsImageEncodeSave
 from glimmer.common.paths import sanitize_path_name
 
 type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
 
 
-class _VisionImageCommon(SupportsImageData, SupportsImageEncodeSave):
+class _VisionImageCommon(canvas2d.IImageBitmap):
     mat: MatLike
     colorspace: Colorspace
 
-    def data(self) -> canvas2d.ImageData:
-        return self.__image_data__()
+    def __init__(self, mat: MatLike, colorspace: Colorspace):
+        super().__init__()
+        self.mat = mat
+        self.colorspace = colorspace
+        self.height, self.width = mat.shape[:2]
 
     @override
     def __image_data__(self) -> canvas2d.ImageData:
@@ -48,7 +49,7 @@ class _VisionImageCommon(SupportsImageData, SupportsImageEncodeSave):
         return _mat_encode(self.mat, format, quality)
 
 
-class VisionImage(_VisionImageCommon, canvas2d.IImageBitmap):
+class VisionImage(_VisionImageCommon, canvas2d.IImageBitmapCreator):
     mat: MatLike
     colorspace: Colorspace
     checkpoints: list[VisionImageCheckpoint]
@@ -58,8 +59,6 @@ class VisionImage(_VisionImageCommon, canvas2d.IImageBitmap):
         src: MatLike | canvas2d.SupportsImageData | canvas2d.ImageData | canvas2d.SupportsToImage,
         colorspace: Colorspace | None = None,
     ):
-        super().__init__()
-
         if isinstance(src, VisionImage):
             colorspace = src.colorspace
             src = src.mat
@@ -76,11 +75,10 @@ class VisionImage(_VisionImageCommon, canvas2d.IImageBitmap):
             if colorspace is None:
                 colorspace = "RGBA"
 
-        self.mat = src
-        self.height, self.width = src.shape[:2]
-
         if colorspace is None:
             colorspace = _mat_guess_colorspace(src)
+
+        super().__init__(mat=src, colorspace=colorspace)
 
         self.colorspace = colorspace
 
@@ -125,9 +123,9 @@ class VisionImage(_VisionImageCommon, canvas2d.IImageBitmap):
 
         self.checkpoints.append(
             VisionImageCheckpoint(
-                label=label,
                 mat=self.mat.copy(),
                 colorspace=self.colorspace,
+                label=label,
                 annotated=annotated,
             )
         )
@@ -147,12 +145,18 @@ class VisionImage(_VisionImageCommon, canvas2d.IImageBitmap):
         self.checkpoints = []
 
 
-@dataclass
 class VisionImageCheckpoint(_VisionImageCommon):
     label: str
     mat: MatLike
     colorspace: Colorspace
-    annotated: canvas2d.IImageBitmap | None = None
+    annotated: canvas2d.IImageBitmap | None
+
+    def __init__(
+        self, mat: MatLike, colorspace: Colorspace, label: str, annotated: canvas2d.IImageBitmap | None = None
+    ):
+        super().__init__(mat=mat, colorspace=colorspace)
+        self.label = label
+        self.annotated = annotated
 
     @override
     def save(self, filename: str | Path, quality: float | None = None, *, include_annotated: bool = True):

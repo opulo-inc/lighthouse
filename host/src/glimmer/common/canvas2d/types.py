@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Literal, Protocol, Self, override, runtime_checkable
+from typing import Any, Literal, Protocol, override, runtime_checkable
 
 import numpy as np
 
@@ -80,18 +80,6 @@ class SupportsImageData(Protocol):
         ...
 
 
-class SupportsImageLoadCreate(Protocol):
-    @classmethod
-    def load(cls, filename_or_bytes: str | Path | bytes) -> IImageBitmap:
-        """Loads the image from a given filename or encoded bytes."""
-        ...
-
-    @classmethod
-    def create(cls, width: int, height: int, fill: Color = (0, 0, 0, 1)) -> Self:
-        """Creates a blank image with the given dimensions"""
-        ...
-
-
 class SupportsImageEncodeSave(Protocol):
     def save(self, filename: str | Path, quality: float | None = None):
         """Encodes and saves the image to the given filename."""
@@ -114,7 +102,7 @@ class SupportsImageRepr(Protocol):
 
 
 @runtime_checkable
-class IImageBitmap(SupportsImageData, SupportsImageLoadCreate, SupportsImageEncodeSave, SupportsImageRepr, Protocol):
+class IImageBitmap(SupportsImageData, SupportsImageEncodeSave, SupportsImageRepr, Protocol):
     """Abstract class for image bitmaps.
 
     See:
@@ -135,6 +123,18 @@ class IImageBitmap(SupportsImageData, SupportsImageLoadCreate, SupportsImageEnco
     @override
     def _repr_jpeg_(self) -> bytes | None:
         return self.encode("jpg")
+
+
+class IImageBitmapCreator(Protocol):
+    @classmethod
+    def load(cls, filename_or_bytes: str | Path | bytes) -> IImageBitmap:
+        """Loads the image from a given filename or encoded bytes."""
+        ...
+
+    @classmethod
+    def create(cls, width: int, height: int, fill: Color = (0, 0, 0, 1)) -> IImageBitmap:
+        """Creates a blank image with the given dimensions"""
+        ...
 
 
 @runtime_checkable
