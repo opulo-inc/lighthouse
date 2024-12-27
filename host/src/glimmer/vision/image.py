@@ -119,21 +119,25 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     def to_rgba(self):
         return self.to_colorspace("RGBA")
 
-    def checkpoint(self, label: str | None = None, annotated: canvas2d.SupportsImageData | None = None):
+    def checkpoint(
+        self, label: str | None = None, annotated: canvas2d.SupportsImageData | None = None
+    ) -> VisionImageCheckpoint:
         if label is None:
             label = f"{len(self.checkpoints)}"
 
         if annotated is not None:
             annotated = canvas2d.ImageBitmap(annotated)
 
-        self.checkpoints.append(
-            VisionImageCheckpoint(
-                mat=self.mat.copy(),
-                colorspace=self.colorspace,
-                label=label,
-                annotated=annotated,
-            )
+        checkpoint = VisionImageCheckpoint(
+            mat=self.mat.copy(),
+            colorspace=self.colorspace,
+            label=label,
+            annotated=annotated,
         )
+
+        self.checkpoints.append(checkpoint)
+
+        return checkpoint
 
     def restore_checkpoint(self, checkpoint: VisionImageCheckpoint):
         self.mat = checkpoint.mat.copy()
