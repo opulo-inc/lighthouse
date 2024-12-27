@@ -4,64 +4,87 @@
 
 """Optional IPython functionality"""
 
-try:
-    import ipywidgets  # type: ignore
-except ImportError:
-    ipywidgets = None
+from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+
+from glimmer.common.canvas2d.internals import create_data_url
 
 from .default import ImageBitmap
-from .types import SupportsImageEncoding, SupportsToImage
+from .types import ImageData, SupportsImageEncoding, SupportsToImage
+
+type DisplayableImage = SupportsImageEncoding | SupportsToImage | ImageData
+type DisplayableImageSequence = Sequence[DisplayableImage]
+type DisplayableImageMapping = Mapping[str, DisplayableImage]
 
 
-def image_grid(*imgs, columns=4, labels: Sequence[str] | None = None):
+def display_image_grid(imgs: DisplayableImage | DisplayableImageSequence | DisplayableImageMapping, columns=3):
     """Displays images in a dense grid, making it easier to compare and review."""
-    if ipywidgets is None:
-        msg = "ipywidgets is unavailable"
-        raise RuntimeError(msg)
+    if not isinstance(imgs, Sequence | Mapping):
+        imgs = [imgs]
 
     columns = min(len(imgs), columns)
 
-    converted_images = []
-    for img in imgs:
-        if isinstance(img, SupportsToImage):
-            img = img.to_image()  # noqa: PLW2901
-        elif isinstance(img, SupportsImageEncoding):
-            converted_images.append(img)
-        else:
-            converted_images.append(ImageBitmap(img))
+    if isinstance(imgs, Sequence):
+        img_iter = ((str(n), v) for n, v in enumerate(imgs))
+    else:
+        img_iter = imgs.items()
 
-    widget_layout = ipywidgets.Layout(
-        margin="0",
-        width=f"calc({1 / columns * 100:0.2f}% - 1px)",
-        display="flex",
-        flex_flow="column",
-        justify_content="center",
-    )
+    imgs_as_html = [display_image(img, label) for label, img in img_iter]
 
-    if not labels:
-        widgets = [ipywidgets.Image(value=img._repr_png_(), format="png", layout=widget_layout) for img in imgs]
+    return _HTML(f"""
+        <div style="margin-block: auto; display: grid; grid-template-columns: repeat({columns}, 1fr); gap: 0.25rem;">
+            {"".join(imgs_as_html)}
+        </div>
+    """)
+
+
+def display_image(img: DisplayableImage, label: str | None = None):
+    """Displays an image by encoding it into a data URL and optionally adding a label."""
+
+    if hasattr(img, "_repr_html_"):
+        return img._repr_html_()  # pyright: ignore[reportAttributeAccessIssue]
+
+    if isinstance(img, SupportsToImage):
+        data_url = img.to_image().to_data_url()
+
+    elif isinstance(img, SupportsImageEncoding):
+        data_url = img.to_data_url()
+
+    elif hasattr(img, "_repr_png_"):
+        png_data = img._repr_png_  # pyright: ignore[reportAttributeAccessIssue]
+        data_url = create_data_url(mime_type="image/png", data=png_data)
 
     else:
-        widgets = [
-            ipywidgets.Box(
-                children=[
-                    ipywidgets.Image(value=img._repr_png_(), format="png"),
-                    ipywidgets.Label(value=label),
-                ],
-                layout=widget_layout,
-            )
-            for img, label in zip(imgs, labels, strict=True)
-        ]
+        data_url = ImageBitmap(img).to_data_url()
 
-    box_layout = ipywidgets.Layout(
-        display="flex",
-        flex_flow="row wrap",
-        flex_wrap="wrap",
-        justify_content="center",
-        grid_gap="1px",
-        margin="0",
-        border="1px solid transparent",
-    )
-    return ipywidgets.Box(children=widgets, layout=box_layout)
+    return display_image_from_data_url(data_url=data_url, label=label)
+
+
+def display_image_from_data_url(data_url: str, label: str | None = None):
+    return display_figure(f"""<img style="display: block" src="{data_url}">""", caption=label)
+
+
+def display_figure(contents: str, caption: str | _HTML | None = None):
+    """Lower-level helper to render a <figure> element."""
+    match caption:
+        case _HTML():
+            pass
+        case None:
+            caption = ""
+        case str():
+            caption = f"""<figcaption style="text-align: center;">{caption}</figcaption>"""
+
+    return _HTML(f"""
+        <figure style="display: flex; flex-flow: column; justify-content: center; margin: 0;">
+            {contents}
+            {caption}
+        </figure>
+    """)
+
+
+class _HTML(str):
+    __slots__ = ()
+
+    def _repr_html_(self):
+        return self

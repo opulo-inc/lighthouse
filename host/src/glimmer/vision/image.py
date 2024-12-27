@@ -22,7 +22,7 @@ from glimmer.common.canvas2d.internals import (
     ensure_image_mime_type,
     image_mime_type_from_path,
 )
-from glimmer.common.canvas2d.ipython import image_grid
+from glimmer.common.canvas2d.ipython import display_figure, display_image_from_data_url, display_image_grid
 from glimmer.common.paths import sanitize_path_name
 
 type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
@@ -90,7 +90,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
         self.colorspace = colorspace
 
-        self.checkpoints = VisionImageCheckpointList()
+        self.checkpoints = _CheckpointList()
 
     @override
     @classmethod
@@ -147,7 +147,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
             checkpoint.save(checkpoint_filename)
 
     def clear_checkpoints(self):
-        self.checkpoints = VisionImageCheckpointList()
+        self.checkpoints = _CheckpointList()
 
 
 class VisionImageCheckpoint(_BaseVisionImage):
@@ -172,10 +172,28 @@ class VisionImageCheckpoint(_BaseVisionImage):
             annotated_filename = filename.with_suffix(f".annotated{filename.suffix}")
             self.annotated.save(annotated_filename)
 
-
-class VisionImageCheckpointList(list):
     def _repr_html_(self):
-        return image_grid(*self, labels=[item.label for item in self])._repr_html_()
+        if self.annotated is None:
+            return display_image_from_data_url(self.to_data_url(), self.label)
+
+        return display_figure(
+            contents=f"""
+                <div onclick="javascript: this.querySelectorAll('img').forEach((e) => e.style.display = e.style.display == 'block' ? 'none' : 'block')">
+                  <img style="display: none;" src="{self.to_data_url()}">
+                  <img style="display: block; outline-offset: -1px; outline: 1px solid cyan;" src="{self.annotated.to_data_url()}">
+                </div>
+            """,
+            caption=f"""{self.label} <span style="color: cyan;" title="annotated">*</span>""",
+        )
+
+
+class _CheckpointList(list):
+    """Custom list subclass for checkpoints that shows a nicely-formatted list in IPython"""
+
+    slots = ()
+
+    def _repr_html_(self):
+        return display_image_grid(self)
 
 
 def _mat_guess_colorspace(mat: MatLike) -> Colorspace:
