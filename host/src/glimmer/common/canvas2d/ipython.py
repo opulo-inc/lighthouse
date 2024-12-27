@@ -18,7 +18,7 @@ type DisplayableImageSequence = Sequence[DisplayableImage]
 type DisplayableImageMapping = Mapping[str, DisplayableImage]
 
 
-def display_image_grid(imgs: DisplayableImage | DisplayableImageSequence | DisplayableImageMapping, columns=3):
+def display_image_grid(imgs: DisplayableImage | DisplayableImageSequence | DisplayableImageMapping, columns=2):
     """Displays images in a dense grid, making it easier to compare and review."""
     if not isinstance(imgs, Sequence | Mapping):
         imgs = [imgs]
