@@ -52,3 +52,11 @@ def sanitize_path_name(value: str | Path, max_len: int | None = 200):
     """Like `sanitize_filename`, but works with Path objects, sanitizing *only* Path.name."""
     value = Path(value)
     return value.with_name(sanitize_filename(value.name, max_len=max_len))
+
+
+def first_existing(*paths: Path | str) -> Path | None:
+    """Returns the first path that resolves to an existing file/directory, otherwise returns None"""
+    for p in (Path(p) for p in paths):
+        if p.exists():
+            return p
+    return None
