@@ -5,6 +5,7 @@
 import operator
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 from warnings import warn
 
 import numpy as np
@@ -17,8 +18,8 @@ from . import pytest_context, resources
 
 
 def assert_images(
-    reference: str | Path | IImageBitmap | SupportsImageData,
-    candidate: str | Path | IImageBitmap | SupportsImageData,
+    expected: str | Path | IImageBitmap | SupportsImageData | Literal["auto"],
+    actual: str | Path | IImageBitmap | SupportsImageData,
     tolerance: float = 1,
     *,
     create_missing: bool = True,
@@ -33,16 +34,21 @@ def assert_images(
         calling_fn = "unknown"
         path_lookup = Path().absolute().joinpath
 
-    cand_img = _ensure_image(candidate, lookup=path_lookup)
+    actual_img = _ensure_image(actual, lookup=path_lookup)
 
-    ref_path = path_lookup(reference) if isinstance(reference, str | Path) else None
-    if create_missing and ref_path is not None and not ref_path.exists():
-        cand_img.save(ref_path)
-        warn(f"reference image {reference} did not exist, it was re-created from the candidate", stacklevel=2)
+    if expected == "auto":
+        expected = resources.expected_image_path()
+
+    expected_path = path_lookup(expected) if isinstance(expected, str | Path) else None
+
+    if create_missing and expected_path is not None and not expected_path.exists():
+        expected_path.parent.mkdir(parents=True, exist_ok=True)
+        actual_img.save(expected_path)
+        warn(f"expected image {expected} did not exist, it was created from the actual image", stacklevel=2)
         return True
 
-    ref_img = _ensure_image(reference, lookup=path_lookup)
-    diff = ImageDiff.from_images(ref_img, cand_img)
+    expected_img = _ensure_image(expected, lookup=path_lookup)
+    diff = ImageDiff.from_images(expected_img, actual_img)
     mse = diff.mean_squared_error()
 
     if mse < tolerance:
@@ -50,18 +56,18 @@ def assert_images(
 
     dst = path_lookup("imagediff")
     dst.mkdir(parents=True, exist_ok=True)
-    ref_dst = dst / f"{calling_fn}.reference.png"
-    cand_dst = dst / f"{calling_fn}.candidate.png"
+    expected_dst = dst / f"{calling_fn}.expected.png"
+    actual_dst = dst / f"{calling_fn}.actual.png"
     diff_dst = dst / f"{calling_fn}.diff.png"
     hl_dst = dst / f"{calling_fn}.highlight.png"
 
-    ref_img.save(ref_dst)
-    cand_img.save(cand_dst)
+    expected_img.save(expected_dst)
+    actual_img.save(actual_dst)
     diff.image().save(diff_dst)
     diff.highlighted().save(hl_dst)
 
     cwd = Path.cwd()
-    rel_paths = [p.relative_to(cwd) for p in (ref_dst, cand_dst, diff_dst, hl_dst)]
+    rel_paths = [p.relative_to(cwd) for p in (expected_dst, actual_dst, diff_dst, hl_dst)]
 
     raise ImageDiffAssertionError(expected_error=tolerance, observed_error=mse, paths=rel_paths)
 
