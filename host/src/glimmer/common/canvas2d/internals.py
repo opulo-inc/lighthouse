@@ -220,7 +220,7 @@ def image_mime_type_from_path(path: Path | str) -> ImageMIMETypes:
         case ".webp":
             return "image/webp"
         case _:
-            msg = f"Unsupported format {ext}"
+            msg = f"Unsupported format {ext} for path {path}, expected png, jpeg, or webp"
             raise ValueError(msg)
 
 
