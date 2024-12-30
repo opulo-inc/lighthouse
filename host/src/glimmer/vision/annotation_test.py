@@ -4,14 +4,13 @@
 
 
 from glimmer.common.math import Vec2D
-from glimmer.common.testing import resources
-from glimmer.common.testing.image_diff import assert_images
+from glimmer.common.testing import assert_images, resources
 
 from .annotation import Annotator
 
 
 def load_coins_image():
-    return resources.read_image("resources/coins.jpg")
+    return resources.read_image("coins.jpg")
 
 
 def test_draw_grid():
@@ -19,7 +18,7 @@ def test_draw_grid():
     ann = Annotator(coins)
     ann.draw_grid(center=Vec2D(coins.width / 2, coins.height / 2), spacing=10)
 
-    assert_images("resources/coins-grid.webp", ann, 10)
+    assert_images("auto", ann, 10)
 
 
 def test_darken():
@@ -28,7 +27,7 @@ def test_darken():
     ann.darken(0.5)
     ann.draw_grid(center=Vec2D(coins.width / 2, coins.height / 2), spacing=100)
 
-    assert_images("resources/coins-darkened-grid.webp", ann, 10)
+    assert_images("auto", ann, 10)
 
 
 def test_circles():
@@ -43,4 +42,4 @@ def test_circles():
             radius=10 * n,
         )
 
-    assert_images("resources/coins-circles.webp", ann, 10)
+    assert_images("auto", ann, 10)

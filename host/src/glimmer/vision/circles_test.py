@@ -5,8 +5,7 @@
 import pytest
 
 from glimmer.common.math import Vec2D
-from glimmer.common.testing import resources
-from glimmer.common.testing.image_diff import assert_images
+from glimmer.common.testing import assert_images, resources
 
 from .annotation import Annotator
 from .camera_space import CameraSpace
@@ -15,7 +14,7 @@ from .image import VisionImage
 
 
 def load_fiducial_img():
-    return VisionImage.load(resources.path("resources/fiducial.webp"))
+    return VisionImage.load(resources.resolve("fiducial.webp"))
 
 
 def create_camera(src: VisionImage):
@@ -62,4 +61,4 @@ def test_annotate_world_space_circles():
     ann.annotate(camera)
     ann.annotate(circles)
 
-    assert_images("resources/fiducial-world-space-circles.webp", ann)
+    assert_images("auto", ann)

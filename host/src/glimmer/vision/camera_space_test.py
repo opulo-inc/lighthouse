@@ -6,7 +6,7 @@ import pytest
 
 from glimmer.common import canvas2d
 from glimmer.common.math import Matrix3
-from glimmer.common.testing.image_diff import assert_images
+from glimmer.common.testing import assert_images
 
 from .annotation import Annotator, IHasAnnotate
 from .camera_space import CameraSpace
@@ -57,4 +57,4 @@ def test_annotate():
     ann = Annotator(img)
     ann.annotate(camera)
 
-    assert_images("resources/camera-annotated.webp", ann)
+    assert_images("auto", ann)

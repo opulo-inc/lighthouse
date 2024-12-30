@@ -3,15 +3,14 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.common.testing import resources
-from glimmer.common.testing.image_diff import assert_images
+from glimmer.common.testing import assert_images, resources
 
 from .filters import blur_gaussian, threshold_sauvola
 from .image import VisionImage
 
 
 def load_fiducial_img():
-    return VisionImage.load(resources.path("resources/fiducial.webp"))
+    return VisionImage.load(resources.resolve("fiducial.webp"))
 
 
 def test_blur_gaussian():
@@ -20,7 +19,7 @@ def test_blur_gaussian():
 
     assert result.mat is src.mat, "should modify in place"
 
-    assert_images("resources/fiducial-blur-gaussian.webp", result, tolerance=3)
+    assert_images("auto", result, tolerance=3)
 
 
 def test_threshold_sauvola():
@@ -29,4 +28,4 @@ def test_threshold_sauvola():
 
     assert result.mat is src.mat, "should modify in place"
 
-    assert_images("resources/fiducial-threshold-sauvola.webp", result)
+    assert_images("auto", result)
