@@ -33,7 +33,7 @@ class _BaseVisionImage(BaseImageBitmap):
     colorspace: Colorspace
 
     def __init__(self, mat: MatLike, colorspace: Colorspace):
-        width, height = mat.shape[:2]
+        height, width = mat.shape[:2]
 
         super().__init__(width=width, height=height)
         self.mat = mat
