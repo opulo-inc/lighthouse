@@ -14,8 +14,12 @@ from glimmer.common.testing import resources
 from .image import VisionImage
 
 
+def red_4x4_path():
+    return resources.resolve("red-4x4.png")
+
+
 def make_cv_img() -> cv2.typing.MatLike:
-    return cv2.imread(str(resources.path("resources/red-4x4.png")))
+    return cv2.imread(str(red_4x4_path()))
 
 
 trans_black_4x4_pixels = np.array([[0, 0, 0, 0] * 16], dtype=np.uint8).reshape((4, 4, 4))
@@ -71,7 +75,7 @@ def test_constructor_image_data():
 
 
 def test_load_str():
-    src = str(resources.path("resources/red-4x4.png"))
+    src = str(red_4x4_path())
     img = VisionImage.load(src)
     assert img.width == 4
     assert img.height == 4
@@ -81,7 +85,7 @@ def test_load_str():
 
 
 def test_load_path():
-    src = resources.path("resources/red-4x4.png")
+    src = red_4x4_path()
     img = VisionImage.load(src)
     assert img.width == 4
     assert img.height == 4
@@ -91,7 +95,7 @@ def test_load_path():
 
 
 def test_load_encoded_bytes():
-    encoded = resources.path("resources/red-4x4.png").read_bytes()
+    encoded = red_4x4_path().read_bytes()
     img = VisionImage.load(encoded)
     assert img.width == 4
     assert img.height == 4
@@ -142,19 +146,19 @@ def test_colorspace_conversion():
 
 
 def test_from_canvas_image_bitmap():
-    canvas_img = ImageBitmap.load(resources.path("resources/red-4x4.png"))
+    canvas_img = ImageBitmap.load(red_4x4_path())
     cv_img = VisionImage(canvas_img)
     assert np.all(cv_img.data() == red_4x4_pixels)
 
 
 def test_to_canvas_image_bitmap():
-    cv_img = VisionImage.load(resources.path("resources/red-4x4.png"))
+    cv_img = VisionImage.load(red_4x4_path())
     canvas_img = ImageBitmap(cv_img)
     assert np.all(canvas_img.data() == red_4x4_pixels)
 
 
 def test_checkpointing(tmp_path):
-    cv_img = VisionImage.load(resources.path("resources/red-4x4.png"))
+    cv_img = VisionImage.load(red_4x4_path())
 
     assert len(cv_img.checkpoints) == 0
 

@@ -14,8 +14,12 @@ from .skia import SkiaCanvas, SkiaImageBitmap
 from .types import ImageMIMETypeOrAlias, SupportsImageData
 
 
+def red_4x4_path():
+    return resources.resolve("red-4x4.png")
+
+
 def make_skia_image():
-    img = skia.Image.open(str(resources.path("resources/red-4x4.png")))
+    img = skia.Image.open(str(red_4x4_path()))
     if img.colorType() == skia.ColorType.kBGRA_8888_ColorType:
         img.convert(colorType=skia.kRGBA_8888_ColorType, alphaType=img.alphaType())
     return img
@@ -76,7 +80,7 @@ class TestSkiaImageBitmap:
         assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_load_str(self):
-        src = str(resources.path("resources/red-4x4.png"))
+        src = str(red_4x4_path())
         img = SkiaImageBitmap.load(src)
         assert img.width == 4
         assert img.height == 4
@@ -85,7 +89,7 @@ class TestSkiaImageBitmap:
         assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_load_path(self):
-        src = resources.path("resources/red-4x4.png")
+        src = red_4x4_path()
         img = SkiaImageBitmap.load(src)
         assert img.width == 4
         assert img.height == 4
@@ -94,7 +98,7 @@ class TestSkiaImageBitmap:
         assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_load_encoded_bytes(self):
-        encoded = resources.path("resources/red-4x4.png").read_bytes()
+        encoded = red_4x4_path().read_bytes()
         img = SkiaImageBitmap.load(encoded)
         assert img.width == 4
         assert img.height == 4

@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from pathlib import Path
+
 import pytest
 import tomlkit
 
@@ -11,7 +13,7 @@ from .settings import Settings, SettingsLoadError, SettingsSectionNotFoundError
 
 
 def test_load_and_get():
-    settings = Settings(resources.path("resources/example-settings.toml"))
+    settings = Settings(resources.resolve("example-settings.toml"))
     assert settings.load()
 
     example_section = settings.get_section("example")
@@ -19,13 +21,13 @@ def test_load_and_get():
 
 
 def test_autoload_on_get():
-    settings = Settings(resources.path("resources/example-settings.toml"))
+    settings = Settings(resources.resolve("example-settings.toml"))
     example_section = settings.get_section("example")
     assert example_section == dict(a=1, b="hello"), "should automatically call load() when get_section() is called."
 
 
 def test_get_default():
-    settings = Settings(resources.path("resources/empty-settings.toml"))
+    settings = Settings(resources.resolve("empty-settings.toml"))
 
     assert settings.get_section("does_not_exist", {"de": "fault"}) == {
         "de": "fault"
@@ -36,12 +38,12 @@ def test_get_default():
 
 
 def test_load_file_not_found():
-    settings = Settings(resources.path("resources/file-not-found.toml"))
+    settings = Settings(Path("file-not-found.toml"))
     assert settings.load() == {}, "should not fail when the settings file doesn't exist"
 
 
 def test_load_invalid_syntax():
-    settings = Settings(resources.path("resources/invalid-settings.toml"))
+    settings = Settings(resources.resolve("invalid-settings.toml"))
     with pytest.raises(SettingsLoadError, match="invalid syntax"):
         settings.load()
 
@@ -76,7 +78,7 @@ def test_replace_section(tmp_path):
 
 
 def test_preserves_comments(tmp_path):
-    reference = resources.read_text("resources/example-with-comments.toml")
+    reference = resources.read_text("example-with-comments.toml")
     path = tmp_path / "settings.toml"
     path.write_text(reference)
     settings = Settings(path)
@@ -89,7 +91,7 @@ def test_preserves_comments(tmp_path):
     # Modify an existing section
     settings.update_section("section1", dict(c=42))
     settings.save()
-    reference = resources.read_text("resources/example-with-comments-modified-1.toml")
+    reference = resources.read_text("example-with-comments-modified-1.toml")
 
     assert (
         path.read_text() == reference
@@ -98,6 +100,6 @@ def test_preserves_comments(tmp_path):
     # Add a new section
     settings.update_section("section3", dict(d="e"))
     settings.save()
-    reference = resources.read_text("resources/example-with-comments-modified-2.toml")
+    reference = resources.read_text("example-with-comments-modified-2.toml")
 
     assert path.read_text() == reference, "should preserve comments and whitespace when a new section is added."
