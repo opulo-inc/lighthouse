@@ -74,19 +74,18 @@ class StubSnapshotter(ICameraSnapshotter):
 
 
 def test_snapshot():
-    img = read_image("resources/f-100x100.webp")
+    img = read_image("f-100x100.webp")
     snapshotter = StubSnapshotter(img.encode("jpg"))
     config = CameraConfig()
     cam = Camera("test", config=config, snapshotter=snapshotter)
 
     result = cam.take_snapshot()
 
-    image_diff.assert_images(img, result, 2)
+    image_diff.assert_images("auto", result, 2)
 
 
 def test_snapshot_with_transforms():
-    img = read_image("resources/f-100x100.webp")
-    img_flipped = read_image("resources/f-100x100-vflip.webp")
+    img = read_image("f-100x100.webp")
     snapshotter = StubSnapshotter(img.encode("jpg"))
     config = CameraConfig()
     cam = Camera("test", config=config, snapshotter=snapshotter)
@@ -94,4 +93,4 @@ def test_snapshot_with_transforms():
     cam.set_transforms(CameraTransforms(flip_vertical=True))
     result = cam.take_snapshot()
 
-    image_diff.assert_images(img_flipped, result, 2)
+    image_diff.assert_images("auto", result, 2)
