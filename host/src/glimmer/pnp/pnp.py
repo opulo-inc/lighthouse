@@ -12,7 +12,8 @@ from glimmer.common.math import Angle, Vec2D, Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
-from glimmer.vision import Annotator, VisionImage, find_circles_with_known_diameter_mm
+from glimmer.vision import VisionImage
+from glimmer.vision.fiducial_detection import detect_fiducials
 
 from .errors import (
     FiducialNotFoundError,
@@ -211,25 +212,16 @@ class PickAndPlace:
             return self.move(x, y, safe_z=True)
 
         def measure_fn():
-            # TODO: This is probably a good candidate to be broken out into something else.
-            snapshot = self.take_snapshot("top", save_as="snapshot.webp")
-            camera_space = self.config.top_camera.camera_space()
+            snapshot = self.take_snapshot("top", save_as="snapshot-top.webp")
+            camera = self.config.top_camera.camera_space()
 
-            fids = find_circles_with_known_diameter_mm(
-                img=snapshot,
-                camera=camera_space,
-                diameter_mm=diameter,
-                margin=margin,
-            )
+            fids = detect_fiducials(snapshot, camera=camera, diameter_mm=diameter, margin=0.25)
+
             self._log.info(f"found {len(fids)} fiducials")
-
             if not fids:
                 raise FiducialNotFoundError()
 
-            ann = Annotator(snapshot)
-            ann.annotate(camera_space)
-            ann.annotate(fids)
-            ann.save("snapshot-annotated.webp")
+            snapshot.save_checkpoints("snapshot-fiducial.webp")
 
             return fids[0].location
 
