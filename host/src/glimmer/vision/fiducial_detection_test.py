@@ -5,16 +5,15 @@
 
 import pytest
 
-from glimmer.common.testing import resources
-from glimmer.common.testing.image_diff import assert_images
-from glimmer.vision.camera_space import CameraSpace
+from glimmer.common.testing import assert_images, resources
 
+from .camera_space import CameraSpace
 from .fiducial_detection import detect_fiducials
 from .image import VisionImage
 
 
 def load_fiducial_img():
-    return VisionImage.load(resources.path("resources/fiducial.webp"))
+    return VisionImage.load(resources.resolve("fiducial.webp"))
 
 
 def test_detect_fiducial_simple():
@@ -38,4 +37,4 @@ def test_detect_fiducial_simple():
     assert r == pytest.approx(72 / 2, 1e-1)
 
     assert img.checkpoints[-1].annotated is not None
-    assert_images("resources/test_detect_fiducial_simple.webp", img.checkpoints[-1].annotated)
+    assert_images("auto", img.checkpoints[-1].annotated)
