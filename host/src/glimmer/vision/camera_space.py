@@ -105,5 +105,10 @@ class CameraSpace(pydantic.BaseModel):
         return mm * self.pixels_per_mm
 
     def __annotate__(self, annotations: Annotator, **kwargs):
-        annotations.draw_grid(center=self.image_center, spacing=self.pixels_per_mm)
+        # Avoid having the grid be far too dense for low ppmm camera spaces.
+        spacing = self.pixels_per_mm
+        if spacing < 50:
+            spacing *= 100
+
+        annotations.draw_grid(center=self.image_center, spacing=spacing)
         annotations.draw_crosshairs(center=self.image_center)
