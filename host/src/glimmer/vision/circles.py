@@ -180,3 +180,56 @@ def find_circles_with_known_diameter(
             circles.sort(key=lambda c: abs(diameter - c.d))
 
     return circles
+
+
+def filter_circles_remove_similar_keep_smallest(
+    circles: Sequence[CircleXYR],
+    position_tolerance: float = 1,
+    radius_tolerance: float = 1,
+) -> Sequence[CircleXYR]:
+    """Filters circles by removing similar circles and keeping the smallest of two similar circles.
+
+    Similarity is determined by the `position_tolerance` and `radius_tolerance`.
+    """
+    # Sort so the largest are first
+    circles = sorted(circles, key=lambda c: c[2], reverse=True)
+
+    out = []
+    for n, (x, y, r) in enumerate(circles):
+        # if there's a circle in a similar position with a slightly smaller size, then skip this one.
+        for x_, y_, r_ in circles[n + 1 :]:
+            r_diff = abs(r - r_)
+            pos_diff = abs(x - x_) + abs(y - y_)
+            if r_diff < radius_tolerance and pos_diff < position_tolerance:
+                break
+        else:
+            out.append((x, y, r))
+    return out
+
+
+def filter_circles_reject_outliers_by_distance(
+    circles: Sequence[CircleXYR],
+    max_distance: float,
+    std: float = 1,
+) -> Sequence[CircleXYR]:
+    """Filters circles by rejecting circles that are too distant from the average location of all circles."""
+    # TODO: this will reject cromulent circles if there are no *real* outliers, so the max_distance argument is designed to
+    # work around that. A more robust method would reject outliers by grouping circles into clusters based on location
+    # and removing distant groups.
+    circles_xy = np.array(circles)[..., :2]
+    mx, my = np.median(circles_xy, axis=0)
+    stdx, stdy = np.std(circles_xy, axis=0, mean=(mx, my))
+    stdx *= std
+    stdy *= std
+
+    if stdx < max_distance and stdy < max_distance:
+        return circles
+
+    out = []
+    for x, y, r in circles:
+        dx = abs(x - mx)
+        dy = abs(y - my)
+        if dx > stdx or dy > stdy:
+            continue
+        out.append((x, y, r))
+    return out

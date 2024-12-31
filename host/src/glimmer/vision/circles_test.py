@@ -8,7 +8,12 @@ from glimmer.common.testing import assert_images, resources
 
 from .annotation import Annotator
 from .camera_space import CameraSpace
-from .circles import Circle, find_circles_with_known_diameter
+from .circles import (
+    Circle,
+    filter_circles_reject_outliers_by_distance,
+    filter_circles_remove_similar_keep_smallest,
+    find_circles_with_known_diameter,
+)
 from .image import VisionImage
 
 
@@ -61,3 +66,67 @@ def test_annotate_world_space_circles():
     ann.annotate(circles)
 
     assert_images("auto", ann)
+
+
+def test_filter_circles_remove_similar_keep_smallest():
+    circles = [
+        # Centered, completely concentric circles.
+        # group 1
+        (0, 0, 1),  # kept
+        (0, 0, 1.1),  # removed
+        # group 2
+        (0, 0, 10),  # kept
+        # group 3
+        (0, 0, 99.9),  # kept
+        (0, 0, 100),  # removed
+        (0, 0, 100.1),  # removed
+    ]
+
+    results = filter_circles_remove_similar_keep_smallest(circles=circles)
+
+    # Should keep the smallest circle in each "group" and sort them in descending size.
+    assert results == [
+        (0, 0, 99.9),
+        (0, 0, 10),
+        (0, 0, 1),
+    ]
+
+    circles = [
+        # Two distinct groups of circles with position variance.
+        # group 1
+        (0.1, 0.1, 1),  # kept
+        (-0.1, 0.1, 1.1),  # removed
+        # group 2
+        (100, 100, 99.9),  # kept
+        (100.9, 100, 100),  # removed
+        (99.9, 99.5, 100.1),  # removed
+    ]
+
+    results = filter_circles_remove_similar_keep_smallest(circles=circles)
+    assert results == [
+        (100, 100, 99.9),
+        (0.1, 0.1, 1),
+    ]
+
+
+def test_filter_circles_reject_outliers_by_distance():
+    # In group, all should be kept
+    in_group = [
+        (0, 0, 1),
+        (1, 1, 1),
+        (-1, -1, 1),
+        (1, -1, 1),
+    ]
+
+    # Out group, all should be removed
+    out_group = [(100, 100, 1), (-100, -100, 1)]
+
+    # Basic check - does it reject the two real outliers?
+    circles = in_group + out_group
+    results = filter_circles_reject_outliers_by_distance(circles, max_distance=10)
+    assert results == in_group
+
+    # Degenerate case - does it handle the case where there are no real outliers?
+    circles = in_group
+    results = filter_circles_reject_outliers_by_distance(circles, max_distance=10)
+    assert results == in_group
