@@ -2,29 +2,26 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .annotation import Annotator, IHasAnnotate
-from .camera_space import CameraSpace
+from .annotation import Annotator, SupportsAnnotate
+from .camera_space import CameraSpace, CameraSpaceValues, SupportsCameraSpaceTransforms
 from .circles import (
-    ImageSpaceCircle,
-    WorldSpaceCircle,
-    detect_circles,
-    find_circles_with_known_diameter_mm,
-    find_circles_with_known_diameter_px,
+    Circle,
+    find_circles_with_known_diameter,
 )
 from .filters import blur_gaussian, blur_median, threshold_sauvola
-from .image import VisionImage
+from .image import VisionImage, VisionImageCheckpoint
 
 __all__ = [
     "Annotator",
     "CameraSpace",
-    "IHasAnnotate",
-    "ImageSpaceCircle",
+    "CameraSpaceValues",
+    "Circle",
+    "SupportsAnnotate",
+    "SupportsCameraSpaceTransforms",
     "VisionImage",
-    "WorldSpaceCircle",
+    "VisionImageCheckpoint",
     "blur_gaussian",
     "blur_median",
-    "detect_circles",
-    "find_circles_with_known_diameter_mm",
-    "find_circles_with_known_diameter_px",
+    "find_circles_with_known_diameter",
     "threshold_sauvola",
 ]
