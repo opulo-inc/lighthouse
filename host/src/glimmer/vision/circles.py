@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from copy import copy
 from typing import Literal, Self, override
 
 import cv2
@@ -151,8 +150,6 @@ def find_circles_with_known_diameter(
     - `sort` determines the order of the circles returned. By default, this sorts by how far the circle is from the
        center of the image.
     """
-    img = copy(img)
-
     center_px = Vec2D(img.width / 2, img.height / 2)
     radius_px: float = diameter / 2
     min_radius_px = radius_px * (1.0 - margin / 2)
