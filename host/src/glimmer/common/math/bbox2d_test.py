@@ -143,4 +143,4 @@ def test_pydantic():
     assert adapter.validate_json('[["1","2"],["3","4"]]') == bb
     assert adapter.validate_json("[[1,2],[3,4]]") == bb
 
-    assert adapter.dump_json(bb) == b"[[1,2],[3,4]]"
+    assert adapter.dump_json(bb) == b"[[1.0,2.0],[3.0,4.0]]"

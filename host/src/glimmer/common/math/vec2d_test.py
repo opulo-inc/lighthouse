@@ -105,7 +105,7 @@ def test_pydantic():
     assert adapter.validate_json('["1","2"]') == v
     assert adapter.validate_json("[1,2]") == v
 
-    assert adapter.dump_json(v) == b"[1,2]"
+    assert adapter.dump_json(v) == b"[1.0,2.0]"
 
 
 def test_pydantic_as_any_field():
@@ -114,4 +114,4 @@ def test_pydantic_as_any_field():
 
     val = HasVec2D()
 
-    assert val.model_dump_json() == '{"vec":[1,2]}'
+    assert val.model_dump_json() == '{"vec":[1.0,2.0]}'
