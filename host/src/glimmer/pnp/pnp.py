@@ -223,7 +223,7 @@ class PickAndPlace:
 
             snapshot.save_checkpoints("snapshot-fiducial.webp")
 
-            return fids[0].location
+            return fids[0].world.xy
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
 
