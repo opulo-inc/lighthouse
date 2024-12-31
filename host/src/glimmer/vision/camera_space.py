@@ -2,36 +2,45 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""Camera space and coordinate systems.
+"""Tools for describing and using camera <-> world space transformations."""
 
-This helps translating between the camera image coordinate space and the machine (world) coordinate space.
+from __future__ import annotations
 
-Generally speaking:
-
-- The image space is in *pixels* and has `(0, 0)` as the **top left** corner and `(w, h)` as the bottom right. That
-  means Y increases as you move _downwards_.
-- The machine (or world) space is in *millimeters* and has `(0, 0)` at the **bottom left** corner and `(w, h)` as the
-  top right. That means Y increases as you move _upwards_.
-
-Refs:
-- https://en.wikipedia.org/wiki/Camera_matrix
-- https://en.wikipedia.org/wiki/Camera_resectioning
-"""
-
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from functools import cached_property
-from typing import Self
+from typing import Protocol, Self, SupportsFloat, overload, override, runtime_checkable
 
 import numpy as np
 import pydantic
 
 from glimmer.common.math import Matrix3, Vec2D
-from glimmer.vision.annotation import Annotator
+from glimmer.vision.annotation import Annotator, SupportsAnnotate
 
 type ImageSize = tuple[int, int]
 _720P: ImageSize = (1280, 720)
 
 
+type TransformableValue = SupportsFloat | Vec2D | SupportsCameraSpaceTransforms
+
+
 class CameraSpace(pydantic.BaseModel):
+    """Camera space and coordinate systems.
+
+    This helps translating between the camera image coordinate space and the machine (world) coordinate space.
+
+    Generally speaking:
+
+    - The image space is in *pixels* and has `(0, 0)` as the **top left** corner and `(w, h)` as the bottom right. That
+    means Y increases as you move _downwards_.
+    - The machine (or world) space is in *millimeters* and has `(0, 0)` at the **bottom left** corner and `(w, h)` as the
+    top right. That means Y increases as you move _upwards_.
+
+    Refs:
+    - https://en.wikipedia.org/wiki/Camera_matrix
+    - https://en.wikipedia.org/wiki/Camera_resectioning
+    """
+
     matrix: Matrix3
     """This is the _normalized camera matrix_ which transforms world to camera space."""
 
@@ -90,25 +99,104 @@ class CameraSpace(pydantic.BaseModel):
     @pydantic.computed_field
     @cached_property
     def world_location(self) -> Vec2D:
-        return self.image_to_world(*self.image_center)
+        return self.to_world(self.image_center)
 
-    def image_to_world(self, x: float, y: float) -> Vec2D:
-        return self.matrix_inverse @ Vec2D(x, y)
+    @overload
+    def to_world(self, value: SupportsFloat) -> float: ...
+    @overload
+    def to_world(self, value: Vec2D) -> Vec2D: ...
+    @overload
+    def to_world(self, value: SupportsCameraSpaceTransforms) -> CameraSpaceValues: ...
+    def to_world(self, value: TransformableValue):
+        """Transform a value from from image space to world space (px -> mm).
 
-    def world_to_image(self, x: float, y: float) -> Vec2D:
-        return self.matrix @ Vec2D(x, y)
+        For `float`s and `Vec2D`s, it returns the transformed value directly.
+        For `SupportsCameraSpaceTransforms`, it transforms the value and wraps it in `CameraSpaceValues`.
+        """
+        match value:
+            case SupportsCameraSpaceTransforms():
+                world = value.__to_world_space__(self)
+                return CameraSpaceValues(image=value, world=world, camera=self)
+            case Vec2D():
+                return self.matrix_inverse @ value
+            case SupportsFloat():
+                return float(value) / self.pixels_per_mm
 
-    def pixels_to_mm(self, px: float) -> float:
-        return px / self.pixels_per_mm
+    @overload
+    def all_to_world(self, values: Iterable[SupportsFloat]) -> Sequence[float]: ...
+    @overload
+    def all_to_world(self, values: Iterable[Vec2D]) -> Sequence[Vec2D]: ...
+    @overload
+    def all_to_world(self, values: Iterable[SupportsCameraSpaceTransforms]) -> Sequence[CameraSpaceValues]: ...
+    # NOTE:I couldn't figure out how to get pyright to like this, so it's ignored for now.
+    def all_to_world(self, values):  # pyright: ignore[reportInconsistentOverload]
+        return [self.to_world(x) for x in values]
 
-    def mm_to_pixels(self, mm: float) -> float:
-        return mm * self.pixels_per_mm
+    @overload
+    def to_image(self, value: SupportsFloat) -> float: ...
+    @overload
+    def to_image(self, value: Vec2D) -> Vec2D: ...
+    @overload
+    def to_image(self, value: SupportsCameraSpaceTransforms) -> CameraSpaceValues: ...
+    def to_image(self, value: SupportsFloat | Vec2D | SupportsCameraSpaceTransforms):
+        """Transform a value from from world space to image space (mm -> px).
+
+        For `float`s and `Vec2D`s, it returns the transformed value directly.
+        For `SupportsCameraSpaceTransforms`, it transforms the value and wraps it in `CameraSpaceValues`.
+        """
+        match value:
+            case SupportsCameraSpaceTransforms():
+                image = value.__to_image_space__(self)
+                return CameraSpaceValues(image=image, world=value, camera=self)
+            case Vec2D():
+                return self.matrix @ value
+            case SupportsFloat():
+                return float(value) * self.pixels_per_mm
+
+    @overload
+    def all_to_image(self, values: Iterable[SupportsFloat]) -> Sequence[float]: ...
+    @overload
+    def all_to_image(self, values: Iterable[Vec2D]) -> Sequence[Vec2D]: ...
+    @overload
+    def all_to_image(self, values: Iterable[SupportsCameraSpaceTransforms]) -> Sequence[CameraSpaceValues]: ...
+    def all_to_image(self, values):  # pyright: ignore[reportInconsistentOverload]
+        return [self.to_image(x) for x in values]
+
+    to_mm = to_world
+    all_to_mm = all_to_world
+    to_px = to_image
+    all_to_px = all_to_image
 
     def __annotate__(self, annotations: Annotator, **kwargs):
-        # Avoid having the grid be far too dense for low ppmm camera spaces.
+        # Avoid having the grid be far too dense for low pixels/mm camera spaces
         spacing = self.pixels_per_mm
         if spacing < 50:
             spacing *= 100
 
         annotations.draw_grid(center=self.image_center, spacing=spacing)
         annotations.draw_crosshairs(center=self.image_center)
+
+
+@runtime_checkable
+class SupportsCameraSpaceTransforms(Protocol):
+    """A class that can be transformed between image and camera space."""
+
+    def __to_world_space__(self, camera: CameraSpace) -> Self: ...
+    def __to_image_space__(self, camera: CameraSpace) -> Self: ...
+
+
+@dataclass
+class CameraSpaceValues[T](SupportsAnnotate):
+    """A wrapper that holds both the image space and world space versions of a value."""
+
+    image: T
+    world: T
+    camera: CameraSpace
+
+    @override
+    def __annotate__(self, *args, **kwargs):
+        if not isinstance(self.image, SupportsAnnotate):
+            msg = "{self.image!r} does not support __annotate__()"
+            raise TypeError(msg)
+
+        return self.image.__annotate__(*args, camera_space_values=self, **kwargs)
