@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Sequence
 from itertools import zip_longest
 from math import isclose, sqrt
-from typing import Any, Self, override
+from typing import Any, Self, SupportsFloat, override
 
 import pydantic
 import pydantic_core
@@ -22,14 +22,14 @@ class VecBase:
         super().__init_subclass__(**kwargs)
         cls.dimensions = dimensions
 
-    def __init__(self, *elements: float):
+    def __init__(self, *elements: SupportsFloat):
         super().__init__()
 
         if len(elements) != self.dimensions:
             msg = f"{self.__class__.__name__} takes {self.dimensions} arguments"
             raise TypeError(msg)
 
-        self._elements = tuple(elements)
+        self._elements = tuple(float(v) for v in elements)
 
     @classmethod
     def zero(cls):
