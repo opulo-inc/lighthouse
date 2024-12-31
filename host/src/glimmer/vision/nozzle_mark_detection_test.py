@@ -16,22 +16,27 @@ def load_fiducial_img():
     return VisionImage.load(resources.resolve("nozzle-mark-n045.webp"))
 
 
+def create_camera(src: VisionImage):
+    return CameraSpace.create_from_known_properties(
+        image_size=(src.width, src.height),
+        pixels_per_mm=76.80001966080503,
+    )
+
+
 def test_detect_nozzle_mark_simple():
     img = load_fiducial_img()
-    camera = CameraSpace.create_passthrough(image_size=(img.width, img.height))
+    camera = create_camera(img)
 
     marks = detect_nozzle_marks(
         img=img,
         camera=camera,
-        diameter_mm=90,
+        diameter_mm=1.2,
         create_checkpoints=True,
     )
 
     assert len(marks) == 1
 
-    fid = marks[0]
-    x, y, r = fid.image_x_y_r()
-
+    x, y, r = marks[0].image
     assert x == pytest.approx(img.width / 2, 1e-2)
     assert y == pytest.approx(img.height / 2, 1e-2)
     assert r == pytest.approx(90 / 2, 1e-1)

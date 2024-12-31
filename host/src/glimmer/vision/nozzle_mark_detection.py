@@ -7,12 +7,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .annotation import Annotator
-from .camera_space import CameraSpace
-from .circles import WorldSpaceCircle, find_circles_with_known_diameter_mm
+from .camera_space import CameraSpace, CameraSpaceValues
+from .circles import Circle, find_circles_with_known_diameter
 from .filters import threshold_sauvola
 from .image import VisionImage
 
-type Fiducial = WorldSpaceCircle
+type NozzleMark = CameraSpaceValues[Circle]
 
 
 def detect_nozzle_marks(
@@ -22,7 +22,7 @@ def detect_nozzle_marks(
     diameter_mm: float = 1,
     margin: float = 0.2,
     create_checkpoints: bool = True,
-) -> Sequence[Fiducial]:
+) -> Sequence[NozzleMark]:
     """Nozzle mark detection using circle-finding.
 
     This is used to find marks made using the nozzle along with either an ink pad & tape or using marking paper.
@@ -30,7 +30,7 @@ def detect_nozzle_marks(
 
     start_img = img.checkpoint("start") if create_checkpoints else img
 
-    diameter_px = camera.mm_to_pixels(diameter_mm)
+    diameter_px = camera.to_px(diameter_mm)
 
     # Apply local thresholding to the image first to accommodate lower-contrast images.
     # The image can be rather low contrast due to the exposure being set for finding clear white, silver, or gold
@@ -44,14 +44,15 @@ def detect_nozzle_marks(
         k=0.2,
     )
 
-    marks = find_circles_with_known_diameter_mm(
+    circles = find_circles_with_known_diameter(
         img=img,
-        camera=camera,
-        diameter_mm=diameter_mm,
+        diameter=diameter_px,
         margin=margin,
         circularity=0.6,
         blur=21,
     )
+
+    marks = camera.all_to_mm(circles)
 
     if create_checkpoints:
         ann = Annotator(start_img)

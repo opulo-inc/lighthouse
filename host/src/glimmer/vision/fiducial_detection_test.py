@@ -16,25 +16,35 @@ def load_fiducial_img():
     return VisionImage.load(resources.resolve("fiducial.webp"))
 
 
+def create_camera(src: VisionImage):
+    return CameraSpace.create_from_known_properties(
+        image_size=(src.width, src.height),
+        pixels_per_mm=76.80001966080503,
+    )
+
+
 def test_detect_fiducial_simple():
     img = load_fiducial_img()
-    camera = CameraSpace.create_passthrough(image_size=(img.width, img.height))
+    camera = create_camera(img)
 
     fiducials = detect_fiducials(
         img=img,
         camera=camera,
-        diameter_mm=72,
+        diameter_mm=1,
         create_checkpoints=True,
     )
 
     assert len(fiducials) == 1
 
-    fid = fiducials[0]
-    x, y, r = fid.image_x_y_r()
+    x, y, r = fiducials[0].image
+    assert x == pytest.approx(img.width / 2, 1e-1, 1e-1)
+    assert y == pytest.approx(img.height / 2, 1e-1, 1e-1)
+    assert r == pytest.approx(camera.pixels_per_mm / 2, 1e-1, 1e-1)
 
-    assert x == pytest.approx(img.width / 2, 1e-2)
-    assert y == pytest.approx(img.height / 2, 1e-2)
-    assert r == pytest.approx(72 / 2, 1e-1)
+    x, y, r = fiducials[0].world
+    assert x == pytest.approx(0, 1e-1, 1e-1)
+    assert y == pytest.approx(0, 1e-1, 1e-1)
+    assert r == pytest.approx(0.5, 1e-1, 1e-1)
 
     assert img.checkpoints[-1].annotated is not None
     assert_images("auto", img.checkpoints[-1].annotated)

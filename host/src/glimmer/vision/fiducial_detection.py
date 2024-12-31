@@ -7,11 +7,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .annotation import Annotator
-from .camera_space import CameraSpace
-from .circles import WorldSpaceCircle, find_circles_with_known_diameter_mm
+from .camera_space import CameraSpace, CameraSpaceValues
+from .circles import Circle, find_circles_with_known_diameter
 from .image import VisionImage
 
-type Fiducial = WorldSpaceCircle
+type Fiducial = CameraSpaceValues[Circle]
 
 
 def detect_fiducials(
@@ -26,12 +26,15 @@ def detect_fiducials(
 
     start_img = img.checkpoint("start") if create_checkpoints else img
 
-    fids = find_circles_with_known_diameter_mm(
+    diameter_px = camera.to_px(diameter_mm)
+
+    circles = find_circles_with_known_diameter(
         img=img,
-        camera=camera,
-        diameter_mm=diameter_mm,
+        diameter=diameter_px,
         margin=margin,
     )
+
+    fids = camera.all_to_mm(circles)
 
     if create_checkpoints:
         ann = Annotator(start_img)
