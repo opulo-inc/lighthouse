@@ -9,7 +9,7 @@ Helpers for automated bottom camera calibration
 from glimmer.common import logging
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.math import Vec2D
-from glimmer.vision import Annotator, VisionImage, find_circles_with_known_diameter_mm
+from glimmer.vision import Annotator, VisionImage, find_circles_with_known_diameter
 
 from .errors import InvalidStateCalibrationError, MeasurementError
 from .pnp import PickAndPlace
@@ -63,13 +63,15 @@ class BottomCameraCalibration:
         return self.found_location
 
     def measure_nozzle(self, snapshot: IImageBitmap):
+        # TODO: This doesn't work well yet, needs to be replaced by the contour method.
         snapshot = VisionImage(snapshot)
-        camera_space = self.camera.camera_space()
+        camera = self.camera.camera_space()
 
-        circles = find_circles_with_known_diameter_mm(
+        diameter_px = camera.to_px(1.1)
+
+        circles = find_circles_with_known_diameter(
             snapshot,
-            camera_space,
-            diameter_mm=1.1,
+            diameter=diameter_px,
             margin=0.2,
             sort="distance_from_center",
         )
@@ -80,12 +82,14 @@ class BottomCameraCalibration:
             msg = "Nozzle not found"
             raise MeasurementError(msg)
 
+        nozzle_location = camera.to_mm(circles[0])
+
         ann = Annotator(snapshot)
-        ann.annotate(camera_space)
-        ann.annotate(circles)
+        ann.annotate(camera)
+        ann.annotate(nozzle_location)
         self._save_image(ann)
 
-        return self.initial_location - circles[0].location
+        return self.initial_location - nozzle_location.world.xy
 
     def step_2_take_calibration_images(self):
         if self.found_location is None:

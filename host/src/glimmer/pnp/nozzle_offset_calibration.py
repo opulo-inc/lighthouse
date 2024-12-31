@@ -115,7 +115,7 @@ class NozzleOffsetCalibration:
 
         snapshot.save_checkpoints("snapshot-nozzle-mark.webp")
 
-        return marks[0].location
+        return marks[0].world.xy
 
     def step_3_apply_results(self):
         if self.measured_nozzle_offset is None:
