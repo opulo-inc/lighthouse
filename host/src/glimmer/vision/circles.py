@@ -4,43 +4,83 @@
 
 """Circle detection and measurement"""
 
-import sys
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
 from copy import copy
-from pathlib import Path
 from typing import Literal, Self, override
 
 import cv2
-from pydantic import BaseModel
+import numpy as np
 
 from glimmer.common.math import Vec2D
 
-from .annotation import Annotator
-from .camera_space import CameraSpace
+from .annotation import Annotator, SupportsAnnotate
+from .camera_space import CameraSpace, CameraSpaceValues, SupportsCameraSpaceTransforms
 from .filters import blur_gaussian
 from .image import VisionImage
 
-type X_Y_Radius = tuple[float, float, float]
+type CircleXYR = tuple[float, float, float]
 
 
-class _BaseCircle(BaseModel):
-    location: Vec2D
-    diameter: float
+class Circle(SupportsAnnotate, SupportsCameraSpaceTransforms, tuple[float, float, float]):
+    """Wrapper over bare (x, y, radius) circles with some helpful utilities."""
 
+    __slots__ = ()
+
+    @classmethod
+    def from_iterable(cls, values: Iterable[CircleXYR]) -> list[Self]:
+        return [cls(c) for c in values]
+
+    @property
+    def x(self) -> float:
+        return self[0]
+
+    @property
+    def y(self) -> float:
+        return self[1]
+
+    @property
+    def r(self) -> float:
+        return self[2]
+
+    @property
+    def xy(self) -> Vec2D:
+        return Vec2D(*self[:2])
+
+    @property
+    def d(self) -> float:
+        return self.r * 2
+
+    @property
     def label(self) -> str:
-        return f"⍉{self.diameter:0.2f} {self.unit()}\n({self.location.x:0.2f}, {self.location.y:0.2f}) {self.unit()}"
+        return f"({self.x:0.2f}, {self.y:0.2f})\n⍉ {self.d:0.2f}"
 
-    def unit(self) -> str:
-        return ""
+    @override
+    def __to_world_space__(self, camera_space: CameraSpace) -> Self:
+        x, y, r = (*camera_space.to_world(self.xy), camera_space.to_world(self.r))
+        return self.__class__((x, y, r))
 
-    def image_x_y_r(self) -> X_Y_Radius:
-        return self.location.x, self.location.y, self.diameter / 2
+    @override
+    def __to_image_space__(self, camera_space: CameraSpace) -> Self:
+        x, y, r = (*camera_space.to_image(self.xy), camera_space.to_image(self.r))
+        return self.__class__((x, y, r))
 
-    # NOTE: Ideally we'd inherit from IAnnotateable interface, but we can't because both Protocol and BaseModel use
-    # metaclass tomfoolery and don't like to be used together.
+    @override
+    def __annotate__(
+        self,
+        annotations: Annotator,
+        *,
+        n: int | None = None,
+        camera_space_values: CameraSpaceValues[Circle] | None = None,
+        **kwargs,
+    ):
+        x, y, r = self
 
-    def __annotate__(self, annotations: Annotator, *, n: int | None = None, **kwargs):
-        x, y, r = self.image_x_y_r()
-        label = self.label()
+        if camera_space_values:
+            label = f"{camera_space_values.world.label} mm"
+        else:
+            label = self.label
 
         if n is not None:
             label = f"[{n}]\n{label}"
@@ -48,42 +88,7 @@ class _BaseCircle(BaseModel):
         annotations.draw_circle(x, y, r, label=label)
 
 
-class ImageSpaceCircle(_BaseCircle):
-    """Represents a circle in image space (pixels)"""
-
-    location: Vec2D
-    diameter: float
-
-    @override
-    def unit(self) -> str:
-        return "px"
-
-
-class WorldSpaceCircle(_BaseCircle):
-    """Represents a circle in world space (mm)"""
-
-    location: Vec2D
-    diameter: float
-    image_space: ImageSpaceCircle
-
-    @classmethod
-    def from_image_space(cls, circle: ImageSpaceCircle, camera: CameraSpace) -> Self:
-        return cls(
-            location=camera.image_to_world(*circle.location),
-            diameter=camera.pixels_to_mm(circle.diameter),
-            image_space=circle,
-        )
-
-    @override
-    def unit(self) -> str:
-        return "mm"
-
-    @override
-    def image_x_y_r(self) -> X_Y_Radius:
-        return self.image_space.image_x_y_r()
-
-
-def detect_circles(
+def lowlevel_detect_circles_via_hough(
     img: VisionImage,
     min_dist: float = 50,
     min_radius: float = 30,
@@ -94,7 +99,7 @@ def detect_circles(
     circularity: float = 0.92,
     inverse_resolution_ratio: float = 1.5,  # Should be 1.5 unless very small circles need to be detected.
     blur: int = 7,  # Lower values result in inconstantly detecting centers, higher values help with noisy images.
-) -> list[X_Y_Radius]:
+) -> Sequence[CircleXYR]:
     """Low-level circle detection using Hough Circle Transform."""
     img = img.to_grayscale()
 
@@ -126,18 +131,18 @@ def detect_circles(
     return list(circles[0, :max_results])
 
 
-def find_circles_with_known_diameter_px(
+def find_circles_with_known_diameter(
     img: VisionImage,
     *,
-    diameter_px: float,
+    diameter: float,
     margin: float,
     blur: int | None = None,
     sort: Literal["distance_from_center", "diameter_error"] = "distance_from_center",
     **kwargs,
-) -> list[ImageSpaceCircle]:
+) -> list[Circle]:
     """Find circles with a known diameter.
 
-    - `diameter_px` is the expected diameter of the circle, in pixels.
+    - `diameter` is the expected diameter of the circle, in pixels.
     - `margin` allows returning circles slightly different from the expected diameter. It should be between 0 and 1.
        If `diameter_px` is 100 and margin is 0.2, then circles between 90 and 110 will be allowed.
     - `blur` applies a blur to the image before attempting to find circles. For our current method, blurring produces
@@ -149,16 +154,16 @@ def find_circles_with_known_diameter_px(
     img = copy(img)
 
     center_px = Vec2D(img.width / 2, img.height / 2)
-    radius_px: float = diameter_px / 2
+    radius_px: float = diameter / 2
     min_radius_px = radius_px * (1.0 - margin / 2)
     max_radius_px = radius_px * (1.0 + margin / 2)
 
     # Guess the blur factor based on the diameter of the circle. So far it appears that a factor of 25% of the diameter
     # works well.
     if blur is None:
-        blur = max(7, int(diameter_px * 0.25) | 1)
+        blur = max(7, int(diameter * 0.25) | 1)
 
-    raw_circles = detect_circles(
+    raw_circles = lowlevel_detect_circles_via_hough(
         img,
         min_radius=min_radius_px,
         max_radius=max_radius_px,
@@ -166,76 +171,15 @@ def find_circles_with_known_diameter_px(
         **kwargs,
     )
 
-    circles = [ImageSpaceCircle(location=Vec2D(x, y), diameter=r * 2) for x, y, r in raw_circles]
+    circles = Circle.from_iterable(raw_circles)
 
     match sort:
         # Sort circles based on how close they are to the center of the image.
         case "distance_from_center":
-            circles.sort(key=lambda c: (center_px - c.location).squared_magnitude())
+            circles.sort(key=lambda c: (center_px - c.xy).squared_magnitude())
 
         # Sort circles by much their diameter differs from the expected diameter.
         case "diameter_error":
-            circles.sort(key=lambda c: abs(diameter_px - c.diameter))
+            circles.sort(key=lambda c: abs(diameter - c.d))
 
     return circles
-
-
-def find_circles_with_known_diameter_mm(
-    img: VisionImage,
-    camera: CameraSpace,
-    *,
-    diameter_mm: float,
-    margin: float,
-    blur: int | None = None,
-    sort: Literal["distance_from_center", "diameter_error"] = "distance_from_center",
-    **kwargs,
-) -> list[WorldSpaceCircle]:
-    """Finds circles with a known diameter in world space (mm).
-
-    With the obvious exception of `diameter_mm`, all parameters are the same as for
-    `find_circles_with_known_diameter_px`.
-
-    Circles are returned in world space.
-    """
-    diameter_px = camera.mm_to_pixels(diameter_mm)
-    circles = find_circles_with_known_diameter_px(
-        img,
-        diameter_px=diameter_px,
-        margin=margin,
-        blur=blur,
-        sort=sort,
-        **kwargs,
-    )
-    circles = [WorldSpaceCircle.from_image_space(c, camera) for c in circles]
-    return circles
-
-
-def _main():
-    if len(sys.argv) > 1:
-        filename = Path(sys.argv[1])
-    else:
-        filename = Path(__file__).parent / "resources/fiducial.webp"
-
-    src = VisionImage.load(filename)
-    camera = CameraSpace.create_from_known_properties(
-        image_size=(src.width, src.height),
-        pixels_per_mm=76.80001966080503,
-    )
-
-    circles = find_circles_with_known_diameter_mm(
-        src,
-        camera=camera,
-        diameter_mm=1.0,
-        margin=0.25,
-    )
-
-    print(f"Found {len(circles)} circles")
-
-    ann = Annotator(src)
-    ann.annotate(camera)
-    ann.annotate(circles)
-    ann.to_image().save(filename.with_stem(filename.stem + "-annotated"))
-
-
-if __name__ == "__main__":
-    _main()

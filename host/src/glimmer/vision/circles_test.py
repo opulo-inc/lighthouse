@@ -4,12 +4,11 @@
 
 import pytest
 
-from glimmer.common.math import Vec2D
 from glimmer.common.testing import assert_images, resources
 
 from .annotation import Annotator
 from .camera_space import CameraSpace
-from .circles import ImageSpaceCircle, WorldSpaceCircle, find_circles_with_known_diameter_mm
+from .circles import Circle, find_circles_with_known_diameter
 from .image import VisionImage
 
 
@@ -24,24 +23,28 @@ def create_camera(src: VisionImage):
     )
 
 
-def test_find_circles_with_known_diameter_mm():
+def test_find_circles_with_known_diameter():
     src = load_fiducial_img()
     camera = create_camera(src)
 
-    result = find_circles_with_known_diameter_mm(
+    diameter_mm = 1.0
+    diameter_px = camera.to_px(diameter_mm)
+
+    circles_px = find_circles_with_known_diameter(
         src,
-        camera,
-        diameter_mm=1.0,
+        diameter=diameter_px,
         margin=0.1,
     )
 
-    assert len(result) == 1
-    assert result[0].image_space.location.x == pytest.approx(src.width / 2, 1e-1)
-    assert result[0].image_space.location.y == pytest.approx(src.height / 2, 1e-1)
-    assert result[0].image_space.diameter == pytest.approx(75, 1e-1)
-    assert result[0].diameter == pytest.approx(1, 1e-1)
-    assert result[0].location.x == pytest.approx(0, 1e-1, 1e-1)
-    assert result[0].location.y == pytest.approx(0, 1e-1, 1e-1)
+    circles_mm = camera.all_to_mm(circles_px)
+
+    assert len(circles_mm) == 1
+    assert circles_mm[0].image.x == pytest.approx(src.width / 2, 1e-1)
+    assert circles_mm[0].image.y == pytest.approx(src.height / 2, 1e-1)
+    assert circles_mm[0].image.r == pytest.approx(75 / 2, 1e-1)
+    assert circles_mm[0].world.x == pytest.approx(0, 1e-1, 1e-1)
+    assert circles_mm[0].world.y == pytest.approx(0, 1e-1, 1e-1)
+    assert circles_mm[0].world.r == pytest.approx(1 / 2, 1e-1)
 
 
 def test_annotate_world_space_circles():
@@ -49,12 +52,8 @@ def test_annotate_world_space_circles():
     camera = create_camera(src)
 
     circles = [
-        WorldSpaceCircle.from_image_space(
-            ImageSpaceCircle(location=Vec2D(src.width / 2, src.height / 2), diameter=1 * camera.pixels_per_mm), camera
-        ),
-        WorldSpaceCircle.from_image_space(
-            ImageSpaceCircle(location=Vec2D(src.width / 2, src.height / 2), diameter=5 * camera.pixels_per_mm), camera
-        ),
+        camera.to_world(Circle((src.width / 2, src.height / 2, camera.pixels_per_mm * 1))),
+        camera.to_world(Circle((src.width / 2, src.height / 2, camera.pixels_per_mm * 2.5))),
     ]
 
     ann = Annotator(src)
