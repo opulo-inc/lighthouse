@@ -27,7 +27,7 @@ from glimmer.common.math import Vec2D
 
 
 @runtime_checkable
-class IHasAnnotate(Protocol):
+class SupportsAnnotate(Protocol):
     def __annotate__(self, annotations: Annotator, **kwargs):
         pass
 
@@ -94,8 +94,8 @@ class Annotator(ImageEncodingWithToImageMixin):
         self._n += 1
         return color
 
-    def annotate(self, other: IHasAnnotate | Iterable[IHasAnnotate], **kwargs):
-        if isinstance(other, IHasAnnotate):
+    def annotate(self, other: SupportsAnnotate | Iterable[SupportsAnnotate], **kwargs):
+        if isinstance(other, SupportsAnnotate):
             other.__annotate__(self, **kwargs)
             return
 
