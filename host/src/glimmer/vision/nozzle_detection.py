@@ -6,22 +6,27 @@ from __future__ import annotations
 
 import numpy as np
 
+from glimmer.vision.camera_space import CameraSpace, CameraSpaceValues
+
 from .annotation import Annotator
-from .circles import filter_circles_reject_outliers_by_distance, filter_circles_remove_similar_keep_smallest
+from .circles import Circle, filter_circles_reject_outliers_by_distance, filter_circles_remove_similar_keep_smallest
 from .contours import find_contours
 from .features import canny_edge
 from .filters import blur_gaussian
 from .image import VisionImage
 
+NozzleTipResult = CameraSpaceValues[Circle]
+
 
 def detect_nozzle(
     img: VisionImage,
+    camera: CameraSpace,
     *,
     min_radius=1,
     max_radius=1000,
     min_circularity=0.9,
     create_checkpoints: bool = True,
-):
+) -> NozzleTipResult:
     """Nozzle tip detection using concentric circle analysis."""
 
     if create_checkpoints:
@@ -81,12 +86,13 @@ def detect_nozzle(
     # Step 5: Choose the nozzle location as the smallest remaining circle, as, at this point, it should be the smallest
     # circle in a series of concentric circles.
 
-    final_circle = circles[-1]
+    final_circle_px = Circle(circles[-1])
+    final_circle = camera.to_mm(final_circle_px)
 
     if create_checkpoints:
         ann = Annotator(start)
         ann.darken(0.7)
-        ann.draw_circle(*final_circle, label="result", fill_alpha=0)
+        ann.annotate(final_circle)
         img.checkpoint("result", ann)
 
     return final_circle
