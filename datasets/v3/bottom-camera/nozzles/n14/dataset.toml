@@ -1,6 +1,6 @@
 [camera]
 image_size = [1280, 720]
-location = [241.89138991423735, 211.56444568743868]
+world_location = [241.89138991423735, 211.56444568743868]
 pixels_per_mm = 30.95
 flip_y = true
 
