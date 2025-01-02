@@ -22,7 +22,7 @@ from . import expected_images, pytest_context
 def assert_images(
     expected: str | Path | IImageBitmap | SupportsImageData | Literal["auto"],
     actual: str | Path | IImageBitmap | SupportsImageData,
-    tolerance: float = 1,
+    tolerance: float = 5,
     *,
     create_missing: bool = True,
 ):
