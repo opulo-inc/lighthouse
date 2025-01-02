@@ -3,14 +3,15 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from glimmer.common import resources
 from glimmer.common.math import Vec2D
-from glimmer.common.testing import assert_images, datasets
+from glimmer.common.testing import assert_images
 
 from .annotation import Annotator
 
 
 def load_coins_image():
-    return datasets.read_image("images/coins.jpg")
+    return resources.read_image("images/coins.jpg")
 
 
 def test_draw_grid():

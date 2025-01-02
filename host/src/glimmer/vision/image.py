@@ -23,6 +23,7 @@ from glimmer.common.canvas2d.internals import (
     image_mime_type_from_path,
 )
 from glimmer.common.canvas2d.ipython import display_figure, display_image_from_data_url, display_image_grid
+from glimmer.common.canvas2d.types import PathLike
 from glimmer.common.paths import sanitize_path_name
 
 type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
@@ -45,7 +46,7 @@ class _BaseVisionImage(BaseImageBitmap):
         return cast(canvas2d.ImageData, mat)
 
     @override
-    def save(self, filename: str | Path, quality: float | None = None):
+    def save(self, filename: PathLike, quality: float | None = None):
         return _mat_save(filename=filename, mat=self.mat, quality=quality)
 
     @override
@@ -100,7 +101,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
     @override
     @classmethod
-    def load(cls, filename_or_bytes: str | Path | bytes) -> Self:
+    def load(cls, filename_or_bytes: PathLike | bytes) -> Self:
         return cls(*_mat_load(filename_or_bytes))
 
     def to_colorspace(self, dst: Colorspace):
@@ -168,7 +169,7 @@ class VisionImageCheckpoint(_BaseVisionImage):
         self.annotated = annotated
 
     @override
-    def save(self, filename: str | Path, quality: float | None = None, *, include_annotated: bool = True):
+    def save(self, filename: PathLike, quality: float | None = None, *, include_annotated: bool = True):
         filename = Path(filename)
         _mat_save(filename=filename, mat=self.mat, quality=quality)
 
@@ -250,9 +251,9 @@ def _mat_encode(mat: MatLike, mime_type: canvas2d.ImageMIMETypeOrAlias, quality:
     return result.tobytes()
 
 
-def _mat_load(filename_or_bytes: str | Path | bytes) -> tuple[MatLike, Colorspace]:
+def _mat_load(filename_or_bytes: PathLike | bytes) -> tuple[MatLike, Colorspace]:
     flags = cv2.IMREAD_UNCHANGED
-    if isinstance(filename_or_bytes, str | Path):
+    if isinstance(filename_or_bytes, str | Path | os.PathLike):
         mat = cv2.imread(os.fspath(filename_or_bytes), flags)
     else:
         buf = np.frombuffer(filename_or_bytes, np.uint8)
@@ -264,7 +265,7 @@ def _mat_load(filename_or_bytes: str | Path | bytes) -> tuple[MatLike, Colorspac
     return mat, colorspace
 
 
-def _mat_save(filename: str | Path, mat: MatLike, quality: float | None = None):
+def _mat_save(filename: PathLike, mat: MatLike, quality: float | None = None):
     img_format = image_mime_type_from_path(filename)
     encoded = _mat_encode(mat, img_format, quality)
     Path(filename).write_bytes(encoded)

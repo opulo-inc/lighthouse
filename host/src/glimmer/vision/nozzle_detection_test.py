@@ -5,8 +5,9 @@
 
 import pytest
 
+from glimmer.common import resources
 from glimmer.common.math import Vec2D
-from glimmer.common.testing import assert_images, datasets
+from glimmer.common.testing import assert_images
 
 from .camera_space import CameraSpace
 from .image import VisionImage
@@ -14,7 +15,7 @@ from .nozzle_detection import detect_nozzle
 
 
 def load_nozzle_img():
-    return VisionImage.load(datasets.resolve("v3/bottom-camera/nozzles/n045/snapshot-n-6-x-241.891-y-211.564.webp"))
+    return VisionImage.load(resources.path("v3/bottom-camera/nozzles/n045/snapshot-n-6-x-241.891-y-211.564.webp"))
 
 
 def create_camera(src: VisionImage):

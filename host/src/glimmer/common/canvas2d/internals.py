@@ -20,6 +20,7 @@ from .types import (
     ImageMIMETypeOrAlias,
     ImageMIMETypes,
     LineDash,
+    PathLike,
     SupportsImageEncoding,
     SupportsToImage,
     TextAlign,
@@ -130,7 +131,7 @@ class ImageEncodingMixin(SupportsImageEncoding, Protocol):
     functionality needed."""
 
     @override
-    def save(self, filename: Path | str, quality: float | None = None):
+    def save(self, filename: PathLike, quality: float | None = None):
         filename = Path(filename)
         mime_type = image_mime_type_from_path(filename)
         encoded = self.encode(mime_type=mime_type, quality=quality)
@@ -162,7 +163,7 @@ class ImageEncodingWithToImageMixin(SupportsToImage, SupportsImageEncoding, Prot
         return self.to_image().encode(mime_type=mime_type, quality=quality)
 
     @override
-    def save(self, filename: Path | str, quality: float | None = None):
+    def save(self, filename: PathLike, quality: float | None = None):
         self.to_image().save(filename=filename, quality=quality)
 
     @override
@@ -209,7 +210,7 @@ def ensure_image_mime_type(value: ImageMIMETypeOrAlias) -> ImageMIMETypes:
             return "image/webp"
 
 
-def image_mime_type_from_path(path: Path | str) -> ImageMIMETypes:
+def image_mime_type_from_path(path: PathLike) -> ImageMIMETypes:
     """Returns the expected encoded image MIME type given a path, for example, "image.jpg" would return "image/jpeg"."""
     ext = Path(path).suffix.lower()
     match ext:

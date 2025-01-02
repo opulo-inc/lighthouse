@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 import tomlkit
 
-from glimmer.common.testing import resources
+from glimmer.common import resources
 
 from .settings import Settings, SettingsLoadError, SettingsSectionNotFoundError
 
 
 def test_load_and_get():
-    settings = Settings(resources.resolve("example-settings.toml"))
+    settings = Settings(resources.path("example-settings.toml"))
     assert settings.load()
 
     example_section = settings.get_section("example")
@@ -21,13 +21,13 @@ def test_load_and_get():
 
 
 def test_autoload_on_get():
-    settings = Settings(resources.resolve("example-settings.toml"))
+    settings = Settings(resources.path("example-settings.toml"))
     example_section = settings.get_section("example")
     assert example_section == dict(a=1, b="hello"), "should automatically call load() when get_section() is called."
 
 
 def test_get_default():
-    settings = Settings(resources.resolve("empty-settings.toml"))
+    settings = Settings(resources.path("empty-settings.toml"))
 
     assert settings.get_section("does_not_exist", {"de": "fault"}) == {
         "de": "fault"
@@ -43,7 +43,7 @@ def test_load_file_not_found():
 
 
 def test_load_invalid_syntax():
-    settings = Settings(resources.resolve("invalid-settings.toml"))
+    settings = Settings(resources.path("invalid-settings.toml"))
     with pytest.raises(SettingsLoadError, match="invalid syntax"):
         settings.load()
 

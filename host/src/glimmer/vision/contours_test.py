@@ -3,7 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.common.testing import assert_images, datasets
+from glimmer.common import resources
+from glimmer.common.testing import assert_images
 from glimmer.vision.annotation import Annotator
 
 from .contours import find_contours
@@ -12,7 +13,7 @@ from .image import VisionImage
 
 
 def load_img():
-    return VisionImage.load(datasets.resolve("v3/top-camera/misc/fiducial.webp"))
+    return VisionImage.load(resources.path("v3/top-camera/misc/fiducial.webp"))
 
 
 def load_img_edges():

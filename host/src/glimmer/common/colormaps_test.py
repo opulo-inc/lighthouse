@@ -7,8 +7,7 @@ from collections.abc import Callable
 
 import pytest
 
-from . import colormaps
-from .testing import resources
+from . import colormaps, resources
 
 
 def test_basic():
@@ -74,4 +73,4 @@ def test_swatches(fn: Callable[..., list[str]]):
     name = fn.__name__
     colors = fn()
     swatch = colormaps.swatch(colors)
-    swatch.save(resources.path(f"colormaps/swatches/{name}.webp"))
+    swatch.save(resources.package_path(f"colormaps/swatches/{name}.webp"))

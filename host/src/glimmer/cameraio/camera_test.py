@@ -7,7 +7,8 @@ from typing import override
 
 import pytest
 
-from glimmer.common.testing import image_diff, resources
+from glimmer.common import resources
+from glimmer.common.testing import image_diff
 
 from .camera import Camera
 from .errors import ControlsNotSupportedError, StreamingNotSupportedError

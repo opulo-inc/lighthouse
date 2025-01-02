@@ -4,8 +4,9 @@
 
 import pytest
 
+from glimmer.common import resources
 from glimmer.common.math.matrix3 import Matrix3
-from glimmer.common.testing import assert_images, resources
+from glimmer.common.testing import assert_images, expected_image_path
 
 from .default import ImageBitmap
 from .helpers import ImageTransforms, transform_image
@@ -13,12 +14,13 @@ from .helpers import ImageTransforms, transform_image
 
 class TestTransformImage:
     def _load_image(self):
-        return ImageBitmap.load(resources.resolve("f-100x100.webp"))
+        return ImageBitmap.load(resources.path("f-100x100.webp"))
 
     def _transform_and_check(self, m: Matrix3 | ImageTransforms, ref: str, tolerance: float = 100):
         img = self._load_image()
         result = transform_image(img, m)
-        assert_images(resources.expected_image_path(ref), result, tolerance)
+        print("in tranform and check")
+        assert_images(expected_image_path(ref), result, tolerance)
 
     def test_identity(self):
         self._transform_and_check(

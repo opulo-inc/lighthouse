@@ -2,24 +2,25 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import os
 from typing import override
 
 import numpy as np
 import pytest
 import skia
 
-from glimmer.common.testing import resources
+from glimmer.common import resources
 
 from .skia import SkiaCanvas, SkiaImageBitmap
 from .types import ImageMIMETypeOrAlias, SupportsImageData
 
 
 def red_4x4_path():
-    return resources.resolve("red-4x4.png")
+    return resources.path("red-4x4.png")
 
 
 def make_skia_image():
-    img = skia.Image.open(str(red_4x4_path()))
+    img = skia.Image.open(os.fspath(red_4x4_path()))
     if img.colorType() == skia.ColorType.kBGRA_8888_ColorType:
         img.convert(colorType=skia.kRGBA_8888_ColorType, alphaType=img.alphaType())
     return img

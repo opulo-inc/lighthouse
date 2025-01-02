@@ -40,6 +40,7 @@ from .types import (
     IImageBitmapCreator,
     ImageData,
     ImageMIMETypeOrAlias,
+    PathLike,
     SupportsImageData,
     SupportsToImage,
 )
@@ -91,7 +92,7 @@ class SkiaImageBitmap(BaseImageBitmap, IImageBitmapCreator):
 
     @override
     @classmethod
-    def load(cls, filename_or_bytes: str | Path | bytes) -> Self:
+    def load(cls, filename_or_bytes: PathLike | bytes) -> Self:
         if isinstance(filename_or_bytes, str | Path):
             img = skia.Image.open(os.fspath(filename_or_bytes))
         else:

@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from math import ceil
-from pathlib import Path
 from typing import Protocol, Self, override, runtime_checkable
 
 from glimmer.common import colormaps
@@ -23,6 +22,7 @@ from glimmer.common.canvas2d import (
     SupportsImageData,
 )
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
+from glimmer.common.canvas2d.types import PathLike
 from glimmer.common.math import Vec2D
 
 
@@ -70,7 +70,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         return self.canvas.to_image()
 
     @override
-    def save(self, filename: str | Path, quality: float | None = None):
+    def save(self, filename: PathLike, quality: float | None = None):
         return self.to_image().save(filename, quality=quality)
 
     @override
