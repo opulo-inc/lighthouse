@@ -24,6 +24,7 @@ import importlib.resources
 import importlib.resources.readers
 import inspect
 import json
+import tomllib
 import types
 from collections.abc import Sequence
 from pathlib import Path
@@ -89,6 +90,11 @@ def read_bytes(name: str | Path, *, anchor: Anchor | None = None) -> bytes:
 def read_json(name: str | Path, *, anchor: Anchor | None = None, **kwargs) -> Any:
     with _path_if_needed(name, anchor).open("r") as fp:
         return json.load(fp, **kwargs)
+
+
+def read_toml(name: str | Path, *, anchor: Anchor | None = None, **kwargs) -> dict[str, Any]:
+    with _path_if_needed(name, anchor).open("rb") as fp:
+        return tomllib.load(fp, **kwargs)
 
 
 def read_image(name: str | Path, *, anchor: Anchor | None = None):
