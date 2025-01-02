@@ -3,9 +3,12 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+import os
 import re
 import unicodedata
 from pathlib import Path
+
+type PathLikeOrStr = os.PathLike[str] | str
 
 
 def sanitize_filename(value: str, max_len: int | None = 200) -> str:

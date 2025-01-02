@@ -1,0 +1,152 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+"""Provides quick access to resources alongside source & test files.
+
+This is similar to `importlib.resources` but with some useful differences:
+
+- It can locate resources relative to the git project root.
+- It can locate a resource within one of several possible directories.
+- It only supports loading resources from the filesystem, it doesn't work with `zipimport` or other exotic loaders.
+
+Refs:
+- https://docs.python.org/3/library/importlib.resources.html
+- https://importlib-resources.readthedocs.io/en/latest/using.html#extending
+"""
+
+from __future__ import annotations
+
+import functools
+import importlib
+import importlib.abc
+import importlib.resources
+import importlib.resources.readers
+import inspect
+import json
+import types
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from glimmer.common.canvas2d import ImageBitmap
+from glimmer.common.paths import first_existing
+
+type Anchor = str | types.ModuleType | Path
+
+
+def path(name: str, *, anchor: Anchor | None = None) -> Path:
+    """Given a filename, tries to find it among the various resource directories. Raises a FileNotFoundError if the
+    path isn't found in any resource directory."""
+    resource_paths = all_paths(anchor)
+    result = first_existing(*(p / name for p in resource_paths))
+
+    if result is None:
+        msg = f"Could not find {name} in any of {", ".join(str(p) for p in resource_paths)}"
+        raise FileNotFoundError(msg)
+
+    return result
+
+
+def package_path(child: str | None = None, *, anchor: Anchor | None = None) -> Path:
+    """Returns the path tot he current module/package's directory."""
+    root = resolve_anchor(anchor)
+    return _maybe_join(root, child)
+
+
+def resources_path(child: str | None = None, anchor: Anchor | None = None) -> Path:
+    """Returns the path to the current module/package's resources/ folder."""
+    return _maybe_join(package_path("resources", anchor=anchor), child)
+
+
+def datasets_path(child: str | None = None):
+    """Returns the path to Glimmer's datasets.
+
+    Datasets are currently stored in the project's top-level `dataset` directory, though that may change in the future- if
+    managing the dataset within the same repo with git-lfs proves to be too painful, we may split it into its own repository
+    or move it to Digitalocean storage.
+    """
+    return _maybe_join(_find_git_root() / "datasets", child)
+
+
+def all_paths(anchor: Anchor | None = None) -> list[Path]:
+    anchor = resolve_anchor(anchor)
+    return [
+        package_path(anchor=anchor),
+        resources_path(anchor=anchor),
+        datasets_path(),
+    ]
+
+
+def read_text(name: str | Path, *, anchor: Anchor | None = None) -> str:
+    return _path_if_needed(name, anchor).read_text()
+
+
+def read_bytes(name: str | Path, *, anchor: Anchor | None = None) -> bytes:
+    return _path_if_needed(name, anchor).read_bytes()
+
+
+def read_json(name: str | Path, *, anchor: Anchor | None = None, **kwargs) -> Any:
+    with _path_if_needed(name, anchor).open("r") as fp:
+        return json.load(fp, **kwargs)
+
+
+def read_image(name: str | Path, *, anchor: Anchor | None = None):
+    return ImageBitmap.load(_path_if_needed(name, anchor))
+
+
+def _path_if_needed(name: str | Path, anchor: Anchor | None = None) -> Path:
+    if isinstance(name, str):
+        return path(name, anchor=anchor)
+    return name
+
+
+def _maybe_join(path: Path, child: str | None):
+    if child is not None:
+        return path / child
+    return path
+
+
+def resolve_anchor(anchor: Anchor | None = None, *, ignore_files: Sequence[str] | None = None) -> Path:
+    match anchor:
+        case Path():
+            return anchor
+        case str():
+            return resolve_anchor(importlib.import_module(anchor))
+        case None:
+            return resolve_anchor(_infer_caller(ignore_files=ignore_files))
+        case types.ModuleType():
+            spec = anchor.__spec__
+
+            if spec is None or spec.has_location is False or spec.origin is None:
+                msg = f"can't load resources from {anchor}, it has no source file"
+                raise RuntimeError(msg)
+
+            return Path(spec.origin).parent
+
+
+def _infer_caller(*, ignore_files: Sequence[str] | None = None) -> str:
+    """Walks the stack and find the frame of the first caller not in this module, adapted from importlib.resources"""
+    stack = inspect.stack()
+
+    ignore_files_set = set(ignore_files) if ignore_files is not None else set()
+    ignore_files_set.add(__file__)
+
+    print("ignored", ignore_files_set)
+    for frameinfo in stack:
+        print("frameinfo", frameinfo.filename, frameinfo.lineno)
+        if frameinfo.filename not in ignore_files_set:
+            return frameinfo.frame.f_globals["__name__"]
+
+    raise RuntimeError()
+
+
+@functools.cache
+def _find_git_root() -> Path:
+    for p in Path().absolute().parents:
+        if (p / ".git").exists():
+            _git_root = p
+            return p
+
+    msg = "Could not locate git root"
+    raise FileNotFoundError(msg)
