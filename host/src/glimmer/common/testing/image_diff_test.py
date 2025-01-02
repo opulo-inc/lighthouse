@@ -4,7 +4,8 @@
 
 import pytest
 
-from . import resources
+from glimmer.common import resources
+
 from .image_diff import assert_images
 
 

@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import functools
 import operator
 from collections.abc import Callable
 from pathlib import Path
@@ -11,10 +12,11 @@ from warnings import warn
 import numpy as np
 import numpy.typing as npt
 
+from glimmer.common import resources
 from glimmer.common.canvas2d import IImageBitmap, ImageBitmap
 from glimmer.common.canvas2d.types import SupportsImageData
 
-from . import pytest_context, resources
+from . import expected_images, pytest_context
 
 
 def assert_images(
@@ -29,32 +31,43 @@ def assert_images(
 
     if ctx := pytest_context.try_context():
         calling_fn = ctx.function.__name__
-        path_lookup = resources.path
+        path_lookup = functools.partial(resources.path, anchor=ctx.module)
+        dst = resources.package_path("imagediff", anchor=ctx.module)
     else:
         calling_fn = "unknown"
         path_lookup = Path().absolute().joinpath
+        dst = path_lookup("imagediff")
 
     actual_img = _ensure_image(actual, lookup=path_lookup)
 
-    if expected == "auto":
-        expected = resources.expected_image_path()
+    match expected:
+        case "auto":
+            print("auto")
+            expected_path = expected_images.expected_image_path()
+        case Path():
+            expected_path = expected
+        case str():
+            expected_path = path_lookup(expected)
+        case _:
+            expected_path = None
 
-    expected_path = path_lookup(expected) if isinstance(expected, str | Path) else None
+    if expected_path is not None:
+        if create_missing and not expected_path.exists():
+            expected_path.parent.mkdir(parents=True, exist_ok=True)
+            actual_img.save(expected_path)
+            warn(f"expected image {expected_path} did not exist, it was created from the actual image", stacklevel=2)
+            return True
 
-    if create_missing and expected_path is not None and not expected_path.exists():
-        expected_path.parent.mkdir(parents=True, exist_ok=True)
-        actual_img.save(expected_path)
-        warn(f"expected image {expected} did not exist, it was created from the actual image", stacklevel=2)
-        return True
+        expected_img = _ensure_image(expected_path, lookup=path_lookup)
+    else:
+        expected_img = _ensure_image(expected, lookup=path_lookup)
 
-    expected_img = _ensure_image(expected, lookup=path_lookup)
     diff = ImageDiff.from_images(expected_img, actual_img)
     mse = diff.mean_squared_error()
 
     if mse < tolerance:
         return True
 
-    dst = path_lookup("imagediff")
     dst.mkdir(parents=True, exist_ok=True)
     expected_dst = dst / f"{calling_fn}.expected.png"
     actual_dst = dst / f"{calling_fn}.actual.png"
