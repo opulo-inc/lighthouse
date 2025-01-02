@@ -13,14 +13,11 @@ Refs:
 """
 
 import functools
-import importlib.resources
 from typing import cast
 
 import numpy as np
 
-from . import canvas2d
-
-_files = importlib.resources.files()
+from . import canvas2d, resources
 
 
 def take(colormap: list[str], num: int) -> list[str]:
@@ -65,7 +62,7 @@ def wheel(n: int, *, step: int = 1) -> str:
 
 @functools.cache
 def _load_colormap(name: str) -> list[str]:
-    raw = (_files / f"colormaps/{name}.colormap").read_text()
+    raw = resources.read_text(f"colormaps/{name}.colormap")
     colors = raw.splitlines()
     return colors
 

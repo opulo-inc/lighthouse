@@ -513,8 +513,8 @@ def _create_fontmgr():
     # TODO: For the time being, we only support a single font - Noto Sans with Noto's math symbols added. Once
     # skia-python is able to support SkFontMgr_New_Custom_Directory() we can use that instead.
     # https://github.com/kyamagu/skia-python/issues/291
-    _files = importlib.resources.files()
-    return skia.FontMgr.OneFontMgr(str(_files / "resources/NotoSans+NotoSansMath-Regular.ttf"))
+    with importlib.resources.path(__name__, "resources", "notosans-notosansmath-regular.ttf") as notosans:
+        return skia.FontMgr.OneFontMgr(os.fspath(notosans))
 
 
 _CompositeOpToBlendMode: dict[GlobalCompositeOperation, skia.BlendMode] = {
