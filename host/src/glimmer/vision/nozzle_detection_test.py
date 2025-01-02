@@ -5,30 +5,16 @@
 
 import pytest
 
-from glimmer.common import resources
 from glimmer.common.math import Vec2D
 from glimmer.common.testing import assert_images
 
-from .camera_space import CameraSpace
-from .image import VisionImage
+from ._test_helpers import create_bottom_camera_space, load_nozzle_img
 from .nozzle_detection import detect_nozzle
-
-
-def load_nozzle_img():
-    return VisionImage.load(resources.path("v3/bottom-camera/nozzles/n045/snapshot-n-6-x-241.891-y-211.564.webp"))
-
-
-def create_camera(src: VisionImage):
-    return CameraSpace.create_from_known_properties(
-        image_size=(src.width, src.height),
-        pixels_per_mm=30.424999237060547,
-        world_location=Vec2D(100, 100),
-    )
 
 
 def test_detect_nozzle_simple():
     img = load_nozzle_img()
-    camera = create_camera(img)
+    camera = create_bottom_camera_space(img, world_location=Vec2D(100, 100))
 
     result = detect_nozzle(img, camera, create_checkpoints=True)
 

@@ -5,28 +5,15 @@
 
 import pytest
 
-from glimmer.common import resources
 from glimmer.common.testing import assert_images
 
-from .camera_space import CameraSpace
-from .image import VisionImage
+from ._test_helpers import create_top_camera_space, load_nozzle_mark_img
 from .nozzle_mark_detection import detect_nozzle_marks
 
 
-def load_fiducial_img():
-    return VisionImage.load(resources.path("v3/top-camera/misc/nozzle-mark-n045.webp"))
-
-
-def create_camera(src: VisionImage):
-    return CameraSpace.create_from_known_properties(
-        image_size=(src.width, src.height),
-        pixels_per_mm=76.80001966080503,
-    )
-
-
 def test_detect_nozzle_mark_simple():
-    img = load_fiducial_img()
-    camera = create_camera(img)
+    img = load_nozzle_mark_img()
+    camera = create_top_camera_space(img)
 
     marks = detect_nozzle_marks(
         img=img,

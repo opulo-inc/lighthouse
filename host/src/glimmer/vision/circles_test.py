@@ -4,34 +4,21 @@
 
 import pytest
 
-from glimmer.common import resources
 from glimmer.common.testing import assert_images
 
+from ._test_helpers import create_top_camera_space, load_fiducial_img
 from .annotation import Annotator
-from .camera_space import CameraSpace
 from .circles import (
     Circle,
     filter_circles_reject_outliers_by_distance,
     filter_circles_remove_similar_keep_smallest,
     find_circles_with_known_diameter,
 )
-from .image import VisionImage
-
-
-def load_fiducial_img():
-    return VisionImage.load(resources.path("v3/top-camera/misc/fiducial.webp"))
-
-
-def create_camera(src: VisionImage):
-    return CameraSpace.create_from_known_properties(
-        image_size=(src.width, src.height),
-        pixels_per_mm=76.80001966080503,
-    )
 
 
 def test_find_circles_with_known_diameter():
     src = load_fiducial_img()
-    camera = create_camera(src)
+    camera = create_top_camera_space(src)
 
     diameter_mm = 1.0
     diameter_px = camera.to_px(diameter_mm)
@@ -55,7 +42,7 @@ def test_find_circles_with_known_diameter():
 
 def test_annotate_world_space_circles():
     src = load_fiducial_img()
-    camera = create_camera(src)
+    camera = create_top_camera_space(src)
 
     circles = [
         camera.to_world(Circle((src.width / 2, src.height / 2, camera.pixels_per_mm * 1))),
