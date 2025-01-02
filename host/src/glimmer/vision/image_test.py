@@ -9,13 +9,13 @@ import numpy as np
 import pytest
 
 from glimmer.common.canvas2d import ImageBitmap, ImageMIMETypeOrAlias, SupportsImageData
-from glimmer.common.testing import resources
+from glimmer.common.testing import datasets
 
 from .image import VisionImage
 
 
 def red_4x4_path():
-    return resources.resolve("red-4x4.png")
+    return datasets.resolve("images/red-4x4.png")
 
 
 def make_cv_img() -> cv2.typing.MatLike:

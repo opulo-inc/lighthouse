@@ -5,7 +5,7 @@
 
 import pytest
 
-from glimmer.common.testing import assert_images, resources
+from glimmer.common.testing import assert_images, datasets
 
 from .camera_space import CameraSpace
 from .fiducial_detection import detect_fiducials
@@ -13,7 +13,7 @@ from .image import VisionImage
 
 
 def load_fiducial_img():
-    return VisionImage.load(resources.resolve("fiducial.webp"))
+    return VisionImage.load(datasets.resolve("v3/top-camera/misc/fiducial.webp"))
 
 
 def create_camera(src: VisionImage):

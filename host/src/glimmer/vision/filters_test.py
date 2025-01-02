@@ -3,14 +3,14 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.common.testing import assert_images, resources
+from glimmer.common.testing import assert_images, datasets
 
 from .filters import blur_gaussian, threshold_sauvola
 from .image import VisionImage
 
 
 def load_fiducial_img():
-    return VisionImage.load(resources.resolve("fiducial.webp"))
+    return VisionImage.load(datasets.resolve("v3/top-camera/misc/fiducial.webp"))
 
 
 def test_blur_gaussian():

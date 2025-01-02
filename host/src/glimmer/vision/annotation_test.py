@@ -4,13 +4,13 @@
 
 
 from glimmer.common.math import Vec2D
-from glimmer.common.testing import assert_images, resources
+from glimmer.common.testing import assert_images, datasets
 
 from .annotation import Annotator
 
 
 def load_coins_image():
-    return resources.read_image("coins.jpg")
+    return datasets.read_image("images/coins.jpg")
 
 
 def test_draw_grid():
