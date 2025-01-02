@@ -42,7 +42,6 @@ def assert_images(
 
     match expected:
         case "auto":
-            print("auto")
             expected_path = expected_images.expected_image_path()
         case Path():
             expected_path = expected

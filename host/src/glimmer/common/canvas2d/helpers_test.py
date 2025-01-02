@@ -19,7 +19,6 @@ class TestTransformImage:
     def _transform_and_check(self, m: Matrix3 | ImageTransforms, ref: str, tolerance: float = 100):
         img = self._load_image()
         result = transform_image(img, m)
-        print("in tranform and check")
         assert_images(expected_image_path(ref), result, tolerance)
 
     def test_identity(self):

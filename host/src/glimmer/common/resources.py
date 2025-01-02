@@ -132,9 +132,7 @@ def _infer_caller(*, ignore_files: Sequence[str] | None = None) -> str:
     ignore_files_set = set(ignore_files) if ignore_files is not None else set()
     ignore_files_set.add(__file__)
 
-    print("ignored", ignore_files_set)
     for frameinfo in stack:
-        print("frameinfo", frameinfo.filename, frameinfo.lineno)
         if frameinfo.filename not in ignore_files_set:
             return frameinfo.frame.f_globals["__name__"]
 
