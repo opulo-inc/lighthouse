@@ -4,16 +4,67 @@
 
 ## Pre-release sprints
 
+### January 3rd, 2025
+
+This sprint builds on and refines the work from the previous sprint, with the highlight being the first full implementation of nozzle detection. Moving the experimental contour-based nozzle detection into `glimmer` also lead to big improvements across `vision`, `canvas2d`, and `resources`. Vision gains contour finding, image checkpointing, better camera space interfaces, and better Jupyter integration. Canvas2D gains better interfaces and helpers for wrangling images. Resources provides easy resolution of file paths needed by packages and tests, and the new `/datasets` directory gives us a central spot to put all of our test and validation data into.
+
+Vision:
+
+-   Added `nozzle_detection`, which implements detection via concentric circle analysis.
+-   Added manual reference datasets for the images of all nozzle sizes.
+-   Added initial version of `nozzle_detection_validation` to check nozzle detection performance against known datasets.
+-   Moved fiducial detection and nozzle mark detection out of `pnp` and into `vision` and added tests.
+-   Added `vision.features.canny_edge()` along with a basic tests.
+-   Added `vision.contours` along with tests for finding contours.
+-   Added _checkpointing_ to `VisionImage`, which allows keeping track of previous versions of an image and its annotations as it moves through a vision pipeline.
+-   Added `filter_circles_remove_similar_keep_smallest()` and `filter_circles_reject_outliers_by_distance()`.
+-   Re-worked `CameraSpace` to introduce `SupportsCameraTransforms` and `CameraSpaceValues`. This lifts the pattern used by `ImageSpaceCircle`/`WorldSpaceCircle` into a generic pattern that can be re-used across various geometric features.
+    -   Replaced `ImageSpaceCircle`/`WorldSpaceCircle` with a single `Circle` class, which is a subclass of `tuple[float, float, float]`.
+    -   Updated `fiducial_detection` and `nozzle_mark_detection` to use new `CameraSpace` and `Circle` patterns.
+-   Renamed `IHasAnnotate` to `SupportsAnnotate`.
+-   Added `vision/_test_helpers.py` to hold some of the common bits found across vision tests.
+-   Removed unnecessary `copy()` in `find_circles_with_known_diameter()`.
+-   Fixed an issue where annotating a `CameraSpace` with low pixels/mm (such as when using passthrough) would produce a super dense grid.
+-   Added Jupyter notebook features for `VisionImage` and `VisionImageCheckpoint`, making it easier to view and understand vision operations.
+
+Canvas2D:
+
+-   Changed `skia` canvas2d implementation to use a single, bundled font for now, since finding fonts consistently across linux/mac/github actions is a pain.
+-   Re-worked interfaces for `IImageBitmap` to make working with, implementing, and understanding Image-like classes a little easier:
+    -   Renamed `IHasImageData` to `SupportsImageData` and split functionality into additional helper interfaces `IImageBitmapCreator`, `SupportsImageEncoding`, and `SupportsToImage`.
+    -   Removed `load()` and `create()` from `IImageBitmap` and introduced `IImageBitmapCreator` to specifically hold these methods. This makes it easier to write `IImageBitmap` classes that don't necessarily support loading/creating images.
+    -   Added helper mixins `ImageEncodingMixin`, `ImageEncodingWithToImageMixin`, and `BaseImageBitmap` which makes implementing these different interfaces much easier.
+    -   Added `ImageBitmap.to_data_url()` and switched over `encode` & `save` to use mime-type like the HTML standard.
+-   Re-worked the `image_grid()` Jupyter notebook helper.
+    -   Dropped `ipywidgets` in favor of just HTML.
+    -   Renamed `image_grid()` to `display_image_grid()`.
+    -   Changed `display_image_grid()` to support passing in a list or dict of images, where the dictionary version provides labels.
+    -   Broke out some core pieces of `display_image_grid()` into helpers `display_image()`, `display_image_from_data_url()` and `display_figure()`.
+
+Testing:
+
+-   Updated `assert_images()` to accept `"auto"` as the expected image, which will automatically resolve to `./resources/{module name}.{test name}.webp`. Updated `vision`, `cameraio`, and `canvas2d` tests.
+-   Raised default `assert_images` tolerance to 5, since even slight differences in systems can lead to a few pixels out of place here or there.
+-   Updated Pyright configuration to use Python `3.13`.
+-   Updated host GitHub Actions to use Python `3.13` and checkout git-lfs files.
+
+Common:
+
+-   Added `glimmer.common.resources`, intended to combine `testing.resources`, `testing.datasets`, and `importlib.resources`.
+-   Moved all data files to `/datasets`
+-   Added `common.paths` with `sanitize_filename()`, `sanitize_path_name()`, and `first_existing()` helpers.
+-   Use `SupportsFloat` over `float` in `Vec2D`/`Vec3D`'s constructor.
+
 ### December 20th, 2024
 
-The last two weeks have been focused on **measurement and calibration**, specifically, calibrating the critical dimensions of the machine needed to perform basic pick and place operations. We're already able to measure the homing fiducial and calibrate the machine's X/Y motion, so the next two calibrations on my radar is the *nozzle top camera offset* and the *bottom camera position*.
+The last two weeks have been focused on **measurement and calibration**, specifically, calibrating the critical dimensions of the machine needed to perform basic pick and place operations. We're already able to measure the homing fiducial and calibrate the machine's X/Y motion, so the next two calibrations on my radar is the _nozzle top camera offset_ and the _bottom camera position_.
 
-For *nozzle top camera offset*, I've added `NozzleOffsetCalibration` which handles calibration via a "mark-and-measure" strategy. It has the user apply ink to the nozzle tip and then uses the tip to mark a piece of masking tape. The top camera then measures the mark to refine the nozzle's offset. This is working well in tests with the actual machine.
+For _nozzle top camera offset_, I've added `NozzleOffsetCalibration` which handles calibration via a "mark-and-measure" strategy. It has the user apply ink to the nozzle tip and then uses the tip to mark a piece of masking tape. The top camera then measures the mark to refine the nozzle's offset. This is working well in tests with the actual machine.
 
-For *bottom camera position*, we've got a different challenge. We need to figure out the camera's position *and* rotation in machine space, since small misalignments can cause issues when measuring and aligning parts. My current thinking is to use the nozzle to indirectly measure the camera's properties. The theory is:
+For _bottom camera position_, we've got a different challenge. We need to figure out the camera's position _and_ rotation in machine space, since small misalignments can cause issues when measuring and aligning parts. My current thinking is to use the nozzle to indirectly measure the camera's properties. The theory is:
 
-- We can figure out the camera's position by doing a visual seek to the nozzle tip.
-- Rotation and pixels/mm can be figured out by by taking a series of images of the nozzle tip, detecting their location, and determining an homography between camera space and machine space. The homography yields us a "camera matrix" with we can use to freely translate between machine and camera space.
+-   We can figure out the camera's position by doing a visual seek to the nozzle tip.
+-   Rotation and pixels/mm can be figured out by by taking a series of images of the nozzle tip, detecting their location, and determining an homography between camera space and machine space. The homography yields us a "camera matrix" with we can use to freely translate between machine and camera space.
 
 Sounds easy enough, but the challenge is in detecting the nozzle tip. The nozzle appears to the camera as essentially a series of concentric circles, which happens to be the worst-case scenario for the naive Hough Circle Transformation approach. I've been working on a different approach using contours that's showing promising results, but it's not quite ready- what I have so far is in the `via_contours.ipynb` notebook.
 
@@ -89,16 +140,15 @@ Meta:
 -   Updated Ruff configuration for new version.
 -   Fixed up lint issues identified by new Ruff version.
 -   Updated host and tooling dependencies:
-    | package       | old      | new      |
+    | package | old | new |
     | ------------- | -------- | -------- |
-    |pyright        | v1.1.389 | v1.1.391 |
-    |pytest-asyncio | 0.24.0   | 0.25.0   |
-    |pytes          | 8.3.3    | 8.3.4    |
-    |ruff           | 0.7.4    | 0.8.3    |
-    | aiohttp       | 3.11.7   | 3.11.10  |
-    | numpy         | 2.1.3    | 2.2.0    |
-    | pydantic      | 2.10.0   | 2.10.3   |
-
+    | pyright | v1.1.389 | v1.1.391 |
+    | pytest-asyncio | 0.24.0 | 0.25.0 |
+    | pytest | 8.3.3 | 8.3.4 |
+    | ruff | 0.7.4 | 0.8.3 |
+    | aiohttp | 3.11.7 | 3.11.10 |
+    | numpy | 2.1.3 | 2.2.0 |
+    | pydantic | 2.10.0 | 2.10.3 |
 
 ### December 6th, 2024
 
