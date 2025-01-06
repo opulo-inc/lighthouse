@@ -9,7 +9,7 @@ Helpers for automated bottom camera calibration
 from glimmer.common import logging
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.math import Vec2D
-from glimmer.vision import Annotator, VisionImage, find_circles_with_known_diameter
+from glimmer.vision import VisionImage, nozzle_detection
 
 from .errors import InvalidStateCalibrationError, MeasurementError
 from .pnp import PickAndPlace
@@ -24,12 +24,7 @@ class BottomCameraCalibration:
         self.camera = self.pnp.config.bottom_camera
         self.initial_location = self.camera.location
         self.found_location = None
-        self._image_count = 0
         self._log = logging.bind(prefix="bottom-camera-calibration")
-
-    def _save_image(self, img: Annotator | IImageBitmap):
-        img.save(f"bottom-camera-calibration-{self._image_count}.webp")
-        self._image_count += 1
 
     def step_0_check_state(self):
         if not self.pnp.state().xy_calibrated:
@@ -47,7 +42,7 @@ class BottomCameraCalibration:
             return self.pnp.move(x, y, safe_z=True)
 
         def measure_fn():
-            snapshot = pnp.take_snapshot("bottom", save_as="snapshot.webp")
+            snapshot = pnp.take_snapshot("bottom")
             return self.measure_nozzle(snapshot)
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
@@ -63,31 +58,18 @@ class BottomCameraCalibration:
         return self.found_location
 
     def measure_nozzle(self, snapshot: IImageBitmap):
-        # TODO: This doesn't work well yet, needs to be replaced by the contour method.
         snapshot = VisionImage(snapshot)
         camera = self.camera.camera_space()
 
-        diameter_px = camera.to_px(1.1)
+        nozzle_location = nozzle_detection.detect_nozzle(snapshot, camera)
 
-        circles = find_circles_with_known_diameter(
-            snapshot,
-            diameter=diameter_px,
-            margin=0.2,
-            sort="distance_from_center",
-        )
-
-        self._log.debug(f"found {len(circles)} possible circles")
-
-        if not circles:
+        if nozzle_location is None:
             msg = "Nozzle not found"
             raise MeasurementError(msg)
 
-        nozzle_location = camera.to_mm(circles[0])
+        self._log.debug(f"found nozzle at {nozzle_location.world}")
 
-        ann = Annotator(snapshot)
-        ann.annotate(camera)
-        ann.annotate(nozzle_location)
-        self._save_image(ann)
+        snapshot.save_checkpoints("bottom-camera-calibration")
 
         return self.initial_location - nozzle_location.world.xy
 
@@ -96,7 +78,7 @@ class BottomCameraCalibration:
             raise InvalidStateCalibrationError()
 
         imgs = []
-        spread = 2
+        spread = 0.5
 
         diamond_pattern = [
             # A diamond-like pattern:
@@ -129,7 +111,9 @@ class BottomCameraCalibration:
 
         for n, (x, y) in enumerate(coords):
             self.pnp.move(x, y, safe_z=True)
-            snapshot = self.pnp.take_snapshot("bottom", save_as=f"snapshot-n-{n}-x-{x:0.3f}-y-{y:0.3f}.webp")
+            snapshot = self.pnp.take_snapshot(
+                "bottom", save_as=f"bottom-camera-calibration-n-{n}-x-{x:0.3f}-y-{y:0.3f}.webp"
+            )
             imgs.append((x, y, snapshot))
 
         self._log.success("took calibration images")
