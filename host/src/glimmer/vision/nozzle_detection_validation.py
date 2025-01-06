@@ -5,6 +5,7 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Literal
 
 import numpy as np
 import rich
@@ -12,6 +13,7 @@ import rich
 from glimmer.common import resources
 from glimmer.common.math import Vec2D
 from glimmer.vision.annotation import Annotator
+from glimmer.vision.filters import adjust_gamma, rescale_intensity
 
 from .camera_space import CameraSpace, CameraSpaceValues
 from .circles import Circle, CircleXYR
@@ -29,59 +31,37 @@ class NozzleReferenceData:
     circles: list[CircleXYR]
 
 
-def load_nozzle_dataset(nozzle_size: str):
-    root = f"v3/bottom-camera/nozzles/{nozzle_size}"
-    tomldata = resources.read_toml(f"{root}/dataset.toml")
-
-    camera_data = tomldata["camera"]
-    camera_space = CameraSpace.create_from_known_properties(
-        image_size=tuple(camera_data["image_size"]),
-        world_location=Vec2D(*camera_data["world_location"]),
-        pixels_per_mm=camera_data["pixels_per_mm"],
-        flip_y=camera_data["flip_y"],
-    )
-
-    reference_data = [
-        NozzleReferenceData(
-            n=entry["n"],
-            img_name=entry["img"],
-            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}")),
-            known_px=Circle(entry["px"]),
-            known_mm=Circle(entry["mm"]),
-            circles=entry.get("circles_px", []),
-        )
-        for entry in tomldata["images"]
-    ]
-
-    return reference_data, camera_space
+@dataclass(slots=True)
+class NozzleReferenceDataSet:
+    items: list[NozzleReferenceData]
+    camera: CameraSpace
 
 
 @dataclass(slots=True)
 class NozzleDetectionRunResults:
-    dataset: list[NozzleReferenceData]
-    camera: CameraSpace
+    dataset: NozzleReferenceDataSet
     results: list[NozzleTipResult]
 
     def items(self) -> Iterable[tuple[NozzleReferenceData, NozzleTipResult]]:
-        return zip(self.dataset, self.results, strict=True)
+        return zip(self.dataset.items, self.results, strict=True)
 
     def position_errors(self):
         for ref, result in self.items():
             diff_px = (ref.known_px.xy - result.image.xy).magnitude()
             diff_mm = (ref.known_mm.xy - result.world.xy).magnitude()
-            yield CameraSpaceValues(diff_px, diff_mm, camera=self.camera)
+            yield CameraSpaceValues(diff_px, diff_mm, camera=self.dataset.camera)
 
     def size_errors(self):
         for ref, result in self.items():
             diff_px = ref.known_px.r - result.image.r
             diff_mm = ref.known_mm.r - result.world.r
-            yield CameraSpaceValues(diff_px, diff_mm, camera=self.camera)
+            yield CameraSpaceValues(diff_px, diff_mm, camera=self.dataset.camera)
 
     def mean_squared_position_error_mm(self):
         errors = np.array([x.world for x in self.position_errors()], dtype=np.float64)
         errors2 = np.square(errors)
         mse = np.mean(errors2, dtype=np.float64)
-        return mse
+        return float(mse)
 
     def dead_center_squared_position_error_mm(self):
         return list(self.position_errors())[6].world ** 2
@@ -93,28 +73,52 @@ class NozzleDetectionRunResults:
         yield "size_errors", [x.world for x in self.size_errors()]
 
 
-def run_detect_nozzle_against_known_data(nozzle_size: str, save_as: str | None = None, **kwargs):
-    dataset, cameraspace = load_nozzle_dataset(nozzle_size)
+def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
+    root = f"v3/bottom-camera/nozzles/{nozzle_size}"
+    tomldata = resources.read_toml(f"{root}/dataset.toml")
 
-    run_results = NozzleDetectionRunResults(dataset=dataset, camera=cameraspace, results=[])
+    camera_data = tomldata["camera"]
+    camera = CameraSpace.create_from_known_properties(
+        image_size=tuple(camera_data["image_size"]),
+        world_location=Vec2D(*camera_data["world_location"]),
+        pixels_per_mm=camera_data["pixels_per_mm"],
+        flip_y=camera_data["flip_y"],
+    )
 
-    for ref in dataset:
+    items = [
+        NozzleReferenceData(
+            n=entry["n"],
+            img_name=entry["img"],
+            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}")),
+            known_px=Circle(entry["px"]),
+            known_mm=Circle(entry["mm"]),
+            circles=entry.get("circles_px", []),
+        )
+        for entry in tomldata["images"]
+    ]
+
+    return NozzleReferenceDataSet(items, camera)
+
+
+def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: str | None = None, **kwargs):
+    run_results = NozzleDetectionRunResults(dataset=dataset, results=[])
+
+    for ref in dataset.items:
         img = ref.img.copy()
         result = detect_nozzle(
             img,
-            camera=cameraspace,
+            camera=dataset.camera,
             create_checkpoints=save_as is not None,
             **kwargs,
         )
 
         if save_as:
-            ann = Annotator(img)
-            ann.darken(0.7)
+            ann = Annotator(img.checkpoints[0])
             if result:
                 ann.annotate(result)
             ann.annotate(ref.known_px)
             img.checkpoint("known", ann)
-            img.save_checkpoints(f"{save_as}-{ref.n}.webp")
+            img.checkpoints[-1].save(f"{save_as}-{ref.n}.webp")
 
         if result is None:
             msg = f"Failed to detect nozzle in {ref.img_name}"
@@ -125,15 +129,40 @@ def run_detect_nozzle_against_known_data(nozzle_size: str, save_as: str | None =
     return run_results
 
 
+def mangle_images(
+    dataset: NozzleReferenceDataSet,
+    method: Literal["none", "darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry"],
+):
+    for item in dataset.items:
+        match method:
+            case "none":
+                return
+            case "darken":
+                item.img = adjust_gamma(item.img, gamma=1.5)
+            case "lighten":
+                item.img = adjust_gamma(item.img, gamma=0.5)
+            case "rescale-bright":
+                item.img = rescale_intensity(item.img, out_range=(127, 255))
+            case "rescale-dark":
+                item.img = rescale_intensity(item.img, out_range=(0, 127))
+            case "deep-fry":
+                item.img = VisionImage.load(item.img.encode("image/jpeg", quality=0.05))
+
+
 def _main():
     nozzle_sizes = ("n045", "n08", "n14", "n24", "n40", "n75")
+    mangle_methods = ("none", "darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry")
+
     for nozzle_size in nozzle_sizes:
         rich.print(f"{nozzle_size=}")
-        results = run_detect_nozzle_against_known_data(
-            nozzle_size,
-            save_as=f"{nozzle_size}",
-        )
-        rich.print(results)
+        for method in mangle_methods:
+            dataset = load_nozzle_reference_dataset(nozzle_size)
+            mangle_images(dataset, method)
+            results = run_detect_nozzle_against_dataset(
+                dataset,
+                save_as=f"{nozzle_size}-{method}",
+            )
+            rich.print(f"{nozzle_size=} {method=} mse={results.mean_squared_position_error_mm()}")
 
 
 if __name__ == "__main__":
