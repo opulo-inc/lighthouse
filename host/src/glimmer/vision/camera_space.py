@@ -42,7 +42,7 @@ class CameraSpace(pydantic.BaseModel):
     """
 
     matrix: Matrix3
-    """This is the _normalized camera matrix_ which transforms world to camera space."""
+    """This is the _normalized camera matrix_ which transforms world to image space."""
 
     image_size: tuple[int, int]
 
@@ -57,17 +57,22 @@ class CameraSpace(pydantic.BaseModel):
         cls,
         *,
         image_size: ImageSize = _720P,
-        world_location: Vec2D | None = None,
         pixels_per_mm: float = 1,
         flip_y: bool = True,
+        world_location: Vec2D | None = None,
     ) -> Self:
-        """Creates a camera space using known basic properties about the camera, specifically its pixels / mm.
+        """Creates a camera space using known basic properties about the camera, specifically its image size and
+        pixels / mm.
 
-        If world location isn't specified, world coordinates will represent locations relative to camera's center. If
-        it is specified, world coordinates will represent absolute locations.
-
-        `flip_y` is almost always necessary since machine coordinates have y+ pointing up, whereas images have y+
+        `flip_y` is almost always necessary since machine coordinates have Y+ pointing up, whereas images have Y+
         pointing down.
+
+        `world_location` should be used with care. By default, world space coordinates are expressed **relative** to the
+        camera's center. For example, a 1280x720 camera would return `(0, 0) mm` for `(640, 380) px`. This is the
+        most common case for Glimmer, since we're generally trying to measure something in the center of the camera's
+        field of view. On the other hand, specifying `world_location` has the effect of *translating* world space to be
+        **absolute**. For example, specifying a world location of `(100, 100) mm` would cause `(640, 380) px` to
+        become `(100, 100) mm`.
         """
         if world_location is None:
             world_location = Vec2D(0, 0)
