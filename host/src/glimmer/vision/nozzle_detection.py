@@ -26,7 +26,7 @@ def detect_nozzle(
     max_radius=1000,
     min_circularity=0.9,
     create_checkpoints: bool = True,
-) -> NozzleTipResult:
+) -> NozzleTipResult | None:
     """Nozzle tip detection using concentric circle analysis."""
 
     if create_checkpoints:
@@ -53,6 +53,9 @@ def detect_nozzle(
         max_hull_perimeter=max_perimeter,
         min_hull_circularity=min_circularity,
     )
+
+    if not contours:
+        return None
 
     if create_checkpoints:
         ann = Annotator(img)
@@ -85,6 +88,9 @@ def detect_nozzle(
 
     # Step 5: Choose the nozzle location as the smallest remaining circle, as, at this point, it should be the smallest
     # circle in a series of concentric circles.
+
+    if not circles:
+        return None
 
     final_circle_px = Circle(circles[-1])
     final_circle = camera.to_mm(final_circle_px)

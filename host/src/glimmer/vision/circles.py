@@ -191,6 +191,9 @@ def filter_circles_remove_similar_keep_smallest(
 
     Similarity is determined by the `position_tolerance` and `radius_tolerance`.
     """
+    if not circles:
+        return []
+
     # Sort so the largest are first
     circles = sorted(circles, key=lambda c: c[2], reverse=True)
 
@@ -216,6 +219,10 @@ def filter_circles_reject_outliers_by_distance(
     # TODO: this will reject cromulent circles if there are no *real* outliers, so the max_distance argument is designed to
     # work around that. A more robust method would reject outliers by grouping circles into clusters based on location
     # and removing distant groups.
+
+    if not circles:
+        return []
+
     circles_xy = np.array(circles)[..., :2]
     mx, my = np.median(circles_xy, axis=0)
     stdx, stdy = np.std(circles_xy, axis=0, mean=(mx, my))
