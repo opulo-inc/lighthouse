@@ -12,6 +12,8 @@ from .nozzle_detection_validation import run_detect_nozzle_against_known_data
 @pytest.mark.parametrize(
     ("nozzle_size", "max_error_mm"),
     [
+        # NOTE: These values are based on empirical testing of the initial implementation - they are here to prevent
+        # obvious regressions in performace. As we improve detection, these numbers should be adjusted.
         ("n045", 0.004),
         ("n08", 0.009),
         ("n14", 1.08),
