@@ -11,6 +11,7 @@ import rich
 
 from glimmer.common import resources
 from glimmer.common.math import Vec2D
+from glimmer.vision.annotation import Annotator
 
 from .camera_space import CameraSpace, CameraSpaceValues
 from .circles import Circle, CircleXYR
@@ -82,7 +83,11 @@ class NozzleDetectionRunResults:
         mse = np.mean(errors2, dtype=np.float64)
         return mse
 
+    def dead_center_squared_position_error_mm(self):
+        return list(self.position_errors())[6].world ** 2
+
     def __rich_repr__(self):
+        yield "dead_center_squared_position_error_mm", self.dead_center_squared_position_error_mm()
         yield "mean_squared_position_error_mm", self.mean_squared_position_error_mm()
         yield "position_errors", [x.world for x in self.position_errors()]
         yield "size_errors", [x.world for x in self.size_errors()]
@@ -103,7 +108,13 @@ def run_detect_nozzle_against_known_data(nozzle_size: str, save_as: str | None =
         )
 
         if save_as:
-            img.save_checkpoints(save_as)
+            ann = Annotator(img)
+            ann.darken(0.7)
+            if result:
+                ann.annotate(result)
+            ann.annotate(ref.known_px)
+            img.checkpoint("known", ann)
+            img.save_checkpoints(f"{save_as}-{ref.n}.webp")
 
         if result is None:
             msg = f"Failed to detect nozzle in {ref.img_name}"
@@ -115,12 +126,14 @@ def run_detect_nozzle_against_known_data(nozzle_size: str, save_as: str | None =
 
 
 def _main():
-    for nozzle_size in ("n045", "n08", "n14", "n24", "n40", "n75"):
+    nozzle_sizes = ("n045", "n08", "n14", "n24", "n40", "n75")
+    for nozzle_size in nozzle_sizes:
         rich.print(f"{nozzle_size=}")
         results = run_detect_nozzle_against_known_data(
             nozzle_size,
+            save_as=f"{nozzle_size}",
         )
-        rich.print(f"{results.mean_squared_position_error_mm()=}")
+        rich.print(results)
 
 
 if __name__ == "__main__":
