@@ -4,9 +4,10 @@
 
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 import numpy as np
-from attr import dataclass
+import rich
 
 from glimmer.common import resources
 from glimmer.common.math import Vec2D
@@ -81,14 +82,46 @@ class NozzleDetectionRunResults:
         mse = np.mean(errors2, dtype=np.float64)
         return mse
 
+    def __rich_repr__(self):
+        yield "mean_squared_position_error_mm", self.mean_squared_position_error_mm()
+        yield "position_errors", [x.world for x in self.position_errors()]
+        yield "size_errors", [x.world for x in self.size_errors()]
 
-def run_detect_nozzle_against_known_data(nozzle_size: str):
+
+def run_detect_nozzle_against_known_data(nozzle_size: str, save_as: str | None = None, **kwargs):
     dataset, cameraspace = load_nozzle_dataset(nozzle_size)
 
-    results = NozzleDetectionRunResults(dataset=dataset, camera=cameraspace, results=[])
+    run_results = NozzleDetectionRunResults(dataset=dataset, camera=cameraspace, results=[])
 
     for ref in dataset:
-        result = detect_nozzle(ref.img, camera=cameraspace, create_checkpoints=False)
-        results.results.append(result)
+        img = ref.img.copy()
+        result = detect_nozzle(
+            img,
+            camera=cameraspace,
+            create_checkpoints=save_as is not None,
+            **kwargs,
+        )
 
-    return results
+        if save_as:
+            img.save_checkpoints(save_as)
+
+        if result is None:
+            msg = f"Failed to detect nozzle in {ref.img_name}"
+            raise RuntimeError(msg)
+
+        run_results.results.append(result)
+
+    return run_results
+
+
+def _main():
+    for nozzle_size in ("n045", "n08", "n14", "n24", "n40", "n75"):
+        rich.print(f"{nozzle_size=}")
+        results = run_detect_nozzle_against_known_data(
+            nozzle_size,
+        )
+        rich.print(f"{results.mean_squared_position_error_mm()=}")
+
+
+if __name__ == "__main__":
+    _main()

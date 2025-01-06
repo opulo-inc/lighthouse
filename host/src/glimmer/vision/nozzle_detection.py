@@ -22,12 +22,35 @@ def detect_nozzle(
     img: VisionImage,
     camera: CameraSpace,
     *,
-    min_radius=1,
-    max_radius=1000,
-    min_circularity=0.9,
+    min_radius: float = 1,
+    max_radius: float = 1000,
+    min_circularity: float = 0.9,
+    blur_ksize: int = 7,
+    canny_high_threshold: int = 200,
+    circle_filter_position_tolerance: float = 10,
+    circle_filter_radius_tolerance: float = 10,
+    circle_filter_max_distance: float = 50,
     create_checkpoints: bool = True,
 ) -> NozzleTipResult | None:
-    """Nozzle tip detection using concentric circle analysis."""
+    """Nozzle tip detection using concentric circle analysis.
+
+    Parameters:
+    - `blur_ksize` controls the amount of gaussian blur applied before detecting contours. This can reduce the number of
+       small contours detected and improve speed, but values above around `17` will break detection altogether. Based
+       on testing, `7` appears to be a good all-around choice.
+    - `min_circularity` determines how circular candidate contours must be. In testing, `0.92` appears to be a good
+      value for this for a variety of nozzles. Lower values start including false circles, higher values, especially
+      above `0.95`, end up excluding very small circles which generally harms the overall result.
+    - `canny_high_threshold` adjusts the high threshold for canny edge detection, which is used to find contours. This
+      technique appears to be robust across a wide range of thresholds, so this shouldn't need to be tweaked. Lower
+      thresholds may slow things down as it will yield more contours that have to be filtered.
+    - `circle_filter_position_tolerance` controls how similar circles are combined. Below `10` or so, this doesn't have
+      a massive impact on accuracy, but it can make performance slightly better by reducing the number of circles to be
+      processed. Above `10` or so, accuracy begins to suffer.
+    - `circle_filter_radius_tolerance` likewise controls how similar circles are combined, with similar impact.
+    - `circle_filter_max_distance` is used to eliminate outliers and in theory generally be set to around the same
+       radius as the nozzle. In practice, a value of 50 seems to work well for most cases.
+    """
 
     if create_checkpoints:
         start = img.checkpoint("start")
@@ -36,16 +59,20 @@ def detect_nozzle(
 
     # Step 1: Find edges using canny edge
 
-    blur_gaussian(img, ksize=5)
-    canny_edge(img, low_threshold=100, high_threshold=200)
+    blur_gaussian(img, ksize=blur_ksize)
+    canny_edge(
+        img,
+        high_threshold=canny_high_threshold,
+        low_threshold=int(canny_high_threshold * 0.3),
+    )
 
     if create_checkpoints:
         img.checkpoint("edges")
 
     # Step 2: Find circular contours
 
-    min_perimeter = 2 * np.pi * min_radius
-    max_perimeter = 2 * np.pi * max_radius
+    min_perimeter = _circumference(min_radius)
+    max_perimeter = _circumference(max_radius)
 
     contours = find_contours(
         img,
@@ -76,8 +103,12 @@ def detect_nozzle(
 
     # Step 4: Filter circles, removing similar circles and outliers
 
-    circles = filter_circles_remove_similar_keep_smallest(circles, 1, 1)
-    circles = filter_circles_reject_outliers_by_distance(circles, max_distance=40)
+    circles = filter_circles_remove_similar_keep_smallest(
+        circles,
+        position_tolerance=circle_filter_position_tolerance,
+        radius_tolerance=circle_filter_radius_tolerance,
+    )
+    circles = filter_circles_reject_outliers_by_distance(circles, max_distance=circle_filter_max_distance)
 
     if create_checkpoints:
         ann = Annotator(img)
@@ -102,3 +133,7 @@ def detect_nozzle(
         img.checkpoint("result", ann)
 
     return final_circle
+
+
+def _circumference(radius: float) -> float:
+    return 2 * np.pi * radius

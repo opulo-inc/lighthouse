@@ -14,9 +14,9 @@ from .nozzle_detection_validation import run_detect_nozzle_against_known_data
     [
         # NOTE: These values are based on empirical testing of the initial implementation - they are here to prevent
         # obvious regressions in performace. As we improve detection, these numbers should be adjusted.
-        ("n045", 0.004),
-        ("n08", 0.009),
-        ("n14", 1.08),
+        ("n045", 0.003),
+        ("n08", 0.007),
+        ("n14", 0.160),
         ("n24", 0.103),
         ("n40", 0.116),
         ("n75", 0.097),
