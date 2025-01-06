@@ -7,17 +7,17 @@ import pytest
 
 from glimmer.common.testing import assert_images
 
-from ._test_helpers import create_top_camera_space, load_fiducial_img
+from ._test_helpers import create_top_camera_transform, load_fiducial_img
 from .fiducial_detection import detect_fiducials
 
 
 def test_detect_fiducial_simple():
     img = load_fiducial_img()
-    camera = create_top_camera_space(img)
+    camera = create_top_camera_transform(img)
 
     fiducials = detect_fiducials(
         img=img,
-        camera=camera,
+        camera_transform=camera,
         diameter_mm=1,
         create_checkpoints=True,
     )

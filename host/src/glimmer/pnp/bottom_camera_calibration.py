@@ -59,9 +59,9 @@ class BottomCameraCalibration:
 
     def measure_nozzle(self, snapshot: IImageBitmap):
         snapshot = VisionImage(snapshot)
-        camera = self.camera.camera_space()
+        camera_transform = self.camera.camera_transform()
 
-        nozzle_location = nozzle_detection.detect_nozzle(snapshot, camera)
+        nozzle_location = nozzle_detection.detect_nozzle(snapshot, camera_transform=camera_transform)
 
         if nozzle_location is None:
             msg = "Nozzle not found"

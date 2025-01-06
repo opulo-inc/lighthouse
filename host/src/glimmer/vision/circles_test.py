@@ -6,7 +6,7 @@ import pytest
 
 from glimmer.common.testing import assert_images
 
-from ._test_helpers import create_top_camera_space, load_fiducial_img
+from ._test_helpers import create_top_camera_transform, load_fiducial_img
 from .annotation import Annotator
 from .circles import (
     Circle,
@@ -18,7 +18,7 @@ from .circles import (
 
 def test_find_circles_with_known_diameter():
     src = load_fiducial_img()
-    camera = create_top_camera_space(src)
+    camera = create_top_camera_transform(src)
 
     diameter_mm = 1.0
     diameter_px = camera.to_px(diameter_mm)
@@ -42,7 +42,7 @@ def test_find_circles_with_known_diameter():
 
 def test_annotate_world_space_circles():
     src = load_fiducial_img()
-    camera = create_top_camera_space(src)
+    camera = create_top_camera_transform(src)
 
     circles = [
         camera.to_world(Circle((src.width / 2, src.height / 2, camera.pixels_per_mm * 1))),

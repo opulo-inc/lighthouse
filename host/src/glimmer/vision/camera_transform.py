@@ -22,24 +22,21 @@ type ImageSize = tuple[int, int]
 _720P: ImageSize = (1280, 720)
 
 
-type TransformableValue = SupportsFloat | Vec2D | SupportsCameraSpaceTransforms
+type TransformableValue = SupportsFloat | Vec2D | SupportsCameraTransformation
 
 
-class CameraSpace(pydantic.BaseModel):
-    """Camera space and coordinate systems.
+class CameraTransform(pydantic.BaseModel):
+    """Handles transforming between image and world space.
 
-    This helps translating between the camera image coordinate space and the machine (world) coordinate space.
-
-    Generally speaking:
-
-    - The image space is in *pixels* and has `(0, 0)` as the **top left** corner and `(w, h)` as the bottom right. That
-    means Y increases as you move _downwards_.
-    - The machine (or world) space is in *millimeters* and has `(0, 0)` at the **bottom left** corner and `(w, h)` as the
-    top right. That means Y increases as you move _upwards_.
+    - **image space** means pixels coordinates within an image. `(0, 0)` is the **top left** corner and `(w, h)` is
+      the bottom right. Y increases as you move _downwards_.
+    - **world space** means *millimeters* and has generally has `(0, 0)` as the **bottom left** corner and `(w, h)` as
+      the top right. Y increases as you move _upwards_.
 
     Refs:
     - https://en.wikipedia.org/wiki/Camera_matrix
     - https://en.wikipedia.org/wiki/Camera_resectioning
+    - https://scikit-image.org/docs/stable/api/skimage.transform.html
     """
 
     matrix: Matrix3
@@ -124,7 +121,7 @@ class CameraSpace(pydantic.BaseModel):
     @overload
     def to_world(self, value: Vec2D) -> Vec2D: ...
     @overload
-    def to_world(self, value: SupportsCameraSpaceTransforms) -> CameraSpaceValues: ...
+    def to_world(self, value: SupportsCameraTransformation) -> HomologousValues: ...
     def to_world(self, value: TransformableValue):
         """Transform a value from from image space to world space (px -> mm).
 
@@ -132,9 +129,9 @@ class CameraSpace(pydantic.BaseModel):
         For `SupportsCameraSpaceTransforms`, it transforms the value and wraps it in `CameraSpaceValues`.
         """
         match value:
-            case SupportsCameraSpaceTransforms():
+            case SupportsCameraTransformation():
                 world = value.__to_world_space__(self)
-                return CameraSpaceValues(image=value, world=world, camera=self)
+                return HomologousValues(image=value, world=world, camera_transform=self)
             case Vec2D():
                 return self.matrix_inverse @ value
             case SupportsFloat():
@@ -145,7 +142,7 @@ class CameraSpace(pydantic.BaseModel):
     @overload
     def all_to_world(self, values: Iterable[Vec2D]) -> Sequence[Vec2D]: ...
     @overload
-    def all_to_world(self, values: Iterable[SupportsCameraSpaceTransforms]) -> Sequence[CameraSpaceValues]: ...
+    def all_to_world(self, values: Iterable[SupportsCameraTransformation]) -> Sequence[HomologousValues]: ...
     # NOTE:I couldn't figure out how to get pyright to like this, so it's ignored for now.
     def all_to_world(self, values):  # pyright: ignore[reportInconsistentOverload]
         return [self.to_world(x) for x in values]
@@ -155,17 +152,17 @@ class CameraSpace(pydantic.BaseModel):
     @overload
     def to_image(self, value: Vec2D) -> Vec2D: ...
     @overload
-    def to_image(self, value: SupportsCameraSpaceTransforms) -> CameraSpaceValues: ...
-    def to_image(self, value: SupportsFloat | Vec2D | SupportsCameraSpaceTransforms):
+    def to_image(self, value: SupportsCameraTransformation) -> HomologousValues: ...
+    def to_image(self, value: SupportsFloat | Vec2D | SupportsCameraTransformation):
         """Transform a value from from world space to image space (mm -> px).
 
         For `float`s and `Vec2D`s, it returns the transformed value directly.
         For `SupportsCameraSpaceTransforms`, it transforms the value and wraps it in `CameraSpaceValues`.
         """
         match value:
-            case SupportsCameraSpaceTransforms():
+            case SupportsCameraTransformation():
                 image = value.__to_image_space__(self)
-                return CameraSpaceValues(image=image, world=value, camera=self)
+                return HomologousValues(image=image, world=value, camera_transform=self)
             case Vec2D():
                 return self.matrix @ value
             case SupportsFloat():
@@ -176,7 +173,7 @@ class CameraSpace(pydantic.BaseModel):
     @overload
     def all_to_image(self, values: Iterable[Vec2D]) -> Sequence[Vec2D]: ...
     @overload
-    def all_to_image(self, values: Iterable[SupportsCameraSpaceTransforms]) -> Sequence[CameraSpaceValues]: ...
+    def all_to_image(self, values: Iterable[SupportsCameraTransformation]) -> Sequence[HomologousValues]: ...
     def all_to_image(self, values):  # pyright: ignore[reportInconsistentOverload]
         return [self.to_image(x) for x in values]
 
@@ -196,20 +193,20 @@ class CameraSpace(pydantic.BaseModel):
 
 
 @runtime_checkable
-class SupportsCameraSpaceTransforms(Protocol):
+class SupportsCameraTransformation(Protocol):
     """A class that can be transformed between image and camera space."""
 
-    def __to_world_space__(self, camera: CameraSpace) -> Self: ...
-    def __to_image_space__(self, camera: CameraSpace) -> Self: ...
+    def __to_world_space__(self, camera_transform: CameraTransform) -> Self: ...
+    def __to_image_space__(self, camera_transform: CameraTransform) -> Self: ...
 
 
 @dataclass
-class CameraSpaceValues[T](SupportsAnnotate):
+class HomologousValues[T](SupportsAnnotate):
     """A wrapper that holds both the image space and world space versions of a value."""
 
     image: T
     world: T
-    camera: CameraSpace
+    camera_transform: CameraTransform
 
     @override
     def __annotate__(self, *args, **kwargs):
@@ -217,7 +214,7 @@ class CameraSpaceValues[T](SupportsAnnotate):
             msg = "{self.image!r} does not support __annotate__()"
             raise TypeError(msg)
 
-        return self.image.__annotate__(*args, camera_space_values=self, **kwargs)
+        return self.image.__annotate__(*args, homologous_values=self, **kwargs)
 
 
 def lowlevel_estimate_affine_2d(

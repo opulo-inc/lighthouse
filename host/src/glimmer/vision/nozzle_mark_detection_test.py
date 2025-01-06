@@ -7,17 +7,17 @@ import pytest
 
 from glimmer.common.testing import assert_images
 
-from ._test_helpers import create_top_camera_space, load_nozzle_mark_img
+from ._test_helpers import create_top_camera_transform, load_nozzle_mark_img
 from .nozzle_mark_detection import detect_nozzle_marks
 
 
 def test_detect_nozzle_mark_simple():
     img = load_nozzle_mark_img()
-    camera = create_top_camera_space(img)
+    camera = create_top_camera_transform(img)
 
     marks = detect_nozzle_marks(
         img=img,
-        camera=camera,
+        camera_transform=camera,
         diameter_mm=1.2,
         create_checkpoints=True,
     )

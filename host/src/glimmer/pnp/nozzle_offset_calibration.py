@@ -104,10 +104,10 @@ class NozzleOffsetCalibration:
         return self.measured_nozzle_offset
 
     def measure_mark(self, snapshot: VisionImage):
-        camera_space = self.pnp.config.top_camera.camera_space()
+        camera_transform = self.pnp.config.top_camera.camera_transform()
         mark_diameter = 1.0
 
-        marks = detect_nozzle_marks(snapshot, camera=camera_space, diameter_mm=mark_diameter)
+        marks = detect_nozzle_marks(snapshot, camera_transform=camera_transform, diameter_mm=mark_diameter)
 
         self._log.debug(f"found {len(marks)} marks")
         if not marks:

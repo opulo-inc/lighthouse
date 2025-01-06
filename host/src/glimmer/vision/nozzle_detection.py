@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from glimmer.vision.camera_space import CameraSpace, CameraSpaceValues
+from glimmer.vision.camera_transform import CameraTransform, HomologousValues
 
 from .annotation import Annotator
 from .circles import Circle, filter_circles_reject_outliers_by_distance, filter_circles_remove_similar_keep_smallest
@@ -15,13 +15,13 @@ from .features import canny_edge
 from .filters import blur_gaussian
 from .image import VisionImage
 
-NozzleTipResult = CameraSpaceValues[Circle]
+NozzleTipResult = HomologousValues[Circle]
 
 
 def detect_nozzle(
     img: VisionImage,
-    camera: CameraSpace,
     *,
+    camera_transform: CameraTransform,
     min_radius: float = 1,
     max_radius: float = 1000,
     min_circularity: float = 0.9,
@@ -124,7 +124,7 @@ def detect_nozzle(
         return None
 
     final_circle_px = Circle(circles[-1])
-    final_circle = camera.to_mm(final_circle_px)
+    final_circle = camera_transform.to_mm(final_circle_px)
 
     if create_checkpoints:
         ann = Annotator(start)

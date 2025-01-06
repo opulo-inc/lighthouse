@@ -213,9 +213,9 @@ class PickAndPlace:
 
         def measure_fn():
             snapshot = self.take_snapshot("top", save_as="snapshot-top.webp")
-            camera = self.config.top_camera.camera_space()
+            camera = self.config.top_camera.camera_transform()
 
-            fids = detect_fiducials(snapshot, camera=camera, diameter_mm=diameter, margin=0.25)
+            fids = detect_fiducials(snapshot, camera_transform=camera, diameter_mm=diameter, margin=0.25)
 
             self._log.info(f"found {len(fids)} fiducials")
             if not fids:

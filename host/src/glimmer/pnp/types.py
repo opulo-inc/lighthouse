@@ -9,7 +9,7 @@ import pydantic
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
 from glimmer.common.math.matrix3 import Matrix3
-from glimmer.vision import CameraSpace
+from glimmer.vision import CameraTransform
 
 
 class NozzleConfig(pydantic.BaseModel):
@@ -41,10 +41,10 @@ class CameraConfig(pydantic.BaseModel):
             flip_y=True,
         )
 
-    def camera_space(self) -> CameraSpace:
+    def camera_transform(self) -> CameraTransform:
         if self.matrix is not None:
-            return CameraSpace(matrix=self.matrix, image_size=self.image_size)
-        return CameraSpace.create_from_known_properties(
+            return CameraTransform(matrix=self.matrix, image_size=self.image_size)
+        return CameraTransform.create_from_known_properties(
             image_size=self.image_size,
             world_location=self.location,
             pixels_per_mm=self.pixels_per_mm,

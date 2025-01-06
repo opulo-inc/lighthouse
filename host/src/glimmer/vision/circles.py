@@ -15,14 +15,14 @@ import numpy as np
 from glimmer.common.math import Vec2D
 
 from .annotation import Annotator, SupportsAnnotate
-from .camera_space import CameraSpace, CameraSpaceValues, SupportsCameraSpaceTransforms
+from .camera_transform import CameraTransform, HomologousValues, SupportsCameraTransformation
 from .filters import blur_gaussian
 from .image import VisionImage
 
 type CircleXYR = tuple[float, float, float]
 
 
-class Circle(SupportsAnnotate, SupportsCameraSpaceTransforms, tuple[float, float, float]):
+class Circle(SupportsAnnotate, SupportsCameraTransformation, tuple[float, float, float]):
     """Wrapper over bare (x, y, radius) circles with some helpful utilities."""
 
     __slots__ = ()
@@ -56,13 +56,13 @@ class Circle(SupportsAnnotate, SupportsCameraSpaceTransforms, tuple[float, float
         return f"({self.x:0.2f}, {self.y:0.2f})\n⍉ {self.d:0.2f}"
 
     @override
-    def __to_world_space__(self, camera_space: CameraSpace) -> Self:
-        x, y, r = (*camera_space.to_world(self.xy), camera_space.to_world(self.r))
+    def __to_world_space__(self, camera_transform: CameraTransform) -> Self:
+        x, y, r = (*camera_transform.to_world(self.xy), camera_transform.to_world(self.r))
         return self.__class__((x, y, r))
 
     @override
-    def __to_image_space__(self, camera_space: CameraSpace) -> Self:
-        x, y, r = (*camera_space.to_image(self.xy), camera_space.to_image(self.r))
+    def __to_image_space__(self, camera_transform: CameraTransform) -> Self:
+        x, y, r = (*camera_transform.to_image(self.xy), camera_transform.to_image(self.r))
         return self.__class__((x, y, r))
 
     @override
@@ -71,13 +71,13 @@ class Circle(SupportsAnnotate, SupportsCameraSpaceTransforms, tuple[float, float
         annotations: Annotator,
         *,
         n: int | None = None,
-        camera_space_values: CameraSpaceValues[Circle] | None = None,
+        homologous_values: HomologousValues[Circle] | None = None,
         **kwargs,
     ):
         x, y, r = self
 
-        if camera_space_values:
-            label = f"{camera_space_values.world.label} mm"
+        if homologous_values:
+            label = f"{homologous_values.world.label} mm"
         else:
             label = self.label
 

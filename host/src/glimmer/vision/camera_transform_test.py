@@ -10,11 +10,11 @@ from glimmer.common.math.vec2d import Vec2D
 from glimmer.common.testing import assert_images
 
 from .annotation import Annotator, SupportsAnnotate
-from .camera_space import CameraSpace, lowlevel_estimate_affine_2d
+from .camera_transform import CameraTransform, lowlevel_estimate_affine_2d
 
 
 def test_passthrough():
-    camera = CameraSpace.create_passthrough(image_size=(1280, 720))
+    camera = CameraTransform.create_passthrough(image_size=(1280, 720))
 
     assert camera.matrix == Matrix3.identity()
     assert camera.image_size == (1280, 720)
@@ -28,7 +28,7 @@ def test_passthrough():
 
 
 def test_create_from_known_properties():
-    camera = CameraSpace.create_from_known_properties(
+    camera = CameraTransform.create_from_known_properties(
         image_size=(1280, 720),
         pixels_per_mm=20,
     )
@@ -64,7 +64,7 @@ def test_create_from_corresponding_points():
     world_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
     image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]
 
-    camera = CameraSpace.create_from_corresponding_points(
+    camera = CameraTransform.create_from_corresponding_points(
         world_points=world_points, image_points=image_points, image_size=(1280, 720)
     )
 
@@ -77,7 +77,7 @@ def test_create_from_corresponding_points():
 
 def test_create_from_corresponding_points_with_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
-    known_camera = CameraSpace.create_from_known_properties(
+    known_camera = CameraTransform.create_from_known_properties(
         image_size=tuple(tomldata["camera"]["image_size"]),
         world_location=Vec2D(*tomldata["camera"]["world_location"]),
         pixels_per_mm=tomldata["camera"]["pixels_per_mm"],
@@ -87,7 +87,7 @@ def test_create_from_corresponding_points_with_known_dataset():
     world_points = [Vec2D(*entry["mm"][:2]) for entry in tomldata["images"]]
     image_points = [Vec2D(*entry["px"][:2]) for entry in tomldata["images"]]
 
-    camera = CameraSpace.create_from_corresponding_points(
+    camera = CameraTransform.create_from_corresponding_points(
         world_points=world_points, image_points=image_points, image_size=(1280, 720)
     )
 
@@ -100,7 +100,7 @@ def test_create_from_corresponding_points_with_known_dataset():
 
 
 def test_annotate():
-    camera = CameraSpace.create_from_known_properties(image_size=(100, 100), pixels_per_mm=10)
+    camera = CameraTransform.create_from_known_properties(image_size=(100, 100), pixels_per_mm=10)
     assert isinstance(camera, SupportsAnnotate)
 
     img = canvas2d.ImageBitmap.create(100, 100, fill=(1, 1, 1, 1))

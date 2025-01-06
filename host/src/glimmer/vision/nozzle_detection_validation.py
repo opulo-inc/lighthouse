@@ -15,7 +15,7 @@ from glimmer.common.math import Vec2D
 from glimmer.vision.annotation import Annotator
 from glimmer.vision.filters import adjust_gamma, rescale_intensity
 
-from .camera_space import CameraSpace, CameraSpaceValues
+from .camera_transform import CameraTransform, HomologousValues
 from .circles import Circle, CircleXYR
 from .image import VisionImage
 from .nozzle_detection import NozzleTipResult, detect_nozzle
@@ -34,7 +34,7 @@ class NozzleReferenceData:
 @dataclass(slots=True)
 class NozzleReferenceDataSet:
     items: list[NozzleReferenceData]
-    camera: CameraSpace
+    camera_transform: CameraTransform
 
 
 @dataclass(slots=True)
@@ -49,13 +49,13 @@ class NozzleDetectionRunResults:
         for ref, result in self.items():
             diff_px = (ref.known_px.xy - result.image.xy).magnitude()
             diff_mm = (ref.known_mm.xy - result.world.xy).magnitude()
-            yield CameraSpaceValues(diff_px, diff_mm, camera=self.dataset.camera)
+            yield HomologousValues(diff_px, diff_mm, camera_transform=self.dataset.camera_transform)
 
     def size_errors(self):
         for ref, result in self.items():
             diff_px = ref.known_px.r - result.image.r
             diff_mm = ref.known_mm.r - result.world.r
-            yield CameraSpaceValues(diff_px, diff_mm, camera=self.dataset.camera)
+            yield HomologousValues(diff_px, diff_mm, camera_transform=self.dataset.camera_transform)
 
     def mean_squared_position_error_mm(self):
         errors = np.array([x.world for x in self.position_errors()], dtype=np.float64)
@@ -78,7 +78,7 @@ def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
     tomldata = resources.read_toml(f"{root}/dataset.toml")
 
     camera_data = tomldata["camera"]
-    camera = CameraSpace.create_from_known_properties(
+    camera = CameraTransform.create_from_known_properties(
         image_size=tuple(camera_data["image_size"]),
         world_location=Vec2D(*camera_data["world_location"]),
         pixels_per_mm=camera_data["pixels_per_mm"],
@@ -107,7 +107,7 @@ def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: 
         img = ref.img.copy()
         result = detect_nozzle(
             img,
-            camera=dataset.camera,
+            camera_transform=dataset.camera_transform,
             create_checkpoints=save_as is not None,
             **kwargs,
         )
