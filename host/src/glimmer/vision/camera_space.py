@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Protocol, Self, SupportsFloat, overload, override, runtime_checkable
 
+import cv2
 import numpy as np
 import pydantic
 
@@ -84,6 +85,18 @@ class CameraSpace(pydantic.BaseModel):
             @ Matrix3.scaling(1, -1 if flip_y else 1)
             @ Matrix3.translation(*world_location.scale(-1))
         )
+        return cls(matrix=matrix, image_size=image_size)
+
+    @classmethod
+    def create_from_corresponding_points(
+        cls,
+        *,
+        world_points: Sequence[Vec2D],
+        image_points: Sequence[Vec2D],
+        image_size: ImageSize = _720P,
+    ):
+        """Creates a camera space by estimating affine transform between two sets of points."""
+        matrix = lowlevel_estimate_affine_2d(world_points=world_points, image_points=image_points)
         return cls(matrix=matrix, image_size=image_size)
 
     @pydantic.computed_field
@@ -205,3 +218,29 @@ class CameraSpaceValues[T](SupportsAnnotate):
             raise TypeError(msg)
 
         return self.image.__annotate__(*args, camera_space_values=self, **kwargs)
+
+
+def lowlevel_estimate_affine_2d(
+    world_points: Sequence[Vec2D],
+    image_points: Sequence[Vec2D],
+) -> Matrix3:
+    """Estimates an affine transformation matrix between two sets of points.
+
+    Refs:
+    - https://docs.opencv.org/3.4/d9/d0c/group__calib3d.html#ga27865b1d26bac9ce91efaee83e94d4dd
+    - https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.estimate_transform
+    """
+
+    from_points = np.array(world_points, dtype=np.float64)
+    to_points = np.array(image_points, dtype=np.float64)
+
+    result, _ = cv2.estimateAffine2D(
+        from_=from_points,
+        to=to_points,
+        method=cv2.RANSAC,
+        maxIters=2000,
+        confidence=0.99,
+        refineIters=10,
+    )
+
+    return Matrix3(*result.astype(np.float64).flatten())

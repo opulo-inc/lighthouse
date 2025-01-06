@@ -4,13 +4,13 @@
 
 import pytest
 
-from glimmer.common import canvas2d
+from glimmer.common import canvas2d, resources
 from glimmer.common.math import Matrix3
 from glimmer.common.math.vec2d import Vec2D
 from glimmer.common.testing import assert_images
 
 from .annotation import Annotator, SupportsAnnotate
-from .camera_space import CameraSpace
+from .camera_space import CameraSpace, lowlevel_estimate_affine_2d
 
 
 def test_passthrough():
@@ -50,6 +50,55 @@ def test_create_from_known_properties():
     assert camera.to_world(Vec2D(620, 380)) == pytest.approx((-1, -1), abs=1e-6)
 
 
+def test_create_from_corresponding_points():
+    # Visual representation of the coordinate spaces:
+    #        world                      image
+    #  (-1, 1)     (1, 1)        (0, 0)      (1280, 0)    # noqa: ERA001
+    #     ┌─────────┐               ┌─────────┐
+    #     │         │               │         │
+    #     │         │               │         │
+    #     │         │               │         │
+    #     └─────────┘               └─────────┘
+    #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)  # noqa: ERA001
+    #
+    world_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
+    image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]
+
+    camera = CameraSpace.create_from_corresponding_points(
+        world_points=world_points, image_points=image_points, image_size=(1280, 720)
+    )
+
+    for world, image in zip(world_points, image_points, strict=True):
+        assert camera.to_image(world).is_close(image, rel=1e-07)
+        assert camera.to_world(image).is_close(world, rel=1e-07)
+
+    assert camera.world_location.is_close((0, 0), rel=1e-07, abs=1e-07)
+
+
+def test_create_from_corresponding_points_with_known_dataset():
+    tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
+    known_camera = CameraSpace.create_from_known_properties(
+        image_size=tuple(tomldata["camera"]["image_size"]),
+        world_location=Vec2D(*tomldata["camera"]["world_location"]),
+        pixels_per_mm=tomldata["camera"]["pixels_per_mm"],
+        flip_y=tomldata["camera"]["flip_y"],
+    )
+
+    world_points = [Vec2D(*entry["mm"][:2]) for entry in tomldata["images"]]
+    image_points = [Vec2D(*entry["px"][:2]) for entry in tomldata["images"]]
+
+    camera = CameraSpace.create_from_corresponding_points(
+        world_points=world_points, image_points=image_points, image_size=(1280, 720)
+    )
+
+    assert camera.pixels_per_mm == pytest.approx(known_camera.pixels_per_mm, rel=1e-2)
+    assert camera.world_location.is_close(known_camera.world_location, rel=1e-2)
+
+    for world, image in zip(world_points, image_points, strict=True):
+        assert camera.to_image(world).is_close(image, rel=1e-02)
+        assert camera.to_world(image).is_close(world, rel=1e-02)
+
+
 def test_annotate():
     camera = CameraSpace.create_from_known_properties(image_size=(100, 100), pixels_per_mm=10)
     assert isinstance(camera, SupportsAnnotate)
@@ -59,3 +108,23 @@ def test_annotate():
     ann.annotate(camera)
 
     assert_images("auto", ann)
+
+
+def test_lowlevel_estimate_affine_2d():
+    # Visual representation of the coordinate spaces:
+    #        world                      image
+    #  (-1, 1)     (1, 1)        (0, 0)      (1280, 0)    # noqa: ERA001
+    #     ┌─────────┐               ┌─────────┐
+    #     │         │               │         │
+    #     │         │               │         │
+    #     │         │               │         │
+    #     └─────────┘               └─────────┘
+    #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)  # noqa: ERA001
+    #
+    world_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
+    image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]
+
+    matrix = lowlevel_estimate_affine_2d(world_points, image_points)
+
+    for world, image in zip(world_points, image_points, strict=True):
+        assert matrix @ world == image
