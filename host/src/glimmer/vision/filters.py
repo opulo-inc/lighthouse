@@ -4,6 +4,8 @@
 
 """Filters (blur, threshold, etc.)"""
 
+from typing import Literal
+
 import cv2
 import cv2.ximgproc
 import numpy as np
@@ -50,5 +52,52 @@ def threshold_sauvola(img: VisionImage, window_size: int = 15, k: float = 0.2, r
         r=r,
     )
     img.mat = thresh.astype(np.uint8) * np.uint8(255)
+
+    return img
+
+
+def adjust_gamma(img: VisionImage, gamma: float = 1.0, gain: float = 1.0) -> VisionImage:
+    """Basic filter that implements gamma correction.
+
+    `gamma > 1.0` will darken the image, `gamma < 1.0` will brighten the image.
+
+    Refs:
+    - https://scikit-image.org/docs/stable/api/skimage.exposure.html#skimage.exposure.adjust_gamma
+    """
+    lut = 255 * gain * (np.linspace(0, 1, 256) ** gamma)
+    lut = np.minimum(np.rint(lut), 255).astype("uint8")
+    img.mat = lut[img.mat]  # type: ignore
+    return img
+
+
+def rescale_intensity(
+    img: VisionImage,
+    *,
+    in_range: Literal["image"] | tuple[int, int] = "image",
+    out_range: tuple[int, int] | None = None,
+):
+    """Basic filter that implements contrast stretching.
+
+    Refs:
+    - https://scikit-image.org/docs/stable/api/skimage.exposure.html#skimage.exposure.rescale_intensity
+    """
+    imgmat = img.mat
+
+    if in_range == "image":
+        in_range = np.min(imgmat), np.max(imgmat)  # type: ignore
+
+    if out_range is None:
+        out_range = (0, 255)
+
+    imin, imax = map(float, in_range)
+    omin, omax = map(float, out_range)
+
+    imgmat = np.clip(imgmat, imin, imax)
+
+    imgmat = (imgmat - imin) / (imax - imin)
+
+    imgmat = (imgmat * (omax - omin) + omin).astype(np.uint8)
+
+    img.mat = imgmat
 
     return img

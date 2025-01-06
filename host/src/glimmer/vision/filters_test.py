@@ -5,8 +5,8 @@
 
 from glimmer.common.testing import assert_images
 
-from ._test_helpers import load_fiducial_img
-from .filters import blur_gaussian, threshold_sauvola
+from ._test_helpers import load_fiducial_img, load_nozzle_img
+from .filters import adjust_gamma, blur_gaussian, rescale_intensity, threshold_sauvola
 
 
 def test_blur_gaussian():
@@ -24,4 +24,16 @@ def test_threshold_sauvola():
 
     assert result.mat is src.mat, "should modify in place"
 
+    assert_images("auto", result)
+
+
+def test_adjust_gamma():
+    src = load_nozzle_img()
+    result = adjust_gamma(src, gamma=0.5)
+    assert_images("auto", result)
+
+
+def test_rescale_intensity():
+    src = load_nozzle_img()
+    result = rescale_intensity(src, out_range=(127, 255))
     assert_images("auto", result)
