@@ -99,6 +99,23 @@ def test_create_from_corresponding_points_with_known_dataset():
         assert camera.to_world(image).is_close(world, rel=1e-02)
 
 
+def test_create_centered():
+    camera = CameraTransform.create_from_known_properties(
+        image_size=(1280, 720),
+        pixels_per_mm=20,
+        world_location=Vec2D(101, -212),
+        flip_y=True,
+    )
+
+    centered = camera.create_centered()
+
+    assert centered.world_location.is_close((0, 0), 1e-7, 1e-6)
+    assert centered.pixels_per_mm == camera.pixels_per_mm
+    assert centered.flip_y == camera.flip_y
+    assert centered.image_size == camera.image_size
+    assert centered.image_center == camera.image_center
+
+
 def test_annotate():
     camera = CameraTransform.create_from_known_properties(image_size=(100, 100), pixels_per_mm=10)
     assert isinstance(camera, SupportsAnnotate)

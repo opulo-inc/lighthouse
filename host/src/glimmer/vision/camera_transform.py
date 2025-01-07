@@ -96,6 +96,13 @@ class CameraTransform(pydantic.BaseModel):
         matrix = lowlevel_estimate_affine_2d(world_points=world_points, image_points=image_points)
         return cls(matrix=matrix, image_size=image_size)
 
+    def create_centered(self) -> Self:
+        """Returns a copy of this camera transform with any world location offset removed, essentially putting `(0, 0)`
+        in world space at `(w / 2, h / 2)` in image space.
+        """
+        matrix = self.matrix @ Matrix3.translation(*self.world_location.scale(-1)).inverse()
+        return self.__class__(matrix=matrix, image_size=self.image_size)
+
     @pydantic.computed_field
     @cached_property
     def matrix_inverse(self) -> Matrix3:
@@ -115,6 +122,11 @@ class CameraTransform(pydantic.BaseModel):
     @cached_property
     def world_location(self) -> Vec2D:
         return self.to_world(self.image_center)
+
+    @pydantic.computed_field
+    @property
+    def flip_y(self) -> bool:
+        return bool(self.matrix[4] < 0)
 
     @overload
     def to_world(self, value: SupportsFloat) -> float: ...
