@@ -44,9 +44,11 @@ class CameraConfig(pydantic.BaseModel):
     def camera_transform(self) -> CameraTransform:
         if self.matrix is not None:
             return CameraTransform(matrix=self.matrix, image_size=self.image_size)
+        # NOTE: CameraTransform is created with the world-space coordinate (0, 0) mapping to the middle of the image,
+        # getting "true" world space coordinates requires adding the camera's location. This is done because vision
+        # code pretty much always expects results to be relative to the camera center.
         return CameraTransform.create_from_known_properties(
             image_size=self.image_size,
-            world_location=self.location,
             pixels_per_mm=self.pixels_per_mm,
             flip_y=self.flip_y,
         )

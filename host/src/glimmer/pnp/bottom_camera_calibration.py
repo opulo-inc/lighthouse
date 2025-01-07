@@ -9,21 +9,40 @@ Helpers for automated bottom camera calibration
 from glimmer.common import logging
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.math import Vec2D
+from glimmer.pnp.types import CameraConfig
 from glimmer.vision import VisionImage, nozzle_detection
+from glimmer.vision.camera_transform import CameraTransform
 
-from .errors import InvalidStateCalibrationError, MeasurementError
+from .errors import CalibrationError, InvalidStateCalibrationError, MeasurementError
 from .pnp import PickAndPlace
 from .visual_seek import VisualSeeker
 
 
 class BottomCameraCalibration:
-    def __init__(self, pnp: PickAndPlace, nozzle: str):
+    def __init__(
+        self,
+        pnp: PickAndPlace,
+        *,
+        nozzle: str = "left",
+        seek_iterations: int = 3,
+        pattern_size: float = 1,
+        save_checkpoints: bool = False,
+    ):
         super().__init__()
         self.pnp = pnp
         self.nozzle = nozzle
+        self.seek_iterations = seek_iterations
+        self.pattern_size = pattern_size
+        self.save_checkpoints = save_checkpoints
+
         self.camera = self.pnp.config.bottom_camera
-        self.initial_location = self.camera.location
-        self.found_location = None
+        self.initial_camera_location = self.camera.location
+        self.detected_camera_location = None
+        self.measured_world_locations: list[Vec2D] = []
+        self.measured_image_locations: list[Vec2D] = []
+        self.measured_camera_transform = None
+        self.centered_camera_transform = None
+
         self._log = logging.bind(prefix="bottom-camera-calibration")
 
     def step_0_check_state(self):
@@ -33,7 +52,7 @@ class BottomCameraCalibration:
 
         # TODO: Check for fine nozzle offset calibration?
 
-    def step_1_seek_nozzle(self):
+    def step_1_seek_camera_center(self):
         self.step_0_check_state()
 
         pnp = self.pnp
@@ -46,22 +65,32 @@ class BottomCameraCalibration:
             return self.measure_nozzle(snapshot)
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
-        result = seeker.seek(starting_location=self.initial_location, iterations=3)
-        self.found_location = result.final_location
+        result = seeker.seek(
+            starting_location=self.initial_camera_location,
+            iterations=self.seek_iterations,
+        )
+        self.detected_camera_location = result.final_location
 
         self._log.success(
             f"found camera center location using {self.nozzle} nozzle",
-            initial=self.initial_location,
-            found=self.found_location,
+            initial=self.initial_camera_location,
+            found=self.detected_camera_location,
         )
 
-        return self.found_location
+        return self.detected_camera_location
 
     def measure_nozzle(self, snapshot: IImageBitmap):
         snapshot = VisionImage(snapshot)
         camera_transform = self.camera.camera_transform()
 
-        nozzle_location = nozzle_detection.detect_nozzle(snapshot, camera_transform=camera_transform)
+        nozzle_location = nozzle_detection.detect_nozzle(
+            snapshot,
+            camera_transform=camera_transform,
+            create_checkpoints=self.save_checkpoints,
+        )
+
+        if self.save_checkpoints:
+            snapshot.save_checkpoints("bottom-camera-calibration.webp")
 
         if nozzle_location is None:
             msg = "Nozzle not found"
@@ -69,18 +98,77 @@ class BottomCameraCalibration:
 
         self._log.debug(f"found nozzle at {nozzle_location.world}")
 
-        snapshot.save_checkpoints("bottom-camera-calibration")
+        return nozzle_location.world.xy
 
-        return self.initial_location - nozzle_location.world.xy
+    def step_2_measure_camera(self):
+        self.step_2a_take_calibration_images()
+        self.step_2b_calculate_camera_matrix()
 
-    def step_2_take_calibration_images(self):
-        if self.found_location is None:
+    def step_2a_take_calibration_images(self):
+        if self.detected_camera_location is None:
             raise InvalidStateCalibrationError()
 
-        imgs = []
-        spread = 0.5
+        passthrough_transform = CameraTransform.create_passthrough(image_size=self.camera.image_size)
+        coords = [self.detected_camera_location + offset for offset in _generate_diamond_pattern(self.pattern_size)]
 
-        diamond_pattern = [
+        self.measured_image_locations = []
+        self.measured_world_locations = []
+
+        for n, xy in enumerate(coords):
+            self.pnp.move(*xy, safe_z=True)
+
+            save_as = (
+                f"bottom-camera-calibration-n-{n}-x-{xy.x:0.3f}-y-{xy.y:0.3f}.webp" if self.save_checkpoints else None
+            )
+
+            snapshot = self.pnp.take_snapshot(
+                "bottom",
+                save_as=save_as,
+            )
+
+            result = nozzle_detection.detect_nozzle(
+                snapshot,
+                camera_transform=passthrough_transform,
+            )
+
+            if result is None:
+                msg = "could not detect nozzle in calibration image {n} at {xy}"
+                raise CalibrationError(msg)
+
+            self.measured_image_locations.append(result.image.xy)
+            self.measured_world_locations.append(xy)
+
+        self._log.success("took calibration images and measured nozzle")
+
+    def step_2b_calculate_camera_matrix(self):
+        calculated = CameraTransform.create_from_corresponding_points(
+            world_points=self.measured_world_locations,
+            image_points=self.measured_image_locations,
+            image_size=self.camera.image_size,
+        )
+
+        self.measured_camera_transform = calculated
+        self.centered_camera_transform = calculated.create_centered()
+
+        return calculated
+
+    def step_3_apply_results(self):
+        if self.centered_camera_transform is None or self.measured_camera_transform is None:
+            raise InvalidStateCalibrationError()
+
+        self.pnp.config.bottom_camera = CameraConfig(
+            matrix=self.centered_camera_transform.matrix,
+            image_size=self.centered_camera_transform.image_size,
+            location=self.measured_camera_transform.world_location,
+            pixels_per_mm=self.centered_camera_transform.pixels_per_mm,
+            flip_y=self.centered_camera_transform.flip_y,
+        )
+
+
+def _generate_diamond_pattern(size: float = 1):
+    return (
+        Vec2D(x * size, y * size)
+        for x, y in (
             # A diamond-like pattern:
             #      *                0
             #    * * *            1 2 3
@@ -88,32 +176,22 @@ class BottomCameraCalibration:
             #    * * *            9 a b
             #      *                c
             # first row
-            (+0, +2),
-            # second row
-            (-1, +1),
             (+0, +1),
-            (+1, +1),
+            # second row
+            (-0.5, +0.5),
+            (+0, +0.5),
+            (+0.5, +0.5),
             # third row
-            (-2, +0),
             (-1, +0),
+            (-0.5, +0),
             (+0, +0),
+            (+0.5, +0),
             (+1, +0),
-            (+2, +0),
             # forth row
-            (-1, -1),
-            (+0, -1),
-            (+1, -1),
+            (-0.5, -0.5),
+            (+0, -0.5),
+            (+0.5, -0.5),
             # fifth row
-            (+0, -2),
-        ]
-
-        coords = [self.found_location + Vec2D(x * spread, y * spread) for x, y in diamond_pattern]
-
-        for n, (x, y) in enumerate(coords):
-            self.pnp.move(x, y, safe_z=True)
-            snapshot = self.pnp.take_snapshot(
-                "bottom", save_as=f"bottom-camera-calibration-n-{n}-x-{x:0.3f}-y-{y:0.3f}.webp"
-            )
-            imgs.append((x, y, snapshot))
-
-        self._log.success("took calibration images")
+            (+0, -1),
+        )
+    )
