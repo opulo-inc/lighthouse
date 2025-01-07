@@ -45,13 +45,14 @@ class Matrix3:
         return cls(sx, 0, 0, 0, sy, 0)
 
     @classmethod
-    def rotation(cls, angle: Angle, direction: Literal["clockwise", "counterclockwise"] = "clockwise") -> Self:
+    def rotation(cls, angle: Angle, direction: Literal["clockwise", "counterclockwise"] = "counterclockwise") -> Self:
         theta = angle.radians
         cos = np.cos(theta)
         sin = np.sin(theta)
 
         if direction == "clockwise":
             return cls(cos, sin, 0, -sin, cos, 0)
+
         return cls(cos, -sin, 0, sin, cos, 0)
 
     def inverse(self) -> Self:

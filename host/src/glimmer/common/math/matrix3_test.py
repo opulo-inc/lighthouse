@@ -41,7 +41,7 @@ def test_scaling():
 def test_rotation():
     m = Matrix3.rotation(Angle.from_degrees(90))
 
-    assert (m @ Vec2D(100, 0)) == pytest.approx(Vec2D(0, -100))
+    assert (m @ Vec2D(100, 0)) == pytest.approx(Vec2D(0, 100))
 
 
 def test_inverse():
