@@ -57,10 +57,10 @@ def test_bottom_camera_calibration():
 
     pnp.snapshots = [central_dataset_item.img]
 
-    cal.step_1_seek_camera_center()
+    cal.step_1_seek_nozzle_to_camera_center()
 
-    assert cal.detected_camera_location is not None
-    assert cal.detected_camera_location.is_close(dataset.camera_transform.world_location, 1e-4)
+    assert cal.measured_camera_location is not None
+    assert cal.measured_camera_location.is_close(dataset.camera_transform.world_location, 1e-4)
 
     # Step 2 - take and measure calibration images at different nozzle locations and calculate a camera matrix.
     # Reference images are in the same diamond pattern expected by take_calibration_images.
@@ -68,16 +68,16 @@ def test_bottom_camera_calibration():
 
     pnp.snapshots = [item.img for item in dataset.items]
 
-    cal.step_2_measure_camera()
+    cal.step_2_measure_camera_transform()
 
-    assert len(cal.measured_world_locations) == len(cal.measured_image_locations) == len(dataset.items)
+    assert len(cal._world_locations) == len(cal._image_locations) == len(dataset.items)  # pyright: ignore[reportPrivateUsage]
 
-    measured = cal.measured_camera_transform
+    measured = cal.measured_absolute_camera_transform
     assert measured is not None
     assert measured.pixels_per_mm == pytest.approx(dataset.camera_transform.pixels_per_mm, rel=1e-2)
     assert measured.world_location.is_close(dataset.camera_transform.world_location, rel=1e-3)
 
-    centered = cal.centered_camera_transform
+    centered = cal.measured_centered_camera_transform
     assert centered is not None
 
     # Step 3 - apply the results to the pnp config.

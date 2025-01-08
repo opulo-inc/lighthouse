@@ -35,13 +35,15 @@ class BottomCameraCalibration:
         self.pattern_size = pattern_size
         self.save_checkpoints = save_checkpoints
 
-        self.camera = self.pnp.config.bottom_camera
-        self.initial_camera_location = self.camera.location
-        self.detected_camera_location = None
-        self.measured_world_locations: list[Vec2D] = []
-        self.measured_image_locations: list[Vec2D] = []
-        self.measured_camera_transform = None
-        self.centered_camera_transform = None
+        self.camera_config = self.pnp.config.bottom_camera
+
+        self.measured_camera_location = None
+        self.calculated_camera_location = None
+        self.measured_absolute_camera_transform = None
+        self.measured_centered_camera_transform = None
+
+        self._world_locations: list[Vec2D] = []
+        self._image_locations: list[Vec2D] = []
 
         self._log = logging.bind(prefix="bottom-camera-calibration")
 
@@ -52,7 +54,7 @@ class BottomCameraCalibration:
 
         # TODO: Check for fine nozzle offset calibration?
 
-    def step_1_seek_camera_center(self):
+    def step_1_seek_nozzle_to_camera_center(self):
         self.step_0_check_state()
 
         pnp = self.pnp
@@ -68,23 +70,26 @@ class BottomCameraCalibration:
             return -offset
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
+
+        starting_location = self.camera_config.location
+        self._log.info(f"finding bottom camera center using {self.nozzle}...", starting_location=starting_location)
+
         result = seeker.seek(
-            starting_location=self.initial_camera_location,
+            starting_location=starting_location,
             iterations=self.seek_iterations,
         )
-        self.detected_camera_location = result.final_location
+        self.measured_camera_location = result.final_location
 
         self._log.success(
-            f"found camera center location using {self.nozzle} nozzle",
-            initial=self.initial_camera_location,
-            found=self.detected_camera_location,
+            f"found bottom camera center location using {self.nozzle} nozzle",
+            location=self.measured_camera_location,
         )
 
-        return self.detected_camera_location
+        return self.measured_camera_location
 
     def measure_nozzle(self, snapshot: IImageBitmap):
         snapshot = VisionImage(snapshot)
-        camera_transform = self.camera.camera_transform()
+        camera_transform = self.camera_config.camera_transform()
 
         nozzle_location = nozzle_detection.detect_nozzle(
             snapshot,
@@ -103,20 +108,24 @@ class BottomCameraCalibration:
 
         return nozzle_location.world.xy
 
-    def step_2_measure_camera(self):
+    def step_2_measure_camera_transform(self):
+        self._log.info(f"measuring bottom camera transform using {self.nozzle} nozzle...")
+
         self.step_2a_take_calibration_images()
         self.step_2b_calculate_camera_matrix()
         self.step_2c_move_to_camera_center()
 
     def step_2a_take_calibration_images(self):
-        if self.detected_camera_location is None:
+        if self.measured_camera_location is None:
             raise InvalidStateCalibrationError()
 
-        passthrough_transform = CameraTransform.create_passthrough(image_size=self.camera.image_size)
-        coords = [self.detected_camera_location + offset for offset in _generate_diamond_pattern(self.pattern_size)]
+        passthrough_transform = CameraTransform.create_passthrough(image_size=self.camera_config.image_size)
+        coords = [self.measured_camera_location + offset for offset in _generate_diamond_pattern(self.pattern_size)]
 
-        self.measured_image_locations = []
-        self.measured_world_locations = []
+        self._image_locations = []
+        self._world_locations = []
+
+        self._log.info(f"taking {len(coords)} measurements...")
 
         for n, xy in enumerate(coords):
             self.pnp.move_nozzle(self.nozzle, *xy, safe_z=True)
@@ -139,40 +148,56 @@ class BottomCameraCalibration:
                 msg = "could not detect nozzle in calibration image {n} at {xy}"
                 raise CalibrationError(msg)
 
-            self.measured_image_locations.append(result.image.xy)
-            self.measured_world_locations.append(xy)
+            self._image_locations.append(result.image.xy)
+            self._world_locations.append(xy)
 
-        self._log.success("took calibration images and measured nozzle")
+        self._log.success("finished taking measurements")
 
     def step_2b_calculate_camera_matrix(self):
         calculated = CameraTransform.create_from_corresponding_points(
-            world_points=self.measured_world_locations,
-            image_points=self.measured_image_locations,
-            image_size=self.camera.image_size,
+            world_points=self._world_locations,
+            image_points=self._image_locations,
+            image_size=self.camera_config.image_size,
         )
 
-        self.measured_camera_transform = calculated
-        self.centered_camera_transform = calculated.create_centered()
+        self.calculated_camera_location = calculated.world_location
+        self.measured_absolute_camera_transform = calculated
+        self.measured_centered_camera_transform = calculated.create_centered()
+
+        self._log.success(
+            f"measured camera transform using {self.nozzle} nozzle",
+            measured_location=self.measured_camera_location,
+            calculated_location=self.calculated_camera_location,
+            pxmm=self.measured_centered_camera_transform.pixels_per_mm,
+            matrix=self.measured_centered_camera_transform.matrix,
+        )
 
         return calculated
 
     def step_2c_move_to_camera_center(self):
-        if self.measured_camera_transform is None:
+        if self.measured_absolute_camera_transform is None:
             raise InvalidStateCalibrationError()
 
-        self.pnp.move_nozzle(self.nozzle, *self.measured_camera_transform.world_location)
+        self.pnp.move_nozzle(self.nozzle, *self.measured_absolute_camera_transform.world_location)
+
+        self._log.info(f"moved {self.nozzle} over bottom camera")
 
     def step_3_apply_results(self):
-        if self.centered_camera_transform is None or self.measured_camera_transform is None:
+        location = self.measured_camera_location
+        absolute = self.measured_absolute_camera_transform
+        centered = self.measured_centered_camera_transform
+
+        if absolute is None or centered is None or location is None:
             raise InvalidStateCalibrationError()
 
         self.pnp.config.bottom_camera = CameraConfig(
-            matrix=self.centered_camera_transform.matrix,
-            image_size=self.centered_camera_transform.image_size,
-            location=self.measured_camera_transform.world_location,
-            pixels_per_mm=self.centered_camera_transform.pixels_per_mm,
-            flip_y=self.centered_camera_transform.flip_y,
+            matrix=centered.matrix,
+            image_size=centered.image_size,
+            location=location,
+            pixels_per_mm=centered.pixels_per_mm,
+            flip_y=centered.flip_y,
         )
+        self._log.success("applied bottom camera measurements to pnp.config", config=self.pnp.config.bottom_camera)
 
 
 def _generate_diamond_pattern(size: float = 1):
