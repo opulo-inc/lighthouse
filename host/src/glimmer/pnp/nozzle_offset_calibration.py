@@ -140,6 +140,8 @@ def _main():
     cal = NozzleOffsetCalibration(pnp, "left")
 
     with lumen:
+        input("make sure machine is safe to home, then press enter to continue")
+
         pnp.calibrate_xy()
 
         cal.step_1_move_nozzle_above_mark_location()

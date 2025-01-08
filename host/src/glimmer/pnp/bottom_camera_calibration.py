@@ -230,3 +230,27 @@ def _generate_diamond_pattern(size: float = 1):
             (+0, -1),
         )
     )
+
+
+def _main():
+    """Leash-based program to test out this calibration"""
+    from glimmer.leash import Lumen
+
+    lumen = Lumen()
+    pnp = lumen.pnp
+    cal = BottomCameraCalibration(pnp)
+
+    with lumen:
+        input("make sure machine is safe to home, then press enter to continue")
+
+        pnp.calibrate_xy()
+
+        cal.step_1_seek_nozzle_to_camera_center()
+        cal.step_2_measure_camera_transform()
+        cal.step_3_apply_results()
+
+        print("done!")
+
+
+if __name__ == "__main__":
+    _main()
