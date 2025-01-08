@@ -162,6 +162,10 @@ class PickAndPlace:
         motion.home(["x", "y"])
         motion.home(["z"])
         motion.safe_z()
+
+        # Reset rotational axes, since they could be left at a random value by previous usage.
+        motion.move({f"r_{name}": 0 for name in self.config.nozzles})
+
         motion.finish_moves()
 
         self._update_state(

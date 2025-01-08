@@ -207,6 +207,7 @@ def test_home():
     assert next(events) == ("home", dict(axes=["x", "y"]))
     assert next(events) == ("home", dict(axes=["z"]))
     assert next(events) == "safe_z"
+    assert next(events) == ("move", dict(axes=dict(r_left=0, r_right=0)))
     assert next(events) == "finish_moves"
 
 
