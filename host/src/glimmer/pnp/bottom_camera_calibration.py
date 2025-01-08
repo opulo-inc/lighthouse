@@ -58,11 +58,14 @@ class BottomCameraCalibration:
         pnp = self.pnp
 
         def move_fn(x, y):
-            return self.pnp.move(x, y, safe_z=True)
+            return self.pnp.move_nozzle(self.nozzle, x, y, safe_z=True)
 
         def measure_fn():
             snapshot = pnp.take_snapshot("bottom")
-            return self.measure_nozzle(snapshot)
+            offset = self.measure_nozzle(snapshot)
+            # NOTE: Offset must be negated here since the nozzle is moving within the camera's frame instead
+            # of the other way around.
+            return -offset
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
         result = seeker.seek(
@@ -103,6 +106,7 @@ class BottomCameraCalibration:
     def step_2_measure_camera(self):
         self.step_2a_take_calibration_images()
         self.step_2b_calculate_camera_matrix()
+        self.step_2c_move_to_camera_center()
 
     def step_2a_take_calibration_images(self):
         if self.detected_camera_location is None:
@@ -115,7 +119,7 @@ class BottomCameraCalibration:
         self.measured_world_locations = []
 
         for n, xy in enumerate(coords):
-            self.pnp.move(*xy, safe_z=True)
+            self.pnp.move_nozzle(self.nozzle, *xy, safe_z=True)
 
             save_as = (
                 f"bottom-camera-calibration-n-{n}-x-{xy.x:0.3f}-y-{xy.y:0.3f}.webp" if self.save_checkpoints else None
@@ -151,6 +155,12 @@ class BottomCameraCalibration:
         self.centered_camera_transform = calculated.create_centered()
 
         return calculated
+
+    def step_2c_move_to_camera_center(self):
+        if self.measured_camera_transform is None:
+            raise InvalidStateCalibrationError()
+
+        self.pnp.move_nozzle(self.nozzle, *self.measured_camera_transform.world_location)
 
     def step_3_apply_results(self):
         if self.centered_camera_transform is None or self.measured_camera_transform is None:

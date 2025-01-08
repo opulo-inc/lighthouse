@@ -23,7 +23,7 @@ class PnPStub:
         )
         self.snapshots: list[VisionImage] = []
 
-    def move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+    def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         destination = Vec2D(x, y)
         self.update_state(machine_location=destination, head_location=destination)
         return destination
