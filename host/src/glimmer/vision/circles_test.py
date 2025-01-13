@@ -2,6 +2,9 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import itertools
+import random
+
 import pytest
 
 from glimmer.common.testing import assert_images
@@ -10,9 +13,12 @@ from ._test_helpers import create_top_camera_transform, load_fiducial_img
 from .annotation import Annotator
 from .circles import (
     Circle,
+    check_circle_contains_circle,
     filter_circles_reject_outliers_by_distance,
     filter_circles_remove_similar_keep_smallest,
     find_circles_with_known_diameter,
+    group_circles_by_overlap,
+    sort_circles_largest_first,
 )
 
 
@@ -118,3 +124,49 @@ def test_filter_circles_reject_outliers_by_distance():
     circles = in_group
     results = filter_circles_reject_outliers_by_distance(circles, max_distance=10)
     assert results == in_group
+
+
+def test_sort_circles_largest_first():
+    sorted_circles = [
+        (0, 0, 10),
+        (0, 0, 8),
+        (0, 0, 4),
+        (0, 0, 1),
+        (0, 0, 0),
+    ]
+
+    shuffled_circles = random.sample(sorted_circles, k=len(sorted_circles))
+
+    assert sorted_circles is not shuffled_circles
+
+    assert sort_circles_largest_first(shuffled_circles) == sorted_circles
+
+
+def test_check_circle_contains_circle():
+    assert check_circle_contains_circle((0, 0, 10), (0, 0, 5)) is True
+    assert check_circle_contains_circle((0, 0, 5), (0, 0, 10)) is False
+    assert check_circle_contains_circle((0, 0, 10), (5, 0, 3)) is True
+
+
+def test_group_circles_by_overlap():
+    grouped_circles = [
+        [
+            (830, 548, 66),
+            (828, 547, 39),
+        ],
+        [
+            (641, 360, 64),
+            (638, 360, 39),
+        ],
+        [
+            (640, 548, 64),
+            (639, 547, 39),
+        ],
+        [
+            (831, 360, 64),
+            (829, 359, 39),
+        ],
+    ]
+    flattened = list(itertools.chain.from_iterable(grouped_circles))
+
+    assert group_circles_by_overlap(flattened) == grouped_circles

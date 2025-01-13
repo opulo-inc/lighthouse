@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Sequence
 from typing import Literal, Self, override
 
@@ -194,8 +195,7 @@ def filter_circles_remove_similar_keep_smallest(
     if not circles:
         return []
 
-    # Sort so the largest are first
-    circles = sorted(circles, key=lambda c: c[2], reverse=True)
+    circles = sort_circles_largest_first(circles)
 
     out = []
     for n, (x, y, r) in enumerate(circles):
@@ -240,3 +240,34 @@ def filter_circles_reject_outliers_by_distance(
             continue
         out.append((x, y, r))
     return out
+
+
+def group_circles_by_overlap(circles: Sequence[CircleXYR]) -> list[list[CircleXYR]]:
+    if not circles:
+        return []
+
+    circles = sort_circles_largest_first(circles)
+    groups: dict[CircleXYR, list[CircleXYR]] = {}
+
+    for c in circles:
+        for group_c, group in groups.items():
+            if check_circle_contains_circle(group_c, c):
+                group.append(c)
+                break
+        else:
+            groups[c] = [c]
+
+    return list(groups.values())
+
+
+def sort_circles_largest_first(circles: Sequence[CircleXYR]) -> list[CircleXYR]:
+    return sorted(circles, key=lambda c: c[2], reverse=True)
+
+
+def check_circle_contains_circle(larger: CircleXYR, smaller: CircleXYR):
+    x1, y1, r1 = larger
+    x2, y2, r2 = smaller
+
+    dist = math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+
+    return r1 > dist + r2
