@@ -6,7 +6,8 @@ import pytest
 
 from glimmer.common.format_units import mm
 
-from .nozzle_detection_validation import load_nozzle_reference_dataset, mangle_images, run_detect_nozzle_against_dataset
+from ._test_helpers import mangle_image
+from .nozzle_detection_validation import load_nozzle_reference_dataset, run_detect_nozzle_against_dataset
 
 
 @pytest.mark.parametrize(
@@ -32,13 +33,17 @@ def test_detect_nozzle_against_known_data(nozzle_size: str, max_error_mm: float)
     ), f"mean squared error for {nozzle_size} higher than reference, {mm(mse):.2} > {mm(max_error_mm):.2}"
 
 
-@pytest.mark.parametrize("mangle_method", ["darken", "brighten", "rescale-bright", "rescale-dark", "deep-fry"])
+@pytest.mark.parametrize("mangle_method", ["darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry"])
 def test_detect_nozzle_against_mangled_images(mangle_method):
     # NOTE: This currently only runs against the n045 dataset, it probably isn't necessary to run these tests against
     # every nozzle size.
     max_error_mm = 0.004
+
     dataset = load_nozzle_reference_dataset("n045")
-    mangle_images(dataset, mangle_method)
+
+    for item in dataset.items:
+        item.img = mangle_image(item.img, method=mangle_method, amount=0.5)
+
     results = run_detect_nozzle_against_dataset(dataset)
 
     mse = results.mean_squared_position_error_mm()

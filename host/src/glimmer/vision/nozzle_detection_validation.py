@@ -5,16 +5,15 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Literal
 
 import numpy as np
 import rich
 
 from glimmer.common import resources
 from glimmer.common.math import Vec2D
-from glimmer.vision.annotation import Annotator
-from glimmer.vision.filters import adjust_gamma, rescale_intensity
 
+from ._test_helpers import mangle_image
+from .annotation import Annotator
 from .camera_transform import CameraTransform, HomologousValues
 from .circles import Circle, CircleXYR
 from .image import VisionImage
@@ -129,26 +128,6 @@ def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: 
     return run_results
 
 
-def mangle_images(
-    dataset: NozzleReferenceDataSet,
-    method: Literal["none", "darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry"],
-):
-    for item in dataset.items:
-        match method:
-            case "none":
-                return
-            case "darken":
-                item.img = adjust_gamma(item.img, gamma=1.5)
-            case "lighten":
-                item.img = adjust_gamma(item.img, gamma=0.5)
-            case "rescale-bright":
-                item.img = rescale_intensity(item.img, out_range=(127, 255))
-            case "rescale-dark":
-                item.img = rescale_intensity(item.img, out_range=(0, 127))
-            case "deep-fry":
-                item.img = VisionImage.load(item.img.encode("image/jpeg", quality=0.05))
-
-
 def _main():
     nozzle_sizes = ("n045", "n08", "n14", "n24", "n40", "n75")
     mangle_methods = ("none", "darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry")
@@ -157,11 +136,15 @@ def _main():
         rich.print(f"{nozzle_size=}")
         for method in mangle_methods:
             dataset = load_nozzle_reference_dataset(nozzle_size)
-            mangle_images(dataset, method)
+
+            for item in dataset.items:
+                item.img = mangle_image(item.img, method=method, amount=0.5)
+
             results = run_detect_nozzle_against_dataset(
                 dataset,
                 save_as=f"{nozzle_size}-{method}",
             )
+
             rich.print(f"{nozzle_size=} {method=} mse={results.mean_squared_position_error_mm()}")
 
 
