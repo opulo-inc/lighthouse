@@ -1,0 +1,120 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+import numpy as np
+
+from glimmer.common import resources
+from glimmer.vision.annotation import Annotator
+
+from .camera_transform import CameraTransform, HomologousValues
+from .circles import Circle
+from .fiducial_detection import Fiducial, detect_fiducials
+from .image import VisionImage
+
+
+@dataclass(slots=True)
+class FiducialReferenceData:
+    n: int
+    img_name: str
+    img: VisionImage
+    known_px: Circle
+    known_mm: Circle
+
+
+@dataclass
+class FiducialReferenceDataSet:
+    items: list[FiducialReferenceData]
+    camera_transform: CameraTransform
+
+
+@dataclass(slots=True)
+class FiducialDetectionRunResult:
+    dataset: FiducialReferenceDataSet
+    results: list[Fiducial]
+
+    def items(self) -> Iterable[tuple[FiducialReferenceData, Fiducial]]:
+        return zip(self.dataset.items, self.results, strict=True)
+
+    def position_errors(self):
+        for ref, result in self.items():
+            diff_px = (ref.known_px.xy - result.image.xy).magnitude()
+            diff_mm = (ref.known_mm.xy - result.world.xy).magnitude()
+            yield HomologousValues(diff_px, diff_mm, camera_transform=self.dataset.camera_transform)
+
+    def size_errors(self):
+        for ref, result in self.items():
+            diff_px = ref.known_px.r - result.image.r
+            diff_mm = ref.known_mm.r - result.world.r
+            yield HomologousValues(diff_px, diff_mm, camera_transform=self.dataset.camera_transform)
+
+    def mean_squared_position_error_mm(self):
+        errors = np.array([x.world for x in self.position_errors()], dtype=np.float64)
+        errors2 = np.square(errors)
+        mse = np.mean(errors2, dtype=np.float64)
+        return float(mse)
+
+    def __rich_repr__(self):
+        yield "mean_squared_position_error_mm", self.mean_squared_position_error_mm()
+        yield "position_errors", [x.world for x in self.position_errors()]
+        yield "size_errors", [x.world for x in self.size_errors()]
+
+
+def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
+    root = f"v3/top-camera/{name}"
+    tomldata = resources.read_toml(f"{root}/dataset.toml")
+
+    camera_data = tomldata["camera"]
+    camera = CameraTransform.create_from_known_properties(
+        image_size=tuple(camera_data["image_size"]),
+        pixels_per_mm=camera_data["pixels_per_mm"],
+        flip_y=camera_data["flip_y"],
+    )
+
+    items = [
+        FiducialReferenceData(
+            n=entry["n"],
+            img_name=entry["img"],
+            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}")),
+            known_px=Circle(entry["px"]),
+            known_mm=Circle(entry["mm"]),
+        )
+        for entry in tomldata["images"]
+    ]
+
+    return FiducialReferenceDataSet(items, camera)
+
+
+def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save_as: str | None = None, **kwargs):
+    run_results = FiducialDetectionRunResult(dataset=dataset, results=[])
+
+    for ref in dataset.items:
+        img = ref.img.copy()
+
+        result = detect_fiducials(
+            img,
+            camera_transform=dataset.camera_transform,
+            create_checkpoints=save_as is not None,
+            **kwargs,
+        )
+
+        if save_as:
+            ann = Annotator(img.checkpoints[0])
+            if result:
+                ann.annotate(result)
+            ann.annotate(ref.known_px)
+            img.checkpoint("known", ann)
+            img.checkpoints[-1].save(f"{save_as}-{ref.n}.webp")
+
+        if not result:
+            msg = f"Failed to detect fiducial in {ref.img_name}"
+            raise RuntimeError(msg)
+
+        result = result[0]
+        run_results.results.append(result)
+
+    return run_results
