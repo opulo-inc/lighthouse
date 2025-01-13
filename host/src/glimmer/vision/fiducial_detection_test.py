@@ -22,6 +22,7 @@ def test_detect_fiducial_simple():
         create_checkpoints=True,
     )
 
+    assert fiducials is not None
     assert len(fiducials) == 1
 
     x, y, r = fiducials[0].image

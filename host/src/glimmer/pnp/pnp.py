@@ -221,10 +221,10 @@ class PickAndPlace:
 
             fids = detect_fiducials(snapshot, camera_transform=camera, diameter_mm=diameter, margin=0.25)
 
-            self._log.info(f"found {len(fids)} fiducials")
             if not fids:
                 raise FiducialNotFoundError()
 
+            self._log.info(f"found {len(fids)} fiducials")
             snapshot.save_checkpoints("snapshot-fiducial.webp")
 
             return fids[0].world.xy
