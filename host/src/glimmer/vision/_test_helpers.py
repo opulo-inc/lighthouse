@@ -3,10 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from typing import Literal
+
 from glimmer.common import resources
 from glimmer.common.math import Vec2D
 
 from .camera_transform import CameraTransform
+from .filters import adjust_gamma, rescale_intensity
 from .image import VisionImage
 
 
@@ -35,3 +38,24 @@ def create_bottom_camera_transform(src: VisionImage, *, world_location: Vec2D | 
         pixels_per_mm=30.424999237060547,
         world_location=world_location or Vec2D(100, 100),
     )
+
+
+def mangle_image(
+    img: VisionImage,
+    method: Literal["none", "darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry"],
+    amount: float = 0.5,
+) -> VisionImage:
+    match method:
+        case "none":
+            return img
+        case "darken":
+            return adjust_gamma(img, gamma=1 + amount)
+        case "lighten":
+            return adjust_gamma(img, gamma=1 - amount)
+        case "rescale-bright":
+            return rescale_intensity(img, out_range=(int(255 * amount), 255))
+        case "rescale-dark":
+            return rescale_intensity(img, out_range=(0, int(255 * (1 - amount))))
+        case "deep-fry":
+            return VisionImage.load(img.encode("image/jpeg", quality=0.025 + (1 - amount) * 0.05))
+    raise ValueError
