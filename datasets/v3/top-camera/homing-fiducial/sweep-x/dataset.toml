@@ -1,0 +1,190 @@
+[camera]
+image_size = [1280, 720]
+pixels_per_mm = 74.73
+flip_y = true
+
+[[images]]
+img = "snapshot-0.webp"
+n = 0
+px = [753.284, 362.379, 37.75]
+mm = [1.5, 0]
+
+[[images]]
+img = "snapshot-1.webp"
+n = 1
+px = [747.031, 362.911, 37.75]
+mm = [1.4, 0]
+
+[[images]]
+img = "snapshot-2.webp"
+n = 2
+px = [739.783, 362.925, 37.75]
+mm = [1.3, 0]
+
+[[images]]
+img = "snapshot-3.webp"
+n = 3
+px = [732.462, 362.869, 37.75]
+mm = [1.2, 0]
+
+[[images]]
+img = "snapshot-4.webp"
+n = 4
+px = [724.808, 362.799, 37.75]
+mm = [1.1, 0]
+
+[[images]]
+img = "snapshot-5.webp"
+n = 5
+px = [716.649, 363.064, 37.75]
+mm = [1.0, 0]
+
+[[images]]
+img = "snapshot-6.webp"
+n = 6
+px = [709.544, 362.913, 37.75]
+mm = [0.9, 0]
+
+[[images]]
+img = "snapshot-7.webp"
+n = 7
+px = [701.584, 363.018, 37.75]
+mm = [0.8, 0]
+
+[[images]]
+img = "snapshot-8.webp"
+n = 8
+px = [693.879, 363.006, 37.75]
+mm = [0.7, 0]
+
+[[images]]
+img = "snapshot-9.webp"
+n = 9
+px = [685.903, 363.021, 37.75]
+mm = [0.6, 0]
+
+[[images]]
+img = "snapshot-10.webp"
+n = 10
+px = [678.116, 362.955, 37.75]
+mm = [0.5, 0]
+
+[[images]]
+img = "snapshot-11.webp"
+n = 11
+px = [670.589, 362.939, 37.75]
+mm = [0.4, 0]
+
+[[images]]
+img = "snapshot-12.webp"
+n = 12
+px = [662.837, 362.684, 37.75]
+mm = [0.3, 0]
+
+[[images]]
+img = "snapshot-13.webp"
+n = 13
+px = [655.081, 362.641, 37.75]
+mm = [0.2, 0]
+
+[[images]]
+img = "snapshot-14.webp"
+n = 14
+px = [647.975, 362.523, 37.75]
+mm = [0.1, 0]
+
+[[images]]
+img = "snapshot-15.webp"
+n = 15
+px = [640.537, 362.32, 37.75]
+mm = [0.0, 0]
+
+[[images]]
+img = "snapshot-16.webp"
+n = 16
+px = [633.384, 362.399, 37.75]
+mm = [-0.1, 0]
+
+[[images]]
+img = "snapshot-17.webp"
+n = 17
+px = [626.151, 362.3, 37.75]
+mm = [-0.2, 0]
+
+[[images]]
+img = "snapshot-18.webp"
+n = 18
+px = [619.6, 362.234, 37.75]
+mm = [-0.3, 0]
+
+[[images]]
+img = "snapshot-19.webp"
+n = 19
+px = [612.503, 362.557, 37.75]
+mm = [-0.4, 0]
+
+[[images]]
+img = "snapshot-20.webp"
+n = 20
+px = [604.774, 362.698, 37.75]
+mm = [-0.5, 0]
+
+[[images]]
+img = "snapshot-21.webp"
+n = 21
+px = [597.105, 362.77, 37.75]
+mm = [-0.6, 0]
+
+[[images]]
+img = "snapshot-22.webp"
+n = 22
+px = [589.653, 362.896, 37.75]
+mm = [-0.7, 0]
+
+[[images]]
+img = "snapshot-23.webp"
+n = 23
+px = [582.34, 363.222, 37.75]
+mm = [-0.8, 0]
+
+[[images]]
+img = "snapshot-24.webp"
+n = 24
+px = [574.567, 363.129, 37.75]
+mm = [-0.9, 0]
+
+[[images]]
+img = "snapshot-25.webp"
+n = 25
+px = [567.141, 363.257, 37.75]
+mm = [-1.0, 0]
+
+[[images]]
+img = "snapshot-26.webp"
+n = 26
+px = [559.419, 363.257, 37.75]
+mm = [-1.1, 0]
+
+[[images]]
+img = "snapshot-27.webp"
+n = 27
+px = [552.031, 363.688, 37.75]
+mm = [-1.2, 0]
+
+[[images]]
+img = "snapshot-28.webp"
+n = 28
+px = [544.123, 363.898, 37.75]
+mm = [-1.3, 0]
+
+[[images]]
+img = "snapshot-29.webp"
+n = 29
+px = [536.09, 363.854, 37.75]
+mm = [-1.4, 0]
+
+[[images]]
+img = "snapshot-30.webp"
+n = 30
+px = [528.815, 363.854, 37.75]
+mm = [-1.5, 0]
