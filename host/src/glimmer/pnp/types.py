@@ -22,6 +22,7 @@ class CameraConfig(pydantic.BaseModel):
     location: Vec2D = Vec2D(0, 0)
     pixels_per_mm: float = 1
     flip_y: bool = True
+    settle_time: float = 0.8
 
     @classmethod
     def create_default_top(cls) -> CameraConfig:

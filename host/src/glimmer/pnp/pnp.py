@@ -192,9 +192,16 @@ class PickAndPlace:
             xy_offset=Vec2D(0, 0),
         )
 
-    def take_snapshot(self, camera: CameraName, *, settle_time: float = 0.8, save_as: str | None = None) -> VisionImage:
+    def take_snapshot(
+        self, camera: CameraName, *, settle_time: float | None = None, save_as: str | None = None
+    ) -> VisionImage:
         # TODO: We only need to sleep if the machine moved recently enough to cause the camera image to not yet be
         # stable.
+        if settle_time is None:
+            settle_time = (
+                self.config.top_camera.settle_time if camera == "top" else self.config.bottom_camera.settle_time
+            )
+
         time.sleep(settle_time)
 
         snapshot = VisionImage(self.cameraio.take_snapshot(camera))
