@@ -85,7 +85,7 @@ class PickAndPlace:
         if nozzle is not None and nozzle not in self.config.nozzles:
             raise InvalidNozzleError(nozzle, self.config.nozzles)
 
-    def uncalibrated_move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+    def move_xy_uncalibrated(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         motion = self.motion
         dest = Vec2D(x, y)
 
@@ -102,15 +102,19 @@ class PickAndPlace:
 
         return dest
 
-    def move(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+    def move_xy(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         self._check(xy_calibrated=True)
 
         destination = Vec2D(x, y)
         adjusted = destination + self.state().xy_offset
 
-        self.uncalibrated_move(*adjusted, safe_z=safe_z)
+        self.move_xy_uncalibrated(*adjusted, safe_z=safe_z)
 
         return destination
+
+    def move_xy_relative(self, x: float = 0, y: float = 0, *, safe_z: bool = True) -> Vec2D:
+        dst = self.state().head_location + Vec2D(x, y)
+        return self.move_xy(*dst, safe_z=safe_z)
 
     def move_safe_z(self):
         self._check(homed=True)
@@ -118,15 +122,20 @@ class PickAndPlace:
         self.motion.finish_moves()
         self._update_state()
 
-    def move_nozzle(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+    def move_nozzle_xy(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         self._check(nozzle=nozzle)
 
         destination = Vec2D(x, y)
         adjusted = destination - self.config.nozzles[nozzle].offset
 
-        self.move(*adjusted, safe_z=safe_z)
+        self.move_xy(*adjusted, safe_z=safe_z)
 
         return destination
+
+    def move_nozzle_xy_relative(self, nozzle: str, x: float = 0, y: float = 0, *, safe_z: bool = True) -> Vec2D:
+        self._check(nozzle=nozzle)
+        dst = self.state().nozzles[nozzle].location.xy + Vec2D(x, y)
+        return self.move_nozzle_xy(nozzle, *dst, safe_z=safe_z)
 
     def move_nozzle_z(self, nozzle: str, z: float) -> float:
         self._check(homed=True, nozzle=nozzle)
@@ -137,6 +146,11 @@ class PickAndPlace:
 
         self._update_state()
         return z
+
+    def move_nozzle_z_relative(self, nozzle: str, z: float) -> float:
+        self._check(homed=True, nozzle=nozzle)
+        dst = self.state().nozzles[nozzle].location.z + z
+        return self.move_nozzle_z(nozzle, dst)
 
     def rotate_nozzle(self, nozzle: str, degrees: float) -> Angle:
         self._check(homed=True, nozzle=nozzle)
@@ -150,6 +164,11 @@ class PickAndPlace:
         self._update_state(nozzles=nozzles)
 
         return nozzles[nozzle].rotation
+
+    def rotate_nozzle_relative(self, nozzle: str, degrees: float) -> Angle:
+        self._check(nozzle=nozzle)
+        dst = self.state().nozzles[nozzle].rotation.degrees + degrees
+        return self.rotate_nozzle(nozzle, dst)
 
     def home(self) -> None:
         self._check(connected=True)
@@ -212,8 +231,8 @@ class PickAndPlace:
     ) -> VisualSeekResult:
         def move_fn(x: float, y: float):
             if uncalibrated_move:
-                return self.uncalibrated_move(x, y, safe_z=True)
-            return self.move(x, y, safe_z=True)
+                return self.move_xy_uncalibrated(x, y, safe_z=True)
+            return self.move_xy(x, y, safe_z=True)
 
         def measure_fn():
             snapshot = self.take_snapshot("top", save_as="snapshot-top.webp")
@@ -249,7 +268,7 @@ class PickAndPlace:
 
         self.move_safe_z()
         self.rotate_nozzle(nozzle, 0)
-        self.move_nozzle(nozzle, x, y, safe_z=False)
+        self.move_nozzle_xy(nozzle, x, y, safe_z=False)
         self.move_nozzle_z(nozzle, z)
         self.enable_vacuum(nozzle)
         self.move_safe_z()
@@ -266,7 +285,7 @@ class PickAndPlace:
 
         self.move_safe_z()
         self.rotate_nozzle(nozzle, rotation_degrees)
-        self.move_nozzle(nozzle, x, y, safe_z=False)
+        self.move_nozzle_xy(nozzle, x, y, safe_z=False)
         self.move_nozzle_z(nozzle, z)
         self.disable_vacuum(nozzle)
         self.move_safe_z()
@@ -281,7 +300,7 @@ class PickAndPlace:
 
         location = self.config.discard_location
 
-        self.move_nozzle(nozzle, *location)
+        self.move_nozzle_xy(nozzle, *location)
         self.disable_vacuum(nozzle)
 
         nozzles = self.state().nozzles
