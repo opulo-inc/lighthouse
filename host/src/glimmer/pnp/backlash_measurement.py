@@ -78,13 +78,13 @@ class BacklashMeasurer:
 
         # Move to the homing fiducial and take an initial measurement.
         pnp.move_safe_z()
-        pnp.move(*home, safe_z=False)
+        pnp.move_xy(*home, safe_z=False)
         reference_measurement = self.measure_fid(dist=0)
 
         for dist in distances:
             move = Vec2D(dist, 0) if axis == "x" else Vec2D(0, dist)
-            pnp.move(*(home + move))
-            pnp.move(*home)
+            pnp.move_xy(*(home + move))
+            pnp.move_xy(*home)
 
             measurement = self.measure_fid(dist=dist)
 

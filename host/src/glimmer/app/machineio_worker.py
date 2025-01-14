@@ -71,9 +71,9 @@ def setup(worker: IWorkerContext) -> IMachineIO:
     # PNP
     pnp.on_state_changed(lambda state: worker.fire_event("pnp.on_state_changed", state))
     worker.register_command("pnp.get_state", pnp.state)
-    worker.register_command("pnp.uncalibrated_move", pnp.uncalibrated_move)
-    worker.register_command("pnp.move", pnp.move)
-    worker.register_command("pnp.move_nozzle", pnp.move_nozzle)
+    worker.register_command("pnp.move_xy_uncalibrated", pnp.move_xy_uncalibrated)
+    worker.register_command("pnp.move_xy", pnp.move_xy)
+    worker.register_command("pnp.move_nozzle_xy", pnp.move_nozzle_xy)
     worker.register_command("pnp.move_nozzle_z", pnp.move_nozzle_z)
     worker.register_command("pnp.rotate_nozzle", pnp.rotate_nozzle)
     worker.register_command("pnp.home", pnp.home)

@@ -67,7 +67,7 @@ class NozzleOffsetCalibration:
     def step_1_move_nozzle_above_mark_location(self):
         self.step_0_check_state()
 
-        self.pnp.move_nozzle(self.nozzle, *self.mark_location.xy, safe_z=True)
+        self.pnp.move_nozzle_xy(self.nozzle, *self.mark_location.xy, safe_z=True)
         self._log.success(f"moved {self.nozzle} nozzle over mark location, apply ink and call next step to continue")
 
     def step_2_make_and_measure_mark(self):
@@ -76,7 +76,7 @@ class NozzleOffsetCalibration:
 
     def step_2a_make_mark(self):
         self._log.debug("making mark using {self.nozzle} nozzle...", location=self.mark_location)
-        self.pnp.move_nozzle(self.nozzle, *self.mark_location.xy, safe_z=True)
+        self.pnp.move_nozzle_xy(self.nozzle, *self.mark_location.xy, safe_z=True)
         self.pnp.move_nozzle_z(self.nozzle, z=self.mark_location.z)
         self.pnp.move_safe_z()
         self._log.success(f"made mark using {self.nozzle} nozzle")
@@ -85,7 +85,7 @@ class NozzleOffsetCalibration:
         pnp = self.pnp
 
         def move_fn(x, y):
-            return self.pnp.move(x, y, safe_z=True)
+            return self.pnp.move_xy(x, y, safe_z=True)
 
         def measure_fn():
             snapshot = pnp.take_snapshot("top", save_as="snapshot-mark.webp")
@@ -126,7 +126,7 @@ class NozzleOffsetCalibration:
         self._log.success(f"applied {self.nozzle} nozzle offset to pnp.config", offset=self.measured_nozzle_offset)
 
     def step_4_move_nozzle_to_homing_fiducial(self):
-        self.pnp.move_nozzle(self.nozzle, *self.pnp.config.homing_fiducial_location, safe_z=True)
+        self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.config.homing_fiducial_location, safe_z=True)
         self.pnp.move_nozzle_z(self.nozzle, self.pnp.config.workplane_z + 1)
         self._log.info(f"moved {self.nozzle} over homing fiducial")
 

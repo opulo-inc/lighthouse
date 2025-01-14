@@ -74,20 +74,20 @@ def test_uncalibrated_move_not_connected():
     pnp, _, _ = make_pnp()
 
     with pytest.raises(NotConnectedError):
-        pnp.uncalibrated_move(1, 2)
+        pnp.move_xy_uncalibrated(1, 2)
 
 
 def test_uncalibrated_move_not_homed():
     pnp, _, _ = make_pnp(connected=True)
 
     with pytest.raises(NotHomedError):
-        pnp.uncalibrated_move(1, 2)
+        pnp.move_xy_uncalibrated(1, 2)
 
 
 def test_uncalibrated_move():
     pnp, motion, _ = make_pnp(connected=True, homed=True)
 
-    result = pnp.uncalibrated_move(1, 2)
+    result = pnp.move_xy_uncalibrated(1, 2)
 
     assert result == Vec2D(1, 2)
     assert pnp.state().head_location == result
@@ -101,7 +101,7 @@ def test_uncalibrated_move():
 def test_uncalibrated_move_no_safe_z():
     pnp, motion, _ = make_pnp(connected=True, homed=True)
 
-    result = pnp.uncalibrated_move(1, 2, safe_z=False)
+    result = pnp.move_xy_uncalibrated(1, 2, safe_z=False)
 
     assert result == Vec2D(1, 2)
     assert pnp.state().head_location == result
@@ -115,13 +115,13 @@ def test_move_not_calibrated():
     pnp, _, _ = make_pnp(connected=True, homed=True)
 
     with pytest.raises(NotCalibratedError):
-        pnp.move(1, 2)
+        pnp.move_xy(1, 2)
 
 
 def test_move():
     pnp, motion, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(-1, 1))
 
-    result = pnp.move(100, 100)
+    result = pnp.move_xy(100, 100)
 
     assert result == Vec2D(100, 100)
 
@@ -140,13 +140,13 @@ def test_move_nozzle_invalid_nozzle():
     pnp, _, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
 
     with pytest.raises(InvalidNozzleError):
-        pnp.move_nozzle("invalid", 0, 0)
+        pnp.move_nozzle_xy("invalid", 0, 0)
 
 
 def test_move_nozzle():
     pnp, _, _ = make_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
 
-    result = pnp.move_nozzle("left", 100, 100)
+    result = pnp.move_nozzle_xy("left", 100, 100)
 
     assert result == Vec2D(100, 100)
 

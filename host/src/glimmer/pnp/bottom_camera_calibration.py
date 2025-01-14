@@ -60,7 +60,7 @@ class BottomCameraCalibration:
         pnp = self.pnp
 
         def move_fn(x, y):
-            return self.pnp.move_nozzle(self.nozzle, x, y, safe_z=True)
+            return self.pnp.move_nozzle_xy(self.nozzle, x, y, safe_z=True)
 
         def measure_fn():
             snapshot = pnp.take_snapshot("bottom")
@@ -128,7 +128,7 @@ class BottomCameraCalibration:
         self._log.info(f"taking {len(coords)} measurements...")
 
         for n, xy in enumerate(coords):
-            self.pnp.move_nozzle(self.nozzle, *xy, safe_z=True)
+            self.pnp.move_nozzle_xy(self.nozzle, *xy, safe_z=True)
 
             save_as = (
                 f"bottom-camera-calibration-n-{n}-x-{xy.x:0.3f}-y-{xy.y:0.3f}.webp" if self.save_checkpoints else None
@@ -178,7 +178,7 @@ class BottomCameraCalibration:
         if self.measured_absolute_camera_transform is None:
             raise InvalidStateCalibrationError()
 
-        self.pnp.move_nozzle(self.nozzle, *self.measured_absolute_camera_transform.world_location)
+        self.pnp.move_nozzle_xy(self.nozzle, *self.measured_absolute_camera_transform.world_location)
 
         self._log.info(f"moved {self.nozzle} over bottom camera")
 
