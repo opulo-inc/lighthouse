@@ -47,11 +47,13 @@ class _BaseVisionImage(BaseImageBitmap):
 
     @override
     def save(self, filename: PathLike, quality: float | None = None):
-        return _mat_save(filename=filename, mat=self.mat, quality=quality)
+        mat = _mat_ensure_encodable_channel_order(self.mat, self.colorspace)
+        return _mat_save(filename=filename, mat=mat, quality=quality)
 
     @override
     def encode(self, mime_type: canvas2d.ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
-        return _mat_encode(mat=self.mat, mime_type=mime_type, quality=quality)
+        mat = _mat_ensure_encodable_channel_order(self.mat, self.colorspace)
+        return _mat_encode(mat, mime_type=mime_type, quality=quality)
 
     @override
     def __copy__(self) -> Self:
@@ -171,7 +173,8 @@ class VisionImageCheckpoint(_BaseVisionImage):
     @override
     def save(self, filename: PathLike, quality: float | None = None, *, include_annotated: bool = True):
         filename = Path(filename)
-        _mat_save(filename=filename, mat=self.mat, quality=quality)
+
+        super().save(filename=filename, quality=quality)
 
         if include_annotated and self.annotated is not None:
             annotated_filename = filename.with_suffix(f".annotated{filename.suffix}")
@@ -215,7 +218,7 @@ def _mat_guess_colorspace(mat: MatLike) -> Colorspace:
             raise ValueError(msg)
 
 
-def _mat_convert_colorspace(mat: MatLike, src: Colorspace, dst: Colorspace):
+def _mat_convert_colorspace(mat: MatLike, src: Colorspace, dst: Colorspace) -> tuple[MatLike, Colorspace]:
     if src == dst:
         return mat, dst
 
@@ -227,6 +230,21 @@ def _mat_convert_colorspace(mat: MatLike, src: Colorspace, dst: Colorspace):
 
     mat = cv2.cvtColor(src=mat, code=code)
     return mat, dst
+
+
+def _mat_ensure_encodable_channel_order(mat: MatLike, colorspace: Colorspace) -> MatLike:
+    """OpenCV's encoding requires images to be in either BGR(A), grayscle, or binary format, so if you pass RGBA data
+    it'll save it with channels swapped. This method makes sure that the channel order is correct for encoding."""
+    match colorspace:
+        case "RGB":
+            dst_colorspace = "BGR"
+        case "RGBA":
+            dst_colorspace = "BGRA"
+        case _:
+            dst_colorspace = colorspace
+
+    mat, _ = _mat_convert_colorspace(mat, colorspace, dst_colorspace)
+    return mat
 
 
 def _mat_encode(mat: MatLike, mime_type: canvas2d.ImageMIMETypeOrAlias, quality: float | None = None) -> bytes:

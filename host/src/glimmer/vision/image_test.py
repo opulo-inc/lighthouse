@@ -119,6 +119,20 @@ def test_save(tmp_path):
     assert dst.stat().st_size > 0
 
 
+def test_save_rgb(tmp_path):
+    # Check that saving an RGB image writes channels in the correct order, as OpenCV is picky about this.
+    img = VisionImage(red_4x4_pixels)
+
+    assert img.colorspace == "RGBA"
+
+    dst = tmp_path / "test.png"
+    img.save(dst)
+
+    loaded = ImageBitmap.load(dst)
+
+    assert np.all(loaded.data() == img.data())
+
+
 def test_colorspace_conversion():
     cv_img = make_cv_img()
     img = VisionImage(cv_img)
