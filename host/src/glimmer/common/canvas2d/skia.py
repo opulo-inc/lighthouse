@@ -43,6 +43,7 @@ from .types import (
     PathLike,
     SupportsImageData,
     SupportsToImage,
+    TextMetrics,
 )
 
 
@@ -250,29 +251,41 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
     # Text drawing internals
 
-    def _make_text_style(self) -> skia.textlayout.TextStyle:
+    def _make_text_style(self, paint: skia.SkPaint) -> skia.textlayout.TextStyle:
         font_info = FontInfo.from_css(self.font)
-        weight = dict(
-            normal=skia.FontStyle.Weight.kNormal_Weight,
-            bold=skia.FontStyle.Weight.kBold_Weight,
-        ).get(font_info.weight, skia.FontStyle.Weight.kNormal_Weight)
-        slant = dict(
-            normal=skia.FontStyle.Slant.kUpright_Slant,
-            italic=skia.FontStyle.Slant.kItalic_Slant,
-            oblique=skia.FontStyle.Slant.kOblique_Slant,
-        ).get(font_info.style, skia.FontStyle.Slant.kUpright_Slant)
+
+        match font_info.weight:
+            case "light":
+                weight = skia.FontStyle.Weight.kLight_Weight
+            case "normal":
+                weight = skia.FontStyle.Weight.kNormal_Weight
+            case "bold":
+                weight = skia.FontStyle.Weight.kBold_Weight
+            case _:  # pyright: ignore[reportUnnecessaryComparison]
+                weight = skia.FontStyle.Weight.kNormal_Weight
+
+        match font_info.style:
+            case "normal":
+                slant = skia.FontStyle.Slant.kUpright_Slant
+            case "italic":
+                slant = skia.FontStyle.Slant.kItalic_Slant
+            case "oblique":
+                slant = skia.FontStyle.Slant.kOblique_Slant
+            case _:  # pyright: ignore[reportUnnecessaryComparison]
+                slant = skia.FontStyle.Slant.kUpright_Slant
+
         font_style = skia.FontStyle(weight, skia.FontStyle.Width.kNormal_Width, slant)
 
         text_style = skia.textlayout.TextStyle()
         text_style.setFontFamilies([*font_info.families, "Noto Sans"])
-        text_style.setForegroundColor(self._make_fill_paint())
+        text_style.setForegroundPaint(paint)
         text_style.setFontSize(font_info.size)
         text_style.setFontStyle(font_style)
 
         return text_style
 
-    def _make_paragraph(self, text: str):
-        text_style = self._make_text_style()
+    def _make_paragraph(self, text: str, paint: skia.SkPaint) -> skia.textlayout.Paragraph:
+        text_style = self._make_text_style(paint)
 
         paragraph_style = skia.textlayout.ParagraphStyle()
         paragraph_style.setTextStyle(text_style)
@@ -309,16 +322,32 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
     @override
     def fill_text(self, text: str, x: float, y: float):
-        paragraph = self._make_paragraph(text)
+        paragraph = self._make_paragraph(text, self._make_fill_paint())
         paragraph.paint(self._skcanvas, x, y)
 
     @override
     def stroke_text(self, text: str, x: float, y: float):
-        raise NotImplementedError
+        paragraph = self._make_paragraph(text, self._make_stroke_paint())
+        paragraph.paint(self._skcanvas, x, y)
 
     @override
     def measure_text(self, text: str):
-        raise NotImplementedError
+        paragraph = self._make_paragraph(text, self._make_fill_paint())
+        return TextMetrics(
+            width=paragraph.Width,
+            height=paragraph.Height,
+            actual_bounding_box_left=0,
+            actual_bounding_box_right=paragraph.Width,
+            font_bounding_box_ascent=0,
+            font_bounding_box_descent=0,
+            actual_bounding_box_ascent=0,
+            actual_bounding_box_descent=0,
+            em_height_ascent=0,
+            em_height_descent=0,
+            hanging_baseline=0,
+            alphabetic_baseline=paragraph.AlphabeticBaseline,
+            ideographic_baseline=paragraph.IdeographicBaseline,
+        )
 
     # Paths
 

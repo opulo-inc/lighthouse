@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any, Literal, Protocol, Self, runtime_checkable
 
 import numpy as np
@@ -205,16 +206,26 @@ class ICanvasRenderingContext2D(Protocol):
 
     # Drawing text
 
-    def fill_text(self, text: str, x: float, y: float):
+    def fill_text(self, text: str, x: float, y: float) -> None:
         """Draws (fills) a given text at the given (x, y) position.
 
         See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/fillText
         """
         ...
 
-    def stroke_text(self, text: str, x: float, y: float): ...
+    def stroke_text(self, text: str, x: float, y: float) -> None:
+        """Draws (strokes) a given text at the given (x, y) position.
 
-    def measure_text(self, text: str): ...
+        See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/strokeText
+        """
+        ...
+
+    def measure_text(self, text: str) -> TextMetrics:
+        """Measures the given text's size.
+
+        See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/measureText
+        """
+        ...
 
     # Line styles
     line_width: float = 1
@@ -489,3 +500,25 @@ class ICanvasRenderingContext2D(Protocol):
         See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/reset
         """
         ...
+
+
+@dataclass(slots=True, frozen=True, kw_only=True)
+class TextMetrics:
+    """Dimensions of a piece of text.
+
+    See: https://developer.mozilla.org/en-US/docs/Web/API/TextMetrics
+    """
+
+    width: float
+    height: float
+    actual_bounding_box_left: float
+    actual_bounding_box_right: float
+    font_bounding_box_ascent: float
+    font_bounding_box_descent: float
+    actual_bounding_box_ascent: float
+    actual_bounding_box_descent: float
+    em_height_ascent: float
+    em_height_descent: float
+    hanging_baseline: float
+    alphabetic_baseline: float
+    ideographic_baseline: float
