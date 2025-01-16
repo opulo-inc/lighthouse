@@ -63,7 +63,7 @@ class CameraTransforms(pydantic.BaseModel):
     @pydantic.computed_field
     @property
     def matrix(self) -> list[float]:
-        return self.to_image_transforms().matrix3().to_column_major()
+        return list(self.to_image_transforms().matrix3().to_affine())
 
     @pydantic.computed_field
     @property
