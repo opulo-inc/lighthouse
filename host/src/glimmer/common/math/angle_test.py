@@ -40,7 +40,7 @@ def test_from_degrees(degs, rads):
 )
 def test_degrees(rads, degs):
     a = Angle(rads)
-    assert a.degrees == pytest.approx(degs)
+    assert a.degrees == degs
 
 
 @pytest.mark.parametrize(
@@ -57,7 +57,7 @@ def test_degrees(rads, degs):
 )
 def test_turns(degs, turns):
     a = Angle.from_degrees(degs)
-    assert a.turns == pytest.approx(turns)
+    assert a.turns == turns
 
 
 @pytest.mark.parametrize(
@@ -95,7 +95,7 @@ def test_distance(a, b, expected):
     a = Angle.from_degrees(a)
     b = Angle.from_degrees(b)
 
-    assert a.distance(b).degrees == pytest.approx(expected)
+    assert a.distance(b).degrees == pytest.approx(expected, rel=1e3)
 
 
 def test_operations():

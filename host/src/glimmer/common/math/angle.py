@@ -3,11 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from math import pi, tau
 from typing import Any, Self, override
 
+import numpy as np
 import pydantic
 import pydantic_core
+
+_tau = np.pi * 2
 
 
 class Angle:
@@ -19,7 +21,7 @@ class Angle:
 
     @classmethod
     def from_degrees(cls, degrees: float) -> Self:
-        radians = degrees * pi / 180
+        radians = degrees * np.pi / 180.0
         return cls(radians)
 
     @property
@@ -28,16 +30,16 @@ class Angle:
 
     @property
     def degrees(self) -> float:
-        return self._radians / pi * 180
+        return self._radians * 180.0 / np.pi
 
     @property
     def turns(self) -> float:
-        return self._radians / tau
+        return self._radians / _tau
 
     def normalized(self) -> Self:
-        theta = self._radians % tau
+        theta = self._radians % _tau
         if theta < 0:
-            theta += tau
+            theta += _tau
         return self.__class__(theta)
 
     def distance(self, other: Self) -> Self:
@@ -45,7 +47,7 @@ class Angle:
         x = self.normalized()._radians
         y = other.normalized()._radians
         a = y - x
-        dist = (a + pi) % tau - pi
+        dist = (a + np.pi) % _tau - np.pi
         return self.__class__(dist)
 
     @override
