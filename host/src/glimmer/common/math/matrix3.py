@@ -2,8 +2,21 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+"""2D affine transformation matrixes
 
-from typing import Any, Literal, Self, overload, override
+Refs:
+- https://drafts.fxtf.org/geometry/#DOMMatrix
+- https://developer.mozilla.org/en-US/docs/Web/API/DOMMatrix
+- https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.AffineTransform
+- https://github.com/MicrosoftDocs/xamarin-docs/blob/live/docs/xamarin-forms/user-interface/graphics/skiasharp/transforms/matrix.md
+- https://api.skia.org/classSkMatrix.html#details
+- https://threejs.org/docs/#api/en/math/Matrix3
+"""
+
+from __future__ import annotations
+
+from collections.abc import Generator, Iterable, Iterator
+from typing import Any, SupportsFloat, cast, overload, override
 
 import numpy as np
 import pydantic
@@ -12,92 +25,332 @@ import pydantic_core
 from .angle import Angle
 from .vec2d import Vec2D
 
+type _6Elements = tuple[float, float, float, float, float, float]
+type _9Elements = tuple[float, float, float, float, float, float, float, float, float]
+type _NPMat3x3 = np.ndarray[tuple[int, int], np.dtype[np.float64]]
+type _NPMatUnshaped = np.ndarray[tuple[int, ...], np.dtype[np.floating]]
+type _Vec2DLike = Vec2D | tuple[float, float]
+
 
 class Matrix3:
-    """A basic 3x2 2d transformation matrix.
+    """A 2D affine transformation matrix.
 
-    Note that this is row-major order. Elements are arranged as:
+    This is an affine matrix for homogenous coordinates in ℝ²:
 
     ```
-        [0, 1, 2]
-        [3, 4, 5]
+        | m11 m12 m13 |
+        | m21 m22 m23 |
+        |   0   0   1 |
     ```
 
-    The third row is implicitly always `[0, 0, 1]`.
+    Where the identity matrix is:
+
+    ```
+        | 1 0 0 |
+        | 0 1 0 |
+        | 0 0 1 |
+    ```
+
+    NOTE: Matrices, like Vec2D and Vec3D, should be considered immutable.
+    NOTE: the matrix is represented in row-major order. When flattened, elements are arranged as:
+
+    ```
+        | m0, m1, m2 |
+        | m3, m4, m5 |
+        | m6, m7, m8 |
+    ```
+
+    NOTE: The third row is implicitly always `|0, 0, 1|`.
+    NOTE: Rotations are clockwise.
     """
 
-    __slots__ = ("elements",)
+    __slots__ = ("_elements", "_elements_view")
+    _elements: _NPMat3x3
+    _elements_view: _NPMat3x3
 
-    def __init__(self, a: float, b: float, c: float, d: float, e: float, f: float):
+    def __init__(self, elements: _6Elements | _9Elements | _NPMat3x3 | _NPMatUnshaped):
         super().__init__()
-        self.elements = np.array([a, b, c, d, e, f], dtype=np.float32)
+
+        if isinstance(elements, np.ndarray):
+            assert elements.size == 9
+            self._elements = elements.astype(np.float64).reshape(3, 3)
+
+        else:
+            if len(elements) == 6:
+                elements = (*elements, 0, 0, 1)
+
+            elif len(elements) != 9:
+                msg = f"Invalid number of elements, expected 6 or 9, got {len(elements)}"
+                raise ValueError(msg)
+
+            self._elements = np.array(elements, dtype=np.float64).reshape(3, 3)
+
+        self._elements_view = self._elements.view()
+        self._elements_view.setflags(write=False)
 
     @classmethod
-    def identity(cls) -> Self:
-        return cls(1, 0, 0, 0, 1, 0)
+    def make_identity(cls) -> Matrix3:
+        """Creates an identity matrix."""
+        return cls((1, 0, 0, 0, 1, 0, 0, 0, 1))
+
+    @overload
+    @classmethod
+    def make_translation(cls, tx: _Vec2DLike) -> Matrix3: ...
+    @overload
+    @classmethod
+    def make_translation(cls, tx: float, ty: float) -> Matrix3: ...
+    @classmethod
+    def make_translation(cls, tx: _Vec2DLike | float, ty: float | None = None) -> Matrix3:
+        """Creates a new matrix that translates by `(tx, ty)`.
+
+        The returned matrix is:
+
+        ```
+            |  1   0  tx  |
+            |  0   1  ty  |
+            |  0   0   1  |
+        ```
+        """
+        if isinstance(tx, Vec2D | tuple):
+            tx, ty = tx
+        assert ty is not None
+        return cls((1, 0, tx, 0, 1, ty, 0, 0, 1))
+
+    @overload
+    @classmethod
+    def make_scale(cls, sx: _Vec2DLike) -> Matrix3: ...
+    @overload
+    @classmethod
+    def make_scale(cls, sx: float, sy: float | None = None) -> Matrix3: ...
+    @classmethod
+    def make_scale(cls, sx: _Vec2DLike | float, sy: float | None = None) -> Matrix3:
+        """Creates a new matrix that scales by `(sx, xy)`.
+
+        If `sy` is omitted, it's set the same as `sx`.
+
+        The returned matrix is:
+
+        ```
+            | sx   0   0  |
+            |  0  sy   0  |
+            |  0   0   1  |
+        ```
+        """
+        if isinstance(sx, Vec2D | tuple):
+            sx, sy = sx
+
+        if sy is None:
+            sy = sx
+
+        return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1))
 
     @classmethod
-    def translation(cls, tx: float, ty: float) -> Self:
-        return cls(1, 0, tx, 0, 1, ty)
+    def make_rotation(
+        cls,
+        angle: Angle | float,
+        pivot: _Vec2DLike | None = None,
+    ) -> Matrix3:
+        """Creates a new matrix that rotates by `angle` with an optional pivot point.
+
+        The returned matrix is:
+
+        ```
+            | cosθ  -sinθ   0  |
+            | sinθ   cosθ   0  |
+            |  0      0     1  |
+        ```
+
+        If `pivot` is specified, the returned matrix is:
+
+        ```
+            | cosθ  -sinθ   px'  |
+            | sinθ   cosθ   py'  |
+            |  0      0     1    |
+        ```
+        """
+        if pivot is None:
+            pivot = (0, 0)
+
+        px, py = pivot
+        theta = angle.radians if isinstance(angle, Angle) else angle
+        cos_t = np.cos(theta)
+        sin_t = np.sin(theta)
+
+        if px != 0 or py != 0:
+            one_minus_cos_t = 1 - cos_t
+            tx = (sin_t * py) + (one_minus_cos_t * px)
+            ty = (-sin_t * px) + (one_minus_cos_t * py)
+        else:
+            tx, ty = 0, 0
+
+        return cls((cos_t, -sin_t, tx, sin_t, cos_t, ty, 0, 0, 1))
 
     @classmethod
-    def scaling(cls, sx: float, sy: float) -> Self:
-        return cls(sx, 0, 0, 0, sy, 0)
+    def make_rotation_deg(
+        cls,
+        deg: float,
+        pivot: _Vec2DLike | None = None,
+    ) -> Matrix3:
+        """Like `make_rotation()`, but accepts degrees instead of radians."""
+        return cls.make_rotation(Angle.from_degrees(deg), pivot=pivot)
 
     @classmethod
-    def rotation(cls, angle: Angle, direction: Literal["clockwise", "counterclockwise"] = "counterclockwise") -> Self:
-        theta = angle.radians
-        cos = np.cos(theta)
-        sin = np.sin(theta)
+    def from_column_major(cls, elements: _6Elements | _9Elements) -> Matrix3:
+        """Creates a matrix from the given elements in **column-major** order.
 
-        if direction == "clockwise":
-            return cls(cos, sin, 0, -sin, cos, 0)
+        If six elements are specified, the resulting row-major matrix is:
 
-        return cls(cos, -sin, 0, sin, cos, 0)
+        ```
+            | m0, m2, m4 |
+            | m1, m3, m5 |
+            |  0,  0,  1 |
+        ```
 
-    def inverse(self) -> Self:
-        inv = np.linalg.inv(self._mat())
-        return self.__class__(*inv.reshape(-1)[:6])
+        If nine elements are specified, the resulting row-major matrix is:
 
-    def to_column_major(self) -> list[float]:
-        """Returns elements in column-major order, suitable to pass to pass to CSS's `matrix()` transform."""
-        return self.elements.reshape(2, 3).ravel(order="F").tolist()
+        ```
+            | m0, m3, m6 |
+            | m1, m4, m7 |
+            | m2, m5, m8 |
+        ```
+        """
+        if len(elements) == 6:
+            a, b, c, d, tx, ty = elements
+            return cls((a, c, tx, b, d, ty, 0, 0, 1))
+
+        (n0, n3, n6, n1, n4, n7, n2, n5, n8) = elements
+        return cls((n0, n1, n2, n3, n4, n5, n6, n7, n8))
+
+    def to_column_major(self) -> _9Elements:
+        """Returns elements in **column-major** order."""
+        transposed = tuple(self._elements.transpose().flat)
+        return cast(_9Elements, tuple(transposed))
+
+    @classmethod
+    def from_affine(cls, a: float, b: float, c: float, d: float, tx: float, ty: float) -> Matrix3:
+        """This is for interoperability with tools like Canvas2D, CSS, DOMMatrix, and Skia. It can be interpreted as:
+        ```
+            | a,  c, tx |          |  scale-x,  skew-x,   translate-x |
+            | b,  d, xy |    or    |  skew-y,   scale-y,  translate-y |
+            | 0,  0,  1 |          |  0,        0,        1           |
+        ```
+        """
+        return cls.from_column_major((a, b, c, d, tx, ty))
+
+    def to_affine(self) -> _6Elements:
+        """Returns the affine portion of this matrix in **column-major** order."""
+        (
+            a,
+            c,
+            tx,
+            b,
+            d,
+            ty,
+            _,
+            _,
+            _,
+        ) = self._elements.flatten()
+        return (a, b, c, d, tx, ty)
+
+    def to_css(self) -> str:
+        """Returns the matrix as a CSS matrix transform.
+
+        Ref:
+        - https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/matrix
+        """
+        elements = [f"{e:0.6g}" for e in self.to_affine()]
+        return f"matrix({", ".join(elements)})"
+
+    def inverse(self) -> Matrix3:
+        # NOTE: Technically it's possible to get a matrix that is non-invertable, but in graphics application such
+        # instances are vanishingly rare, so we don't really handle it here. Numpy will raise a `LinAlgError` if the
+        # matrix is indeed non-invertable.
+        inv = np.linalg.inv(self._elements)
+        return self.__class__(cast(_NPMat3x3, inv))
+
+    def is_identity(self) -> bool:
+        return np.array_equal(self._elements, ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+
+    def concat(self, other: Matrix3) -> Matrix3:
+        """Returns this matrix multiplied by `other`, `M = A * B`."""
+        result = self._elements @ other._elements
+        return self.__class__(cast(_NPMat3x3, result))
+
+    def map_origin(self) -> Vec2D:
+        """Returns `(0, 0)` multiplied by this matrix."""
+        return self.map_point(0, 0)
+
+    @overload
+    def map_point(self, v_x: float, y: float) -> Vec2D: ...
+    @overload
+    def map_point(self, v_x: _Vec2DLike) -> Vec2D: ...
+    def map_point(self, v_x: _Vec2DLike | float, y: float | None = None) -> Vec2D:
+        """Applies forward transformation to the given point."""
+        match v_x:
+            case Vec2D() | tuple():
+                v = v_x
+            case SupportsFloat():
+                assert y is not None
+                v = v_x, y
+
+        return Vec2D(*(self._elements @ (*v, 1))[:2])
+
+    def map_points(self, vecs: Iterable[_Vec2DLike]) -> Generator[Vec2D]:
+        """Applies forward transformation to the given points."""
+        return (self.map_point(v) for v in vecs)
+
+    def map_radius(self, r: float) -> float:
+        """Applies forward transformation to a *radius*.
+
+        This works by constructing a circle in source space and transforming it into destination space. Since the
+        transformation may contain skew or perspective, the result could be an ellipse. Therefore the geometric mean
+        of the ellipse's radii is calculated and returned.
+
+        Ref:
+        - https://api.skia.org/classSkMatrix.html#a0371b96d06a6cd5129fe01ea30dd3e32
+        """
+        vo = self.map_point(0, 0)
+        v0 = self.map_point(r, 0)
+        v1 = self.map_point(0, r)
+        d0 = (v0 - vo).magnitude()
+        d1 = (v1 - vo).magnitude()
+        return np.sqrt(d0 * d1)
 
     @override
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
             return NotImplemented
-        return np.array_equiv(self.elements, other.elements)
+        return np.array_equal(self._elements, other._elements)
+
+    @property
+    def elements(self) -> np.flatiter[_NPMat3x3]:
+        return self._elements.flat
 
     def __len__(self) -> int:
-        return self.elements.size
+        return self._elements.size
 
     def __getitem__(self, index: int) -> float:
-        return self.elements[index]
+        return self._elements.flat[index]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[float]:
         return iter(self.elements)
 
-    def _mat(self):
-        return np.vstack([self.elements.reshape(2, 3), [0, 0, 1]])
-
     @overload
-    def __matmul__(self, other: Self) -> Self: ...
+    def __matmul__(self, other: Matrix3) -> Matrix3: ...
     @overload
     def __matmul__(self, other: Vec2D) -> Vec2D: ...
-    def __matmul__(self, other: Self | Vec2D) -> Self | Vec2D:
+    def __matmul__(self, other: Matrix3 | Vec2D) -> Matrix3 | Vec2D:
         match other:
             case Matrix3():
-                result = self._mat() @ other._mat()
-                return self.__class__(*result.reshape(-1)[:6])
+                return self.concat(other)
             case Vec2D():
-                return Vec2D(*(self._mat() @ (*other, 1))[:2])
-            case _:
+                return self.map_point(other)
+            case _:  # pyright: ignore[reportUnnecessaryComparison]
                 raise TypeError
 
     @override
     def __repr__(self) -> str:
-        return f"Matrix3({','.join(f'{n:.4G}' for n in self)})"
+        return f"Matrix3({','.join(f'{n:.3g}' for n in self)})"
 
     __str__ = __repr__
 
@@ -105,13 +358,15 @@ class Matrix3:
     def __get_pydantic_core_schema__(
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
-        elements_schema = pydantic_core.core_schema.tuple_schema([pydantic_core.core_schema.float_schema()] * 6)
+        _6_elements_schema = pydantic_core.core_schema.tuple_schema([pydantic_core.core_schema.float_schema()] * 6)
+        _9_elements_schema = pydantic_core.core_schema.tuple_schema([pydantic_core.core_schema.float_schema()] * 9)
+        elements_schema = pydantic_core.core_schema.union_schema([_6_elements_schema, _9_elements_schema])
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(
-            function=lambda v, _: cls(*v),
+            function=lambda v, _: cls(v),
             schema=elements_schema,
             serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
-                function=lambda v: v.elements.tolist()
+                function=lambda v: list(v.elements)
             ),
         )
 

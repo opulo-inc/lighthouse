@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import pytest
+import numpy as np
 from pydantic import TypeAdapter
 
 from .angle import Angle
@@ -10,53 +10,138 @@ from .matrix3 import Matrix3
 from .vec2d import Vec2D
 
 
-def test_construct_and_iter():
-    m = Matrix3(0, 1, 2, 3, 4, 5)
-    assert list(m) == [0, 1, 2, 3, 4, 5]
+def test_construct():
+    # With six-element tuple
+    m6 = Matrix3((0, 1, 2, 3, 4, 5))
+    assert list(m6) == [0, 1, 2, 3, 4, 5, 0, 0, 1]
+
+    # With nin-element tuple
+    m9 = Matrix3((0, 1, 2, 3, 4, 5, 6, 7, 8))
+    assert list(m9) == [0, 1, 2, 3, 4, 5, 6, 7, 8]
+
+    # With flat ndarray
+    nd = np.array((0, 1, 2, 3, 4, 5, 6, 7, 8))
+    mnd = Matrix3(nd)
+    assert list(mnd) == [0, 1, 2, 3, 4, 5, 6, 7, 8]
+
+    # With structured ndarray
+    nd3 = np.array(((0, 1, 2), (3, 4, 5), (6, 7, 8)))
+    mnd3 = Matrix3(nd3)
+    assert list(mnd3) == [0, 1, 2, 3, 4, 5, 6, 7, 8]
 
 
-def test_identity():
-    m = Matrix3.identity()
-    assert list(m) == [1, 0, 0, 0, 1, 0]
+def test_make_identity():
+    m = Matrix3.make_identity()
+    assert list(m) == [1, 0, 0, 0, 1, 0, 0, 0, 1]
+    assert m.is_identity()
 
     assert m @ m == m
     assert (m @ Vec2D(100, -100)) == Vec2D(100, -100)
 
 
-def test_translation():
-    m = Matrix3.translation(100, -100)
-    assert list(m) == [1, 0, 100, 0, 1, -100]
+def test_make_translation():
+    m = Matrix3.make_translation(100, -100)
+    assert list(m) == [1, 0, 100, 0, 1, -100, 0, 0, 1]
 
     assert (m @ Vec2D(100, -100)) == Vec2D(200, -200)
 
 
-def test_scaling():
-    m = Matrix3.scaling(2, -2)
+def test_make_scale():
+    m = Matrix3.make_scale(2, -2)
 
-    assert list(m) == [2, 0, 0, 0, -2, 0]
+    assert list(m) == [2, 0, 0, 0, -2, 0, 0, 0, 1]
 
     assert (m @ Vec2D(100, -100)) == Vec2D(200, 200)
 
 
-def test_rotation():
-    m = Matrix3.rotation(Angle.from_degrees(90))
+def test_make_rotation():
+    # NOTE: SkMatrix (which we use as a reference) snaps right-angle transforms, but we do not. Therefore we check for
+    # a nearly perfectly 90 degree rotation instead of a numerically accurate one.
+    # See SkMatrix::setRotate, SkScalarSinSnapToZero, and SkScalarCosSnapToZero
 
-    assert (m @ Vec2D(100, 0)) == pytest.approx(Vec2D(0, 100))
+    # With Angle
+    m = Matrix3.make_rotation(Angle.from_degrees(90))
+    assert (m @ Vec2D(100, 0)).is_close((0, 100))
+
+    # With radians
+    m = Matrix3.make_rotation(np.pi / 2)
+    assert (m @ Vec2D(100, 0)).is_close((0, 100))
+
+    # With degrees
+    m = Matrix3.make_rotation_deg(90)
+    assert (m @ Vec2D(100, 0)).is_close((0, 100))
+
+    # With pivot
+    m = Matrix3.make_rotation(np.pi / 2, pivot=(100, 100))
+    tv = m @ Vec2D(100, 0)
+    assert tv.is_close((200, 100))
+    m = Matrix3.make_rotation(-np.pi / 4, pivot=(-100, -100))
+    tv = m @ Vec2D(100, 0)
+    assert tv.is_close((112.132, -170.711), 1e-3)
+
+
+def test_to_and_from_column_major():
+    m = Matrix3((0, 1, 2, 3, 4, 5, 6, 7, 8))
+
+    cm = m.to_column_major()
+    assert cm == (0, 3, 6, 1, 4, 7, 2, 5, 8)
+
+    m2 = Matrix3.from_column_major(cm)
+    assert m2 == m
+
+    m3 = Matrix3.from_column_major((0, 3, 1, 4, 2, 5))
+    assert list(m3) == [0, 1, 2, 3, 4, 5, 0, 0, 1]
+
+
+def test_to_css():
+    m = Matrix3.make_identity()
+    assert m.to_css() == "matrix(1, 0, 0, 1, 0, 0)"
 
 
 def test_inverse():
-    m = Matrix3.translation(-100, 100)
+    m = Matrix3.make_translation(-100, 100)
     mi = m.inverse()
+    assert m @ mi == Matrix3.make_identity()
 
-    assert m @ mi == Matrix3.identity()
+
+def test_eq():
+    m1 = Matrix3.make_identity()
+    m2 = Matrix3.make_identity()
+    m3 = Matrix3.make_translation(100, 100)
+    m4 = Matrix3.make_translation(100, 100)
+
+    assert m1 == m2
+    assert m2 == m1
+    assert m3 == m4
+    assert m4 == m3
+
+    assert m1 != m3
+    assert m4 != m1
 
 
-def test_matmul_identity():
-    i = Matrix3.identity()
-    t = Matrix3.translation(-100, 100)
-    s = Matrix3.scaling(2, -2)
-    r = Matrix3.rotation(Angle.from_degrees(90))
+def test_elements_and_getitem():
+    m1 = Matrix3.make_identity()
+    assert list(m1.elements) == list(m1) == [1, 0, 0, 0, 1, 0, 0, 0, 1]
 
+    assert len(m1) == 9
+    for n in range(len(m1)):
+        assert m1[n] == m1.elements[n]
+
+
+def test_concat_matmul_with_identity():
+    i = Matrix3.make_identity()
+    t = Matrix3.make_translation(-100, 100)
+    s = Matrix3.make_scale(2, -2)
+    r = Matrix3.make_rotation(Angle.from_degrees(90))
+
+    assert i.concat(t) == t
+    assert t.concat(i) == t
+    assert i.concat(s) == s
+    assert s.concat(i) == s
+    assert i.concat(r) == r
+    assert r.concat(i) == r
+
+    # Same operations just with matmul
     assert i @ t == t
     assert t @ i == t
     assert i @ s == s
@@ -65,43 +150,99 @@ def test_matmul_identity():
     assert r @ i == r
 
 
-def test_matmul_same_type():
-    t1 = Matrix3.translation(100, 100)
-    t2 = Matrix3.translation(-100, -100)
-    assert t1 @ t2 == Matrix3.identity()
+def test_concat_matmul():
+    t1 = Matrix3.make_translation(100, 100)
+    t2 = Matrix3.make_translation(-100, -100)
+    assert t1.concat(t2) == Matrix3.make_identity()
+    assert t1 @ t2 == Matrix3.make_identity()
 
-    s1 = Matrix3.scaling(2, 2)
-    s2 = Matrix3.scaling(0.5, 0.5)
-    assert s1 @ s2 == Matrix3.identity()
+    s1 = Matrix3.make_scale(2, 2)
+    s2 = Matrix3.make_scale(0.5, 0.5)
+    assert s1.concat(s2) == Matrix3.make_identity()
+    assert s1 @ s2 == Matrix3.make_identity()
 
-    r1 = Matrix3.rotation(Angle.from_degrees(90))
-    r2 = Matrix3.rotation(Angle.from_degrees(-90))
-    assert r1 @ r2 == Matrix3.identity()
+    r1 = Matrix3.make_rotation(np.pi)
+    r2 = Matrix3.make_rotation(-np.pi)
+    assert r1.concat(r2) == Matrix3.make_identity()
+    assert r1 @ r2 == Matrix3.make_identity()
 
-
-def test_matmul_combination():
-    t1 = Matrix3.translation(100, 100)
-    s1 = Matrix3.scaling(2, 4)
-
-    print(t1 @ s1)
-    print(s1 @ t1)
-
-    assert (s1 @ t1) @ Vec2D(0, 0) == Vec2D(200, 400)
+    st = s1.concat(t1)
+    assert st.map_point(0, 0) == (200, 200)
 
 
-def test_column_major():
-    m = Matrix3(0, 1, 2, 3, 4, 5)
-    assert m.to_column_major() == [0, 3, 1, 4, 2, 5]
+def test_map_origin():
+    t1 = Matrix3.make_translation(100, 100)
+    assert t1.map_origin() == (100, 100)
+
+
+def test_map_point():
+    t1 = Matrix3.make_translation(100, 100)
+
+    # with two arguments
+    assert t1.map_point(-100, -100) == (0, 0)
+
+    # with one tuple argument
+    assert t1.map_point((-100, -100)) == (0, 0)
+
+    # with one vector argument
+    assert t1.map_point(Vec2D(-100, -100)) == (0, 0)
+
+
+def test_map_points():
+    t1 = Matrix3.make_translation(100, 100)
+
+    points = [Vec2D(0, 0), Vec2D(100, 100), Vec2D(-100, -100)]
+    expected = [Vec2D(100, 100), Vec2D(200, 200), Vec2D(0, 0)]
+
+    # with list of vectors
+    assert list(t1.map_points(points)) == expected
+
+    # with list of tuples
+    point_tuples = [(p.x, p.y) for p in points]
+    assert list(t1.map_points(point_tuples)) == expected
+
+
+def test_map_radius():
+    i1 = Matrix3.make_identity()
+    s1 = Matrix3.make_scale(2, 2)
+    s2 = Matrix3.make_scale(2, 4)
+    t1 = Matrix3.make_translation(100, 100)
+    r1 = Matrix3.make_rotation(np.pi / 2)
+
+    # With identity it should return the exact same number
+    assert i1.map_radius(42) == 42
+
+    # With translation only it should return the exact same number
+    assert t1.map_radius(42) == 42
+
+    # With uniform scale of 2x, should return twice the radius
+    assert s1.map_radius(42) == 84
+
+    # With non-uniform scale of (2, 4), it should return the geometric mean of 42 * 2 and 42 * 4.
+    assert round(s2.map_radius(42)) == 119
+
+    # With rotation only, should return the exact same number
+    assert r1.map_radius(42) == 42
+
+    # With differing combinations of scale, translate, and rotation, it should consistently only account for scaling and
+    # ignore rotation and translation in the calculation.
+    assert (t1 @ r1 @ s1).map_radius(42) == 84
+    assert (t1 @ s1 @ r1).map_radius(42) == 84
+    assert (s1 @ r1 @ t1).map_radius(42) == 84
 
 
 def test_pydantic():
-    m = Matrix3.identity()
+    m = Matrix3.make_identity()
     adapter = TypeAdapter(Matrix3)
 
     assert adapter.validate_python((1, 0, 0, 0, 1, 0)) == m
     assert adapter.validate_python((1.0, 0.0, 0.0, 0.0, 1.0, 0.0)) == m
+    assert adapter.validate_python((1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)) == m
     assert adapter.validate_python(("1", "0", "0", "0", "1", "0")) == m
+    assert adapter.validate_python(("1", "0", "0", "0", "1", "0", "0", "0", "1")) == m
     assert adapter.validate_json("[1,0,0,0,1,0]") == m
+    assert adapter.validate_json("[1,0,0,0,1,0,0,0,1]") == m
     assert adapter.validate_json('["1","0","0","0","1","0"]') == m
+    assert adapter.validate_json('["1","0","0","0","1","0","0","0","1"]') == m
 
-    assert adapter.dump_json(m) == b"[1.0,0.0,0.0,0.0,1.0,0.0]"
+    assert adapter.dump_json(m) == b"[1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0]"
