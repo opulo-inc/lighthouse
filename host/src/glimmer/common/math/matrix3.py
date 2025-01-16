@@ -15,6 +15,7 @@ Refs:
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Generator, Iterable, Iterator
 from typing import Any, SupportsFloat, cast, overload, override
 
@@ -64,9 +65,8 @@ class Matrix3:
     NOTE: Rotations are clockwise.
     """
 
-    __slots__ = ("_elements", "_elements_view")
+    __slots__ = ("_elements",)
     _elements: _NPMat3x3
-    _elements_view: _NPMat3x3
 
     def __init__(self, elements: _6Elements | _9Elements | _NPMat3x3 | _NPMatUnshaped):
         super().__init__()
@@ -85,10 +85,8 @@ class Matrix3:
 
             self._elements = np.array(elements, dtype=np.float64).reshape(3, 3)
 
-        self._elements_view = self._elements.view()
-        self._elements_view.setflags(write=False)
-
     @classmethod
+    @functools.cache
     def make_identity(cls) -> Matrix3:
         """Creates an identity matrix."""
         return cls((1, 0, 0, 0, 1, 0, 0, 0, 1))
