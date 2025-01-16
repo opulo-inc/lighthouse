@@ -17,7 +17,9 @@ from .types import IImageBitmap, SupportsImageData
 class ImageTransforms:
     """Helper for creating a matrix used to perform common image transformations.
 
-    Transformations are applied in the order flip, scale, rotate, then translate."""
+    Transformations are applied in the order flip, scale, rotate, then translate. Rotation is done counterclockwise,
+    matching typical operations in photo editors.
+    """
 
     flip_vertical: bool = False
     flip_horizontal: bool = False
@@ -28,10 +30,10 @@ class ImageTransforms:
     translate_y: float = 0
 
     def matrix3(self) -> Matrix3:
-        m_flip = Matrix3.scaling(-1 if self.flip_horizontal else 1, -1 if self.flip_vertical else 1)
-        m_scale = Matrix3.scaling(self.scale_x, self.scale_y)
-        m_rotate = Matrix3.rotation(Angle.from_degrees(self.rotate), direction="counterclockwise")
-        m_translate = Matrix3.translation(self.translate_x, self.translate_y)
+        m_flip = Matrix3.make_scale(-1 if self.flip_horizontal else 1, -1 if self.flip_vertical else 1)
+        m_scale = Matrix3.make_scale(self.scale_x, self.scale_y)
+        m_rotate = Matrix3.make_rotation(Angle.from_degrees(-self.rotate))
+        m_translate = Matrix3.make_translation(self.translate_x, self.translate_y)
 
         return m_translate @ m_rotate @ m_scale @ m_flip
 
@@ -57,7 +59,7 @@ def transform_image(
     else:
         matrix = matrix_or_transforms
 
-    mt = Matrix3.translation(*(-origin))
+    mt = Matrix3.make_translation(*(-origin))
     mti = mt.inverse()
     m = mti @ matrix @ mt
 
@@ -65,7 +67,7 @@ def transform_image(
     canvas = Canvas(src.width, src.height)
     ctx = canvas.get_context()
 
-    ctx.set_transform(*m.to_column_major())
+    ctx.set_transform(*m.to_affine())
 
     ctx.draw_image(src)
 
