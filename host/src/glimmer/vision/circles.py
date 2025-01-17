@@ -14,16 +14,17 @@ import cv2
 import numpy as np
 
 from glimmer.common.math import Vec2D
+from glimmer.common.math.matrix3 import Matrix3
 
 from .annotation import Annotator, SupportsAnnotate
-from .camera_transform import CameraTransform, HomologousValues, SupportsCameraTransformation
+from .camera_pose import CameraPosedValue, SupportsCameraPoseTransform
 from .filters import blur_gaussian
 from .image import VisionImage
 
 type CircleXYR = tuple[float, float, float]
 
 
-class Circle(SupportsAnnotate, SupportsCameraTransformation, tuple[float, float, float]):
+class Circle(SupportsAnnotate, SupportsCameraPoseTransform, tuple[float, float, float]):
     """Wrapper over bare (x, y, radius) circles with some helpful utilities."""
 
     __slots__ = ()
@@ -57,13 +58,14 @@ class Circle(SupportsAnnotate, SupportsCameraTransformation, tuple[float, float,
         return f"({self.x:0.2f}, {self.y:0.2f})\n⍉ {self.d:0.2f}"
 
     @override
-    def __to_world_space__(self, camera_transform: CameraTransform) -> Self:
-        x, y, r = (*camera_transform.to_world(self.xy), camera_transform.to_world(self.r))
-        return self.__class__((x, y, r))
+    def transform(self, matrix: Matrix3):
+        """Returns a copy of this circle transformed by the given matrix.
 
-    @override
-    def __to_image_space__(self, camera_transform: CameraTransform) -> Self:
-        x, y, r = (*camera_transform.to_image(self.xy), camera_transform.to_image(self.r))
+        NOTE: This isn't strictly mathematically correct, since `Matrix3` can encode affine/projective transformations,
+        which would result in the circle becoming a ellipse. This isn't a concern for our purposes, though.
+        """
+        x, y = matrix.map_point(self.x, self.y)
+        r = matrix.map_radius(self.r)
         return self.__class__((x, y, r))
 
     @override
@@ -72,20 +74,36 @@ class Circle(SupportsAnnotate, SupportsCameraTransformation, tuple[float, float,
         annotations: Annotator,
         *,
         n: int | None = None,
-        homologous_values: HomologousValues[Circle] | None = None,
         **kwargs,
     ):
         x, y, r = self
 
-        if homologous_values:
-            label = f"{homologous_values.world.label} mm"
+        if n is not None:
+            label = f"{n}\n{self.label}"
         else:
             label = self.label
 
+        annotations.draw_circle(x, y, r, label=label)
+
+
+class CameraPosedCircle(CameraPosedValue[Circle]):
+    """Represents homologous circles across world, camera, and image space."""
+
+    @override
+    def __annotate__(
+        self,
+        ann: Annotator,
+        *,
+        n: int | None = None,
+        **kwargs,
+    ):
+        x, y, r = self.image
+
+        label = f"{self.camera.label} mm"
         if n is not None:
             label = f"[{n}]\n{label}"
 
-        annotations.draw_circle(x, y, r, label=label)
+        ann.draw_circle(x, y, r, label=label)
 
 
 def lowlevel_detect_circles_via_hough(

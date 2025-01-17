@@ -9,9 +9,10 @@ import pytest
 
 from glimmer.common.testing import assert_images
 
-from ._test_helpers import create_top_camera_transform, load_fiducial_img
+from ._test_helpers import create_top_camera_pose, load_fiducial_img
 from .annotation import Annotator
 from .circles import (
+    CameraPosedCircle,
     Circle,
     check_circle_contains_circle,
     filter_circles_reject_outliers_by_distance,
@@ -24,40 +25,33 @@ from .circles import (
 
 def test_find_circles_with_known_diameter():
     src = load_fiducial_img()
-    camera = create_top_camera_transform(src)
-
-    diameter_mm = 1.0
-    diameter_px = camera.to_px(diameter_mm)
 
     circles_px = find_circles_with_known_diameter(
         src,
-        diameter=diameter_px,
+        diameter=75,
         margin=0.1,
     )
 
-    circles_mm = camera.all_to_mm(circles_px)
-
-    assert len(circles_mm) == 1
-    assert circles_mm[0].image.x == pytest.approx(src.width / 2, 1e-1)
-    assert circles_mm[0].image.y == pytest.approx(src.height / 2, 1e-1)
-    assert circles_mm[0].image.r == pytest.approx(75 / 2, 1e-1)
-    assert circles_mm[0].world.x == pytest.approx(0, 1e-1, 1e-1)
-    assert circles_mm[0].world.y == pytest.approx(0, 1e-1, 1e-1)
-    assert circles_mm[0].world.r == pytest.approx(1 / 2, 1e-1)
+    assert len(circles_px) == 1
+    assert circles_px[0].x == pytest.approx(src.width / 2, 1e-1)
+    assert circles_px[0].y == pytest.approx(src.height / 2, 1e-1)
+    assert circles_px[0].r == pytest.approx(75 / 2, 1e-1)
 
 
-def test_annotate_world_space_circles():
+def test_annotate_posed_circles():
     src = load_fiducial_img()
-    camera = create_top_camera_transform(src)
+    camera_pose = create_top_camera_pose(src)
 
     circles = [
-        camera.to_world(Circle((src.width / 2, src.height / 2, camera.pixels_per_mm * 1))),
-        camera.to_world(Circle((src.width / 2, src.height / 2, camera.pixels_per_mm * 2.5))),
+        Circle((src.width / 2, src.height / 2, camera_pose.mm_to_px(1))),
+        Circle((src.width / 2, src.height / 2, camera_pose.mm_to_px(2.5))),
     ]
 
+    posed_circles = [CameraPosedCircle.from_image_space(c, camera_pose=camera_pose) for c in circles]
+
     ann = Annotator(src)
-    ann.annotate(camera)
-    ann.annotate(circles)
+    ann.annotate(camera_pose)
+    ann.annotate(posed_circles)
 
     assert_images("auto", ann)
 
