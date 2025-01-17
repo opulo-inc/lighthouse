@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .annotation import Annotator, SupportsAnnotate
-from .camera_transform import CameraTransform, HomologousValues, SupportsCameraTransformation
+from .camera_pose import CameraPose
 from .circles import (
     Circle,
     find_circles_with_known_diameter,
@@ -13,11 +13,9 @@ from .image import VisionImage, VisionImageCheckpoint
 
 __all__ = [
     "Annotator",
-    "CameraTransform",
+    "CameraPose",
     "Circle",
-    "HomologousValues",
     "SupportsAnnotate",
-    "SupportsCameraTransformation",
     "VisionImage",
     "VisionImageCheckpoint",
     "blur_gaussian",
