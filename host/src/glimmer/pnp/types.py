@@ -9,7 +9,7 @@ import pydantic
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.common.math.angle import Angle
 from glimmer.common.math.matrix3 import Matrix3
-from glimmer.vision import CameraTransform
+from glimmer.vision import CameraPose
 
 
 class NozzleConfig(pydantic.BaseModel):
@@ -37,18 +37,21 @@ class CameraConfig(pydantic.BaseModel):
     def create_default_bottom(cls) -> CameraConfig:
         return CameraConfig(
             image_size=(1280, 720),
-            location=Vec2D(243, 212),
+            location=Vec2D(218.25, 141.40),
             pixels_per_mm=30.950,
             flip_y=True,
         )
 
-    def camera_transform(self) -> CameraTransform:
+    def pose(self) -> CameraPose:
         if self.matrix is not None:
-            return CameraTransform(matrix=self.matrix, image_size=self.image_size)
-        # NOTE: CameraTransform is created with the world-space coordinate (0, 0) mapping to the middle of the image,
-        # getting "true" world space coordinates requires adding the camera's location. This is done because vision
-        # code pretty much always expects results to be relative to the camera center.
-        return CameraTransform.create_from_known_properties(
+            return CameraPose.create_from_camera_matrix(
+                camera_matrix=self.matrix,
+                position=self.location,
+                image_size=self.image_size,
+            )
+
+        return CameraPose.create_from_known_properties(
+            position=self.location,
             image_size=self.image_size,
             pixels_per_mm=self.pixels_per_mm,
             flip_y=self.flip_y,
@@ -65,7 +68,7 @@ class PickAndPlaceConfig(pydantic.BaseModel):
     bottom_camera: CameraConfig = pydantic.Field(default_factory=CameraConfig.create_default_bottom)
     nozzles: dict[str, NozzleConfig] = pydantic.Field(
         default_factory=lambda: dict(
-            left=NozzleConfig(offset=Vec2D(-23.117, -70.262)),
+            left=NozzleConfig(offset=Vec2D(-23.655845458273046, -70.2266810676035)),
             right=NozzleConfig(offset=Vec2D(23.117, -70.350)),
         )
     )
