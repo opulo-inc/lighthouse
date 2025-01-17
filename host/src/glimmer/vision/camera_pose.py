@@ -1,0 +1,241 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+"""Tools for describing and using camera <-> world space transformations."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Protocol, Self, override
+
+from glimmer.common.math import Matrix3, Vec2D
+from glimmer.vision.annotation import Annotator, SupportsAnnotate
+
+from .homography import estimate_affine_2d
+from .spatial_transform import SpatialTransform
+
+type ImageSize = tuple[int, int]
+_720P: ImageSize = (1280, 720)
+
+
+@dataclass(slots=True, frozen=True, kw_only=True)
+class CameraPose:
+    """A camera's pose describes its geometric properies and provides means of transforming between world, camera,
+    and image space.
+
+    This is analogous to the model/view/projection stack seem in graphics and games, but adapted for machine-mounted
+    cameras.
+
+    - **world** space is the physical space the camera lives in.
+    - **camera** space is the projection of world space onto the camera's viewport. Unlike world space,
+      camera space has its origin at the center of the camera's viewport.
+    - **image** space is the pixel coordinate space for images captured by the camera.
+
+    Since there are three coordinate spaces, two sets of transformations that describe moving between them:
+
+    - the `world` transformation goes from *world* to *camera* space.
+    - the `camera` transformation goes from *camera* to *image* space.
+
+    There's also a `world_camera` transformation that just combines the `world` and `camera` transformations as a
+    convenience.
+
+    NOTE: This model has inherit limitations intended to reduce complexity:
+
+    - The real world is 3D and this is modeled in 2D. The 2D plane is fixed at camera's focal plane.
+    - Due to lens distortion, the real transformations between camera and image space are non-linear. This is not
+      accounted for here, so transforms are **less accurate** outside of the center of the image. This could be
+      accounted for by using lens correction on images *before* using pose, but for our purposes we are almost always
+      doing measurements in the center of the camera's viewport, so it hasn't been necessary yet.
+    - The world to camera space transformation only encodes *translation*. Any rotation or skew is left in the camera
+      to image transformation. So far, this hasn't been an issue but it's useful to know.
+    """
+
+    world: SpatialTransform
+    """The matrices describing transformations from world to camera space."""
+
+    camera: SpatialTransform
+    """The matrices describing transformations from camera to image space (forward) and image to camera space
+    (reverse).
+
+    Where `M @ (0, 0) = (w / 2, h / 2)`, that is, the origin in camera space is in the dead center of the image.
+    """
+
+    world_camera: SpatialTransform
+    """The matrices describing the complete transformations from world to image space, essentially a combination of
+    `camera` and `world`."""
+
+    position: Vec2D
+    """The position of the camera in world space. This is the same as the translation part of `world`."""
+
+    image_size: ImageSize
+    """The size of an image taken with the camera."""
+
+    image_center: Vec2D
+    """The center of the image, `(0, 0)` in camera space cooresponds to this location in image space."""
+
+    pixels_per_mm: float
+
+    @classmethod
+    def create(cls, *, world: SpatialTransform, camera: SpatialTransform, image_size: ImageSize) -> Self:
+        return cls(
+            world=world,
+            camera=camera,
+            image_size=image_size,
+            world_camera=SpatialTransform.create(forward=camera.forward @ world.forward),
+            position=world.reverse.map_origin(),
+            pixels_per_mm=camera.forward.map_radius(1),
+            image_center=Vec2D(image_size[0] / 2, image_size[1] / 2),
+        )
+
+    @classmethod
+    def create_passthrough(
+        cls,
+        *,
+        image_size: ImageSize = _720P,
+    ):
+        """Creates a 'passthrough' pose, where all transformations are essentially no-ops- pixels per mm is 1, world and
+        image space are the same."""
+
+        world = Matrix3.make_identity()
+        camera = Matrix3.make_identity()
+        return cls.create(
+            camera=SpatialTransform.create(forward=camera),
+            world=SpatialTransform.create(forward=world),
+            image_size=image_size,
+        )
+
+    @classmethod
+    def create_from_camera_matrix(
+        cls,
+        *,
+        camera_matrix: Matrix3,
+        position: Vec2D | None = None,
+        image_size: ImageSize,
+    ) -> Self:
+        """Creates a camera pose from a camera matrix, image size, and optionally a position.
+
+        The camera matrix should **not** contain any translation. Translation should be decomposed and passed in as
+        `position`.
+        """
+        if position is None:
+            position = Vec2D(0, 0)
+
+        world = Matrix3.make_translation(position).inverse()
+        return cls.create(
+            camera=SpatialTransform.create(forward=camera_matrix),
+            world=SpatialTransform.create(forward=world),
+            image_size=image_size,
+        )
+
+    @classmethod
+    def create_from_known_properties(
+        cls,
+        *,
+        position: Vec2D | None = None,
+        image_size: ImageSize = _720P,
+        pixels_per_mm: float = 1,
+        flip_y: bool = True,
+    ) -> Self:
+        """Creates a camera pose using known basic properties about the camera, specifically its image size and
+        pixels / mm.
+
+        NOTE:
+        - `flip_y` is almost always necessary since machine coordinates have Y+ pointing up, whereas images have Y+
+           pointing down.
+        """
+        if position is None:
+            position = Vec2D(0, 0)
+
+        world = Matrix3.make_translation(position).inverse()
+        camera = (
+            Matrix3.make_identity()
+            @ Matrix3.make_translation(image_size[0] / 2, image_size[1] / 2)
+            @ Matrix3.make_scale(pixels_per_mm, pixels_per_mm)
+            @ Matrix3.make_scale(1, -1 if flip_y else 1)
+        )
+        return cls.create(
+            camera=SpatialTransform.create(forward=camera),
+            world=SpatialTransform.create(forward=world),
+            image_size=image_size,
+        )
+
+    @classmethod
+    def create_from_corresponding_points(
+        cls,
+        *,
+        world_points: Sequence[Vec2D],
+        image_points: Sequence[Vec2D],
+        image_size: ImageSize = _720P,
+    ):
+        """Creates a camera pose by estimating the homography between a set of cooresponding world and image points
+        and then decomposing the homography into separate world and image matrices."""
+
+        estimated = estimate_affine_2d(src_points=world_points, dst_points=image_points)
+
+        # The transform is offset by the camera's position in world space. This decomposes it to a position and a
+        # normalized transform where the origin maps to the image center ()`M @ (0, 0) = (w / 2, h / 2)`).
+        # NOTE: We do not decompose rotation, scale, or skew here. That's left in the camera matrix.
+        image_center = Vec2D(image_size[0] / 2, image_size[1] / 2)
+        position = estimated.reverse.map_point(image_center)
+
+        world = Matrix3.make_translation(position).inverse()
+
+        camera = estimated.forward @ world.inverse()
+
+        return cls.create(
+            camera=SpatialTransform.create(forward=camera),
+            world=SpatialTransform.create(forward=world),
+            image_size=image_size,
+        )
+
+    def mm_to_px(self, mm: float) -> float:
+        """Shortcut for `self.camera.forward.map_radius()`"""
+        return self.camera.forward.map_radius(mm)
+
+    def px_to_mm(self, px: float) -> float:
+        """Shortcut for `self.camera.reverse.map_radius()`"""
+        return self.camera.reverse.map_radius(px)
+
+    def __annotate__(self, annotations: Annotator, **kwargs):
+        # Avoid having the grid be far too dense for low pixels/mm camera spaces
+        spacing = self.pixels_per_mm
+        if spacing < 50:
+            spacing *= 100
+
+        annotations.draw_grid(center=self.image_center, spacing=spacing)
+        annotations.draw_crosshairs(center=self.image_center)
+
+
+class SupportsCameraPoseTransform(Protocol):
+    def transform(self, matrix: Matrix3) -> Self: ...
+
+
+@dataclass(slots=True, frozen=True)
+class CameraPosedValue[T: SupportsCameraPoseTransform](SupportsAnnotate):
+    image: T
+    camera: T
+    world: T
+    camera_pose: CameraPose
+
+    @classmethod
+    def from_image_space(cls, value: T, *, camera_pose: CameraPose) -> Self:
+        camera_value = value.transform(camera_pose.camera.reverse)
+        world_value = value.transform(camera_pose.world_camera.reverse)
+
+        return cls(
+            image=value,
+            camera=camera_value,
+            world=world_value,
+            camera_pose=camera_pose,
+        )
+
+    @override
+    def __annotate__(
+        self,
+        *args,
+        **kwargs,
+    ) -> None:
+        if isinstance(self.image, SupportsAnnotate):
+            self.image.__annotate__(*args, **kwargs)
