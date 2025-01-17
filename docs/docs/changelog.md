@@ -4,6 +4,77 @@
 
 ## Pre-release sprints
 
+### January 17th, 2025
+
+This sprint brings bottom camera calibration and a delightful bundle of improvements to the fundamental math and vision code. `Matrix3` has been re-built much, much better and the new `CameraPose` makes it far easier to juggle our various coordinate spaces. New validation tests for nozzle and fiducial detection run against hand-annotated datasets to verify their accuracy and prevent regressions. Though it didn't make the cut, board triangulation and pose calculation are underway and is built on the same foundational pieces as bottom camera calibration.
+
+Math:
+
+-   Completely reworked `Matrix3` to be easier to use, more consistent, and more flexible:
+    -   `Matrix3` is now immutable.
+    -   `Matrix.__init__()` now allows zero-copy construction from `np.ndarry`.
+    -   `Matrix.make_*()` named constructors replace old `identity()`, `translation()`, and `rotation()` methods.
+    -   `make_rotation()` supports a `pivot` point.
+    -   `make_rotation()` now only does rotation in clockwise direction, matching matrix operations across other libraries.
+    -   `from_column_major()`, `to_column_major()`, `to_affine()`, and `from_affine()` added to make it easier to convert to other matrix representations, such as for Canvas, Skia, and CSS.
+    -   Added explicit `concat()` method, `__matmul__` / `@` is now an alias to it.
+    -   Added explicit `map_point()`, `map_points()`, and `map_radius()` methods.
+    -   Added more comprehensive tests.
+-   Updated `Angle` to use `numpy` types and updated tests to check results with a tighter tolerance.
+-   Changed `Matrix3.make_identity()` to cache the identity matrix, since there's no need to re-create it every time.
+-   Updated `Vec2D.is_close()` to have a sensible default for the `abs` tolerance argument.
+
+Vision:
+
+-   Added `CameraPose` and `CameraPosedValue` whican can represent the entire transformation stack from world space to image space.
+    -   Added `vision.homography` along with `lowlevel_estimate_affine_2d()` and tests.
+    -   Updated `vision.circles` to use `CameraPose` over `CameraTransform`, added `CameraPosedCircles`.
+    -   Updated `fiducial_detection`, `nozzle_detection`, and `nozzle_mark_detection` to use to use `CameraPose` over `CameraTransform`.
+    -   Updated `_test_helpers` to use `CameraPose` over `CameraTransform`.
+    -   Removed `camera_space` / `camera_transform`.
+    -   Added `vision.spatial_transform`, a helper for holding forward and reverse transformation matrices.
+-   Added `concentric_circles` along with tests, pulling out the core code used by `nozzle_detection` so it can be used for other purposes.
+    -   Added `group_circles_by_overlap()`, `sort_circles_largest_first()`, and `check_circle_contains_circle()`.
+    -   Added `canny_edge_auto_threshold()` along with tests.
+-   Improvements to `nozzle_detection`:
+    -   Exposed and tuned parameters for `detect_nozzle()`, improved performance against `n08` and `n14` datasets.
+    -   Updated `nozzle_detection` to use `concentric_circles`.
+    -   Updated `detect_nozzle()` to handle case where no nozzle is detected, added test as well.
+    -   Added note about the origin of the magic numbers in `nozzle_detection_validation_test`.
+-   Switched fiducial detection to using the `concentric_circles` method instead of hough circles and added validation tests.
+    -   Added `datasets/v3/top-camera/homing-fiducial/sweep-x/`
+-   Added  `mangle_image()` to `_test_helpers` and updated validation tests to also test against "mangled" images.
+    -   Added `adjust_gamma()` and `rescale_intensity()` filters needed by `mangle_image()` along with basic tests.
+-   Fixed issue where `VisionImage` would sometimes save with blue and red channels swapped.
+
+Pick and Place:
+
+-   Improvements to `bottom_camera_calibration`:
+    -   Updated to use the new `detect_nozzle`, `CameraPose` and `estimate_affine_2d()`.
+    -   Use `move_nozzle()` instead of `move()` (oops).
+    -   Pass negative offset to `VisualSeeker`, since the camera is fixed and the subject is moving instead of the other way around.
+    -   Cleaned up various bits, improved variable names, and added beter logging.
+    -   Added basic tests.
+-   Added and renamed some motion-related methods in `PickAndPlace`:
+    -   `move()` -> `move_xy()`
+    -   `uncalibrated_move()` -> `move_xy_uncalibrate()`
+    -   `move_nozzle()` -> `move_nozzle_xy()`
+    -   Added `move_xy_relative()`
+    -   Added `move_nozzle_xy_relative()`
+    -   Added `move_nozzle_z_relative()`
+    -   Added `rotate_nozzle_relative()`
+-   Updated `PickAndPlace.home()` to zero the nozzle rotational axes as well.
+-   Added initial version of `backlash_measurement` for measuring positional accuracy and repeatability.
+-   Added small test program to `nozzle_offset_calibration`.
+-   Improvmenets to `CameraConfig`:
+    -   Use `CameraPose` over `CameraTransform`.
+    -   Added `settle_time` and raised default camera settle time from `200ms` to `800ms`.
+-   Added `ftp-top.pos` resource.
+
+Canvas2D:
+
+-   Implemented `stroke_text()` and `measure_text()` for Skia canvas2d.
+
 ### January 3rd, 2025
 
 This sprint builds on and refines the work from the previous sprint, with the highlight being the first full implementation of nozzle detection. Moving the experimental contour-based nozzle detection into `glimmer` also lead to big improvements across `vision`, `canvas2d`, and `resources`. Vision gains contour finding, image checkpointing, better camera space interfaces, and better Jupyter integration. Canvas2D gains better interfaces and helpers for wrangling images. Resources provides easy resolution of file paths needed by packages and tests, and the new `/datasets` directory gives us a central spot to put all of our test and validation data into.
