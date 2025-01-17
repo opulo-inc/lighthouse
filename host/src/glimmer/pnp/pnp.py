@@ -243,9 +243,9 @@ class PickAndPlace:
 
         def measure_fn():
             snapshot = self.take_snapshot("top", save_as="snapshot-top.webp")
-            camera = self.config.top_camera.camera_transform()
+            camera_pose = self.config.top_camera.pose()
 
-            fids = detect_fiducials(snapshot, camera_transform=camera, diameter_mm=diameter, margin=0.25)
+            fids = detect_fiducials(snapshot, camera_pose=camera_pose, diameter_mm=diameter, margin=0.25)
 
             if not fids:
                 raise FiducialNotFoundError()
@@ -253,7 +253,7 @@ class PickAndPlace:
             self._log.info(f"found {len(fids)} fiducials")
             snapshot.save_checkpoints("snapshot-fiducial.webp")
 
-            return fids[0].world.xy
+            return fids[0].camera.xy
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
 
