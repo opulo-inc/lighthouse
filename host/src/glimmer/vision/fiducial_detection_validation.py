@@ -11,10 +11,11 @@ import numpy as np
 from glimmer.common import resources
 from glimmer.vision.annotation import Annotator
 
-from .camera_transform import CameraTransform, HomologousValues
+from .camera_pose import CameraPose
 from .circles import Circle
-from .fiducial_detection import Fiducial, detect_fiducials
+from .fiducial_detection import FiducialResult, detect_fiducials
 from .image import VisionImage
+from .spatial_transform import SpatiallyMappedValue
 
 
 @dataclass(slots=True)
@@ -29,39 +30,39 @@ class FiducialReferenceData:
 @dataclass
 class FiducialReferenceDataSet:
     items: list[FiducialReferenceData]
-    camera_transform: CameraTransform
+    camera: CameraPose
 
 
 @dataclass(slots=True)
 class FiducialDetectionRunResult:
     dataset: FiducialReferenceDataSet
-    results: list[Fiducial]
+    results: list[FiducialResult]
 
-    def items(self) -> Iterable[tuple[FiducialReferenceData, Fiducial]]:
+    def items(self) -> Iterable[tuple[FiducialReferenceData, FiducialResult]]:
         return zip(self.dataset.items, self.results, strict=True)
 
     def position_errors(self):
         for ref, result in self.items():
             diff_px = (ref.known_px.xy - result.image.xy).magnitude()
-            diff_mm = (ref.known_mm.xy - result.world.xy).magnitude()
-            yield HomologousValues(diff_px, diff_mm, camera_transform=self.dataset.camera_transform)
+            diff_mm = (ref.known_mm.xy - result.camera.xy).magnitude()
+            yield SpatiallyMappedValue(src=diff_px, dst=diff_mm, transform=self.dataset.camera.camera.inverse())
 
     def size_errors(self):
         for ref, result in self.items():
             diff_px = ref.known_px.r - result.image.r
-            diff_mm = ref.known_mm.r - result.world.r
-            yield HomologousValues(diff_px, diff_mm, camera_transform=self.dataset.camera_transform)
+            diff_mm = ref.known_mm.r - result.camera.r
+            yield SpatiallyMappedValue(src=diff_px, dst=diff_mm, transform=self.dataset.camera.camera.inverse())
 
     def mean_squared_position_error_mm(self):
-        errors = np.array([x.world for x in self.position_errors()], dtype=np.float64)
+        errors = np.array([x.dst for x in self.position_errors()], dtype=np.float64)
         errors2 = np.square(errors)
         mse = np.mean(errors2, dtype=np.float64)
         return float(mse)
 
     def __rich_repr__(self):
         yield "mean_squared_position_error_mm", self.mean_squared_position_error_mm()
-        yield "position_errors", [x.world for x in self.position_errors()]
-        yield "size_errors", [x.world for x in self.size_errors()]
+        yield "position_errors", [x.dst for x in self.position_errors()]
+        yield "size_errors", [x.dst for x in self.size_errors()]
 
 
 def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
@@ -69,7 +70,7 @@ def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
     tomldata = resources.read_toml(f"{root}/dataset.toml")
 
     camera_data = tomldata["camera"]
-    camera = CameraTransform.create_from_known_properties(
+    camera = CameraPose.create_from_known_properties(
         image_size=tuple(camera_data["image_size"]),
         pixels_per_mm=camera_data["pixels_per_mm"],
         flip_y=camera_data["flip_y"],
@@ -97,7 +98,7 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
 
         result = detect_fiducials(
             img,
-            camera_transform=dataset.camera_transform,
+            camera_pose=dataset.camera,
             create_checkpoints=save_as is not None,
             **kwargs,
         )

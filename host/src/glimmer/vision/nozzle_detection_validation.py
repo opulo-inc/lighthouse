@@ -14,10 +14,11 @@ from glimmer.common.math import Vec2D
 
 from ._test_helpers import mangle_image
 from .annotation import Annotator
-from .camera_transform import CameraTransform, HomologousValues
+from .camera_pose import CameraPose
 from .circles import Circle, CircleXYR
 from .image import VisionImage
 from .nozzle_detection import NozzleTipResult, detect_nozzle
+from .spatial_transform import SpatiallyMappedValue
 
 
 @dataclass(slots=True)
@@ -33,7 +34,7 @@ class NozzleReferenceData:
 @dataclass(slots=True)
 class NozzleReferenceDataSet:
     items: list[NozzleReferenceData]
-    camera_transform: CameraTransform
+    camera: CameraPose
 
 
 @dataclass(slots=True)
@@ -48,28 +49,28 @@ class NozzleDetectionRunResults:
         for ref, result in self.items():
             diff_px = (ref.known_px.xy - result.image.xy).magnitude()
             diff_mm = (ref.known_mm.xy - result.world.xy).magnitude()
-            yield HomologousValues(diff_px, diff_mm, camera_transform=self.dataset.camera_transform)
+            yield SpatiallyMappedValue(src=diff_px, dst=diff_mm, transform=self.dataset.camera.camera.inverse())
 
     def size_errors(self):
         for ref, result in self.items():
             diff_px = ref.known_px.r - result.image.r
             diff_mm = ref.known_mm.r - result.world.r
-            yield HomologousValues(diff_px, diff_mm, camera_transform=self.dataset.camera_transform)
+            yield SpatiallyMappedValue(src=diff_px, dst=diff_mm, transform=self.dataset.camera.camera.inverse())
 
     def mean_squared_position_error_mm(self):
-        errors = np.array([x.world for x in self.position_errors()], dtype=np.float64)
+        errors = np.array([x.dst for x in self.position_errors()], dtype=np.float64)
         errors2 = np.square(errors)
         mse = np.mean(errors2, dtype=np.float64)
         return float(mse)
 
     def dead_center_squared_position_error_mm(self):
-        return list(self.position_errors())[6].world ** 2
+        return list(self.position_errors())[6].dst ** 2
 
     def __rich_repr__(self):
         yield "dead_center_squared_position_error_mm", self.dead_center_squared_position_error_mm()
         yield "mean_squared_position_error_mm", self.mean_squared_position_error_mm()
-        yield "position_errors", [x.world for x in self.position_errors()]
-        yield "size_errors", [x.world for x in self.size_errors()]
+        yield "position_errors", [x.dst for x in self.position_errors()]
+        yield "size_errors", [x.dst for x in self.size_errors()]
 
 
 def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
@@ -77,9 +78,9 @@ def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
     tomldata = resources.read_toml(f"{root}/dataset.toml")
 
     camera_data = tomldata["camera"]
-    camera = CameraTransform.create_from_known_properties(
+    camera = CameraPose.create_from_known_properties(
         image_size=tuple(camera_data["image_size"]),
-        world_location=Vec2D(*camera_data["world_location"]),
+        position=Vec2D(*camera_data["world_location"]),
         pixels_per_mm=camera_data["pixels_per_mm"],
         flip_y=camera_data["flip_y"],
     )
@@ -106,7 +107,7 @@ def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: 
         img = ref.img.copy()
         result = detect_nozzle(
             img,
-            camera_transform=dataset.camera_transform,
+            camera_pose=dataset.camera,
             create_checkpoints=save_as is not None,
             **kwargs,
         )
