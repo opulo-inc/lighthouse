@@ -37,7 +37,7 @@ def test_bottom_camera_calibration():
     central_dataset_item = dataset.items[6]
 
     pnp = PnPStub()
-    pnp.config.bottom_camera.location = dataset.camera_transform.world_location
+    pnp.config.bottom_camera.location = dataset.camera.position
 
     cal = BottomCameraCalibration(
         pnp=pnp,  # pyright: ignore[reportArgumentType]  # TODO: Remove once a real PickAndPlaceStub is created.
@@ -59,8 +59,8 @@ def test_bottom_camera_calibration():
 
     cal.step_1_seek_nozzle_to_camera_center()
 
-    assert cal.measured_camera_location is not None
-    assert cal.measured_camera_location.is_close(dataset.camera_transform.world_location, 1e-4)
+    assert cal.measured_camera_position is not None
+    assert cal.measured_camera_position.is_close(dataset.camera.position, 1e-4)
 
     # Step 2 - take and measure calibration images at different nozzle locations and calculate a camera matrix.
     # Reference images are in the same diamond pattern expected by take_calibration_images.
@@ -72,15 +72,12 @@ def test_bottom_camera_calibration():
 
     assert len(cal._world_locations) == len(cal._image_locations) == len(dataset.items)  # pyright: ignore[reportPrivateUsage]
 
-    measured = cal.measured_absolute_camera_transform
-    assert measured is not None
-    assert measured.pixels_per_mm == pytest.approx(dataset.camera_transform.pixels_per_mm, rel=1e-2)
-    assert measured.world_location.is_close(dataset.camera_transform.world_location, rel=1e-3)
-
-    centered = cal.measured_centered_camera_transform
-    assert centered is not None
+    calculated = cal.calculated_pose
+    assert calculated is not None
+    assert calculated.pixels_per_mm == pytest.approx(dataset.camera.pixels_per_mm, rel=1e-2)
+    assert calculated.position.is_close(dataset.camera.position, rel=1e-3)
 
     # Step 3 - apply the results to the pnp config.
     cal.step_3_apply_results()
 
-    assert pnp.config.bottom_camera.matrix == centered.matrix
+    assert pnp.config.bottom_camera.matrix == calculated.camera.forward

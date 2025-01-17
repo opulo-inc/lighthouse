@@ -106,9 +106,14 @@ class BacklashMeasurer:
 
     def measure_fid(self, axis: str = "", dist: int = 0, settle_time: float = 0.8):
         snapshot = self.pnp.take_snapshot("top", settle_time=settle_time)
-        camera = self.pnp.config.top_camera.camera_transform()
+        camera_pose = self.pnp.config.top_camera.pose()
 
-        fids = detect_fiducials(snapshot, camera_transform=camera, diameter_mm=1, margin=0.25)
+        fids = detect_fiducials(
+            snapshot,
+            camera_pose=camera_pose,
+            diameter_mm=1,
+            margin=0.25,
+        )
 
         if self.save_checkpoints:
             snapshot.save_checkpoints(f"snapshot-backlash-{axis}-_{dist}.webp")
@@ -116,7 +121,7 @@ class BacklashMeasurer:
         if not fids:
             raise RuntimeError()
 
-        return fids[0].world.xy
+        return fids[0].camera.xy
 
 
 def _main():

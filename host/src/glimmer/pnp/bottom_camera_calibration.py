@@ -10,8 +10,7 @@ from glimmer.common import logging
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.math import Vec2D
 from glimmer.pnp.types import CameraConfig
-from glimmer.vision import VisionImage, nozzle_detection
-from glimmer.vision.camera_transform import CameraTransform
+from glimmer.vision import CameraPose, VisionImage, nozzle_detection
 
 from .errors import CalibrationError, InvalidStateCalibrationError, MeasurementError
 from .pnp import PickAndPlace
@@ -37,10 +36,8 @@ class BottomCameraCalibration:
 
         self.camera_config = self.pnp.config.bottom_camera
 
-        self.measured_camera_location = None
-        self.calculated_camera_location = None
-        self.measured_absolute_camera_transform = None
-        self.measured_centered_camera_transform = None
+        self.measured_camera_position = None
+        self.calculated_pose = None
 
         self._world_locations: list[Vec2D] = []
         self._image_locations: list[Vec2D] = []
@@ -78,22 +75,22 @@ class BottomCameraCalibration:
             starting_location=starting_location,
             iterations=self.seek_iterations,
         )
-        self.measured_camera_location = result.final_location
+        self.measured_camera_position = result.final_location
 
         self._log.success(
             f"found bottom camera center location using {self.nozzle} nozzle",
-            location=self.measured_camera_location,
+            location=self.measured_camera_position,
         )
 
-        return self.measured_camera_location
+        return self.measured_camera_position
 
     def measure_nozzle(self, snapshot: IImageBitmap):
         snapshot = VisionImage(snapshot)
-        camera_transform = self.camera_config.camera_transform()
+        camera_transform = self.camera_config.pose()
 
         nozzle_location = nozzle_detection.detect_nozzle(
             snapshot,
-            camera_transform=camera_transform,
+            camera_pose=camera_transform,
             create_checkpoints=self.save_checkpoints,
         )
 
@@ -104,9 +101,9 @@ class BottomCameraCalibration:
             msg = "Nozzle not found"
             raise MeasurementError(msg)
 
-        self._log.debug(f"found nozzle at {nozzle_location.world}")
+        self._log.debug(f"found nozzle at {nozzle_location.camera}")
 
-        return nozzle_location.world.xy
+        return nozzle_location.camera.xy
 
     def step_2_measure_camera_transform(self):
         self._log.info(f"measuring bottom camera transform using {self.nozzle} nozzle...")
@@ -116,11 +113,11 @@ class BottomCameraCalibration:
         self.step_2c_move_to_camera_center()
 
     def step_2a_take_calibration_images(self):
-        if self.measured_camera_location is None:
+        if self.measured_camera_position is None:
             raise InvalidStateCalibrationError()
 
-        passthrough_transform = CameraTransform.create_passthrough(image_size=self.camera_config.image_size)
-        coords = [self.measured_camera_location + offset for offset in _generate_diamond_pattern(self.pattern_size)]
+        passthrough_transform = CameraPose.create_passthrough(image_size=self.camera_config.image_size)
+        coords = [self.measured_camera_position + offset for offset in _generate_diamond_pattern(self.pattern_size)]
 
         self._image_locations = []
         self._world_locations = []
@@ -141,7 +138,7 @@ class BottomCameraCalibration:
 
             result = nozzle_detection.detect_nozzle(
                 snapshot,
-                camera_transform=passthrough_transform,
+                camera_pose=passthrough_transform,
             )
 
             if result is None:
@@ -154,48 +151,42 @@ class BottomCameraCalibration:
         self._log.success("finished taking measurements")
 
     def step_2b_calculate_camera_matrix(self):
-        calculated = CameraTransform.create_from_corresponding_points(
+        calculated = CameraPose.create_from_corresponding_points(
             world_points=self._world_locations,
             image_points=self._image_locations,
             image_size=self.camera_config.image_size,
         )
 
-        self.calculated_camera_location = calculated.world_location
-        self.measured_absolute_camera_transform = calculated
-        self.measured_centered_camera_transform = calculated.create_centered()
+        self.calculated_pose = calculated
 
         self._log.success(
             f"measured camera transform using {self.nozzle} nozzle",
-            measured_location=self.measured_camera_location,
-            calculated_location=self.calculated_camera_location,
-            pxmm=self.measured_centered_camera_transform.pixels_per_mm,
-            matrix=self.measured_centered_camera_transform.matrix,
+            measured_location=self.measured_camera_position,
+            calculated_location=self.calculated_pose.position,
+            pxmm=self.calculated_pose.pixels_per_mm,
+            pose=self.calculated_pose,
         )
 
         return calculated
 
     def step_2c_move_to_camera_center(self):
-        if self.measured_absolute_camera_transform is None:
+        if self.calculated_pose is None:
             raise InvalidStateCalibrationError()
 
-        self.pnp.move_nozzle_xy(self.nozzle, *self.measured_absolute_camera_transform.world_location)
+        self.pnp.move_nozzle_xy(self.nozzle, *self.calculated_pose.position)
 
         self._log.info(f"moved {self.nozzle} over bottom camera")
 
     def step_3_apply_results(self):
-        location = self.measured_camera_location
-        absolute = self.measured_absolute_camera_transform
-        centered = self.measured_centered_camera_transform
-
-        if absolute is None or centered is None or location is None:
+        if self.calculated_pose is None or self.measured_camera_position is None:
             raise InvalidStateCalibrationError()
 
         self.pnp.config.bottom_camera = CameraConfig(
-            matrix=centered.matrix,
-            image_size=centered.image_size,
-            location=location,
-            pixels_per_mm=centered.pixels_per_mm,
-            flip_y=centered.flip_y,
+            matrix=self.calculated_pose.camera.forward,
+            image_size=self.calculated_pose.image_size,
+            location=self.measured_camera_position,
+            pixels_per_mm=self.calculated_pose.pixels_per_mm,
+            flip_y=True,
         )
         self._log.success("applied bottom camera measurements to pnp.config", config=self.pnp.config.bottom_camera)
 
