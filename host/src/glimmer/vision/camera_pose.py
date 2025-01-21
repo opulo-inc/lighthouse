@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Protocol, Self, override
 
 from glimmer.common.math import Matrix3, Vec2D
+from glimmer.common.math.vec2d import Vec2DLike
 from glimmer.vision.annotation import Annotator, SupportsAnnotate
 
 from .homography import estimate_affine_2d
@@ -198,27 +199,27 @@ class CameraPose:
         """Shortcut for `self.camera.reverse.map_radius()`"""
         return self.camera.reverse.map_radius(px)
 
-    def world_to_camera(self, v: Vec2D) -> Vec2D:
+    def world_to_camera(self, v: Vec2DLike) -> Vec2D:
         """Maps a point from world to camera space, shortcut for `self.world.forward.map_point()`."""
         return self.world.forward.map_point(v)
 
-    def camera_to_world(self, v: Vec2D) -> Vec2D:
+    def camera_to_world(self, v: Vec2DLike) -> Vec2D:
         """Maps a point from camera to world space, shortcut for `self.world.reverse.map_point()`."""
         return self.world.reverse.map_point(v)
 
-    def camera_to_image(self, v: Vec2D) -> Vec2D:
+    def camera_to_image(self, v: Vec2DLike) -> Vec2D:
         """Maps a point from camera to image space, shortcut for `self.camera.forward.map_point()`."""
         return self.camera.forward.map_point(v)
 
-    def image_to_camera(self, v: Vec2D) -> Vec2D:
+    def image_to_camera(self, v: Vec2DLike) -> Vec2D:
         """Maps a point from image to camera space, shortcut for `self.camera.reverse.map_point()`."""
         return self.camera.reverse.map_point(v)
 
-    def world_to_image(self, v: Vec2D) -> Vec2D:
+    def world_to_image(self, v: Vec2DLike) -> Vec2D:
         """Maps a point from world to image space, shortcut for `self.world_camera.forward.map_point()`."""
         return self.world_camera.forward.map_point(v)
 
-    def image_to_world(self, v: Vec2D) -> Vec2D:
+    def image_to_world(self, v: Vec2DLike) -> Vec2D:
         """Maps a point from image to world space, shortcut for `self.world_camera.reverse.map_point()`."""
         return self.world_camera.reverse.map_point(v)
 

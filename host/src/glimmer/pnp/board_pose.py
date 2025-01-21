@@ -5,8 +5,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from glimmer.common.math import Matrix3, Vec2D
-from glimmer.common.math.angle import Angle
+from glimmer.common.math import Angle, Matrix3, Vec2D, Vec2DLike
 from glimmer.vision.camera_pose import CameraPose
 from glimmer.vision.homography import estimate_affine_2d
 from glimmer.vision.spatial_transform import SpatialTransform
@@ -18,7 +17,7 @@ class BoardPose:
     """The matrices describing transformations from world to board space."""
 
     @classmethod
-    def create_from_position_and_rotation(cls, *, position: Vec2D, rotation: Angle | None = None):
+    def create_from_position_and_rotation(cls, *, position: Vec2DLike, rotation: Angle | None = None):
         """Creates a board pose from basic world location and rotation.
 
         Rotation pivots around the board place origin, which is typically at one of the board's corners, usually bottom
@@ -53,10 +52,10 @@ class BoardPose:
         """
         return SpatialTransform.create(forward=camera_pose.world_camera.forward @ self.world.reverse)
 
-    def board_to_world(self, v: Vec2D) -> Vec2D:
+    def board_to_world(self, v: Vec2DLike) -> Vec2D:
         """Shortcut to `self.world.reverse.map.point()`"""
         return self.world.reverse.map_point(v)
 
-    def world_to_board(self, v: Vec2D) -> Vec2D:
+    def world_to_board(self, v: Vec2DLike) -> Vec2D:
         """Shortcut to `self.world.forward.map.point()`"""
         return self.world.forward.map_point(v)

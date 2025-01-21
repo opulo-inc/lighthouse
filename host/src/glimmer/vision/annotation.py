@@ -23,7 +23,7 @@ from glimmer.common.canvas2d import (
 )
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.canvas2d.types import PathLike
-from glimmer.common.math import Vec2D
+from glimmer.common.math import Vec2D, Vec2DLike
 
 
 @runtime_checkable
@@ -173,7 +173,7 @@ class Annotator(ImageEncodingWithToImageMixin):
     def draw_crosshairs(
         self,
         *,
-        center: Vec2D | None = None,
+        center: Vec2DLike | None = None,
         color: Color | None = None,
         thickness: float | None = None,
         blend: GlobalCompositeOperation | None = None,
@@ -182,7 +182,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         h = self.canvas.height
         if center is None:
             center = Vec2D(w / 2, h / 2)
-        cx, cy = center
+        cx, cy = Vec2D.create(center)
 
         self.context.save()
         self.context.global_composite_operation = blend if blend else self.styles.crosshair_blend
@@ -197,7 +197,7 @@ class Annotator(ImageEncodingWithToImageMixin):
     def draw_grid(
         self,
         *,
-        center: Vec2D | None = None,
+        center: Vec2DLike | None = None,
         spacing: float = 10,
         color: Color | None = None,
         thickness: float | None = None,
@@ -207,7 +207,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         h = self.canvas.height
         if center is None:
             center = Vec2D(w / 2, h / 2)
-        cx, cy = center
+        cx, cy = Vec2D.create(center)
 
         h_steps = ceil(w / spacing) // 2
         v_steps = ceil(h / spacing) // 2
