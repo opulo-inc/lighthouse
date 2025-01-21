@@ -2,15 +2,58 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
 
+from collections.abc import Sequence
 from math import atan2
-from typing import Self
+from typing import Self, SupportsFloat, overload
 
 from ._vecbase import VecBase
 from .angle import Angle
 
+type Vec2DLike = Vec2D | tuple[SupportsFloat, SupportsFloat] | Sequence[SupportsFloat]
+
 
 class Vec2D(VecBase, dimensions=2):
+    """A 2-dimensional vector"""
+
+    @overload
+    @classmethod
+    def create(cls, x: Vec2DLike) -> Vec2D: ...
+    @overload
+    @classmethod
+    def create(cls, x: SupportsFloat, y: SupportsFloat) -> Vec2D: ...
+
+    @overload
+    @classmethod
+    def create(cls, x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None) -> Vec2D: ...
+
+    # Note: this overload is included so that callers can re-use the same signature without needing to do any type
+    # testing.
+
+    @classmethod
+    def create(cls, x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None) -> Vec2D:
+        """Creates a Vec2D from the given arguments:
+
+        - If both `x` and `y` are `float`, returns `Vec2D(x, y)`.
+        - If `x` is a `Vec2D`, returns `x` as-is.
+        - If `x` is a `tuple[float, float]` or a sequence of `float`s of length `2`, returns `Vec2D(*x)`
+        - Otherwise raises a `ValueError`.
+
+        """
+        match x:
+            case Vec2D():
+                return x
+            case SupportsFloat() if y is not None:
+                return Vec2D(x, y)
+            case tuple():
+                return Vec2D(*x)
+            case Sequence() if len(x) == 2:
+                return Vec2D(*x)
+            case _:
+                msg = f"Vec2D.create() expects either two floats, a tuple or sequence of two floats, or a Vec2D, received {x=!r} {y=!r}"
+                raise ValueError(msg)
+
     @property
     def x(self) -> float:
         return self[0]

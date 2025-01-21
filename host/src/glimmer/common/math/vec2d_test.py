@@ -21,6 +21,23 @@ def test_construct():
     assert v.y == 2.3
 
 
+def test_create():
+    assert Vec2D.create((1, 2)) == (1, 2)
+    assert Vec2D.create([1, 2]) == (1, 2)
+    assert Vec2D.create(1, 2) == (1, 2)
+    assert Vec2D.create(Vec2D(1, 2)) == (1, 2)
+
+    # Degenerate cases
+
+    assert Vec2D.create((1, 2), 3) == (1, 2)
+
+    with pytest.raises(ValueError, match="expects"):
+        Vec2D.create(1)
+
+    with pytest.raises(ValueError, match="expects"):
+        Vec2D.create([1, 2, 3])
+
+
 @pytest.mark.parametrize(
     ("x", "y", "mag"),
     [
