@@ -24,13 +24,12 @@ import pydantic
 import pydantic_core
 
 from .angle import Angle
-from .vec2d import Vec2D
+from .vec2d import Vec2D, Vec2DLike
 
 type _6Elements = tuple[float, float, float, float, float, float]
 type _9Elements = tuple[float, float, float, float, float, float, float, float, float]
 type _NPMat3x3 = np.ndarray[tuple[int, int], np.dtype[np.float64]]
 type _NPMatUnshaped = np.ndarray[tuple[int, ...], np.dtype[np.floating]]
-type _Vec2DLike = Vec2D | tuple[float, float]
 
 
 class Matrix3:
@@ -93,12 +92,12 @@ class Matrix3:
 
     @overload
     @classmethod
-    def make_translation(cls, tx: _Vec2DLike) -> Matrix3: ...
+    def make_translation(cls, tx: Vec2DLike) -> Matrix3: ...
     @overload
     @classmethod
-    def make_translation(cls, tx: float, ty: float) -> Matrix3: ...
+    def make_translation(cls, tx: SupportsFloat, ty: SupportsFloat) -> Matrix3: ...
     @classmethod
-    def make_translation(cls, tx: _Vec2DLike | float, ty: float | None = None) -> Matrix3:
+    def make_translation(cls, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
         """Creates a new matrix that translates by `(tx, ty)`.
 
         The returned matrix is:
@@ -109,19 +108,18 @@ class Matrix3:
             |  0   0   1  |
         ```
         """
-        if isinstance(tx, Vec2D | tuple):
-            tx, ty = tx
+        tx, ty = Vec2D.create(tx, ty)
         assert ty is not None
         return cls((1, 0, tx, 0, 1, ty, 0, 0, 1))
 
     @overload
     @classmethod
-    def make_scale(cls, sx: _Vec2DLike) -> Matrix3: ...
+    def make_scale(cls, sx: Vec2DLike) -> Matrix3: ...
     @overload
     @classmethod
-    def make_scale(cls, sx: float, sy: float | None = None) -> Matrix3: ...
+    def make_scale(cls, sx: SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
     @classmethod
-    def make_scale(cls, sx: _Vec2DLike | float, sy: float | None = None) -> Matrix3:
+    def make_scale(cls, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
         """Creates a new matrix that scales by `(sx, xy)`.
 
         If `sy` is omitted, it's set the same as `sx`.
@@ -134,11 +132,7 @@ class Matrix3:
             |  0   0   1  |
         ```
         """
-        if isinstance(sx, Vec2D | tuple):
-            sx, sy = sx
-
-        if sy is None:
-            sy = sx
+        sx, sy = Vec2D.create(sx, sx if sy is None and isinstance(sx, SupportsFloat) else sy)
 
         return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1))
 
@@ -146,7 +140,7 @@ class Matrix3:
     def make_rotation(
         cls,
         angle: Angle | float,
-        pivot: _Vec2DLike | None = None,
+        pivot: Vec2DLike | None = None,
     ) -> Matrix3:
         """Creates a new matrix that rotates by `angle` with an optional pivot point.
 
@@ -169,7 +163,7 @@ class Matrix3:
         if pivot is None:
             pivot = (0, 0)
 
-        px, py = pivot
+        px, py = Vec2D.create(pivot)
         theta = angle.radians if isinstance(angle, Angle) else angle
         cos_t = np.cos(theta)
         sin_t = np.sin(theta)
@@ -187,7 +181,7 @@ class Matrix3:
     def make_rotation_deg(
         cls,
         deg: float,
-        pivot: _Vec2DLike | None = None,
+        pivot: Vec2DLike | None = None,
     ) -> Matrix3:
         """Like `make_rotation()`, but accepts degrees instead of radians."""
         return cls.make_rotation(Angle.from_degrees(deg), pivot=pivot)
@@ -279,27 +273,20 @@ class Matrix3:
         return self.map_point(0, 0)
 
     @overload
-    def map_point(self, v_x: float, y: float) -> Vec2D: ...
+    def map_point(self, v_x: SupportsFloat, y: SupportsFloat) -> Vec2D: ...
     @overload
-    def map_point(self, v_x: _Vec2DLike) -> Vec2D: ...
-    @overload
-    def map_point(self, v_x: _Vec2DLike | float, y: float | None = None) -> Vec2D: ...
-    def map_point(self, v_x: _Vec2DLike | float, y: float | None = None) -> Vec2D:
+    def map_point(self, v_x: Vec2DLike) -> Vec2D: ...
+    def map_point(self, v_x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None) -> Vec2D:
         """Applies forward transformation to the given point."""
-        match v_x:
-            case Vec2D() | tuple():
-                v = v_x
-            case SupportsFloat():
-                assert y is not None
-                v = v_x, y
+        x, y = Vec2D.create(v_x, y)
 
-        return Vec2D(*(self._elements @ (*v, 1))[:2])
+        return Vec2D(*(self._elements @ (x, y, 1))[:2])
 
-    def map_points(self, vecs: Iterable[_Vec2DLike]) -> Generator[Vec2D]:
+    def map_points(self, vecs: Iterable[Vec2DLike]) -> Generator[Vec2D]:
         """Applies forward transformation to the given points."""
         return (self.map_point(v) for v in vecs)
 
-    def map_radius(self, r: float) -> float:
+    def map_radius(self, r: SupportsFloat) -> float:
         """Applies forward transformation to a *radius*.
 
         This works by constructing a circle in source space and transforming it into destination space. Since the
