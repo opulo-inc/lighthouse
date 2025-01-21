@@ -38,6 +38,7 @@
         }
     ],
     "words": [
+        "BGRA",
         "cameraio",
         "dasherized",
         "dasherizes",
@@ -49,6 +50,7 @@
         "Homographies",
         "homography",
         "machineio",
+        "ndarray",
         "Opulo",
         "ustreamer",
         "Zustand"

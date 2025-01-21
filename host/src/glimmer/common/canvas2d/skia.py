@@ -100,7 +100,7 @@ class SkiaImageBitmap(BaseImageBitmap, IImageBitmapCreator):
             data = skia.Data.MakeWithCopy(filename_or_bytes)
             img = skia.Image.MakeFromEncoded(data)
 
-        # Force colorType to RGBA, as on some platforms Skia will load images as BRGA instead.
+        # Force colorType to RGBA, as on some platforms Skia will load images as BGRA instead.
         if img.colorType() == skia.kBGRA_8888_ColorType:
             img = img.makeRasterImage()
             img.convert(colorType=skia.kRGBA_8888_ColorType, alphaType=skia.kUnpremul_AlphaType)
@@ -261,7 +261,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
                 weight = skia.FontStyle.Weight.kNormal_Weight
             case "bold":
                 weight = skia.FontStyle.Weight.kBold_Weight
-            case _:  # pyright: ignore[reportUnnecessaryComparison]
+            case _:
                 weight = skia.FontStyle.Weight.kNormal_Weight
 
         match font_info.style:
@@ -271,7 +271,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
                 slant = skia.FontStyle.Slant.kItalic_Slant
             case "oblique":
                 slant = skia.FontStyle.Slant.kOblique_Slant
-            case _:  # pyright: ignore[reportUnnecessaryComparison]
+            case _:
                 slant = skia.FontStyle.Slant.kUpright_Slant
 
         font_style = skia.FontStyle(weight, skia.FontStyle.Width.kNormal_Width, slant)

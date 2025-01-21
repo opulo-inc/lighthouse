@@ -343,7 +343,7 @@ class Matrix3:
                 return self.concat(other)
             case Vec2D():
                 return self.map_point(other)
-            case _:  # pyright: ignore[reportUnnecessaryComparison]
+            case _:
                 raise TypeError
 
     @override
