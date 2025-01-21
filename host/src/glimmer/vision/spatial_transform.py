@@ -36,11 +36,19 @@ class SpatialTransform:
     @classmethod
     def create(
         cls,
-        forward: Matrix3,
+        forward: Matrix3 | None = None,
         reverse: Matrix3 | None = None,
         name: str | None = None,
     ):
-        return cls(forward=forward, reverse=reverse or forward.inverse(), name=name or "unnamed")
+        if forward is None and reverse is not None:
+            forward = reverse.inverse()
+        if reverse is None and forward is not None:
+            reverse = forward.inverse()
+        if forward is None or reverse is None:
+            msg = f"{cls.__name__}.create() requires at least one of forward or reverse"
+            raise ValueError(msg)
+
+        return cls(forward=forward, reverse=reverse, name=name or "unnamed")
 
     def inverse(self, name: str | None = None) -> Self:
         """Returns the inverse of this space transform, mapping destination space to source space."""
