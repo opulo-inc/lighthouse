@@ -22,7 +22,7 @@ _720P: ImageSize = (1280, 720)
 
 @dataclass(slots=True, frozen=True, kw_only=True)
 class CameraPose:
-    """A camera's pose describes its geometric properies and provides means of transforming between world, camera,
+    """A camera's pose describes its geometric properties and provides means of transforming between world, camera,
     and image space.
 
     This is analogous to the model/view/projection stack seem in graphics and games, but adapted for machine-mounted
