@@ -198,6 +198,30 @@ class CameraPose:
         """Shortcut for `self.camera.reverse.map_radius()`"""
         return self.camera.reverse.map_radius(px)
 
+    def world_to_camera(self, v: Vec2D) -> Vec2D:
+        """Maps a point from world to camera space, shortcut for `self.world.forward.map_point()`."""
+        return self.world.forward.map_point(v)
+
+    def camera_to_world(self, v: Vec2D) -> Vec2D:
+        """Maps a point from camera to world space, shortcut for `self.world.reverse.map_point()`."""
+        return self.world.reverse.map_point(v)
+
+    def camera_to_image(self, v: Vec2D) -> Vec2D:
+        """Maps a point from camera to image space, shortcut for `self.camera.forward.map_point()`."""
+        return self.camera.forward.map_point(v)
+
+    def image_to_camera(self, v: Vec2D) -> Vec2D:
+        """Maps a point from image to camera space, shortcut for `self.camera.reverse.map_point()`."""
+        return self.camera.reverse.map_point(v)
+
+    def world_to_image(self, v: Vec2D) -> Vec2D:
+        """Maps a point from world to image space, shortcut for `self.world_camera.forward.map_point()`."""
+        return self.world_camera.forward.map_point(v)
+
+    def image_to_world(self, v: Vec2D) -> Vec2D:
+        """Maps a point from image to world space, shortcut for `self.world_camera.reverse.map_point()`."""
+        return self.world_camera.reverse.map_point(v)
+
     def __annotate__(self, annotations: Annotator, **kwargs):
         # Avoid having the grid be far too dense for low pixels/mm camera spaces
         spacing = self.pixels_per_mm

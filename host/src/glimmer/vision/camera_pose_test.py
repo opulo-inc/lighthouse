@@ -44,6 +44,8 @@ def test_create_from_known_properties():
     assert camera.camera.reverse.map_point(Vec2D(640, 360)) == (0, 0)
     assert camera.camera.forward.map_radius(1) == 20
     assert camera.camera.reverse.map_radius(20) == 1
+    assert camera.camera_to_image(Vec2D(0, 0)) == (640, 360)
+    assert camera.image_to_camera(Vec2D(640, 360)) == (0, 0)
 
     # Check that y and x move in the correct direction in each space. Y is up in camera space, but down in image space.
     assert camera.camera.forward.map_point(Vec2D(1, 1)) == (660, 340)
@@ -54,10 +56,14 @@ def test_create_from_known_properties():
     # Check mapping from world -> camera, these are dependent on the position.
     assert camera.world.forward.map_point(100, 100) == (0, 0)
     assert camera.world.reverse.map_point(0, 0) == (100, 100)
+    assert camera.world_to_camera(Vec2D(100, 100)) == (0, 0)
+    assert camera.camera_to_world(Vec2D(0, 0)) == (100, 100)
 
     # Finally, check mapping from world -> image.
     assert camera.world_camera.forward.map_point(100, 100) == (640, 360)
     assert camera.world_camera.reverse.map_point(640, 360) == (100, 100)
+    assert camera.world_to_image(Vec2D(100, 100)) == (640, 360)
+    assert camera.image_to_world(Vec2D(640, 360)) == (100, 100)
 
 
 def test_create_from_corresponding_points():
