@@ -13,6 +13,7 @@ from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
 from glimmer.vision import VisionImage
+from glimmer.vision.annotation import Annotator
 from glimmer.vision.fiducial_detection import detect_fiducials
 
 from .errors import (
@@ -85,7 +86,13 @@ class PickAndPlace:
         if nozzle is not None and nozzle not in self.config.nozzles:
             raise InvalidNozzleError(nozzle, self.config.nozzles)
 
-    def move_xy_uncalibrated(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+    def move_xy_uncalibrated(
+        self,
+        x: float,
+        y: float,
+        *,
+        safe_z: bool = True,
+    ) -> Vec2D:
         motion = self.motion
         dest = Vec2D(x, y)
 
@@ -102,19 +109,38 @@ class PickAndPlace:
 
         return dest
 
-    def move_xy(self, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+    def move_xy(
+        self,
+        x: float,
+        y: float,
+        *,
+        safe_z: bool = True,
+    ) -> Vec2D:
         self._check(xy_calibrated=True)
 
         destination = Vec2D(x, y)
         adjusted = destination + self.state().xy_offset
 
-        self.move_xy_uncalibrated(*adjusted, safe_z=safe_z)
+        self.move_xy_uncalibrated(
+            *adjusted,
+            safe_z=safe_z,
+        )
 
         return destination
 
-    def move_xy_relative(self, x: float = 0, y: float = 0, *, safe_z: bool = True) -> Vec2D:
+    def move_xy_relative(
+        self,
+        x: float = 0,
+        y: float = 0,
+        *,
+        safe_z: bool = True,
+        backlash_compensation: bool = True,
+    ) -> Vec2D:
         dst = self.state().head_location + Vec2D(x, y)
-        return self.move_xy(*dst, safe_z=safe_z)
+        return self.move_xy(
+            *dst,
+            safe_z=safe_z,
+        )
 
     def move_safe_z(self):
         self._check(homed=True)
@@ -122,20 +148,42 @@ class PickAndPlace:
         self.motion.finish_moves()
         self._update_state()
 
-    def move_nozzle_xy(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
+    def move_nozzle_xy(
+        self,
+        nozzle: str,
+        x: float,
+        y: float,
+        *,
+        safe_z: bool = True,
+        backlash_compensation: bool = True,
+    ) -> Vec2D:
         self._check(nozzle=nozzle)
 
         destination = Vec2D(x, y)
         adjusted = destination - self.config.nozzles[nozzle].offset
 
-        self.move_xy(*adjusted, safe_z=safe_z)
+        self.move_xy(
+            *adjusted,
+            safe_z=safe_z,
+        )
 
         return destination
 
-    def move_nozzle_xy_relative(self, nozzle: str, x: float = 0, y: float = 0, *, safe_z: bool = True) -> Vec2D:
+    def move_nozzle_xy_relative(
+        self,
+        nozzle: str,
+        x: float = 0,
+        y: float = 0,
+        *,
+        safe_z: bool = True,
+    ) -> Vec2D:
         self._check(nozzle=nozzle)
         dst = self.state().nozzles[nozzle].location.xy + Vec2D(x, y)
-        return self.move_nozzle_xy(nozzle, *dst, safe_z=safe_z)
+        return self.move_nozzle_xy(
+            nozzle,
+            *dst,
+            safe_z=safe_z,
+        )
 
     def move_nozzle_z(self, nozzle: str, z: float) -> float:
         self._check(homed=True, nozzle=nozzle)
@@ -193,7 +241,12 @@ class PickAndPlace:
         )
 
     def take_snapshot(
-        self, camera: CameraName, *, settle_time: float | None = None, save_as: str | None = None
+        self,
+        camera: CameraName,
+        *,
+        settle_time: float | None = None,
+        save_as: str | None = None,
+        annotate_pose: bool = False,
     ) -> VisionImage:
         # TODO: We only need to sleep if the machine moved recently enough to cause the camera image to not yet be
         # stable.
@@ -205,6 +258,11 @@ class PickAndPlace:
         time.sleep(settle_time)
 
         snapshot = VisionImage(self.cameraio.take_snapshot(camera))
+
+        if annotate_pose:
+            ann = Annotator(snapshot)
+            ann.annotate(self.config.top_camera.pose() if camera == "top" else self.config.bottom_camera.pose())
+            snapshot = VisionImage(ann)
 
         if save_as is not None:
             snapshot.save(save_as)
