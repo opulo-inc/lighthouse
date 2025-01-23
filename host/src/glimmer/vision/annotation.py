@@ -113,7 +113,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         x: float,
         y: float,
         *,
-        color: Color | None,
+        color: Color | None = None,
         font: str | None = None,
     ):
         self.context.font = font if font else self.styles.label_font
