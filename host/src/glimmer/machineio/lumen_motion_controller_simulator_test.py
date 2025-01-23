@@ -7,12 +7,14 @@
 
 import pytest
 
+from glimmer.common.math import Vec2D
+
 from .lumen_motion_controller import LumenMotionController
 from .motion_controller import IMotionController
 
 
 @pytest.fixture
-def controller(simulator, simulator_gcodeio, simulator_i2cio) -> IMotionController:
+def controller(simulator, simulator_gcodeio, simulator_i2cio) -> LumenMotionController:
     simulator.reset()
     return LumenMotionController(gcodeio=simulator_gcodeio, i2cio=simulator_i2cio)
 
@@ -76,6 +78,80 @@ def test_move_constrains_axes(simulator, controller):
     assert controller.state().axes["x"].position == 0
     assert controller.state().axes["y"].position == 0
     assert controller.state().axes["z"].position == 0
+
+
+def test_move_backlash_compensation(simulator, controller):
+    simulator.record = True
+    controller.config.apply_axis_limits = False
+    controller.set_backlash_compensation(enabled=True, direction=Vec2D(1, 1))
+
+    # Moving in the preferred direction shouldn't apply any additional moves.
+    controller.reset()
+    simulator.reset()
+    controller.move(dict(x=10, y=5))
+    # One for the initial state, one for the move.
+    assert len(simulator.history) == 2
+    assert simulator.history[-1].x_axis == 10
+    assert simulator.history[-1].y_axis == 5
+
+    # Moving against the preferred direction should add an extra move.
+    controller.reset()
+    simulator.reset()
+    controller.move(dict(x=-10, y=-5))
+    # One for initial state, one for the adjusted move, one for the final move.
+    assert len(simulator.history) == 3
+    assert simulator.history[-2].x_axis == -11
+    assert simulator.history[-2].y_axis == -6
+    assert simulator.history[-1].x_axis == -10
+    assert simulator.history[-1].y_axis == -5
+
+    # Test movement with only one axis going against the direction.
+    # y axis
+    controller.reset()
+    simulator.reset()
+    controller.move(dict(x=10, y=-5))
+    assert len(simulator.history) == 3
+    assert simulator.history[-2].x_axis == 10
+    assert simulator.history[-2].y_axis == -6
+    assert simulator.history[-1].x_axis == 10
+    assert simulator.history[-1].y_axis == -5
+    # x axis
+    controller.reset()
+    simulator.reset()
+    controller.move(dict(x=-10, y=5))
+    assert len(simulator.history) == 3
+    assert simulator.history[-2].x_axis == -11
+    assert simulator.history[-2].y_axis == 5
+    assert simulator.history[-1].x_axis == -10
+    assert simulator.history[-1].y_axis == 5
+
+    # Test movement of unrelated axes
+    controller.reset()
+    simulator.reset()
+    controller.move(dict(z=10, a=12))
+    assert len(simulator.history) == 2
+    assert simulator.history[-1].x_axis == 0
+    assert simulator.history[-1].y_axis == 0
+    assert simulator.history[-1].z_axis == 10
+    assert simulator.history[-1].a_axis == 12
+
+    # Test combined movement
+    controller.reset()
+    simulator.reset()
+    controller.move(dict(x=-10, y=5, a=13))
+    assert len(simulator.history) == 3
+    assert simulator.history[-1].x_axis == -10
+    assert simulator.history[-1].y_axis == 5
+    assert simulator.history[-1].a_axis == 13
+
+    # Test movement with explicitly disabling backlash compensation
+    controller.reset()
+    controller.set_backlash_compensation(enabled=False)
+    simulator.reset()
+    controller.move(dict(x=-10, y=-5))
+    assert len(simulator.history) == 2
+    assert simulator.history[-1].x_axis == -10
+    assert simulator.history[-1].y_axis == -5
 
 
 def test_move_virtual_z(simulator, controller: IMotionController):

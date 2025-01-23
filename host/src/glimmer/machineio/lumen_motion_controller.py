@@ -9,9 +9,10 @@ from typing import override
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.math import BBox3D, Vec3D
+from glimmer.common.math import BBox3D, Vec2D, Vec3D
 
 from . import gcode
+from .backlash_compensation import NoBacklashCompensation, OneSidedBacklashCompensation
 from .gcodeio import IGCodeIO
 from .i2cio import II2CIO
 from .motion_controller import AxisState, IMotionController, LightRGBA, MotionControllerState
@@ -33,6 +34,8 @@ class LumenMotionControllerConfig(pydantic.BaseModel):
     safe_z: float = 63 / 2
     default_top_light: LightRGBA = (255, 255, 255, 255)
     default_bottom_light: LightRGBA = (255, 255, 255, 255)
+    backlash_compensation: bool = True
+    backlash_compensation_direction: Vec2D = Vec2D(0.2, 0.2)
 
 
 class LumenMotionController(IMotionController):
@@ -86,6 +89,8 @@ class LumenMotionController(IMotionController):
         # to do any I/O, so they seem fine for now.
         self._gcodeio.on_connected(self.handle_connected)
         self._gcodeio.on_disconnected(self.handle_disconnected)
+
+        self.set_backlash_compensation()
 
     def _reset_state(self):
         self._state_helper.set(
@@ -185,6 +190,19 @@ class LumenMotionController(IMotionController):
         self.gcode(gcode.encode(g=1, f=velocity_mm_m))
         self.gcode(gcode.encode(m=204, p=acceleration_mm_s2, t=acceleration_mm_s2, r=acceleration_mm_s2))
 
+    def set_backlash_compensation(self, *, enabled: bool | None = None, direction: Vec2D | None = None):
+        if enabled is not None:
+            self.config.backlash_compensation = enabled
+        if direction is not None:
+            self.config.backlash_compensation_direction = direction
+
+        if self.config.backlash_compensation:
+            self._backlash_compensation = OneSidedBacklashCompensation(
+                direction=self.config.backlash_compensation_direction
+            )
+        else:
+            self._backlash_compensation = NoBacklashCompensation()
+
     @override
     def read_firmware_info(self) -> str:
         res = self.gcode(gcode.encode(m=115))
@@ -218,8 +236,7 @@ class LumenMotionController(IMotionController):
         # Update reported_position for all axes
         self.read_position()
 
-    @override
-    def move(self, axes: dict[str, float]) -> None:
+    def _move(self, axes: dict[str, float]) -> None:
         for axis in self._virtual_axes:
             axis.apply_move(axes)
 
@@ -232,6 +249,22 @@ class LumenMotionController(IMotionController):
         self._state_helper.update_positions(axes)
 
         self.gcode(gcode.encode(g=0, **axes))
+
+    @override
+    def move(self, axes: dict[str, float]) -> None:
+        if self.config.backlash_compensation and ("x" in axes or "y" in axes):
+            state = self.state()
+            start = Vec2D(state.position["x"], state.position["y"])
+            dest = Vec2D(axes.pop("x", start.x), axes.pop("y", start.y))
+
+            print(f"applying compensation for {dest}")
+
+            for mx, my in self._backlash_compensation.apply(start, dest):
+                self._move(axes=dict(x=mx, y=my, **axes))
+
+            return None
+
+        return self._move(axes)
 
     @override
     def safe_z(self) -> None:
