@@ -257,8 +257,6 @@ class LumenMotionController(IMotionController):
             start = Vec2D(state.position["x"], state.position["y"])
             dest = Vec2D(axes.pop("x", start.x), axes.pop("y", start.y))
 
-            print(f"applying compensation for {dest}")
-
             for mx, my in self._backlash_compensation.apply(start, dest):
                 self._move(axes=dict(x=mx, y=my, **axes))
 
