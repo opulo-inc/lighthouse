@@ -10,6 +10,7 @@ import os
 import selectors
 import time
 from collections.abc import ByteString
+from copy import copy
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -57,11 +58,14 @@ class LumenSimulator:
         self.state = LumenSimulatorState()
         self.stop = False
         self.photon = PhotonSimulator()
+        self.record = False
+        self.history: list[LumenSimulatorState] = [copy(self.state)]
         self._gcode_log = logging.bind(prefix="gcode")
         self._last_report_time = 0
 
     def reset(self):
         self.state = LumenSimulatorState()
+        self.history = [copy(self.state)]
         self.photon.reset()
 
     def _writeln(self, line: str):
@@ -226,6 +230,9 @@ class LumenSimulator:
             case _:
                 logging.warning("Unknown command.")
                 self._reply(f'Unknown command: "{line}"', ok=True)
+
+        if self.record and self.state != self.history[-1]:
+            self.history.append(copy(self.state))
 
     def cmd_linear_move(self, cmd: gcode.Command):
         s = self.state
