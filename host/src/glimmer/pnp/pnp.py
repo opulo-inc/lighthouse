@@ -134,7 +134,6 @@ class PickAndPlace:
         y: float = 0,
         *,
         safe_z: bool = True,
-        backlash_compensation: bool = True,
     ) -> Vec2D:
         dst = self.state().head_location + Vec2D(x, y)
         return self.move_xy(
@@ -155,7 +154,6 @@ class PickAndPlace:
         y: float,
         *,
         safe_z: bool = True,
-        backlash_compensation: bool = True,
     ) -> Vec2D:
         self._check(nozzle=nozzle)
 
