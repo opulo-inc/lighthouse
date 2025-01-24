@@ -68,7 +68,7 @@ def mat_ensure_encodable_channel_order(mat: MatLike, colorspace: Colorspace) -> 
     return mat
 
 
-def mat_encode(mat: MatLike, mime_type: canvas2d.ImageMIMETypeOrAlias, quality: float | None = None) -> bytes:
+def mat_encode(mat: MatLike, *, mime_type: canvas2d.ImageMIMETypeOrAlias, quality: float | None = None) -> bytes:
     if quality is None:
         quality = default_image_quality_for_mime_type(mime_type)
 
@@ -90,6 +90,24 @@ def mat_encode(mat: MatLike, mime_type: canvas2d.ImageMIMETypeOrAlias, quality: 
     return result.tobytes()
 
 
+def mat_encode_from_colorspace(
+    mat: MatLike, *, colorspace: Colorspace, mime_type: canvas2d.ImageMIMETypeOrAlias, quality: float | None = None
+) -> bytes:
+    mat = mat_ensure_encodable_channel_order(mat, colorspace)
+    return mat_encode(mat, mime_type=mime_type, quality=quality)
+
+
+def mat_save(*, filename: PathLike, mat: MatLike, quality: float | None = None):
+    img_format = image_mime_type_from_path(filename)
+    encoded = mat_encode(mat, mime_type=img_format, quality=quality)
+    Path(filename).write_bytes(encoded)
+
+
+def mat_save_from_colorspace(*, filename: PathLike, mat: MatLike, colorspace: Colorspace, quality: float | None = None):
+    mat = mat_ensure_encodable_channel_order(mat, colorspace)
+    return mat_save(filename=filename, mat=mat, quality=quality)
+
+
 def mat_load(filename_or_bytes: PathLike | bytes) -> tuple[MatLike, Colorspace]:
     flags = cv2.IMREAD_UNCHANGED
     if isinstance(filename_or_bytes, str | Path | os.PathLike):
@@ -102,9 +120,3 @@ def mat_load(filename_or_bytes: PathLike | bytes) -> tuple[MatLike, Colorspace]:
     colorspace = "BGRA" if mat.shape[-1] == 4 else "BGR"
 
     return mat, colorspace
-
-
-def mat_save(filename: PathLike, mat: MatLike, quality: float | None = None):
-    img_format = image_mime_type_from_path(filename)
-    encoded = mat_encode(mat, img_format, quality)
-    Path(filename).write_bytes(encoded)
