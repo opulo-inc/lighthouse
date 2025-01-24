@@ -171,20 +171,27 @@ def test_to_canvas_image_bitmap():
     assert np.all(canvas_img.data() == red_4x4_pixels)
 
 
-def test_checkpointing(tmp_path):
+def test_checkpoints_and_annotations(tmp_path):
     cv_img = VisionImage.load(red_4x4_path())
+    annotation = ImageBitmap.create(4, 4)
 
     assert len(cv_img.checkpoints) == 0
 
-    cv_img.checkpoint("initial")
-    cv_img.checkpoint("second checkpoint!", annotated=ImageBitmap.create(4, 4))
+    cv_img.add_annotation(annotation, "annotation without checkpoint")
+    cv_img.add_checkpoint("first")
+    cv_img.add_checkpoint("second")
+    cv_img.add_annotation(annotation, "annotation for second checkpoint")
+    cv_img.add_annotation(annotation)
+
     assert len(cv_img.checkpoints) == 2
+    assert len(cv_img.annotations) == 3
 
-    # Save the checkpoints and check that it saves everything.
-    cv_img.save_checkpoints(tmp_path / "red.webp")
+    # Save the checkpoints and annotations and check that it saves everything.
+    cv_img.save_all(tmp_path / "red.webp")
 
-    assert (tmp_path / "red-0-initial.webp").exists(), "initial checkpoint image should've been saved"
-    assert (tmp_path / "red-1-second-checkpoint.webp").exists(), "second checkpoint image should've been saved"
-    assert (
-        tmp_path / "red-1-second-checkpoint.annotated.webp"
-    ).exists(), "annotated second checkpoint image should've been saved"
+    assert (tmp_path / "red.webp").exists()
+    assert (tmp_path / "red-__-00-annotation-without-checkpoint.webp").exists()
+    assert (tmp_path / "red-00-first.webp").exists()
+    assert (tmp_path / "red-01-second.webp").exists()
+    assert (tmp_path / "red-01-00-annotation-for-second-checkpoint.webp").exists()
+    assert (tmp_path / "red-01-01.webp").exists()
