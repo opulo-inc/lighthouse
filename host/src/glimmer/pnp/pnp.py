@@ -307,7 +307,7 @@ class PickAndPlace:
                 raise FiducialNotFoundError()
 
             self._log.info(f"found {len(fids)} fiducials")
-            snapshot.save_checkpoints("snapshot-fiducial.webp")
+            snapshot.save_all("snapshot-fiducial.webp")
 
             return fids[0].camera.xy
 

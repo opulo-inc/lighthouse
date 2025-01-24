@@ -114,7 +114,7 @@ class NozzleOffsetCalibration:
         if not marks:
             raise MarkNotFoundError()
 
-        snapshot.save_checkpoints("snapshot-nozzle-mark.webp")
+        snapshot.save_all("snapshot-nozzle-mark.webp")
 
         return marks[0].camera.xy
 

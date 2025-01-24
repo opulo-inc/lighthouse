@@ -36,10 +36,10 @@ from .pnp import PickAndPlace
 
 
 class BacklashMeasurer:
-    def __init__(self, pnp: PickAndPlace, *, save_checkpoints: bool = False):
+    def __init__(self, pnp: PickAndPlace, *, save_annotations: bool = False):
         super().__init__()
         self.pnp = pnp
-        self.save_checkpoints = save_checkpoints
+        self.save_annotations = save_annotations
         self._log = logging.bind(prefix="backlash-measurement")
 
     def step_0_check_state(self):
@@ -280,8 +280,9 @@ class BacklashMeasurer:
             margin=0.25,
         )
 
-        if self.save_checkpoints:
-            snapshot.checkpoints[-1].save(f"snapshot-backlash-{name}.webp")
+        if self.save_annotations:
+            snapshot.last_annotation.save(f"snapshot-backlash-{name}.webp")
+            snapshot.last_checkpoint.save(f"snapshot-backlash-{name}.webp")
             snapshot.save(f"snapshot-backlash-{name}.webp")
 
         if not fids:
@@ -323,7 +324,7 @@ class BacklashResults:
 
     def plot_fiducial_spread_chart(self, zoom=5):
         pose = self.camera_pose
-        img = self.reference_image.checkpoints[0]
+        img = self.reference_image.first_checkpoint
         x_mean, y_mean, r_mean = self.fiducials_mean()
         x_ptp, y_ptp, _ = self.fiducials_ptp()
         x_std, y_std, _ = self.fiducials_std()
@@ -487,7 +488,7 @@ def _main():
 
         pnp.calibrate_xy()
 
-        bm = BacklashMeasurer(pnp, save_checkpoints=True)
+        bm = BacklashMeasurer(pnp, save_annotations=True)
 
         result = bm.measure_xy_backlash_uncompensated()
         result.plot_fiducial_spread_chart().save("backlash-spread.webp")
