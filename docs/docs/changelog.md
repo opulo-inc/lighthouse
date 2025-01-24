@@ -12,7 +12,7 @@ Math:
 
 -   Completely reworked `Matrix3` to be easier to use, more consistent, and more flexible:
     -   `Matrix3` is now immutable.
-    -   `Matrix.__init__()` now allows zero-copy construction from `np.ndarry`.
+    -   `Matrix.__init__()` now allows zero-copy construction from `np.ndarray`.
     -   `Matrix.make_*()` named constructors replace old `identity()`, `translation()`, and `rotation()` methods.
     -   `make_rotation()` supports a `pivot` point.
     -   `make_rotation()` now only does rotation in clockwise direction, matching matrix operations across other libraries.
@@ -26,7 +26,7 @@ Math:
 
 Vision:
 
--   Added `CameraPose` and `CameraPosedValue` whican can represent the entire transformation stack from world space to image space.
+-   Added `CameraPose` and `CameraPosedValue` which can can represent the entire transformation stack from world space to image space.
     -   Added `vision.homography` along with `lowlevel_estimate_affine_2d()` and tests.
     -   Updated `vision.circles` to use `CameraPose` over `CameraTransform`, added `CameraPosedCircles`.
     -   Updated `fiducial_detection`, `nozzle_detection`, and `nozzle_mark_detection` to use to use `CameraPose` over `CameraTransform`.
@@ -53,11 +53,11 @@ Pick and Place:
     -   Updated to use the new `detect_nozzle`, `CameraPose` and `estimate_affine_2d()`.
     -   Use `move_nozzle()` instead of `move()` (oops).
     -   Pass negative offset to `VisualSeeker`, since the camera is fixed and the subject is moving instead of the other way around.
-    -   Cleaned up various bits, improved variable names, and added beter logging.
+    -   Cleaned up various bits, improved variable names, and added better logging.
     -   Added basic tests.
 -   Added and renamed some motion-related methods in `PickAndPlace`:
     -   `move()` -> `move_xy()`
-    -   `uncalibrated_move()` -> `move_xy_uncalibrate()`
+    -   `uncalibrated_move()` -> `move_xy_uncalibrated()`
     -   `move_nozzle()` -> `move_nozzle_xy()`
     -   Added `move_xy_relative()`
     -   Added `move_nozzle_xy_relative()`
@@ -66,7 +66,7 @@ Pick and Place:
 -   Updated `PickAndPlace.home()` to zero the nozzle rotational axes as well.
 -   Added initial version of `backlash_measurement` for measuring positional accuracy and repeatability.
 -   Added small test program to `nozzle_offset_calibration`.
--   Improvmenets to `CameraConfig`:
+-   Improvements to `CameraConfig`:
     -   Use `CameraPose` over `CameraTransform`.
     -   Added `settle_time` and raised default camera settle time from `200ms` to `800ms`.
 -   Added `ftp-top.pos` resource.
@@ -514,7 +514,7 @@ Updated dependencies:
 
 ### November 8th, 2024
 
-This sprint focused on cleaning up some tech tech in the frontend, and netted us better form handling, better input elements, a reduction in redunant code, and more tests. `<gl-field>` is now our general-purpose wrapper for any input element and takes care of layout, styling, labels, and displaying validation errors. An expanded `getFormData()` allows us to more easily pluck data from forms in a format ready to sent to the host.
+This sprint focused on cleaning up some tech tech in the frontend, and netted us better form handling, better input elements, a reduction in redundant code, and more tests. `<gl-field>` is now our general-purpose wrapper for any input element and takes care of layout, styling, labels, and displaying validation errors. An expanded `getFormData()` allows us to more easily pluck data from forms in a format ready to sent to the host.
 
 Other fun bits include the beginnings of the wiring up the `pnp` subsystem to the client. There's still a lot to do, but it's exciting to be able to push a button on the client and watch the machine move and perform vision!
 
@@ -542,7 +542,7 @@ Improvements to machine & camera controls:
 -   Tweaked `camera-controls` to reduce code repetition a little bit. (87518ea)
 -   Modified `camera-controls` to bind values to `<gl-combobox>` as a string. (f40070d)
 
-Introducing `<gl-field>`, improvements to input elements, and removal of redunant code:
+Introducing `<gl-field>`, improvements to input elements, and removal of redundant code:
 
 -   Added initial implementation of `<gl-field>` container for form fields. (f88a37e)
 -   Added basic tests for `<gl-field>`. (e3c686e)
@@ -1384,7 +1384,7 @@ I2C & pressure sensors:
 Meta:
 
 -   Moved tests alongside their files, e.g.: `jsonrpc/connection.ts`'s test is now at `jsonrpc/connection.test.ts`
--   Moved each element into its own folder with seperate styles. Element folders contain:
+-   Moved each element into its own folder with separate styles. Element folders contain:
     -   `{element}.ts`: element class definition
     -   `{element}.styles.ts`: element styles
     -   `{element}.gallery.ts`: element gallery configuration
