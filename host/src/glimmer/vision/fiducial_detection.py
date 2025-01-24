@@ -23,7 +23,7 @@ def detect_fiducials(
     camera_pose: CameraPose,
     diameter_mm: float = 1,
     margin: float = 0.25,
-    create_checkpoints: bool = True,
+    create_annotations: bool = True,
 ) -> Sequence[FiducialResult] | None:
     """Detects fiducials (or fiducial-like objects) in the given image."""
     radius_px = camera_pose.mm_to_px(diameter_mm / 2)
@@ -36,7 +36,7 @@ def detect_fiducials(
         min_radius=min_radius_px,
         max_radius=max_radius_px,
         canny_high_threshold=220,
-        create_checkpoints=create_checkpoints,
+        create_annotations=create_annotations,
     )
 
     if groups is None:
@@ -48,11 +48,11 @@ def detect_fiducials(
     # Apply the camera pose to transform image space circles into the world and camera space fiducials.
     fiducials = [FiducialResult.from_image_space(Circle(c), camera_pose=camera_pose) for c in smallest_circles]
 
-    if create_checkpoints:
-        ann = Annotator(img.checkpoints[0])
+    if create_annotations:
+        ann = Annotator(img.first_checkpoint)
         ann.darken(0.7)
         ann.annotate(camera_pose)
         ann.annotate(fiducials)
-        img.checkpoint("fiducials", ann)
+        img.add_annotation(ann, "fiducials")
 
     return fiducials

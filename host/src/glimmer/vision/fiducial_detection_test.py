@@ -19,7 +19,7 @@ def test_detect_fiducial_simple():
         img=img,
         camera_pose=camera,
         diameter_mm=1,
-        create_checkpoints=True,
+        create_annotations=True,
     )
 
     assert fiducials is not None
@@ -35,5 +35,5 @@ def test_detect_fiducial_simple():
     assert y == pytest.approx(0, 1e-1, 1e-1)
     assert r == pytest.approx(0.5, 1e-1, 1e-1)
 
-    assert img.checkpoints[-1].annotated is not None
-    assert_images("auto", img.checkpoints[-1].annotated)
+    assert len(img.annotations) is not None
+    assert_images("auto", img.last_annotation)

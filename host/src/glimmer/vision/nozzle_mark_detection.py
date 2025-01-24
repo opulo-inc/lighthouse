@@ -23,14 +23,14 @@ def detect_nozzle_marks(
     camera_pose: CameraPose,
     diameter_mm: float = 1,
     margin: float = 0.2,
-    create_checkpoints: bool = True,
+    create_annotations: bool = True,
 ) -> Sequence[NozzleMarkResult]:
     """Nozzle mark detection using circle-finding.
 
     This is used to find marks made using the nozzle along with either an ink pad & tape or using marking paper.
     """
 
-    start_img = img.checkpoint("start") if create_checkpoints else img
+    start_img = img.add_checkpoint("start") if create_annotations else img
 
     diameter_px = camera_pose.mm_to_px(diameter_mm)
 
@@ -56,11 +56,11 @@ def detect_nozzle_marks(
 
     marks = [NozzleMarkResult.from_image_space(c, camera_pose=camera_pose) for c in circles]
 
-    if create_checkpoints:
+    if create_annotations:
         ann = Annotator(start_img)
         ann.darken(0.7)
         ann.annotate(camera_pose)
         ann.annotate(marks)
-        img.checkpoint("marks", ann)
+        img.add_annotation(ann, "marks")
 
     return marks

@@ -19,7 +19,7 @@ def test_find_concentric_circles_no_result():
 def test_find_concentric_circles_simple():
     img = load_fiducial_img()
 
-    result = find_concentric_circles(img=img, create_checkpoints=True)
+    result = find_concentric_circles(img=img, create_annotations=True)
 
     assert result is not None
 
@@ -27,8 +27,8 @@ def test_find_concentric_circles_simple():
     assert len(result) == 1
     assert len(result[0]) == 4
 
-    assert img.checkpoints[-1].annotated is not None
-    assert_images("auto", img.checkpoints[-1].annotated)
+    assert len(img.annotations)
+    assert_images("auto", img.last_annotation)
 
 
 def test_find_concentric_circles_multiple_groups():
@@ -37,7 +37,7 @@ def test_find_concentric_circles_multiple_groups():
     result = find_concentric_circles(
         img=img,
         min_radius=10,
-        create_checkpoints=True,
+        create_annotations=True,
     )
 
     assert result is not None
@@ -47,5 +47,5 @@ def test_find_concentric_circles_multiple_groups():
     for group in result:
         assert len(group) == 2
 
-    assert img.checkpoints[-1].annotated is not None
-    assert_images("auto", img.checkpoints[-1].annotated)
+    assert len(img.annotations)
+    assert_images("auto", img.last_annotation)

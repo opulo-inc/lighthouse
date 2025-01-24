@@ -18,9 +18,9 @@ def test_detect_nozzle_simple():
     img = load_nozzle_img()
     camera_pose = create_bottom_camera_pose(img, position=Vec2D(100, 100))
 
-    result = detect_nozzle(img=img, camera_pose=camera_pose, create_checkpoints=True)
+    result = detect_nozzle(img=img, camera_pose=camera_pose, create_annotations=True)
 
-    img.save_checkpoints("snapshot-detect-nozzle.webp")
+    img.save_all("snapshot-detect-nozzle.webp")
 
     assert result is not None
 
@@ -39,8 +39,7 @@ def test_detect_nozzle_simple():
     assert y == pytest.approx(100, 1e-1, 1e-1)
     assert r == pytest.approx(0.2, 1e-1, 1e-1)
 
-    assert img.checkpoints[-1].annotated is not None
-    assert_images("auto", img.checkpoints[-1].annotated)
+    assert_images("auto", img.last_annotation)
 
 
 def test_detect_nozzle_no_result():

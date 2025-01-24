@@ -29,7 +29,7 @@ def detect_nozzle(
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
     circle_filter_max_distance: float = 50,
-    create_checkpoints: bool = True,
+    create_annotations: bool = True,
 ) -> NozzleTipResult | None:
     """Nozzle tip detection using concentric circle analysis.
 
@@ -53,7 +53,7 @@ def detect_nozzle(
         canny_high_threshold=canny_high_threshold,
         circle_filter_position_tolerance=circle_filter_position_tolerance,
         circle_filter_radius_tolerance=circle_filter_radius_tolerance,
-        create_checkpoints=create_checkpoints,
+        create_annotations=create_annotations,
     )
 
     if not circle_groups:
@@ -78,10 +78,10 @@ def detect_nozzle(
     final_circle_px = Circle(circles[-1])
     final_circle = NozzleTipResult.from_image_space(final_circle_px, camera_pose=camera_pose)
 
-    if create_checkpoints:
-        ann = Annotator(img.checkpoints[0])
+    if create_annotations:
+        ann = Annotator(img.first_checkpoint)
         ann.darken(0.7)
         ann.annotate(final_circle)
-        img.checkpoint("result", ann)
+        img.add_annotation(ann, "result")
 
     return final_circle

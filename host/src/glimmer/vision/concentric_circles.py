@@ -30,7 +30,7 @@ def find_concentric_circles(
     canny_high_threshold: int = 200,
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
-    create_checkpoints: bool = True,
+    create_annotations: bool = True,
 ) -> ConcentricCircleGroups | None:
     """Find concentric circles within an image.
 
@@ -53,8 +53,8 @@ def find_concentric_circles(
         A list of circle groups. Each group is a list of concentric circles ordered largest to smallest.
     """
 
-    if create_checkpoints:
-        img.checkpoint("start")
+    if create_annotations:
+        img.add_checkpoint("start")
 
     # Step 1: Find edges using canny edge
 
@@ -65,8 +65,8 @@ def find_concentric_circles(
         low_threshold=int(canny_high_threshold * 0.3),
     )
 
-    if create_checkpoints:
-        img.checkpoint("edges")
+    if create_annotations:
+        img.add_checkpoint("edges")
 
     # Step 2: Find circular contours
 
@@ -83,22 +83,22 @@ def find_concentric_circles(
     if not contours:
         return None
 
-    if create_checkpoints:
+    if create_annotations:
         ann = Annotator(img)
         ann.darken(0.7)
         ann.annotate(contours)
-        img.checkpoint("contours", ann)
+        img.add_annotation(ann, "contours")
 
     # Step 3: Construct circles from contours
 
     circles = [contour.min_enclosing_circle() for contour in contours]
 
-    if create_checkpoints:
+    if create_annotations:
         ann = Annotator(img)
         ann.darken(0.7)
         for n, (x, y, r) in enumerate(circles):
             ann.draw_circle(x, y, r, label=f"{n}", fill_alpha=0)
-        img.checkpoint("circles", ann)
+        img.add_annotation(ann, "circles")
 
     # Step 4: Filter circles, removing similar circles and outliers
 
@@ -108,25 +108,25 @@ def find_concentric_circles(
         radius_tolerance=circle_filter_radius_tolerance,
     )
 
-    if create_checkpoints:
+    if create_annotations:
         ann = Annotator(img)
         ann.darken(0.7)
         for n, (x, y, r) in enumerate(circles):
             ann.draw_circle(x, y, r, label=f"{n}", fill_alpha=0)
-        img.checkpoint("filtered circles", ann)
+        img.add_annotation(ann, "filtered circles")
 
     # Step 5: Group circles
 
     circle_groups = group_circles_by_overlap(circles)
 
-    if create_checkpoints:
+    if create_annotations:
         ann = Annotator(img)
         ann.darken(0.7)
         for n, group in enumerate(circle_groups):
             color = ann.next_qualitative_color()
             for m, (x, y, r) in enumerate(group):
                 ann.draw_circle(x, y, r, label=f"{n}:{m}", fill_alpha=0, color=color)
-        img.checkpoint("grouped circles", ann)
+        img.add_annotation(ann, "grouped circles")
 
     return circle_groups
 

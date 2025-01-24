@@ -99,17 +99,17 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
         result = detect_fiducials(
             img,
             camera_pose=dataset.camera,
-            create_checkpoints=save_as is not None,
+            create_annotations=save_as is not None,
             **kwargs,
         )
 
         if save_as:
-            ann = Annotator(img.checkpoints[0])
+            ann = Annotator(img.first_checkpoint)
             if result:
                 ann.annotate(result)
             ann.annotate(ref.known_px)
-            img.checkpoint("known", ann)
-            img.checkpoints[-1].save(f"{save_as}-{ref.n}.webp")
+            img.add_annotation(ann, "known")
+            ann.save(f"{save_as}-{ref.n}.webp")
 
         if not result:
             msg = f"Failed to detect fiducial in {ref.img_name}"
