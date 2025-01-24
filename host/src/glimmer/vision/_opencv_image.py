@@ -1,0 +1,110 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+"""Low-level code for wrangling OpenCV images, or `mat`s in OpenCV parlance."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Literal
+
+import cv2
+import numpy as np
+from cv2.typing import MatLike
+
+from glimmer.common import canvas2d
+from glimmer.common.canvas2d.internals import (
+    default_image_quality_for_mime_type,
+    ensure_image_mime_type,
+    image_mime_type_from_path,
+)
+from glimmer.common.canvas2d.types import PathLike
+
+type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
+
+
+def mat_guess_colorspace(mat: MatLike) -> Colorspace:
+    channels = mat.shape[-1]
+    match channels:
+        case 1:
+            return "GRAY"
+        case 3:
+            return "BGR"
+        case 4:
+            return "RGBA"
+        case _:
+            msg = "couldn't determine colorspace automatically, expect 1, 3, or 4 channels."
+            raise ValueError(msg)
+
+
+def mat_convert_colorspace(mat: MatLike, src: Colorspace, dst: Colorspace) -> tuple[MatLike, Colorspace]:
+    if src == dst:
+        return mat, dst
+
+    code = cv2.__dict__.get(f"COLOR_{src}2{dst}")
+
+    if not code:
+        msg = f"Can not convert from {src} to {dst}"
+        raise ValueError(msg)
+
+    mat = cv2.cvtColor(src=mat, code=code)
+    return mat, dst
+
+
+def mat_ensure_encodable_channel_order(mat: MatLike, colorspace: Colorspace) -> MatLike:
+    """OpenCV's encoding requires images to be in either BGR(A), grayscale, or binary format, so if you pass RGBA data
+    it'll save it with channels swapped. This method makes sure that the channel order is correct for encoding."""
+    match colorspace:
+        case "RGB":
+            dst_colorspace = "BGR"
+        case "RGBA":
+            dst_colorspace = "BGRA"
+        case _:
+            dst_colorspace = colorspace
+
+    mat, _ = mat_convert_colorspace(mat, colorspace, dst_colorspace)
+    return mat
+
+
+def mat_encode(mat: MatLike, mime_type: canvas2d.ImageMIMETypeOrAlias, quality: float | None = None) -> bytes:
+    if quality is None:
+        quality = default_image_quality_for_mime_type(mime_type)
+
+    quality = min(int(quality * 100), 100)
+
+    match ensure_image_mime_type(mime_type):
+        case "image/jpeg":
+            ext = ".jpg"
+            flags = [cv2.IMWRITE_JPEG_QUALITY, quality]
+        case "image/png":
+            ext = ".png"
+            flags = []
+        case "image/webp":
+            ext = ".webp"
+            flags = [cv2.IMWRITE_WEBP_QUALITY, quality]
+
+    _, result = cv2.imencode(ext, mat, flags)
+
+    return result.tobytes()
+
+
+def mat_load(filename_or_bytes: PathLike | bytes) -> tuple[MatLike, Colorspace]:
+    flags = cv2.IMREAD_UNCHANGED
+    if isinstance(filename_or_bytes, str | Path | os.PathLike):
+        mat = cv2.imread(os.fspath(filename_or_bytes), flags)
+    else:
+        buf = np.frombuffer(filename_or_bytes, np.uint8)
+        mat = cv2.imdecode(buf, flags)
+
+    # OpenCV will load images with an alpha channel as BGRA when using cv2.IMREAD_UNCHANGED.
+    colorspace = "BGRA" if mat.shape[-1] == 4 else "BGR"
+
+    return mat, colorspace
+
+
+def mat_save(filename: PathLike, mat: MatLike, quality: float | None = None):
+    img_format = image_mime_type_from_path(filename)
+    encoded = mat_encode(mat, img_format, quality)
+    Path(filename).write_bytes(encoded)
