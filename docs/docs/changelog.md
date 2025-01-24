@@ -4,6 +4,49 @@
 
 ## Pre-release sprints
 
+### January 31st, 2025
+
+(in progress)
+
+Pick and Place:
+
+- Overhauled `backlash_measurement`, improved measurement methology, and added visualization.
+- Added initial pass at `BoardPose`.
+- Added incomplete `board_pose_measurement` and `placement_info` to `pnp`.
+- Added optional `annotate_pose` argument for `PickAndPlace.take_snapshot()`, making it a little easier to snap quick pictures of the machine's position.
+- Increased the default camera settling time to `2s`.
+
+MotionIO:
+
+- Added basic `OneSidedBacklashCompensation` along with tests.
+- Integrated backlash compensation into `LumenMotionController` and added simulator-based tests.
+
+Simulator:
+
+- Added `LumenSimulator.record` and `LumenSimulator.history` to allow for explicitly asserting simulator state modifications in tests.
+
+Leash:
+
+- Added `ConsoleJogger`.
+
+Vision:
+
+- Added `CameraPose` shortcut methods `camera_to_world()`, `world_to_camera()`, `camera_to_image()`, `image_to_camera()`, `world_to_image()`, and `image_to_world()`.
+- Updated `SpatialTransform.create()` to allow passing either `forward` or `reverse`.
+- Fixed `Annotator.draw_label()` to not require `color=` keyword argument.
+
+Math:
+
+- Added `Vec2DLike` and `Vec2D.create()` to make it a little easier to deal with mixing `tuple[float, float]` and `Vec2D`.
+- Updated `Matrix3.map_point()` overloads to support passing through positional arguments.
+
+Other:
+
+- Added some more temporary image files to ``.gitignore`
+- Removed some now unneeded `pyright: ignore` directives.
+- Fixed up some small typos.
+
+
 ### January 17th, 2025
 
 This sprint brings bottom camera calibration and a delightful bundle of improvements to the fundamental math and vision code. `Matrix3` has been re-built much, much better and the new `CameraPose` makes it far easier to juggle our various coordinate spaces. New validation tests for nozzle and fiducial detection run against hand-annotated datasets to verify their accuracy and prevent regressions. Though it didn't make the cut, board triangulation and pose calculation are underway and is built on the same foundational pieces as bottom camera calibration.
