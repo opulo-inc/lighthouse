@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
 
-from glimmer.common.math import Vec2D
+from glimmer.common.math import Matrix3, Vec2D
+from glimmer.vision.spatial_transform import SpatialTransform
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, kw_only=True)
 class PlacementInfo:
     reference: str
     value: str
@@ -18,6 +19,15 @@ class PlacementInfo:
     position: Vec2D
     rotation: float
     side: Literal["top", "bottom"]
+
+    def local(self) -> SpatialTransform:
+        """Returns a spatial transform that goes from board space to local placement space.
+
+        Local placement space is (0, 0) at the center of the placement and is rotated by the placement's orientation.
+        """
+        translation_m3 = Matrix3.make_translation(self.position)
+        orientation_m3 = Matrix3.make_rotation_deg(self.rotation)
+        return SpatialTransform.create(forward=translation_m3 @ orientation_m3)
 
 
 def load_placement_file(path: Path) -> dict[str, PlacementInfo]:
