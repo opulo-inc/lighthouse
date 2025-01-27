@@ -5,15 +5,19 @@
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal, cast
 
 from glimmer.common.math import Vec2D
 
 
 @dataclass(slots=True)
 class PlacementInfo:
-    ref: str
-    location: Vec2D
+    reference: str
+    value: str
+    package: str
+    position: Vec2D
     rotation: float
+    side: Literal["top", "bottom"]
 
 
 def load_placement_file(path: Path) -> dict[str, PlacementInfo]:
@@ -26,12 +30,15 @@ def load_placement_file(path: Path) -> dict[str, PlacementInfo]:
         if line.startswith("#"):
             continue
         parts = re.split(r"\s+", line)
-        ref, val, package, x, y, rot, side = parts  # pyright: ignore[reportUnusedVariable]
+        ref, val, package, x, y, rot, side = parts
 
         results[ref] = PlacementInfo(
-            ref=ref,
-            location=Vec2D(float(x), float(y)),
+            reference=ref,
+            value=val,
+            package=package,
+            position=Vec2D(float(x), float(y)),
             rotation=float(rot),
+            side=cast(Literal["top", "bottom"], side),
         )
 
     return results
