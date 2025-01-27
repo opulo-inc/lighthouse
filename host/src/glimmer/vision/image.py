@@ -25,6 +25,7 @@ from glimmer.common.canvas2d.internals import BaseImageBitmap, create_blank_imag
 from glimmer.common.canvas2d.ipython import display_image_from_data_url, display_image_grid
 from glimmer.common.canvas2d.types import PathLike
 from glimmer.common.paths import sanitize_path_name
+from glimmer.vision.camera_pose import CameraPose
 
 from . import _opencv_image
 
@@ -69,6 +70,7 @@ class _BaseVisionImage(BaseImageBitmap):
 class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     mat: MatLike
     colorspace: Colorspace
+    pose: CameraPose | None
     _checkpoints: list[VisionImageCheckpoint]
     _annotations: list[VisionImageAnnotation]
 
@@ -76,6 +78,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         self,
         src: MatLike | canvas2d.SupportsImageData | canvas2d.ImageData | canvas2d.SupportsToImage,
         colorspace: Colorspace | None = None,
+        camera_pose: CameraPose | None = None,
     ):
         if isinstance(src, VisionImage):
             colorspace = src.colorspace
@@ -100,6 +103,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
         self.colorspace = colorspace
 
+        self.camera_pose = camera_pose
         self._checkpoints = _ImageGridList()
         self._annotations = []
         self._annotations_seq = 0
@@ -107,7 +111,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     @override
     def __copy__(self) -> Self:
         # NOTE: Does not include checkpoints.
-        return self.__class__(self.mat.copy(), colorspace=self.colorspace)
+        return self.__class__(self.mat.copy(), colorspace=self.colorspace, camera_pose=self.camera_pose)
 
     @override
     @classmethod
