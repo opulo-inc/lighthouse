@@ -33,7 +33,6 @@ To perform this calibration:
 from glimmer.common import logging
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.vision import VisionImage
-from glimmer.vision.camera_pose import CameraPose
 from glimmer.vision.nozzle_mark_detection import detect_nozzle_marks
 
 from .errors import InvalidStateCalibrationError, MarkNotFoundError
@@ -105,10 +104,9 @@ class NozzleOffsetCalibration:
         return self.measured_nozzle_offset
 
     def measure_mark(self, snapshot: VisionImage):
-        camera_pose: CameraPose = self.pnp.config.top_camera.pose()
         mark_diameter = 1.0
 
-        marks = detect_nozzle_marks(snapshot, camera_pose=camera_pose, diameter_mm=mark_diameter)
+        marks = detect_nozzle_marks(snapshot, diameter_mm=mark_diameter)
 
         self._log.debug(f"found {len(marks)} marks")
         if not marks:

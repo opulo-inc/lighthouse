@@ -255,8 +255,6 @@ class PickAndPlace:
                 msg = "can't snapshot the virtual vision feed"
                 raise ValueError(msg)
 
-        pose = config.pose().with_position(self.state().head_location)
-
         # TODO: We only need to sleep if the machine moved recently enough to cause the camera image to not yet be
         # stable.
         if settle_time is None:
@@ -265,7 +263,12 @@ class PickAndPlace:
         self._log.info(f"waiting {settle_time}s for camera to settle...")
         time.sleep(settle_time)
 
-        snapshot = VisionImage(self.cameraio.take_snapshot(camera), camera_pose=pose)
+        pose = config.pose().with_position(self.state().head_location)
+
+        snapshot = VisionImage(
+            self.cameraio.take_snapshot(camera),
+            camera_pose=pose,
+        )
 
         if annotate_pose:
             ann = Annotator(snapshot)
@@ -309,9 +312,8 @@ class PickAndPlace:
 
         def measure_fn():
             snapshot = self.take_snapshot("top", save_as="snapshot-top.webp")
-            camera_pose = self.config.top_camera.pose()
 
-            fids = detect_fiducials(snapshot, camera_pose=camera_pose, diameter_mm=diameter, margin=0.25)
+            fids = detect_fiducials(snapshot, diameter_mm=diameter, margin=0.25)
 
             if not fids:
                 raise FiducialNotFoundError()

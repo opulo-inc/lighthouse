@@ -86,11 +86,9 @@ class BottomCameraCalibration:
 
     def measure_nozzle(self, snapshot: IImageBitmap):
         snapshot = VisionImage(snapshot)
-        camera_transform = self.camera_config.pose()
 
         nozzle_location = nozzle_detection.detect_nozzle(
             snapshot,
-            camera_pose=camera_transform,
             create_annotations=self.save_annotations,
         )
 
@@ -116,7 +114,6 @@ class BottomCameraCalibration:
         if self.measured_camera_position is None:
             raise InvalidStateCalibrationError()
 
-        passthrough_transform = CameraPose.create_passthrough(image_size=self.camera_config.image_size)
         coords = [self.measured_camera_position + offset for offset in _generate_diamond_pattern(self.pattern_size)]
 
         self._image_locations = []
@@ -138,7 +135,6 @@ class BottomCameraCalibration:
 
             result = nozzle_detection.detect_nozzle(
                 snapshot,
-                camera_pose=passthrough_transform,
             )
 
             if result is None:

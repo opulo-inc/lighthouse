@@ -271,11 +271,9 @@ class BacklashMeasurer:
 
     def measure_fiducial(self, name: str = "", settle_time: float = 2) -> tuple[CameraPosedCircle, VisionImage]:
         snapshot = self.pnp.take_snapshot("top", settle_time=settle_time)
-        camera_pose = self.pnp.config.top_camera.pose()
 
         fids = detect_fiducials(
             snapshot,
-            camera_pose=camera_pose,
             diameter_mm=1,
             margin=0.25,
         )
