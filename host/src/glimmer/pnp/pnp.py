@@ -246,20 +246,30 @@ class PickAndPlace:
         save_as: str | None = None,
         annotate_pose: bool = False,
     ) -> VisionImage:
+        match camera:
+            case "top":
+                config = self.config.top_camera
+            case "bottom":
+                config = self.config.bottom_camera
+            case "vision":
+                msg = "can't snapshot the virtual vision feed"
+                raise ValueError(msg)
+
+        pose = config.pose().with_position(self.state().head_location)
+
         # TODO: We only need to sleep if the machine moved recently enough to cause the camera image to not yet be
         # stable.
         if settle_time is None:
-            settle_time = (
-                self.config.top_camera.settle_time if camera == "top" else self.config.bottom_camera.settle_time
-            )
+            settle_time = config.settle_time
 
+        self._log.info(f"waiting {settle_time}s for camera to settle...")
         time.sleep(settle_time)
 
-        snapshot = VisionImage(self.cameraio.take_snapshot(camera))
+        snapshot = VisionImage(self.cameraio.take_snapshot(camera), camera_pose=pose)
 
         if annotate_pose:
             ann = Annotator(snapshot)
-            ann.annotate(self.config.top_camera.pose() if camera == "top" else self.config.bottom_camera.pose())
+            ann.annotate(pose)
             snapshot = VisionImage(ann)
 
         if save_as is not None:
