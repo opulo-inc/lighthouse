@@ -70,7 +70,7 @@ class _BaseVisionImage(BaseImageBitmap):
 class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     mat: MatLike
     colorspace: Colorspace
-    pose: CameraPose | None
+    pose: CameraPose
     _checkpoints: list[VisionImageCheckpoint]
     _annotations: list[VisionImageAnnotation]
 
@@ -81,6 +81,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         camera_pose: CameraPose | None = None,
     ):
         if isinstance(src, VisionImage):
+            camera_pose = src.camera_pose
             colorspace = src.colorspace
             src = src.mat
 
@@ -103,6 +104,9 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
         self.colorspace = colorspace
 
+        if camera_pose is None:
+            camera_pose = CameraPose.create_passthrough(image_size=(self.width, self.height))
+
         self.camera_pose = camera_pose
         self._checkpoints = _ImageGridList()
         self._annotations = []
@@ -121,8 +125,8 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
     @override
     @classmethod
-    def load(cls, filename_or_bytes: PathLike | bytes) -> Self:
-        return cls(*_opencv_image.mat_load(filename_or_bytes))
+    def load(cls, filename_or_bytes: PathLike | bytes, *, camera_pose: CameraPose | None = None) -> Self:
+        return cls(*_opencv_image.mat_load(filename_or_bytes), camera_pose=camera_pose)
 
     def to_colorspace(self, dst: Colorspace):
         self.mat, self.colorspace = _opencv_image.mat_convert_colorspace(self.mat, self.colorspace, dst)
