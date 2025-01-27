@@ -146,6 +146,29 @@ def test_create_from_corresponding_points_with_known_dataset():
         assert camera.world_camera.reverse.map_point(image).is_close(world, rel=1e-02)
 
 
+def test_with_position():
+    tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
+    position = Vec2D(*tomldata["camera"]["world_location"])
+    created_without_position = CameraPose.create_from_known_properties(
+        image_size=tuple(tomldata["camera"]["image_size"]),
+        pixels_per_mm=tomldata["camera"]["pixels_per_mm"],
+        flip_y=tomldata["camera"]["flip_y"],
+    )
+    created_with_position = CameraPose.create_from_known_properties(
+        position=position,
+        image_size=tuple(tomldata["camera"]["image_size"]),
+        pixels_per_mm=tomldata["camera"]["pixels_per_mm"],
+        flip_y=tomldata["camera"]["flip_y"],
+    )
+
+    assert created_without_position != created_with_position
+
+    created_using_with_position = created_without_position.with_position(position)
+
+    assert created_using_with_position == created_with_position
+    assert created_using_with_position.position == position
+
+
 def test_annotate():
     camera = CameraPose.create_from_known_properties(image_size=(100, 100), pixels_per_mm=10)
     assert isinstance(camera, SupportsAnnotate)

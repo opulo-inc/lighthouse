@@ -191,6 +191,14 @@ class CameraPose:
             image_size=image_size,
         )
 
+    def with_position(self, position: Vec2D) -> Self:
+        world = Matrix3.make_translation(position).inverse()
+        return self.create(
+            camera=self.camera,
+            world=SpatialTransform.create(forward=world),
+            image_size=self.image_size,
+        )
+
     def mm_to_px(self, mm: float) -> float:
         """Shortcut for `self.camera.forward.map_radius()`"""
         return self.camera.forward.map_radius(mm)
