@@ -7,7 +7,6 @@ from __future__ import annotations
 from glimmer.common.math import Vec2D
 
 from .annotation import Annotator
-from .camera_pose import CameraPose
 from .circles import CameraPosedCircle, Circle
 from .concentric_circles import find_concentric_circles
 from .image import VisionImage
@@ -20,7 +19,6 @@ class NozzleTipResult(CameraPosedCircle):
 def detect_nozzle(
     img: VisionImage,
     *,
-    camera_pose: CameraPose,
     min_radius: float = 1,
     max_radius: float = 1000,
     min_circularity: float = 0.9,
@@ -63,7 +61,7 @@ def detect_nozzle(
     if len(circle_groups) == 1:
         circles = circle_groups[0]
     else:
-        center = camera_pose.image_center
+        center = img.camera_pose.image_center
         largest_circles = [group[0] for group in circle_groups]
         distances = [(center - Vec2D(x, y)).squared_magnitude() for x, y, _ in largest_circles]
         sorted_indexes = sorted(enumerate(distances), key=lambda v: v[1])
@@ -76,7 +74,7 @@ def detect_nozzle(
         return None
 
     final_circle_px = Circle(circles[-1])
-    final_circle = NozzleTipResult.from_image_space(final_circle_px, camera_pose=camera_pose)
+    final_circle = NozzleTipResult.from_image_space(final_circle_px, camera_pose=img.camera_pose)
 
     if create_annotations:
         ann = Annotator(img.first_checkpoint)

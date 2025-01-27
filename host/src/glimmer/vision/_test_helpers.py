@@ -14,15 +14,21 @@ from .image import VisionImage
 
 
 def load_fiducial_img():
-    return VisionImage.load(resources.path("v3/top-camera/misc/fiducial.webp"))
+    img = VisionImage.load(resources.path("v3/top-camera/misc/fiducial.webp"))
+    img.camera_pose = create_top_camera_pose(img)
+    return img
 
 
 def load_nozzle_img():
-    return VisionImage.load(resources.path("v3/bottom-camera/nozzles/n045/snapshot-n-6-x-241.891-y-211.564.webp"))
+    img = VisionImage.load(resources.path("v3/bottom-camera/nozzles/n045/snapshot-n-6-x-241.891-y-211.564.webp"))
+    img.camera_pose = create_bottom_camera_pose(img)
+    return img
 
 
 def load_nozzle_mark_img():
-    return VisionImage.load(resources.path("v3/top-camera/misc/nozzle-mark-n045.webp"))
+    img = VisionImage.load(resources.path("v3/top-camera/misc/nozzle-mark-n045.webp"))
+    img.camera_pose = create_top_camera_pose(img)
+    return img
 
 
 def create_top_camera_pose(src: VisionImage, *, position: Vec2D | None = None):
@@ -58,5 +64,8 @@ def mangle_image(
         case "rescale-dark":
             return rescale_intensity(img, out_range=(0, int(255 * (1 - amount))))
         case "deep-fry":
-            return VisionImage.load(img.encode("image/jpeg", quality=0.025 + (1 - amount) * 0.05))
+            return VisionImage.load(
+                img.encode("image/jpeg", quality=0.025 + (1 - amount) * 0.05),
+                camera_pose=img.camera_pose,
+            )
     raise ValueError

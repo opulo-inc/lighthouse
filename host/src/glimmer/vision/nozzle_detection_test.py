@@ -10,15 +10,15 @@ from glimmer.common.math import Vec2D
 from glimmer.common.testing import assert_images
 from glimmer.vision.image import VisionImage
 
-from ._test_helpers import create_bottom_camera_pose, load_nozzle_img
+from ._test_helpers import load_nozzle_img
 from .nozzle_detection import detect_nozzle
 
 
 def test_detect_nozzle_simple():
     img = load_nozzle_img()
-    camera_pose = create_bottom_camera_pose(img, position=Vec2D(100, 100))
+    img.camera_pose = img.camera_pose.with_position(position=Vec2D(100, 100))
 
-    result = detect_nozzle(img=img, camera_pose=camera_pose, create_annotations=True)
+    result = detect_nozzle(img=img, create_annotations=True)
 
     img.save_all("snapshot-detect-nozzle.webp")
 
@@ -44,8 +44,8 @@ def test_detect_nozzle_simple():
 
 def test_detect_nozzle_no_result():
     img = VisionImage.load(resources.path("images/red-4x4.png"))
-    camera_pose = create_bottom_camera_pose(img, position=Vec2D(100, 100))
+    img.camera_pose = img.camera_pose.with_position(position=Vec2D(100, 100))
 
-    result = detect_nozzle(img, camera_pose=camera_pose)
+    result = detect_nozzle(img)
 
     assert result is None

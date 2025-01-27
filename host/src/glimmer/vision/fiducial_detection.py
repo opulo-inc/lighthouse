@@ -7,7 +7,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .annotation import Annotator
-from .camera_pose import CameraPose
 from .circles import CameraPosedCircle, Circle
 from .concentric_circles import find_concentric_circles
 from .image import VisionImage
@@ -20,13 +19,12 @@ class FiducialResult(CameraPosedCircle):
 def detect_fiducials(
     img: VisionImage,
     *,
-    camera_pose: CameraPose,
     diameter_mm: float = 1,
     margin: float = 0.25,
     create_annotations: bool = True,
 ) -> Sequence[FiducialResult] | None:
     """Detects fiducials (or fiducial-like objects) in the given image."""
-    radius_px = camera_pose.mm_to_px(diameter_mm / 2)
+    radius_px = img.camera_pose.mm_to_px(diameter_mm / 2)
     min_radius_px = radius_px * (1 - margin / 2)
     max_radius_px = radius_px * (1 + margin / 2)
 
@@ -46,12 +44,12 @@ def detect_fiducials(
     smallest_circles = [group[-1] for group in groups]
 
     # Apply the camera pose to transform image space circles into the world and camera space fiducials.
-    fiducials = [FiducialResult.from_image_space(Circle(c), camera_pose=camera_pose) for c in smallest_circles]
+    fiducials = [FiducialResult.from_image_space(Circle(c), camera_pose=img.camera_pose) for c in smallest_circles]
 
     if create_annotations:
         ann = Annotator(img.first_checkpoint)
         ann.darken(0.7)
-        ann.annotate(camera_pose)
+        ann.annotate(img.camera_pose)
         ann.annotate(fiducials)
         img.add_annotation(ann, "fiducials")
 

@@ -77,19 +77,19 @@ def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
     root = f"v3/bottom-camera/nozzles/{nozzle_size}"
     tomldata = resources.read_toml(f"{root}/dataset.toml")
 
-    camera_data = tomldata["camera"]
-    camera = CameraPose.create_from_known_properties(
-        image_size=tuple(camera_data["image_size"]),
-        position=Vec2D(*camera_data["world_location"]),
-        pixels_per_mm=camera_data["pixels_per_mm"],
-        flip_y=camera_data["flip_y"],
+    camera_pose_data = tomldata["camera"]
+    camera_pose = CameraPose.create_from_known_properties(
+        image_size=tuple(camera_pose_data["image_size"]),
+        position=Vec2D(*camera_pose_data["world_location"]),
+        pixels_per_mm=camera_pose_data["pixels_per_mm"],
+        flip_y=camera_pose_data["flip_y"],
     )
 
     items = [
         NozzleReferenceData(
             n=entry["n"],
             img_name=entry["img"],
-            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}")),
+            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}"), camera_pose=camera_pose),
             known_px=Circle(entry["px"]),
             known_mm=Circle(entry["mm"]),
             circles=entry.get("circles_px", []),
@@ -97,7 +97,7 @@ def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
         for entry in tomldata["images"]
     ]
 
-    return NozzleReferenceDataSet(items, camera)
+    return NozzleReferenceDataSet(items, camera_pose)
 
 
 def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: str | None = None, **kwargs):
@@ -107,7 +107,6 @@ def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: 
         img = ref.img.copy()
         result = detect_nozzle(
             img,
-            camera_pose=dataset.camera,
             create_annotations=save_as is not None,
             **kwargs,
         )

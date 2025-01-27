@@ -69,25 +69,25 @@ def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
     root = f"v3/top-camera/{name}"
     tomldata = resources.read_toml(f"{root}/dataset.toml")
 
-    camera_data = tomldata["camera"]
-    camera = CameraPose.create_from_known_properties(
-        image_size=tuple(camera_data["image_size"]),
-        pixels_per_mm=camera_data["pixels_per_mm"],
-        flip_y=camera_data["flip_y"],
+    camera_pose_data = tomldata["camera"]
+    camera_pose = CameraPose.create_from_known_properties(
+        image_size=tuple(camera_pose_data["image_size"]),
+        pixels_per_mm=camera_pose_data["pixels_per_mm"],
+        flip_y=camera_pose_data["flip_y"],
     )
 
     items = [
         FiducialReferenceData(
             n=entry["n"],
             img_name=entry["img"],
-            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}")),
+            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}"), camera_pose=camera_pose),
             known_px=Circle(entry["px"]),
             known_mm=Circle(entry["mm"]),
         )
         for entry in tomldata["images"]
     ]
 
-    return FiducialReferenceDataSet(items, camera)
+    return FiducialReferenceDataSet(items, camera_pose)
 
 
 def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save_as: str | None = None, **kwargs):
@@ -98,7 +98,6 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
 
         result = detect_fiducials(
             img,
-            camera_pose=dataset.camera,
             create_annotations=save_as is not None,
             **kwargs,
         )
