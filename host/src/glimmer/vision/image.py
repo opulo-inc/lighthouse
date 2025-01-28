@@ -201,11 +201,11 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         self.mat = checkpoint.mat.copy()
         self.colorspace = checkpoint.colorspace
 
-    def save_checkpoints(self, filename: str | Path):
+    def save_checkpoints(self, filename: PathLike):
         for checkpoint in self.checkpoints:
             checkpoint.save(filename)
 
-    def save_annotations(self, filename: str | Path):
+    def save_annotations(self, filename: PathLike):
         for annotation in self.annotations:
             annotation.save(filename)
 
