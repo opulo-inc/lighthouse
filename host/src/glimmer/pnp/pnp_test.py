@@ -25,6 +25,11 @@ def make_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D |
     cameraio = CameraIOStub()
     pnp = PickAndPlace(motion=motion, cameraio=cameraio)
 
+    pnp.config.pick_dwell_time = 0
+    pnp.config.place_dwell_time = 0
+    pnp.config.top_camera.settle_time = 0
+    pnp.config.bottom_camera.settle_time = 0
+
     if connected:
         motion.state_helper.update(connected=True)
 

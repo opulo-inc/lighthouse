@@ -72,6 +72,8 @@ class PickAndPlaceConfig(pydantic.BaseModel):
             right=NozzleConfig(offset=Vec2D(23.117, -70.350)),
         )
     )
+    pick_dwell_time: float = 0.2
+    place_dwell_time: float = 0.2
 
 
 class NozzleState(pydantic.BaseModel):

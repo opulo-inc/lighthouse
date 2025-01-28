@@ -346,6 +346,9 @@ class PickAndPlace:
         self.move_nozzle_xy(nozzle, x, y, safe_z=False)
         self.move_nozzle_z(nozzle, z)
         self.enable_vacuum(nozzle)
+
+        time.sleep(self.config.pick_dwell_time)
+
         self.move_safe_z()
 
         nozzles = self.state().nozzles
@@ -363,6 +366,9 @@ class PickAndPlace:
         self.move_nozzle_xy(nozzle, x, y, safe_z=False)
         self.move_nozzle_z(nozzle, z)
         self.disable_vacuum(nozzle)
+
+        time.sleep(self.config.place_dwell_time)
+
         self.move_safe_z()
         self.rotate_nozzle(nozzle, 0)
 
