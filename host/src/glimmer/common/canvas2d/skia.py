@@ -446,10 +446,6 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     # Transformations
 
     @override
-    def get_transform(self) -> skia.Matrix:
-        return self._skcanvas.getTotalMatrix()
-
-    @override
     def rotate(self, angle: float):
         self._skcanvas.rotate(angle)
 
@@ -467,6 +463,10 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         mat = skia.Matrix()
         mat.setAffine([a, b, c, d, e, f])
         self._skcanvas.concat(mat)
+
+    @override
+    def get_transform(self) -> tuple[float, float, float, float, float, float]:
+        return tuple(self._skcanvas.getTotalMatrix().asAffine())
 
     @override
     def set_transform(self, a: float, b: float, c: float, d: float, e: float, f: float):
