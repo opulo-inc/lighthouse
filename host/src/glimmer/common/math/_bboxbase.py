@@ -80,8 +80,11 @@ class BBoxBase[VecT: VecBase]:
         span = self.end - self.start
         return reduce(lambda a, b: a * b, span)
 
+    def is_empty(self):
+        return self.area == 0
+
     def is_valid(self):
-        return self.area != 0
+        return not self.is_empty()
 
     def grow(self, *offsets: float) -> Self:
         if len(offsets) != self.dimensions():

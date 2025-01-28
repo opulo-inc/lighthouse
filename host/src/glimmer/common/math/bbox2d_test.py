@@ -48,10 +48,10 @@ def test_props():
     assert bb.start.y == bb.y1 == -1
     assert bb.end.x == bb.x2 == 1
     assert bb.end.y == bb.y2 == 1
-    assert bb.start == bb.bottom_left == Vec2D(-1, -1)
-    assert bb.end == bb.top_right == Vec2D(1, 1)
-    assert bb.bottom_right == Vec2D(1, -1)
-    assert bb.top_left == Vec2D(-1, 1)
+    assert bb.start == bb.top_left == Vec2D(-1, -1)
+    assert bb.end == bb.bottom_right == Vec2D(1, 1)
+    assert bb.top_right == Vec2D(1, -1)
+    assert bb.bottom_left == Vec2D(-1, 1)
     assert bb.center == Vec2D(0, 0)
     assert bb.is_valid()
 

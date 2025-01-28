@@ -17,6 +17,14 @@ class BBox2D(BBoxBase, vectype=Vec2D):
         return self.y2 - self.y1
 
     @property
+    def width(self) -> float:
+        return self.w
+
+    @property
+    def height(self) -> float:
+        return self.h
+
+    @property
     def x1(self) -> float:
         return self.start.x
 
@@ -34,16 +42,16 @@ class BBox2D(BBoxBase, vectype=Vec2D):
 
     @property
     def top_left(self) -> Vec2D:
-        return Vec2D(self.x1, self.y2)
+        return Vec2D(self.x1, self.y1)
 
     @property
     def top_right(self) -> Vec2D:
-        return Vec2D(self.x2, self.y2)
-
-    @property
-    def bottom_right(self) -> Vec2D:
         return Vec2D(self.x2, self.y1)
 
     @property
+    def bottom_right(self) -> Vec2D:
+        return Vec2D(self.x2, self.y2)
+
+    @property
     def bottom_left(self) -> Vec2D:
-        return Vec2D(self.x1, self.y1)
+        return Vec2D(self.x1, self.y2)
