@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Generator, Iterable, Iterator
-from typing import Any, SupportsFloat, cast, overload, override
+from typing import Any, Literal, SupportsFloat, cast, overload, override
 
 import numpy as np
 import pydantic
 import pydantic_core
+
+from glimmer.common.math.bbox2d import BBox2D
 
 from .angle import Angle
 from .vec2d import Vec2D, Vec2DLike
@@ -213,6 +215,56 @@ class Matrix3:
         (n0, n3, n6, n1, n4, n7, n2, n5, n8) = elements
         return cls((n0, n1, n2, n3, n4, n5, n6, n7, n8))
 
+    @classmethod
+    def make_rect_to_rect(
+        cls, src: BBox2D, dst: BBox2D, scale_to_fit: Literal["fill", "center", "start", "end"] = "fill"
+    ) -> Matrix3:
+        """Creates a matrix that scales and translates `src` to `dst`.
+
+        - `scale_to_fit` determines how this handles `src` and `dst` having different aspect ratios:
+            - `"fill"` will ignore the `src` aspect ratio and fill `dst`.
+            - `"center"` will preserve the `src` aspect ratio and align to the center of `dst`.
+            - `"start"` will preserve the `src` aspect ratio and align to the left and top of `dst`.
+            - `"end"` will preserve the `src` aspect ratio and align to the right and bottom of `dst`.
+
+        NOTE: If either `src` or `dst` is empty, this returns the identity matrix.
+
+        References:
+        - https://api.skia.org/classSkMatrix.html#ab0d9c70cc312ef92202aca2b80161166
+        """
+        if src.is_empty() or dst.is_empty():
+            return cls.make_identity()
+
+        sx = dst.width / src.width
+        sy = dst.height / src.height
+        xlarger = False
+
+        if scale_to_fit != "fill":
+            if sx > sy:
+                sx = sy
+                xlarger = True
+            else:
+                sy = sx
+
+        tx = dst.x1 - src.x1 * sx
+        ty = dst.y1 - src.y1 * sy
+
+        if scale_to_fit in ("center", "end"):
+            if xlarger:
+                diff = dst.width - src.width * sy
+            else:
+                diff = dst.height - src.height * sy
+
+            if scale_to_fit == "center":
+                diff *= 0.5
+
+            if xlarger:
+                tx += diff
+            else:
+                ty += diff
+
+        return Matrix3.from_affine(sx, 0, 0, sy, tx, ty)
+
     def to_column_major(self) -> _9Elements:
         """Returns elements in **column-major** order."""
         transposed = tuple(self._elements.transpose().flat)
@@ -267,6 +319,18 @@ class Matrix3:
         """Returns this matrix multiplied by `other`, `M = A * B`."""
         result = self._elements @ other._elements
         return self.__class__(cast(_NPMat3x3, result))
+
+    def get_scale(self) -> Vec2D:
+        """Returns the affine scale factors."""
+        return Vec2D(self._elements[0][0], self._elements[1][1])
+
+    def get_skew(self) -> Vec2D:
+        """Returns the affine skew factors."""
+        return Vec2D(self._elements[0][1], self._elements[1][0])
+
+    def get_translate(self) -> Vec2D:
+        """Returns the affine translate factors."""
+        return Vec2D(self._elements[0][2], self._elements[1][2])
 
     def map_origin(self) -> Vec2D:
         """Returns `(0, 0)` multiplied by this matrix."""

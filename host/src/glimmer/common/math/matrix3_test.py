@@ -5,6 +5,8 @@
 import numpy as np
 from pydantic import TypeAdapter
 
+from glimmer.common.math.bbox2d import BBox2D
+
 from .angle import Angle
 from .matrix3 import Matrix3
 from .vec2d import Vec2D
@@ -78,6 +80,96 @@ def test_make_rotation():
     m = Matrix3.make_rotation(-np.pi / 4, pivot=(-100, -100))
     tv = m @ Vec2D(100, 0)
     assert tv.is_close((112.132, -170.711), 1e-3)
+
+
+def test_make_rect_to_rect_empty():
+    # src and dst both empty
+    src = BBox2D.empty()
+    dst = BBox2D.empty()
+    assert Matrix3.make_rect_to_rect(src, dst).is_identity()
+
+    # src empty, dst valid
+    src = BBox2D.empty()
+    dst = BBox2D((0, 0), (100, 100))
+    assert Matrix3.make_rect_to_rect(src, dst).is_identity()
+
+    # src valid, dst empty
+    dst = BBox2D((0, 0), (100, 100))
+    src = BBox2D.empty()
+    assert Matrix3.make_rect_to_rect(src, dst).is_identity()
+
+
+def test_make_rect_to_rect():
+    # Same src and dst, should return identity matrix regardless of fill mode.
+    src = BBox2D((0, 0), (100, 100))
+    dst = BBox2D((0, 0), (100, 100))
+    assert Matrix3.make_rect_to_rect(src, dst).is_identity()
+
+    # dst is twice as large as src, but with the same origin and aspect ratio
+    src = BBox2D((0, 0), (100, 100))
+    dst = BBox2D((0, 0), (200, 200))
+    m3 = Matrix3.make_rect_to_rect(src, dst)
+    assert m3.get_translate() == (0, 0)
+    assert m3.get_scale() == (2, 2)
+    assert m3 @ src.top_left == dst.top_left
+    assert m3 @ src.bottom_right == dst.bottom_right
+
+    # src and dst are the same size, but dst is translated.
+    src = BBox2D((0, 0), (100, 100))
+    dst = BBox2D((100, 100), (200, 200))
+    m3 = Matrix3.make_rect_to_rect(src, dst)
+    assert m3.get_translate() == (100, 100)
+    assert m3.get_scale() == (1, 1)
+    assert m3 @ src.top_left == dst.top_left
+    assert m3 @ src.bottom_right == dst.bottom_right
+
+    # src has a different aspect ratio than dst. By default, this should *stretch* the transform.
+    src = BBox2D((0, 0), (100, 50))
+    dst = BBox2D((0, 0), (100, 100))
+    m3 = Matrix3.make_rect_to_rect(src, dst)
+    assert m3.get_scale() == (1, 2)
+    assert m3 @ src.top_left == dst.top_left
+    assert m3 @ src.bottom_right == dst.bottom_right
+
+    # src has a different aspect ratio than dst but same *width*, it should now be centered vertically
+    # and not modify scale at all.
+    src = BBox2D((0, 0), (100, 50))
+    dst = BBox2D((0, 0), (100, 100))
+    m3 = Matrix3.make_rect_to_rect(src, dst, "center")
+    assert m3.get_scale() == (1, 1)
+    assert m3 @ src.top_left != dst.top_left
+    assert m3 @ src.center == dst.center
+
+    # Same src and dst, but check start and end alignment.
+    m3 = Matrix3.make_rect_to_rect(src, dst, "start")
+    assert m3 @ src.top_left == dst.top_left
+    assert m3 @ src.center != dst.center
+    m3 = Matrix3.make_rect_to_rect(src, dst, "end")
+    assert m3 @ src.bottom_right == dst.bottom_right
+    assert m3 @ src.center != dst.center
+
+    # src has a different aspect ratio than dst but same *height*, it should now be centered horizontally
+    # and not modify scale at all.
+    src = BBox2D((0, 0), (50, 100))
+    dst = BBox2D((0, 0), (100, 100))
+    m3 = Matrix3.make_rect_to_rect(src, dst, "center")
+    assert m3.get_scale() == (1, 1)
+    assert m3 @ src.top_left != dst.top_left
+    assert m3 @ src.center == dst.center
+
+    # Same src and dst, but check start and end alignment.
+    m3 = Matrix3.make_rect_to_rect(src, dst, "start")
+    assert m3 @ src.top_left == dst.top_left
+    assert m3 @ src.center != dst.center
+    m3 = Matrix3.make_rect_to_rect(src, dst, "end")
+    assert m3 @ src.bottom_right == dst.bottom_right
+    assert m3 @ src.center != dst.center
+
+    # More advanced test: dst is a 1:1 ratio box centered on 0,0. src is a 2:1 ratio box off in the ether.
+    src = BBox2D((1000, 1000), (2000, 1500))
+    dst = BBox2D((-100, -100), (100, 100))
+    m3 = Matrix3.make_rect_to_rect(src, dst, "center")
+    assert m3 @ src.center == dst.center
 
 
 def test_to_and_from_column_major():
