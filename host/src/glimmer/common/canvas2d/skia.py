@@ -307,7 +307,11 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
     @override
     def clear_rect(self, x: float, y: float, width: float, height: float):
-        paint = skia.Paint(Color=skia.Color4f(0, 0, 0, 0), Style=skia.Paint.kFill_Style, BlendMode=skia.BlendMode.kSrc)
+        paint = skia.Paint(
+            Color=skia.Color4f(0, 0, 0, 0),
+            Style=skia.Paint.kFill_Style,
+            BlendMode=skia.BlendMode.kClear,
+        )
         self._skcanvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), paint)
 
     @override
