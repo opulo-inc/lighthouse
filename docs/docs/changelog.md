@@ -6,7 +6,7 @@
 
 ### January 31st, 2025
 
-(in progress)
+This sprint closed in on the goal of doing a full pick and place operation, notably adding `BoardPose` for triangulating a board's true position by measuring fiducials. With this in place, it's possible to have Glimmer perform basic pick and place cycles, with major caveats - the pick location is fixed, no bottom vision is used to better align the part, no part on/part off detection is used, etc. Still, it's huge to see the whole thing come to life and *do the thing*! Other highlights from this sprint include basic backlash mitigation and improvements to `vision` and `math`.
 
 Pick and Place:
 
@@ -15,6 +15,14 @@ Pick and Place:
 - Added incomplete `board_pose_measurement` and `placement_info` to `pnp`.
 - Added optional `annotate_pose` argument for `PickAndPlace.take_snapshot()`, making it a little easier to snap quick pictures of the machine's position.
 - Increased the default camera settling time to `2s`.
+- Added `pick_dwell_time` and `place_dwell_time` to `PickAndPlaceConfig`.
+- Added basic tests for `placement_info`.
+- Added `snapshot_placement()` and `snapshot_placements()`.
+- Updated `PickAndPlace.take_snapshot()` to populate the `VisionImage`'s `camera_pose`.
+- Updated various bits of `pnp` to use `VisionImage.camera_pose` where needed.
+- Added `BoardPose.annotate_placement()` along with a test.
+- Moved `BoardPose.annotate_placement()` to new `pnp/placements.py`.
+- Updated various bits of `pnp` to use the new `VisionImage` checkpointing interface.
 
 MotionIO:
 
@@ -32,13 +40,29 @@ Leash:
 Vision:
 
 - Added `CameraPose` shortcut methods `camera_to_world()`, `world_to_camera()`, `camera_to_image()`, `image_to_camera()`, `world_to_image()`, and `image_to_world()`.
+- Added `CameraPose.with_position()`.
 - Updated `SpatialTransform.create()` to allow passing either `forward` or `reverse`.
 - Fixed `Annotator.draw_label()` to not require `color=` keyword argument.
+- Updated `VisionImage.save_*()` methods to use `PathLike`.
+- Re-worked `VisionImages` checkpointing to split checkpoints and annotations, making more efficient use of memory and avoiding saving/displaying duplicate checkpoints just for an annotation.
+- Updated `VisionImage` to accept an optional `CameraPose`, allowing the image itself to keep track of the camera pose it was taken with.
+- Updated `VisionImage.camera_pose` so that it's never `None`, it'll create a passthrough pose if needed.
+- Updated various bits of `vision` to take advantage of `VisionImage.camera_pose`.
+- Updated various bits of `vision` to use the new `VisionImage` checkpointing interface.
+- Split opencv-specific code from `vision/image.py` to `vision/_opencv_image.py`.
+- Moved `mat_encode_from_colorspace()` and `mat_save_from_colorspace()` to `_opencv_image.py`.
 
 Math:
 
 - Added `Vec2DLike` and `Vec2D.create()` to make it a little easier to deal with mixing `tuple[float, float]` and `Vec2D`.
 - Updated `Matrix3.map_point()` overloads to support passing through positional arguments.
+- Added `Matrix3.make_rect_to_rect()` along with tests.
+- Fixed `BBox2D`'s corners to make sense in typical Y-down space.
+
+Canvas:
+
+- Changed `skia.CanvasRenderingContext2D.clear_rect()` to use Skia's special "clearRect" paint.
+- Fixed return value of `skia.CanvasRenderingContext2D.get_transform()`.
 
 Other:
 
