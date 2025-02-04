@@ -4,12 +4,10 @@
 
 import pytest
 
-from glimmer.common import canvas2d, resources
+from glimmer.common import resources
 from glimmer.common.math import Matrix3
 from glimmer.common.math.vec2d import Vec2D
-from glimmer.common.testing import assert_images
 
-from .annotation import Annotator, SupportsAnnotate
 from .camera_pose import CameraPose
 
 
@@ -167,14 +165,3 @@ def test_with_position():
 
     assert created_using_with_position == created_with_position
     assert created_using_with_position.position == position
-
-
-def test_annotate():
-    camera = CameraPose.create_from_known_properties(image_size=(100, 100), pixels_per_mm=10)
-    assert isinstance(camera, SupportsAnnotate)
-
-    img = canvas2d.ImageBitmap.create(100, 100, fill=(1, 1, 1, 1))
-    ann = Annotator(img)
-    ann.annotate(camera)
-
-    assert_images("auto", ann)

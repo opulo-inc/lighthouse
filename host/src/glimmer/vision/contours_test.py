@@ -4,9 +4,9 @@
 
 
 from glimmer.common.testing import assert_images
-from glimmer.vision.annotation import Annotator
 
 from ._test_helpers import load_fiducial_img
+from .annotation import Annotator
 from .contours import find_contours
 from .features import canny_edge
 
@@ -23,7 +23,7 @@ def test_find_contours():
     assert len(contours)
 
     ann = Annotator(img)
-    ann.annotate(contours)
+    ann.draw_polylines_px(contours, closed=True)
 
     assert_images("auto", ann)
 
@@ -36,7 +36,7 @@ def test_find_contours_filter_by_area():
     assert len(contours) == 1
 
     ann = Annotator(img)
-    ann.annotate(contours)
+    ann.draw_polylines_px(contours, closed=True)
 
     assert_images("auto", ann)
 
@@ -49,7 +49,7 @@ def test_find_contours_filter_by_arc_length():
     assert len(contours) == 4
 
     ann = Annotator(img)
-    ann.annotate(contours)
+    ann.draw_polylines_px(contours)
 
     assert_images("auto", ann)
 
@@ -62,7 +62,7 @@ def test_find_contours_filter_hull_area():
     assert len(contours) == 1
 
     ann = Annotator(img)
-    ann.annotate(contours)
+    ann.draw_polylines_px(contours, closed=True)
 
     assert_images("auto", ann)
 
@@ -75,7 +75,7 @@ def test_find_contours_filter_hull_perimeter():
     assert len(contours) == 2
 
     ann = Annotator(img)
-    ann.annotate(contours)
+    ann.draw_polylines_px(contours, closed=True)
 
     assert_images("auto", ann)
 
@@ -88,6 +88,6 @@ def test_find_contours_filter_hull_circularity():
     assert len(contours) == 2
 
     ann = Annotator(img)
-    ann.annotate(contours)
+    ann.draw_polylines_px(contours, closed=True)
 
     assert_images("auto", ann)

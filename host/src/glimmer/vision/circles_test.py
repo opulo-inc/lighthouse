@@ -7,6 +7,7 @@ import random
 
 import pytest
 
+from glimmer.common.canvas2d.helpers import stack_images
 from glimmer.common.testing import assert_images
 
 from ._test_helpers import create_top_camera_pose, load_fiducial_img
@@ -38,22 +39,22 @@ def test_find_circles_with_known_diameter():
     assert circles_px[0].r == pytest.approx(75 / 2, 1e-1)
 
 
-def test_annotate_posed_circles():
+def test_annotate_posed_circle():
     src = load_fiducial_img()
-    camera_pose = create_top_camera_pose(src)
+    camera_pose = create_top_camera_pose(src, position=(100, 100))
 
-    circles = [
-        Circle((src.width / 2, src.height / 2, camera_pose.mm_to_px(1))),
-        Circle((src.width / 2, src.height / 2, camera_pose.mm_to_px(2.5))),
-    ]
+    circle = Circle((src.width / 2, src.height / 2, camera_pose.mm_to_px(1)))
+    posed_circle = CameraPosedCircle.from_image_space(circle, camera_pose=camera_pose)
 
-    posed_circles = [CameraPosedCircle.from_image_space(c, camera_pose=camera_pose) for c in circles]
+    imgs = []
+    for space in ("image", "camera", "world"):
+        ann = Annotator(src, camera_pose=camera_pose)
+        ann.draw_camera_pose()
+        posed_circle.draw(ann, space=space)
+        imgs.append(ann.to_image())
 
-    ann = Annotator(src)
-    ann.annotate(camera_pose)
-    ann.annotate(posed_circles)
-
-    assert_images("auto", ann)
+    result = stack_images(imgs, direction="vertical")
+    assert_images("auto", result)
 
 
 def test_filter_circles_remove_similar_keep_smallest():

@@ -105,8 +105,9 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
         if save_as:
             ann = Annotator(img.first_checkpoint)
             if result:
-                ann.annotate(result)
-            ann.annotate(ref.known_px)
+                for fid in result:
+                    fid.draw(ann, space="camera")
+            ref.known_px.draw(ann)
             img.add_annotation(ann, "known")
             ann.save(f"{save_as}-{ref.n}.webp")
 

@@ -56,8 +56,9 @@ def detect_nozzle_marks(
     if create_annotations:
         ann = Annotator(start_img)
         ann.darken(0.7)
-        ann.annotate(img.camera_pose)
-        ann.annotate(marks)
+        ann.draw_camera_pose()
+        for n, mark in enumerate(marks):
+            ann.draw_circle(*mark.camera, space="camera", label=f"{n}: {mark.camera.label} mm")
         img.add_annotation(ann, "marks")
 
     return marks

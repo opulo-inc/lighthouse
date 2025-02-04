@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .annotation import Annotator, SupportsAnnotate
+from .annotation import Annotator
 from .camera_pose import CameraPose
 from .circles import (
     Circle,
@@ -15,7 +15,6 @@ __all__ = [
     "Annotator",
     "CameraPose",
     "Circle",
-    "SupportsAnnotate",
     "VisionImage",
     "VisionImageCheckpoint",
     "blur_gaussian",

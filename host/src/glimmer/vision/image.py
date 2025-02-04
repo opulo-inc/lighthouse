@@ -35,13 +35,20 @@ type Colorspace = _opencv_image.Colorspace
 class _BaseVisionImage(BaseImageBitmap):
     mat: MatLike
     colorspace: Colorspace
+    camera_pose: CameraPose
 
-    def __init__(self, mat: MatLike, colorspace: Colorspace):
+    def __init__(self, *, mat: MatLike, colorspace: Colorspace, camera_pose: CameraPose | None = None):
         height, width = mat.shape[:2]
 
         super().__init__(width=width, height=height)
+
         self.mat = mat
         self.colorspace = colorspace
+
+        if camera_pose is None:
+            camera_pose = CameraPose.create_passthrough(image_size=(self.width, self.height))
+
+        self.camera_pose = camera_pose
 
     @override
     def __image_data__(self) -> canvas2d.ImageData:
@@ -100,14 +107,8 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         if colorspace is None:
             colorspace = _opencv_image.mat_guess_colorspace(src)
 
-        super().__init__(mat=src, colorspace=colorspace)
+        super().__init__(mat=src, colorspace=colorspace, camera_pose=camera_pose)
 
-        self.colorspace = colorspace
-
-        if camera_pose is None:
-            camera_pose = CameraPose.create_passthrough(image_size=(self.width, self.height))
-
-        self.camera_pose = camera_pose
         self._checkpoints = _ImageGridList()
         self._annotations = []
         self._annotations_seq = 0
@@ -171,6 +172,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         checkpoint = VisionImageCheckpoint(
             mat=self.mat.copy(),
             colorspace=self.colorspace,
+            camera_pose=self.camera_pose,
             num=len(self.checkpoints),
             label=label,
         )
@@ -244,12 +246,14 @@ class VisionImageCheckpoint(_BaseVisionImage):
 
     def __init__(
         self,
+        *,
         mat: MatLike,
         colorspace: Colorspace,
+        camera_pose: CameraPose,
         num: int,
         label: str | None,
     ):
-        super().__init__(mat=mat, colorspace=colorspace)
+        super().__init__(mat=mat, colorspace=colorspace, camera_pose=camera_pose)
         self.num = num
         self.label = label
 
@@ -262,7 +266,13 @@ class VisionImageCheckpoint(_BaseVisionImage):
 
     @override
     def __copy__(self) -> Self:
-        return self.__class__(self.mat.copy(), colorspace=self.colorspace, num=self.num, label=self.label)
+        return self.__class__(
+            mat=self.mat.copy(),
+            colorspace=self.colorspace,
+            camera_pose=self.camera_pose,
+            num=self.num,
+            label=self.label,
+        )
 
     def _repr_html_(self):
         return display_image_from_data_url(self.to_data_url(), f"{self.num} - {self.label}")

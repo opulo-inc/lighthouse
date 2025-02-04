@@ -9,118 +9,276 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from math import ceil
-from typing import Protocol, Self, override, runtime_checkable
+from typing import Literal, Self, cast, override
 
 from glimmer.common import colormaps
 from glimmer.common.canvas2d import (
     Canvas,
+    CanvasRenderingContext2D,
     Color,
     GlobalCompositeOperation,
     IImageBitmap,
-    ImageData,
-    ImageMIMETypeOrAlias,
     SupportsImageData,
 )
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
-from glimmer.common.canvas2d.types import PathLike
 from glimmer.common.math import Vec2D, Vec2DLike
+from glimmer.common.math.angle import Angle
+from glimmer.common.math.matrix3 import Matrix3
 
-
-@runtime_checkable
-class SupportsAnnotate(Protocol):
-    def __annotate__(self, annotations: Annotator, **kwargs):
-        pass
+from .camera_pose import CameraPose
+from .image import VisionImage, VisionImageCheckpoint
+from .spatial_transform import SpatialTransform
 
 
 @dataclass(slots=True)
 class AnnotationStyles:
     label_font = '16px "Noto Sans", sans-serif'
     label_color: Color = "#FFFFFF"
+    label_outline_color: Color = "#000"
+    label_outline_thickness = 3
+
+    polyline_thickness: float = 3
+
     grid_color: Color = "rgb(0% 100% 100% / 30%)"
     grid_thickness: float = 1
     grid_blend: GlobalCompositeOperation = "source-over"
+
     crosshair_color: Color = "rgb(0% 80% 80% / 90%)"
     crosshair_thickness: float = 3
     crosshair_blend: GlobalCompositeOperation = "source-over"
+
     circle_thickness: float = 3
     circle_center_thickness: float = 4
     circle_stroke_alpha: float = 0.8
     circle_fill_alpha: float = 0.1
 
+    arrow_thickness: float = 3
+    arrow_arm_length: float = 10
+    arrow_outline_color: Color = "#000"
+    arrow_outline_thickness: float = 3
+
     qualitative_colormap: list[str] = field(default_factory=colormaps.qualitative_light)
 
 
+type CoordinateSpace = Literal["world", "camera", "image"]
+type CoordinateSpaceOrMatrix = CoordinateSpace | Matrix3
+
+
 class Annotator(ImageEncodingWithToImageMixin):
-    def __init__(self, src: IImageBitmap | SupportsImageData | Self):
+    canvas: Canvas
+    content: CanvasRenderingContext2D
+    camera_pose: CameraPose
+    width: int
+    height: int
+    styles: AnnotationStyles
+
+    def __init__(self, src: IImageBitmap | SupportsImageData | Self, *, camera_pose: CameraPose | None = None):
         super().__init__()
 
-        if isinstance(src, Annotator):
-            self.canvas = src.canvas
-        else:
-            self.canvas = Canvas.from_image(src)
+        match src:
+            case Annotator():
+                canvas = src.canvas
+                camera_pose = camera_pose or src.camera_pose
+            case VisionImage() | VisionImageCheckpoint():
+                canvas = Canvas.from_image(src)
+                camera_pose = camera_pose or src.camera_pose
+            case _:
+                canvas = Canvas.from_image(src)
 
+        if camera_pose is None:
+            camera_pose = CameraPose.create_passthrough(image_size=(canvas.width, canvas.height))
+
+        self.canvas = canvas
+        self.camera_pose = camera_pose
         self.width = self.canvas.width
         self.height = self.canvas.height
-        self.context = self.canvas.get_context()
         self.styles = AnnotationStyles()
+        self.context = self.canvas.get_context()
+        self.context.line_cap = "round"
+        self.context.line_join = "round"
         self._n = 0
 
     @override
     def to_image(self) -> IImageBitmap:
         return self.canvas.to_image()
 
-    @override
-    def save(self, filename: PathLike, quality: float | None = None):
-        return self.to_image().save(filename, quality=quality)
+    @property
+    def world_camera_matrix(self) -> Matrix3:
+        return self.camera_pose.world_camera.forward
 
-    @override
-    def encode(self, mime_type: ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
-        return self.to_image().encode(mime_type=mime_type, quality=quality)
+    @property
+    def camera_matrix(self) -> Matrix3:
+        return self.camera_pose.camera.forward
 
-    @override
-    def __image_data__(self) -> ImageData:
-        return self.to_image().__image_data__()
-
-    @override
-    def _repr_png_(self) -> bytes | None:
-        return self.encode("png")
-
-    @override
-    def _repr_jpeg_(self) -> bytes | None:
-        return self.encode("jpg")
+    def matrix_for_space(self, space: CoordinateSpaceOrMatrix):
+        match space:
+            case Matrix3():
+                return space
+            case "camera":
+                return self.camera_matrix
+            case "world":
+                return self.world_camera_matrix
+            case "image":
+                return Matrix3.make_identity()
 
     def next_qualitative_color(self):
         color = colormaps.nth(self.styles.qualitative_colormap, self._n)
         self._n += 1
         return color
 
-    def annotate(self, other: SupportsAnnotate | Iterable[SupportsAnnotate], **kwargs):
-        if isinstance(other, SupportsAnnotate):
-            other.__annotate__(self, **kwargs)
-            return
-
-        for n, item in enumerate(other):
-            kwargs["n"] = n
-            item.__annotate__(self, **kwargs)
-
     def darken(self, amount: float):
         self.context.fill_style = (0, 0, 0, amount)
         self.context.fill_rect(0, 0, self.width, self.height)
 
-    def draw_label(
+    def zoom_px(self, scale: float, center: Vec2DLike | None = None):
+        src = self.canvas.to_image()
+        src_w, src_h = src.width, src.height
+        src_w_2, src_h_2 = (src_w / 2), (src_h / 2)
+
+        if center is None:
+            center = Vec2D(src_w_2, src_h_2)
+        else:
+            center = Vec2D.create(center)
+
+        zoom_matrix = (
+            Matrix3.make_translation(src_w_2, src_h_2)
+            @ Matrix3.make_scale(scale, scale)
+            @ Matrix3.make_translation(-center.x, -center.y)
+        )
+
+        camera_matrix = self.camera_pose.camera.forward
+        camera_matrix = zoom_matrix @ self.camera_matrix
+
+        self.camera_pose = CameraPose.create(
+            world=self.camera_pose.world,
+            camera=SpatialTransform.create(camera_matrix),
+            image_size=self.camera_pose.image_size,
+        )
+
+        x, y = zoom_matrix.map_point(0, 0)
+        w, h = zoom_matrix.map_point(src_w, src_h) - Vec2D(x, y)
+        self.context.reset_transform()
+        self.context.clear_rect(0, 0, src.width, src.height)
+        self.context.draw_image(src, dx=x, dy=y, dwidth=w, dheight=h)
+
+    def zoom(self, scale: float, center: Vec2DLike, space: CoordinateSpaceOrMatrix):
+        matrix = self.matrix_for_space(space)
+        center = matrix.map_point(center)
+        self.zoom_px(scale=scale, center=center)
+
+    def draw_camera_pose(self):
+        # Avoid having the grid be far too dense for low pixels/mm camera spaces
+        spacing = 1 if self.camera_pose.pixels_per_mm > 50 else 100
+        self.draw_grid(center=(0, 0), spacing=spacing, space="camera")
+        self.draw_crosshairs(0, 0, space="camera")
+
+    def draw_label_px(
         self,
-        text: str,
         x: float,
         y: float,
+        text: str,
         *,
         color: Color | None = None,
+        outline_color: Color | None = None,
+        outline_thickness: float | None = None,
         font: str | None = None,
     ):
         self.context.font = font if font else self.styles.label_font
+        self.context.text_baseline = "top"
+        self.context.stroke_style = outline_color if outline_color else self.styles.label_outline_color
+        self.context.line_width = outline_thickness if outline_thickness else self.styles.label_outline_thickness
+        self.context.stroke_text(text, x, y)
         self.context.fill_style = color if color else self.styles.label_color
         self.context.fill_text(text, x, y)
 
-    def draw_circle(
+    def draw_label(
+        self,
+        x: float,
+        y: float,
+        text: str,
+        *,
+        space: CoordinateSpaceOrMatrix,
+        color: Color | None = None,
+        font: str | None = None,
+    ):
+        matrix = self.matrix_for_space(space)
+        x, y = matrix.map_point(x, y)
+        self.draw_label_px(x, y, text, color=color, font=font)
+
+    def draw_polyline_px(
+        self,
+        points: Iterable[Vec2DLike],
+        *,
+        closed: bool = False,
+        color: Color | None = None,
+        thickness: float | None = None,
+    ):
+        color = color if color else self.next_qualitative_color()
+        thickness = thickness if thickness is not None else self.styles.polyline_thickness
+
+        self.context.line_width = thickness
+        self.context.stroke_style = color
+
+        self.context.begin_path()
+
+        points = cast(Iterable[tuple[float, float]], points)
+
+        first_point = None
+        for n, point in enumerate(points):
+            if n == 0:
+                self.context.move_to(*point)
+                first_point = point
+            else:
+                self.context.line_to(*point)
+
+        if closed and first_point is not None:
+            self.context.line_to(*first_point)
+
+        self.context.stroke()
+
+    def draw_polyline(
+        self,
+        points: Iterable[Vec2DLike],
+        *,
+        space: CoordinateSpaceOrMatrix,
+        closed: bool = False,
+        color: Color | None = None,
+        thickness: float | None = None,
+    ):
+        matrix = self.matrix_for_space(space)
+        mapped_points = matrix.map_points(points)
+
+        self.draw_polyline_px(
+            mapped_points,
+            closed=closed,
+            color=color,
+            thickness=thickness,
+        )
+
+    def draw_polylines_px(
+        self,
+        polylines: Iterable[Iterable[Vec2DLike]],
+        *,
+        closed: bool = False,
+        color: Color | None = None,
+        thickness: float | None = None,
+    ):
+        for line in polylines:
+            self.draw_polyline_px(line, closed=closed, color=color, thickness=thickness)
+
+    def draw_polylines(
+        self,
+        polylines: Iterable[Iterable[Vec2DLike]],
+        *,
+        closed: bool = False,
+        space: CoordinateSpaceOrMatrix,
+        color: Color | None = None,
+        thickness: float | None = None,
+    ):
+        for line in polylines:
+            self.draw_polyline(line, closed=closed, space=space, color=color, thickness=thickness)
+
+    def draw_circle_px(
         self,
         x: float,
         y: float,
@@ -163,38 +321,85 @@ class Annotator(ImageEncodingWithToImageMixin):
 
         self.context.global_alpha = 1
         if label:
-            self.draw_label(
-                label,
+            self.draw_label_px(
                 x + radius * 3 / 4,
                 y + radius * 3 / 4,
+                label,
                 color=color,
             )
 
-    def draw_crosshairs(
+    def draw_circle(
         self,
+        x: float,
+        y: float,
+        radius: float,
         *,
-        center: Vec2DLike | None = None,
+        space: CoordinateSpaceOrMatrix,
+        label: str | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        center_thickness: float | None = None,
+        stroke_alpha: float | None = None,
+        fill_alpha: float | None = None,
+    ):
+        matrix = self.matrix_for_space(space)
+        x, y = matrix.map_point(x, y)
+        radius = matrix.map_radius(radius)
+        return self.draw_circle_px(
+            x,
+            y,
+            radius,
+            label=label,
+            color=color,
+            center_thickness=center_thickness,
+            stroke_alpha=stroke_alpha,
+            thickness=thickness,
+            fill_alpha=fill_alpha,
+        )
+
+    def draw_crosshairs_px(
+        self,
+        x: float,
+        y: float,
+        *,
         color: Color | None = None,
         thickness: float | None = None,
         blend: GlobalCompositeOperation | None = None,
     ):
         w = self.canvas.width
         h = self.canvas.height
-        if center is None:
-            center = Vec2D(w / 2, h / 2)
-        cx, cy = Vec2D.create(center)
 
         self.context.save()
         self.context.global_composite_operation = blend if blend else self.styles.crosshair_blend
         self.context.line_width = thickness if thickness else self.styles.crosshair_thickness
         self.context.stroke_style = color if color else self.styles.crosshair_color
         self.context.begin_path()
-        self.context.line_segment(cx, 0, cx, h)
-        self.context.line_segment(0, cy, w, cy)
+        self.context.line_segment(x, 0, x, h)
+        self.context.line_segment(0, y, w, y)
         self.context.stroke()
         self.context.restore()
 
-    def draw_grid(
+    def draw_crosshairs(
+        self,
+        x: float,
+        y: float,
+        *,
+        space: CoordinateSpaceOrMatrix,
+        color: Color | None = None,
+        thickness: float | None = None,
+        blend: GlobalCompositeOperation | None = None,
+    ):
+        matrix = self.matrix_for_space(space)
+        x, y = matrix.map_point(x, y)
+        return self.draw_crosshairs_px(
+            x,
+            y,
+            color=color,
+            thickness=thickness,
+            blend=blend,
+        )
+
+    def draw_grid_px(
         self,
         *,
         center: Vec2DLike | None = None,
@@ -205,8 +410,10 @@ class Annotator(ImageEncodingWithToImageMixin):
     ):
         w = self.canvas.width
         h = self.canvas.height
+
         if center is None:
             center = Vec2D(w / 2, h / 2)
+
         cx, cy = Vec2D.create(center)
 
         h_steps = ceil(w / spacing) // 2
@@ -221,9 +428,111 @@ class Annotator(ImageEncodingWithToImageMixin):
         for n in range(-h_steps, h_steps + 1):
             x = cx + (n * spacing)
             self.context.line_segment(x, 0, x, h)
+
         for n in range(-v_steps, v_steps + 1):
             y = cy + (n * spacing)
             self.context.line_segment(0, y, w, y)
 
         self.context.stroke()
         self.context.restore()
+
+    def draw_grid(
+        self,
+        *,
+        space: CoordinateSpaceOrMatrix,
+        center: Vec2DLike | None = None,
+        spacing: float = 1,
+        color: Color | None = None,
+        thickness: float | None = None,
+        blend: GlobalCompositeOperation | None = None,
+    ):
+        matrix = self.matrix_for_space(space)
+        if center is None:
+            center = matrix.map_origin()
+        else:
+            center = matrix.map_point(center)
+        spacing = matrix.map_radius(spacing)
+
+        return self.draw_grid_px(
+            center=center,
+            spacing=spacing,
+            color=color,
+            thickness=thickness,
+            blend=blend,
+        )
+
+    def draw_arrow_px(
+        self,
+        start: Vec2DLike,
+        end: Vec2DLike,
+        *,
+        label: str | None = None,
+        arm_length: float | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        outline_color: Color | None = None,
+        outline_thickness: float | None = None,
+    ):
+        color = color if color else self.next_qualitative_color()
+        thickness = thickness if thickness is not None else self.styles.arrow_thickness
+        arm_length = arm_length if arm_length is not None else self.styles.arrow_arm_length
+        outline_color = outline_color if outline_color else self.styles.arrow_outline_color
+        outline_thickness = outline_thickness if outline_thickness else self.styles.arrow_outline_thickness
+
+        start = Vec2D.create(start)
+        end = Vec2D.create(end)
+        direction = (end - start).normalized()
+        arm = direction.scale(arm_length)
+        left_arm = end + arm.rotated(Angle.from_degrees(-135))
+        right_arm = end + arm.rotated(Angle.from_degrees(135))
+
+        self.context.begin_path()
+        self.context.move_to(*start)
+        self.context.line_to(*end)
+        self.context.move_to(*left_arm)
+        self.context.line_to(*end)
+        self.context.line_to(*right_arm)
+
+        self.context.line_width = thickness + outline_thickness
+        self.context.stroke_style = outline_color
+        self.context.stroke()
+
+        self.context.line_width = thickness
+        self.context.stroke_style = color
+        self.context.stroke()
+
+        if label:
+            self.draw_label_px(
+                start.x,
+                start.y,
+                label,
+                color=color,
+            )
+
+    def draw_arrow(
+        self,
+        start: Vec2DLike,
+        end: Vec2DLike,
+        *,
+        space: CoordinateSpace,
+        label: str | None = None,
+        arm_length: float | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        outline_color: Color | None = None,
+        outline_thickness: float | None = None,
+    ):
+        matrix = self.matrix_for_space(space)
+        start = matrix.map_point(start)
+        end = matrix.map_point(end)
+
+        return self.draw_arrow_px(
+            start,
+            end,
+            label=label,
+            arm_length=arm_length,
+            color=color,
+            thickness=thickness,
+            outline_color=outline_color,
+            outline_thickness=outline_thickness,
+        )

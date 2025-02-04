@@ -13,10 +13,9 @@ from typing import Literal, Self, override
 import cv2
 import numpy as np
 
-from glimmer.common.math import Vec2D
-from glimmer.common.math.matrix3 import Matrix3
+from glimmer.common.math import Matrix3, Vec2D
 
-from .annotation import Annotator, SupportsAnnotate
+from .annotation import Annotator, CoordinateSpace
 from .camera_pose import CameraPosedValue, SupportsCameraPoseTransform
 from .filters import blur_gaussian
 from .image import VisionImage
@@ -24,7 +23,7 @@ from .image import VisionImage
 type CircleXYR = tuple[float, float, float]
 
 
-class Circle(SupportsAnnotate, SupportsCameraPoseTransform, tuple[float, float, float]):
+class Circle(SupportsCameraPoseTransform, tuple[float, float, float]):
     """Wrapper over bare (x, y, radius) circles with some helpful utilities."""
 
     __slots__ = ()
@@ -68,42 +67,23 @@ class Circle(SupportsAnnotate, SupportsCameraPoseTransform, tuple[float, float, 
         r = matrix.map_radius(self.r)
         return self.__class__((x, y, r))
 
-    @override
-    def __annotate__(
-        self,
-        annotations: Annotator,
-        *,
-        n: int | None = None,
-        **kwargs,
-    ):
+    def draw(self, annotator: Annotator):
         x, y, r = self
-
-        if n is not None:
-            label = f"{n}\n{self.label}"
-        else:
-            label = self.label
-
-        annotations.draw_circle(x, y, r, label=label)
+        annotator.draw_circle_px(x, y, r, label=self.label)
 
 
 class CameraPosedCircle(CameraPosedValue[Circle]):
     """Represents homologous circles across world, camera, and image space."""
 
-    @override
-    def __annotate__(
-        self,
-        ann: Annotator,
-        *,
-        n: int | None = None,
-        **kwargs,
-    ):
-        x, y, r = self.image
-
-        label = f"{self.camera.label} mm"
-        if n is not None:
-            label = f"[{n}]\n{label}"
-
-        ann.draw_circle(x, y, r, label=label)
+    def draw(self, annotator: Annotator, *, space: CoordinateSpace, **kwargs):
+        match space:
+            case "image":
+                c = self.image
+            case "camera":
+                c = self.camera
+            case "world":
+                c = self.world
+        annotator.draw_circle(c.x, c.y, c.r, space=space, label=c.label, **kwargs)
 
 
 def lowlevel_detect_circles_via_hough(

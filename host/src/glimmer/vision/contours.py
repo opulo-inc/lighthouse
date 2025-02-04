@@ -4,22 +4,22 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from dataclasses import dataclass
-from typing import override
+from typing import cast
 
 import cv2
 import numpy as np
 
 from glimmer.common.math import Vec2D
-from glimmer.vision.annotation import SupportsAnnotate
 
 from .image import VisionImage
 
 type ContourPointsArray = np.ndarray[tuple[int, int], np.dtype[np.integer | np.floating]]
 
 
-@dataclass(slots=True)
-class Contour(SupportsAnnotate):
+@dataclass(slots=True, kw_only=True, frozen=True)
+class Contour:
     points: ContourPointsArray
     arc_length: float
     area: float
@@ -33,17 +33,8 @@ class Contour(SupportsAnnotate):
         (x, y), r = cv2.minEnclosingCircle(self.points.reshape(-1, 1, 2))
         return x, y, r
 
-    @override
-    def __annotate__(self, annotator, **kwargs):
-        ctx = annotator.context
-        ctx.line_width = 3
-        ctx.stroke_style = annotator.next_qualitative_color()
-        ctx.begin_path()
-        ctx.move_to(*self.points[0])
-        for p in self.points:
-            ctx.line_to(*p)
-        ctx.line_to(*self.points[0])
-        ctx.stroke()
+    def __iter__(self) -> Generator[tuple[float, float]]:
+        yield from cast(Generator[tuple[float, float]], self.points)
 
 
 def lowlevel_find_contours(img: VisionImage):

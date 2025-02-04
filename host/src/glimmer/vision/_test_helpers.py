@@ -6,7 +6,7 @@
 from typing import Literal
 
 from glimmer.common import resources
-from glimmer.common.math import Vec2D
+from glimmer.common.math import Vec2DLike
 
 from .camera_pose import CameraPose
 from .filters import adjust_gamma, rescale_intensity
@@ -31,7 +31,7 @@ def load_nozzle_mark_img():
     return img
 
 
-def create_top_camera_pose(src: VisionImage, *, position: Vec2D | None = None):
+def create_top_camera_pose(src: VisionImage, *, position: Vec2DLike | None = None):
     return CameraPose.create_from_known_properties(
         image_size=(src.width, src.height),
         pixels_per_mm=76.80001966080503,
@@ -39,7 +39,7 @@ def create_top_camera_pose(src: VisionImage, *, position: Vec2D | None = None):
     )
 
 
-def create_bottom_camera_pose(src: VisionImage, *, position: Vec2D | None = None):
+def create_bottom_camera_pose(src: VisionImage, *, position: Vec2DLike | None = None):
     return CameraPose.create_from_known_properties(
         image_size=(src.width, src.height),
         pixels_per_mm=30.424999237060547,

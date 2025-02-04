@@ -114,8 +114,9 @@ def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: 
         if save_as:
             ann = Annotator(img.first_checkpoint)
             if result:
-                ann.annotate(result)
-            ann.annotate(ref.known_px)
+                result.draw(ann, space="camera")
+
+            ref.known_px.draw(ann)
             img.add_annotation(ann, "known")
             ann.save(f"{save_as}-{ref.n}.webp")
 

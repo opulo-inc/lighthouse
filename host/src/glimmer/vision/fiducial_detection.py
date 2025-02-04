@@ -49,8 +49,11 @@ def detect_fiducials(
     if create_annotations:
         ann = Annotator(img.first_checkpoint)
         ann.darken(0.7)
-        ann.annotate(img.camera_pose)
-        ann.annotate(fiducials)
+        ann.draw_camera_pose()
+
+        for n, fiducial in enumerate(fiducials):
+            ann.draw_circle(*fiducial.camera, space="camera", label=f"{n}: {fiducial.camera.label} mm")
+
         img.add_annotation(ann, "fiducials")
 
     return fiducials

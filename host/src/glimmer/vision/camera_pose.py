@@ -8,11 +8,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol, Self, override
+from typing import Protocol, Self
 
 from glimmer.common.math import Matrix3, Vec2D
 from glimmer.common.math.vec2d import Vec2DLike
-from glimmer.vision.annotation import Annotator, SupportsAnnotate
 
 from .homography import estimate_affine_2d
 from .spatial_transform import SpatialTransform
@@ -134,7 +133,7 @@ class CameraPose:
     def create_from_known_properties(
         cls,
         *,
-        position: Vec2D | None = None,
+        position: Vec2DLike | None = None,
         image_size: ImageSize = _720P,
         pixels_per_mm: float = 1,
         flip_y: bool = True,
@@ -148,6 +147,8 @@ class CameraPose:
         """
         if position is None:
             position = Vec2D(0, 0)
+        else:
+            position = Vec2D.create(position)
 
         world = Matrix3.make_translation(position).inverse()
         camera = (
@@ -231,22 +232,13 @@ class CameraPose:
         """Maps a point from image to world space, shortcut for `self.world_camera.reverse.map_point()`."""
         return self.world_camera.reverse.map_point(v)
 
-    def __annotate__(self, annotations: Annotator, **kwargs):
-        # Avoid having the grid be far too dense for low pixels/mm camera spaces
-        spacing = self.pixels_per_mm
-        if spacing < 50:
-            spacing *= 100
-
-        annotations.draw_grid(center=self.image_center, spacing=spacing)
-        annotations.draw_crosshairs(center=self.image_center)
-
 
 class SupportsCameraPoseTransform(Protocol):
     def transform(self, matrix: Matrix3) -> Self: ...
 
 
 @dataclass(slots=True, frozen=True)
-class CameraPosedValue[T: SupportsCameraPoseTransform](SupportsAnnotate):
+class CameraPosedValue[T: SupportsCameraPoseTransform]:
     image: T
     camera: T
     world: T
@@ -263,12 +255,3 @@ class CameraPosedValue[T: SupportsCameraPoseTransform](SupportsAnnotate):
             world=world_value,
             camera_pose=camera_pose,
         )
-
-    @override
-    def __annotate__(
-        self,
-        *args,
-        **kwargs,
-    ) -> None:
-        if isinstance(self.image, SupportsAnnotate):
-            self.image.__annotate__(*args, **kwargs)
