@@ -61,30 +61,49 @@ def assert_images(
     else:
         expected_img = _ensure_image(expected, lookup=path_lookup)
 
-    diff = ImageDiff.from_images(expected_img, actual_img)
-    mse = diff.mean_squared_error()
-
-    if mse < tolerance:
-        return True
-
-    dst.mkdir(parents=True, exist_ok=True)
     expected_dst = dst / f"{calling_fn}.expected.png"
     actual_dst = dst / f"{calling_fn}.actual.png"
     diff_dst = dst / f"{calling_fn}.diff.png"
     hl_dst = dst / f"{calling_fn}.highlight.png"
-
-    expected_img.save(expected_dst)
-    actual_img.save(actual_dst)
-    diff.image().save(diff_dst)
-    diff.highlighted().save(hl_dst)
-
     cwd = Path.cwd()
     rel_paths = [p.relative_to(cwd) for p in (expected_dst, actual_dst, diff_dst, hl_dst)]
+    diff = None
+    save_images = True
 
-    raise ImageDiffAssertionError(expected_error=tolerance, observed_error=mse, paths=rel_paths)
+    try:
+        diff = ImageDiff.from_images(expected_img, actual_img)
+        mse = diff.mean_squared_error()
+
+        if mse < tolerance:
+            save_images = False
+            return True
+
+        raise ImageDiffMSEAssertionError(expected_error=tolerance, observed_error=mse, paths=rel_paths)
+
+    except ValueError as err:
+        raise ImageDiffSizeAssertionError(err.args[0]) from err
+
+    finally:
+        if save_images:
+            dst.mkdir(parents=True, exist_ok=True)
+            expected_img.save(expected_dst)
+            actual_img.save(actual_dst)
+
+            if diff is not None:
+                diff.image().save(diff_dst)
+                diff.highlighted().save(hl_dst)
 
 
 class ImageDiffAssertionError(AssertionError):
+    pass
+
+
+class ImageDiffSizeAssertionError(ImageDiffAssertionError):
+    def __init__(self, msg: str):
+        super().__init__(msg)
+
+
+class ImageDiffMSEAssertionError(ImageDiffAssertionError):
     def __init__(self, expected_error: float, observed_error: float, paths: list[Path]):
         super().__init__(f"Image comparison failed, expected mean squared error {observed_error} < {expected_error}")
         self.add_note(f"See: \n{"\n".join(f"- {p}" for p in paths)}")
@@ -117,6 +136,11 @@ class ImageDiff:
     def from_images(cls, img1: IImageBitmap, img2: IImageBitmap):
         img1_data = img1.data().astype(np.float64)
         img2_data = img2.data().astype(np.float64)
+
+        if img1_data.shape != img2_data.shape:
+            msg = f"images are different sizes: {img1.width}x{img1.height} vs {img2.width}x{img2.height}"
+            raise ValueError(msg)
+
         diff = np.abs(img2_data - img1_data)
         return cls(diff)
 
