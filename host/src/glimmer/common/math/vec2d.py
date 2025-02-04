@@ -8,6 +8,8 @@ from collections.abc import Sequence
 from math import atan2
 from typing import Self, SupportsFloat, overload
 
+import numpy as np
+
 from ._vecbase import VecBase
 from .angle import Angle
 
@@ -50,6 +52,8 @@ class Vec2D(VecBase, dimensions=2):
                 return Vec2D(*x)
             case Sequence() if len(x) == 2:
                 return Vec2D(*x)
+            case np.ndarray():
+                return Vec2D(*x.flat)
             case _:
                 msg = f"Vec2D.create() expects either two floats, a tuple or sequence of two floats, or a Vec2D, received {x=!r} {y=!r}"
                 raise ValueError(msg)
@@ -67,3 +71,10 @@ class Vec2D(VecBase, dimensions=2):
 
     def angle(self) -> Angle:
         return Angle(atan2(self.y, self.x))
+
+    def rotated(self, angle: Angle) -> Vec2D:
+        cos = np.cos(angle.radians)
+        sin = np.sin(angle.radians)
+        x = self.x * cos - self.y * sin
+        y = self.x * sin + self.y * cos
+        return Vec2D(x, y)
