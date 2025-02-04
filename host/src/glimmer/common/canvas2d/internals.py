@@ -19,7 +19,9 @@ from .types import (
     ImageData,
     ImageMIMETypeOrAlias,
     ImageMIMETypes,
+    LineCap,
     LineDash,
+    LineJoin,
     PathLike,
     SupportsImageEncoding,
     SupportsToImage,
@@ -40,15 +42,15 @@ class Canvas2DState:
     global_alpha: float = 1
     global_composite_operation: GlobalCompositeOperation = "source-over"
     line_width: int | float = 1.0
-    line_cap = "butt"
-    line_join = "miter"
-    miter_limit = 10
+    line_cap: LineCap = "butt"
+    line_join: LineJoin = "miter"
+    miter_limit: float = 10
     line_dash: LineDash = None
     line_dash_offset: int | float = 0
-    font = "10px sans-serif"
+    font: str = "10px sans-serif"
     fill_style: Color = (0, 0, 0, 1)
     shadow_offset: tuple[float, float] = (0, 0)
-    shadow_blur = 0
+    shadow_blur: float = 0
     shadow_color: Color = (0, 0, 0, 0)
     stroke_style: Color = (0, 0, 0, 1)
     text_align: TextAlign = "left"

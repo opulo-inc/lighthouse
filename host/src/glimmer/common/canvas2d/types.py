@@ -32,6 +32,8 @@ type FillRule = Literal["nonzero", "evenodd"]
 type Matrix3x2 = tuple[float, float, float, float, float, float]
 type TextAlign = Literal["left", "right", "center", "start", "end"]
 type TextBaseline = Literal["top", "hanging", "middle", "alphabetic", "ideographic", "bottom"]
+type LineCap = Literal["butt", "round", "square"]
+type LineJoin = Literal["round", "bevel", "miter"]
 type GlobalCompositeOperation = Literal[
     "source-over",
     "source-in",
@@ -234,6 +236,18 @@ class ICanvasRenderingContext2D(Protocol):
     See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/lineWidth
     """
 
+    line_cap: LineCap = "butt"
+    """Determines the shape used to draw the end points of lines.
+
+    See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/lineCap
+    """
+
+    line_join: LineJoin = "miter"
+    """Determines the shape used to join two line segments where they meet.
+
+    See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/lineJoin
+    """
+
     line_dash: LineDash = None
     """The current line dash pattern array containing an even number of non-negative numbers.
 
@@ -252,6 +266,23 @@ class ICanvasRenderingContext2D(Protocol):
     # Text styles
 
     font: str = ""
+    """Specifies the current font used when drawing text. This string uses the same syntax as the CSS `font`
+    property.
+
+    See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/font
+    """
+
+    text_align: TextAlign = "left"
+    """Specifies the current text alignment used when drawing text.
+
+    See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/textAlign
+    """
+
+    text_baseline: TextBaseline = "alphabetic"
+    """Specifies the current text baseline used when drawing text.
+
+    See: https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/textBaseline
+    """
 
     # Fill and stroke styles
 

@@ -229,11 +229,33 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     def _make_stroke_paint(
         self,
     ) -> skia.Paint:
+        match self.line_cap:
+            case "butt":
+                cap = skia.Paint.kButt_Cap
+            case "round":
+                cap = skia.Paint.kRound_Cap
+            case "square":
+                cap = skia.Paint.kSquare_Cap
+            case _:
+                cap = skia.Paint.kSquare_Cap
+
+        match self.line_join:
+            case "round":
+                join = skia.Paint.kRound_Join
+            case "bevel":
+                join = skia.Paint.kBevel_Join
+            case "miter":
+                join = skia.Paint.kMiter_Join
+            case _:
+                join = skia.Paint.kMiter_Join
+
         paint = skia.Paint(
             Color=self._color_with_global_alpha(self.stroke_style),
             Style=skia.Paint.kStroke_Style,
             AntiAlias=True,
             StrokeWidth=self.line_width,
+            StrokeCap=cap,
+            StrokeJoin=join,
         )
 
         if self.line_dash:
@@ -287,9 +309,23 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     def _make_paragraph(self, text: str, paint: skia.SkPaint) -> skia.textlayout.Paragraph:
         text_style = self._make_text_style(paint)
 
+        match self.text_align:
+            case "left":
+                align = skia.textlayout.TextAlign.kLeft
+            case "right":
+                align = skia.textlayout.TextAlign.kRight
+            case "center":
+                align = skia.textlayout.TextAlign.kCenter
+            case "start":
+                align = skia.textlayout.TextAlign.kStart
+            case "end":
+                align = skia.textlayout.TextAlign.kEnd
+            case _:
+                align = skia.textlayout.TextAlign.kLeft
+
         paragraph_style = skia.textlayout.ParagraphStyle()
         paragraph_style.setTextStyle(text_style)
-        paragraph_style.setTextAlign(skia.textlayout.TextAlign.kStart)
+        paragraph_style.setTextAlign(align)
 
         paragraph_builder = skia.textlayout.ParagraphBuilder.make(
             paragraph_style,
@@ -338,10 +374,10 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     def measure_text(self, text: str):
         paragraph = self._make_paragraph(text, self._make_fill_paint())
         return TextMetrics(
-            width=paragraph.Width,
+            width=paragraph.MaxIntrinsicWidth,
             height=paragraph.Height,
             actual_bounding_box_left=0,
-            actual_bounding_box_right=paragraph.Width,
+            actual_bounding_box_right=paragraph.MaxIntrinsicWidth,
             font_bounding_box_ascent=0,
             font_bounding_box_descent=0,
             actual_bounding_box_ascent=0,
