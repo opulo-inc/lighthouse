@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -72,3 +73,37 @@ def transform_image(
     ctx.draw_image(src)
 
     return canvas.to_image()
+
+
+def stack_images(
+    imgs: Iterable[SupportsImageData],
+    direction: Literal["horizontal", "vertical"] = "horizontal",
+) -> IImageBitmap:
+    imgs = [img if isinstance(img, IImageBitmap) else ImageBitmap(img) for img in imgs]
+
+    widths = [img.width for img in imgs]
+    heights = [img.height for img in imgs]
+
+    total_width = sum(widths)
+    frame_width = max(widths)
+    total_height = sum(heights)
+    frame_height = max(widths)
+
+    if direction == "horizontal":
+        cvs = Canvas(total_width, frame_height)
+        ctx = cvs.get_context()
+        dx = 0
+        for img in imgs:
+            dy = (frame_height - img.height) / 2
+            ctx.draw_image(img, dx=dx, dy=dy)
+            dx += img.width
+    else:
+        cvs = Canvas(frame_width, total_height)
+        ctx = cvs.get_context()
+        dy = 0
+        for img in imgs:
+            dx = (frame_width - img.width) / 2
+            ctx.draw_image(img, dx=dx, dy=dy)
+            dy += img.height
+
+    return cvs.to_image()
