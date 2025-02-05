@@ -259,16 +259,6 @@ class BacklashMeasurer:
             camera_pose=pnp.config.top_camera.pose(),
         )
 
-        # Summarize TODO: FIX THIS
-        results_array = np.array(results)
-        mean = np.mean(results_array)
-        std = np.std(results_array, ddof=1)
-        pkpk = np.ptp(results_array)
-
-        self._log.info("measured backlash error", mean=mm(mean), std=mm(std), pkpk=mm(pkpk))
-
-        return results_array
-
     def measure_fiducial(self, name: str = "", settle_time: float = 2) -> tuple[CameraPosedCircle, VisionImage]:
         snapshot = self.pnp.take_snapshot("top", settle_time=settle_time)
 
