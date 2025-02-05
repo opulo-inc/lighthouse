@@ -20,6 +20,7 @@ from glimmer.common.canvas2d import (
     IImageBitmap,
     SupportsImageData,
 )
+from glimmer.common.canvas2d.default import ImageBitmap
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.math import Vec2D, Vec2DLike
 from glimmer.common.math.angle import Angle
@@ -56,6 +57,12 @@ class AnnotationStyles:
     arrow_arm_length: float = 10
     arrow_outline_color: Color = "#000"
     arrow_outline_thickness: float = 3
+
+    reticle_marker_radius: float = 30
+    reticle_marker_thickness: float = 3
+    reticle_marker_feature_size: float = 5
+    reticle_marker_outline_color: Color = "#000"
+    reticle_marker_outline_thickness: float = 3
 
     qualitative_colormap: list[str] = field(default_factory=colormaps.qualitative_light)
 
@@ -97,6 +104,15 @@ class Annotator(ImageEncodingWithToImageMixin):
         self.context.line_cap = "round"
         self.context.line_join = "round"
         self._n = 0
+
+    @classmethod
+    def create(
+        cls, width: int, height: int, fill: Color = (0, 0, 0, 1), camera_pose: CameraPose | None = None
+    ) -> Annotator:
+        return cls(
+            ImageBitmap.create(width, height, fill=fill),
+            camera_pose=camera_pose,
+        )
 
     @override
     def to_image(self) -> IImageBitmap:
@@ -461,6 +477,25 @@ class Annotator(ImageEncodingWithToImageMixin):
             blend=blend,
         )
 
+    def _shape_arrow(
+        self,
+        start: Vec2D,
+        end: Vec2D,
+        arm_length: float | None = None,
+    ):
+        arm_length = arm_length if arm_length is not None else self.styles.arrow_arm_length
+
+        direction = (end - start).normalized()
+        arm = direction.scale(arm_length)
+        left_arm = end + arm.rotated(Angle.from_degrees(-135))
+        right_arm = end + arm.rotated(Angle.from_degrees(135))
+
+        self.context.move_to(*start)
+        self.context.line_to(*end)
+        self.context.move_to(*left_arm)
+        self.context.line_to(*end)
+        self.context.line_to(*right_arm)
+
     def draw_arrow_px(
         self,
         start: Vec2DLike,
@@ -481,17 +516,9 @@ class Annotator(ImageEncodingWithToImageMixin):
 
         start = Vec2D.create(start)
         end = Vec2D.create(end)
-        direction = (end - start).normalized()
-        arm = direction.scale(arm_length)
-        left_arm = end + arm.rotated(Angle.from_degrees(-135))
-        right_arm = end + arm.rotated(Angle.from_degrees(135))
 
         self.context.begin_path()
-        self.context.move_to(*start)
-        self.context.line_to(*end)
-        self.context.move_to(*left_arm)
-        self.context.line_to(*end)
-        self.context.line_to(*right_arm)
+        self._shape_arrow(start=start, end=end, arm_length=arm_length)
 
         self.context.line_width = thickness + outline_thickness
         self.context.stroke_style = outline_color
@@ -514,7 +541,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         start: Vec2DLike,
         end: Vec2DLike,
         *,
-        space: CoordinateSpace,
+        space: CoordinateSpaceOrMatrix,
         label: str | None = None,
         arm_length: float | None = None,
         color: Color | None = None,
@@ -531,6 +558,136 @@ class Annotator(ImageEncodingWithToImageMixin):
             end,
             label=label,
             arm_length=arm_length,
+            color=color,
+            thickness=thickness,
+            outline_color=outline_color,
+            outline_thickness=outline_thickness,
+        )
+
+    def draw_reticle_marker_px(
+        self,
+        *,
+        position: Vec2DLike,
+        direction: Vec2DLike | Angle,
+        radius: float | None = None,
+        label: str = "",
+        feature_size: float | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        outline_color: Color | None = None,
+        outline_thickness: float | None = None,
+    ):
+        color = color if color else self.next_qualitative_color()
+        thickness = thickness if thickness is not None else self.styles.reticle_marker_thickness
+        radius = radius if radius is not None else self.styles.reticle_marker_radius
+        feature_size = feature_size if feature_size is not None else self.styles.reticle_marker_feature_size
+        outline_color = outline_color if outline_color is not None else self.styles.reticle_marker_outline_color
+        outline_thickness = (
+            outline_thickness if outline_thickness is not None else self.styles.reticle_marker_outline_thickness
+        )
+        ctx = self.context
+
+        position = Vec2D.create(position)
+        if not isinstance(direction, Angle):
+            direction = Vec2D.create(direction).angle()
+
+        m_r = Matrix3.make_rotation(direction)
+        v_xnorm = m_r @ Vec2D(1, 0)
+        v_ynorm = m_r @ Vec2D(0, 1)
+
+        # Markers are the points along the segmented crosshairs.
+        # The Y axis does not have a directional arrow, its points are:
+        #
+        #  ●────┼────────────────●   ●──┼──●               ●────┼────●
+        # -p4                  -p2  -p1   p1               p3        p4
+        #
+        # The X axes does have the directional arrow, its points are:
+        #
+        #  ●────┼────────────────●   ●──┼──●   ●────────────────┼──────>●
+        # -p4                  -p2  -p1   p1  p2                        p5
+        #
+        # The `feature_size` determines the overall "scale" of the crosshair features, 5 is generally fine. The use of
+        # `min()` below just ensures that the markers look readable at smaller radii.
+        marker_p1 = min(radius, feature_size)
+        marker_p2 = min(radius / 2 + 2, feature_size * 3)
+        marker_p3 = min(radius, radius - feature_size)
+        marker_p4 = min(radius * 1.5, radius + feature_size)
+        marker_p5 = min(radius * 2, radius + feature_size * 2)
+        arrow_arm_length = min(radius, feature_size * 1.25)
+
+        ctx.save()
+        ctx.translate(*position)
+
+        ctx.begin_path()
+
+        # Reticle circle
+        ctx.circle(0, 0, radius)
+
+        # Y markers
+        ctx.move_to(*(v_ynorm.scale(marker_p1)))
+        ctx.line_to(*(v_ynorm.scale(-marker_p1)))  # smallest (inner) marker
+        ctx.move_to(*(v_ynorm.scale(marker_p3)))
+        ctx.line_to(*(v_ynorm.scale(marker_p4)))  # bottom (short) marker
+        ctx.move_to(*(v_ynorm.scale(-marker_p2)))
+        ctx.line_to(*(v_ynorm.scale(-marker_p4)))  # top (long) marker
+
+        # X markers
+        ctx.move_to(*(v_xnorm.scale(-marker_p1)))
+        ctx.line_to(*(v_xnorm.scale(marker_p1)))
+        ctx.move_to(*(v_xnorm.scale(-(marker_p3))))
+        ctx.line_to(*(v_xnorm.scale(-(marker_p4))))
+
+        # Direction arrow
+        v_as = v_xnorm.scale(marker_p2)
+        v_ae = v_xnorm.scale(marker_p5)
+        self._shape_arrow(v_as, v_ae, arm_length=arrow_arm_length)
+
+        ctx.line_width = thickness + outline_thickness
+        ctx.stroke_style = outline_color
+        ctx.stroke()
+
+        ctx.line_width = thickness
+        ctx.stroke_style = color
+        ctx.stroke()
+
+        v_l = Vec2D(marker_p4 * 0.8, marker_p4 * 0.8)
+        self.draw_label_px(*v_l, text=label, color=color)
+        ctx.restore()
+
+    def draw_reticle_marker(
+        self,
+        *,
+        space: CoordinateSpaceOrMatrix,
+        position: Vec2DLike,
+        direction: Vec2DLike | Angle,
+        radius: float | None = None,
+        label: str = "",
+        feature_size: float | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        outline_color: Color | None = None,
+        outline_thickness: float | None = None,
+    ):
+        matrix = self.matrix_for_space(space)
+        position = Vec2D.create(position)
+        position_tx = matrix.map_point(position)
+
+        if isinstance(direction, Angle):
+            direction = Vec2D(1, 0).rotated(direction)
+        else:
+            direction = Vec2D.create(direction)
+
+        direction = matrix.map_point(position + direction) - position_tx
+
+        if radius is not None:
+            radius = matrix.map_radius(radius)
+
+        self.draw_reticle_marker_px(
+            position=position_tx,
+            direction=direction,
+            radius=radius,
+            feature_size=feature_size,
+            label=label,
             color=color,
             thickness=thickness,
             outline_color=outline_color,

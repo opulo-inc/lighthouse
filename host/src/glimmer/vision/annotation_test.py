@@ -5,6 +5,7 @@
 
 from glimmer.common import canvas2d, resources
 from glimmer.common.math import Vec2D
+from glimmer.common.math.angle import Angle
 from glimmer.common.testing import assert_images
 
 from .annotation import Annotator
@@ -130,7 +131,7 @@ def test_draw_grid_spaces():
 def test_draw_arrow_px():
     coins = load_coins_image()
     ann = Annotator(coins)
-    ann.draw_arrow_px((10, 10), (100, 100), label="arrow")
+    ann.draw_arrow_px((20, 10), (100, 100), label="arrow")
     assert_images("auto", ann)
 
 
@@ -144,6 +145,42 @@ def test_draw_arrow_spaces():
 
     assert_images(ann1, ann2)
     assert_images("auto", ann1)
+
+
+def test_draw_reticle_marker_px():
+    coins = load_coins_image()
+    ann = Annotator(coins)
+    ann.darken(0.5)
+    for xn in range(7):
+        for yn in range(6):
+            x = 60 + (100 * xn)
+            y = 30 + (100 * yn)
+            n = (yn * 7) + xn
+            r = 5 + n
+            direction = Vec2D(1, 0).rotated(Angle.from_degrees(n * 15))
+            ann.draw_reticle_marker_px(position=(x, y), direction=direction, radius=r, label=f"{n}")
+    assert_images("auto", ann)
+
+
+def test_draw_reticle_marker_spaces():
+    coins = load_coins_image()
+    ann = Annotator(coins)
+    ann.darken(0.5)
+    for xn in range(7):
+        for yn in range(6):
+            x = 70 + (10 * xn)
+            y = 75 + (10 * yn)
+            n = (yn * 7) + xn
+            r = 1 + n * 0.05
+            direction = Angle.from_degrees(n * 15)
+            ann.draw_reticle_marker(
+                space="world",
+                position=(x, y),
+                direction=direction,
+                radius=r,
+                label=f"{n}",
+            )
+    assert_images("auto", ann)
 
 
 def test_darken():
