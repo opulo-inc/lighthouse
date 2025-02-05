@@ -6,9 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from glimmer.common.math import Angle, Matrix3, Vec2D, Vec2DLike
-from glimmer.vision.camera_pose import CameraPose
+from glimmer.vision.camera_pose import CameraPose, HasCameraPose, get_camera_pose
 from glimmer.vision.homography import estimate_affine_2d
-from glimmer.vision.image import VisionImage
 from glimmer.vision.spatial_transform import SpatialTransform
 
 
@@ -26,7 +25,7 @@ class BoardPose:
         """
         return cls(
             world=SpatialTransform.create(
-                forward=Matrix3.make_rotation(rotation or 0) @ Matrix3.make_translation(position).inverse(),
+                forward=Matrix3.make_rotation(-(rotation or 0)) @ Matrix3.make_translation(position).inverse(),
             )
         )
 
@@ -43,7 +42,7 @@ class BoardPose:
             world=estimated,
         )
 
-    def board_to_image_transform(self, img_or_camera_pose: VisionImage | CameraPose) -> SpatialTransform:
+    def board_to_image_transform(self, camera_pose: CameraPose | HasCameraPose) -> SpatialTransform:
         """Returns a `SpatialTransform` for mapping *board* to *image* space.
 
         Useful for: overlaying board information over snapshots or, by way of the reverse, mapping image pixels to board
@@ -51,8 +50,8 @@ class BoardPose:
 
         Essentially a combination of `board -> world -> camera -> image`.
         """
-        pose = img_or_camera_pose.camera_pose if isinstance(img_or_camera_pose, VisionImage) else img_or_camera_pose
-        return SpatialTransform.create(forward=pose.world_camera.forward @ self.world.reverse)
+        camera_pose = get_camera_pose(camera_pose)
+        return SpatialTransform.create(forward=camera_pose.world_camera.forward @ self.world.reverse)
 
     def board_to_world(self, v: Vec2DLike) -> Vec2D:
         """Shortcut to `self.world.reverse.map.point()`"""
@@ -61,3 +60,13 @@ class BoardPose:
     def world_to_board(self, v: Vec2DLike) -> Vec2D:
         """Shortcut to `self.world.forward.map.point()`"""
         return self.world.forward.map_point(v)
+
+    @property
+    def position(self) -> Vec2D:
+        """The board pose's position in world space. The position is the local origin (0, 0) mapped to world space."""
+        return self.board_to_world((0, 0))
+
+    @property
+    def rotation(self) -> Angle:
+        """The board pose's total rotation around its local origin."""
+        return (self.board_to_world((1, 0)) - self.board_to_world((0, 0))).angle()

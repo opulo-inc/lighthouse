@@ -17,14 +17,15 @@ def test_create_from_position_and_rotation():
     assert pose.world_to_board(Vec2D(100, 100)) == (0, 0)
     assert pose.world_to_board(Vec2D(110, 110)) == (10, 10)
 
-    # Rotation only, no translation
+    # Rotation only, no translation.
+    # Rotation is *counterclockwise*, matching KiCAD.
     # Visualization:
     # Board:                World (rotated 90 deg):
-    #     ┌───────┐a          o┌────┐
+    #     ┌───────┐a         a'┌────┐
     #     │       │            │    │
     #    o└───────┘            │    │
-    #                          └────┘a'
-    # Where `o` is the origin, a is (2, 1) and a' is (1, -2)
+    #                          └────┘o
+    # Where `o` is the origin, a is (2, 1) and a' is (-1, 2)
     #
 
     pose = BoardPose.create_from_position_and_rotation(
@@ -32,8 +33,8 @@ def test_create_from_position_and_rotation():
         rotation=Angle.from_degrees(90),
     )
 
-    assert pose.board_to_world(Vec2D(2, 1)).is_close((1, -2))
-    assert pose.world_to_board(Vec2D(1, -2)).is_close((2, 1))
+    assert pose.board_to_world(Vec2D(2, 1)).is_close((-1, 2))
+    assert pose.world_to_board(Vec2D(-1, 2)).is_close((2, 1))
 
     # Rotation and translation, translation should apply *first* then rotation.
     pose = BoardPose.create_from_position_and_rotation(
@@ -44,7 +45,7 @@ def test_create_from_position_and_rotation():
     # Origin should just be translated by 100, 100
     assert pose.world_to_board(Vec2D(100, 100)) == (0, 0)
     # Rotation should happen *after* translation.
-    assert pose.world_to_board(Vec2D(100 + 1, 100 - 2)) == (2, 1)
+    assert pose.world_to_board(Vec2D(100 - 1, 100 + 2)) == (2, 1)
 
 
 def test_create_from_corresponding_points():
@@ -71,6 +72,35 @@ def test_create_from_corresponding_points():
     for world, board in zip(world_points, board_points, strict=True):
         assert pose.world_to_board(world).is_close(board, rel=1e-07)
         assert pose.board_to_world(board).is_close(world, rel=1e-07)
+
+
+def test_create_from_corresponding_points_rotated():
+    # Like the previous test, but the board is rotated 90 deg.
+    # Visual representation of the coordinate spaces:
+    #        world                      board
+    #  (0, 100)     (100, 100)      (10, 10)      (10, 0)    # noqa: ERA001
+    #     ┌─────────┐                   ┌─────────┐
+    #     │         │                   │         │
+    #     │         │                   │         │
+    #     │         │                   │         │
+    #     └─────────┘                   └─────────┘
+    #  (0, 0)       (100, 0)         (0, 10)      (0, 0)  # noqa: ERA001
+    #
+    # The board origin is at (50, 50) in world space.
+
+    world_points = [Vec2D(50, 50), Vec2D(50, 60), Vec2D(60, 60), Vec2D(60, 50)]
+    board_points = [Vec2D(0, 10), Vec2D(10, 10), Vec2D(10, 0), Vec2D(0, 0)]
+
+    pose = BoardPose.create_from_corresponding_points(
+        world_points=world_points,
+        board_points=board_points,
+    )
+
+    for world, board in zip(world_points, board_points, strict=True):
+        assert pose.world_to_board(world).is_close(board, rel=1e-07)
+        assert pose.board_to_world(board).is_close(world, rel=1e-07)
+
+    assert pose.rotation.degrees == 90
 
 
 def test_board_to_image_transform():
