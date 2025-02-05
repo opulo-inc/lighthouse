@@ -233,6 +233,16 @@ class CameraPose:
         return self.world_camera.reverse.map_point(v)
 
 
+class HasCameraPose(Protocol):
+    camera_pose: CameraPose
+
+
+def get_camera_pose(value: HasCameraPose | CameraPose) -> CameraPose:
+    if isinstance(value, CameraPose):
+        return value
+    return value.camera_pose
+
+
 class SupportsCameraPoseTransform(Protocol):
     def transform(self, matrix: Matrix3) -> Self: ...
 
