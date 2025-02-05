@@ -41,6 +41,22 @@ class BBox2D(BBoxBase, vectype=Vec2D):
         return self.end.y
 
     @property
+    def left(self) -> float:
+        return self.x1
+
+    @property
+    def right(self) -> float:
+        return self.x2
+
+    @property
+    def top(self) -> float:
+        return self.y1
+
+    @property
+    def bottom(self) -> float:
+        return self.y2
+
+    @property
     def top_left(self) -> Vec2D:
         return Vec2D(self.x1, self.y1)
 
@@ -55,3 +71,7 @@ class BBox2D(BBoxBase, vectype=Vec2D):
     @property
     def bottom_left(self) -> Vec2D:
         return Vec2D(self.x1, self.y2)
+
+    @property
+    def corners(self) -> tuple[Vec2D, Vec2D, Vec2D, Vec2D]:
+        return (self.top_left, self.top_right, self.bottom_right, self.bottom_left)
