@@ -20,7 +20,6 @@ from glimmer.common.canvas2d.internals import (
     ensure_image_mime_type,
     image_mime_type_from_path,
 )
-from glimmer.common.canvas2d.types import PathLike
 
 type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
 
@@ -97,18 +96,20 @@ def mat_encode_from_colorspace(
     return mat_encode(mat, mime_type=mime_type, quality=quality)
 
 
-def mat_save(*, filename: PathLike, mat: MatLike, quality: float | None = None):
+def mat_save(*, filename: canvas2d.FSPathLike, mat: MatLike, quality: float | None = None):
     img_format = image_mime_type_from_path(filename)
     encoded = mat_encode(mat, mime_type=img_format, quality=quality)
     Path(filename).write_bytes(encoded)
 
 
-def mat_save_from_colorspace(*, filename: PathLike, mat: MatLike, colorspace: Colorspace, quality: float | None = None):
+def mat_save_from_colorspace(
+    *, filename: canvas2d.FSPathLike, mat: MatLike, colorspace: Colorspace, quality: float | None = None
+):
     mat = mat_ensure_encodable_channel_order(mat, colorspace)
     return mat_save(filename=filename, mat=mat, quality=quality)
 
 
-def mat_load(filename_or_bytes: PathLike | bytes) -> tuple[MatLike, Colorspace]:
+def mat_load(filename_or_bytes: canvas2d.FSPathLike | bytes) -> tuple[MatLike, Colorspace]:
     flags = cv2.IMREAD_UNCHANGED
     if isinstance(filename_or_bytes, str | Path | os.PathLike):
         mat = cv2.imread(os.fspath(filename_or_bytes), flags)

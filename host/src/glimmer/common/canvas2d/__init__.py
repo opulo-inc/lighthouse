@@ -8,6 +8,7 @@ from .helpers import ImageTransforms, transform_image
 from .types import (
     Color,
     FillRule,
+    FSPathLike,
     GlobalCompositeOperation,
     ICanvas,
     ICanvasRenderingContext2D,
@@ -29,6 +30,7 @@ __all__ = [
     "Canvas",
     "CanvasRenderingContext2D",
     "Color",
+    "FSPathLike",
     "FillRule",
     "GlobalCompositeOperation",
     "ICanvas",

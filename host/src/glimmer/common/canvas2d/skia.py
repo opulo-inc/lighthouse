@@ -34,13 +34,13 @@ from .internals import (
 from .types import (
     Color,
     FillRule,
+    FSPathLike,
     GlobalCompositeOperation,
     ICanvas,
     ICanvasRenderingContext2D,
     IImageBitmapCreator,
     ImageData,
     ImageMIMETypeOrAlias,
-    PathLike,
     SupportsImageData,
     SupportsToImage,
     TextMetrics,
@@ -93,7 +93,7 @@ class SkiaImageBitmap(BaseImageBitmap, IImageBitmapCreator):
 
     @override
     @classmethod
-    def load(cls, filename_or_bytes: PathLike | bytes) -> Self:
+    def load(cls, filename_or_bytes: FSPathLike | bytes) -> Self:
         if isinstance(filename_or_bytes, str | Path):
             img = skia.Image.open(os.fspath(filename_or_bytes))
         else:

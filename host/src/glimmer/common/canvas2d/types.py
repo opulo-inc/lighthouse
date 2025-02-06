@@ -21,7 +21,7 @@ from typing import Any, Literal, Protocol, Self, runtime_checkable
 
 import numpy as np
 
-type PathLike = os.PathLike[str] | str
+type FSPathLike = os.PathLike[str] | str
 type Color4f = tuple[float, float, float, float]
 """An RGBA color represented as four values between 0 and 1."""
 type ColorValue = str
@@ -88,7 +88,7 @@ class SupportsImageData(Protocol):
 
 @runtime_checkable
 class SupportsImageEncoding(Protocol):
-    def save(self, filename: PathLike, quality: float | None = None):
+    def save(self, filename: FSPathLike, quality: float | None = None):
         """Encodes and saves the image to the given filename."""
         ...
 
@@ -143,7 +143,7 @@ class IImageBitmap(SupportsImageData, SupportsImageEncoding, Protocol):
 
 class IImageBitmapCreator(Protocol):
     @classmethod
-    def load(cls, filename_or_bytes: PathLike | bytes) -> IImageBitmap:
+    def load(cls, filename_or_bytes: FSPathLike | bytes) -> IImageBitmap:
         """Loads the image from a given filename or encoded bytes."""
         ...
 

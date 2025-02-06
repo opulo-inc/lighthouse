@@ -23,7 +23,6 @@ from cv2.typing import MatLike
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import BaseImageBitmap, create_blank_image_data
 from glimmer.common.canvas2d.ipython import display_image_from_data_url, display_image_grid
-from glimmer.common.canvas2d.types import PathLike
 from glimmer.common.paths import sanitize_path_name
 from glimmer.vision.camera_pose import CameraPose
 
@@ -56,7 +55,7 @@ class _BaseVisionImage(BaseImageBitmap):
         return cast(canvas2d.ImageData, mat)
 
     @override
-    def save(self, filename: PathLike, quality: float | None = None):
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
         return _opencv_image.mat_save_from_colorspace(
             filename=filename,
             mat=self.mat,
@@ -126,7 +125,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
     @override
     @classmethod
-    def load(cls, filename_or_bytes: PathLike | bytes, *, camera_pose: CameraPose | None = None) -> Self:
+    def load(cls, filename_or_bytes: canvas2d.FSPathLike | bytes, *, camera_pose: CameraPose | None = None) -> Self:
         return cls(*_opencv_image.mat_load(filename_or_bytes), camera_pose=camera_pose)
 
     def to_colorspace(self, dst: Colorspace):
@@ -203,11 +202,11 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         self.mat = checkpoint.mat.copy()
         self.colorspace = checkpoint.colorspace
 
-    def save_checkpoints(self, filename: PathLike):
+    def save_checkpoints(self, filename: canvas2d.FSPathLike):
         for checkpoint in self.checkpoints:
             checkpoint.save(filename)
 
-    def save_annotations(self, filename: PathLike):
+    def save_annotations(self, filename: canvas2d.FSPathLike):
         for annotation in self.annotations:
             annotation.save(filename)
 
@@ -258,7 +257,7 @@ class VisionImageCheckpoint(_BaseVisionImage):
         self.label = label
 
     @override
-    def save(self, filename: PathLike, quality: float | None = None):
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
         filename = Path(filename)
         label = self.label if self.label is not None else ""
         filename = sanitize_path_name(filename.with_stem(f"{filename.stem}-{self.num:02d}-{label}"))
@@ -295,7 +294,7 @@ class VisionImageAnnotation(BaseImageBitmap):
         )
 
     @override
-    def save(self, filename: PathLike, quality: float | None = None):
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
         filename = Path(filename)
         checkpoint = f"{self.checkpoint:02d}" if self.checkpoint is not None else "__"
         label = self.label if self.label is not None else ""
