@@ -208,7 +208,7 @@ class BacklashMeasurer:
         compensator: Callable[[float, float], Generator[tuple[float, float]]],
     ):
         pnp = self.pnp
-        home = pnp.config.homing_fiducial_position
+        home = pnp.settings.homing_fiducial_position
         results: list[BacklashResultItem] = []
 
         # Disable any existing compensation
@@ -256,7 +256,7 @@ class BacklashMeasurer:
             compensator=compensator.__doc__ or compensator.__name__,
             reference_fiducial=reference_fiducial,
             reference_image=reference_image,
-            camera_pose=pnp.config.top_camera.pose(),
+            camera_pose=pnp.settings.top_camera.pose(),
         )
 
     def measure_fiducial(self, name: str = "", settle_time: float = 2) -> tuple[CameraPosedCircle, VisionImage]:

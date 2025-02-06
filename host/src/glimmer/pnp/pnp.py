@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import time
 
+from glimmer import settings
 from glimmer.cameraio import CameraName, ICameraIO
 from glimmer.common import logging
 from glimmer.common.math import Angle, Vec2D, Vec3D
@@ -25,18 +26,25 @@ from .errors import (
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
 )
-from .types import PickAndPlaceConfig, PickAndPlaceState
+from .types import PickAndPlaceSettings, PickAndPlaceState
 from .visual_seek import VisualSeeker, VisualSeekResult
 
 
 class PickAndPlace:
-    def __init__(self, *, motion: IMotionController, cameraio: ICameraIO):
+    def __init__(
+        self,
+        *,
+        motion: IMotionController,
+        cameraio: ICameraIO,
+        settings: PickAndPlaceSettings | None = None,
+    ):
         super().__init__()
         self.motion = motion
         self.cameraio = cameraio
-        self.config = PickAndPlaceConfig()
 
         self._log = logging.bind(prefix="pnp")
+
+        self.settings = settings if settings is not None else self.load_settings()
 
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
         self._update_state()
@@ -57,7 +65,7 @@ class PickAndPlace:
         # Derive head and nozzle positions from the machine position plus calibration and configuration.
         state.head_position = state.machine_position - state.xy_offset
 
-        for name, nozzle in self.config.nozzles.items():
+        for name, nozzle in self.settings.nozzles.items():
             adjusted = state.head_position + nozzle.offset
             z = motion_position[f"z_{name}"]
             rotation = motion_position[f"r_{name}"]
@@ -83,8 +91,23 @@ class PickAndPlace:
             raise NotHomedError()
         if xy_calibrated and not state.xy_calibrated:
             raise NotCalibratedError()
-        if nozzle is not None and nozzle not in self.config.nozzles:
-            raise InvalidNozzleError(nozzle, self.config.nozzles)
+        if nozzle is not None and nozzle not in self.settings.nozzles:
+            raise InvalidNozzleError(nozzle, self.settings.nozzles)
+
+    def load_settings(self) -> PickAndPlaceSettings:
+        settings_, err = settings.get_section_as_model(PickAndPlaceSettings)
+        if err:
+            self._log.warning("couldn't load settings, using defaults", err=err)
+        else:
+            self._log.success("loaded existing settings")
+
+        self.settings = settings_
+
+        return self.settings
+
+    def save_settings(self) -> PickAndPlaceSettings:
+        settings.update_section_from_model(self.settings)
+        return self.settings
 
     def move_xy_uncalibrated(
         self,
@@ -158,7 +181,7 @@ class PickAndPlace:
         self._check(nozzle=nozzle)
 
         destination = Vec2D(x, y)
-        adjusted = destination - self.config.nozzles[nozzle].offset
+        adjusted = destination - self.settings.nozzles[nozzle].offset
 
         self.move_xy(
             *adjusted,
@@ -229,7 +252,7 @@ class PickAndPlace:
         motion.safe_z()
 
         # Reset rotational axes, since they could be left at a random value by previous usage.
-        motion.move({f"r_{name}": 0 for name in self.config.nozzles})
+        motion.move({f"r_{name}": 0 for name in self.settings.nozzles})
 
         motion.finish_moves()
 
@@ -248,9 +271,9 @@ class PickAndPlace:
     ) -> VisionImage:
         match camera:
             case "top":
-                config = self.config.top_camera
+                config = self.settings.top_camera
             case "bottom":
-                config = self.config.bottom_camera
+                config = self.settings.bottom_camera
             case "vision":
                 msg = "can't snapshot the virtual vision feed"
                 raise ValueError(msg)
@@ -288,7 +311,7 @@ class PickAndPlace:
 
         self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
 
-        expected_position = self.config.homing_fiducial_position
+        expected_position = self.settings.homing_fiducial_position
 
         result = self.seek_fiducial(expected_position=expected_position, uncalibrated_move=True, iterations=iterations)
 
@@ -347,7 +370,7 @@ class PickAndPlace:
         self.move_nozzle_z(nozzle, z)
         self.enable_vacuum(nozzle)
 
-        time.sleep(self.config.pick_dwell_time)
+        time.sleep(self.settings.pick_dwell_time)
 
         self.move_safe_z()
 
@@ -367,7 +390,7 @@ class PickAndPlace:
         self.move_nozzle_z(nozzle, z)
         self.disable_vacuum(nozzle)
 
-        time.sleep(self.config.place_dwell_time)
+        time.sleep(self.settings.place_dwell_time)
 
         self.move_safe_z()
         self.rotate_nozzle(nozzle, 0)
@@ -379,7 +402,7 @@ class PickAndPlace:
     def discard(self, nozzle: str) -> None:
         self._check(nozzle=nozzle)
 
-        position = self.config.discard_position
+        position = self.settings.discard_position
 
         self.move_nozzle_xy(nozzle, *position)
         self.disable_vacuum(nozzle)

@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 import pydantic
 
 from glimmer.common.math import Vec2D, Vec3D
@@ -12,11 +14,11 @@ from glimmer.common.math.matrix3 import Matrix3
 from glimmer.vision import CameraPose
 
 
-class NozzleConfig(pydantic.BaseModel):
+class NozzleSettings(pydantic.BaseModel):
     offset: Vec2D = Vec2D(0, 0)
 
 
-class CameraConfig(pydantic.BaseModel):
+class CameraSettings(pydantic.BaseModel):
     matrix: Matrix3 | None = None
     image_size: tuple[int, int] = (1280, 720)
     position: Vec2D = Vec2D(0, 0)
@@ -25,8 +27,8 @@ class CameraConfig(pydantic.BaseModel):
     settle_time: float = 2
 
     @classmethod
-    def create_default_top(cls) -> CameraConfig:
-        return CameraConfig(
+    def create_default_top(cls) -> CameraSettings:
+        return CameraSettings(
             image_size=(1280, 720),
             position=Vec2D(0, 0),
             pixels_per_mm=76.800,
@@ -34,8 +36,8 @@ class CameraConfig(pydantic.BaseModel):
         )
 
     @classmethod
-    def create_default_bottom(cls) -> CameraConfig:
-        return CameraConfig(
+    def create_default_bottom(cls) -> CameraSettings:
+        return CameraSettings(
             image_size=(1280, 720),
             position=Vec2D(218.25, 141.40),
             pixels_per_mm=30.950,
@@ -58,18 +60,23 @@ class CameraConfig(pydantic.BaseModel):
         )
 
 
-class PickAndPlaceConfig(pydantic.BaseModel):
+class PickAndPlaceSettings(pydantic.BaseModel):
+    """Container for all pick and place related settings, loaded/saved to the `[pnp]` section of the
+    settings.toml file."""
+
+    SETTINGS_SECTION: ClassVar[str] = "pnp"
+
     park_position: Vec2D = Vec2D(0, 0)
     homing_fiducial_position: Vec2D = Vec2D(218, 187)
     discard_position: Vec2D = Vec2D(0, 0)
     staging_plate_z: float = -5
     workplane_z: float = 5
-    top_camera: CameraConfig = pydantic.Field(default_factory=CameraConfig.create_default_top)
-    bottom_camera: CameraConfig = pydantic.Field(default_factory=CameraConfig.create_default_bottom)
-    nozzles: dict[str, NozzleConfig] = pydantic.Field(
+    top_camera: CameraSettings = pydantic.Field(default_factory=CameraSettings.create_default_top)
+    bottom_camera: CameraSettings = pydantic.Field(default_factory=CameraSettings.create_default_bottom)
+    nozzles: dict[str, NozzleSettings] = pydantic.Field(
         default_factory=lambda: dict(
-            left=NozzleConfig(offset=Vec2D(-23.655845458273046, -70.2266810676035)),
-            right=NozzleConfig(offset=Vec2D(23.117, -70.350)),
+            left=NozzleSettings(offset=Vec2D(-23.655845458273046, -70.2266810676035)),
+            right=NozzleSettings(offset=Vec2D(23.117, -70.350)),
         )
     )
     pick_dwell_time: float = 0.2

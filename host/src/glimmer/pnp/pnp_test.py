@@ -25,10 +25,10 @@ def make_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D |
     cameraio = CameraIOStub()
     pnp = PickAndPlace(motion=motion, cameraio=cameraio)
 
-    pnp.config.pick_dwell_time = 0
-    pnp.config.place_dwell_time = 0
-    pnp.config.top_camera.settle_time = 0
-    pnp.config.bottom_camera.settle_time = 0
+    pnp.settings.pick_dwell_time = 0
+    pnp.settings.place_dwell_time = 0
+    pnp.settings.top_camera.settle_time = 0
+    pnp.settings.bottom_camera.settle_time = 0
 
     if connected:
         motion.state_helper.update(connected=True)
@@ -132,8 +132,8 @@ def test_move():
 
     state = pnp.state()
     assert state.head_position == result
-    assert state.nozzles["left"].position.xy == result + pnp.config.nozzles["left"].offset
-    assert state.nozzles["right"].position.xy == result + pnp.config.nozzles["right"].offset
+    assert state.nozzles["left"].position.xy == result + pnp.settings.nozzles["left"].offset
+    assert state.nozzles["right"].position.xy == result + pnp.settings.nozzles["right"].offset
 
     events = iter(motion.events)
     assert next(events) == "safe_z"
@@ -156,7 +156,7 @@ def test_move_nozzle():
     assert result == Vec2D(100, 100)
 
     state = pnp.state()
-    assert state.head_position == result - pnp.config.nozzles["left"].offset
+    assert state.head_position == result - pnp.settings.nozzles["left"].offset
     assert state.nozzles["left"].position.is_close(result)
 
 

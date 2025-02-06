@@ -9,7 +9,7 @@ Helpers for automated bottom camera calibration
 from glimmer.common import logging
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.math import Vec2D
-from glimmer.pnp.types import CameraConfig
+from glimmer.pnp.types import CameraSettings
 from glimmer.vision import CameraPose, VisionImage, nozzle_detection
 
 from .errors import CalibrationError, InvalidStateCalibrationError, MeasurementError
@@ -34,7 +34,7 @@ class BottomCameraCalibration:
         self.pattern_size = pattern_size
         self.save_annotations = save_annotations
 
-        self.camera_config = self.pnp.config.bottom_camera
+        self.camera_config = self.pnp.settings.bottom_camera
 
         self.measured_camera_position = None
         self.calculated_pose = None
@@ -177,14 +177,15 @@ class BottomCameraCalibration:
         if self.calculated_pose is None or self.measured_camera_position is None:
             raise InvalidStateCalibrationError()
 
-        self.pnp.config.bottom_camera = CameraConfig(
+        self.pnp.settings.bottom_camera = CameraSettings(
             matrix=self.calculated_pose.camera.forward,
             image_size=self.calculated_pose.image_size,
             position=self.measured_camera_position,
             pixels_per_mm=self.calculated_pose.pixels_per_mm,
             flip_y=True,
         )
-        self._log.success("applied bottom camera measurements to pnp.config", config=self.pnp.config.bottom_camera)
+        self.pnp.save_settings()
+        self._log.success("applied bottom camera measurements to pnp.config", config=self.pnp.settings.bottom_camera)
 
 
 def _generate_diamond_pattern(size: float = 1):

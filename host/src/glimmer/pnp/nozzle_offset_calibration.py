@@ -45,11 +45,11 @@ class NozzleOffsetCalibration:
         super().__init__()
         self.pnp = pnp
         self.nozzle = nozzle
-        self.initial_nozzle_offset = pnp.config.nozzles[self.nozzle].offset
+        self.initial_nozzle_offset = pnp.settings.nozzles[self.nozzle].offset
         self.measured_nozzle_offset = None
 
         if mark_position is None:
-            mark_position = Vec3D(*self.pnp.config.homing_fiducial_position, self.pnp.config.workplane_z)
+            mark_position = Vec3D(*self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z)
 
         self.mark_position = mark_position
 
@@ -121,12 +121,13 @@ class NozzleOffsetCalibration:
             msg = "must measure the true nozzle offset first"
             raise InvalidStateCalibrationError(msg)
 
-        self.pnp.config.nozzles[self.nozzle].offset = self.measured_nozzle_offset
+        self.pnp.settings.nozzles[self.nozzle].offset = self.measured_nozzle_offset
+        self.pnp.save_settings()
         self._log.success(f"applied {self.nozzle} nozzle offset to pnp.config", offset=self.measured_nozzle_offset)
 
     def step_4_move_nozzle_to_homing_fiducial(self):
-        self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.config.homing_fiducial_position, safe_z=True)
-        self.pnp.move_nozzle_z(self.nozzle, self.pnp.config.workplane_z + 1)
+        self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.settings.homing_fiducial_position, safe_z=True)
+        self.pnp.move_nozzle_z(self.nozzle, self.pnp.settings.workplane_z + 1)
         self._log.info(f"moved {self.nozzle} over homing fiducial")
 
 

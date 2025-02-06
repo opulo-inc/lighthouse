@@ -11,13 +11,13 @@ from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.vision import VisionImage, nozzle_detection_validation
 
 from .bottom_camera_calibration import BottomCameraCalibration
-from .types import PickAndPlaceConfig, PickAndPlaceState
+from .types import PickAndPlaceSettings, PickAndPlaceState
 
 
 class PnPStub:
     def __init__(self):
         super().__init__()
-        self.config = PickAndPlaceConfig()
+        self.settings = PickAndPlaceSettings()
         self.state, self.set_state, self.update_state, self.on_state_changed = SimpleObservableState.create(
             PickAndPlaceState()
         )
@@ -31,13 +31,16 @@ class PnPStub:
     def take_snapshot(self, camera: CameraName, *, settle_time: float = 0.2, save_as: str | None = None) -> VisionImage:
         return self.snapshots.pop(0)
 
+    def save_settings(self):
+        pass
+
 
 def test_bottom_camera_calibration():
     dataset = nozzle_detection_validation.load_nozzle_reference_dataset("n045")
     central_dataset_item = dataset.items[6]
 
     pnp = PnPStub()
-    pnp.config.bottom_camera.position = dataset.camera.position
+    pnp.settings.bottom_camera.position = dataset.camera.position
 
     cal = BottomCameraCalibration(
         pnp=pnp,  # pyright: ignore[reportArgumentType]  # TODO: Remove once a real PickAndPlaceStub is created.
@@ -80,4 +83,4 @@ def test_bottom_camera_calibration():
     # Step 3 - apply the results to the pnp config.
     cal.step_3_apply_results()
 
-    assert pnp.config.bottom_camera.matrix == calculated.camera.forward
+    assert pnp.settings.bottom_camera.matrix == calculated.camera.forward
