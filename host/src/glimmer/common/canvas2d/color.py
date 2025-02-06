@@ -67,8 +67,7 @@ def hex_to_rgba(val: str) -> Color4f:
     - #ff0099
     - #ff0099aa
     """
-    if val.startswith("#"):
-        val = val[1:]
+    val = val.removeprefix("#")
 
     a = "ff"
     match len(val):
@@ -195,8 +194,7 @@ def _css_oklch_color_func(l: str, c: str, h: str, a: str) -> Color4f:  # noqa: E
 
 
 def _css_angle_or_number(value) -> float:
-    if value.endswith("deg"):
-        value = value[:-3]
+    value = value.removesuffix("deg")
     return float(value)
 
 

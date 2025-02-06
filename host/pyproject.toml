@@ -43,11 +43,11 @@ path = "src/glimmer/__about__.py"
 
 [tool.hatch.envs.default]
 dependencies = [
-    "pyright==v1.1.391",
-    "pytest-aiohttp==1.0.5",
-    "pytest-asyncio==0.25.0",
-    "pytest==8.3.4",
-    "ruff==0.8.3",
+    "pyright==v1.1.393",      # https://github.com/microsoft/pyright/releases
+    "pytest-aiohttp==1.1.0",  # https://github.com/aio-libs/pytest-aiohttp/blob/master/CHANGES.rst
+    "pytest-asyncio==0.25.3", # https://pytest-asyncio.readthedocs.io/en/latest/reference/changelog.html
+    "pytest==8.3.4",          # https://docs.pytest.org/en/stable/changelog.html
+    "ruff==0.9.4",            # https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md
 ]
 
 [tool.hatch.envs.default.scripts]
@@ -178,8 +178,10 @@ ban-relative-imports = "parents"
 # `input` is often shadowed by function arguments.
 # `format` is often shadowed by function arguments.
 # `print` is often shadowed by `from rich import print`.
+# `types` is often shadowed by `package.types`.
+# `contextvars` and `logging` are shadowed by `glimmer.contextvars` and `glimmer.logging`.
 builtins-ignorelist = ["id", "print", "type", "input", "format"]
-builtins-allowed-modules = ["print"]
+builtins-allowed-modules = ["print", "types", "contextvars", "logging"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests have relaxed rules.
