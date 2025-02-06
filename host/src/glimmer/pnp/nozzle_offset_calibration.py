@@ -20,8 +20,8 @@ To perform this calibration:
 
 1. Make sure the nozzle has the N045 tip.
 2. Home the machine and visually calibrate its X/Y axes.
-3. Call `step_1_move_nozzle_above_mark_location()`.
-4. Apply at least two stacked pieces of masking tape on top of the mark location.
+3. Call `step_1_move_nozzle_above_mark_position()`.
+4. Apply at least two stacked pieces of masking tape on top of the mark position.
 5. Manually apply a small amount of ink to the nozzle.
 6. Call `step_2_make_and_measure_mark()`.
 7. Visually confirm that the camera is centered on the mark.
@@ -41,17 +41,17 @@ from .visual_seek import VisualSeeker
 
 
 class NozzleOffsetCalibration:
-    def __init__(self, pnp: PickAndPlace, nozzle: str, mark_location: Vec3D | None = None):
+    def __init__(self, pnp: PickAndPlace, nozzle: str, mark_position: Vec3D | None = None):
         super().__init__()
         self.pnp = pnp
         self.nozzle = nozzle
         self.initial_nozzle_offset = pnp.config.nozzles[self.nozzle].offset
         self.measured_nozzle_offset = None
 
-        if mark_location is None:
-            mark_location = Vec3D(*self.pnp.config.homing_fiducial_location, self.pnp.config.workplane_z)
+        if mark_position is None:
+            mark_position = Vec3D(*self.pnp.config.homing_fiducial_position, self.pnp.config.workplane_z)
 
-        self.mark_location = mark_location
+        self.mark_position = mark_position
 
         self._log = logging.bind(prefix="nozzle-offset-calibration")
 
@@ -64,20 +64,20 @@ class NozzleOffsetCalibration:
             msg = "nozzle must have a rough, initial offset"
             raise InvalidStateCalibrationError(msg)
 
-    def step_1_move_nozzle_above_mark_location(self):
+    def step_1_move_nozzle_above_mark_position(self):
         self.step_0_check_state()
 
-        self.pnp.move_nozzle_xy(self.nozzle, *self.mark_location.xy, safe_z=True)
-        self._log.success(f"moved {self.nozzle} nozzle over mark location, apply ink and call next step to continue")
+        self.pnp.move_nozzle_xy(self.nozzle, *self.mark_position.xy, safe_z=True)
+        self._log.success(f"moved {self.nozzle} nozzle over mark position, apply ink and call next step to continue")
 
     def step_2_make_and_measure_mark(self):
         self.step_2a_make_mark()
         self.step_2b_measure_mark()
 
     def step_2a_make_mark(self):
-        self._log.debug("making mark using {self.nozzle} nozzle...", location=self.mark_location)
-        self.pnp.move_nozzle_xy(self.nozzle, *self.mark_location.xy, safe_z=True)
-        self.pnp.move_nozzle_z(self.nozzle, z=self.mark_location.z)
+        self._log.debug("making mark using {self.nozzle} nozzle...", position=self.mark_position)
+        self.pnp.move_nozzle_xy(self.nozzle, *self.mark_position.xy, safe_z=True)
+        self.pnp.move_nozzle_z(self.nozzle, z=self.mark_position.z)
         self.pnp.move_safe_z()
         self._log.success(f"made mark using {self.nozzle} nozzle")
 
@@ -92,7 +92,7 @@ class NozzleOffsetCalibration:
             return self.measure_mark(snapshot)
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
-        result = seeker.seek(starting_location=self.mark_location.xy, iterations=3)
+        result = seeker.seek(starting_position=self.mark_position.xy, iterations=3)
         self.measured_nozzle_offset = self.initial_nozzle_offset + result.offset_from_start
 
         self._log.success(
@@ -125,7 +125,7 @@ class NozzleOffsetCalibration:
         self._log.success(f"applied {self.nozzle} nozzle offset to pnp.config", offset=self.measured_nozzle_offset)
 
     def step_4_move_nozzle_to_homing_fiducial(self):
-        self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.config.homing_fiducial_location, safe_z=True)
+        self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.config.homing_fiducial_position, safe_z=True)
         self.pnp.move_nozzle_z(self.nozzle, self.pnp.config.workplane_z + 1)
         self._log.info(f"moved {self.nozzle} over homing fiducial")
 
@@ -143,7 +143,7 @@ def _main():
 
         pnp.calibrate_xy()
 
-        cal.step_1_move_nozzle_above_mark_location()
+        cal.step_1_move_nozzle_above_mark_position()
 
         input("ink nozzle and press enter to continue")
 

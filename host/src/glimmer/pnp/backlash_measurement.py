@@ -208,13 +208,13 @@ class BacklashMeasurer:
         compensator: Callable[[float, float], Generator[tuple[float, float]]],
     ):
         pnp = self.pnp
-        home = pnp.config.homing_fiducial_location
+        home = pnp.config.homing_fiducial_position
         results: list[BacklashResultItem] = []
 
         # Disable any existing compensation
         cast(LumenMotionController, pnp.motion).set_backlash_compensation(enabled=False)
 
-        # To keep things consistent, take the reference fiducial location after approaching the homing fiducial from
+        # To keep things consistent, take the reference fiducial position after approaching the homing fiducial from
         # a known direction.
         pnp.move_xy(*(home - Vec2D(5, 5)))
         pnp.move_xy(*home)

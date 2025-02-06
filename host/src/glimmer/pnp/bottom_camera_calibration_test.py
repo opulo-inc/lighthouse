@@ -25,7 +25,7 @@ class PnPStub:
 
     def move_nozzle_xy(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         destination = Vec2D(x, y)
-        self.update_state(machine_location=destination, head_location=destination)
+        self.update_state(machine_position=destination, head_position=destination)
         return destination
 
     def take_snapshot(self, camera: CameraName, *, settle_time: float = 0.2, save_as: str | None = None) -> VisionImage:
@@ -37,7 +37,7 @@ def test_bottom_camera_calibration():
     central_dataset_item = dataset.items[6]
 
     pnp = PnPStub()
-    pnp.config.bottom_camera.location = dataset.camera.position
+    pnp.config.bottom_camera.position = dataset.camera.position
 
     cal = BottomCameraCalibration(
         pnp=pnp,  # pyright: ignore[reportArgumentType]  # TODO: Remove once a real PickAndPlaceStub is created.
@@ -53,7 +53,7 @@ def test_bottom_camera_calibration():
 
     # Step 1 - seek bottom camera by moving the nozzle to its center.
     # The reference image is chosen to be (essentially) dead center, so it should take one snapshot and return more or
-    # less the starting location.
+    # less the starting position.
 
     pnp.snapshots = [central_dataset_item.img]
 
@@ -62,7 +62,7 @@ def test_bottom_camera_calibration():
     assert cal.measured_camera_position is not None
     assert cal.measured_camera_position.is_close(dataset.camera.position, 1e-4)
 
-    # Step 2 - take and measure calibration images at different nozzle locations and calculate a camera matrix.
+    # Step 2 - take and measure calibration images at different nozzle positions and calculate a camera matrix.
     # Reference images are in the same diamond pattern expected by take_calibration_images.
     # Should return a matrix close enough to our known dataset's matrix.
 
@@ -70,7 +70,7 @@ def test_bottom_camera_calibration():
 
     cal.step_2_measure_camera_transform()
 
-    assert len(cal._world_locations) == len(cal._image_locations) == len(dataset.items)  # pyright: ignore[reportPrivateUsage]
+    assert len(cal._world_positions) == len(cal._image_positions) == len(dataset.items)  # pyright: ignore[reportPrivateUsage]
 
     calculated = cal.calculated_pose
     assert calculated is not None

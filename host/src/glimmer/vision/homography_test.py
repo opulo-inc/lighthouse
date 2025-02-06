@@ -32,15 +32,15 @@ def test_estimate_affine_2d():
 def test_estimate_affine_2dfrom_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
     camera_info = tomldata["camera"]
-    camera_location = camera_info["world_location"]
+    camera_position = camera_info["world_position"]
     image_center = camera_info["image_size"][0] / 2, camera_info["image_size"][1] / 2
     world_points = [Vec2D(*entry["mm"][:2]) for entry in tomldata["images"]]
     image_points = [Vec2D(*entry["px"][:2]) for entry in tomldata["images"]]
 
     transform = estimate_affine_2d(src_points=world_points, dst_points=image_points)
 
-    # Check that the center of the image corresponds to the camera's world location.
-    assert transform.reverse.map_point(image_center).is_close(camera_location, rel=1e-2)
+    # Check that the center of the image corresponds to the camera's world position.
+    assert transform.reverse.map_point(image_center).is_close(camera_position, rel=1e-2)
 
     # Check transforming between image and world space.
     for world, image in zip(world_points, image_points, strict=True):

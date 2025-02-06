@@ -19,14 +19,14 @@ class BoardPoseMeasurer:
         self.pnp = pnp
         self.measurements: dict[str, tuple[Vec2D, Vec2D]] = {}
 
-    def measure_fiducial(self, ref: str, *, board_location: Vec2D, approx_world_location: Vec2D):
-        self.pnp.move_xy(*approx_world_location)
-        result = self.pnp.seek_fiducial(approx_world_location)
-        self.add_measurement(ref, board_location=board_location, world_location=result.final_location)
-        return result.final_location
+    def measure_fiducial(self, ref: str, *, board_position: Vec2D, approx_world_position: Vec2D):
+        self.pnp.move_xy(*approx_world_position)
+        result = self.pnp.seek_fiducial(approx_world_position)
+        self.add_measurement(ref, board_position=board_position, world_position=result.final_position)
+        return result.final_position
 
-    def add_measurement(self, ref: str, *, board_location: Vec2D, world_location: Vec2D):
-        self.measurements[ref] = (board_location, world_location)
+    def add_measurement(self, ref: str, *, board_position: Vec2D, world_position: Vec2D):
+        self.measurements[ref] = (board_position, world_position)
 
     def estimate_board_pose(self):
         return BoardPose.create_from_corresponding_points(
@@ -58,8 +58,8 @@ def _main():
 
         jogger = ConsoleJogger.create_head_jogger(pnp=pnp, save_snapshot_after_move="snapshot-top.webp")
 
-        for fid, board_location in fids.items():
-            print(f"Locating fiducial {fid} at board location {board_location}")
+        for fid, board_position in fids.items():
+            print(f"Locating fiducial {fid} at board position {board_position}")
             jogger.cmdloop(
                 f"Jog to the rough location of {fid}, then use q to continue. snapshot-top.webp is updated after every move."
             )
@@ -67,8 +67,8 @@ def _main():
             print("Performing fiducial seek...")
             final = measurer.measure_fiducial(
                 fid,
-                board_location=board_location,
-                approx_world_location=pnp.state().head_location,
+                board_position=board_position,
+                approx_world_position=pnp.state().head_position,
             )
             print(f"Located {fid} at {final}")
 
@@ -77,10 +77,10 @@ def _main():
 
         print(f"Estimated: {pose}")
 
-        print("Taking snapshots of re-projected fiducial locations")
+        print("Taking snapshots of re-projected fiducial positions")
 
-        for fid, board_location in fids.items():
-            pnp.move_xy(*pose.board_to_world(board_location))
+        for fid, board_position in fids.items():
+            pnp.move_xy(*pose.board_to_world(board_position))
             save_as = f"snapshot-{fid}.webp"
             pnp.take_snapshot("top", save_as=save_as, annotate_pose=True)
             print(f"saved {save_as}")

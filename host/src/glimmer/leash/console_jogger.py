@@ -51,7 +51,7 @@ class ConsoleJogger(cmd.Cmd):
             take_snapshot()
 
         def get_pos():
-            return pnp.state().head_location
+            return pnp.state().head_position
 
         return cls(move_abs=move_abs, move_rel=move_rel, get_pos=get_pos)
 

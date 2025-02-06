@@ -39,8 +39,8 @@ class BottomCameraCalibration:
         self.measured_camera_position = None
         self.calculated_pose = None
 
-        self._world_locations: list[Vec2D] = []
-        self._image_locations: list[Vec2D] = []
+        self._world_positions: list[Vec2D] = []
+        self._image_positions: list[Vec2D] = []
 
         self._log = logging.bind(prefix="bottom-camera-calibration")
 
@@ -68,18 +68,18 @@ class BottomCameraCalibration:
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
 
-        starting_location = self.camera_config.location
-        self._log.info(f"finding bottom camera center using {self.nozzle}...", starting_location=starting_location)
+        starting_position = self.camera_config.position
+        self._log.info(f"finding bottom camera center using {self.nozzle}...", starting_position=starting_position)
 
         result = seeker.seek(
-            starting_location=starting_location,
+            starting_position=starting_position,
             iterations=self.seek_iterations,
         )
-        self.measured_camera_position = result.final_location
+        self.measured_camera_position = result.final_position
 
         self._log.success(
-            f"found bottom camera center location using {self.nozzle} nozzle",
-            location=self.measured_camera_position,
+            f"found bottom camera center position using {self.nozzle} nozzle",
+            position=self.measured_camera_position,
         )
 
         return self.measured_camera_position
@@ -87,7 +87,7 @@ class BottomCameraCalibration:
     def measure_nozzle(self, snapshot: IImageBitmap):
         snapshot = VisionImage(snapshot)
 
-        nozzle_location = nozzle_detection.detect_nozzle(
+        nozzle_position = nozzle_detection.detect_nozzle(
             snapshot,
             create_annotations=self.save_annotations,
         )
@@ -95,13 +95,13 @@ class BottomCameraCalibration:
         if self.save_annotations:
             snapshot.save_all("bottom-camera-calibration.webp")
 
-        if nozzle_location is None:
+        if nozzle_position is None:
             msg = "Nozzle not found"
             raise MeasurementError(msg)
 
-        self._log.debug(f"found nozzle at {nozzle_location.camera}")
+        self._log.debug(f"found nozzle at {nozzle_position.camera}")
 
-        return nozzle_location.camera.xy
+        return nozzle_position.camera.xy
 
     def step_2_measure_camera_transform(self):
         self._log.info(f"measuring bottom camera transform using {self.nozzle} nozzle...")
@@ -116,8 +116,8 @@ class BottomCameraCalibration:
 
         coords = [self.measured_camera_position + offset for offset in _generate_diamond_pattern(self.pattern_size)]
 
-        self._image_locations = []
-        self._world_locations = []
+        self._image_positions = []
+        self._world_positions = []
 
         self._log.info(f"taking {len(coords)} measurements...")
 
@@ -141,15 +141,15 @@ class BottomCameraCalibration:
                 msg = "could not detect nozzle in calibration image {n} at {xy}"
                 raise CalibrationError(msg)
 
-            self._image_locations.append(result.image.xy)
-            self._world_locations.append(xy)
+            self._image_positions.append(result.image.xy)
+            self._world_positions.append(xy)
 
         self._log.success("finished taking measurements")
 
     def step_2b_calculate_camera_matrix(self):
         calculated = CameraPose.create_from_corresponding_points(
-            world_points=self._world_locations,
-            image_points=self._image_locations,
+            world_points=self._world_positions,
+            image_points=self._image_positions,
             image_size=self.camera_config.image_size,
         )
 
@@ -157,8 +157,8 @@ class BottomCameraCalibration:
 
         self._log.success(
             f"measured camera transform using {self.nozzle} nozzle",
-            measured_location=self.measured_camera_position,
-            calculated_location=self.calculated_pose.position,
+            measured_position=self.measured_camera_position,
+            calculated_position=self.calculated_pose.position,
             pxmm=self.calculated_pose.pixels_per_mm,
             pose=self.calculated_pose,
         )
@@ -180,7 +180,7 @@ class BottomCameraCalibration:
         self.pnp.config.bottom_camera = CameraConfig(
             matrix=self.calculated_pose.camera.forward,
             image_size=self.calculated_pose.image_size,
-            location=self.measured_camera_position,
+            position=self.measured_camera_position,
             pixels_per_mm=self.calculated_pose.pixels_per_mm,
             flip_y=True,
         )

@@ -25,7 +25,7 @@ class Colors:
 @dataclasses.dataclass
 class Config:
     workspace_size: Coord2D = (433, 487)
-    datum_board_location: Coord2D = (218.198, 187.419)
+    datum_board_position: Coord2D = (218.198, 187.419)
     top_camera_size: Coord2D = (19, 11)
     colors: Colors = dataclasses.field(default_factory=Colors)
 
@@ -84,7 +84,7 @@ def _render_workspace(ctx: CanvasRenderingContext2D, cfg: Config):
 
 
 def _render_datum_board(ctx: CanvasRenderingContext2D, cfg: Config):
-    x, y = cfg.datum_board_location
+    x, y = cfg.datum_board_position
 
     ctx.save()
     _transform_to_workspace(ctx, cfg.workspace_size)

@@ -121,7 +121,7 @@ def test_create_from_corresponding_points_with_world_translation():
 def test_create_from_corresponding_points_with_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
     known_camera = CameraPose.create_from_known_properties(
-        position=Vec2D(*tomldata["camera"]["world_location"]),
+        position=Vec2D(*tomldata["camera"]["world_position"]),
         image_size=tuple(tomldata["camera"]["image_size"]),
         pixels_per_mm=tomldata["camera"]["pixels_per_mm"],
         flip_y=tomldata["camera"]["flip_y"],
@@ -146,7 +146,7 @@ def test_create_from_corresponding_points_with_known_dataset():
 
 def test_with_position():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
-    position = Vec2D(*tomldata["camera"]["world_location"])
+    position = Vec2D(*tomldata["camera"]["world_position"])
     created_without_position = CameraPose.create_from_known_properties(
         image_size=tuple(tomldata["camera"]["image_size"]),
         pixels_per_mm=tomldata["camera"]["pixels_per_mm"],

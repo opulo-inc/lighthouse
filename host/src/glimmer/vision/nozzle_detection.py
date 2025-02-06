@@ -67,7 +67,7 @@ def detect_nozzle(
         sorted_indexes = sorted(enumerate(distances), key=lambda v: v[1])
         circles = circle_groups[sorted_indexes[0][0]]
 
-    # Step 5: Choose the nozzle location as the smallest remaining circle, as, at this point, it should be the smallest
+    # Step 5: Choose the nozzle position as the smallest remaining circle, as, at this point, it should be the smallest
     # circle in a series of concentric circles.
 
     if not circles:

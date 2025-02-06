@@ -95,7 +95,7 @@ def test_uncalibrated_move():
     result = pnp.move_xy_uncalibrated(1, 2)
 
     assert result == Vec2D(1, 2)
-    assert pnp.state().head_location == result
+    assert pnp.state().head_position == result
 
     events = iter(motion.events)
     assert next(events) == "safe_z"
@@ -109,7 +109,7 @@ def test_uncalibrated_move_no_safe_z():
     result = pnp.move_xy_uncalibrated(1, 2, safe_z=False)
 
     assert result == Vec2D(1, 2)
-    assert pnp.state().head_location == result
+    assert pnp.state().head_position == result
 
     events = iter(motion.events)
     assert next(events) == ("move", dict(axes=dict(x=1, y=2)))
@@ -131,9 +131,9 @@ def test_move():
     assert result == Vec2D(100, 100)
 
     state = pnp.state()
-    assert state.head_location == result
-    assert state.nozzles["left"].location.xy == result + pnp.config.nozzles["left"].offset
-    assert state.nozzles["right"].location.xy == result + pnp.config.nozzles["right"].offset
+    assert state.head_position == result
+    assert state.nozzles["left"].position.xy == result + pnp.config.nozzles["left"].offset
+    assert state.nozzles["right"].position.xy == result + pnp.config.nozzles["right"].offset
 
     events = iter(motion.events)
     assert next(events) == "safe_z"
@@ -156,8 +156,8 @@ def test_move_nozzle():
     assert result == Vec2D(100, 100)
 
     state = pnp.state()
-    assert state.head_location == result - pnp.config.nozzles["left"].offset
-    assert state.nozzles["left"].location.is_close(result)
+    assert state.head_position == result - pnp.config.nozzles["left"].offset
+    assert state.nozzles["left"].position.is_close(result)
 
 
 def test_move_nozzle_z():
@@ -168,7 +168,7 @@ def test_move_nozzle_z():
     assert result == 42
 
     state = pnp.state()
-    assert state.nozzles["left"].location.z == result
+    assert state.nozzles["left"].position.z == result
 
     events = iter(motion.events)
     assert next(events) == ("move", dict(axes=dict(z_left=42)))
@@ -206,7 +206,7 @@ def test_home():
     assert state.homed
     assert not state.xy_calibrated
     assert state.xy_offset == Vec2D(0, 0)
-    assert state.head_location == Vec2D(0, 0)
+    assert state.head_position == Vec2D(0, 0)
 
     events = iter(motion.events)
     assert next(events) == ("home", dict(axes=["x", "y"]))
@@ -231,7 +231,7 @@ def test_pick():
 
     state = pnp.state()
     assert state.nozzles["left"].has_part
-    assert state.nozzles["left"].location.is_close((100, 100, 10))
+    assert state.nozzles["left"].position.is_close((100, 100, 10))
 
     events = iter(motion.events)
     # Safe Z
@@ -240,7 +240,7 @@ def test_pick():
     # Reset rotation
     assert next(events) == ("move", dict(axes=dict(r_left=0)))
     assert next(events) == "finish_moves"
-    # Move to the pick location
+    # Move to the pick position
     assert next(events) == "move"
     assert next(events) == "finish_moves"
     # Lower the nozzle and enable the vacuum
@@ -267,7 +267,7 @@ def test_place():
 
     state = pnp.state()
     assert not state.nozzles["left"].has_part
-    assert state.nozzles["left"].location.is_close((100, 100, 10))
+    assert state.nozzles["left"].position.is_close((100, 100, 10))
     assert state.nozzles["left"].rotation.degrees == 0
 
     events = iter(motion.events)
@@ -277,7 +277,7 @@ def test_place():
     # Rotate to destination
     assert next(events) == ("move", dict(axes=dict(r_left=180)))
     assert next(events) == "finish_moves"
-    # Move to the place location
+    # Move to the place position
     assert next(events) == "move"
     assert next(events) == "finish_moves"
     # Lower the nozzle and disable the vacuum

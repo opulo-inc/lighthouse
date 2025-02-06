@@ -22,7 +22,7 @@ def load_reference_placements():
 def make_reference_board_pose():
     """A "real" board pose taken from an FTP board.
 
-    | Ref    | Board location       | World location |
+    | Ref    | Board position       | World position                         |
     |--------|----------------------|----------------------------------------|
     | FID1   | 62.5, 5.0            | 392.6531779939056, 230.00601113438037  |
     | FID2   | 12.5, 70.0           | 344.0139989795349, 295.70628550237035  |

@@ -18,7 +18,7 @@ class BoardPose:
 
     @classmethod
     def create_from_position_and_rotation(cls, *, position: Vec2DLike, rotation: Angle | None = None):
-        """Creates a board pose from basic world location and rotation.
+        """Creates a board pose from basic world position and rotation.
 
         Rotation pivots around the board place origin, which is typically at one of the board's corners, usually bottom
         left.

@@ -80,7 +80,7 @@ def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
     camera_pose_data = tomldata["camera"]
     camera_pose = CameraPose.create_from_known_properties(
         image_size=tuple(camera_pose_data["image_size"]),
-        position=Vec2D(*camera_pose_data["world_location"]),
+        position=Vec2D(*camera_pose_data["world_position"]),
         pixels_per_mm=camera_pose_data["pixels_per_mm"],
         flip_y=camera_pose_data["flip_y"],
     )

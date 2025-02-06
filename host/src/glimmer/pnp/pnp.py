@@ -52,16 +52,16 @@ class PickAndPlace:
         state.homed = motion_state.homed
 
         motion_position = motion_state.position
-        state.machine_location = Vec2D(motion_position["x"], motion_position["y"])
+        state.machine_position = Vec2D(motion_position["x"], motion_position["y"])
 
-        # Derive head and nozzle locations from the machine location plus calibration and configuration.
-        state.head_location = state.machine_location - state.xy_offset
+        # Derive head and nozzle positions from the machine position plus calibration and configuration.
+        state.head_position = state.machine_position - state.xy_offset
 
         for name, nozzle in self.config.nozzles.items():
-            adjusted = state.head_location + nozzle.offset
+            adjusted = state.head_position + nozzle.offset
             z = motion_position[f"z_{name}"]
             rotation = motion_position[f"r_{name}"]
-            state.nozzles[name].location = Vec3D(*adjusted, z)
+            state.nozzles[name].position = Vec3D(*adjusted, z)
             state.nozzles[name].rotation = Angle.from_degrees(rotation)
 
         # If not connected, clear any previous calibration
@@ -105,7 +105,7 @@ class PickAndPlace:
         motion.move(axes=dict(x=dest.x, y=dest.y))
         motion.finish_moves()
 
-        self._update_state(machine_location=dest)
+        self._update_state(machine_position=dest)
 
         return dest
 
@@ -135,7 +135,7 @@ class PickAndPlace:
         *,
         safe_z: bool = True,
     ) -> Vec2D:
-        dst = self.state().head_location + Vec2D(x, y)
+        dst = self.state().head_position + Vec2D(x, y)
         return self.move_xy(
             *dst,
             safe_z=safe_z,
@@ -176,7 +176,7 @@ class PickAndPlace:
         safe_z: bool = True,
     ) -> Vec2D:
         self._check(nozzle=nozzle)
-        dst = self.state().nozzles[nozzle].location.xy + Vec2D(x, y)
+        dst = self.state().nozzles[nozzle].position.xy + Vec2D(x, y)
         return self.move_nozzle_xy(
             nozzle,
             *dst,
@@ -195,7 +195,7 @@ class PickAndPlace:
 
     def move_nozzle_z_relative(self, nozzle: str, z: float) -> float:
         self._check(homed=True, nozzle=nozzle)
-        dst = self.state().nozzles[nozzle].location.z + z
+        dst = self.state().nozzles[nozzle].position.z + z
         return self.move_nozzle_z(nozzle, dst)
 
     def rotate_nozzle(self, nozzle: str, degrees: float) -> Angle:
@@ -263,7 +263,7 @@ class PickAndPlace:
         self._log.info(f"waiting {settle_time}s for camera to settle...")
         time.sleep(settle_time)
 
-        pose = config.pose().with_position(self.state().head_location)
+        pose = config.pose().with_position(self.state().head_position)
 
         snapshot = VisionImage(
             self.cameraio.take_snapshot(camera),
@@ -272,7 +272,7 @@ class PickAndPlace:
 
         if annotate_pose:
             ann = Annotator(snapshot)
-            ann.annotate(pose)
+            ann.draw_camera_pose()
             snapshot = VisionImage(ann)
 
         if save_as is not None:
@@ -288,22 +288,22 @@ class PickAndPlace:
 
         self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
 
-        expected_location = self.config.homing_fiducial_location
+        expected_position = self.config.homing_fiducial_position
 
-        result = self.seek_fiducial(expected_location=expected_location, uncalibrated_move=True, iterations=iterations)
+        result = self.seek_fiducial(expected_position=expected_position, uncalibrated_move=True, iterations=iterations)
 
         self._update_state(xy_offset=result.offset_from_start, xy_calibrated=True)
 
         self._log.success(
             "measured homing fiducial and calibrated x/y",
-            real_location=result.final_location,
+            final_position=result.final_position,
             offset=result.offset_from_start,
         )
 
         return result
 
     def seek_fiducial(
-        self, expected_location: Vec2D, *, diameter=1, margin=0.25, uncalibrated_move: bool = False, iterations: int = 4
+        self, expected_position: Vec2D, *, diameter=1, margin=0.25, uncalibrated_move: bool = False, iterations: int = 4
     ) -> VisualSeekResult:
         def move_fn(x: float, y: float):
             if uncalibrated_move:
@@ -325,7 +325,7 @@ class PickAndPlace:
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
 
-        return seeker.seek(starting_location=expected_location, iterations=iterations)
+        return seeker.seek(starting_position=expected_position, iterations=iterations)
 
     def enable_vacuum(self, nozzle: str) -> None:
         self._check(nozzle=nozzle)
@@ -379,9 +379,9 @@ class PickAndPlace:
     def discard(self, nozzle: str) -> None:
         self._check(nozzle=nozzle)
 
-        location = self.config.discard_location
+        position = self.config.discard_position
 
-        self.move_nozzle_xy(nozzle, *location)
+        self.move_nozzle_xy(nozzle, *position)
         self.disable_vacuum(nozzle)
 
         nozzles = self.state().nozzles

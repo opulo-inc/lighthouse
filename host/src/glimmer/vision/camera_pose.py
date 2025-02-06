@@ -73,7 +73,7 @@ class CameraPose:
     """The size of an image taken with the camera."""
 
     image_center: Vec2D
-    """The center of the image, `(0, 0)` in camera space cooresponds to this location in image space."""
+    """The center of the image, `(0, 0)` in camera space cooresponds to this position in image space."""
 
     pixels_per_mm: float
 

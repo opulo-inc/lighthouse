@@ -19,7 +19,7 @@ class NozzleConfig(pydantic.BaseModel):
 class CameraConfig(pydantic.BaseModel):
     matrix: Matrix3 | None = None
     image_size: tuple[int, int] = (1280, 720)
-    location: Vec2D = Vec2D(0, 0)
+    position: Vec2D = Vec2D(0, 0)
     pixels_per_mm: float = 1
     flip_y: bool = True
     settle_time: float = 2
@@ -28,7 +28,7 @@ class CameraConfig(pydantic.BaseModel):
     def create_default_top(cls) -> CameraConfig:
         return CameraConfig(
             image_size=(1280, 720),
-            location=Vec2D(0, 0),
+            position=Vec2D(0, 0),
             pixels_per_mm=76.800,
             flip_y=True,
         )
@@ -37,7 +37,7 @@ class CameraConfig(pydantic.BaseModel):
     def create_default_bottom(cls) -> CameraConfig:
         return CameraConfig(
             image_size=(1280, 720),
-            location=Vec2D(218.25, 141.40),
+            position=Vec2D(218.25, 141.40),
             pixels_per_mm=30.950,
             flip_y=True,
         )
@@ -46,12 +46,12 @@ class CameraConfig(pydantic.BaseModel):
         if self.matrix is not None:
             return CameraPose.create_from_camera_matrix(
                 camera_matrix=self.matrix,
-                position=self.location,
+                position=self.position,
                 image_size=self.image_size,
             )
 
         return CameraPose.create_from_known_properties(
-            position=self.location,
+            position=self.position,
             image_size=self.image_size,
             pixels_per_mm=self.pixels_per_mm,
             flip_y=self.flip_y,
@@ -59,9 +59,9 @@ class CameraConfig(pydantic.BaseModel):
 
 
 class PickAndPlaceConfig(pydantic.BaseModel):
-    park_location: Vec2D = Vec2D(0, 0)
-    homing_fiducial_location: Vec2D = Vec2D(218, 187)
-    discard_location: Vec2D = Vec2D(0, 0)
+    park_position: Vec2D = Vec2D(0, 0)
+    homing_fiducial_position: Vec2D = Vec2D(218, 187)
+    discard_position: Vec2D = Vec2D(0, 0)
     staging_plate_z: float = -5
     workplane_z: float = 5
     top_camera: CameraConfig = pydantic.Field(default_factory=CameraConfig.create_default_top)
@@ -77,7 +77,7 @@ class PickAndPlaceConfig(pydantic.BaseModel):
 
 
 class NozzleState(pydantic.BaseModel):
-    location: Vec3D = Vec3D(0, 0, 0)
+    position: Vec3D = Vec3D(0, 0, 0)
     rotation: Angle = Angle(0)
     has_part: bool = False
 
@@ -87,8 +87,8 @@ class PickAndPlaceState(pydantic.BaseModel):
     homed: bool = False
     xy_calibrated: bool = False
     xy_offset: Vec2D = Vec2D(0, 0)
-    machine_location: Vec2D = Vec2D(0, 0)
-    head_location: Vec2D = Vec2D(0, 0)
+    machine_position: Vec2D = Vec2D(0, 0)
+    head_position: Vec2D = Vec2D(0, 0)
     nozzles: dict[str, NozzleState] = pydantic.Field(
         default_factory=lambda: dict(left=NozzleState(), right=NozzleState())
     )

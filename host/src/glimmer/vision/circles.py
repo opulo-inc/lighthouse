@@ -213,9 +213,9 @@ def filter_circles_reject_outliers_by_distance(
     max_distance: float,
     std: float = 1,
 ) -> Sequence[CircleXYR]:
-    """Filters circles by rejecting circles that are too distant from the average location of all circles."""
+    """Filters circles by rejecting circles that are too distant from the average position of all circles."""
     # TODO: this will reject cromulent circles if there are no *real* outliers, so the max_distance argument is designed to
-    # work around that. A more robust method would reject outliers by grouping circles into clusters based on location
+    # work around that. A more robust method would reject outliers by grouping circles into clusters based on position
     # and removing distant groups.
 
     if not circles:

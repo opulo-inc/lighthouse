@@ -8,7 +8,7 @@
 space to another. For example, an it would be used to convert pixel coordinates in an image taken by a camera to
 millimeter coordinates used to control the machine.
 
-The related `Pose` classes combine one or more transformations with additional contextual information such as location
+The related `Pose` classes combine one or more transformations with additional contextual information such as position
 to provide higher-level ways of interacting with coordinate spaces.
 """
 
