@@ -303,7 +303,7 @@ class Matrix3:
         - https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/matrix
         """
         elements = [f"{e:0.6g}" for e in self.to_affine()]
-        return f"matrix({", ".join(elements)})"
+        return f"matrix({', '.join(elements)})"
 
     def inverse(self) -> Matrix3:
         # NOTE: Technically it's possible to get a matrix that is non-invertable, but in graphics application such

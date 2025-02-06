@@ -49,9 +49,9 @@ def test_visual_seek_without_motion_comp_undershoot():
 
     result = seeker.seek(starting_position=Vec2D(0, 0), use_motion_compensation=False)
 
-    assert result.final_position == pytest.approx(
-        (0.992, 0.992)
-    ), "should report that the final position is slightly less than 1"
+    assert result.final_position == pytest.approx((0.992, 0.992)), (
+        "should report that the final position is slightly less than 1"
+    )
     assert stub.position == pytest.approx((0.992, 0.992)), "should end slightly below the target position"
     assert len(stub.moves) > 3, "should have used several iterations"
 

@@ -386,7 +386,7 @@ class LumenSimulator:
             self.state.i2c_buf.append(cmd.int("B"))
 
         if "S" in cmd:
-            logging.success(f"I2C send to 0x{self.state.i2c_addr:02x}: {self.state.i2c_buf.hex(" ")}")
+            logging.success(f"I2C send to 0x{self.state.i2c_addr:02x}: {self.state.i2c_buf.hex(' ')}")
             self.dispatch_i2c(self.state.i2c_addr, self.state.i2c_buf)
             self.state.i2c_buf.clear()
 
@@ -454,7 +454,7 @@ class LumenSimulator:
 
         logging.success(f"I2C read from 0x{addr:0x}: {len(reply)} bytes")
 
-        self._reply(f"echo:i2c-reply: from:{addr} bytes:{len(reply)} data:{reply.hex(" ")}", ok=True)
+        self._reply(f"echo:i2c-reply: from:{addr} bytes:{len(reply)} data:{reply.hex(' ')}", ok=True)
 
     def cmd_rs485(self, cmd: gcode.Command):
         # See: https://github.com/MarlinFirmware/Marlin/pull/25680#issuecomment-2102867388 for possible responses

@@ -75,7 +75,7 @@ def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
         FiducialReferenceData(
             n=entry["n"],
             img_name=entry["img"],
-            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}"), camera_pose=camera_pose),
+            img=VisionImage.load(resources.path(f"{root}/{entry['img']}"), camera_pose=camera_pose),
             known_px=Circle(entry["px"]),
             known_mm=Circle(entry["mm"]),
         )

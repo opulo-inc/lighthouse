@@ -93,12 +93,12 @@ class VecBase:
     @override
     def __str__(self):
         els = (f"{e}" for e in self)
-        return f"({", ".join(els)})"
+        return f"({', '.join(els)})"
 
     @override
     def __repr__(self):
         els = (str(e) for e in self)
-        return f"{self.__class__.__name__}({", ".join(els)})"
+        return f"{self.__class__.__name__}({', '.join(els)})"
 
     def __rich_repr__(self):
         yield self.__class__.__name__

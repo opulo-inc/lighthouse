@@ -43,7 +43,7 @@ def path(name: str, *, anchor: Anchor | None = None) -> Path:
     result = first_existing(*(p / name for p in resource_paths))
 
     if result is None:
-        msg = f"Could not find {name} in any of {", ".join(str(p) for p in resource_paths)}"
+        msg = f"Could not find {name} in any of {', '.join(str(p) for p in resource_paths)}"
         raise FileNotFoundError(msg)
 
     return result

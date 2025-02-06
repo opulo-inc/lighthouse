@@ -28,9 +28,9 @@ def test_detect_nozzle_against_known_data(nozzle_size: str, max_error_mm: float)
     results = run_detect_nozzle_against_dataset(dataset)
     mse = results.mean_squared_position_error_mm()
 
-    assert (
-        mse < max_error_mm
-    ), f"mean squared error for {nozzle_size} higher than reference, {mm(mse):.2} > {mm(max_error_mm):.2}"
+    assert mse < max_error_mm, (
+        f"mean squared error for {nozzle_size} higher than reference, {mm(mse):.2} > {mm(max_error_mm):.2}"
+    )
 
 
 @pytest.mark.parametrize("mangle_method", ["darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry"])

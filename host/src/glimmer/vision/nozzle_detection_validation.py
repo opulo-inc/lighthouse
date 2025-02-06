@@ -81,7 +81,7 @@ def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
         NozzleReferenceData(
             n=entry["n"],
             img_name=entry["img"],
-            img=VisionImage.load(resources.path(f"{root}/{entry["img"]}"), camera_pose=camera_pose),
+            img=VisionImage.load(resources.path(f"{root}/{entry['img']}"), camera_pose=camera_pose),
             known_px=Circle(entry["px"]),
             known_mm=Circle(entry["mm"]),
             circles=entry.get("circles_px", []),

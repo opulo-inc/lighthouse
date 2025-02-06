@@ -29,9 +29,9 @@ def test_autoload_on_get():
 def test_get_default():
     settings = Settings(resources.path("empty-settings.toml"))
 
-    assert settings.get_section("does_not_exist", {"de": "fault"}) == {
-        "de": "fault"
-    }, "should return default value when section isn't in settings"
+    assert settings.get_section("does_not_exist", {"de": "fault"}) == {"de": "fault"}, (
+        "should return default value when section isn't in settings"
+    )
 
     with pytest.raises(SettingsSectionNotFoundError):
         settings.get_section("does_not_exist")
@@ -93,9 +93,9 @@ def test_preserves_comments(tmp_path):
     settings.save()
     reference = resources.read_text("example-with-comments-modified-1.toml")
 
-    assert (
-        path.read_text() == reference
-    ), "should preserve comments and whitespace when an existing section is modified."
+    assert path.read_text() == reference, (
+        "should preserve comments and whitespace when an existing section is modified."
+    )
 
     # Add a new section
     settings.update_section("section3", dict(d="e"))

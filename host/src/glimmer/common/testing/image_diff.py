@@ -106,7 +106,7 @@ class ImageDiffSizeAssertionError(ImageDiffAssertionError):
 class ImageDiffMSEAssertionError(ImageDiffAssertionError):
     def __init__(self, expected_error: float, observed_error: float, paths: list[Path]):
         super().__init__(f"Image comparison failed, expected mean squared error {observed_error} < {expected_error}")
-        self.add_note(f"See: \n{"\n".join(f"- {p}" for p in paths)}")
+        self.add_note(f"See: \n{'\n'.join(f'- {p}' for p in paths)}")
         self.expected_error = expected_error
         self.observed_error = observed_error
         self.paths = paths
