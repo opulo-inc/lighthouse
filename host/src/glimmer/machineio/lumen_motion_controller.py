@@ -26,7 +26,7 @@ _PRESSURE_MAP = dict(left=0, right=1)
 _LIGHT_MAP = dict(bottom=0, top=1)
 
 
-class LumenMotionControllerConfig(pydantic.BaseModel):
+class LumenMotionControllerSettings(pydantic.BaseModel):
     axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
     apply_axis_limits: bool = True
     velocity_mm_s: float = 130
@@ -39,10 +39,10 @@ class LumenMotionControllerConfig(pydantic.BaseModel):
 
 
 class LumenMotionController(IMotionController):
-    def __init__(self, *, gcodeio: IGCodeIO, i2cio: II2CIO, config: LumenMotionControllerConfig | None = None):
+    def __init__(self, *, gcodeio: IGCodeIO, i2cio: II2CIO, settings: LumenMotionControllerSettings | None = None):
         super().__init__()
 
-        self.config = config if config is not None else LumenMotionControllerConfig()
+        self.settings = settings if settings is not None else LumenMotionControllerSettings()
 
         self._log = logging.bind(prefix="motion")
 
@@ -63,8 +63,8 @@ class LumenMotionController(IMotionController):
             VirtualAxis(
                 "z_right",
                 "z",
-                lambda position: self.config.axes_limits.end.z - position,
-                lambda position: self.config.axes_limits.end.z - position,
+                lambda position: self.settings.axes_limits.end.z - position,
+                lambda position: self.settings.axes_limits.end.z - position,
             ),
             # r_left and r_right are direct aliases to a and b respectively. This is done to maintain orthogonal names
             # for all axes & actuators used for each nozzle.
@@ -106,8 +106,8 @@ class LumenMotionController(IMotionController):
                 ),
                 # Actuators and effectors
                 lights=dict(
-                    top=self.config.default_top_light,
-                    bottom=self.config.default_bottom_light,
+                    top=self.settings.default_top_light,
+                    bottom=self.settings.default_bottom_light,
                 ),
                 pumps=dict(
                     left=False,
@@ -161,8 +161,8 @@ class LumenMotionController(IMotionController):
         self.gcode(gcode.encode(m=18, s=60 * 60))
 
         # Reset all lights, pumps, and valves
-        self.set_light("top", *self.config.default_top_light)
-        self.set_light("bottom", *self.config.default_bottom_light)
+        self.set_light("top", *self.settings.default_top_light)
+        self.set_light("bottom", *self.settings.default_bottom_light)
 
         for k in self.state().pumps:
             self.disable_pump(k)
@@ -180,9 +180,9 @@ class LumenMotionController(IMotionController):
     @override
     def set_movement_speed(self, velocity_mm_s: float | None = None, acceleration_mm_s2: float | None = None):
         if velocity_mm_s is None:
-            velocity_mm_s = self.config.velocity_mm_s
+            velocity_mm_s = self.settings.velocity_mm_s
         if acceleration_mm_s2 is None:
-            acceleration_mm_s2 = self.config.acceleration_mm_s2
+            acceleration_mm_s2 = self.settings.acceleration_mm_s2
 
         velocity_mm_m = velocity_mm_s * 60
 
@@ -192,13 +192,13 @@ class LumenMotionController(IMotionController):
 
     def set_backlash_compensation(self, *, enabled: bool | None = None, direction: Vec2D | None = None):
         if enabled is not None:
-            self.config.backlash_compensation = enabled
+            self.settings.backlash_compensation = enabled
         if direction is not None:
-            self.config.backlash_compensation_direction = direction
+            self.settings.backlash_compensation_direction = direction
 
-        if self.config.backlash_compensation:
+        if self.settings.backlash_compensation:
             self._backlash_compensation = OneSidedBacklashCompensation(
-                direction=self.config.backlash_compensation_direction
+                direction=self.settings.backlash_compensation_direction
             )
         else:
             self._backlash_compensation = NoBacklashCompensation()
@@ -241,10 +241,10 @@ class LumenMotionController(IMotionController):
             axis.apply_move(axes)
 
         # Constrain movement on primary x, y, and z axes
-        if self.config.apply_axis_limits:
+        if self.settings.apply_axis_limits:
             for dim, axis in enumerate(("x", "y", "z")):
                 if axis in axes:
-                    axes[axis] = self.config.axes_limits.constrain_scalar(dim, axes[axis])
+                    axes[axis] = self.settings.axes_limits.constrain_scalar(dim, axes[axis])
 
         self._state_helper.update_positions(axes)
 
@@ -252,7 +252,7 @@ class LumenMotionController(IMotionController):
 
     @override
     def move(self, axes: dict[str, float]) -> None:
-        if self.config.backlash_compensation and ("x" in axes or "y" in axes):
+        if self.settings.backlash_compensation and ("x" in axes or "y" in axes):
             state = self.state()
             start = Vec2D(state.position["x"], state.position["y"])
             dest = Vec2D(axes.pop("x", start.x), axes.pop("y", start.y))
@@ -266,7 +266,7 @@ class LumenMotionController(IMotionController):
 
     @override
     def safe_z(self) -> None:
-        return self.move(dict(z=self.config.safe_z))
+        return self.move(dict(z=self.settings.safe_z))
 
     @override
     def finish_moves(self) -> None:
