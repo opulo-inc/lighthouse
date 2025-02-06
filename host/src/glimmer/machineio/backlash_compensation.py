@@ -11,7 +11,7 @@ from glimmer.common.math import Vec2D
 
 
 class IBacklashCompensation(Protocol):
-    def apply(self, start: Vec2D, destination: Vec2D) -> Generator[Vec2D, None, None]: ...
+    def apply(self, start: Vec2D, destination: Vec2D) -> Generator[Vec2D]: ...
 
 
 class NoBacklashCompensation(IBacklashCompensation):

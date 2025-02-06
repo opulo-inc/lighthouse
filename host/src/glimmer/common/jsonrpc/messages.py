@@ -11,10 +11,9 @@ See:
 
 import enum
 from collections.abc import Mapping, Sequence
-from typing import Any, Self, final
+from typing import Any, Self, TypeVar, final
 
 import pydantic
-from typing_extensions import TypeVar
 
 ArrayType = Sequence[Any]
 ObjectType = Mapping[str, Any]
