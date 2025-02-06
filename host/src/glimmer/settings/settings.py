@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping, MutableMapping
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,7 @@ from loglady import Logger
 
 from glimmer.common import logging
 
-_DEFAULT_SETTINGS_PATH = Path("./settings.toml")
+_DEFAULT_SETTINGS_PATH = Path("./settings.toml") if "PYTEST_VERSION" not in os.environ else Path("./settings-test.toml")
 
 type SettingsSection = tomlkit.items.Table
 type SettingsSectionLike = SettingsSection | Mapping[str, Any]

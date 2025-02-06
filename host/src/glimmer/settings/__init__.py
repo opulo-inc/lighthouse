@@ -2,7 +2,15 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .globals import get_section, load, replace_section, save, update_section
+from .globals import (
+    get_section,
+    get_section_as_model,
+    load,
+    replace_section,
+    save,
+    update_section,
+    update_section_from_model,
+)
 from .settings import Settings, SettingsData, SettingsSection
 
 __all__ = [
@@ -10,8 +18,10 @@ __all__ = [
     "SettingsData",
     "SettingsSection",
     "get_section",
+    "get_section_as_model",
     "load",
     "replace_section",
     "save",
     "update_section",
+    "update_section_from_model",
 ]
