@@ -7,6 +7,7 @@ import pytest
 from glimmer.common import resources
 from glimmer.common.math import Matrix3
 from glimmer.common.math.vec2d import Vec2D
+from glimmer.vision._test_helpers import load_camera_pose_from_tomldata
 
 from .camera_pose import CameraPose
 
@@ -120,12 +121,7 @@ def test_create_from_corresponding_points_with_world_translation():
 
 def test_create_from_corresponding_points_with_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
-    known_camera = CameraPose.create_from_known_properties(
-        position=Vec2D(*tomldata["camera"]["world_position"]),
-        image_size=tuple(tomldata["camera"]["image_size"]),
-        pixels_per_mm=tomldata["camera"]["pixels_per_mm"],
-        flip_y=tomldata["camera"]["flip_y"],
-    )
+    known_camera = load_camera_pose_from_tomldata(tomldata)
 
     world_points = [Vec2D(*entry["mm"][:2]) for entry in tomldata["images"]]
     image_points = [Vec2D(*entry["px"][:2]) for entry in tomldata["images"]]
@@ -145,18 +141,18 @@ def test_create_from_corresponding_points_with_known_dataset():
 
 
 def test_with_position():
-    tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
-    position = Vec2D(*tomldata["camera"]["world_position"])
+    position = Vec2D(42, 24)
+
     created_without_position = CameraPose.create_from_known_properties(
-        image_size=tuple(tomldata["camera"]["image_size"]),
-        pixels_per_mm=tomldata["camera"]["pixels_per_mm"],
-        flip_y=tomldata["camera"]["flip_y"],
+        image_size=(1280, 720),
+        pixels_per_mm=100,
+        flip_y=True,
     )
     created_with_position = CameraPose.create_from_known_properties(
         position=position,
-        image_size=tuple(tomldata["camera"]["image_size"]),
-        pixels_per_mm=tomldata["camera"]["pixels_per_mm"],
-        flip_y=tomldata["camera"]["flip_y"],
+        image_size=(1280, 720),
+        pixels_per_mm=100,
+        flip_y=True,
     )
 
     assert created_without_position != created_with_position

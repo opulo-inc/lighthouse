@@ -10,9 +10,8 @@ import numpy as np
 import rich
 
 from glimmer.common import resources
-from glimmer.common.math import Vec2D
 
-from ._test_helpers import mangle_image
+from ._test_helpers import load_camera_pose_from_tomldata, mangle_image
 from .annotation import Annotator
 from .camera_pose import CameraPose
 from .circles import Circle, CircleXYR
@@ -76,14 +75,7 @@ class NozzleDetectionRunResults:
 def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
     root = f"v3/bottom-camera/nozzles/{nozzle_size}"
     tomldata = resources.read_toml(f"{root}/dataset.toml")
-
-    camera_pose_data = tomldata["camera"]
-    camera_pose = CameraPose.create_from_known_properties(
-        image_size=tuple(camera_pose_data["image_size"]),
-        position=Vec2D(*camera_pose_data["world_position"]),
-        pixels_per_mm=camera_pose_data["pixels_per_mm"],
-        flip_y=camera_pose_data["flip_y"],
-    )
+    camera_pose = load_camera_pose_from_tomldata(tomldata)
 
     items = [
         NozzleReferenceData(
