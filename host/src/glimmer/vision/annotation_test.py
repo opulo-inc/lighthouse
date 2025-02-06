@@ -131,7 +131,7 @@ def test_draw_grid_spaces():
 def test_draw_arrow_px():
     coins = load_coins_image()
     ann = Annotator(coins)
-    ann.draw_arrow_px((20, 10), (100, 100), label="arrow")
+    ann.draw_arrow_px((10, 10), (100, 100), label="arrow")
     assert_images("auto", ann)
 
 
