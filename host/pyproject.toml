@@ -17,15 +17,15 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: CPython",
 ]
 dependencies = [
-    "aiohttp==3.11.10",                          # https://docs.aiohttp.org/en/stable/changes.html
+    "aiohttp==3.11.12",                          # https://docs.aiohttp.org/en/stable/changes.html
     "loglady==2024.11.29",                       # https://github.com/theacodes/loglady/commits/main/
     "numpy==2.2.0",                              # https://numpy.org/doc/stable/release
-    "opencv-contrib-python-headless==4.10.0.84", # https://github.com/opencv/opencv-python/releases
-    "pydantic==2.10.3",                          # https://docs.pydantic.dev/latest/changelog/
+    "opencv-contrib-python-headless==4.11.0.86", # https://github.com/opencv/opencv-python/releases
+    "pydantic==2.10.6",                          # https://docs.pydantic.dev/latest/changelog/
     "pyserial==3.5",                             # https://github.com/pyserial/pyserial/blob/master/CHANGES.rst
     "python-ulid==3.0.0",                        # https://python-ulid.readthedocs.io/en/latest/changelog.html
     "rich==13.9.4",                              # https://github.com/Textualize/rich/blob/master/CHANGELOG.md
-    "skia-python==132.0b11",                     # https://github.com/kyamagu/skia-python/releases
+    "skia-python==134.0b12",                     # https://github.com/kyamagu/skia-python/releases
     "linuxpy==0.20.0",                           # https://github.com/tiagocoutinho/linuxpy
     "tomlkit==0.13.2",                           # https://github.com/python-poetry/tomlkit/blob/master/CHANGELOG.md
 ]
