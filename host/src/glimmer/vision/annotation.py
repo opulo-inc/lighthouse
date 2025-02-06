@@ -101,6 +101,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         self.height = self.canvas.height
         self.styles = AnnotationStyles()
         self.context = self.canvas.get_context()
+        self.context.text_baseline = "top"
         self.context.line_cap = "round"
         self.context.line_join = "round"
         self._n = 0

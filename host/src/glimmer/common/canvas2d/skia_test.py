@@ -10,9 +10,10 @@ import pytest
 import skia
 
 from glimmer.common import resources
+from glimmer.common.testing.image_diff import assert_images
 
 from .skia import SkiaCanvas, SkiaImageBitmap
-from .types import ImageMIMETypeOrAlias, SupportsImageData
+from .types import ImageMIMETypeOrAlias, SupportsImageData, TextBaseline
 
 
 def red_4x4_path():
@@ -165,3 +166,58 @@ class TestSkiaCanvasContext:
         ctx.fill_style = "#F00"
         ctx.fill_rect(0, 0, 4, 4)
         assert np.all(canvas.to_image().data() == red_4x4_pixels)
+
+    def test_text(self):
+        canvas = SkiaCanvas(500, 500)
+        ctx = canvas.get_context()
+        ctx.text_baseline = "top"
+
+        # Styles and fallbacks
+        text = "Hello, world! °⍉ℝ²³💜"
+        ctx.fill_style = "#F0F"
+        ctx.font = "20px sans"
+        ctx.fill_text(text, 0, 0)
+        ctx.fill_style = "#FF0"
+        ctx.font = "bold 20px sans"
+        ctx.fill_text(text, 0, 25)
+        ctx.fill_style = "#0FF"
+        ctx.font = "italic 20px sans"
+        ctx.fill_text(text, 0, 50)
+        ctx.fill_style = "#00F"
+        ctx.font = "italic light 20px sans"
+        ctx.fill_text(text, 0, 75)
+        ctx.fill_style = "#FFF"
+
+        # Multiple lines with alignment
+        ctx.font = "20px sans"
+        ctx.fill_style = "#F0F"
+        ctx.text_align = "left"
+        ctx.fill_text("multiple\nlines\nleft", 0, 100)
+        ctx.fill_style = "#FF0"
+        ctx.text_align = "center"
+        ctx.fill_text("multiple\nlines\ncenter", canvas.width / 2, 100)
+        ctx.fill_style = "#0FF"
+        ctx.text_align = "right"
+        ctx.fill_text("multiple\nlines\nright", canvas.width, 100)
+
+        # Baselines
+        ctx.font = "30px sans"
+        ctx.text_align = "left"
+        ctx.fill_style = "#FFF"
+        ctx.stroke_style = "#0FF"
+        ctx.line_width = 1.5
+
+        baselines: list[TextBaseline] = ["top", "alphabetic", "bottom"]
+        for n, baseline in enumerate(baselines):
+            y = 220 + (n * 80)
+            text = f"Hamburgevons ({baseline})"
+            ctx.text_baseline = baseline
+            ctx.fill_text(text, 0, y)
+
+            ctx.begin_path()
+            ctx.move_to(0, y)
+            ctx.line_to(canvas.width, y)
+            ctx.stroke()
+
+        # NOTE: Tolerance is set pretty high because text rendering varies a lot by platform.
+        assert_images("auto", canvas, tolerance=1000)
