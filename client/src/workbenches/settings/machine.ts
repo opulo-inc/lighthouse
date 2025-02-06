@@ -48,16 +48,16 @@ export class GlSettingsWorkbenchMachine extends GlimmerElement {
                     </gl-field>
                     ${_renderXYZfields({ name: "motion.limits", label: "Axis limits", values: motion.limits })}
                     ${_renderXYZfields({
-                        name: "motion.park_location",
-                        label: "Park location",
-                        values: motion.park_location,
+                        name: "motion.park_position",
+                        label: "Park position",
+                        values: motion.park_position,
                     })}
 
                     <h3>Homing</h3>
                     ${_renderXYZfields({
-                        name: "motion.homing_fiducial_location",
-                        label: "Homing fiducial location",
-                        values: motion.homing_fiducial_location,
+                        name: "motion.homing_fiducial_position",
+                        label: "Homing fiducial position",
+                        values: motion.homing_fiducial_position,
                     })}
 
                     <h3>Nozzle</h3>

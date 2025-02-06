@@ -12,13 +12,13 @@ export type PNPState = {
     homed: boolean;
     xy_calibrated: boolean;
     xy_offset: [number, number];
-    machine_location: [number, number];
-    head_location: [number, number];
+    machine_position: [number, number];
+    head_position: [number, number];
     nozzles: Record<string, NozzleState>;
 };
 
 export type NozzleState = {
-    location: [number, number, number];
+    position: [number, number, number];
     rotation: number;
     has_part: boolean;
 };
@@ -54,16 +54,16 @@ export const pnpStore = create<PNPState & PNPActions>(({ get, set }) => {
         homed: false,
         xy_calibrated: false,
         xy_offset: [0, 0] as [number, number],
-        machine_location: [0, 0] as [number, number],
-        head_location: [0, 0] as [number, number],
+        machine_position: [0, 0] as [number, number],
+        head_position: [0, 0] as [number, number],
         nozzles: {
             left: {
-                location: [0, 0, 0] as [number, number, number],
+                position: [0, 0, 0] as [number, number, number],
                 rotation: 0,
                 has_part: false,
             },
             right: {
-                location: [0, 0, 0] as [number, number, number],
+                position: [0, 0, 0] as [number, number, number],
                 rotation: 0,
                 has_part: false,
             },
