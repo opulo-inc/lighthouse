@@ -8,13 +8,18 @@
 import pytest
 
 from glimmer.common.math import Vec2D
+from glimmer.machineio.marlin_i2cio import MarlinI2CIO
+from glimmer.machineio.serial_gcodeio import SerialGCodeIO
+from glimmer.simulator.lumen_simulator import LumenSimulator
 
 from .lumen_motion_controller import LumenMotionController
 from .motion_controller import IMotionController
 
 
 @pytest.fixture
-def controller(simulator, simulator_gcodeio, simulator_i2cio) -> LumenMotionController:
+def controller(
+    simulator: LumenSimulator, simulator_gcodeio: SerialGCodeIO, simulator_i2cio: MarlinI2CIO
+) -> LumenMotionController:
     simulator.reset()
     return LumenMotionController(gcodeio=simulator_gcodeio, i2cio=simulator_i2cio)
 
@@ -26,7 +31,7 @@ def test_get_firmware_info(controller: IMotionController):
     assert fw_info == controller.state().firmware_info
 
 
-def test_reset(simulator, controller: IMotionController) -> None:
+def test_reset(simulator: LumenSimulator, controller: IMotionController) -> None:
     sim_state = simulator.state
     sim_state.top_leds = (1, 2, 3, 4)
     sim_state.bottom_leds = (4, 5, 6, 7)
@@ -47,7 +52,7 @@ def test_reset(simulator, controller: IMotionController) -> None:
     assert sim_state.steppers_enabled
 
 
-def test_move(simulator, controller: IMotionController):
+def test_move(simulator: LumenSimulator, controller: IMotionController):
     controller.home(list(controller.state().axes.keys()))
 
     for axis_name in ["x", "y", "z", "a", "b"]:
@@ -68,7 +73,7 @@ def test_move(simulator, controller: IMotionController):
     assert simulator.state.z_axis == 0
 
 
-def test_move_constrains_axes(simulator, controller):
+def test_move_constrains_axes(simulator: LumenSimulator, controller: LumenMotionController):
     controller.move(dict(x=4000, y=4000, z=4000))
     assert controller.state().axes["x"].position < 1000
     assert controller.state().axes["y"].position < 1000
@@ -80,9 +85,9 @@ def test_move_constrains_axes(simulator, controller):
     assert controller.state().axes["z"].position == 0
 
 
-def test_move_backlash_compensation(simulator, controller):
+def test_move_backlash_compensation(simulator, controller: LumenMotionController):
     simulator.record = True
-    controller.config.apply_axis_limits = False
+    controller.settings.apply_axis_limits = False
     controller.set_backlash_compensation(enabled=True, direction=Vec2D(1, 1))
 
     # Moving in the preferred direction shouldn't apply any additional moves.
@@ -154,7 +159,7 @@ def test_move_backlash_compensation(simulator, controller):
     assert simulator.history[-1].y_axis == -5
 
 
-def test_move_virtual_z(simulator, controller: IMotionController):
+def test_move_virtual_z(simulator: LumenSimulator, controller: IMotionController):
     controller.home(list(controller.state().axes.keys()))
 
     controller.move(dict(z_left=37))
@@ -168,7 +173,7 @@ def test_move_virtual_z(simulator, controller: IMotionController):
     assert controller.state().axes["z_right"].position == 37
 
 
-def test_move_virtual_r(simulator, controller: IMotionController):
+def test_move_virtual_r(simulator: LumenSimulator, controller: IMotionController):
     controller.home(list(controller.state().axes.keys()))
 
     controller.move(dict(r_left=360))
@@ -180,7 +185,7 @@ def test_move_virtual_r(simulator, controller: IMotionController):
     assert controller.state().axes["r_right"].position == -360
 
 
-def test_report_position(simulator, controller: IMotionController):
+def test_report_position(simulator: LumenSimulator, controller: IMotionController):
     simulator.state.x_axis = 1.23
     simulator.state.y_axis = 3.145
     simulator.state.z_axis = 4.2
@@ -202,7 +207,7 @@ def test_report_position(simulator, controller: IMotionController):
     assert controller.state().axes["r_right"].position == 178.01
 
 
-def test_peripherals(simulator, controller: IMotionController):
+def test_peripherals(simulator: LumenSimulator, controller: IMotionController):
     controller.set_light("top", 255, 127, 0, 255)
     controller.set_light("bottom", 0, 127, 255, 255)
     controller.enable_pump("left")
@@ -246,7 +251,7 @@ def test_peripherals(simulator, controller: IMotionController):
     assert simulator.state.right_valve is False
 
 
-def test_pressure(simulator, controller: IMotionController):
+def test_pressure(simulator: LumenSimulator, controller: IMotionController):
     assert controller.state().pressures["left"] == 0
     assert controller.state().pressures["right"] == 0
 
