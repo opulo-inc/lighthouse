@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from glimmer.app.settings import GlimmerSettings
 from glimmer.common.fura import IWorkerContext
 from glimmer.machineio import IMachineIO, LumenMachineIO
 from glimmer.pnp import PickAndPlace
@@ -9,11 +10,11 @@ from glimmer.pnp import PickAndPlace
 from .cameraio_worker import CameraIOViaFuraAdapter
 
 
-def setup(worker: IWorkerContext) -> IMachineIO:
+def setup(worker: IWorkerContext, settings: GlimmerSettings) -> IMachineIO:
     # MachineIO is gcodeio, rs485io, i2cio, photonio, motion, and for now, pnp
-    machineio = LumenMachineIO()
+    machineio = LumenMachineIO(settings=settings.machineio)
     cameraio = CameraIOViaFuraAdapter(worker.execute_command)
-    pnp = PickAndPlace(motion=machineio.motion(), cameraio=cameraio)
+    pnp = PickAndPlace(motion=machineio.motion(), cameraio=cameraio, settings=settings.pnp)
 
     worker.call_soon(machineio.startup)
     worker.listen("on_stop", machineio.shutdown)

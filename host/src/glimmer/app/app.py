@@ -9,6 +9,7 @@ import time
 from loglady.threading import thread_emoji
 
 import glimmer.subsystems.project
+from glimmer.app.settings import load_settings
 from glimmer.common import logging
 from glimmer.common.fura import Fura, create_thread_worker
 from glimmer.common.fura.async_worker import create_async_worker
@@ -48,6 +49,8 @@ class App:
             memory=sysinfo.memory,
         )
 
+        settings = load_settings()
+
         log.info("hang tight, setting up workers...")
 
         # TODO: The projects "subsystem" has been untouched by refactoring, it likely needs a bunch of rework once
@@ -59,7 +62,7 @@ class App:
         # CameraIO runs in its own worker, as it manages long-running, I/O blocking tasks.
         if "cameraio" in _enabled_workers:
             cameraio_context = create_async_worker(self.fura, "cameraio")
-            cameraio_worker.setup(cameraio_context)
+            cameraio_worker.setup(cameraio_context, settings)
 
         # NOTE: MachineIO, Motion, and Photon all share a single worker, and therefore a single thread.
         # While they could live in separate threads and communicate strictly though commands, sharing a single
@@ -69,7 +72,7 @@ class App:
             # do fancier stuff we might need to separate them. Doing so would require implementing the IMotionController
             # interface over Fura.
             machineio_context = create_thread_worker(self.fura, "machine")
-            machineio_worker.setup(machineio_context)
+            machineio_worker.setup(machineio_context, settings)
 
         # NOTE: The RPC worker needs the Fura instance so it can introspect available commands and tap into events
         # # to relay between the client and host.

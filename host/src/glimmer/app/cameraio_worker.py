@@ -5,14 +5,15 @@
 from collections.abc import Callable
 from typing import override
 
+from glimmer.app.settings import GlimmerSettings
 from glimmer.cameraio import CameraControls, CameraControlValues, CameraIO, CameraIOState, CameraName, ICameraIO
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.threading.promise import Promise
 
 
-def setup(worker: IWorkerContext):
-    cameraio = CameraIO()
+def setup(worker: IWorkerContext, settings: GlimmerSettings):
+    cameraio = CameraIO(settings=settings.cameraio)
 
     worker.call_soon(cameraio.startup)
     worker.listen("on_stop", cameraio.shutdown)
@@ -23,10 +24,10 @@ def setup(worker: IWorkerContext):
 
     worker.register_command("cameraio.get_state", cameraio.state)
     worker.register_command("cameraio.list_devices", cameraio.list_devices)
-    worker.register_command("cameraio.set_settings", cameraio.set_settings)
-    worker.register_command("cameraio.set_config", cameraio.set_config)
-    worker.register_command("cameraio.set_controls", cameraio.set_controls)
-    worker.register_command("cameraio.set_transforms", cameraio.set_transforms)
+    worker.register_command("cameraio.set_settings", cameraio.set_camera_settings)
+    worker.register_command("cameraio.set_config", cameraio.set_camera_config)
+    worker.register_command("cameraio.set_controls", cameraio.set_camera_controls)
+    worker.register_command("cameraio.set_transforms", cameraio.set_camera_transforms)
     worker.register_command("cameraio.get_snapshot", cameraio.take_snapshot)
     cameraio.on_state_changed(lambda state: worker.fire_event("cameraio.on_state_changed", state))
 
@@ -43,7 +44,7 @@ class CameraIOViaFuraAdapter(ICameraIO):
         return self._execute_command("cameraio.get_state").result()
 
     @override
-    def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
+    def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
         return self._execute_command("cameraio.set_controls", camera=camera, controls=controls).result()
 
     @override
