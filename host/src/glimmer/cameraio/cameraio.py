@@ -9,11 +9,9 @@ from typing import Literal, Protocol, override
 
 import pydantic
 
-from glimmer import settings
 from glimmer.cameraio.types import CameraControls
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap
-from glimmer.common.pydantic import model_validate_default
 from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .errors import CameraError, SnapshotError
@@ -22,16 +20,23 @@ from .types import CameraConfig, CameraControlValues, CameraSettings, CameraStat
 from .v4l2 import DeviceInfo, list_devices
 
 type CameraName = Literal["top", "bottom", "vision"]
-CAMERAS: Sequence[CameraName] = (
+CAMERA_NAMES: Sequence[CameraName] = (
     "top",
     "bottom",
     "vision",
 )
-DEFAULT_SETTINGS: dict[CameraName, CameraSettings] = {
-    "vision": CameraSettings(config=CameraConfig(type="virtual", port=9010)),
-    "top": CameraSettings(config=CameraConfig(type="null", port=9011)),
-    "bottom": CameraSettings(config=CameraConfig(type="null", port=9012)),
-}
+
+
+class CameraIOSettings(pydantic.BaseModel):
+    top: CameraSettings = pydantic.Field(
+        default_factory=lambda: CameraSettings(config=CameraConfig(type="null", port=9011))
+    )
+    bottom: CameraSettings = pydantic.Field(
+        default_factory=lambda: CameraSettings(config=CameraConfig(type="null", port=9012))
+    )
+    vision: CameraSettings = pydantic.Field(
+        default_factory=lambda: CameraSettings(config=CameraConfig(type="virtual", port=9010))
+    )
 
 
 class CameraIOState(pydantic.BaseModel):
@@ -43,7 +48,7 @@ class CameraIOState(pydantic.BaseModel):
 
 class ICameraIO(Protocol):
     def state(self) -> CameraIOState: ...
-    def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
+    def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
     def take_snapshot(self, camera: CameraName) -> IImageBitmap: ...
 
 
@@ -58,7 +63,7 @@ class CameraIOStub(ICameraIO):
         self.vision_snapshot: IImageBitmap | None = None
 
     @override
-    def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
+    def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
         raise NotImplementedError
 
     @override
@@ -78,7 +83,7 @@ class CameraIOStub(ICameraIO):
 
 
 class CameraIO(ICameraIO):
-    def __init__(self):
+    def __init__(self, settings: CameraIOSettings | None = None):
         super().__init__()
         self._log = logging.bind(prefix="cameraio")
 
@@ -88,14 +93,24 @@ class CameraIO(ICameraIO):
         self.bottom_camera = ManagedCamera("bottom")
         self.vision_stream = ManagedCamera("vision")
 
-        self.cameras: dict[CameraName, ManagedCamera] = {
-            "top": self.top_camera,
-            "bottom": self.bottom_camera,
-            "vision": self.vision_stream,
-        }
-
-        for cam in self.cameras.values():
+        for cam in self.cameras():
             cam.on_state_changed(lambda _: self.update_state())
+
+        if settings is None:
+            settings = CameraIOSettings()
+        self._settings = settings
+
+    def cameras(self):
+        return (self.top_camera, self.bottom_camera, self.vision_stream)
+
+    def get_camera(self, name: CameraName):
+        match name:
+            case "top":
+                return self.top_camera
+            case "bottom":
+                return self.bottom_camera
+            case "vision":
+                return self.vision_stream
 
     def update_state(self):
         self._update_state(
@@ -114,87 +129,73 @@ class CameraIO(ICameraIO):
         else:
             self._log.warning("no camera devices found")
 
-        self._load_settings()
+        self.apply_settings()
         self._start_streams()
 
     def shutdown(self):
-        self._save_settings()
         self._log.debug("shutting down streams...")
-        for cam in self.cameras.values():
+        for cam in self.cameras():
             cam.stop_streaming()
         self._log.info("streams stopped")
+
+    def apply_settings(self):
+        self._log.info("applying settings...")
+
+        items: list[tuple[ManagedCamera, CameraSettings]] = [
+            (self.top_camera, self._settings.top),
+            (self.bottom_camera, self._settings.bottom),
+            (self.vision_stream, self._settings.vision),
+        ]
+        for camera, settings in items:
+            try:
+                camera.set_settings(settings)
+
+            except CameraError:
+                self._log.exception(f"failed to apply settings for {camera.name} camera")
+
+            else:
+                self._log.success(f"applied settings for {camera.name} camera")
+
+        self._log.success("settings applied")
+
+    def get_settings(self):
+        self._settings.top = self.top_camera.get_settings()
+        self._settings.bottom = self.bottom_camera.get_settings()
+        self._settings.vision = self.vision_stream.get_settings()
+        return self._settings
 
     def list_devices(self) -> list[DeviceInfo]:
         devices = list_devices()
         self._update_state(devices=devices)
         return devices
 
-    def set_settings(self, camera: CameraName, settings: CameraSettings):
-        self.cameras[camera].set_settings(settings)
+    def set_camera_settings(self, camera: CameraName, settings: CameraSettings):
+        camera_ = self.get_camera(camera)
+        camera_.set_settings(settings)
 
-    def set_config(self, camera: CameraName, config: CameraConfig):
-        self.cameras[camera].set_config(config)
+    def set_camera_config(self, camera: CameraName, config: CameraConfig):
+        camera_ = self.get_camera(camera)
+        camera_.set_config(config)
 
-    def set_transforms(self, camera: CameraName, transforms: CameraTransforms):
-        return self.cameras[camera].set_transforms(transforms)
+    def set_camera_transforms(self, camera: CameraName, transforms: CameraTransforms):
+        camera_ = self.get_camera(camera)
+        camera_.set_transforms(transforms)
 
     @override
-    def set_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
-        return self.cameras[camera].set_controls(controls)
+    def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
+        camera_ = self.get_camera(camera)
+        return camera_.set_controls(controls)
 
     @override
     def take_snapshot(self, camera: CameraName) -> IImageBitmap:
-        return self.cameras[camera].take_snapshot()
-
-    def _load_settings(self):
-        self._log.info("loading settings...")
-
-        section = settings.get_section("cameraio", {}).unwrap()
-
-        for name, cam in self.cameras.items():
-            cam_settings, err = model_validate_default(CameraSettings, section.get(name), DEFAULT_SETTINGS[name])
-            if err:
-                self._log.warning(f"couldn't load settings for {name} camera, using defaults", err=err)
-            else:
-                self._log.debug(f"loaded settings for {name} camera", settings=cam_settings)
-
-            try:
-                cam.set_settings(cam_settings)
-
-            except CameraError as err:
-                self._log.exception(f"failed to apply settings for {name} camera")
-
-            else:
-                self._log.success(f"loaded and applied settings for {name} camera")
-
-    def _save_settings(self) -> settings.SettingsSection:
-        data = {
-            name: cam.get_settings().model_dump(mode="json", exclude_none=True) for name, cam in self.cameras.items()
-        }
-        data = settings.update_section("cameraio", data)
-        return data
+        camera_ = self.get_camera(camera)
+        return camera_.take_snapshot()
 
     def _start_streams(self):
         self._log.info("starting streams...")
 
-        for _, cam in self.cameras.items():
+        for cam in self.cameras():
             if cam.supports_streaming():
                 cam.start_streaming()
 
         self._log.success("streams started")
-
-
-if __name__ == "__main__":
-    import time
-
-    cameraio = CameraIO()
-
-    cameraio.startup()
-
-    try:
-        while True:
-            time.sleep(60)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        cameraio.shutdown()
