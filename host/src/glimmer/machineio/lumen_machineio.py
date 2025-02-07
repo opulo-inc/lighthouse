@@ -5,11 +5,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import ClassVar, override
+from typing import override
 
 import pydantic
 
-from glimmer import settings, simulator
+from glimmer import simulator
 from glimmer.common import logging
 from glimmer.machineio.gcodeio import GCodeIOError
 from glimmer.photonio.photonio import PhotonIO
@@ -27,8 +27,6 @@ _LUMEN_MOBO_USB_IDS = {
 
 
 class LumenMachineIOSettings(pydantic.BaseModel):
-    SETTINGS_SECTION: ClassVar[str] = "machineio"
-
     port: str | None = None
     motion: LumenMotionControllerSettings = pydantic.Field(default_factory=LumenMotionControllerSettings)
 
@@ -38,7 +36,7 @@ class LumenMachineIO(IMachineIO):
         super().__init__()
         self._log = logging.bind(prefix="machineio")
 
-        self.settings = settings if settings is not None else self.load_settings()
+        self.settings: LumenMachineIOSettings = settings if settings is not None else LumenMachineIOSettings()
 
         self._gcodeio: SerialGCodeIO = SerialGCodeIO()
         self._i2cio = MarlinI2CIO(self._gcodeio)
@@ -65,20 +63,6 @@ class LumenMachineIO(IMachineIO):
     @override
     def motion(self) -> LumenMotionController:
         return self._motion
-
-    def load_settings(self) -> LumenMachineIOSettings:
-        settings_, err = settings.get_section_as_model(LumenMachineIOSettings)
-        if err:
-            self._log.warning("couldn't load settings, using defaults", err=err)
-        else:
-            self._log.success("loaded existing settings")
-
-        self.settings = settings_
-        return self.settings
-
-    def save_settings(self) -> LumenMachineIOSettings:
-        settings.update_section_from_model(self.settings)
-        return self.settings
 
     def startup(self, port: str | None = None):
         if port is None:
