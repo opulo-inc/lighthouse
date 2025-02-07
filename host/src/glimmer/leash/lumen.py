@@ -4,6 +4,7 @@
 
 import atexit
 
+from glimmer.app.settings import GlimmerSettings, load_settings
 from glimmer.cameraio import CameraIO
 from glimmer.common import logging
 from glimmer.machineio import LumenMachineIO
@@ -15,9 +16,11 @@ log = logging.bind(prefix="leash")
 class Lumen:
     def __init__(self):
         super().__init__()
-        self.machineio = LumenMachineIO()
-        self.cameraio = CameraIO()
-        self.pnp = PickAndPlace(motion=self.machineio.motion(), cameraio=self.cameraio)
+        settings: GlimmerSettings = load_settings()
+
+        self.machineio = LumenMachineIO(settings=settings.machineio)
+        self.cameraio = CameraIO(settings=settings.cameraio)
+        self.pnp = PickAndPlace(motion=self.machineio.motion(), cameraio=self.cameraio, settings=settings.pnp)
 
     def connect(self, port: str | None = None):
         self.machineio.startup(port)
