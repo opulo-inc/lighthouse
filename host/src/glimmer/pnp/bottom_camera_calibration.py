@@ -184,8 +184,7 @@ class BottomCameraCalibration:
             pixels_per_mm=self.calculated_pose.pixels_per_mm,
             flip_y=True,
         )
-        self.pnp.save_settings()
-        self._log.success("applied bottom camera measurements to pnp.config", config=self.pnp.settings.bottom_camera)
+        self._log.success("applied bottom camera measurements to pnp settings", config=self.pnp.settings.bottom_camera)
 
 
 def _generate_diamond_pattern(size: float = 1):

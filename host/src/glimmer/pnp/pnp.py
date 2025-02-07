@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import time
 
-from glimmer import settings
 from glimmer.cameraio import CameraName, ICameraIO
 from glimmer.common import logging
 from glimmer.common.math import Angle, Vec2D, Vec3D
@@ -44,7 +43,7 @@ class PickAndPlace:
 
         self._log = logging.bind(prefix="pnp")
 
-        self.settings = settings if settings is not None else self.load_settings()
+        self.settings = settings if settings is not None else PickAndPlaceSettings()
 
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
         self._update_state()
@@ -93,21 +92,6 @@ class PickAndPlace:
             raise NotCalibratedError()
         if nozzle is not None and nozzle not in self.settings.nozzles:
             raise InvalidNozzleError(nozzle, self.settings.nozzles)
-
-    def load_settings(self) -> PickAndPlaceSettings:
-        settings_, err = settings.get_section_as_model(PickAndPlaceSettings)
-        if err:
-            self._log.warning("couldn't load settings, using defaults", err=err)
-        else:
-            self._log.success("loaded existing settings")
-
-        self.settings = settings_
-
-        return self.settings
-
-    def save_settings(self) -> PickAndPlaceSettings:
-        settings.update_section_from_model(self.settings)
-        return self.settings
 
     def move_xy_uncalibrated(
         self,

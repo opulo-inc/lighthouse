@@ -122,8 +122,7 @@ class NozzleOffsetCalibration:
             raise InvalidStateCalibrationError(msg)
 
         self.pnp.settings.nozzles[self.nozzle].offset = self.measured_nozzle_offset
-        self.pnp.save_settings()
-        self._log.success(f"applied {self.nozzle} nozzle offset to pnp.config", offset=self.measured_nozzle_offset)
+        self._log.success(f"applied {self.nozzle} nozzle offset to pnp settings", offset=self.measured_nozzle_offset)
 
     def step_4_move_nozzle_to_homing_fiducial(self):
         self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.settings.homing_fiducial_position, safe_z=True)
