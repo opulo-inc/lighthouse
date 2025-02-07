@@ -4,27 +4,26 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Mapping, MutableMapping
 from pathlib import Path
 from typing import Any
 
+import pydantic
 import tomlkit
 import tomlkit.exceptions
 import tomlkit.items
 from loglady import Logger
 
 from glimmer.common import logging
-
-_DEFAULT_SETTINGS_PATH = Path("./settings.toml") if "PYTEST_VERSION" not in os.environ else Path("./settings-test.toml")
+from glimmer.common.pydantic import model_validate_default
 
 type SettingsSection = tomlkit.items.Table
 type SettingsSectionLike = SettingsSection | Mapping[str, Any]
 type SettingsData = tomlkit.TOMLDocument
 
 
-class Settings:
-    def __init__(self, path: Path = _DEFAULT_SETTINGS_PATH):
+class SettingsFile:
+    def __init__(self, path: Path):
         super().__init__()
         self.path = path
         self._log = logging.bind(prefix="settings")
@@ -82,6 +81,27 @@ class Settings:
         self.save()
 
         return section
+
+    def get_section_as_model[T: pydantic.BaseModel](
+        self,
+        *,
+        section: str,
+        model: type[T],
+        default: T | None = None,
+    ) -> tuple[T, pydantic.ValidationError | None]:
+        data = self.get_section(section, {}).unwrap()
+        default = default if default is not None else model()
+
+        return model_validate_default(model, data, default)
+
+    def update_section_from_model(
+        self,
+        *,
+        section: str,
+        value: pydantic.BaseModel,
+    ) -> SettingsSection:
+        data = value.model_dump(mode="json", exclude_none=True)
+        return self.update_section(section, data)
 
 
 class SettingsError(Exception):
