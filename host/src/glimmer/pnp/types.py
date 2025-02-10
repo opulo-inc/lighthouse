@@ -14,6 +14,8 @@ from glimmer.vision import CameraPose
 
 class NozzleSettings(pydantic.BaseModel):
     offset: Vec2D = Vec2D(0, 0)
+    pick_z: float = 4.8
+    place_z: float = 4.8
 
 
 class CameraSettings(pydantic.BaseModel):
