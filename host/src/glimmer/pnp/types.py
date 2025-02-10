@@ -64,8 +64,6 @@ class PickAndPlaceSettings(pydantic.BaseModel):
     """Container for all pick and place related settings, loaded/saved to the `[pnp]` section of the
     settings.toml file."""
 
-    SETTINGS_SECTION: ClassVar[str] = "pnp"
-
     park_position: Vec2D = Vec2D(0, 0)
     homing_fiducial_position: Vec2D = Vec2D(218, 187)
     discard_position: Vec2D = Vec2D(0, 0)
@@ -75,7 +73,7 @@ class PickAndPlaceSettings(pydantic.BaseModel):
     bottom_camera: CameraSettings = pydantic.Field(default_factory=CameraSettings.create_default_bottom)
     nozzles: dict[str, NozzleSettings] = pydantic.Field(
         default_factory=lambda: dict(
-            left=NozzleSettings(offset=Vec2D(-23.655845458273046, -70.2266810676035)),
+            left=NozzleSettings(offset=Vec2D(-23.117, -70.350)),
             right=NozzleSettings(offset=Vec2D(23.117, -70.350)),
         )
     )
