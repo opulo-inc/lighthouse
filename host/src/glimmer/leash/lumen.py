@@ -16,11 +16,11 @@ log = logging.bind(prefix="leash")
 class Lumen:
     def __init__(self):
         super().__init__()
-        settings: GlimmerSettings = load_settings()
+        self.settings: GlimmerSettings = load_settings()
 
-        self.machineio = LumenMachineIO(settings=settings.machineio)
-        self.cameraio = CameraIO(settings=settings.cameraio)
-        self.pnp = PickAndPlace(motion=self.machineio.motion(), cameraio=self.cameraio, settings=settings.pnp)
+        self.machineio = LumenMachineIO(settings=self.settings.machineio)
+        self.cameraio = CameraIO(settings=self.settings.cameraio)
+        self.pnp = PickAndPlace(motion=self.machineio.motion(), cameraio=self.cameraio, settings=self.settings.pnp)
 
     def connect(self, port: str | None = None):
         self.machineio.startup(port)
