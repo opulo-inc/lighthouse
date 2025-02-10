@@ -40,7 +40,7 @@ from .pnp import PickAndPlace
 from .visual_seek import VisualSeeker
 
 
-class NozzleOffsetCalibration:
+class NozzleMarkOffsetCalibration:
     def __init__(self, pnp: PickAndPlace, nozzle: str, mark_position: Vec3D | None = None):
         super().__init__()
         self.pnp = pnp
@@ -53,7 +53,7 @@ class NozzleOffsetCalibration:
 
         self.mark_position = mark_position
 
-        self._log = logging.bind(prefix="nozzle-offset-calibration")
+        self._log = logging.bind(prefix="nozzle-mark-offset-calibration")
 
     def step_0_check_state(self):
         if not self.pnp.state().xy_calibrated:
@@ -136,7 +136,7 @@ def _main():
 
     lumen = Lumen()
     pnp = lumen.pnp
-    cal = NozzleOffsetCalibration(pnp, "left")
+    cal = NozzleMarkOffsetCalibration(pnp, "left")
 
     with lumen:
         input("make sure machine is safe to home, then press enter to continue")
