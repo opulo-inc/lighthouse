@@ -3,7 +3,11 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """
-Helpers for automated bottom camera calibration
+Helpers for automated bottom camera calibration.
+
+This calibration uses the nozzle to do a series of measurements in camera space and so requires an accurate nozzle
+offset to work well. The nozzle offset can be calibrated using `nozzle_mark_offset_calibration` (not
+`nozzle_offset_calibration`, as that requires the camera position to work properly).
 """
 
 from glimmer.common import logging

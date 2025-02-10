@@ -7,7 +7,8 @@
 Helpers for semi-automated nozzle offset calibration.
 
 This method measures the true offset of the nozzle from the top camera by having the nozzle make a mark and then
-measuring it with the top camera.
+measuring it with the top camera. This method is used to find the true position of the bottom camera and differs from
+the method in `nozzle_offset_calibration` as that method depends on already knowing the bottom camera's location.
 
 This requires:
 
