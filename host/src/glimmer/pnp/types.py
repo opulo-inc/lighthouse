@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-from typing import ClassVar
-
 import pydantic
 
 from glimmer.common.math import Vec2D, Vec3D
