@@ -20,8 +20,6 @@ def test_detect_nozzle_simple():
 
     result = detect_nozzle(img=img, create_annotations=True)
 
-    img.save_all("snapshot-detect-nozzle.webp")
-
     assert result is not None
 
     x, y, r = result.image
