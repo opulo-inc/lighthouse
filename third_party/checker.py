@@ -16,8 +16,12 @@ for path in HERE.iterdir():
 
     third_party_file = path / "THIRD_PARTY"
 
-    if not third_party_file.exists():
-        print(f"./{path.relative_to(HERE.parent)} does not have a THIRD_PARTY file.", file=sys.stderr)
+    relpath = third_party_file.relative_to(HERE.parent)
+
+    if third_party_file.exists():
+        print(f"OK: {relpath} exists", file=sys.stderr)
+    else:
+        print(f"ERROR: {relpath} does not exist", file=sys.stderr)
         status = 1
 
 sys.exit(status)
