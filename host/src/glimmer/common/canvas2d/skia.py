@@ -68,7 +68,7 @@ class SkiaImageBitmap(BaseImageBitmap, IImageBitmapCreator):
             src = skia.Image.fromarray(
                 src,
                 colorType=skia.ColorType.kRGBA_8888_ColorType,
-                alphaType=skia.AlphaType.kOpaque_AlphaType,
+                alphaType=skia.AlphaType.kUnpremul_AlphaType,
                 copy=True,
             )
 
@@ -517,7 +517,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         raise NotImplementedError()
 
 
-_DEFAULT_FONTS = ["Noto Sans", "Noto Sans Symbols", "Noto Sans Math", "Noto Emoji"]
+_DEFAULT_FONTS = ["Noto Sans", "Noto Sans Symbols", "Noto Sans Math", "Noto Sans Symbols 2", "Noto Emoji"]
 
 
 class _TextRendering:
