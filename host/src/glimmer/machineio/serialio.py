@@ -60,6 +60,7 @@ class SerialTextIOStub(ISerialTextIO):
     @override
     def close(self):
         self._closed = True
+        self.responses.put(OSError("closed"))
 
     @property
     @override
