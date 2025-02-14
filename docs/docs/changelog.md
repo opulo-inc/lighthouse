@@ -4,72 +4,156 @@
 
 ## Pre-release sprints
 
-### January 31st, 2025
+### February 14th, 2025
 
-This sprint closed in on the goal of doing a full pick and place operation, notably adding `BoardPose` for triangulating a board's true position by measuring fiducials. With this in place, it's possible to have Glimmer perform basic pick and place cycles, with major caveats - the pick location is fixed, no bottom vision is used to better align the part, no part on/part off detection is used, etc. Still, it's huge to see the whole thing come to life and *do the thing*! Other highlights from this sprint include basic backlash mitigation and improvements to `vision` and `math`.
-
-Pick and Place:
-
-- Overhauled `backlash_measurement`, improved measurement methology, and added visualization.
-- Added initial pass at `BoardPose`.
-- Added incomplete `board_pose_measurement` and `placement_info` to `pnp`.
-- Added optional `annotate_pose` argument for `PickAndPlace.take_snapshot()`, making it a little easier to snap quick pictures of the machine's position.
-- Increased the default camera settling time to `2s`.
-- Added `pick_dwell_time` and `place_dwell_time` to `PickAndPlaceConfig`.
-- Added basic tests for `placement_info`.
-- Added `snapshot_placement()` and `snapshot_placements()`.
-- Updated `PickAndPlace.take_snapshot()` to populate the `VisionImage`'s `camera_pose`.
-- Updated various bits of `pnp` to use `VisionImage.camera_pose` where needed.
-- Added `BoardPose.annotate_placement()` along with a test.
-- Moved `BoardPose.annotate_placement()` to new `pnp/placements.py`.
-- Updated various bits of `pnp` to use the new `VisionImage` checkpointing interface.
-
-MotionIO:
-
-- Added basic `OneSidedBacklashCompensation` along with tests.
-- Integrated backlash compensation into `LumenMotionController` and added simulator-based tests.
-
-Simulator:
-
-- Added `LumenSimulator.record` and `LumenSimulator.history` to allow for explicitly asserting simulator state modifications in tests.
-
-Leash:
-
-- Added `ConsoleJogger`.
+Following the exciting energy of the previous sprint accomplishing basic pick and place cycles, this sprint focuses on refinement and iteration. Settings has been overhauled and simplified, with a single point for loading and saving in `GlimmerSettings` which means that both `leash` and `app` share the exact same code paths for settings. Vision's `Annotator` gets a massive overhaul which makes it far easier to use across *world*, *camera, and *image* space and even with custom coordinate spaces, which makes visualizing and debugging what the machine and code are doing much better. Meanwhile, Pick and Place picks up *nozzle offset calibration*, which handles (re-)calibrating the nozzle tip offset using the bottom camera position as the reference dimension. Finally, Canvas picks up better text rendering courtesy of newly exposed APIs in `skia-python` and the host's dependencies were all updated to the latest version.
 
 Vision:
 
-- Added `CameraPose` shortcut methods `camera_to_world()`, `world_to_camera()`, `camera_to_image()`, `image_to_camera()`, `world_to_image()`, and `image_to_world()`.
-- Added `CameraPose.with_position()`.
-- Updated `SpatialTransform.create()` to allow passing either `forward` or `reverse`.
-- Fixed `Annotator.draw_label()` to not require `color=` keyword argument.
-- Updated `VisionImage.save_*()` methods to use `PathLike`.
-- Re-worked `VisionImages` checkpointing to split checkpoints and annotations, making more efficient use of memory and avoiding saving/displaying duplicate checkpoints just for an annotation.
-- Updated `VisionImage` to accept an optional `CameraPose`, allowing the image itself to keep track of the camera pose it was taken with.
-- Updated `VisionImage.camera_pose` so that it's never `None`, it'll create a passthrough pose if needed.
-- Updated various bits of `vision` to take advantage of `VisionImage.camera_pose`.
-- Updated various bits of `vision` to use the new `VisionImage` checkpointing interface.
-- Split opencv-specific code from `vision/image.py` to `vision/_opencv_image.py`.
-- Moved `mat_encode_from_colorspace()` and `mat_save_from_colorspace()` to `_opencv_image.py`.
+-   Overhauled `Annotator` to more easily and consistently draw across many different coordinate spaces. Annotations are now scale- and rotation- invariant, making them easier to distinguish when zooming, scaling, and rotating.
+-   Added `HasCameraPose` type for classes like `VisionImage` and `Annotator` that have a `.camera_pose` property.
+-   Added `Annotator.draw_reticle_marker_px()` and `draw_reticle_marker()`.
+-   Fixed `test_draw_arrow_px()` to match reference image again.
+-   Moved some common logic for loading camera pose from tomldata to `_test_helpers.load_camera_pose_from_tomldata()`.
+-   Fixed `nozzle_detection_test` to not save images unnecessarily.
 
-Math:
+Settings:
 
-- Added `Vec2DLike` and `Vec2D.create()` to make it a little easier to deal with mixing `tuple[float, float]` and `Vec2D`.
-- Updated `Matrix3.map_point()` overloads to support passing through positional arguments.
-- Added `Matrix3.make_rect_to_rect()` along with tests.
-- Fixed `BBox2D`'s corners to make sense in typical Y-down space.
+-   Added `glimmer.app.settings` and `GlimmerSettings` for loading settings for the whole app, updated `App` to load settings at startup and pass them through the workers.
+-   Re-worked `cameraio` around new settings pattern - it now accepts a `settings: CameraIOSettings` parameter instead of trying to load/save settings directly.
+-   Re-worked `lumen_machineio` around new settings pattern - it now accepts a `settings: LumenMachineIOSettings` parameter instead of trying to load/save settings directly.
+-   Re-worked `pnp` around new settings pattern - it now accepts a `settings: PickAndPlaceSettings` parameter instead of trying to load/save settings directly.
+-   Moved `glimmer.settings` to `glimmer.common.settings_file`, simplified it by removing the `globals` interface.
+-   Added `settings.get_section_as_model()` and `settings.update_section_from_model()` helpers.
+-   Renamed `LumenMotionControllerConfig` to `LumenMotionControllerSettings`.
+-   Updated `leash` to use `GlimmerSettings`.
+-   Added `Lumen.settings` for leash so it's a bit easier to get the loaded settings when using leash.
+
+Pick and Place:
+
+-   Added `nozzle_offset_calibration`, which handles calibrating the nozzle offset using the bottom camera position as the reference dimension.
+-   Re-worked `placements.py` into `BoardPosedPlacements` and added several tests.
+-   Added `BoardPose.position` and `.rotation` along with tests.
+-   Removed unused code in `backlash_measurement.py`.
+-   Renamed `nozzle_offset_calibration.py` to `nozzle_mark_offset_calibration.py`.
+-   Added notes about calibration dependencies in `bottom_camera_calibration` and `nozzle_mark_offset_calibration`.
+-   Added `NozzleSettings.pick_z` and `place_z`.
 
 Canvas:
 
-- Changed `skia.CanvasRenderingContext2D.clear_rect()` to use Skia's special "clearRect" paint.
-- Fixed return value of `skia.CanvasRenderingContext2D.get_transform()`.
+-   Added `stack_images()` helper.
+-   Implemented line cap and line join for `skia`.
+-   Renamed `canvas2d.PathLike` to `FSPathLike` to avoid ambiguity with (vector) `Path`s.
+-   Reworked `SkiaCanvasRenderingContext2D` text rendering using newly available `skia-python` APIs, properly implemented support for `text_align` and `text_baseline`.
+    -   Moved all text rendering/layout logic into a dedicated `_TextRendering` class.
+    -   Added a `_TextRendering` singleton instance to reduce the overhead of loading fonts for every canvas created.
+    -   Utilize `skia.textlayout.TypefaceFontProvider.New_Custom_Directory()` to provide Skia with a directory of fonts instead of relying on a single font.
+    -   Added individual font files for `Noto Sans`, `Noto Emoji`, `Noto Sans Math`, and `Noto Sans Symbols`.
+    -   Removed old `notosans-notosansmath-regular.ttf` font.
+    -   Added visual test for text rendering, including explicitly testing for unicode symbols that we use (math symbols, etc.)
+-   Fixed `SkiaImageBitmap` not preserving alpha when being created from image data.
+
+Math:
+
+-   Added `Vec2D.rotated()` and updated `Vec2D.__init__()` to work with numpy arrays.
+-   Added `BBox2d` `left`, `top`, `right`, `bottom`, and `corners`.
+
+Testing:
+
+-   Updated `image_diff` to handle differently sized images appropriately.
+
+Machine:
+
+-   Updated `SerialIOStub` to raise an `OSError` after `close()` is called so that the reader thread can be properly woken up during `read()`.
 
 Other:
 
-- Added some more temporary image files to ``.gitignore`
-- Removed some now unneeded `pyright: ignore` directives.
-- Fixed up some small typos.
+-   Replaced instances of `location` with `position` across the host codebase to be more internally consistent and also consistent with similar programs (like Klipper and Marlin).
+-   Replaced instances of `location` with `position` in the client codebase to match the changes on the host.
+-   Updated host test dependencies:
+    -   `pyright` from `v1.1.391` to `v1.1.393`
+    -   `pytest-aiohttp` from `1.0.5` to `1.1.0`
+    -   `pytest-asyncio` from `0.25.0` to `0.25.3`
+    -   `ruff` from `0.8.3` to `0.9.4`
+-   Updated host dependencies:
+    -   `aiohttp` from `3.11.10` to `3.11.12`
+    -   `opencv-contrib-python-headless` from `4.10.0.84` to `4.11.0.86`
+    -   `pydantic` from `2.10.3` to `2.10.6`
+    -   `skia-python` from `132.0b11` to `134.0b12`
+    -   `loglady` from `2024.11.29"` to `2025.2.7`
+-   Updated ruff target version to `3.13` and fixed a few small lint issues that it revealed.
+-   Updated `pyproject.toml` to allow hatch to use `uv` for installing packages, and explicitly disabled hatch's built-in `test` and `fmt` environments since they aren't quite right for us.
+-   Re-formatted files using ruff's new formatting rules.
+-   Removed `experimental/` directory.
+-   Moved fonts from host source tree into `/third_party`
+-   Updated `third_party/checker.py` to print the status of successful items.
+-   Added Noto Sans Math font to `/third_party`
 
+### January 31st, 2025
+
+This sprint closed in on the goal of doing a full pick and place operation, notably adding `BoardPose` for triangulating a board's true position by measuring fiducials. With this in place, it's possible to have Glimmer perform basic pick and place cycles, with major caveats - the pick location is fixed, no bottom vision is used to better align the part, no part on/part off detection is used, etc. Still, it's huge to see the whole thing come to life and _do the thing_! Other highlights from this sprint include basic backlash mitigation and improvements to `vision` and `math`.
+
+Pick and Place:
+
+-   Overhauled `backlash_measurement`, improved measurement methology, and added visualization.
+-   Added initial pass at `BoardPose`.
+-   Added incomplete `board_pose_measurement` and `placement_info` to `pnp`.
+-   Added optional `annotate_pose` argument for `PickAndPlace.take_snapshot()`, making it a little easier to snap quick pictures of the machine's position.
+-   Increased the default camera settling time to `2s`.
+-   Added `pick_dwell_time` and `place_dwell_time` to `PickAndPlaceConfig`.
+-   Added basic tests for `placement_info`.
+-   Added `snapshot_placement()` and `snapshot_placements()`.
+-   Updated `PickAndPlace.take_snapshot()` to populate the `VisionImage`'s `camera_pose`.
+-   Updated various bits of `pnp` to use `VisionImage.camera_pose` where needed.
+-   Added `BoardPose.annotate_placement()` along with a test.
+-   Moved `BoardPose.annotate_placement()` to new `pnp/placements.py`.
+-   Updated various bits of `pnp` to use the new `VisionImage` checkpointing interface.
+
+MotionIO:
+
+-   Added basic `OneSidedBacklashCompensation` along with tests.
+-   Integrated backlash compensation into `LumenMotionController` and added simulator-based tests.
+
+Simulator:
+
+-   Added `LumenSimulator.record` and `LumenSimulator.history` to allow for explicitly asserting simulator state modifications in tests.
+
+Leash:
+
+-   Added `ConsoleJogger`.
+
+Vision:
+
+-   Added `CameraPose` shortcut methods `camera_to_world()`, `world_to_camera()`, `camera_to_image()`, `image_to_camera()`, `world_to_image()`, and `image_to_world()`.
+-   Added `CameraPose.with_position()`.
+-   Updated `SpatialTransform.create()` to allow passing either `forward` or `reverse`.
+-   Fixed `Annotator.draw_label()` to not require `color=` keyword argument.
+-   Updated `VisionImage.save_*()` methods to use `PathLike`.
+-   Re-worked `VisionImages` checkpointing to split checkpoints and annotations, making more efficient use of memory and avoiding saving/displaying duplicate checkpoints just for an annotation.
+-   Updated `VisionImage` to accept an optional `CameraPose`, allowing the image itself to keep track of the camera pose it was taken with.
+-   Updated `VisionImage.camera_pose` so that it's never `None`, it'll create a passthrough pose if needed.
+-   Updated various bits of `vision` to take advantage of `VisionImage.camera_pose`.
+-   Updated various bits of `vision` to use the new `VisionImage` checkpointing interface.
+-   Split opencv-specific code from `vision/image.py` to `vision/_opencv_image.py`.
+-   Moved `mat_encode_from_colorspace()` and `mat_save_from_colorspace()` to `_opencv_image.py`.
+
+Math:
+
+-   Added `Vec2DLike` and `Vec2D.create()` to make it a little easier to deal with mixing `tuple[float, float]` and `Vec2D`.
+-   Updated `Matrix3.map_point()` overloads to support passing through positional arguments.
+-   Added `Matrix3.make_rect_to_rect()` along with tests.
+-   Fixed `BBox2D`'s corners to make sense in typical Y-down space.
+
+Canvas:
+
+-   Changed `skia.CanvasRenderingContext2D.clear_rect()` to use Skia's special "clearRect" paint.
+-   Fixed return value of `skia.CanvasRenderingContext2D.get_transform()`.
+
+Other:
+
+-   Added some more temporary image files to ``.gitignore`
+-   Removed some now unneeded `pyright: ignore` directives.
+-   Fixed up some small typos.
 
 ### January 17th, 2025
 
@@ -110,7 +194,7 @@ Vision:
     -   Added note about the origin of the magic numbers in `nozzle_detection_validation_test`.
 -   Switched fiducial detection to using the `concentric_circles` method instead of hough circles and added validation tests.
     -   Added `datasets/v3/top-camera/homing-fiducial/sweep-x/`
--   Added  `mangle_image()` to `_test_helpers` and updated validation tests to also test against "mangled" images.
+-   Added `mangle_image()` to `_test_helpers` and updated validation tests to also test against "mangled" images.
     -   Added `adjust_gamma()` and `rescale_intensity()` filters needed by `mangle_image()` along with basic tests.
 -   Fixed issue where `VisionImage` would sometimes save with blue and red channels swapped.
 
