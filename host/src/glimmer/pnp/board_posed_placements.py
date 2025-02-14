@@ -4,37 +4,42 @@
 
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from glimmer.common import colormaps
 from glimmer.common.canvas2d import Color
 from glimmer.common.math import BBox2D, Vec2D
 from glimmer.common.paths import PathLikeOrStr
 from glimmer.vision.annotation import Annotator
-from glimmer.vision.camera_pose import CameraPose, HasCameraPose
+from glimmer.vision.camera_pose import CameraPose
 from glimmer.vision.image import VisionImage
-from glimmer.vision.spatial_transform import SpatialTransform
 
 from .board_pose import BoardPose
 from .placement_info import PlacementInfo
+from .placement_pose import PlacementPose
 from .pnp import PickAndPlace
 
 
 class BoardPosedPlacements:
-    """Combines a BoardPose with a set of Placements to map them into world space, allowing machine positioning based
-    on placement locations."""
+    """Combines a `BoardPose` with a set of placements to map them into world space, allowing machine positioning based
+    on placement locations.
+
+    This is typically the ultimate goal for board triangulation, as it encapsulates the board's physical location and
+    orientation along with the locations and orientations of all placements *in world space*. Altogether this makes
+    the "placing" aspect of pick and place possible.
+    """
 
     board_pose: BoardPose
-    placements: dict[str, PlacementInfo]
+    placements: dict[str, PlacementPose]
 
     def __init__(self, *, board_pose: BoardPose, placements: Iterable[PlacementInfo] | Mapping[Any, PlacementInfo]):
         super().__init__()
         self.board_pose = board_pose
 
         if isinstance(placements, Mapping):
-            self.placements = {p.reference: p for p in placements.values()}
-        else:
-            self.placements = {p.reference: p for p in placements}
+            placements = placements.values()
+
+        self.placements = {p.reference: PlacementPose(p, board_pose=self.board_pose) for p in placements}
 
     def bbox(self, *, include_origin: bool = True) -> BBox2D:
         local_points = [p.position for p in self.placements.values()]
@@ -48,67 +53,16 @@ class BoardPosedPlacements:
             *(self.board_pose.board_to_world(p) for p in self.bbox(include_origin=include_origin).corners)
         )
 
-    def get_placement(self, placement: PlacementInfo | str):
-        if isinstance(placement, str):
-            return self.placements[placement]
-        return placement
-
-    def placement_to_world_transform(self, placement: PlacementInfo | str) -> SpatialTransform:
-        placement = self.get_placement(placement)
-        b2l = placement.local().forward
-        w2b = self.board_pose.world.forward
-        return SpatialTransform.create(forward=w2b @ b2l)
-
-    def placement_world_position(self, placement: PlacementInfo | str) -> Vec2D:
-        placement = self.get_placement(placement)
-        return self.board_pose.board_to_world(placement.position)
-
-    def placement_to_image_transform(
-        self, placement: PlacementInfo | str, camera_pose: HasCameraPose | CameraPose
-    ) -> SpatialTransform:
-        placement = self.get_placement(placement)
-        b2i = self.board_pose.board_to_image_transform(camera_pose).forward
-        b2l = placement.local().forward
-        l2i = b2i @ b2l
-        return SpatialTransform.create(forward=l2i)
-
-    def draw_placement(
-        self,
-        *,
-        annotator: Annotator,
-        placement: PlacementInfo | str,
-        color: Color | None = None,
-        radius: float = 1,
-        label: Literal["ref", "position", "full"] | None = "full",
-    ):
-        placement = self.get_placement(placement)
-        p2i = self.placement_to_image_transform(
-            placement=placement,
-            camera_pose=annotator.camera_pose,
-        )
-
-        match label:
-            case "ref":
-                label_txt = placement.reference
-            case "position":
-                label_txt = f"{placement.position.x}, {placement.position.y}, {placement.rotation}°"
-            case "full":
-                label_txt = f"{placement.reference}\n{placement.value}\n{placement.position.x}, {placement.position.y}, {placement.rotation}°"
-            case _:
-                label_txt = ""
-
-        annotator.draw_reticle_marker(
-            space=p2i.forward,
-            position=Vec2D(0, 0),
-            direction=Vec2D(1, 0),
-            radius=radius,
-            label=label_txt,
-            color=color,
-        )
+    def get_placement(self, placement: PlacementPose | PlacementInfo | str) -> PlacementPose:
+        if isinstance(placement, PlacementPose):
+            placement = placement.info.reference
+        if isinstance(placement, PlacementInfo):
+            placement = placement.reference
+        return self.placements[placement]
 
     def draw_placements(self, *, annotator: Annotator, **kwargs):
         for placement in self.placements.values():
-            self.draw_placement(annotator=annotator, placement=placement, **kwargs)
+            placement.draw(annotator=annotator, **kwargs)
 
     def draw_pose_and_bbox(self, *, annotator: Annotator, color: Color | None = None):
         color = color if color is not None else annotator.next_qualitative_color()
@@ -159,14 +113,14 @@ class BoardPosedPlacements:
         self,
         *,
         pnp: PickAndPlace,
-        placement: PlacementInfo | str,
+        placement: PlacementPose | PlacementInfo | str,
         create_annotations: bool = True,
         save_as: PathLikeOrStr | None = None,
         **kwargs,
     ):
         """Takes a snapshot of the given placement using the pick and place top camera."""
         placement = self.get_placement(placement)
-        position = self.placement_world_position(placement)
+        position = placement.world_position()
 
         pnp.move_xy(*position, safe_z=True)
 
@@ -176,9 +130,8 @@ class BoardPosedPlacements:
             ann = Annotator(img)
             ann.darken(0.1)
             ann.draw_camera_pose()
-            self.draw_placement(
+            placement.draw(
                 annotator=ann,
-                placement=placement,
                 label="full",
                 **kwargs,
             )
@@ -195,8 +148,7 @@ class BoardPosedPlacements:
         self,
         *,
         pnp: PickAndPlace,
-        placements: Iterable[PlacementInfo | str] | None = None,
-        placement: PlacementInfo | str,
+        placements: Iterable[PlacementPose | PlacementInfo | str] | None = None,
         create_annotations: bool = True,
         save_as: PathLikeOrStr | None = None,
     ) -> dict[str, tuple[PlacementInfo, VisionImage]]:
@@ -215,9 +167,11 @@ class BoardPosedPlacements:
                 pnp=pnp,
                 placement=placement,
                 create_annotations=create_annotations,
-                save_as=save_as.with_stem(f"{save_as.stem}-{placement.reference}") if save_as is not None else None,
+                save_as=save_as.with_stem(f"{save_as.stem}-{placement.info.reference}")
+                if save_as is not None
+                else None,
                 color=colormaps.nth(colormaps.qualitative_light(), n),
             )
-            results[placement.reference] = (placement, ss)
+            results[placement.info.reference] = (placement, ss)
 
         return results
