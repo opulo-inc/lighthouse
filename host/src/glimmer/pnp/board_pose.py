@@ -13,6 +13,27 @@ from glimmer.vision.spatial_transform import SpatialTransform
 
 @dataclass(slots=True, frozen=True, kw_only=True)
 class BoardPose:
+    """A board's pose describes a board's position and orientation in world space.
+
+    The names of the spaces are chosen to match `CameraPose` and `PlacementPose`'s terminology:
+
+    - **world** space is the physical space where everything is, this represents physical machine coordinates.
+    - **board** space is the board's local frame of reference. It's centered on the board's *placement origin*.
+
+    This class keeps track of a single `SpatialTransform`, `world`, which describes how to move between *world* and
+    *board* space. This transform essentially encodes the board's position in the world as well as its rotation.
+
+    `BoardPose` can be created in two ways:
+
+    - Using a known position and rotation via `create_from_position_and_rotation()`. This is most useful in testing or
+      in the case where you've figured out the board's location and position ahead of time.
+    - Using cooresponding points in world and board space via `create_from_corresponding_points()`. This is most useful
+      when taking measurements of fiducials and using those to triangle the board. See `BoardPoseMeasurer`.
+
+    `BoardPose` can be combined with one or more `PlacementPose`s to get `BoardPosedPlacements`, which can be used by
+    pick and place tasks to find the exact position of placements in world space.
+    """
+
     world: SpatialTransform
     """The matrices describing transformations from world to board space."""
 
@@ -20,8 +41,8 @@ class BoardPose:
     def create_from_position_and_rotation(cls, *, position: Vec2DLike, rotation: Angle | None = None):
         """Creates a board pose from basic world position and rotation.
 
-        Rotation pivots around the board place origin, which is typically at one of the board's corners, usually bottom
-        left.
+        Rotation is **counter-clockwise**, matching KiCAD, and pivots around the board place origin, which is typically
+        at one of the board's corners, usually bottom or top left.
         """
         return cls(
             world=SpatialTransform.create(
