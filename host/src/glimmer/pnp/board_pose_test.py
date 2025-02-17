@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common.math import Angle, Vec2D
-from glimmer.vision.camera_pose import CameraPose
+from glimmer.vision import CameraPose
 
 from .board_pose import BoardPose
 

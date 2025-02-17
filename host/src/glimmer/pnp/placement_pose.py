@@ -4,15 +4,11 @@
 
 from typing import Any, Literal, Self
 
-from glimmer.common.canvas2d.types import Color
-from glimmer.common.math import Matrix3, Vec2D
-from glimmer.common.math.angle import Angle
-from glimmer.common.math.vec2d import Vec2DLike
-from glimmer.pnp.board_pose import BoardPose
-from glimmer.vision.annotation import Annotator
-from glimmer.vision.camera_pose import CameraPose, HasCameraPose, get_camera_pose
-from glimmer.vision.spatial_transform import SpatialTransform
+from glimmer.common.canvas2d import Color
+from glimmer.common.math import Angle, Matrix3, Vec2D, Vec2DLike
+from glimmer.vision import Annotator, CameraPose, HasCameraPose, SpatialTransform, get_camera_pose
 
+from .board_pose import BoardPose
 from .placement_info import PlacementInfo
 
 

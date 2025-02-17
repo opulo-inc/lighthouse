@@ -10,9 +10,7 @@ from glimmer.common import colormaps
 from glimmer.common.canvas2d import Color
 from glimmer.common.math import BBox2D, Vec2D
 from glimmer.common.paths import PathLikeOrStr
-from glimmer.vision.annotation import Annotator
-from glimmer.vision.camera_pose import CameraPose
-from glimmer.vision.image import VisionImage
+from glimmer.vision import Annotator, CameraPose, VisionImage
 
 from .board_pose import BoardPose
 from .placement_info import PlacementInfo

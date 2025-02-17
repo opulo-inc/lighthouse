@@ -26,13 +26,11 @@ from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.format_units import mm
 from glimmer.common.math import Vec2D
 from glimmer.machineio.lumen_motion_controller import LumenMotionController
-from glimmer.vision.camera_pose import CameraPose
-from glimmer.vision.circles import CameraPosedCircle
-from glimmer.vision.fiducial_detection import detect_fiducials
-from glimmer.vision.image import VisionImage
+from glimmer.vision import CameraPose, CameraPosedCircle, VisionImage
 
 from .errors import InvalidStateCalibrationError
 from .pnp import PickAndPlace
+from .vision.fiducial_detection import detect_fiducials
 
 
 class BacklashMeasurer:

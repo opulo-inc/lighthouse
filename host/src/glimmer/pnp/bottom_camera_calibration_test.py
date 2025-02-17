@@ -8,10 +8,11 @@ import pytest
 from glimmer.cameraio import CameraName
 from glimmer.common.math import Vec2D
 from glimmer.common.simple_observable_state import SimpleObservableState
-from glimmer.vision import VisionImage, nozzle_detection_validation
+from glimmer.vision import VisionImage
 
 from .bottom_camera_calibration import BottomCameraCalibration
 from .types import PickAndPlaceSettings, PickAndPlaceState
+from .vision import nozzle_detection_validation
 
 
 class PnPStub:

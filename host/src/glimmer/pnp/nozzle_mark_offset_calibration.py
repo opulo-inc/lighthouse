@@ -34,10 +34,10 @@ To perform this calibration:
 from glimmer.common import logging
 from glimmer.common.math import Vec2D, Vec3D
 from glimmer.vision import VisionImage
-from glimmer.vision.nozzle_mark_detection import detect_nozzle_marks
 
 from .errors import InvalidStateCalibrationError, MarkNotFoundError
 from .pnp import PickAndPlace
+from .vision.nozzle_mark_detection import detect_nozzle_marks
 from .visual_seek import VisualSeeker
 
 

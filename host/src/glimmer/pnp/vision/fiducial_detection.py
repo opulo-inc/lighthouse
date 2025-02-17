@@ -6,10 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from .annotation import Annotator
-from .circles import CameraPosedCircle, Circle
-from .concentric_circles import find_concentric_circles
-from .image import VisionImage
+from glimmer.vision import Annotator, CameraPosedCircle, Circle, VisionImage, find_concentric_circles
 
 
 class FiducialResult(CameraPosedCircle):

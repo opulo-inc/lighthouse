@@ -7,51 +7,49 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 import numpy as np
+import rich
 
 from glimmer.common import resources
-from glimmer.vision._test_helpers import load_camera_pose_from_tomldata
-from glimmer.vision.annotation import Annotator
+from glimmer.vision import Annotator, CameraPose, Circle, CircleXYR, SpatiallyMappedValue, VisionImage
 
-from .camera_pose import CameraPose
-from .circles import Circle
-from .fiducial_detection import FiducialResult, detect_fiducials
-from .image import VisionImage
-from .spatial_transform import SpatiallyMappedValue
+from ._test_helpers import load_camera_pose_from_tomldata, mangle_image
+from .nozzle_detection import NozzleTipResult, detect_nozzle
 
 
 @dataclass(slots=True)
-class FiducialReferenceData:
+class NozzleReferenceData:
     n: int
     img_name: str
     img: VisionImage
     known_px: Circle
     known_mm: Circle
+    circles: list[CircleXYR]
 
 
-@dataclass
-class FiducialReferenceDataSet:
-    items: list[FiducialReferenceData]
+@dataclass(slots=True)
+class NozzleReferenceDataSet:
+    items: list[NozzleReferenceData]
     camera: CameraPose
 
 
 @dataclass(slots=True)
-class FiducialDetectionRunResult:
-    dataset: FiducialReferenceDataSet
-    results: list[FiducialResult]
+class NozzleDetectionRunResults:
+    dataset: NozzleReferenceDataSet
+    results: list[NozzleTipResult]
 
-    def items(self) -> Iterable[tuple[FiducialReferenceData, FiducialResult]]:
+    def items(self) -> Iterable[tuple[NozzleReferenceData, NozzleTipResult]]:
         return zip(self.dataset.items, self.results, strict=True)
 
     def position_errors(self):
         for ref, result in self.items():
             diff_px = (ref.known_px.xy - result.image.xy).magnitude()
-            diff_mm = (ref.known_mm.xy - result.camera.xy).magnitude()
+            diff_mm = (ref.known_mm.xy - result.world.xy).magnitude()
             yield SpatiallyMappedValue(src=diff_px, dst=diff_mm, transform=self.dataset.camera.camera.inverse())
 
     def size_errors(self):
         for ref, result in self.items():
             diff_px = ref.known_px.r - result.image.r
-            diff_mm = ref.known_mm.r - result.camera.r
+            diff_mm = ref.known_mm.r - result.world.r
             yield SpatiallyMappedValue(src=diff_px, dst=diff_mm, transform=self.dataset.camera.camera.inverse())
 
     def mean_squared_position_error_mm(self):
@@ -60,38 +58,42 @@ class FiducialDetectionRunResult:
         mse = np.mean(errors2, dtype=np.float64)
         return float(mse)
 
+    def dead_center_squared_position_error_mm(self):
+        return list(self.position_errors())[6].dst ** 2
+
     def __rich_repr__(self):
+        yield "dead_center_squared_position_error_mm", self.dead_center_squared_position_error_mm()
         yield "mean_squared_position_error_mm", self.mean_squared_position_error_mm()
         yield "position_errors", [x.dst for x in self.position_errors()]
         yield "size_errors", [x.dst for x in self.size_errors()]
 
 
-def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
-    root = f"v3/top-camera/{name}"
+def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
+    root = f"v3/bottom-camera/nozzles/{nozzle_size}"
     tomldata = resources.read_toml(f"{root}/dataset.toml")
     camera_pose = load_camera_pose_from_tomldata(tomldata)
 
     items = [
-        FiducialReferenceData(
+        NozzleReferenceData(
             n=entry["n"],
             img_name=entry["img"],
             img=VisionImage.load(resources.path(f"{root}/{entry['img']}"), camera_pose=camera_pose),
             known_px=Circle(entry["px"]),
             known_mm=Circle(entry["mm"]),
+            circles=entry.get("circles_px", []),
         )
         for entry in tomldata["images"]
     ]
 
-    return FiducialReferenceDataSet(items, camera_pose)
+    return NozzleReferenceDataSet(items, camera_pose)
 
 
-def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save_as: str | None = None, **kwargs):
-    run_results = FiducialDetectionRunResult(dataset=dataset, results=[])
+def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: str | None = None, **kwargs):
+    run_results = NozzleDetectionRunResults(dataset=dataset, results=[])
 
     for ref in dataset.items:
         img = ref.img.copy()
-
-        result = detect_fiducials(
+        result = detect_nozzle(
             img,
             create_annotations=save_as is not None,
             **kwargs,
@@ -100,17 +102,40 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
         if save_as:
             ann = Annotator(img.first_checkpoint)
             if result:
-                for fid in result:
-                    fid.draw(ann, space="camera")
+                result.draw(ann, space="camera")
+
             ref.known_px.draw(ann)
             img.add_annotation(ann, "known")
             ann.save(f"{save_as}-{ref.n}.webp")
 
-        if not result:
-            msg = f"Failed to detect fiducial in {ref.img_name}"
+        if result is None:
+            msg = f"Failed to detect nozzle in {ref.img_name}"
             raise RuntimeError(msg)
 
-        result = result[0]
         run_results.results.append(result)
 
     return run_results
+
+
+def _main():
+    nozzle_sizes = ("n045", "n08", "n14", "n24", "n40", "n75")
+    mangle_methods = ("none", "darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry")
+
+    for nozzle_size in nozzle_sizes:
+        rich.print(f"{nozzle_size=}")
+        for method in mangle_methods:
+            dataset = load_nozzle_reference_dataset(nozzle_size)
+
+            for item in dataset.items:
+                item.img = mangle_image(item.img, method=method, amount=0.5)
+
+            results = run_detect_nozzle_against_dataset(
+                dataset,
+                save_as=f"{nozzle_size}-{method}",
+            )
+
+            rich.print(f"{nozzle_size=} {method=} mse={results.mean_squared_position_error_mm()}")
+
+
+if __name__ == "__main__":
+    _main()

@@ -8,7 +8,7 @@ import pytest
 from glimmer.common import resources
 from glimmer.common.math import Vec2D
 from glimmer.common.testing import assert_images
-from glimmer.vision.image import VisionImage
+from glimmer.vision import VisionImage
 
 from ._test_helpers import load_nozzle_img
 from .nozzle_detection import detect_nozzle

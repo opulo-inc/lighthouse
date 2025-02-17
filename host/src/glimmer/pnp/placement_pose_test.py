@@ -4,8 +4,7 @@
 
 from glimmer.common.math import Angle, Vec2D
 from glimmer.common.testing.image_diff import assert_images
-from glimmer.vision.annotation import Annotator
-from glimmer.vision.camera_pose import CameraPose
+from glimmer.vision import Annotator, CameraPose
 
 from ._test_helpers import (
     load_fid1_reference_image,

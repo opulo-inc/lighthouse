@@ -6,10 +6,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from .annotation import Annotator
-from .circles import CameraPosedCircle, find_circles_with_known_diameter
-from .filters import threshold_sauvola
-from .image import VisionImage
+from glimmer.vision import (
+    Annotator,
+    CameraPosedCircle,
+    VisionImage,
+    find_circles_with_known_diameter,
+    threshold_sauvola,
+)
 
 
 class NozzleMarkResult(CameraPosedCircle):

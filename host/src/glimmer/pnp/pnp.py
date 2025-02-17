@@ -12,9 +12,7 @@ from glimmer.common.math import Angle, Vec2D, Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
-from glimmer.vision import VisionImage
-from glimmer.vision.annotation import Annotator
-from glimmer.vision.fiducial_detection import detect_fiducials
+from glimmer.vision import Annotator, VisionImage
 
 from .errors import (
     FiducialNotFoundError,
@@ -26,6 +24,7 @@ from .errors import (
     NozzleDoesntHavePartError,
 )
 from .types import PickAndPlaceSettings, PickAndPlaceState
+from .vision.fiducial_detection import detect_fiducials
 from .visual_seek import VisualSeeker, VisualSeekResult
 
 

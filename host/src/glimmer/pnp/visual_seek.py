@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from glimmer.cameraio.errors import SnapshotError
+from glimmer.cameraio import SnapshotError
 from glimmer.common import format_units, logging
 from glimmer.common.math import Vec2D
 

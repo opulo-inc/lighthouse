@@ -4,7 +4,7 @@
 
 from glimmer.common.math import Angle
 from glimmer.common.testing.image_diff import assert_images
-from glimmer.vision.annotation import Annotator
+from glimmer.vision import Annotator
 
 from ._test_helpers import (
     load_fid1_reference_image,

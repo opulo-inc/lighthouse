@@ -6,9 +6,9 @@
 # TODO: At some point we should allow using non-fiducial markers to do calibration, like plated through holes.
 
 from glimmer.common.math import Vec2D
-from glimmer.pnp.pnp import PickAndPlace
 
 from .board_pose import BoardPose
+from .pnp import PickAndPlace
 
 
 class BoardPoseMeasurer:
