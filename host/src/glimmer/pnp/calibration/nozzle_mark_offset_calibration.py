@@ -33,12 +33,11 @@ To perform this calibration:
 
 from glimmer.common import logging
 from glimmer.common.math import Vec2D, Vec3D
+from glimmer.pnp.errors import InvalidStateCalibrationError, MarkNotFoundError
+from glimmer.pnp.pnp import PickAndPlace
+from glimmer.pnp.vision.nozzle_mark_detection import detect_nozzle_marks
+from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import VisionImage
-
-from .errors import InvalidStateCalibrationError, MarkNotFoundError
-from .pnp import PickAndPlace
-from .vision.nozzle_mark_detection import detect_nozzle_marks
-from .visual_seek import VisualSeeker
 
 
 class NozzleMarkOffsetCalibration:

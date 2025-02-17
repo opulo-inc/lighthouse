@@ -13,13 +13,12 @@ offset to work well. The nozzle offset can be calibrated using `nozzle_mark_offs
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.math import Vec2D
+from glimmer.pnp.errors import CalibrationError, InvalidStateCalibrationError, MeasurementError
+from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.types import CameraSettings
+from glimmer.pnp.vision import nozzle_detection
+from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import CameraPose, VisionImage
-
-from .errors import CalibrationError, InvalidStateCalibrationError, MeasurementError
-from .pnp import PickAndPlace
-from .vision import nozzle_detection
-from .visual_seek import VisualSeeker
 
 
 class BottomCameraCalibration:

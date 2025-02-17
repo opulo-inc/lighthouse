@@ -11,12 +11,11 @@ an accurate bottom camera location which can be obtained using `bottom_camera_ca
 
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap
+from glimmer.pnp.errors import InvalidStateCalibrationError, MeasurementError
+from glimmer.pnp.pnp import PickAndPlace
+from glimmer.pnp.vision import nozzle_detection
+from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import VisionImage
-
-from .errors import InvalidStateCalibrationError, MeasurementError
-from .pnp import PickAndPlace
-from .vision import nozzle_detection
-from .visual_seek import VisualSeeker
 
 
 class NozzleOffsetCalibration:
