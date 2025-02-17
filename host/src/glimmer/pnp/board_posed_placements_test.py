@@ -44,7 +44,7 @@ def test_world_bbox():
     posed_placements = BoardPosedPlacements(
         board_pose=BoardPose.create_from_position_and_rotation(
             position=(100, 100),
-            rotation=Angle.from_degrees(90),
+            rotation=Angle(degrees=90),
         ),
         placements=load_reference_placements(),
     )
@@ -105,7 +105,7 @@ def test_create_visualization():
     posed_placements = BoardPosedPlacements(
         board_pose=BoardPose.create_from_position_and_rotation(
             position=(100, 100),
-            rotation=Angle.from_degrees(120),
+            rotation=Angle(degrees=120),
         ),
         placements=load_reference_placements(),
     )

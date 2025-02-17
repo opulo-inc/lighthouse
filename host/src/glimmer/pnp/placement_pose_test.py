@@ -19,7 +19,7 @@ def test_placement_transforms():
     board_world_position = Vec2D(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=Angle.from_degrees(0),
+        rotation=Angle(degrees=0),
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]
@@ -55,7 +55,7 @@ def test_placement_transforms_with_local_rotation():
     board_world_position = Vec2D(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=Angle.from_degrees(0),
+        rotation=Angle(degrees=0),
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]
@@ -80,7 +80,7 @@ def test_placement_transforms_with_board_rotation():
     board_world_position = Vec2D(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=Angle.from_degrees(90),
+        rotation=Angle(degrees=90),
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]
@@ -119,7 +119,7 @@ def test_placement_to_image_transform():
     board_world_position = Vec2D(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=Angle.from_degrees(0),
+        rotation=Angle(degrees=0),
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]

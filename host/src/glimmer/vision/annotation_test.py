@@ -157,7 +157,7 @@ def test_draw_reticle_marker_px():
             y = 30 + (100 * yn)
             n = (yn * 7) + xn
             r = 5 + n
-            direction = Vec2D(1, 0).rotated(Angle.from_degrees(n * 15))
+            direction = Vec2D(1, 0).rotated(Angle(degrees=n * 15))
             ann.draw_reticle_marker_px(position=(x, y), direction=direction, radius=r, label=f"{n}")
     assert_images("auto", ann)
 
@@ -172,7 +172,7 @@ def test_draw_reticle_marker_spaces():
             y = 75 + (10 * yn)
             n = (yn * 7) + xn
             r = 1 + n * 0.05
-            direction = Angle.from_degrees(n * 15)
+            direction = Angle(degrees=n * 15)
             ann.draw_reticle_marker(
                 space="world",
                 position=(x, y),

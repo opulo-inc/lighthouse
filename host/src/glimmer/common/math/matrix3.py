@@ -146,6 +146,8 @@ class Matrix3:
     ) -> Matrix3:
         """Creates a new matrix that rotates by `angle` with an optional pivot point.
 
+        Angle is in degrees unless passed as an `Angle` instance.
+
         The returned matrix is:
 
         ```
@@ -165,8 +167,11 @@ class Matrix3:
         if pivot is None:
             pivot = (0, 0)
 
+        if not isinstance(angle, Angle):
+            angle = Angle(degrees=angle)
+
         px, py = Vec2D.create(pivot)
-        theta = angle.radians if isinstance(angle, Angle) else angle
+        theta = angle.radians
         cos_t = np.cos(theta)
         sin_t = np.sin(theta)
 
@@ -178,15 +183,6 @@ class Matrix3:
             tx, ty = 0, 0
 
         return cls((cos_t, -sin_t, tx, sin_t, cos_t, ty, 0, 0, 1))
-
-    @classmethod
-    def create_rotation_deg(
-        cls,
-        deg: float,
-        pivot: Vec2DLike | None = None,
-    ) -> Matrix3:
-        """Like `create_rotation()`, but accepts degrees instead of radians."""
-        return cls.create_rotation(Angle.from_degrees(deg), pivot=pivot)
 
     @classmethod
     def from_column_major(cls, elements: _6Elements | _9Elements) -> Matrix3:

@@ -81,7 +81,7 @@ class PickAndPlaceSettings(pydantic.BaseModel):
 
 class NozzleState(pydantic.BaseModel):
     position: Vec3D = Vec3D(0, 0, 0)
-    rotation: Angle = Angle(0)
+    rotation: Angle = Angle(degrees=0)
     has_part: bool = False
 
 

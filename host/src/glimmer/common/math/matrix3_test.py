@@ -62,22 +62,22 @@ def test_create_rotation():
     # See SkMatrix::setRotate, SkScalarSinSnapToZero, and SkScalarCosSnapToZero
 
     # With Angle
-    m = Matrix3.create_rotation(Angle.from_degrees(90))
+    m = Matrix3.create_rotation(Angle(degrees=90))
     assert (m @ Vec2D(100, 0)).is_close((0, 100))
 
     # With radians
-    m = Matrix3.create_rotation(np.pi / 2)
+    m = Matrix3.create_rotation(Angle(radians=np.pi / 2))
     assert (m @ Vec2D(100, 0)).is_close((0, 100))
 
     # With degrees
-    m = Matrix3.create_rotation_deg(90)
+    m = Matrix3.create_rotation(90)
     assert (m @ Vec2D(100, 0)).is_close((0, 100))
 
     # With pivot
-    m = Matrix3.create_rotation(np.pi / 2, pivot=(100, 100))
+    m = Matrix3.create_rotation(Angle(radians=np.pi / 2), pivot=(100, 100))
     tv = m @ Vec2D(100, 0)
     assert tv.is_close((200, 100))
-    m = Matrix3.create_rotation(-np.pi / 4, pivot=(-100, -100))
+    m = Matrix3.create_rotation(-Angle(radians=np.pi / 4), pivot=(-100, -100))
     tv = m @ Vec2D(100, 0)
     assert tv.is_close((112.132, -170.711), 1e-3)
 
@@ -224,7 +224,7 @@ def test_concat_matmul_with_identity():
     i = Matrix3.create_identity()
     t = Matrix3.create_translation(-100, 100)
     s = Matrix3.create_scale(2, -2)
-    r = Matrix3.create_rotation(Angle.from_degrees(90))
+    r = Matrix3.create_rotation(90)
 
     assert i.concat(t) == t
     assert t.concat(i) == t
@@ -253,8 +253,8 @@ def test_concat_matmul():
     assert s1.concat(s2) == Matrix3.create_identity()
     assert s1 @ s2 == Matrix3.create_identity()
 
-    r1 = Matrix3.create_rotation(np.pi)
-    r2 = Matrix3.create_rotation(-np.pi)
+    r1 = Matrix3.create_rotation(180)
+    r2 = Matrix3.create_rotation(-180)
     assert r1.concat(r2) == Matrix3.create_identity()
     assert r1 @ r2 == Matrix3.create_identity()
 
@@ -299,7 +299,7 @@ def test_map_radius():
     s1 = Matrix3.create_scale(2, 2)
     s2 = Matrix3.create_scale(2, 4)
     t1 = Matrix3.create_translation(100, 100)
-    r1 = Matrix3.create_rotation(np.pi / 2)
+    r1 = Matrix3.create_rotation(90)
 
     # With identity it should return the exact same number
     assert i1.map_radius(42) == 42

@@ -488,8 +488,8 @@ class Annotator(ImageEncodingWithToImageMixin):
 
         direction = (end - start).normalized()
         arm = direction.scale(arm_length)
-        left_arm = end + arm.rotated(Angle.from_degrees(-135))
-        right_arm = end + arm.rotated(Angle.from_degrees(135))
+        left_arm = end + arm.rotated(Angle(degrees=-135))
+        right_arm = end + arm.rotated(Angle(degrees=135))
 
         self.context.move_to(*start)
         self.context.line_to(*end)

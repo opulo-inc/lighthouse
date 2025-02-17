@@ -68,7 +68,7 @@ class PickAndPlace:
             z = motion_position[f"z_{name}"]
             rotation = motion_position[f"r_{name}"]
             state.nozzles[name].position = Vec3D(*adjusted, z)
-            state.nozzles[name].rotation = Angle.from_degrees(rotation)
+            state.nozzles[name].rotation = Angle(degrees=rotation)
 
         # If not connected, clear any previous calibration
         if not state.connected:
@@ -212,7 +212,7 @@ class PickAndPlace:
         self.motion.finish_moves()
 
         nozzles = self.state().nozzles
-        nozzles[nozzle].rotation = Angle.from_degrees(degrees)
+        nozzles[nozzle].rotation = Angle(degrees=degrees)
         self._update_state(nozzles=nozzles)
 
         return nozzles[nozzle].rotation

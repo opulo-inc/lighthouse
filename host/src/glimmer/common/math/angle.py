@@ -3,7 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from typing import Any, Self, override
+from enum import IntEnum
+from typing import Any, Self, overload, override
 
 import numpy as np
 import pydantic
@@ -12,54 +13,140 @@ import pydantic_core
 _tau = np.pi * 2
 
 
+class _AngleKind(IntEnum):
+    radians = 0
+    degrees = 1
+
+
+def degrees_to_radians(value: float) -> float:
+    return value * np.pi / 180.0
+
+
+def radians_to_degrees(value: float) -> float:
+    return value * 180.0 / np.pi
+
+
 class Angle:
-    __slots__ = ("_radians",)
+    """Angle wraps a value in degrees or radians and keeps the internal representation the same throughout operations,
+    this reduces floating-point errors when dealing with math on angles represented as whole integer degrees."""
 
-    def __init__(self, radians: float):
+    __slots__ = (
+        "_kind",
+        "_value",
+    )
+
+    _value: float
+    _kind: _AngleKind
+
+    @overload
+    def __init__(self, *, radians: float): ...
+    @overload
+    def __init__(self, *, degrees: float): ...
+    def __init__(self, *, radians: float | None = None, degrees: float | None = None):
         super().__init__()
-        self._radians = radians
+        if radians is not None:
+            self._kind = _AngleKind.radians
+            self._value = radians
+        elif degrees is not None:
+            self._kind = _AngleKind.degrees
+            self._value = degrees
+        else:
+            self._kind = _AngleKind.degrees
+            self._value = 0
 
-    @classmethod
-    def from_degrees(cls, degrees: float) -> Self:
-        radians = degrees * np.pi / 180.0
-        return cls(radians)
+    def as_radians(self) -> Self:
+        return self.__class__(radians=self.radians)
+
+    def as_degrees(self) -> Self:
+        return self.__class__(degrees=self.degrees)
+
+    def like(self, other: Self) -> Self:
+        """Returns an angle that's the same kind (degrees/radians) as this angle."""
+        if self._kind == other._kind:
+            return self
+        match other._kind:
+            case _AngleKind.radians:
+                return self.as_radians()
+            case _AngleKind.degrees:
+                return self.as_degrees()
 
     @property
     def radians(self) -> float:
-        return self._radians
+        match self._kind:
+            case _AngleKind.radians:
+                return self._value
+            case _AngleKind.degrees:
+                return degrees_to_radians(self._value)
 
     @property
     def degrees(self) -> float:
-        return self._radians * 180.0 / np.pi
+        match self._kind:
+            case _AngleKind.radians:
+                return radians_to_degrees(self._value)
+            case _AngleKind.degrees:
+                return self._value
 
     @property
     def turns(self) -> float:
-        return self._radians / _tau
+        match self._kind:
+            case _AngleKind.radians:
+                return self.radians / _tau
+            case _AngleKind.degrees:
+                return self.degrees / 360
+
+    @property
+    def unit(self) -> str:
+        match self._kind:
+            case _AngleKind.radians:
+                return "radians"
+            case _AngleKind.degrees:
+                return "degrees"
+
+    @property
+    def short_unit(self) -> str:
+        match self._kind:
+            case _AngleKind.radians:
+                return "rad"
+            case _AngleKind.degrees:
+                return "°"
 
     def normalized(self) -> Self:
-        theta = self._radians % _tau
-        if theta < 0:
-            theta += _tau
-        return self.__class__(theta)
+        match self._kind:
+            case _AngleKind.radians:
+                theta = self._value % _tau
+                if theta < 0:
+                    theta += _tau
+                return self.__class__(radians=theta)
+            case _AngleKind.degrees:
+                theta = self._value % 360
+                if theta < 0:
+                    theta += 360
+                return self.__class__(degrees=theta)
 
     def distance(self, other: Self) -> Self:
         """Returns the smallest angle between this angle and another, such that `a + a.distance(b) == b`"""
-        x = self.normalized()._radians
-        y = other.normalized()._radians
+        x = self.normalized()._value
+        y = other.normalized()._value
         a = y - x
-        dist = (a + np.pi) % _tau - np.pi
-        return self.__class__(dist)
+
+        match self._kind:
+            case _AngleKind.radians:
+                dist = (a + np.pi) % _tau - np.pi
+                return self.__class__(radians=dist)
+            case _AngleKind.degrees:
+                dist = (a + 180) % 360 - 180
+                return self.__class__(degrees=dist)
 
     @override
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
             return NotImplemented
-        return self._radians == other._radians
+        return self._value == other.like(self)._value
 
     def __lt__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
             return NotImplemented
-        return self._radians < other._radians
+        return self._value < other.like(self)._value
 
     def __le__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
@@ -69,7 +156,7 @@ class Angle:
     def __gt__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
             return NotImplemented
-        return self._radians > other._radians
+        return self._value > other.like(self)._value
 
     def __ge__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
@@ -77,35 +164,47 @@ class Angle:
         return self > other or self == other
 
     def __pos__(self) -> Self:
-        return self.__class__(self._radians)
+        return self
 
     def __neg__(self) -> Self:
-        return self.__class__(-self._radians)
+        match self._kind:
+            case _AngleKind.radians:
+                return self.__class__(radians=-self._value)
+            case _AngleKind.degrees:
+                return self.__class__(degrees=-self._value)
 
     def __add__(self, other: Self) -> Self:
-        return self.__class__(self._radians + other._radians)
+        match self._kind:
+            case _AngleKind.radians:
+                return self.__class__(radians=self._value + other.radians)
+            case _AngleKind.degrees:
+                return self.__class__(degrees=self._value + other.degrees)
 
     def __sub__(self, other: Self) -> Self:
-        return self.__class__(self._radians - other._radians)
+        match self._kind:
+            case _AngleKind.radians:
+                return self.__class__(radians=self._value - other.radians)
+            case _AngleKind.degrees:
+                return self.__class__(degrees=self._value - other.degrees)
 
     @override
     def __str__(self):
-        return str(self._radians)
+        return f"{self._value:0.3f} {self.short_unit}"
 
     @override
     def __repr__(self):
-        return f"{self.__class__.__name__}({self._radians!r})"
+        return f"{self.__class__.__name__}({self._value!r} {self.unit})"
 
     def __rich_repr__(self):
         yield self.__class__.__name__
-        yield "degrees", self.degrees
+        yield {self.unit}, self._value
 
     @classmethod
     def __get_pydantic_core_schema__(
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
         return pydantic_core.core_schema.with_info_after_validator_function(
-            function=lambda v, _: cls(v),
+            function=lambda v, _: cls(radians=v),
             schema=pydantic_core.core_schema.float_schema(),
-            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(function=lambda v: v._radians),
+            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(function=lambda v: v.radians),
         )

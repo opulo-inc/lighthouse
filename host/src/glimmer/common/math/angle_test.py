@@ -10,10 +10,10 @@ from pydantic import TypeAdapter
 from .angle import Angle
 
 
-def test_construct():
-    assert Angle(0).radians == 0
-    assert Angle(3).radians == 3
-    assert Angle(3.14).radians == 3.14
+def test_construct_radians():
+    assert Angle(radians=0).radians == 0
+    assert Angle(radians=3).radians == 3
+    assert Angle(radians=3.14).radians == 3.14
 
 
 @pytest.mark.parametrize(
@@ -24,8 +24,8 @@ def test_construct():
         (360, math.tau),
     ],
 )
-def test_from_degrees(degs, rads):
-    assert Angle.from_degrees(degrees=degs).radians == pytest.approx(rads)
+def test_construct_degrees(degs, rads):
+    assert Angle(degrees=degs).radians == pytest.approx(rads)
 
 
 @pytest.mark.parametrize(
@@ -38,9 +38,11 @@ def test_from_degrees(degs, rads):
         (-math.tau, -360),
     ],
 )
-def test_degrees(rads, degs):
-    a = Angle(rads)
+def test_reciprocal_construction(rads, degs):
+    a = Angle(radians=rads)
+    b = Angle(degrees=degs)
     assert a.degrees == degs
+    assert b.radians == pytest.approx(rads)
 
 
 @pytest.mark.parametrize(
@@ -56,8 +58,10 @@ def test_degrees(rads, degs):
     ],
 )
 def test_turns(degs, turns):
-    a = Angle.from_degrees(degs)
+    a = Angle(degrees=degs)
     assert a.turns == turns
+    b = a.as_radians()
+    assert b.turns == turns
 
 
 @pytest.mark.parametrize(
@@ -75,12 +79,15 @@ def test_turns(degs, turns):
     ],
 )
 def test_normalized(degs, expected):
-    a = Angle.from_degrees(degs).normalized()
+    a = Angle(degrees=degs).normalized()
     assert round(a.degrees) == expected
+
+    b = Angle(degrees=degs).as_radians().normalized()
+    assert round(b.degrees) == expected
 
 
 @pytest.mark.parametrize(
-    ("a", "b", "expected"),
+    ("start", "end", "expected"),
     [
         (0, 10, 10),
         (0, 350, -10),
@@ -91,26 +98,44 @@ def test_normalized(degs, expected):
         (360 * 4 + 10, 11, 1),
     ],
 )
-def test_distance(a, b, expected):
-    a = Angle.from_degrees(a)
-    b = Angle.from_degrees(b)
+def test_distance(start, end, expected):
+    a = Angle(degrees=start)
+    b = Angle(degrees=end)
+    assert a.distance(b).degrees == pytest.approx(expected, rel=1e3)
 
+    a = Angle(degrees=start).as_radians()
+    b = Angle(degrees=end).as_radians()
+    assert a.distance(b).degrees == pytest.approx(expected, rel=1e3)
+
+    a = Angle(degrees=start).as_radians()
+    b = Angle(degrees=end)
     assert a.distance(b).degrees == pytest.approx(expected, rel=1e3)
 
 
-def test_operations():
-    assert Angle(0) == Angle(0)
-    assert Angle(1) != Angle(0)
-    assert Angle(1) + Angle(2) == Angle(3)
-    assert Angle(3) - Angle(1) == Angle(2)
-    assert Angle(0) < Angle(1)
-    assert not Angle(0) > Angle(1)
-    assert Angle(1) > Angle(0)
-    assert not Angle(1) < Angle(0)
+def test_operations_degrees():
+    assert Angle(degrees=0) == Angle(degrees=0)
+    assert Angle(degrees=1) != Angle(degrees=0)
+    assert Angle(degrees=1) + Angle(degrees=2) == Angle(degrees=3)
+    assert Angle(degrees=3) - Angle(degrees=1) == Angle(degrees=2)
+    assert Angle(degrees=0) < Angle(degrees=1)
+    assert not Angle(degrees=0) > Angle(degrees=1)
+    assert Angle(degrees=1) > Angle(degrees=0)
+    assert not Angle(degrees=1) < Angle(degrees=0)
+
+
+def test_operations_radians():
+    assert Angle(radians=0) == Angle(radians=0)
+    assert Angle(radians=1) != Angle(radians=0)
+    assert Angle(radians=1) + Angle(radians=2) == Angle(radians=3)
+    assert Angle(radians=3) - Angle(radians=1) == Angle(radians=2)
+    assert Angle(radians=0) < Angle(radians=1)
+    assert not Angle(radians=0) > Angle(radians=1)
+    assert Angle(radians=1) > Angle(radians=0)
+    assert not Angle(radians=1) < Angle(radians=0)
 
 
 def test_pydantic():
-    a = Angle(3)
+    a = Angle(radians=3)
     adapter = TypeAdapter(a)
 
     assert adapter.validate_python(3) == a

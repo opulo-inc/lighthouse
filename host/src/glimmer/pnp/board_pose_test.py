@@ -30,7 +30,7 @@ def test_create_from_position_and_rotation():
 
     pose = BoardPose.create_from_position_and_rotation(
         position=Vec2D(0, 0),
-        rotation=Angle.from_degrees(90),
+        rotation=Angle(degrees=90),
     )
 
     assert pose.board_to_world(Vec2D(2, 1)).is_close((-1, 2))
@@ -39,7 +39,7 @@ def test_create_from_position_and_rotation():
     # Rotation and translation, translation should apply *first* then rotation.
     pose = BoardPose.create_from_position_and_rotation(
         position=Vec2D(100, 100),
-        rotation=Angle.from_degrees(90),
+        rotation=Angle(degrees=90),
     )
 
     # Origin should just be translated by 100, 100

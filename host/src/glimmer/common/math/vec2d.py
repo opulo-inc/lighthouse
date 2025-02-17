@@ -70,7 +70,7 @@ class Vec2D(VecBase, dimensions=2):
         return self.__class__(-self.y, self.x)
 
     def angle(self) -> Angle:
-        return Angle(atan2(self.y, self.x))
+        return Angle(radians=atan2(self.y, self.x))
 
     def rotated(self, angle: Angle) -> Vec2D:
         cos = np.cos(angle.radians)

@@ -101,7 +101,7 @@ class PlacementPose:
 
     @property
     def rotation(self) -> Angle:
-        return Angle.from_degrees(self.info.rotation)
+        return Angle(degrees=self.info.rotation)
 
     def world_to_local(self, v: Vec2DLike) -> Vec2D:
         """Maps a point from world to local space."""
