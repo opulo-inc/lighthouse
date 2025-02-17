@@ -55,8 +55,8 @@ class BacklashMeasurer:
     ):
         return self.measure_xy_backlash(
             num_moves=num_moves,
-            generate_moves=self.make_random_moves(x_distance, y_distance),
-            compensator=self.make_uncompensated_compensator(),
+            generate_moves=self.generate_random_moves(x_distance, y_distance),
+            compensator=self.create_uncompensated_compensator(),
         )
 
     def measure_xy_backlash_with_one_sided_approach(
@@ -71,8 +71,8 @@ class BacklashMeasurer:
 
         return self.measure_xy_backlash(
             num_moves=num_moves,
-            generate_moves=self.make_random_moves(x_distance, y_distance),
-            compensator=self.make_one_sided_compensator(direction),
+            generate_moves=self.generate_random_moves(x_distance, y_distance),
+            compensator=self.create_one_sided_compensator(direction),
         )
 
     def measure_xy_backlash_with_directional_one_sided_approach(
@@ -87,8 +87,8 @@ class BacklashMeasurer:
 
         return self.measure_xy_backlash(
             num_moves=num_moves,
-            generate_moves=self.make_random_moves(x_distance, y_distance),
-            compensator=self.make_directional_one_sided_compensator(direction),
+            generate_moves=self.generate_random_moves(x_distance, y_distance),
+            compensator=self.create_directional_one_sided_compensator(direction),
         )
 
     def measure_xy_backlash_with_exact_compensation(
@@ -100,11 +100,11 @@ class BacklashMeasurer:
     ):
         return self.measure_xy_backlash(
             num_moves=num_moves,
-            generate_moves=self.make_random_moves(x_distance, y_distance),
-            compensator=self.make_exact_compensator(amount),
+            generate_moves=self.generate_random_moves(x_distance, y_distance),
+            compensator=self.create_exact_compensator(amount),
         )
 
-    def make_uncompensated_compensator(self):
+    def create_uncompensated_compensator(self):
         def uncompensated_compensator(x: float, y: float):
             yield x, y
 
@@ -112,7 +112,7 @@ class BacklashMeasurer:
 
         return uncompensated_compensator
 
-    def make_one_sided_compensator(self, direction: Vec2D):
+    def create_one_sided_compensator(self, direction: Vec2D):
         def one_sided_compensator(x: float, y: float):
             yield x, y
             yield -direction.x, -direction.y
@@ -122,7 +122,7 @@ class BacklashMeasurer:
 
         return one_sided_compensator
 
-    def make_directional_one_sided_compensator(self, direction: Vec2D):
+    def create_directional_one_sided_compensator(self, direction: Vec2D):
         def directional_one_sided_compensator(x, y):
             dx, dy = 0, 0
             if x != 0 and np.sign(x) != np.sign(direction.x):
@@ -142,7 +142,7 @@ class BacklashMeasurer:
 
         return directional_one_sided_compensator
 
-    def make_exact_compensator(self, amount: float):
+    def create_exact_compensator(self, amount: float):
         """Tries applying a specific amount of backlash compensation when changing directions. This works best with an
         exact measurement of the machine's backlash.
 
@@ -169,7 +169,7 @@ class BacklashMeasurer:
 
         return exact_compensator
 
-    def make_random_moves(self, x_dist: int, y_dist: int):
+    def generate_random_moves(self, x_dist: int, y_dist: int):
         rng = np.random.default_rng()
 
         def gen(moves: int):
@@ -180,7 +180,7 @@ class BacklashMeasurer:
 
         return gen
 
-    def make_geometric_moves(self, x_dist: float, y_dist: float):
+    def generate_geometric_moves(self, x_dist: float, y_dist: float):
         def one_axis(moves: int, dist: float):
             # Generates a sequence like [80, 47, 27, 16,  9,  5,  3,  2]
             distances = np.flip(np.geomspace(1, dist, num=moves, dtype=int))

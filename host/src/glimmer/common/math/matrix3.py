@@ -88,18 +88,18 @@ class Matrix3:
 
     @classmethod
     @functools.cache
-    def make_identity(cls) -> Matrix3:
+    def create_identity(cls) -> Matrix3:
         """Creates an identity matrix."""
         return cls((1, 0, 0, 0, 1, 0, 0, 0, 1))
 
     @overload
     @classmethod
-    def make_translation(cls, tx: Vec2DLike) -> Matrix3: ...
+    def create_translation(cls, tx: Vec2DLike) -> Matrix3: ...
     @overload
     @classmethod
-    def make_translation(cls, tx: SupportsFloat, ty: SupportsFloat) -> Matrix3: ...
+    def create_translation(cls, tx: SupportsFloat, ty: SupportsFloat) -> Matrix3: ...
     @classmethod
-    def make_translation(cls, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
+    def create_translation(cls, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
         """Creates a new matrix that translates by `(tx, ty)`.
 
         The returned matrix is:
@@ -116,12 +116,12 @@ class Matrix3:
 
     @overload
     @classmethod
-    def make_scale(cls, sx: Vec2DLike) -> Matrix3: ...
+    def create_scale(cls, sx: Vec2DLike) -> Matrix3: ...
     @overload
     @classmethod
-    def make_scale(cls, sx: SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
+    def create_scale(cls, sx: SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
     @classmethod
-    def make_scale(cls, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
+    def create_scale(cls, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
         """Creates a new matrix that scales by `(sx, xy)`.
 
         If `sy` is omitted, it's set the same as `sx`.
@@ -139,7 +139,7 @@ class Matrix3:
         return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1))
 
     @classmethod
-    def make_rotation(
+    def create_rotation(
         cls,
         angle: Angle | float,
         pivot: Vec2DLike | None = None,
@@ -180,13 +180,13 @@ class Matrix3:
         return cls((cos_t, -sin_t, tx, sin_t, cos_t, ty, 0, 0, 1))
 
     @classmethod
-    def make_rotation_deg(
+    def create_rotation_deg(
         cls,
         deg: float,
         pivot: Vec2DLike | None = None,
     ) -> Matrix3:
-        """Like `make_rotation()`, but accepts degrees instead of radians."""
-        return cls.make_rotation(Angle.from_degrees(deg), pivot=pivot)
+        """Like `create_rotation()`, but accepts degrees instead of radians."""
+        return cls.create_rotation(Angle.from_degrees(deg), pivot=pivot)
 
     @classmethod
     def from_column_major(cls, elements: _6Elements | _9Elements) -> Matrix3:
@@ -216,7 +216,7 @@ class Matrix3:
         return cls((n0, n1, n2, n3, n4, n5, n6, n7, n8))
 
     @classmethod
-    def make_rect_to_rect(
+    def create_rect_to_rect(
         cls, src: BBox2D, dst: BBox2D, scale_to_fit: Literal["fill", "center", "start", "end"] = "fill"
     ) -> Matrix3:
         """Creates a matrix that scales and translates `src` to `dst`.
@@ -233,7 +233,7 @@ class Matrix3:
         - https://api.skia.org/classSkMatrix.html#ab0d9c70cc312ef92202aca2b80161166
         """
         if src.is_empty() or dst.is_empty():
-            return cls.make_identity()
+            return cls.create_identity()
 
         sx = dst.width / src.width
         sy = dst.height / src.height

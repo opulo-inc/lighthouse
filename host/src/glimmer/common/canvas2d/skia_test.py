@@ -20,7 +20,7 @@ def red_4x4_path():
     return resources.path("red-4x4.png")
 
 
-def make_skia_image():
+def create_skia_image():
     img = skia.Image.open(os.fspath(red_4x4_path()))
     if img.colorType() == skia.ColorType.kBGRA_8888_ColorType:
         img.convert(colorType=skia.kRGBA_8888_ColorType, alphaType=img.alphaType())
@@ -43,7 +43,7 @@ class HasImageDataStub(SupportsImageData):
 
 class TestSkiaImageBitmap:
     def test_constructor_skia_image(self):
-        skia_img = make_skia_image()
+        skia_img = create_skia_image()
         img = SkiaImageBitmap(skia_img)
 
         assert img.width == 4
@@ -53,7 +53,7 @@ class TestSkiaImageBitmap:
         assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_constructor_self(self):
-        img1 = SkiaImageBitmap(make_skia_image())
+        img1 = SkiaImageBitmap(create_skia_image())
         img2 = SkiaImageBitmap(img1)
 
         assert img1.skia_image is img2.skia_image, "should not have copied the underlying skia image"
@@ -69,7 +69,7 @@ class TestSkiaImageBitmap:
         assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
     def test_constructor_image_data(self):
-        skia_img = make_skia_image()
+        skia_img = create_skia_image()
         pixels = skia_img.toarray()
         img_data = HasImageDataStub(pixels)
 
@@ -110,12 +110,12 @@ class TestSkiaImageBitmap:
 
     @pytest.mark.parametrize(("mime_type", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
     def test_encode(self, mime_type: ImageMIMETypeOrAlias, magic: str):
-        img = SkiaImageBitmap(make_skia_image())
+        img = SkiaImageBitmap(create_skia_image())
         encoded = img.encode(mime_type)
         assert encoded.startswith(bytes.fromhex(magic))
 
     def test_save(self, tmp_path):
-        img = SkiaImageBitmap(make_skia_image())
+        img = SkiaImageBitmap(create_skia_image())
         dst = tmp_path / "test.png"
 
         img.save(dst)
@@ -131,7 +131,7 @@ class TestSkiaCanvas:
         assert canvas.height == 4
 
     def test_from_image(self):
-        img = SkiaImageBitmap(make_skia_image())
+        img = SkiaImageBitmap(create_skia_image())
         canvas = SkiaCanvas.from_image(img)
 
         assert canvas.width == img.width == 4

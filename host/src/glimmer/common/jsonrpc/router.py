@@ -57,12 +57,12 @@ class Router:
         method = self._methods.get(req.method)
 
         if method is None:
-            return _make_response(req, Response.create_method_not_found(req))
+            return _create_response(req, Response.create_method_not_found(req))
 
         try:
             bound = method.validate(req.params)
         except MethodValidationError as err:
-            return _make_response(req, err)
+            return _create_response(req, err)
 
         current_request_token = current_request.set(req)
 
@@ -70,12 +70,12 @@ class Router:
             result = await method.call(bound)
 
         except Exception as err:  # noqa: BLE001
-            return _make_response(req, err)
+            return _create_response(req, err)
 
         finally:
             current_request.reset(current_request_token)
 
-        return _make_response(req, result)
+        return _create_response(req, result)
 
 
 class RPCError(Exception):
@@ -108,7 +108,7 @@ def abort(
     raise RPCError(msg, code=code, data=data)
 
 
-def _make_response(req: Request, result: ResultType | Response | BaseException) -> Response | None:
+def _create_response(req: Request, result: ResultType | Response | BaseException) -> Response | None:
     if req.is_notification:
         return None
 

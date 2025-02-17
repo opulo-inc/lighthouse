@@ -32,8 +32,8 @@ def test_construct():
     assert list(mnd3) == [0, 1, 2, 3, 4, 5, 6, 7, 8]
 
 
-def test_make_identity():
-    m = Matrix3.make_identity()
+def test_create_identity():
+    m = Matrix3.create_identity()
     assert list(m) == [1, 0, 0, 0, 1, 0, 0, 0, 1]
     assert m.is_identity()
 
@@ -41,74 +41,74 @@ def test_make_identity():
     assert (m @ Vec2D(100, -100)) == Vec2D(100, -100)
 
 
-def test_make_translation():
-    m = Matrix3.make_translation(100, -100)
+def test_create_translation():
+    m = Matrix3.create_translation(100, -100)
     assert list(m) == [1, 0, 100, 0, 1, -100, 0, 0, 1]
 
     assert (m @ Vec2D(100, -100)) == Vec2D(200, -200)
 
 
-def test_make_scale():
-    m = Matrix3.make_scale(2, -2)
+def test_create_scale():
+    m = Matrix3.create_scale(2, -2)
 
     assert list(m) == [2, 0, 0, 0, -2, 0, 0, 0, 1]
 
     assert (m @ Vec2D(100, -100)) == Vec2D(200, 200)
 
 
-def test_make_rotation():
+def test_create_rotation():
     # NOTE: SkMatrix (which we use as a reference) snaps right-angle transforms, but we do not. Therefore we check for
     # a nearly perfectly 90 degree rotation instead of a numerically accurate one.
     # See SkMatrix::setRotate, SkScalarSinSnapToZero, and SkScalarCosSnapToZero
 
     # With Angle
-    m = Matrix3.make_rotation(Angle.from_degrees(90))
+    m = Matrix3.create_rotation(Angle.from_degrees(90))
     assert (m @ Vec2D(100, 0)).is_close((0, 100))
 
     # With radians
-    m = Matrix3.make_rotation(np.pi / 2)
+    m = Matrix3.create_rotation(np.pi / 2)
     assert (m @ Vec2D(100, 0)).is_close((0, 100))
 
     # With degrees
-    m = Matrix3.make_rotation_deg(90)
+    m = Matrix3.create_rotation_deg(90)
     assert (m @ Vec2D(100, 0)).is_close((0, 100))
 
     # With pivot
-    m = Matrix3.make_rotation(np.pi / 2, pivot=(100, 100))
+    m = Matrix3.create_rotation(np.pi / 2, pivot=(100, 100))
     tv = m @ Vec2D(100, 0)
     assert tv.is_close((200, 100))
-    m = Matrix3.make_rotation(-np.pi / 4, pivot=(-100, -100))
+    m = Matrix3.create_rotation(-np.pi / 4, pivot=(-100, -100))
     tv = m @ Vec2D(100, 0)
     assert tv.is_close((112.132, -170.711), 1e-3)
 
 
-def test_make_rect_to_rect_empty():
+def test_create_rect_to_rect_empty():
     # src and dst both empty
     src = BBox2D.empty()
     dst = BBox2D.empty()
-    assert Matrix3.make_rect_to_rect(src, dst).is_identity()
+    assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
     # src empty, dst valid
     src = BBox2D.empty()
     dst = BBox2D((0, 0), (100, 100))
-    assert Matrix3.make_rect_to_rect(src, dst).is_identity()
+    assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
     # src valid, dst empty
     dst = BBox2D((0, 0), (100, 100))
     src = BBox2D.empty()
-    assert Matrix3.make_rect_to_rect(src, dst).is_identity()
+    assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
 
-def test_make_rect_to_rect():
+def test_create_rect_to_rect():
     # Same src and dst, should return identity matrix regardless of fill mode.
     src = BBox2D((0, 0), (100, 100))
     dst = BBox2D((0, 0), (100, 100))
-    assert Matrix3.make_rect_to_rect(src, dst).is_identity()
+    assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
     # dst is twice as large as src, but with the same origin and aspect ratio
     src = BBox2D((0, 0), (100, 100))
     dst = BBox2D((0, 0), (200, 200))
-    m3 = Matrix3.make_rect_to_rect(src, dst)
+    m3 = Matrix3.create_rect_to_rect(src, dst)
     assert m3.get_translate() == (0, 0)
     assert m3.get_scale() == (2, 2)
     assert m3 @ src.top_left == dst.top_left
@@ -117,7 +117,7 @@ def test_make_rect_to_rect():
     # src and dst are the same size, but dst is translated.
     src = BBox2D((0, 0), (100, 100))
     dst = BBox2D((100, 100), (200, 200))
-    m3 = Matrix3.make_rect_to_rect(src, dst)
+    m3 = Matrix3.create_rect_to_rect(src, dst)
     assert m3.get_translate() == (100, 100)
     assert m3.get_scale() == (1, 1)
     assert m3 @ src.top_left == dst.top_left
@@ -126,7 +126,7 @@ def test_make_rect_to_rect():
     # src has a different aspect ratio than dst. By default, this should *stretch* the transform.
     src = BBox2D((0, 0), (100, 50))
     dst = BBox2D((0, 0), (100, 100))
-    m3 = Matrix3.make_rect_to_rect(src, dst)
+    m3 = Matrix3.create_rect_to_rect(src, dst)
     assert m3.get_scale() == (1, 2)
     assert m3 @ src.top_left == dst.top_left
     assert m3 @ src.bottom_right == dst.bottom_right
@@ -135,16 +135,16 @@ def test_make_rect_to_rect():
     # and not modify scale at all.
     src = BBox2D((0, 0), (100, 50))
     dst = BBox2D((0, 0), (100, 100))
-    m3 = Matrix3.make_rect_to_rect(src, dst, "center")
+    m3 = Matrix3.create_rect_to_rect(src, dst, "center")
     assert m3.get_scale() == (1, 1)
     assert m3 @ src.top_left != dst.top_left
     assert m3 @ src.center == dst.center
 
     # Same src and dst, but check start and end alignment.
-    m3 = Matrix3.make_rect_to_rect(src, dst, "start")
+    m3 = Matrix3.create_rect_to_rect(src, dst, "start")
     assert m3 @ src.top_left == dst.top_left
     assert m3 @ src.center != dst.center
-    m3 = Matrix3.make_rect_to_rect(src, dst, "end")
+    m3 = Matrix3.create_rect_to_rect(src, dst, "end")
     assert m3 @ src.bottom_right == dst.bottom_right
     assert m3 @ src.center != dst.center
 
@@ -152,23 +152,23 @@ def test_make_rect_to_rect():
     # and not modify scale at all.
     src = BBox2D((0, 0), (50, 100))
     dst = BBox2D((0, 0), (100, 100))
-    m3 = Matrix3.make_rect_to_rect(src, dst, "center")
+    m3 = Matrix3.create_rect_to_rect(src, dst, "center")
     assert m3.get_scale() == (1, 1)
     assert m3 @ src.top_left != dst.top_left
     assert m3 @ src.center == dst.center
 
     # Same src and dst, but check start and end alignment.
-    m3 = Matrix3.make_rect_to_rect(src, dst, "start")
+    m3 = Matrix3.create_rect_to_rect(src, dst, "start")
     assert m3 @ src.top_left == dst.top_left
     assert m3 @ src.center != dst.center
-    m3 = Matrix3.make_rect_to_rect(src, dst, "end")
+    m3 = Matrix3.create_rect_to_rect(src, dst, "end")
     assert m3 @ src.bottom_right == dst.bottom_right
     assert m3 @ src.center != dst.center
 
     # More advanced test: dst is a 1:1 ratio box centered on 0,0. src is a 2:1 ratio box off in the ether.
     src = BBox2D((1000, 1000), (2000, 1500))
     dst = BBox2D((-100, -100), (100, 100))
-    m3 = Matrix3.make_rect_to_rect(src, dst, "center")
+    m3 = Matrix3.create_rect_to_rect(src, dst, "center")
     assert m3 @ src.center == dst.center
 
 
@@ -186,21 +186,21 @@ def test_to_and_from_column_major():
 
 
 def test_to_css():
-    m = Matrix3.make_identity()
+    m = Matrix3.create_identity()
     assert m.to_css() == "matrix(1, 0, 0, 1, 0, 0)"
 
 
 def test_inverse():
-    m = Matrix3.make_translation(-100, 100)
+    m = Matrix3.create_translation(-100, 100)
     mi = m.inverse()
-    assert m @ mi == Matrix3.make_identity()
+    assert m @ mi == Matrix3.create_identity()
 
 
 def test_eq():
-    m1 = Matrix3.make_identity()
-    m2 = Matrix3.make_identity()
-    m3 = Matrix3.make_translation(100, 100)
-    m4 = Matrix3.make_translation(100, 100)
+    m1 = Matrix3.create_identity()
+    m2 = Matrix3.create_identity()
+    m3 = Matrix3.create_translation(100, 100)
+    m4 = Matrix3.create_translation(100, 100)
 
     assert m1 == m2
     assert m2 == m1
@@ -212,7 +212,7 @@ def test_eq():
 
 
 def test_elements_and_getitem():
-    m1 = Matrix3.make_identity()
+    m1 = Matrix3.create_identity()
     assert list(m1.elements) == list(m1) == [1, 0, 0, 0, 1, 0, 0, 0, 1]
 
     assert len(m1) == 9
@@ -221,10 +221,10 @@ def test_elements_and_getitem():
 
 
 def test_concat_matmul_with_identity():
-    i = Matrix3.make_identity()
-    t = Matrix3.make_translation(-100, 100)
-    s = Matrix3.make_scale(2, -2)
-    r = Matrix3.make_rotation(Angle.from_degrees(90))
+    i = Matrix3.create_identity()
+    t = Matrix3.create_translation(-100, 100)
+    s = Matrix3.create_scale(2, -2)
+    r = Matrix3.create_rotation(Angle.from_degrees(90))
 
     assert i.concat(t) == t
     assert t.concat(i) == t
@@ -243,32 +243,32 @@ def test_concat_matmul_with_identity():
 
 
 def test_concat_matmul():
-    t1 = Matrix3.make_translation(100, 100)
-    t2 = Matrix3.make_translation(-100, -100)
-    assert t1.concat(t2) == Matrix3.make_identity()
-    assert t1 @ t2 == Matrix3.make_identity()
+    t1 = Matrix3.create_translation(100, 100)
+    t2 = Matrix3.create_translation(-100, -100)
+    assert t1.concat(t2) == Matrix3.create_identity()
+    assert t1 @ t2 == Matrix3.create_identity()
 
-    s1 = Matrix3.make_scale(2, 2)
-    s2 = Matrix3.make_scale(0.5, 0.5)
-    assert s1.concat(s2) == Matrix3.make_identity()
-    assert s1 @ s2 == Matrix3.make_identity()
+    s1 = Matrix3.create_scale(2, 2)
+    s2 = Matrix3.create_scale(0.5, 0.5)
+    assert s1.concat(s2) == Matrix3.create_identity()
+    assert s1 @ s2 == Matrix3.create_identity()
 
-    r1 = Matrix3.make_rotation(np.pi)
-    r2 = Matrix3.make_rotation(-np.pi)
-    assert r1.concat(r2) == Matrix3.make_identity()
-    assert r1 @ r2 == Matrix3.make_identity()
+    r1 = Matrix3.create_rotation(np.pi)
+    r2 = Matrix3.create_rotation(-np.pi)
+    assert r1.concat(r2) == Matrix3.create_identity()
+    assert r1 @ r2 == Matrix3.create_identity()
 
     st = s1.concat(t1)
     assert st.map_point(0, 0) == (200, 200)
 
 
 def test_map_origin():
-    t1 = Matrix3.make_translation(100, 100)
+    t1 = Matrix3.create_translation(100, 100)
     assert t1.map_origin() == (100, 100)
 
 
 def test_map_point():
-    t1 = Matrix3.make_translation(100, 100)
+    t1 = Matrix3.create_translation(100, 100)
 
     # with two arguments
     assert t1.map_point(-100, -100) == (0, 0)
@@ -281,7 +281,7 @@ def test_map_point():
 
 
 def test_map_points():
-    t1 = Matrix3.make_translation(100, 100)
+    t1 = Matrix3.create_translation(100, 100)
 
     points = [Vec2D(0, 0), Vec2D(100, 100), Vec2D(-100, -100)]
     expected = [Vec2D(100, 100), Vec2D(200, 200), Vec2D(0, 0)]
@@ -295,11 +295,11 @@ def test_map_points():
 
 
 def test_map_radius():
-    i1 = Matrix3.make_identity()
-    s1 = Matrix3.make_scale(2, 2)
-    s2 = Matrix3.make_scale(2, 4)
-    t1 = Matrix3.make_translation(100, 100)
-    r1 = Matrix3.make_rotation(np.pi / 2)
+    i1 = Matrix3.create_identity()
+    s1 = Matrix3.create_scale(2, 2)
+    s2 = Matrix3.create_scale(2, 4)
+    t1 = Matrix3.create_translation(100, 100)
+    r1 = Matrix3.create_rotation(np.pi / 2)
 
     # With identity it should return the exact same number
     assert i1.map_radius(42) == 42
@@ -324,7 +324,7 @@ def test_map_radius():
 
 
 def test_pydantic():
-    m = Matrix3.make_identity()
+    m = Matrix3.create_identity()
     adapter = TypeAdapter(Matrix3)
 
     assert adapter.validate_python((1, 0, 0, 0, 1, 0)) == m

@@ -19,7 +19,7 @@ def test_passthrough():
     assert camera.image_center == (640, 360)
     assert camera.pixels_per_mm == 1
     assert camera.position == Vec2D(0, 0)
-    assert camera.camera.forward == Matrix3.make_identity()
+    assert camera.camera.forward == Matrix3.create_identity()
     assert camera.camera.forward.map_radius(42) == 42
     assert camera.camera.reverse.map_radius(42) == 42
     assert camera.camera.forward.map_point(Vec2D(100, 100)) == (100, 100)

@@ -19,7 +19,7 @@ def load_reference_placements():
     return load_placement_file(resources.datasets_path("placement-data/ftp-top.pos"))
 
 
-def make_reference_board_pose():
+def create_reference_board_pose():
     """A "real" board pose taken from an FTP board.
 
     | Ref    | Board position       | World position                         |
@@ -47,7 +47,7 @@ def make_reference_board_pose():
     )
 
 
-def make_reference_camera_pose(position: Vec2D | None = None):
+def create_reference_camera_pose(position: Vec2D | None = None):
     if position is None:
         position = Vec2D(392.655, 229.996)
     return CameraPose.create_from_camera_matrix(
@@ -60,5 +60,5 @@ def make_reference_camera_pose(position: Vec2D | None = None):
 def load_fid1_reference_image():
     return VisionImage.load(
         resources.path("v3/top-camera/ftp/fid-1-x-392.655-y-229.996.webp"),
-        camera_pose=make_reference_camera_pose(),
+        camera_pose=create_reference_camera_pose(),
     )

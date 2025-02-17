@@ -156,7 +156,7 @@ DEFAULT_OPTIONS = Options(
 )
 
 
-def make_options_parser():
+def create_options_parser():
     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     _ = parser.add_argument("--device", "-d", type=str, default=DEFAULT_OPTIONS.device)
     _ = parser.add_argument("--resolution", "-r", type=str, default=DEFAULT_OPTIONS.resolution)

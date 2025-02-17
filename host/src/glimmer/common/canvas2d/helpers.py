@@ -31,10 +31,10 @@ class ImageTransforms:
     translate_y: float = 0
 
     def matrix3(self) -> Matrix3:
-        m_flip = Matrix3.make_scale(-1 if self.flip_horizontal else 1, -1 if self.flip_vertical else 1)
-        m_scale = Matrix3.make_scale(self.scale_x, self.scale_y)
-        m_rotate = Matrix3.make_rotation(Angle.from_degrees(-self.rotate))
-        m_translate = Matrix3.make_translation(self.translate_x, self.translate_y)
+        m_flip = Matrix3.create_scale(-1 if self.flip_horizontal else 1, -1 if self.flip_vertical else 1)
+        m_scale = Matrix3.create_scale(self.scale_x, self.scale_y)
+        m_rotate = Matrix3.create_rotation(Angle.from_degrees(-self.rotate))
+        m_translate = Matrix3.create_translation(self.translate_x, self.translate_y)
 
         return m_translate @ m_rotate @ m_scale @ m_flip
 
@@ -60,7 +60,7 @@ def transform_image(
     else:
         matrix = matrix_or_transforms
 
-    mt = Matrix3.make_translation(*(-origin))
+    mt = Matrix3.create_translation(*(-origin))
     mti = mt.inverse()
     m = mti @ matrix @ mt
 

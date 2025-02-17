@@ -136,7 +136,7 @@ class Annotator(ImageEncodingWithToImageMixin):
             case "world":
                 return self.world_camera_matrix
             case "image":
-                return Matrix3.make_identity()
+                return Matrix3.create_identity()
 
     def next_qualitative_color(self):
         color = colormaps.nth(self.styles.qualitative_colormap, self._n)
@@ -158,9 +158,9 @@ class Annotator(ImageEncodingWithToImageMixin):
             center = Vec2D.create(center)
 
         zoom_matrix = (
-            Matrix3.make_translation(src_w_2, src_h_2)
-            @ Matrix3.make_scale(scale, scale)
-            @ Matrix3.make_translation(-center.x, -center.y)
+            Matrix3.create_translation(src_w_2, src_h_2)
+            @ Matrix3.create_scale(scale, scale)
+            @ Matrix3.create_translation(-center.x, -center.y)
         )
 
         camera_matrix = self.camera_pose.camera.forward
@@ -592,7 +592,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         if not isinstance(direction, Angle):
             direction = Vec2D.create(direction).angle()
 
-        m_r = Matrix3.make_rotation(direction)
+        m_r = Matrix3.create_rotation(direction)
         v_xnorm = m_r @ Vec2D(1, 0)
         v_ynorm = m_r @ Vec2D(0, 1)
 

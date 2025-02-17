@@ -57,7 +57,7 @@ class PlacementPose:
             self.board = board_pose
 
         self.local = SpatialTransform.create(
-            forward=Matrix3.make_rotation(-self.rotation) @ Matrix3.make_translation(self.position).inverse()
+            forward=Matrix3.create_rotation(-self.rotation) @ Matrix3.create_translation(self.position).inverse()
         )
 
         self.board_local = SpatialTransform.create(forward=self.local.forward @ self.board.forward)

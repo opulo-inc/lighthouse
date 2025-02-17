@@ -24,7 +24,7 @@ class TestTransformImage:
 
     def test_identity(self):
         self._transform_and_check(
-            Matrix3.make_identity(),
+            Matrix3.create_identity(),
             "f-100x100-identity.webp",
         )
 

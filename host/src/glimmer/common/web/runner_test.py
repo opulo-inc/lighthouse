@@ -28,7 +28,7 @@ def patched_loop(event_loop: asyncio.AbstractEventLoop):
         yield event_loop
 
 
-def make_app():
+def create_app():
     app = web.Application()
     startup_handler = mock.AsyncMock()
     app.on_startup.append(startup_handler)
@@ -38,7 +38,7 @@ def make_app():
 
 
 def test_run(patched_loop):
-    app, startup, cleanup = make_app()
+    app, startup, cleanup = create_app()
 
     runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=asyncio.CancelledError()), port=81222)
     task = patched_loop.create_task(runner())
@@ -56,7 +56,7 @@ def test_run(patched_loop):
 
 
 def test_run_with_startup_errors(patched_loop: asyncio.AbstractEventLoop):
-    app, startup, cleanup = make_app()
+    app, startup, cleanup = create_app()
 
     patched_loop.create_server = mock.Mock(side_effect=RuntimeError())
 
@@ -71,7 +71,7 @@ def test_run_with_startup_errors(patched_loop: asyncio.AbstractEventLoop):
 
 
 def test_run_with_inner_error(patched_loop: asyncio.AbstractEventLoop):
-    app, startup, cleanup = make_app()
+    app, startup, cleanup = create_app()
 
     runner = WebAppRunner(app, idle=mock.AsyncMock(side_effect=RuntimeError()))
     task = patched_loop.create_task(runner())
@@ -84,7 +84,7 @@ def test_run_with_inner_error(patched_loop: asyncio.AbstractEventLoop):
 
 
 def test_run_cancels_pending_tasks(patched_loop: asyncio.AbstractEventLoop):
-    app, _, _ = make_app()
+    app, _, _ = create_app()
     pending_task: Any = None
 
     async def on_startup(app):

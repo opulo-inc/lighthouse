@@ -8,7 +8,7 @@ import pydantic
 
 from glimmer.common.fura import IWorkerContext
 
-from .demo import make_example_project
+from .demo import create_example_project
 from .project import DiscriminatedProjectItem, Project, ProjectActions, ProjectItem
 from .registry import Registry
 
@@ -22,7 +22,7 @@ class ProjectSubsystem:
         super().__init__()
         self.context = context
 
-        reg, project = make_example_project()
+        reg, project = create_example_project()
         self.registry = reg
         self.project = project
         self.actions = ProjectActions(self.project, registry=self.registry)

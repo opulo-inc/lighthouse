@@ -44,7 +44,7 @@ class BoardPose:
         """
         return cls(
             world=SpatialTransform.create(
-                forward=Matrix3.make_rotation(-(rotation or 0)) @ Matrix3.make_translation(position).inverse(),
+                forward=Matrix3.create_rotation(-(rotation or 0)) @ Matrix3.create_translation(position).inverse(),
             )
         )
 

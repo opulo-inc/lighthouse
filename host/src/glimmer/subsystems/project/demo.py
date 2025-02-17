@@ -16,7 +16,7 @@ from .scripts import ScriptDefn
 # -----
 
 
-def make_example_project():
+def create_example_project():
     reg = Registry()
     reg.activate()
 
@@ -151,5 +151,5 @@ def make_example_project():
 
 
 if __name__ == "__main__":
-    reg, project = make_example_project()
+    reg, project = create_example_project()
     print(project.part_defns)

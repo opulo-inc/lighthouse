@@ -8,7 +8,7 @@ from .spatial_transform import SpatialTransform
 
 
 def test_spatial_transform():
-    forward = Matrix3.make_scale(2, 2)
+    forward = Matrix3.create_scale(2, 2)
     reverse = forward.inverse()
 
     transform = SpatialTransform.create(

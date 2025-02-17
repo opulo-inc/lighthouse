@@ -106,8 +106,8 @@ class CameraPose:
         """Creates a 'passthrough' pose, where all transformations are essentially no-ops- pixels per mm is 1, world and
         image space are the same."""
 
-        world = Matrix3.make_identity()
-        camera = Matrix3.make_identity()
+        world = Matrix3.create_identity()
+        camera = Matrix3.create_identity()
         return cls.create(
             camera=SpatialTransform.create(forward=camera),
             world=SpatialTransform.create(forward=world),
@@ -130,7 +130,7 @@ class CameraPose:
         if position is None:
             position = Vec2D(0, 0)
 
-        world = Matrix3.make_translation(position).inverse()
+        world = Matrix3.create_translation(position).inverse()
         return cls.create(
             camera=SpatialTransform.create(forward=camera_matrix),
             world=SpatialTransform.create(forward=world),
@@ -158,12 +158,12 @@ class CameraPose:
         else:
             position = Vec2D.create(position)
 
-        world = Matrix3.make_translation(position).inverse()
+        world = Matrix3.create_translation(position).inverse()
         camera = (
-            Matrix3.make_identity()
-            @ Matrix3.make_translation(image_size[0] / 2, image_size[1] / 2)
-            @ Matrix3.make_scale(pixels_per_mm, pixels_per_mm)
-            @ Matrix3.make_scale(1, -1 if flip_y else 1)
+            Matrix3.create_identity()
+            @ Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2)
+            @ Matrix3.create_scale(pixels_per_mm, pixels_per_mm)
+            @ Matrix3.create_scale(1, -1 if flip_y else 1)
         )
         return cls.create(
             camera=SpatialTransform.create(forward=camera),
@@ -190,7 +190,7 @@ class CameraPose:
         image_center = Vec2D(image_size[0] / 2, image_size[1] / 2)
         position = estimated.reverse.map_point(image_center)
 
-        world = Matrix3.make_translation(position).inverse()
+        world = Matrix3.create_translation(position).inverse()
 
         camera = estimated.forward @ world.inverse()
 
@@ -201,7 +201,7 @@ class CameraPose:
         )
 
     def with_position(self, position: Vec2D) -> Self:
-        world = Matrix3.make_translation(position).inverse()
+        world = Matrix3.create_translation(position).inverse()
         return self.create(
             camera=self.camera,
             world=SpatialTransform.create(forward=world),

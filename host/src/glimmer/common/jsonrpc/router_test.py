@@ -14,7 +14,7 @@ class ExampleModel(pydantic.BaseModel):
     field: str
 
 
-def make_router() -> Router:
+def create_router() -> Router:
     router = Router()
 
     @router.register()
@@ -64,7 +64,7 @@ def make_router() -> Router:
 
 @pytest.mark.asyncio
 async def test_dispatch_basics():
-    router = make_router()
+    router = create_router()
 
     resp = await router.dispatch(Request(method="nullary", id=0))
     assert resp is not None
@@ -108,7 +108,7 @@ async def test_dispatch_basics():
 
 @pytest.mark.asyncio
 async def test_dispatch_invalid_arguments():
-    router = make_router()
+    router = create_router()
 
     # Params specified for a nullary function
     resp = await router.dispatch(Request(method="nullary", id=0, params=[1, 2, 3]))
@@ -154,7 +154,7 @@ async def test_dispatch_invalid_arguments():
 
 @pytest.mark.asyncio
 async def test_dispatch_not_found():
-    router = make_router()
+    router = create_router()
 
     resp = await router.dispatch(Request(method="does_not_exist", id=0))
     assert resp is not None
@@ -168,7 +168,7 @@ async def test_dispatch_not_found():
 
 @pytest.mark.asyncio
 async def test_dispatch_exception():
-    router = make_router()
+    router = create_router()
 
     resp = await router.dispatch(Request(method="raises", id=0))
     assert resp is not None
@@ -184,7 +184,7 @@ async def test_dispatch_exception():
 
 @pytest.mark.asyncio
 async def test_dispatch_current_request():
-    router = make_router()
+    router = create_router()
 
     resp = await router.dispatch(Request(method="check_current_request", id=42, params=[42]))
     assert resp is not None
@@ -193,7 +193,7 @@ async def test_dispatch_current_request():
 
 @pytest.mark.asyncio
 async def test_dispatch_reflects_dict():
-    router = make_router()
+    router = create_router()
 
     resp = await router.dispatch(Request(method="reflects_dict", id=42, params=[dict(a=1)]))
     assert resp is not None

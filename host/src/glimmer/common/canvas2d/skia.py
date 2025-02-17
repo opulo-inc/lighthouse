@@ -214,7 +214,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         skia_color.fA = skia_color.fA * self.global_alpha
         return skia_color
 
-    def _make_fill_paint(
+    def _create_fill_paint(
         self,
     ) -> skia.Paint:
         paint = skia.Paint(
@@ -225,7 +225,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         paint.setBlendMode(_CompositeOpToBlendMode[self.global_composite_operation])
         return paint
 
-    def _make_stroke_paint(
+    def _create_stroke_paint(
         self,
     ) -> skia.Paint:
         match self.line_cap:
@@ -263,7 +263,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         paint.setBlendMode(_CompositeOpToBlendMode[self.global_composite_operation])
         return paint
 
-    def _make_image_paint(self) -> skia.Paint:
+    def _create_image_paint(self) -> skia.Paint:
         paint = skia.Paint(
             Color=skia.Color4f(0, 0, 0, self.global_alpha),
         )
@@ -283,15 +283,15 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
     @override
     def fill_rect(self, x: float, y: float, width: float, height: float):
-        self._skcanvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), self._make_fill_paint())
+        self._skcanvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), self._create_fill_paint())
 
     @override
     def stroke_rect(self, x: float, y: float, width: float, height: float):
-        self._skcanvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), self._make_stroke_paint())
+        self._skcanvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), self._create_stroke_paint())
 
     # Drawing text
 
-    def _make_paragraph(
+    def _create_paragraph(
         self, *, text: str, paint: skia.SkPaint, max_width: float | None
     ) -> tuple[float, float, skia.textlayout.Paragraph]:
         return _TEXT_RENDERING.layout_text(
@@ -312,21 +312,21 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         max_width: float | None,
         paint: skia.Paint,
     ):
-        dx, dy, paragraph = self._make_paragraph(text=text, paint=paint, max_width=max_width)
+        dx, dy, paragraph = self._create_paragraph(text=text, paint=paint, max_width=max_width)
         paragraph.paint(self._skcanvas, x + dx, y + dy)
 
     @override
     def fill_text(self, text: str, x: float, y: float, max_width: float | None = None):
-        self._paint_paragraph(text=text, x=x, y=y, max_width=max_width, paint=self._make_fill_paint())
+        self._paint_paragraph(text=text, x=x, y=y, max_width=max_width, paint=self._create_fill_paint())
 
     @override
     def stroke_text(self, text: str, x: float, y: float, max_width: float | None = None):
-        self._paint_paragraph(text=text, x=x, y=y, max_width=max_width, paint=self._make_stroke_paint())
+        self._paint_paragraph(text=text, x=x, y=y, max_width=max_width, paint=self._create_stroke_paint())
 
     @override
     def measure_text(self, text: str, max_width: float | None = None):
-        paragraph = self._make_paragraph(text=text, paint=self._make_fill_paint(), max_width=max_width)
-        return _TEXT_RENDERING.make_text_metrics(paragraph=paragraph)
+        paragraph = self._create_paragraph(text=text, paint=self._create_fill_paint(), max_width=max_width)
+        return _TEXT_RENDERING.create_text_metrics(paragraph=paragraph)
 
     # Paths
 
@@ -416,11 +416,11 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         if fill_rule == "evenodd":
             path_.setFillType(skia.PathFillType.kEvenOdd)
 
-        self._skcanvas.drawPath(path_, self._make_fill_paint())
+        self._skcanvas.drawPath(path_, self._create_fill_paint())
 
     @override
     def stroke(self, path: skia.Path | None = None):
-        self._skcanvas.drawPath(self._ensure_path(), self._make_stroke_paint())
+        self._skcanvas.drawPath(self._ensure_path(), self._create_stroke_paint())
 
     # Transformations
 
@@ -491,7 +491,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
         srect = skia.Rect.MakeXYWH(sx or 0, sy or 0, swidth or w, sheight or h)
         drect = skia.Rect.MakeXYWH(dx, dy, dwidth or w, dheight or h)
-        paint = self._make_image_paint()
+        paint = self._create_image_paint()
 
         self._skcanvas.drawImageRect(
             image=skia_image,
@@ -524,8 +524,8 @@ class _TextRendering:
     def __init__(self, default_fonts: Sequence[str] = _DEFAULT_FONTS) -> None:
         super().__init__()
         self.default_fonts = default_fonts
-        self.font_manager = self._make_font_manager()
-        self.font_collection = self._make_font_collection(
+        self.font_manager = self._create_font_manager()
+        self.font_collection = self._create_font_collection(
             font_manager=self.font_manager,
             default_fonts=self.default_fonts,
         )
@@ -545,10 +545,10 @@ class _TextRendering:
             width = math.inf
 
         font_info = FontInfo.from_css(font)
-        text_style = self.make_text_style(font_info=font_info, paint=paint)
-        paragraph_style = self.make_paragraph_style(text_style=text_style, text_align=align)
+        text_style = self.create_text_style(font_info=font_info, paint=paint)
+        paragraph_style = self.create_paragraph_style(text_style=text_style, text_align=align)
 
-        builder = self.make_paragraph_builder(paragraph_style=paragraph_style)
+        builder = self.create_paragraph_builder(paragraph_style=paragraph_style)
         builder.addText(text)
 
         paragraph = builder.Build()
@@ -560,11 +560,11 @@ class _TextRendering:
         if width == math.inf and align not in ("left", "start"):
             paragraph.layout(math.ceil(paragraph.MaxIntrinsicWidth))
 
-        x, y = self.make_text_offsets(paragraph=paragraph, align=align, baseline=baseline)
+        x, y = self.create_text_offsets(paragraph=paragraph, align=align, baseline=baseline)
 
         return x, y, paragraph
 
-    def make_text_metrics(self, *, paragraph) -> TextMetrics:
+    def create_text_metrics(self, *, paragraph) -> TextMetrics:
         return TextMetrics(
             width=paragraph.Width,
             height=paragraph.Height,
@@ -581,7 +581,7 @@ class _TextRendering:
             ideographic_baseline=paragraph.IdeographicBaseline,
         )
 
-    def make_text_offsets(self, *, paragraph, align: TextAlign, baseline: TextBaseline) -> tuple[float, float]:
+    def create_text_offsets(self, *, paragraph, align: TextAlign, baseline: TextBaseline) -> tuple[float, float]:
         match align:
             case "left" | "start":
                 x = 0
@@ -607,11 +607,11 @@ class _TextRendering:
 
         return x, y
 
-    def _make_font_manager(self):
+    def _create_font_manager(self):
         with importlib.resources.path(__name__, "resources", "fonts") as fonts:
             return skia.textlayout.TypefaceFontProvider.New_Custom_Directory(os.fspath(fonts))
 
-    def _make_font_collection(self, font_manager: skia.FontMgr, default_fonts: Sequence[str]):
+    def _create_font_collection(self, font_manager: skia.FontMgr, default_fonts: Sequence[str]):
         font_collection = skia.textlayout.FontCollection()
         font_collection.setDefaultFontManager(
             font_manager,
@@ -619,7 +619,7 @@ class _TextRendering:
         )
         return font_collection
 
-    def make_font_style(self, font_info: FontInfo) -> skia.FontStyle:
+    def create_font_style(self, font_info: FontInfo) -> skia.FontStyle:
         match font_info.weight:
             case "light":
                 weight = skia.FontStyle.Weight.kLight_Weight
@@ -642,8 +642,8 @@ class _TextRendering:
 
         return skia.FontStyle(weight, skia.FontStyle.Width.kNormal_Width, slant)
 
-    def make_text_style(self, font_info: FontInfo, paint: skia.SkPaint) -> skia.textlayout.TextStyle:
-        font_style = self.make_font_style(font_info)
+    def create_text_style(self, font_info: FontInfo, paint: skia.SkPaint) -> skia.textlayout.TextStyle:
+        font_style = self.create_font_style(font_info)
         text_style = skia.textlayout.TextStyle()
         text_style.setFontFamilies([*font_info.families, *self.default_fonts])
         text_style.setForegroundPaint(paint)
@@ -652,7 +652,9 @@ class _TextRendering:
 
         return text_style
 
-    def make_paragraph_style(self, text_style: skia.TextStyle, text_align: TextAlign) -> skia.textlayout.ParagraphStyle:
+    def create_paragraph_style(
+        self, text_style: skia.TextStyle, text_align: TextAlign
+    ) -> skia.textlayout.ParagraphStyle:
         match text_align:
             case "left":
                 align = skia.textlayout.TextAlign.kLeft
@@ -673,7 +675,7 @@ class _TextRendering:
 
         return paragraph_style
 
-    def make_paragraph_builder(
+    def create_paragraph_builder(
         self, paragraph_style: skia.textlayout.ParagraphStyle
     ) -> skia.textlayout.ParagraphBuilder:
         return skia.textlayout.ParagraphBuilder.make(

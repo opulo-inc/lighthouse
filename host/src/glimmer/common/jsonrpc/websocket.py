@@ -92,7 +92,7 @@ class WSJSONRPCHandler(AbstractHandler):
         super().send_str(msg.encode())
 
 
-def make_ws_jsonrpc_handler(connection_mananger: ConnectionManager, router: Router):
+def create_ws_jsonrpc_handler(connection_mananger: ConnectionManager, router: Router):
     """Shortcut helper for creating a aiohttp Web request handler that creates a JSON-RPC websocket connection."""
 
     async def handler(request: web.Request) -> web_ws.WebSocketResponse:

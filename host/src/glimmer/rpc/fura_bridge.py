@@ -62,7 +62,7 @@ def setup_jsonrpc_fura_bridge(*, fura: Fura, context: AsyncWorkerContext, jsonrp
 
         context.run_soon(jsonrpc.notify(req))
 
-    fura.add_event_middleware(_make_event_bridge_middleware(notify_in_context))
+    fura.add_event_middleware(_create_event_bridge_middleware(notify_in_context))
 
     log.debug("bridge setup, available methods: ")
     for k, _ in sorted(jsonrpc.router.method_schemas.items()):
@@ -73,11 +73,11 @@ def _setup_command_bridge(
     commands: MappingProxyType[str, CommandHandler], context: IWorkerContext, router: jsonrpc.Router
 ):
     for name, func in commands.items():
-        proxy = _make_command_relay(context, name, func)
+        proxy = _create_command_relay(context, name, func)
         router.register_function(proxy, name)
 
 
-def _make_command_relay(context: IWorkerContext, command_name: str, command_fn: Callable[..., Any]):
+def _create_command_relay(context: IWorkerContext, command_name: str, command_fn: Callable[..., Any]):
     @functools.wraps(command_fn)
     async def relay(*args, **kwargs):
         return await context.execute_command(command_name, *args, **kwargs)
@@ -85,7 +85,7 @@ def _make_command_relay(context: IWorkerContext, command_name: str, command_fn: 
     return relay
 
 
-def _make_event_bridge_middleware(notify_fn: Notify) -> IEventMiddleware:
+def _create_event_bridge_middleware(notify_fn: Notify) -> IEventMiddleware:
     def relay_middleware(name: str, args: tuple[Any], kwargs: dict[str, Any]):
         notify_fn(Notification(name, kwargs if kwargs else args))
         return name, args, kwargs

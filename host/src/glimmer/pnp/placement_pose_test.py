@@ -7,9 +7,9 @@ from glimmer.common.testing.image_diff import assert_images
 from glimmer.vision import Annotator, CameraPose
 
 from ._test_helpers import (
+    create_reference_board_pose,
     load_fid1_reference_image,
     load_reference_placements,
-    make_reference_board_pose,
 )
 from .board_pose import BoardPose
 from .placement_pose import PlacementPose
@@ -153,7 +153,7 @@ def test_placement_to_image_transform():
 
 
 def test_draw_placement():
-    board_pose = make_reference_board_pose()
+    board_pose = create_reference_board_pose()
     placements = load_reference_placements()
 
     img = load_fid1_reference_image()
@@ -170,7 +170,7 @@ def test_draw_placement():
 
 
 def test_draw_placement_rotated():
-    board_pose = make_reference_board_pose()
+    board_pose = create_reference_board_pose()
     placements = load_reference_placements()
 
     img = load_fid1_reference_image()

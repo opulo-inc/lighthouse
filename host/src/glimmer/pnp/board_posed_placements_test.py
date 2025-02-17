@@ -7,23 +7,23 @@ from glimmer.common.testing.image_diff import assert_images
 from glimmer.vision import Annotator
 
 from ._test_helpers import (
+    create_reference_board_pose,
     load_fid1_reference_image,
     load_reference_placements,
-    make_reference_board_pose,
 )
 from .board_pose import BoardPose
 from .board_posed_placements import BoardPosedPlacements
 
 
-def make_board_posed_placements():
+def create_board_posed_placements():
     return BoardPosedPlacements(
-        board_pose=make_reference_board_pose(),
+        board_pose=create_reference_board_pose(),
         placements=load_reference_placements(),
     )
 
 
 def test_bbox():
-    posed_placements = make_board_posed_placements()
+    posed_placements = create_board_posed_placements()
     bb = posed_placements.bbox(include_origin=False)
     assert bb.left == 5.7500
     assert bb.right == 69.2500
@@ -32,7 +32,7 @@ def test_bbox():
 
 
 def test_bbox_include_origin():
-    posed_placements = make_board_posed_placements()
+    posed_placements = create_board_posed_placements()
     bb = posed_placements.bbox(include_origin=True)
     assert bb.left == 0
     assert bb.right == 69.2500
@@ -70,7 +70,7 @@ def test_draw_placements():
     ann = Annotator(img)
     ann.zoom(scale=0.2, center=(0, 0), space="camera")
 
-    posed_placements = make_board_posed_placements()
+    posed_placements = create_board_posed_placements()
 
     posed_placements.draw_placements(annotator=ann)
 
@@ -82,7 +82,7 @@ def test_draw_pose_and_bbox():
     ann = Annotator(img)
     ann.zoom(scale=0.05, center=(0, 0), space="camera")
 
-    posed_placements = make_board_posed_placements()
+    posed_placements = create_board_posed_placements()
 
     posed_placements.draw_pose_and_bbox(annotator=ann)
 
@@ -94,7 +94,7 @@ def test_draw():
     ann = Annotator(img)
     ann.zoom(scale=0.2, center=(0, 0), space="camera")
 
-    posed_placements = make_board_posed_placements()
+    posed_placements = create_board_posed_placements()
 
     posed_placements.draw(annotator=ann)
 

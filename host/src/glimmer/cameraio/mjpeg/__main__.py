@@ -20,7 +20,7 @@ LOG = logging.bind(prefix="main")
 
 
 def _main():
-    parser = _ustreamer_compat.make_options_parser()
+    parser = _ustreamer_compat.create_options_parser()
 
     args, _ = parser.parse_known_args()
     options = _ustreamer_compat.Options.model_validate(args, from_attributes=True)
