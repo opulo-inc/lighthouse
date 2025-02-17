@@ -78,6 +78,14 @@ class CameraPose:
     pixels_per_mm: float
 
     @classmethod
+    def ensure_camera_pose(cls, value: HasCameraPose | CameraPose | CameraPosedValue) -> CameraPose:
+        match value:
+            case CameraPose():
+                return value
+            case _:
+                return value.camera_pose
+
+    @classmethod
     def create(cls, *, world: SpatialTransform, camera: SpatialTransform, image_size: ImageSize) -> Self:
         return cls(
             world=world,
@@ -235,12 +243,6 @@ class CameraPose:
 
 class HasCameraPose(Protocol):
     camera_pose: CameraPose
-
-
-def get_camera_pose(value: HasCameraPose | CameraPose) -> CameraPose:
-    if isinstance(value, CameraPose):
-        return value
-    return value.camera_pose
 
 
 class SupportsCameraPoseTransform(Protocol):

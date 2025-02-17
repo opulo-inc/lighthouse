@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .annotation import Annotator
-from .camera_pose import CameraPose, HasCameraPose, get_camera_pose
+from .camera_pose import CameraPose, HasCameraPose
 from .circles import (
     CameraPosedCircle,
     Circle,
@@ -33,7 +33,6 @@ __all__ = [
     "estimate_affine_2d",
     "find_circles_with_known_diameter",
     "find_concentric_circles",
-    "get_camera_pose",
     "rescale_intensity",
     "threshold_sauvola",
 ]

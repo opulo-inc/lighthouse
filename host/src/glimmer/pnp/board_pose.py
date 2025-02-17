@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from glimmer.common.math import Angle, Matrix3, Vec2D, Vec2DLike
-from glimmer.vision import CameraPose, HasCameraPose, SpatialTransform, estimate_affine_2d, get_camera_pose
+from glimmer.vision import CameraPose, HasCameraPose, SpatialTransform, estimate_affine_2d
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
@@ -69,7 +69,7 @@ class BoardPose:
 
         Essentially a combination of `board -> world -> camera -> image`.
         """
-        camera_pose = get_camera_pose(camera_pose)
+        camera_pose = CameraPose.ensure_camera_pose(camera_pose)
         return SpatialTransform.create(forward=camera_pose.world_camera.forward @ self.world.reverse)
 
     def board_to_world(self, v: Vec2DLike) -> Vec2D:

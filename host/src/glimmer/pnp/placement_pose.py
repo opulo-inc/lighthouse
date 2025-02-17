@@ -6,7 +6,7 @@ from typing import Any, Literal, Self
 
 from glimmer.common.canvas2d import Color
 from glimmer.common.math import Angle, Matrix3, Vec2D, Vec2DLike
-from glimmer.vision import Annotator, CameraPose, HasCameraPose, SpatialTransform, get_camera_pose
+from glimmer.vision import Annotator, CameraPose, HasCameraPose, SpatialTransform
 
 from .board_pose import BoardPose
 from .placement_info import PlacementInfo
@@ -123,7 +123,7 @@ class PlacementPose:
         return self.board_local.reverse.map_origin()
 
     def placement_to_image_transform(self, camera_pose: HasCameraPose | CameraPose) -> SpatialTransform:
-        camera_pose = get_camera_pose(camera_pose)
+        camera_pose = CameraPose.ensure_camera_pose(camera_pose)
         b2p = camera_pose.world_camera.forward @ self.board_local.reverse
         return SpatialTransform.create(forward=b2p)
 
