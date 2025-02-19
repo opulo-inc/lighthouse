@@ -6,8 +6,10 @@ from typing import Any
 
 import pydantic
 import pytest
+import rich.pretty
 from pydantic import TypeAdapter
 
+from .angle import Angle
 from .vec2d import Vec2D
 
 
@@ -97,6 +99,14 @@ def test_scale():
     assert c.y == 2
 
 
+def test_rotate():
+    a = Vec2D(1, 0)
+    assert a.rotate(Angle(degrees=90)) == (0, 1)
+    assert a.rotate(Angle(degrees=180)) == (-1, 0)
+    assert a.rotate(Angle(degrees=270)) == (0, -1)
+    assert a.rotate(Angle(degrees=360)) == (1, 0)
+
+
 def test_operations():
     assert Vec2D(0, 0) == Vec2D(0, 0)
     assert Vec2D(0, 1) != Vec2D(0, 0)
@@ -110,6 +120,20 @@ def test_operations():
     assert Vec2D(1, 2) == (1, 2)
     assert Vec2D(1, 2) != (1,)
     assert Vec2D(1, 2) != (1, 2, 3)
+
+
+def test_repr():
+    a = Vec2D(10, 42)
+
+    rrepr = rich.pretty.pretty_repr(a)
+    repr_ = repr(a)
+    assert rrepr == repr_ == "Vec2D(10.0, 42.0)"
+
+
+def test_str_format():
+    a = Vec2D(10, 42)
+    assert str(a) == f"{a}" == "(10.0, 42.0)"
+    assert f"{a:0.2f}" == "(10.00, 42.00)"
 
 
 def test_pydantic():
