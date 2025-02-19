@@ -488,8 +488,8 @@ class Annotator(ImageEncodingWithToImageMixin):
 
         direction = (end - start).normalized()
         arm = direction.scale(arm_length)
-        left_arm = end + arm.rotated(Angle(degrees=-135))
-        right_arm = end + arm.rotated(Angle(degrees=135))
+        left_arm = end + arm.rotate(Angle(degrees=-135))
+        right_arm = end + arm.rotate(Angle(degrees=135))
 
         self.context.move_to(*start)
         self.context.line_to(*end)
@@ -674,7 +674,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         position_tx = matrix.map_point(position)
 
         if isinstance(direction, Angle):
-            direction = Vec2D(1, 0).rotated(direction)
+            direction = Vec2D(1, 0).rotate(direction)
         else:
             direction = Vec2D.create(direction)
 
