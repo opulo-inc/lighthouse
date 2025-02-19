@@ -1,0 +1,231 @@
+[[images]]
+img = "cap-1.png"
+center_px = [648.6, 57.8]
+size_px = [57.8, 36.9]
+rotation = 90
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-2.png"
+center_px = [636.2, 366.7]
+size_px = [59.4, 36.9]
+rotation = 84.9
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-3.png"
+center_px = [647.9, 340.8]
+size_px = [59.2, 35.9]
+rotation = 60
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-4.png"
+center_px = [626.6, 355.4]
+size_px = [59.4, 36.9]
+rotation = 18
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-5.png"
+center_px = [636.4, 369.8]
+size_px = [56.7, 33.7]
+rotation = 0
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-6.png"
+center_px = [631.9, 369]
+size_px = [56.6, 35.6]
+rotation = 6.6
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-7.png"
+center_px = [631.1, 358.8]
+size_px = [56.7, 33]
+rotation = -4.5
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-8.png"
+center_px = [629.9, 361.5]
+size_px = [57.3, 34]
+rotation = 0
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-9.png"
+center_px = [632.9, 355.2]
+size_px = [56.2, 35.5]
+rotation = 91.5
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "cap-10.png"
+center_px = [650.7, 366.2]
+size_px = [58.8, 35.3]
+rotation = 83
+size_mm = [0.2032, 0.127]
+size_name = "0805"
+
+[[images]]
+img = "alum-1.png"
+center_px = [627.5, 377.7]
+size_px = [222.6, 201.2]
+rotation = -87.2
+size_mm = [8.4, 6.9]
+size_name = "6.3x7.7"
+
+[[images]]
+img = "sot-223-1.png"
+center_px = [639.1, 362.9]
+size_px = [213.9, 187.8]
+rotation = 90
+size_mm = [8.3, 6.8]
+size_name = "SOT-223-3"
+
+[[images]]
+img = "qfp-42-1.png"
+center_px = [649.4, 354.3]
+size_px = [273, 273]
+rotation = -1.8
+size_mm = [8.3, 6.8]
+size_name = "QFP-48_7x7"
+
+[[images]]
+img = "connector-1.png"
+center_px = [631.5, 352.9]
+size_px = [453.5, 189.9]
+rotation = 54.8
+size_mm = [15.4, 4.8]
+size_name = "AVX-9155-005-541"
+
+[[images]]
+img = "connector-2.png"
+center_px = [646.3, 368.3]
+size_px = [224.6, 158.3]
+rotation = -179.5
+size_mm = [8.5, 5.9]
+size_name = "PicoBlade_53261-0271"
+
+[[images]]
+img = "inductor-1.png"
+center_px = [620.9, 354.4]
+size_px = [182.6, 178.7]
+rotation = 90
+size_mm = [6.3, 6.3]
+size_name = "6.3x6.3"
+
+[[images]]
+img = "inductor-2.png"
+center_px = [639.3, 361.9]
+size_px = [182.6, 178.7]
+rotation = 90
+size_mm = [6.3, 6.3]
+size_name = "6.3x6.3"
+
+[[images]]
+img = "sod-123-1.png"
+center_px = [645, 359.6]
+size_px = [114.7, 42.5]
+rotation = 95.7
+size_mm = [4.2, 2]
+size_name = "SOD-123"
+
+[[images]]
+img = "sod-123-2.png"
+center_px = [642.1, 346.4]
+size_px = [115.5, 42.5]
+rotation = 0.5
+size_mm = [4.2, 2]
+size_name = "SOD-123"
+
+[[images]]
+img = "sod-123-3.png"
+center_px = [651.3, 364]
+size_px = [115.5, 42.5]
+rotation = 4.5
+size_mm = [4.2, 2]
+size_name = "SOD-123"
+
+[[images]]
+img = "soic-8-1.png"
+center_px = [641.8, 328.6]
+size_px = [184.2, 146.9]
+rotation = 90
+size_mm = [6.9, 5.2]
+size_name = "SOIC-8"
+
+[[images]]
+img = "soic-8-2.png"
+center_px = [627.5, 373.6]
+size_px = [183.2, 135]
+rotation = 0
+size_mm = [6.9, 5.2]
+size_name = "SOIC-8"
+
+[[images]]
+img = "sot-23-1.png"
+center_px = [629.6, 364.2]
+size_px = [75.8, 83.5]
+rotation = 94.2
+size_mm = [3.4, 2.5]
+size_name = "SOT-23"
+
+[[images]]
+img = "sot-23-2.png"
+center_px = [642.7, 357.7]
+size_px = [75.8, 83.5]
+rotation = -88.2
+size_mm = [3.4, 2.5]
+size_name = "SOT-23"
+
+[[images]]
+img = "switch-1.png"
+center_px = [649.1, 369.7]
+size_px = [144.3, 106]
+rotation = 90
+size_mm = [6, 4.2]
+size_name = "1TS003B-1400-3500A-CT"
+
+[[images]]
+img = "wson-8-1.png"
+center_px = [630.1, 352.8]
+size_px = [61.4, 57.8]
+rotation = 1.4
+size_mm = [2.4, 1.8]
+size_name = "WSON-8_2x2"
+
+[[images]]
+img = "wson-8-2.png"
+center_px = [653.6, 352.6]
+size_px = [61.4, 60.4]
+rotation = -90.3
+size_mm = [2.4, 1.8]
+size_name = "WSON-8_2x2"
+
+[[images]]
+img = "xtal-1.png"
+center_px = [642.3, 349.1]
+size_px = [98.3, 77]
+rotation = -66.3
+size_mm = [3.2, 2.5]
+size_name = "Crystal_SMD_3225"
+
+[[images]]
+img = "xtal-2.png"
+center_px = [650.5, 369.1]
+size_px = [98.3, 77]
+rotation = 0
+size_mm = [3.2, 2.5]
+size_name = "Crystal_SMD_3225"
