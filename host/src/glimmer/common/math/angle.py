@@ -10,6 +10,8 @@ import numpy as np
 import pydantic
 import pydantic_core
 
+from glimmer.common.rich import rich_repr_as_repr
+
 _tau = np.pi * 2
 
 
@@ -110,6 +112,28 @@ class Angle:
             case _AngleKind.degrees:
                 return "°"
 
+    def sincos(self) -> tuple[float, float]:
+        if self._kind == _AngleKind.degrees:
+            match self.normalized().degrees:
+                case 0 | 360:
+                    return 0, 1
+                case 90:
+                    return 1, 0
+                case 180:
+                    return 0, -1
+                case 270:
+                    return -1, 0
+                case _:
+                    pass
+
+        return self._sincos_rad()
+
+    def _sincos_rad(self):
+        radians = self.radians
+        cos = np.cos(radians)
+        sin = np.sin(radians)
+        return sin, cos
+
     def normalized(self) -> Self:
         match self._kind:
             case _AngleKind.radians:
@@ -187,17 +211,18 @@ class Angle:
             case _AngleKind.degrees:
                 return self.__class__(degrees=self._value - other.degrees)
 
-    @override
-    def __str__(self):
-        return f"{self._value:0.3f} {self.short_unit}"
-
-    @override
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self._value!r} {self.unit})"
-
     def __rich_repr__(self):
-        yield self.__class__.__name__
-        yield {self.unit}, self._value
+        yield self.unit, self._value
+
+    __repr__ = rich_repr_as_repr
+
+    @override
+    def __format__(self, format_spec="") -> str:
+        format_spec_ = format_spec.removesuffix("~")
+        unit = self.unit if format_spec == format_spec_ else self.short_unit
+        return f"{format(self._value, format_spec_)} {unit}"
+
+    __str__ = __format__
 
     @classmethod
     def __get_pydantic_core_schema__(

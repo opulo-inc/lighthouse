@@ -5,6 +5,7 @@
 import math
 
 import pytest
+import rich.pretty
 from pydantic import TypeAdapter
 
 from .angle import Angle
@@ -132,6 +133,27 @@ def test_operations_radians():
     assert not Angle(radians=0) > Angle(radians=1)
     assert Angle(radians=1) > Angle(radians=0)
     assert not Angle(radians=1) < Angle(radians=0)
+
+
+def test_repr():
+    a = Angle(degrees=90)
+    rrepr = rich.pretty.pretty_repr(a)
+    repr_ = repr(a)
+    assert rrepr == repr_ == "Angle(degrees=90)"
+
+    a = Angle(radians=3.14)
+    rrepr = rich.pretty.pretty_repr(a)
+    repr_ = repr(a)
+    assert rrepr == repr_ == "Angle(radians=3.14)"
+
+
+def test_str_format():
+    a = Angle(degrees=90)
+    assert str(a) == f"{a}" == "90 degrees"
+    assert f"{a:0.2f~}" == "90.00 °"
+    a = Angle(radians=3.14)
+    assert str(a) == f"{a}" == "3.14 radians"
+    assert f"{a:0.3f~}" == "3.140 rad"
 
 
 def test_pydantic():
