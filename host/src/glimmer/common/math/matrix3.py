@@ -23,9 +23,10 @@ import numpy as np
 import pydantic
 import pydantic_core
 
-from glimmer.common.math.bbox2d import BBox2D
+from glimmer.common.rich import rich_repr_as_repr
 
 from .angle import Angle
+from .bbox2d import BBox2D
 from .vec2d import Vec2D, Vec2DLike
 
 type _6Elements = tuple[float, float, float, float, float, float]
@@ -171,9 +172,8 @@ class Matrix3:
             angle = Angle(degrees=angle)
 
         px, py = Vec2D.create(pivot)
-        theta = angle.radians
-        cos_t = np.cos(theta)
-        sin_t = np.sin(theta)
+
+        sin_t, cos_t = angle.sincos()
 
         if px != 0 or py != 0:
             one_minus_cos_t = 1 - cos_t
@@ -395,11 +395,17 @@ class Matrix3:
             case _:
                 raise TypeError
 
-    @override
-    def __repr__(self) -> str:
-        return f"Matrix3({','.join(f'{n:.3g}' for n in self)})"
+    def __rich_repr__(self):
+        yield from (float(n) for n in self.elements[:6])
 
-    __str__ = __repr__
+    __repr__ = rich_repr_as_repr
+
+    @override
+    def __format__(self, format_spec="") -> str:
+        elements = (format(el, format_spec) for el in self.elements[:6])
+        return f"Matrix3 [{', '.join(elements)}]"
+
+    __str__ = __format__
 
     @classmethod
     def __get_pydantic_core_schema__(

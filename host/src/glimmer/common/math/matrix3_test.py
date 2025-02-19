@@ -3,11 +3,11 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import numpy as np
+import rich.pretty
 from pydantic import TypeAdapter
 
-from glimmer.common.math.bbox2d import BBox2D
-
 from .angle import Angle
+from .bbox2d import BBox2D
 from .matrix3 import Matrix3
 from .vec2d import Vec2D
 
@@ -321,6 +321,19 @@ def test_map_radius():
     assert (t1 @ r1 @ s1).map_radius(42) == 84
     assert (t1 @ s1 @ r1).map_radius(42) == 84
     assert (s1 @ r1 @ t1).map_radius(42) == 84
+
+
+def test_repr():
+    a = Matrix3.create_identity()
+    rrepr = rich.pretty.pretty_repr(a)
+    repr_ = repr(a)
+    assert rrepr == repr_ == "Matrix3(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)"
+
+
+def test_str_format():
+    a = Matrix3.create_identity()
+    assert str(a) == f"{a}" == "Matrix3 [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]"
+    assert f"{a:0.2f}" == "Matrix3 [1.00, 0.00, 0.00, 0.00, 1.00, 0.00]"
 
 
 def test_pydantic():
