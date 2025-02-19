@@ -45,6 +45,34 @@ def test_bbox2d():
     assert abb.end == (42 + 10, 52 + 5)
 
 
+def test_swap_dimensions():
+    bb0 = OBBox2D((42, 52), (50, 10), Angle(degrees=0))
+    bb_swap_1 = bb0.swap_dimensions()
+    bb_swap_2 = bb_swap_1.swap_dimensions()
+    bb_swap_3 = bb_swap_2.swap_dimensions()
+    bb_swap_4 = bb_swap_3.swap_dimensions()
+
+    assert bb_swap_1.center == (42, 52)
+    assert bb_swap_1.size == (10, 50)
+    assert bb_swap_1.rotation.degrees == 90
+    assert bb_swap_1.is_equivalent(bb0)
+
+    assert bb_swap_2.center == (42, 52)
+    assert bb_swap_2.size == (50, 10)
+    assert bb_swap_2.rotation.degrees == 0
+    assert bb_swap_2.is_equivalent(bb0)
+
+    assert bb_swap_3.center == (42, 52)
+    assert bb_swap_3.size == (10, 50)
+    assert bb_swap_3.rotation.degrees == 90
+    assert bb_swap_3.is_equivalent(bb0)
+
+    assert bb_swap_4.center == (42, 52)
+    assert bb_swap_4.size == (50, 10)
+    assert bb_swap_4.rotation.degrees == 0
+    assert bb_swap_4.is_equivalent(bb0)
+
+
 def test_equivalence():
     bb0 = OBBox2D((42, 52), (10, 10), Angle(degrees=0))
     bb90 = OBBox2D((42, 52), (10, 10), Angle(degrees=90))

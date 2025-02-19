@@ -102,10 +102,20 @@ class OBBox2D:
     def translate(self, offset: Vec2DLike) -> OBBox2D:
         return self.replace(center=self.center + Vec2D.create(offset))
 
-    def with_size(self, size: Vec2DLike):
+    def with_size(self, size: Vec2DLike) -> OBBox2D:
         return self.replace(size=size)
 
-    def is_equivalent(self, other: OBBox2D):
+    def swap_dimensions(self) -> OBBox2D:
+        """Returns an equivalent OBB but with width and height swapped. Rotation is normalized."""
+        width, height = self.height, self.width
+        rotation = (self.rotation + Angle(degrees=90)).normalized()
+
+        if rotation.degrees >= 180:
+            rotation -= Angle(degrees=180)
+
+        return OBBox2D(self.center, (width, height), rotation)
+
+    def is_equivalent(self, other: OBBox2D) -> bool:
         """Checks if the given OBB is equivalent to this one, which means that they represent the same physical rotated
         rectangle.
 
