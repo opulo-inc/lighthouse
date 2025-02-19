@@ -3,9 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from math import floor
+
 from glimmer.common import canvas2d, resources
 from glimmer.common.math import Vec2D
 from glimmer.common.math.angle import Angle
+from glimmer.common.math.bbox2d import BBox2D
+from glimmer.common.math.obbox2d import OBBox2D
 from glimmer.common.testing import assert_images
 
 from .annotation import Annotator
@@ -66,6 +70,57 @@ def test_draw_polyline_spaces():
     ann1.draw_polyline([(100, 100), (105, 105), (105, 95), (0, 0)], space="world")
     ann2 = Annotator(coins)
     ann2.draw_polyline([(0, 0), (5, 5), (5, -5), (-100, -100)], space="camera")
+
+    assert_images(ann1, ann2)
+    assert_images("auto", ann1)
+
+
+def test_draw_rect_px():
+    coins = load_coins_image()
+    ann = Annotator(coins)
+    ann.draw_rect_px(BBox2D((10, 10), (50, 50)))
+    ann.draw_rect_px(BBox2D((40, 40), (150, 200)), label="rect 2")
+    assert_images("auto", ann)
+
+
+def test_draw_rect_spaces():
+    coins = load_coins_image()
+
+    ann1 = Annotator(coins)
+    ann1.draw_rect(BBox2D((90, 90), (110, 110)), label="rect", space="world")
+
+    ann2 = Annotator(coins)
+    ann2.draw_rect(BBox2D((-10, -10), (10, 10)), label="rect", space="camera")
+
+    assert_images(ann1, ann2)
+    assert_images("auto", ann1)
+
+
+def test_draw_rotated_rect_px():
+    coins = load_coins_image()
+    ann = Annotator(coins)
+    ann.darken(0.8)
+
+    for n, angle in enumerate(numpy.linspace(-360, +360, num=24)):
+        x = 80 + (120 * (n % 6))
+        y = 80 + (140 * floor(n / 6))
+        ann.draw_rotated_rect_px(OBBox2D((x, y), (75, 50), Angle(degrees=angle)), label=f"{angle:.0f} deg")
+
+    assert_images("auto", ann)
+
+
+def test_draw_rotated_rect_spaces():
+    coins = load_coins_image()
+
+    ann1 = Annotator(coins)
+    ann1.darken(0.8)
+    ann1.draw_rotated_rect(OBBox2D((100, 100), (20, 10), Angle(degrees=0)), label="rect 0", space="world")
+    ann1.draw_rotated_rect(OBBox2D((100, 100), (20, 10), Angle(degrees=45)), label="rect 1", space="world")
+
+    ann2 = Annotator(coins)
+    ann2.darken(0.8)
+    ann2.draw_rotated_rect(OBBox2D((0, 0), (20, 10), Angle(degrees=0)), label="rect 0", space="camera")
+    ann2.draw_rotated_rect(OBBox2D((0, 0), (20, 10), Angle(degrees=45)), label="rect 1", space="camera")
 
     assert_images(ann1, ann2)
     assert_images("auto", ann1)

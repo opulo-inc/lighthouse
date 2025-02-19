@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from math import ceil
 from typing import Literal, Self, cast, override
@@ -22,9 +22,12 @@ from glimmer.common.canvas2d import (
 )
 from glimmer.common.canvas2d.default import ImageBitmap
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
+from glimmer.common.canvas2d.types import TextBaseline
 from glimmer.common.math import Vec2D, Vec2DLike
 from glimmer.common.math.angle import Angle
+from glimmer.common.math.bbox2d import BBox2D
 from glimmer.common.math.matrix3 import Matrix3
+from glimmer.common.math.obbox2d import OBBox2D
 
 from .camera_pose import CameraPose
 from .image import VisionImage, VisionImageCheckpoint
@@ -52,6 +55,11 @@ class AnnotationStyles:
     circle_center_thickness: float = 4
     circle_stroke_alpha: float = 0.8
     circle_fill_alpha: float = 0.1
+
+    rect_thickness: float = 3
+    rect_corner_thickness: float = 4
+    rect_stroke_alpha: float = 0.8
+    rect_fill_alpha: float = 0.1
 
     arrow_thickness: float = 3
     arrow_arm_length: float = 10
@@ -199,9 +207,10 @@ class Annotator(ImageEncodingWithToImageMixin):
         outline_color: Color | None = None,
         outline_thickness: float | None = None,
         font: str | None = None,
+        baseline: TextBaseline = "top",
     ):
         self.context.font = font if font else self.styles.label_font
-        self.context.text_baseline = "top"
+        self.context.text_baseline = baseline
         self.context.stroke_style = outline_color if outline_color else self.styles.label_outline_color
         self.context.line_width = outline_thickness if outline_thickness else self.styles.label_outline_thickness
         self.context.stroke_text(text, x, y)
@@ -217,10 +226,11 @@ class Annotator(ImageEncodingWithToImageMixin):
         space: CoordinateSpaceOrMatrix,
         color: Color | None = None,
         font: str | None = None,
+        baseline: TextBaseline = "top",
     ):
         matrix = self.matrix_for_space(space)
         x, y = matrix.map_point(x, y)
-        self.draw_label_px(x, y, text, color=color, font=font)
+        self.draw_label_px(x, y, text, color=color, font=font, baseline=baseline)
 
     def draw_polyline_px(
         self,
@@ -294,6 +304,199 @@ class Annotator(ImageEncodingWithToImageMixin):
     ):
         for line in polylines:
             self.draw_polyline(line, closed=closed, space=space, color=color, thickness=thickness)
+
+    def draw_rect_px(
+        self,
+        rect: BBox2D | tuple[Vec2DLike, Vec2DLike],
+        *,
+        label: str | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        corner_thickness: float | None = None,
+        stroke_alpha: float | None = None,
+        fill_alpha: float | None = None,
+    ):
+        if not isinstance(rect, BBox2D):
+            rect = BBox2D(*rect)
+
+        color = color if color else self.next_qualitative_color()
+        thickness = thickness if thickness is not None else self.styles.rect_thickness
+        corner_thickness = corner_thickness if corner_thickness is not None else self.styles.rect_corner_thickness
+        stroke_alpha = stroke_alpha if stroke_alpha is not None else self.styles.rect_stroke_alpha
+        fill_alpha = fill_alpha if fill_alpha is not None else self.styles.rect_fill_alpha
+
+        self.context.line_width = thickness
+        self.context.fill_style = color
+        self.context.stroke_style = color
+
+        left, top, w, h = rect.left, rect.top, rect.width, rect.height
+
+        self.context.begin_path()
+        self.context.global_alpha = fill_alpha
+        self.context.fill_rect(left, top, w, h)
+
+        self.context.global_alpha = stroke_alpha
+        self.context.stroke_rect(left, top, w, h)
+
+        self.context.begin_path()
+        self.context.circle(left, top, corner_thickness)
+        self.context.fill()
+
+        self.context.global_alpha = 1
+        if label:
+            self.draw_label_px(
+                left,
+                top,
+                label,
+                color=color,
+                baseline="bottom",
+            )
+
+    def draw_rect(
+        self,
+        rect: BBox2D | tuple[Vec2DLike, Vec2DLike],
+        *,
+        space: CoordinateSpaceOrMatrix,
+        label: str | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        corner_thickness: float | None = None,
+        stroke_alpha: float | None = None,
+        fill_alpha: float | None = None,
+    ):
+        if not isinstance(rect, BBox2D):
+            rect = BBox2D(*rect)
+
+        matrix = self.matrix_for_space(space)
+        start, end = matrix.map_points([rect.start, rect.end])
+        return self.draw_rect_px(
+            rect=BBox2D(start, end),
+            label=label,
+            color=color,
+            thickness=thickness,
+            corner_thickness=corner_thickness,
+            stroke_alpha=stroke_alpha,
+            fill_alpha=fill_alpha,
+        )
+
+    def draw_rotated_rect_px(
+        self,
+        rect: OBBox2D,
+        *,
+        label: str | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        corner_thickness: float | None = None,
+        stroke_alpha: float | None = None,
+        fill_alpha: float | None = None,
+        reticle: bool = True,
+    ):
+        return self._draw_rotated_rect_lowlevel(
+            center=rect.center,
+            size=rect.size,
+            direction=rect.rotation,
+            corners=rect.corners,
+            label=label,
+            color=color,
+            thickness=thickness,
+            corner_thickness=corner_thickness,
+            stroke_alpha=stroke_alpha,
+            fill_alpha=fill_alpha,
+            reticle=reticle,
+        )
+
+    def _draw_rotated_rect_lowlevel(
+        self,
+        *,
+        center: Vec2D,
+        size: Vec2D,
+        corners: Sequence[Vec2D],
+        direction: Vec2DLike | Angle,
+        label: str | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        corner_thickness: float | None = None,
+        stroke_alpha: float | None = None,
+        fill_alpha: float | None = None,
+        reticle: bool = True,
+    ):
+        color = color if color else self.next_qualitative_color()
+        thickness = thickness if thickness is not None else self.styles.rect_thickness
+        corner_thickness = corner_thickness if corner_thickness is not None else self.styles.rect_corner_thickness
+        stroke_alpha = stroke_alpha if stroke_alpha is not None else self.styles.rect_stroke_alpha
+        fill_alpha = fill_alpha if fill_alpha is not None else self.styles.rect_fill_alpha
+
+        self.context.line_width = thickness
+        self.context.fill_style = color
+        self.context.stroke_style = color
+
+        start = corners[0]
+
+        self.context.begin_path()
+        self.context.polygon(*[(x, y) for x, y in corners])
+
+        self.context.global_alpha = fill_alpha
+        self.context.fill()
+        self.context.global_alpha = stroke_alpha
+        self.context.stroke()
+
+        self.context.begin_path()
+        self.context.circle(start.x, start.y, corner_thickness)
+        self.context.fill()
+
+        self.context.global_alpha = 1
+        if label:
+            label_position = BBox2D.from_points(*corners).top_left
+            self.draw_label_px(
+                label_position.x,
+                label_position.y,
+                label,
+                color=color,
+                baseline="bottom",
+            )
+
+        if reticle:
+            reticle_radius = max(6, max(*size) / 8)
+            self.draw_reticle_marker_px(
+                position=center,
+                direction=direction,
+                radius=reticle_radius,
+                color=color,
+            )
+
+    def draw_rotated_rect(
+        self,
+        rect: OBBox2D,
+        *,
+        space: CoordinateSpaceOrMatrix,
+        label: str | None = None,
+        color: Color | None = None,
+        thickness: float | None = None,
+        corner_thickness: float | None = None,
+        stroke_alpha: float | None = None,
+        fill_alpha: float | None = None,
+        reticle: bool = True,
+    ):
+        matrix = self.matrix_for_space(space)
+        corners = list(matrix.map_points(rect.corners))
+        center = matrix.map_point(rect.center)
+        size = Vec2D(matrix.map_radius(rect.size.x), matrix.map_radius(rect.size.y))
+        direction = Vec2D(1, 0).rotate(rect.rotation)
+        direction = matrix.map_point(center + direction) - center
+
+        return self._draw_rotated_rect_lowlevel(
+            center=center,
+            size=size,
+            direction=rect.rotation,
+            corners=corners,
+            label=label,
+            color=color,
+            thickness=thickness,
+            corner_thickness=corner_thickness,
+            stroke_alpha=stroke_alpha,
+            fill_alpha=fill_alpha,
+            reticle=reticle,
+        )
 
     def draw_circle_px(
         self,
@@ -571,7 +774,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         position: Vec2DLike,
         direction: Vec2DLike | Angle,
         radius: float | None = None,
-        label: str = "",
+        label: str | None = None,
         feature_size: float | None = None,
         color: Color | None = None,
         thickness: float | None = None,
@@ -651,8 +854,10 @@ class Annotator(ImageEncodingWithToImageMixin):
         ctx.stroke_style = color
         ctx.stroke()
 
-        v_l = Vec2D(marker_p4 * 0.8, marker_p4 * 0.8)
-        self.draw_label_px(*v_l, text=label, color=color)
+        if label:
+            v_l = Vec2D(marker_p4 * 0.8, marker_p4 * 0.8)
+            self.draw_label_px(*v_l, text=label, color=color)
+
         ctx.restore()
 
     def draw_reticle_marker(
