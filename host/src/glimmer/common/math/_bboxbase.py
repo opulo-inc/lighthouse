@@ -12,6 +12,8 @@ from typing import Any, Self, override
 import pydantic
 import pydantic_core
 
+from glimmer.common.rich import rich_repr_as_repr
+
 from ._vecbase import VecBase
 
 
@@ -150,18 +152,17 @@ class BBoxBase[VecT: VecBase]:
     def __contains__(self, other: VecT):
         return self.contains_point(other)
 
-    @override
-    def __str__(self):
-        return f"({self._start} -> {self._end})"
-
-    @override
-    def __repr__(self):
-        return f"({self._start!r} -> {self._end!r})"
-
     def __rich_repr__(self):
-        yield self.__class__.__name__
-        yield "start", self._start
-        yield "end", self._end
+        yield "start", tuple(self._start)
+        yield "end", tuple(self._end)
+
+    __repr__ = rich_repr_as_repr
+
+    @override
+    def __format__(self, format_spec="") -> str:
+        return f"{self.__class__.__name__} @ {format(self.start, format_spec)} -> {format(self.end, format_spec)}"
+
+    __str__ = __format__
 
     @classmethod
     def __get_pydantic_core_schema__(

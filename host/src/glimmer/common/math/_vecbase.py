@@ -12,6 +12,8 @@ from typing import Any, Self, SupportsFloat, override
 import pydantic
 import pydantic_core
 
+from glimmer.common.rich import rich_repr_as_repr
+
 
 class VecBase:
     __slots__ = ("_elements",)
@@ -90,19 +92,17 @@ class VecBase:
         result = (an - bn for an, bn in zip_longest(self, other, fillvalue=0))
         return self.__class__(*result)
 
-    @override
-    def __str__(self):
-        els = (f"{e}" for e in self)
-        return f"({', '.join(els)})"
-
-    @override
-    def __repr__(self):
-        els = (str(e) for e in self)
-        return f"{self.__class__.__name__}({', '.join(els)})"
-
     def __rich_repr__(self):
-        yield self.__class__.__name__
-        yield from (str(e) for e in self)
+        yield from self
+
+    __repr__ = rich_repr_as_repr
+
+    @override
+    def __format__(self, format_spec="") -> str:
+        elements = (format(el, format_spec) for el in self)
+        return f"({', '.join(elements)})"
+
+    __str__ = __format__
 
     def __getitem__(self, index: int) -> float:
         return self._elements[index]
