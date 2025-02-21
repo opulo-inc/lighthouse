@@ -112,6 +112,20 @@ def test_equality():
     assert a != e
 
 
+def test_overlap_area():
+    a = OBBox2D((0, 0), (20, 10), Angle(degrees=0))
+    b = OBBox2D((0, 0), (20, 10), Angle(degrees=90))
+
+    assert a.intersection_area(b) == 100
+
+    c = OBBox2D((100, 100), (10, 10), Angle(degrees=0))
+
+    assert a.intersection_area(c) == 0
+    assert b.intersection_area(c) == 0
+
+    assert c.intersection_area(c) == c.area
+
+
 def test_repr():
     bb0 = OBBox2D((42, 52), (10, 10), Angle(degrees=0))
 

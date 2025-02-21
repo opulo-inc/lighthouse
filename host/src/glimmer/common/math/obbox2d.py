@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from typing import override
 
-from glimmer.common.math.angle import Angle
-from glimmer.common.math.bbox2d import BBox2D
+import shapely
+
 from glimmer.common.rich import rich_repr_as_repr
 
+from .angle import Angle
+from .bbox2d import BBox2D
 from .vec2d import Vec2D, Vec2DLike
 
 
@@ -128,6 +130,17 @@ class OBBox2D:
         other_corners = sorted(other.corners, key=lambda v: (v.x, v.y))
 
         return all(a.is_close(b) for a, b in zip(corners, other_corners, strict=True))
+
+    def intersection_area(self, other: OBBox2D) -> float:
+        """Returns the area of the intersection of this OBB and another. Returns 0 if there is no overlap."""
+        p1 = shapely.Polygon(self.corners)
+        p2 = shapely.Polygon(other.corners)
+        overlap = shapely.intersection(p1, p2)
+
+        if shapely.is_empty(overlap):
+            return 0
+
+        return shapely.area(overlap)
 
     @override
     def __eq__(self, other: object) -> bool:
