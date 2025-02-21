@@ -1,6 +1,6 @@
 [[images]]
 img = "cap-1.png"
-center_px = [648.6, 57.8]
+center_px = [648.6, 366.0]
 size_px = [57.8, 36.9]
 rotation = 90
 size_mm = [0.2032, 0.127]
@@ -95,7 +95,7 @@ size_mm = [8.3, 6.8]
 size_name = "SOT-223-3"
 
 [[images]]
-img = "qfp-42-1.png"
+img = "qfp-48-1.png"
 center_px = [649.4, 354.3]
 size_px = [273, 273]
 rotation = -1.8
@@ -120,7 +120,7 @@ size_name = "PicoBlade_53261-0271"
 
 [[images]]
 img = "inductor-1.png"
-center_px = [620.9, 354.4]
+center_px = [620.9, 364.4]
 size_px = [182.6, 178.7]
 rotation = 90
 size_mm = [6.3, 6.3]
