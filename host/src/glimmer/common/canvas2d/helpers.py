@@ -84,10 +84,10 @@ def stack_images(
     widths = [img.width for img in imgs]
     heights = [img.height for img in imgs]
 
-    total_width = sum(widths)
     frame_width = max(widths)
+    frame_height = max(heights)
+    total_width = sum(widths)
     total_height = sum(heights)
-    frame_height = max(widths)
 
     if direction == "horizontal":
         cvs = Canvas(total_width, frame_height)
