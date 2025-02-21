@@ -42,3 +42,5 @@ settings.toml
 *shapshot*.png
 graph*.webp
 graph*.png
+output.png
+output*.png
