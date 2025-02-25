@@ -28,6 +28,9 @@ def test_nth():
     assert colormaps.nth(colors, 0) == colors[0]
     assert colormaps.nth(colors, len(colors)) == colors[0]
     assert colormaps.nth(colors, len(colors) + 1) == colors[1]
+    assert colormaps.nth(colors, 0, reverse=True) == colors[-1]
+    assert colormaps.nth(colors, len(colors) - 1, reverse=True) == colors[0]
+    assert colormaps.nth(colors, len(colors), reverse=True) == colors[-1]
 
 
 def test_normalized():
@@ -36,6 +39,10 @@ def test_normalized():
     assert colormaps.normalized(colors, 1) == colors[-1]
     assert colormaps.normalized(colors, -1, vmin=-1, vmax=1) == colors[0]
     assert colormaps.normalized(colors, 1, vmin=-1, vmax=1) == colors[-1]
+    assert colormaps.normalized(colors, 1, vmin=1, vmax=0) == colors[0]
+    assert colormaps.normalized(colors, 0, vmin=1, vmax=0) == colors[-1]
+    assert colormaps.normalized(colors, 2, clip=True) == colors[-1]
+    assert colormaps.normalized(colors, -2, clip=True) == colors[0]
 
 
 @pytest.mark.parametrize(

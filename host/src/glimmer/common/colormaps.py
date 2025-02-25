@@ -29,18 +29,31 @@ def take(colormap: list[str], num: int) -> list[str]:
     return selected.tolist()
 
 
-def nth(colormap: list[str], n: int) -> str:
+def nth(colormap: list[str], n: int, *, reverse: bool = False) -> str:
     """Returns the n-th color in the colormap, wrapping if necessary."""
-    return colormap[n % len(colormap)]
+    index = n % len(colormap)
+    if reverse:
+        index = -1 - index
+
+    return colormap[index]
 
 
 def normalized(colormap: list[str], val: float, vmin: float = 0, vmax: float = 1, *, clip: bool = True):
     """Returns the color for given value within the interval (vmin, vmax)."""
-    val = (val - vmin) / (vmax - vmin)
+    if vmin > vmax:
+        reverse = True
+        vmin, vmax = vmax, vmin
+    else:
+        reverse = False
+
     if clip:
         val = np.clip(val, vmin, vmax)
-    index = round(val * (len(colormap) - 1))
-    return nth(colormap, index)
+
+    norm = (val - vmin) / (vmax - vmin)
+
+    size = len(colormap) - 1
+    index = round(norm * size)
+    return nth(colormap, index, reverse=reverse)
 
 
 def swatch(colormap: list[str]) -> canvas2d.ImageBitmap:
