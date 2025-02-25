@@ -135,6 +135,7 @@ class Angle:
         return sin, cos
 
     def normalized(self) -> Self:
+        """Returns the angle normalized within 0 to 360 degrees."""
         match self._kind:
             case _AngleKind.radians:
                 theta = self._value % _tau
@@ -145,6 +146,40 @@ class Angle:
                 theta = self._value % 360
                 if theta < 0:
                     theta += 360
+                return self.__class__(degrees=theta)
+
+    def normalized_180(self) -> Self:
+        """Returns the angle normalized within -180 to +180 degrees."""
+        theta = self._value
+        match self._kind:
+            case _AngleKind.radians:
+                while theta < -np.pi:
+                    theta += _tau
+                while theta > np.pi:
+                    theta -= _tau
+                return self.__class__(radians=theta)
+            case _AngleKind.degrees:
+                while theta < -180.0:
+                    theta += 360.0
+                while theta > 180.0:
+                    theta -= 360.0
+                return self.__class__(degrees=theta)
+
+    def normalized_90(self) -> Self:
+        """Returns the angle normalized within -90 to +90 degrees."""
+        theta = self._value
+        match self._kind:
+            case _AngleKind.radians:
+                while theta < -np.pi / 2:
+                    theta += np.pi
+                while theta > np.pi / 2:
+                    theta -= np.pi
+                return self.__class__(radians=theta)
+            case _AngleKind.degrees:
+                while theta < -90:
+                    theta += 180
+                while theta > 90.0:
+                    theta -= 180.0
                 return self.__class__(degrees=theta)
 
     def distance(self, other: Self) -> Self:
@@ -196,6 +231,13 @@ class Angle:
                 return self.__class__(radians=-self._value)
             case _AngleKind.degrees:
                 return self.__class__(degrees=-self._value)
+
+    def __abs__(self) -> Self:
+        match self._kind:
+            case _AngleKind.radians:
+                return self.__class__(radians=abs(self._value))
+            case _AngleKind.degrees:
+                return self.__class__(degrees=abs(self._value))
 
     def __add__(self, other: Self) -> Self:
         match self._kind:

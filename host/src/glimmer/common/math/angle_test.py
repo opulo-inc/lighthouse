@@ -88,6 +88,51 @@ def test_normalized(degs, expected):
 
 
 @pytest.mark.parametrize(
+    ("degs", "expected"),
+    [
+        (0, 0),
+        (180, 180),
+        (360, 0),
+        (361, 1),
+        (-1, -1),
+        (-90, -90),
+        (-180, -180),
+        (-360, 0),
+        (-270, 90),
+        (270, -90),
+    ],
+)
+def test_normalized_180(degs, expected):
+    a = Angle(degrees=degs).normalized_180()
+    assert round(a.degrees) == expected
+
+    b = Angle(degrees=degs).as_radians().normalized_180()
+    assert round(b.degrees) == expected
+
+
+@pytest.mark.parametrize(
+    ("degs", "expected"),
+    [
+        (0, 0),
+        (90, 90),
+        (-90, -90),
+        (45, 45),
+        (-45, -45),
+        (180, 0),
+        (-180, 0),
+        (270, 90),
+        (-270, -90),
+    ],
+)
+def test_normalized_90(degs, expected):
+    a = Angle(degrees=degs).normalized_90()
+    assert round(a.degrees) == expected
+
+    b = Angle(degrees=degs).as_radians().normalized_90()
+    assert round(b.degrees) == expected
+
+
+@pytest.mark.parametrize(
     ("start", "end", "expected"),
     [
         (0, 10, 10),
