@@ -55,8 +55,10 @@
         "mjpeg",
         "ndarray",
         "Opulo",
+        "Otsu's",
         "pylance's",
         "serialio",
+        "tomasi",
         "unflatten",
         "ustreamer",
         "Zustand"
