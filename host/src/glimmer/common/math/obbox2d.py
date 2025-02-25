@@ -110,10 +110,8 @@ class OBBox2D:
     def swap_dimensions(self) -> OBBox2D:
         """Returns an equivalent OBB but with width and height swapped. Rotation is normalized."""
         width, height = self.height, self.width
-        rotation = (self.rotation + Angle(degrees=90)).normalized()
 
-        if rotation.degrees >= 180:
-            rotation -= Angle(degrees=180)
+        rotation = (self.rotation + Angle(degrees=90)).normalized_90()
 
         return OBBox2D(self.center, (width, height), rotation)
 
@@ -126,6 +124,9 @@ class OBBox2D:
 
         This equality is computed by comparing the corners of the OBB.
         """
+        if self == other:
+            return True
+
         corners = sorted(self.corners, key=lambda v: (v.x, v.y))
         other_corners = sorted(other.corners, key=lambda v: (v.x, v.y))
 
@@ -141,6 +142,31 @@ class OBBox2D:
             return 0
 
         return shapely.area(overlap)
+
+    def intersection_over_union(self, other: OBBox2D) -> float:
+        if self.is_equivalent(other):
+            return 1
+
+        intersection_area = self.intersection_area(other)
+
+        if intersection_area == 0:
+            return 0
+
+        union_area = (self.area + other.area) - intersection_area
+
+        if union_area == 0:
+            return 0
+
+        return intersection_area / union_area
+
+    def normalized(self) -> OBBox2D:
+        obb = self
+        if obb.width < obb.height:
+            obb = obb.swap_dimensions()
+
+        rot = obb.rotation.normalized_90()
+
+        return obb.with_rotation(rot)
 
     @override
     def __eq__(self, other: object) -> bool:
