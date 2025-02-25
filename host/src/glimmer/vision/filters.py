@@ -25,6 +25,22 @@ def blur_gaussian(img: VisionImage, ksize: int, sigma: float = 0) -> VisionImage
     return img
 
 
+def edge_preserving_filter(img: VisionImage, sigma_s: float = 60, sigma_r: float = 0.2) -> VisionImage:
+    """Edge-aware smoothing filter.
+
+    Refs:
+    - https://docs.opencv.org/4.11.0/df/dac/group__photo__render.html#gafaee2977597029bc8e35da6e67bd31f7
+    """
+    cv2.edgePreservingFilter(
+        img.mat,
+        dst=img.mat,
+        flags=cv2.NORMCONV_FILTER,
+        sigma_s=sigma_s,
+        sigma_r=sigma_r,
+    )
+    return img
+
+
 def threshold_sauvola(img: VisionImage, window_size: int = 15, k: float = 0.2, r: int = 127) -> VisionImage:
     """Local thresholding using Sauvola's technique, great for thresholding images such as black text on white paper.
 
@@ -54,6 +70,73 @@ def threshold_sauvola(img: VisionImage, window_size: int = 15, k: float = 0.2, r
     img.mat = thresh.astype(np.uint8) * np.uint8(255)
 
     return img
+
+
+def threshold_otsu(img: VisionImage) -> tuple[VisionImage, float]:
+    """Calculates the image threshold using Otsu's method and applies binary thresholding.
+
+    Returns: the image along with the calculated threshold.
+
+    See:
+    - https://scikit-image.org/docs/stable/api/skimage.filters.html#skimage.filters.threshold_otsu
+    - https://docs.opencv.org/4.11.0/d7/d1b/group__imgproc__misc.html#gae8a4a146d1ca78c626a53577199e9c57
+    """
+    img.to_grayscale()
+
+    otsu, mat = cv2.threshold(
+        img.mat,
+        0,
+        255,
+        cv2.THRESH_BINARY | cv2.THRESH_OTSU,
+    )
+    img.mat = mat
+
+    return img, otsu
+
+
+def threshold_adaptive_otsu(img: VisionImage) -> tuple[VisionImage, float]:
+    """Adaptive version of `threshold_otsu` intended to better preserve strong edges.
+
+    Based on "A Novel Industrial Chip Parameters Identification Method Based on Cascaded Region Segmentation for
+    Surface-Mount Equipment" IEEE TRANSACTIONS ON INDUSTRIAL ELECTRONICS, VOL. 69, NO. 5, MAY 2022.
+    https://doi.org/10.1109/TIE.2021.3082072
+    """
+    img.to_grayscale()
+
+    # Determine the adaptive threshold for FAST.
+    # First step - create four shifted versions of the source image
+    shift_amount = 3
+    up_mat = np.roll(img.mat, (-shift_amount, 0), (0, 1))
+    down_mat = np.roll(img.mat, (shift_amount, 0), (0, 1))
+    left_mat = np.roll(img.mat, (0, -shift_amount), (0, 1))
+    right_mat = np.roll(img.mat, (0, shift_amount), (0, 1))
+
+    # Second step - subtract shifted images from source image and run Otsu's thresholding on the difference.
+    shifted_otsu_thresholds = []
+    for mat in (up_mat, down_mat, left_mat, right_mat):
+        cv2.subtract(img.mat, mat, mat)
+        otsu, _ = cv2.threshold(
+            mat,
+            0,
+            255,
+            # TODO: Use cv2.THRESH_DRYRUN once 4.12 is available.
+            cv2.THRESH_BINARY | cv2.THRESH_OTSU,
+            mat,
+        )
+        shifted_otsu_thresholds.append(otsu)
+
+    # Third step - take the mean of the shifted thresholds as the adaptive threshold.
+    otsu_auto = np.mean(shifted_otsu_thresholds, dtype=float)
+
+    cv2.threshold(
+        img.mat,
+        int(otsu_auto),
+        255,
+        cv2.THRESH_BINARY,
+        img.mat,
+    )
+
+    return img, otsu_auto
 
 
 def adjust_gamma(img: VisionImage, gamma: float = 1.0, gain: float = 1.0) -> VisionImage:
