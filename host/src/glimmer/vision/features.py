@@ -55,3 +55,90 @@ def canny_edge_auto_threshold(
     high_threshold = int(min(255, med * (1.0 - threshold_spread)))
 
     return canny_edge(img, low_threshold=low_threshold, high_threshold=high_threshold, aperture_size=aperture_size)
+
+
+def corners_shi_tomasi(
+    img: VisionImage,
+    *,
+    quality_level: float = 0.1,
+    min_distance: float = 3,
+    max_corners: int = 0,
+    block_size: int = 3,
+) -> np.ndarray:
+    """Detects strong corners in the image using the Shi-Tomasi method.
+
+    Refs:
+    - https://docs.opencv.org/4.x/dd/d1a/group__imgproc__feature.html#ga1d6bb77486c8f92d79c8793ad995d541
+    """
+    img.to_grayscale()
+
+    corners = cv2.goodFeaturesToTrack(
+        image=img.mat,
+        maxCorners=max_corners,
+        qualityLevel=quality_level,
+        minDistance=min_distance,
+        blockSize=block_size,
+    )
+
+    return _corners_to_array(corners)
+
+
+def corners_harris(
+    img: VisionImage,
+    *,
+    quality_level: float = 0.1,
+    min_distance: float = 3,
+    max_corners: int = 0,
+    block_size: int = 3,
+    k: float = 0.04,
+) -> np.ndarray:
+    """Detects strong corners in the image using the Harris method.
+
+    Refs:
+    - https://docs.opencv.org/4.x/dd/d1a/group__imgproc__feature.html#ga1d6bb77486c8f92d79c8793ad995d541
+    """
+    img.to_grayscale()
+
+    corners = cv2.goodFeaturesToTrack(
+        image=img.mat,
+        maxCorners=max_corners,
+        qualityLevel=quality_level,
+        minDistance=min_distance,
+        blockSize=block_size,
+        k=k,
+        useHarrisDetector=True,
+    )
+
+    return _corners_to_array(corners)
+
+
+def corners_subpix(
+    img: VisionImage,
+    *,
+    corners: np.ndarray,
+    window_size: int = 11,
+) -> np.ndarray:
+    """Refines the position of corners down to subpixel coordinates.
+
+    Refs:
+    - https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.corner_subpix
+    """
+    corners = corners.reshape((1, -1, 2))
+
+    criteria = (
+        cv2.TERM_CRITERIA_EPS + cv2.TermCriteria_COUNT,
+        40,  # Max count
+        0.001,  # Epsilon
+    )
+    corners = cv2.cornerSubPix(
+        img.mat, corners, winSize=(window_size, window_size), zeroZone=(-1, -1), criteria=criteria
+    )
+
+    return _corners_to_array(corners)
+
+
+def _corners_to_array(keypoints):
+    if keypoints is None:
+        return np.array([], dtype=np.float64).reshape((-1, 2))
+
+    return keypoints.reshape((-1, 2))

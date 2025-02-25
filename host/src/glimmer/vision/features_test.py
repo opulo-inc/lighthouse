@@ -4,9 +4,16 @@
 
 
 from glimmer.common.testing import assert_images
+from glimmer.vision.annotation import Annotator
 
 from ._test_helpers import load_fiducial_img
-from .features import canny_edge, canny_edge_auto_threshold
+from .features import (
+    canny_edge,
+    canny_edge_auto_threshold,
+    corners_harris,
+    corners_shi_tomasi,
+    corners_subpix,
+)
 
 
 def test_canny_edge():
@@ -25,3 +32,49 @@ def test_canny_edge_auto_narrow():
     src = load_fiducial_img()
     result = canny_edge_auto_threshold(src, threshold_spread=0.1)
     assert_images("auto", result, tolerance=50)
+
+
+def test_corners_shi_tomasi():
+    src = load_fiducial_img()
+    results = corners_shi_tomasi(src, quality_level=0.5, min_distance=50)
+    ann = Annotator(src)
+
+    for x, y in results:
+        ann.draw_circle_px(x, y, 3)
+
+    assert_images("auto", ann, tolerance=50)
+
+
+def test_corners_shi_tomasi_empty():
+    src = load_fiducial_img()
+    results = corners_shi_tomasi(src, quality_level=10)
+    ann = Annotator(src)
+
+    for x, y in results:
+        ann.draw_circle_px(x, y, 3)
+
+    assert_images("auto", ann, tolerance=50)
+
+
+def test_corners_harris():
+    src = load_fiducial_img()
+    results = corners_harris(src, quality_level=0.2, min_distance=20)
+    ann = Annotator(src)
+
+    for x, y in results:
+        ann.draw_circle_px(x, y, 3)
+
+    assert_images("auto", ann, tolerance=50)
+
+
+def test_corners_subpix():
+    src = load_fiducial_img()
+    corners = corners_harris(src, quality_level=0.2, min_distance=20)
+    results = corners_subpix(src, corners=corners)
+
+    ann = Annotator(src)
+
+    for x, y in results:
+        ann.draw_circle_px(x, y, 3)
+
+    assert_images("auto", ann, tolerance=50)
