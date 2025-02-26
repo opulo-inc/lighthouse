@@ -44,3 +44,6 @@ graph*.webp
 graph*.png
 output.png
 output*.png
+/*.png
+/*.webp
+/*.jpg
