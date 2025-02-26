@@ -3,10 +3,14 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+import cv2
+import numpy as np
+import pytest
 import rich.pretty
 
 from .angle import Angle
 from .obbox2d import OBBox2D
+from .vec2d import Vec2D
 
 
 def test_construct():
@@ -15,6 +19,104 @@ def test_construct():
     assert bb.center == (100, 100)
     assert bb.size == (50, 100)
     assert bb.rotation.degrees == 90
+
+
+def test_from_points_simple():
+    bb = OBBox2D.from_points([(0, 0), (20, 10), (20, 0), (0, 10)])
+    assert bb.center == (10, 5)
+    assert bb.size == (20, 10)
+    assert bb.rotation.degrees == 0
+
+    bb = OBBox2D.from_points([(0, 0), (10, 20), (0, 20), (10, 0)])
+    assert bb.center == (5, 10)
+    assert bb.size == (10, 20)
+    assert bb.rotation.degrees == 0
+
+    bb = OBBox2D.from_points([(50 + 0, 50 + 0), (50 + 20, 50 + 10), (50 + 20, 50 + 0), (50 + 0, 50 + 10)])
+    assert bb.center == (50 + 10, 50 + 5)
+    assert bb.size == (20, 10)
+    assert bb.rotation.degrees == 0
+
+    bb = OBBox2D.from_points([Vec2D.create(p) for p in [(0, 0), (20, 10), (20, 0), (0, 10)]])
+    assert bb.center == (10, 5)
+    assert bb.size == (20, 10)
+    assert bb.rotation.degrees == 0
+
+
+def test_from_points_reciprocal():
+    bb0 = OBBox2D((75, 100), (50, 100), Angle(degrees=90))
+    bb1 = OBBox2D.from_points(bb0.corners)
+    assert bb1.is_equivalent(bb0)
+
+    bb0 = OBBox2D((75, 100), (50, 100), Angle(degrees=45))
+    bb1 = OBBox2D.from_points(bb0.corners)
+    assert bb1.is_equivalent(bb0)
+
+    bb0 = OBBox2D((75, 100), (50, 100), Angle(degrees=-45))
+    bb1 = OBBox2D.from_points(bb0.corners)
+    assert bb1.is_equivalent(bb0)
+
+
+def test_from_points_empty():
+    bb0 = OBBox2D.from_points([])
+    assert bb0.is_empty()
+    assert not bb0.is_valid()
+
+    bb1 = OBBox2D.from_points([(0, 0)])
+    assert bb1.is_empty()
+    assert not bb1.is_valid()
+
+    bb2 = OBBox2D.from_points([(0, 0), (1, 1)])
+    assert bb2.is_empty()
+    assert not bb2.is_valid()
+
+
+def test_from_points_invalid():
+    bb0 = OBBox2D.from_points([(0, 0), (0, 0), (0, 0), (0, 0)])
+    assert bb0.is_empty()
+    assert not bb0.is_valid()
+
+
+def test_from_opencv():
+    rrect = cv2.RotatedRect((75, 100), (20, 10), 45)
+    bb0 = OBBox2D.from_opencv(rrect)
+    assert bb0.center == (75, 100)
+    assert bb0.size == (20, 10)
+    assert bb0.rotation.degrees == 45
+
+    bb1 = OBBox2D.from_opencv(((75, 100), (20, 10), 45))
+    assert bb1.center == (75, 100)
+    assert bb1.size == (20, 10)
+    assert bb1.rotation.degrees == 45
+
+    rrect = cv2.minAreaRect(np.array([[0, 0], [10, 0], [10, 20], [0, 20]]))
+    bb2 = OBBox2D.from_opencv(rrect)
+    assert bb2.center == (5, 10)
+    assert bb2.size == (20, 10)
+    assert bb2.rotation.degrees == 90
+
+
+def test_from_points_opencv_equivalence():
+    # This test checks our use of Shapely's from_points() against opencv's minAreaRect()
+    points0 = np.array([[0, 0], [10, 0], [10, 20], [0, 20]])
+    bb0_cv = OBBox2D.from_opencv(cv2.minAreaRect(points0))
+    bb0_shapely = OBBox2D.from_points(points0)
+    assert bb0_cv.is_valid()
+    assert bb0_shapely.is_valid()
+    assert bb0_cv.is_equivalent(bb0_shapely)
+
+    # OpenCV will end up computing this using 32-bit floats, so some looseness is needed during comparison due to
+    # floating point errors. As such, is_equivalent() won't work for assetion, so we assert properties individually.
+    points1 = np.array([[50, 100], [30, 20], [110, 40], [200, 20]])
+    bb1_cv = OBBox2D.from_opencv(cv2.minAreaRect(points1)).normalized()
+    bb1_shapely = OBBox2D.from_points(points1).normalized()
+
+    assert bb1_cv.is_valid()
+    assert bb1_shapely.is_valid()
+    assert bb1_cv.center.is_close(bb1_shapely.center, rel=1e-6)
+    assert bb1_cv.size.is_close(bb1_shapely.size, rel=1e-6)
+    assert bb1_cv.rotation.degrees == pytest.approx(bb1_shapely.rotation.degrees)
+    assert bb1_cv.intersection_over_union(bb1_shapely) > 0.9999999
 
 
 def test_corners():

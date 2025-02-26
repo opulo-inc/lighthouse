@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import override
 
+import cv2
+import numpy as np
 import shapely
 
 from glimmer.common.rich import rich_repr_as_repr
@@ -30,6 +33,65 @@ class OBBox2D:
         self._size = Vec2D.create(size)
         self._rotation = rotation
 
+    @classmethod
+    def empty(cls) -> OBBox2D:
+        """Creates an empty OBB"""
+        return cls((0, 0), (0, 0), Angle(degrees=0))
+
+    @classmethod
+    def from_points(cls, points: Sequence[Vec2DLike] | np.ndarray) -> OBBox2D:
+        """Creates a minimum, oriented bounding box that envelopes the given points.
+
+        If there are less than 3 points provided or if the points do not have a valid envelope, an empty OBB is
+        returned.
+
+        NOTE: This currently uses Shapely's `oriented_envelope` over OpenCV's `minAreaRect`, since Shapely's works
+              across data types.
+        """
+        if len(points) < 3:
+            return cls.empty()
+
+        points = np.array(points, dtype=float)
+
+        multipoints = shapely.MultiPoint(points)
+        poly = shapely.oriented_envelope(multipoints)
+
+        if not isinstance(poly, shapely.Polygon):
+            return cls.empty()
+
+        p0, p1, p2, p3 = poly.exterior.coords[:4]
+
+        return cls.from_corners(p0, p1, p2, p3)
+
+    @classmethod
+    def from_corners(cls, p0: Vec2DLike, p1: Vec2DLike, p2: Vec2DLike, p3: Vec2DLike) -> OBBox2D:
+        """Creates an OBB given four oriented corners.
+
+        NOTE: This assumes the corners form a valid oriented rectangle but does not check this constraint, as such,
+              invalid corners will yield nonsensical results.
+        """
+        p0, p1, p2, p3 = (Vec2D.create(p) for p in (p0, p1, p2, p3))
+
+        center = Vec2D((p0.x + p2.x) / 2, (p0.y + p2.y) / 2)
+        e01 = p0 - p1
+        e12 = p1 - p2
+        size = (e12.magnitude(), e01.magnitude())
+        c0 = p0 - center
+        c1 = p1 - center
+        angle = (c0 + c1).angle()
+
+        return cls(center, size, angle)
+
+    @classmethod
+    def from_opencv(cls, rrect: cv2.RotatedRect | tuple[cv2.typing.Point2f, cv2.typing.Size2f, float]) -> OBBox2D:
+        """Creates an OBB from OpenCV's `RotatedRect` or the tuple representation of a rotated rect."""
+        if isinstance(rrect, cv2.RotatedRect):
+            center, size, angle = rrect.center, rrect.size, rrect.angle
+        else:
+            center, size, angle = rrect
+
+        return cls(center, size, Angle(degrees=angle))
+
     def replace(
         self,
         center: Vec2DLike | None = None,
@@ -41,6 +103,12 @@ class OBBox2D:
             size=size if size is not None else self.size,
             rotation=rotation if rotation is not None else self.rotation,
         )
+
+    def is_empty(self):
+        return self.area == 0
+
+    def is_valid(self):
+        return not self.is_empty()
 
     @property
     def center(self) -> Vec2D:
