@@ -4,7 +4,7 @@
 
 
 from .default import Canvas, CanvasRenderingContext2D, ImageBitmap
-from .helpers import ImageTransforms, transform_image
+from .helpers import ImageTransforms, stack_images, transform_image
 from .types import (
     Color,
     FillRule,
@@ -49,5 +49,6 @@ __all__ = [
     "SupportsToImage",
     "TextAlign",
     "TextBaseline",
+    "stack_images",
     "transform_image",
 ]
