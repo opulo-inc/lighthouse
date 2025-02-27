@@ -69,7 +69,7 @@ class Circle(SupportsCameraPoseTransform, tuple[float, float, float]):
 
     def draw(self, annotator: Annotator):
         x, y, r = self
-        annotator.draw_circle_px(x, y, r, label=self.label)
+        annotator.draw_circle_marker_px(x, y, r, label=self.label)
 
 
 class CameraPosedCircle(CameraPosedValue[Circle]):
@@ -83,7 +83,7 @@ class CameraPosedCircle(CameraPosedValue[Circle]):
                 c = self.camera
             case "world":
                 c = self.world
-        annotator.draw_circle(c.x, c.y, c.r, space=space, label=c.label, **kwargs)
+        annotator.draw_circle_marker(c.x, c.y, c.r, space=space, label=c.label, **kwargs)
 
 
 def lowlevel_detect_circles_via_hough(

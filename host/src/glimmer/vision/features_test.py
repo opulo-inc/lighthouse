@@ -40,7 +40,7 @@ def test_corners_shi_tomasi():
     ann = Annotator(src)
 
     for x, y in results:
-        ann.draw_circle_px(x, y, 3)
+        ann.draw_circle_marker_px(x, y, 3)
 
     assert_images("auto", ann, tolerance=50)
 
@@ -51,7 +51,7 @@ def test_corners_shi_tomasi_empty():
     ann = Annotator(src)
 
     for x, y in results:
-        ann.draw_circle_px(x, y, 3)
+        ann.draw_circle_marker_px(x, y, 3)
 
     assert_images("auto", ann, tolerance=50)
 
@@ -62,7 +62,7 @@ def test_corners_harris():
     ann = Annotator(src)
 
     for x, y in results:
-        ann.draw_circle_px(x, y, 3)
+        ann.draw_circle_marker_px(x, y, 3)
 
     assert_images("auto", ann, tolerance=50)
 
@@ -75,6 +75,6 @@ def test_corners_subpix():
     ann = Annotator(src)
 
     for x, y in results:
-        ann.draw_circle_px(x, y, 3)
+        ann.draw_circle_marker_px(x, y, 3)
 
     assert_images("auto", ann, tolerance=50)
