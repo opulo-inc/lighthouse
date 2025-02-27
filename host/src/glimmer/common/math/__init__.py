@@ -6,6 +6,7 @@ from .angle import Angle
 from .bbox2d import BBox2D
 from .bbox3d import BBox3D
 from .matrix3 import Matrix3
+from .obbox2d import OBBox2D
 from .vec2d import Vec2D, Vec2DLike
 from .vec3d import Vec3D
 
@@ -14,6 +15,7 @@ __all__ = [
     "BBox2D",
     "BBox3D",
     "Matrix3",
+    "OBBox2D",
     "Vec2D",
     "Vec2DLike",
     "Vec3D",
