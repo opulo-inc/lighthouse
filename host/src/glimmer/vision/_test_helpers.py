@@ -3,8 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import resources
-from glimmer.common.math import Vec2DLike
-from glimmer.common.math.vec2d import Vec2D
+from glimmer.common.math import Vec2D, Vec2DLike
 
 from .camera_pose import CameraPose
 from .image import VisionImage

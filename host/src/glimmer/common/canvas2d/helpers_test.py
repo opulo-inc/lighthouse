@@ -5,7 +5,7 @@
 import pytest
 
 from glimmer.common import resources
-from glimmer.common.math.matrix3 import Matrix3
+from glimmer.common.math import Matrix3
 from glimmer.common.testing import assert_images, expected_image_path
 
 from .default import ImageBitmap

@@ -18,16 +18,12 @@ from glimmer.common.canvas2d import (
     Color,
     GlobalCompositeOperation,
     IImageBitmap,
+    ImageBitmap,
     SupportsImageData,
+    TextBaseline,
 )
-from glimmer.common.canvas2d.default import ImageBitmap
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
-from glimmer.common.canvas2d.types import TextBaseline
-from glimmer.common.math import Vec2D, Vec2DLike
-from glimmer.common.math.angle import Angle
-from glimmer.common.math.bbox2d import BBox2D
-from glimmer.common.math.matrix3 import Matrix3
-from glimmer.common.math.obbox2d import OBBox2D
+from glimmer.common.math import Angle, BBox2D, Matrix3, OBBox2D, Vec2D, Vec2DLike
 
 from .camera_pose import CameraPose
 from .image import VisionImage, VisionImageCheckpoint

@@ -7,8 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
-from glimmer.common.math import Matrix3, Vec2D
-from glimmer.common.math.angle import Angle
+from glimmer.common.math import Angle, Matrix3, Vec2D
 
 from .default import Canvas, ImageBitmap
 from .types import IImageBitmap, SupportsImageData

@@ -2,8 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.math._bboxbase import BBoxBase
-
+from ._bboxbase import BBoxBase
 from .vec2d import Vec2D
 
 

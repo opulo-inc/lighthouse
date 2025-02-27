@@ -8,10 +8,7 @@ from math import floor
 import numpy as np
 
 from glimmer.common import canvas2d, resources
-from glimmer.common.math import Vec2D
-from glimmer.common.math.angle import Angle
-from glimmer.common.math.bbox2d import BBox2D
-from glimmer.common.math.obbox2d import OBBox2D
+from glimmer.common.math import Angle, BBox2D, OBBox2D, Vec2D
 from glimmer.common.testing import assert_images
 
 from .annotation import Annotator

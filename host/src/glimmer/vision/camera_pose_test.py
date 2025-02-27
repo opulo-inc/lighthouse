@@ -5,8 +5,7 @@
 import pytest
 
 from glimmer.common import resources
-from glimmer.common.math import Matrix3
-from glimmer.common.math.vec2d import Vec2D
+from glimmer.common.math import Matrix3, Vec2D
 from glimmer.vision._test_helpers import load_camera_pose_from_tomldata
 
 from .camera_pose import CameraPose
