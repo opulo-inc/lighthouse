@@ -51,11 +51,6 @@ class AnnotationStyles:
     crosshair_thickness: float = 3
     crosshair_blend: GlobalCompositeOperation = "source-over"
 
-    circle_thickness: float = 3
-    circle_center_thickness: float = 4
-    circle_stroke_alpha: float = 0.8
-    circle_fill_alpha: float = 0.1
-
     rect_thickness: float = 3
     rect_corner_thickness: float = 4
     rect_stroke_alpha: float = 0.8
@@ -65,6 +60,11 @@ class AnnotationStyles:
     arrow_arm_length: float = 10
     arrow_outline_color: Color = "#000"
     arrow_outline_thickness: float = 3
+
+    circle_marker_thickness: float = 3
+    circle_marker_center_thickness: float = 4
+    circle_marker_stroke_alpha: float = 0.8
+    circle_marker_fill_alpha: float = 0.1
 
     reticle_marker_radius: float = 30
     reticle_marker_thickness: float = 3
@@ -506,16 +506,64 @@ class Annotator(ImageEncodingWithToImageMixin):
         *,
         label: str | None = None,
         color: Color | None = None,
+    ):
+        color = color if color else self.next_qualitative_color()
+
+        self.context.fill_style = color
+
+        self.context.begin_path()
+        self.context.circle(x, y, radius)
+        self.context.fill()
+
+        if label:
+            self.draw_label_px(
+                x + radius * 3 / 4,
+                y + radius * 3 / 4,
+                label,
+                color=color,
+            )
+
+    def draw_circle(
+        self,
+        x: float,
+        y: float,
+        radius: float,
+        *,
+        space: CoordinateSpaceOrMatrix,
+        label: str | None = None,
+        color: Color | None = None,
+    ):
+        matrix = self.matrix_for_space(space)
+        x, y = matrix.map_point(x, y)
+        radius = matrix.map_radius(radius)
+        return self.draw_circle_px(
+            x,
+            y,
+            radius,
+            label=label,
+            color=color,
+        )
+
+    def draw_circle_marker_px(
+        self,
+        x: float,
+        y: float,
+        radius: float,
+        *,
+        label: str | None = None,
+        color: Color | None = None,
         thickness: float | None = None,
         center_thickness: float | None = None,
         stroke_alpha: float | None = None,
         fill_alpha: float | None = None,
     ):
         color = color if color else self.next_qualitative_color()
-        thickness = thickness if thickness is not None else self.styles.circle_thickness
-        center_thickness = center_thickness if center_thickness is not None else self.styles.circle_center_thickness
-        stroke_alpha = stroke_alpha if stroke_alpha is not None else self.styles.circle_stroke_alpha
-        fill_alpha = fill_alpha if fill_alpha is not None else self.styles.circle_fill_alpha
+        thickness = thickness if thickness is not None else self.styles.circle_marker_thickness
+        center_thickness = (
+            center_thickness if center_thickness is not None else self.styles.circle_marker_center_thickness
+        )
+        stroke_alpha = stroke_alpha if stroke_alpha is not None else self.styles.circle_marker_stroke_alpha
+        fill_alpha = fill_alpha if fill_alpha is not None else self.styles.circle_marker_fill_alpha
 
         self.context.line_width = thickness
         self.context.fill_style = color
@@ -548,7 +596,7 @@ class Annotator(ImageEncodingWithToImageMixin):
                 color=color,
             )
 
-    def draw_circle(
+    def draw_circle_marker(
         self,
         x: float,
         y: float,
@@ -565,7 +613,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         matrix = self.matrix_for_space(space)
         x, y = matrix.map_point(x, y)
         radius = matrix.map_radius(radius)
-        return self.draw_circle_px(
+        return self.draw_circle_marker_px(
             x,
             y,
             radius,

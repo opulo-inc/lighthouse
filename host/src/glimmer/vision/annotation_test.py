@@ -5,6 +5,8 @@
 
 from math import floor
 
+import numpy as np
+
 from glimmer.common import canvas2d, resources
 from glimmer.common.math import Vec2D
 from glimmer.common.math.angle import Angle
@@ -101,7 +103,7 @@ def test_draw_rotated_rect_px():
     ann = Annotator(coins)
     ann.darken(0.8)
 
-    for n, angle in enumerate(numpy.linspace(-360, +360, num=24)):
+    for n, angle in enumerate(np.linspace(-360, +360, num=24)):
         x = 80 + (120 * (n % 6))
         y = 80 + (140 * floor(n / 6))
         ann.draw_rotated_rect_px(OBBox2D((x, y), (75, 50), Angle(degrees=angle)), label=f"{angle:.0f} deg")
@@ -140,6 +142,25 @@ def test_draw_circle_spaces():
     ann1.draw_circle(101, 101, 5, label="circle", space="world")
     ann2 = Annotator(coins)
     ann2.draw_circle(1, 1, 5, label="circle", space="camera")
+
+    assert_images(ann1, ann2)
+    assert_images("auto", ann1)
+
+
+def test_draw_circle_marker_px():
+    coins = load_coins_image()
+    ann = Annotator(coins)
+    ann.draw_circle_marker_px(100, 100, 50, label="circle")
+    assert_images("auto", ann)
+
+
+def test_draw_circle_marker_spaces():
+    coins = load_coins_image()
+
+    ann1 = Annotator(coins)
+    ann1.draw_circle_marker(101, 101, 5, label="circle", space="world")
+    ann2 = Annotator(coins)
+    ann2.draw_circle_marker(1, 1, 5, label="circle", space="camera")
 
     assert_images(ann1, ann2)
     assert_images("auto", ann1)
@@ -249,10 +270,10 @@ def test_zoom_px():
     coins = load_coins_image()
     ann = Annotator(coins)
     ann.draw_crosshairs(0, 0, color="#0f0", space="camera")
-    ann.draw_circle(1, 1, radius=3, color="#0f0", space="camera")
+    ann.draw_circle_marker(1, 1, radius=3, color="#0f0", space="camera")
     ann.zoom_px(3)
     ann.draw_crosshairs(0, 0, color="#f00", space="camera")
-    ann.draw_circle(1, 1, radius=3, color="#f00", space="camera")
+    ann.draw_circle_marker(1, 1, radius=3, color="#f00", space="camera")
 
     # NOTE: The circle is intentionally offset from the crosshairs!
     assert_images("auto", ann, 100)
@@ -263,10 +284,10 @@ def test_zoom_non_center():
     x, y = -18, -19
     ann = Annotator(coins)
     ann.draw_crosshairs(x, y, color="#0f0", space="camera")
-    ann.draw_circle(x + 1, y + 1, radius=3, color="#0f0", space="camera")
+    ann.draw_circle_marker(x + 1, y + 1, radius=3, color="#0f0", space="camera")
     ann.zoom(2, center=(x, y), space="camera")
     ann.draw_crosshairs(x, y, color="#f00", space="camera")
-    ann.draw_circle(x + 1, y + 1, radius=3, color="#f00", space="camera")
+    ann.draw_circle_marker(x + 1, y + 1, radius=3, color="#f00", space="camera")
 
     # NOTE: The circle is intentionally offset from the crosshairs!
     assert_images("auto", ann, 100)
