@@ -4,6 +4,51 @@
 
 ## Pre-release sprints
 
+
+### February 28th, 2025
+
+This sprint focused on prototyping part detection and laying the foundational code needed to support it, starting with a hand-annotated ground truth dataset for testing and validating the performance of whichever implementation(s) we decide to put together. The new `OBBox2D` class provides a way to represent an oriented bounding box (rotated rectangle), which is what part detection ultimately needs to figure out. A slew of new vision-related code for filtering and feature detection were added during part detection prototyping, and improvements to annotation were made to support visualizing results. The prototype part detection code hasn't been committed yet, but is showing promising initial results, with 95%+ accuracy across the reference dataset.
+
+Math:
+
+-   Added `OBBox2D` for representing rotated rectangles, this also brought in a dependency on the `shapely` library.
+-   Improved `Angle`, allowing it to keep track of its internal value in radians or degrees to reduce floating point error creep when operations are done on degrees. Added additional functionality with `Angle.sincos()`, `normalized_180()`, `normalized_90()`, and `__abs__()`.
+-   Updated `BBoxBase`, `VecBase`, `Angle`, and `Matrix3` to have better `__repr__`, `__str__`, `__format__`, and `__rich_repr__` implementations, making it easier to read when `print()`ed.
+-   Renamed `Vec2D.rotated()` to `rotate()` to better match similar methods.
+
+Pick and Place:
+
+-   Reworked `BoardPosedPlacements` and parts of `PlacementInfo` into `PlacementPose`, which better encodes information about a single part's placement and added several tests.
+-   Moved calibration-related modules into a new `calibration` subpackage.
+-   Moved pnp-specific vision code (finding fiducials, marks, etc.) into a new `glimmer.pnp.vision` subpackage.
+-   Added dataset `/v3/bottom-camera/parts` containing a selection of manually-annotated images of various parts taken from the bottom camera. This will be used to test part detection.
+
+Vision:
+
+-   Improved `Annotator` with new functions for drawing rectangles (`draw_rect()`, `draw_rotated_rect()`) and more flexible circle drawing (`draw_circle()`, `draw_circle_marker()`).
+-   Added new filter method `edge_preserving_filter()`, `threshold_otsu()`, and `threshold_adaptive_otsu()`.
+-   Added new `morphology` module with basic morphology operations.
+-   Added new feature detection methods `corners_shi_tomasi()`, `corners_harris()`, and `corners_subpix()`.
+-   Moved `get_camera_pose` to `CameraPose.ensure_camera_pose()` matching established pattern from `Timeout.ensure_timeout()`.
+
+Common:
+
+-   Improved `colormaps` with fixes to `normalized()`'s clipping behavior and new `reverse` parameter to all functions.
+-   Added `glimmer.common.rich.rich_repr_as_repr()` helper.
+
+Canvas:
+
+-   Fixed an issue in `stack_images()` where it didn't calculate the size correctly.
+
+Other:
+
+-   Consistently use `create_*` over `make_*` for named constructors and factory functions.
+-   Updated `host/.gitignore` to ignore all image files that are direct children of the host directory.
+-   Added a few terms to the cspell dictionary.
+-   Fixed up some long-winded imports.
+
+
+
 ### February 14th, 2025
 
 Following the exciting energy of the previous sprint accomplishing basic pick and place cycles, this sprint focuses on refinement and iteration. Settings has been overhauled and simplified, with a single point for loading and saving in `GlimmerSettings` which means that both `leash` and `app` share the exact same code paths for settings. Vision's `Annotator` gets a massive overhaul which makes it far easier to use across *world*, *camera, and *image* space and even with custom coordinate spaces, which makes visualizing and debugging what the machine and code are doing much better. Meanwhile, Pick and Place picks up *nozzle offset calibration*, which handles (re-)calibrating the nozzle tip offset using the bottom camera position as the reference dimension. Finally, Canvas picks up better text rendering courtesy of newly exposed APIs in `skia-python` and the host's dependencies were all updated to the latest version.
