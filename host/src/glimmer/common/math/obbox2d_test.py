@@ -195,6 +195,17 @@ def test_normalized():
     assert bb1n.is_equivalent(bb0n)
 
 
+def test_enclosing_circle():
+    bb0 = OBBox2D((0, 0), (3, 4), Angle(degrees=0))
+    assert bb0.enclosing_circle() == (0, 0, 2.5)
+
+    bb1 = OBBox2D((10, 20), (4, 3), Angle(degrees=0))
+    assert bb1.enclosing_circle() == (10, 20, 2.5)
+
+    bb2 = OBBox2D((10, 20), (39, 80), Angle(degrees=0))
+    assert bb2.enclosing_circle() == (10, 20, 44.5)
+
+
 def test_equivalence():
     # Same width height, angle is multiple of 90.
     bb0 = OBBox2D((42, 52), (10, 10), Angle(degrees=0))
@@ -278,4 +289,4 @@ def test_repr():
 
 def test_str_format():
     bb0 = OBBox2D((42, 52), (10, 10), Angle(degrees=90))
-    assert str(bb0) == "OBBox2D @ (42.0, 52.0) 10.0 x 10.0 90 °"
+    assert str(bb0) == "OBBox2D((42.0, 52.0), 10.0 x 10.0, 90 °)"

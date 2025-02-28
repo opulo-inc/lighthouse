@@ -225,7 +225,7 @@ class OBBox2D:
         if union_area == 0:
             return 0
 
-        return intersection_area / union_area
+        return float(intersection_area / union_area)
 
     def normalized(self) -> OBBox2D:
         obb = self
@@ -236,6 +236,11 @@ class OBBox2D:
 
         return obb.with_rotation(rot)
 
+    def enclosing_circle(self) -> tuple[float, float, float]:
+        x, y = self.center
+        radius = self.size.magnitude() / 2
+        return x, y, radius
+
     @override
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
@@ -245,7 +250,7 @@ class OBBox2D:
     def __rich_repr__(self):
         yield "center", (self.center.x, self.center.y)
         yield "size", (self.size.x, self.size.y)
-        yield "rotation", self.rotation
+        yield "rotation", self.rotation.as_degrees()
 
     __repr__ = rich_repr_as_repr
 
@@ -254,7 +259,7 @@ class OBBox2D:
         center = format(self.center, format_spec)
         sx = format(self.size.x, format_spec)
         sy = format(self.size.y, format_spec)
-        rot = format(self.rotation, format_spec + "~")
-        return f"OBBox2D @ {center} {sx} x {sy} {rot}"
+        rot = format(self.rotation.as_degrees(), format_spec + "~")
+        return f"OBBox2D({center}, {sx} x {sy}, {rot})"
 
     __str__ = __format__
