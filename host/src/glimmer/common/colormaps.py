@@ -13,23 +13,29 @@ Refs:
 """
 
 import functools
+from collections.abc import Sequence
 from typing import cast
 
 import numpy as np
+import numpy.typing as npt
 
 from . import canvas2d, resources
 
 
-def take(colormap: list[str], num: int) -> list[str]:
+def take(colormap: Sequence[str], num: int, *, reverse: bool = False) -> npt.NDArray[np.str_]:
     """Selects `num` equally-spaced colors from the colormap."""
     indexes = np.linspace(start=0, stop=len(colormap) - 1, num=num, dtype=int)
-    colormap_as_array = np.array(colormap)
+    colormap_as_array = np.array(colormap, dtype=str)
+
+    if reverse:
+        colormap_as_array = colormap_as_array[::-1]
+
     selected = colormap_as_array[indexes]
-    selected = cast(np.ndarray[tuple[int], np.dtype[np.str_]], selected)
-    return selected.tolist()
+
+    return selected
 
 
-def nth(colormap: list[str], n: int, *, reverse: bool = False) -> str:
+def nth(colormap: Sequence[str], n: int, *, reverse: bool = False) -> str:
     """Returns the n-th color in the colormap, wrapping if necessary."""
     index = n % len(colormap)
     if reverse:
@@ -38,25 +44,30 @@ def nth(colormap: list[str], n: int, *, reverse: bool = False) -> str:
     return colormap[index]
 
 
-def normalized(colormap: list[str], val: float, vmin: float = 0, vmax: float = 1, *, clip: bool = True):
+def normalized(
+    colormap: Sequence[str],
+    val: float,
+    vmin: float = 0,
+    vmax: float = 1,
+    *,
+    clip: bool = True,
+    reverse: bool = False,
+) -> str:
     """Returns the color for given value within the interval (vmin, vmax)."""
     if vmin > vmax:
-        reverse = True
+        reverse = not reverse
         vmin, vmax = vmax, vmin
-    else:
-        reverse = False
 
     if clip:
         val = np.clip(val, vmin, vmax)
 
-    norm = (val - vmin) / (vmax - vmin)
-
     size = len(colormap) - 1
-    index = round(norm * size)
+    index = cast(int, np.rint(np.interp(val, [vmin, vmax], [0, size])).astype(int))
+
     return nth(colormap, index, reverse=reverse)
 
 
-def swatch(colormap: list[str]) -> canvas2d.ImageBitmap:
+def swatch(colormap: Sequence[str]) -> canvas2d.ImageBitmap:
     """Creates a swatch from the given colormap"""
     canvas = canvas2d.Canvas(len(colormap) + 1, 1)
     ctx = canvas.get_context()

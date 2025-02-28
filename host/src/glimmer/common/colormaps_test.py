@@ -22,6 +22,11 @@ def test_take():
     assert colors[0] == source_colors[0]
     assert colors[-1] == source_colors[-1]
 
+    colors = colormaps.take(source_colors, 32, reverse=True)
+    assert len(colors) == 32
+    assert colors[0] == source_colors[-1]
+    assert colors[-1] == source_colors[0]
+
 
 def test_nth():
     colors = colormaps.linear_grayscale()
@@ -43,6 +48,8 @@ def test_normalized():
     assert colormaps.normalized(colors, 0, vmin=1, vmax=0) == colors[-1]
     assert colormaps.normalized(colors, 2, clip=True) == colors[-1]
     assert colormaps.normalized(colors, -2, clip=True) == colors[0]
+    assert colormaps.normalized(colors, 0, reverse=True) == colors[-1]
+    assert colormaps.normalized(colors, 1, reverse=True) == colors[0]
 
 
 @pytest.mark.parametrize(
