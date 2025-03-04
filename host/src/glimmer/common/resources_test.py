@@ -8,6 +8,7 @@ from . import resources
 
 def test_path():
     assert resources.path("testing/resources/example-resource.txt").exists()
+    assert resources.path("/testing/resources/example-resource.txt").exists(), "should work even with leading slash"
 
 
 def test_read_text():

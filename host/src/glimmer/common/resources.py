@@ -22,8 +22,9 @@ import importlib
 import importlib.abc
 import importlib.resources
 import importlib.resources.readers
-import inspect
+import itertools
 import json
+import sys
 import tomllib
 import types
 from collections.abc import Sequence
@@ -40,7 +41,7 @@ def path(name: str, *, anchor: Anchor | None = None) -> Path:
     """Given a filename, tries to find it among the various resource directories. Raises a FileNotFoundError if the
     path isn't found in any resource directory."""
     resource_paths = all_paths(anchor)
-    result = first_existing(*(p / name for p in resource_paths))
+    result = first_existing(*(_maybe_join(p, name) for p in resource_paths))
 
     if result is None:
         msg = f"Could not find {name} in any of {', '.join(str(p) for p in resource_paths)}"
@@ -109,6 +110,7 @@ def _path_if_needed(name: str | Path, anchor: Anchor | None = None) -> Path:
 
 def _maybe_join(path: Path, child: str | None):
     if child is not None:
+        child = child.lstrip("/")
         return path / child
     return path
 
@@ -131,25 +133,27 @@ def resolve_anchor(anchor: Anchor | None = None, *, ignore_files: Sequence[str] 
             return Path(spec.origin).parent
 
 
-def _infer_caller(*, ignore_files: Sequence[str] | None = None) -> str:
+def _infer_caller(*, ignore_files: Sequence[str] | None = None, depth=2) -> str:
     """Walks the stack and find the frame of the first caller not in this module, adapted from importlib.resources"""
-    stack = inspect.stack()
-
     ignore_files_set = set(ignore_files) if ignore_files is not None else set()
     ignore_files_set.add(__file__)
 
-    for frameinfo in stack:
-        if frameinfo.filename not in ignore_files_set:
-            return frameinfo.frame.f_globals["__name__"]
+    # NOTE: Using `sys._getframe()` is significantly faster than using `inspect.stack()` as inspect gets the source
+    # file data for *every* frame in the stack. Despite the `_`, `_getframe()` is documented and safe to use.
+    frame = sys._getframe(depth)  # pyright: ignore[reportPrivateUsage]
+    while frame:
+        if frame.f_code.co_filename not in ignore_files_set and "__name__" in frame.f_globals:
+            return frame.f_globals["__name__"]
+        frame = frame.f_back
 
     raise RuntimeError()
 
 
 @functools.cache
 def _find_git_root() -> Path:
-    for p in Path().absolute().parents:
+    cwd = Path().absolute()
+    for p in itertools.chain((cwd,), cwd.parents):
         if (p / ".git").exists():
-            _git_root = p
             return p
 
     msg = "Could not locate git root"
