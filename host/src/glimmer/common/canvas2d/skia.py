@@ -131,6 +131,9 @@ class SkiaImageBitmap(BaseImageBitmap, IImageBitmapCreator):
         return bytes(data.data())
 
 
+_SGRB_COLORSPACE = skia.ColorSpace.MakeSRGB()
+
+
 def _force_rgba(src: skia.Image) -> skia.Image:
     # Force RGBA colortype since by default, skia-python will load images using N32 which can be BGRA on some platforms.
     #
@@ -139,21 +142,23 @@ def _force_rgba(src: skia.Image) -> skia.Image:
     # - https://github.com/google/skia/blob/main/include/core/SkColorType.h#L58-L62
     if src.colorType() == skia.kRGBA_8888_ColorType:
         return src
-    img_info = skia.ImageInfo.Make(
-        width=src.width(),
-        height=src.height(),
+
+    converted = src.convert(colorType=skia.kRGBA_8888_ColorType, colorSpace=_SGRB_COLORSPACE)
+
+    if converted is None:
+        msg = f"Could not convert image to RGBA_8888 colortype src.colorType={src.colorType()}"
+        raise ValueError(msg)
+
+    return converted
+
+
+def _make_rgba8_image_info(width: int, height: int, alpha_type=skia.AlphaType.kPremul_AlphaType, color_space=None):
+    return skia.ImageInfo.Make(
+        width=width,
+        height=height,
         ct=skia.ColorType.kRGBA_8888_ColorType,
-        at=src.alphaType(),
-        cs=src.colorSpace(),
-    )
-    dst = bytearray(img_info.computeMinByteSize())
-    src.readPixels(img_info, dst, img_info.minRowBytes(), 0, 0)
-    return skia.Image.frombytes(
-        dst,
-        (img_info.width(), img_info.height()),
-        img_info.colorType(),
-        img_info.alphaType(),
-        img_info.colorSpace(),
+        at=alpha_type,
+        cs=color_space,
     )
 
 
@@ -164,17 +169,9 @@ class SkiaCanvas(ImageEncodingWithToImageMixin, ICanvas):
         height: int,
     ):
         super().__init__()
-        # Force RGBA colortype since by default, skia-python will use N32 which can be BGRA on some platforms.
-        # See:
-        # - https://github.com/kyamagu/skia-python/issues/191
-        # - https://github.com/google/skia/blob/main/include/core/SkColorType.h#L58-L62
-        img_info = skia.ImageInfo.Make(
-            width=width,
-            height=height,
-            ct=skia.ColorType.kRGBA_8888_ColorType,
-            at=skia.AlphaType.kPremul_AlphaType,
-        )
-        self.skia_surface = skia.Surfaces.MakeRaster(img_info)
+
+        self.skia_surface = skia.Surface.MakeRaster(_make_rgba8_image_info(width, height))
+
         self.width = width
         self.height = height
 
@@ -183,9 +180,9 @@ class SkiaCanvas(ImageEncodingWithToImageMixin, ICanvas):
         if not isinstance(src, SkiaImageBitmap):
             src = SkiaImageBitmap(src)
 
+        bitmap = src.skia_image.bitmap()
         canvas = cls(src.width, src.height)
-        # NOTE: there is probably a faster way to do this, but this is the easiest.
-        canvas.get_context().draw_image(src)
+        canvas.skia_surface.writePixels(bitmap, 0, 0)
 
         return canvas
 
@@ -498,6 +495,8 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
             src=srect,
             dst=drect,
             paint=paint,
+            options=skia.SamplingOptions(skia.FilterMode(skia.FilterMode.kLinear)),
+            constraint=skia.Canvas.SrcRectConstraint.kFast_SrcRectConstraint,
         )
 
     # State

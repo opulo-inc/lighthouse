@@ -22,8 +22,8 @@ def red_4x4_path():
 
 def create_skia_image():
     img = skia.Image.open(os.fspath(red_4x4_path()))
-    if img.colorType() == skia.ColorType.kBGRA_8888_ColorType:
-        img.convert(colorType=skia.kRGBA_8888_ColorType, alphaType=img.alphaType())
+    if img.colorType() != skia.kRGBA_8888_ColorType:
+        img = img.convert(colorType=skia.kRGBA_8888_ColorType)
     return img
 
 
@@ -49,6 +49,18 @@ class TestSkiaImageBitmap:
         assert img.width == 4
         assert img.height == 4
         assert img.data().shape == (4, 4, 4)
+        assert np.all(img.data() == red_4x4_pixels)
+        assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
+
+    def test_constructor_skia_image_n32(self):
+        # Tests creating an image from an SkImage that has an BGR/N32 colortype instead of the expected RGBA_8888 type.
+        skia_img = skia.Image.open(os.fspath(red_4x4_path()))
+        skia_img = skia_img.convert(colorType=skia.kBGRA_8888_ColorType, colorSpace=skia.ColorSpace.MakeSRGB())
+
+        img = SkiaImageBitmap(skia_img)
+
+        assert img.width == 4
+        assert img.height == 4
         assert np.all(img.data() == red_4x4_pixels)
         assert img.skia_image.colorType() == skia.ColorType.kRGBA_8888_ColorType
 
