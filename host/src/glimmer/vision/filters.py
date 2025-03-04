@@ -72,10 +72,25 @@ def threshold_sauvola(img: VisionImage, window_size: int = 15, k: float = 0.2, r
     return img
 
 
+def threshold_binary(img: VisionImage, threshold: int) -> VisionImage:
+    """Applies a simple binary threshold to the image, converting to grayscale if necessary."""
+    img.to_grayscale()
+
+    _, mat = cv2.threshold(
+        img.mat,
+        threshold,
+        255,
+        cv2.THRESH_BINARY,
+    )
+    img.mat = mat
+
+    return img
+
+
 def threshold_otsu(img: VisionImage) -> tuple[VisionImage, float]:
     """Calculates the image threshold using Otsu's method and applies binary thresholding.
 
-    Returns: the image along with the calculated threshold.
+    Returns the image along with the calculated threshold.
 
     See:
     - https://scikit-image.org/docs/stable/api/skimage.filters.html#skimage.filters.threshold_otsu
@@ -96,6 +111,8 @@ def threshold_otsu(img: VisionImage) -> tuple[VisionImage, float]:
 
 def threshold_adaptive_otsu(img: VisionImage) -> tuple[VisionImage, float]:
     """Adaptive version of `threshold_otsu` intended to better preserve strong edges.
+
+    Returns the image along with the calculated threshold.
 
     Based on "A Novel Industrial Chip Parameters Identification Method Based on Cascaded Region Segmentation for
     Surface-Mount Equipment" IEEE TRANSACTIONS ON INDUSTRIAL ELECTRONICS, VOL. 69, NO. 5, MAY 2022.
@@ -149,7 +166,7 @@ def adjust_gamma(img: VisionImage, gamma: float = 1.0, gain: float = 1.0) -> Vis
     """
     lut = 255 * gain * (np.linspace(0, 1, 256) ** gamma)
     lut = np.minimum(np.rint(lut), 255).astype("uint8")
-    img.mat = lut[img.mat]  # type: ignore
+    img.mat = lut[img.mat]  # pyright: ignore
     return img
 
 
