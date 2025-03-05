@@ -94,6 +94,11 @@ def test_load_path():
     assert np.all(img.data() == red_4x4_pixels)
 
 
+def test_load_path_error():
+    with pytest.raises(OSError, match="does-not-exist.png"):
+        VisionImage.load("does-not-exist.png")
+
+
 def test_load_encoded_bytes():
     encoded = red_4x4_path().read_bytes()
     img = VisionImage.load(encoded)
@@ -102,6 +107,11 @@ def test_load_encoded_bytes():
     assert img.colorspace == "BGR"
     assert img.mat.shape == (4, 4, 3)
     assert np.all(img.data() == red_4x4_pixels)
+
+
+def test_load_encoded_bytes_error():
+    with pytest.raises(OSError, match="bytes"):
+        VisionImage.load(bytes([0, 0, 0]))
 
 
 @pytest.mark.parametrize(("mime_type", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
