@@ -52,6 +52,21 @@ def test_normalized():
     assert colormaps.normalized(colors, 1, reverse=True) == colors[0]
 
 
+def test_map():
+    colors = colormaps.linear_grayscale()
+    values = [0, 100, 50]
+
+    results = colormaps.map(colors, values)
+    assert results[0] == colors[0]
+    assert results[1] == colors[-1]
+    assert results[2] not in (colors[0], colors[-1])
+
+    results = colormaps.map(colors, values, vmax=50)
+    assert results[0] == colors[0]
+    assert results[1] == colors[-1]
+    assert results[2] == colors[-1]
+
+
 @pytest.mark.parametrize(
     "fn",
     [

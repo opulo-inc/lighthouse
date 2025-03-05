@@ -14,7 +14,7 @@ Refs:
 
 import functools
 from collections.abc import Sequence
-from typing import cast
+from typing import SupportsFloat, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -82,6 +82,39 @@ def swatch(colormap: Sequence[str]) -> canvas2d.ImageBitmap:
 def wheel(n: int, *, step: int = 1) -> str:
     """Shortcut function to return a qualitative color for the nth item in a set."""
     return nth(colormap=qualitative_rainbow_vivid(), n=n * step)
+
+
+def map(  # noqa: A001
+    colormap: Sequence[str],
+    values: Sequence[SupportsFloat] | np.flatiter,
+    *,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    reverse: bool = False,
+) -> Sequence[str]:
+    """Returns a sequence of colors for each value in a given sequence.
+
+    This is essentially the same as:
+
+    ```python
+    colors = [normalized(colormap, val, vmin, vmax) for val in values]
+    ```
+
+    Just faster. :)
+    """
+    num_colors = len(colormap) - 1
+    vals = np.array(values, dtype=float)
+    minima = vmin if vmin is not None else np.min(vals)
+    maxima = vmax if vmax is not None else np.max(vals)
+
+    indexes_f = np.interp(vals, [minima, maxima], [0, num_colors])
+    indexes_i = np.rint(indexes_f, out=np.zeros_like(vals, dtype=int), casting="unsafe")
+
+    colormap_as_array = np.array(colormap, dtype=str)
+    if reverse:
+        colormap_as_array = colormap_as_array[::-1]
+
+    return colormap_as_array[indexes_i]  # type: ignore
 
 
 @functools.cache
