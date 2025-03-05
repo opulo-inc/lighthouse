@@ -322,7 +322,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
     @override
     def measure_text(self, text: str, max_width: float | None = None):
-        paragraph = self._create_paragraph(text=text, paint=self._create_fill_paint(), max_width=max_width)
+        _, _, paragraph = self._create_paragraph(text=text, paint=self._create_fill_paint(), max_width=max_width)
         return _TEXT_RENDERING.create_text_metrics(paragraph=paragraph)
 
     # Paths
@@ -423,6 +423,9 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
     @override
     def rotate(self, angle: float):
+        self._skcanvas.rotate(angle * 180.0 / math.pi)
+
+    def rotate_degrees(self, angle: float):
         self._skcanvas.rotate(angle)
 
     @override
@@ -563,7 +566,7 @@ class _TextRendering:
 
         return x, y, paragraph
 
-    def create_text_metrics(self, *, paragraph) -> TextMetrics:
+    def create_text_metrics(self, *, paragraph: skia.textlayout.Paragraph) -> TextMetrics:
         return TextMetrics(
             width=paragraph.Width,
             height=paragraph.Height,
