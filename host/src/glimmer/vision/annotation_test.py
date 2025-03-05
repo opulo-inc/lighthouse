@@ -7,23 +7,14 @@ from math import floor
 
 import numpy as np
 
-from glimmer.common import canvas2d, resources
+from glimmer.common import canvas2d
 from glimmer.common.math import Angle, BBox2D, OBBox2D, Vec2D
 from glimmer.common.testing import assert_images
 
+from . import filters
+from ._test_helpers import load_coins_image, load_fiducial_img
 from .annotation import Annotator
 from .camera_pose import CameraPose
-from .image import VisionImage
-
-
-def load_coins_image():
-    src = resources.read_image("images/coins.jpg")
-    pose = CameraPose.create_from_known_properties(
-        position=Vec2D(100, 100),
-        image_size=(src.width, src.height),
-        pixels_per_mm=10,
-    )
-    return VisionImage(src, camera_pose=pose)
 
 
 def test_draw_camera_pose():
@@ -287,4 +278,16 @@ def test_zoom_non_center():
     ann.draw_circle_marker(x + 1, y + 1, radius=3, color="#f00", space="camera")
 
     # NOTE: The circle is intentionally offset from the crosshairs!
+    assert_images("auto", ann, 100)
+
+
+def test_draw_histogram():
+    coins = load_fiducial_img()
+    histogram = filters.histogram(coins, bins=64)
+
+    ann = Annotator(coins)
+    ann.draw_histogram(histogram)
+
+    ann.save("histogram.png")
+
     assert_images("auto", ann, 100)

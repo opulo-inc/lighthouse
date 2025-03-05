@@ -9,6 +9,16 @@ from .camera_pose import CameraPose
 from .image import VisionImage
 
 
+def load_coins_image():
+    src = resources.read_image("images/coins.jpg")
+    pose = CameraPose.create_from_known_properties(
+        position=Vec2D(100, 100),
+        image_size=(src.width, src.height),
+        pixels_per_mm=10,
+    )
+    return VisionImage(src, camera_pose=pose)
+
+
 def load_fiducial_img():
     img = VisionImage.load(resources.path("v3/top-camera/misc/fiducial.webp"))
     img.camera_pose = create_top_camera_pose(img)

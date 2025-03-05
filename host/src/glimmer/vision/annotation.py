@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from math import ceil
 from typing import Literal, Self, cast, override
 
+import numpy as np
+
 from glimmer.common import colormaps
 from glimmer.common.canvas2d import (
     Canvas,
@@ -68,6 +70,7 @@ class AnnotationStyles:
     reticle_marker_outline_color: Color = "#000"
     reticle_marker_outline_thickness: float = 3
 
+    histogram_colormap: list[str] = field(default_factory=colormaps.isoluminant_blue_pink)
     qualitative_colormap: list[str] = field(default_factory=colormaps.qualitative_light)
 
 
@@ -943,3 +946,37 @@ class Annotator(ImageEncodingWithToImageMixin):
             outline_color=outline_color,
             outline_thickness=outline_thickness,
         )
+
+    def draw_histogram(
+        self,
+        histogram: np.ndarray,
+        *,
+        x: float = 0,
+        y: float = 0,
+        width: float | None = None,
+        height: float | None = None,
+        colormap: list[str] | Color | None = None,
+    ):
+        ctx = self.context
+        w = width if width is not None else self.width
+        h = height if height is not None else self.height
+        colormap = colormap if colormap is not None else self.styles.histogram_colormap
+
+        minima, maxima = np.min(histogram), np.max(histogram)
+        num_buckets = len(histogram)
+
+        xs = x + np.interp(np.arange(len(histogram)), [0, num_buckets], [0, w])
+        heights = np.interp(histogram.flat, [minima, maxima], [0, h])
+
+        if isinstance(colormap, str | tuple):
+            colors = np.repeat([colormap], num_buckets)
+        colors = colormaps.map(self.styles.histogram_colormap, histogram.flat)
+
+        bar_w = w / num_buckets
+        y += h
+
+        ctx.save()
+        for x_n, h_n, color_n in zip(xs, heights, colors, strict=True):
+            ctx.fill_style = color_n
+            ctx.fill_rect(x_n, y, bar_w, -h_n)
+        ctx.restore()
