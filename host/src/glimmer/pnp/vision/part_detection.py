@@ -12,6 +12,7 @@ from glimmer.common.math import OBBox2D, Vec2DLike
 from glimmer.vision import (
     Annotator,
     VisionImage,
+    filters,
     morphology,
 )
 from glimmer.vision.contours import find_contours
@@ -21,7 +22,6 @@ from glimmer.vision.features import (
     corners_shi_tomasi,
     corners_subpix,
 )
-from glimmer.vision.filters import blur_gaussian, edge_preserving_filter, threshold_adaptive_otsu, threshold_otsu
 
 
 def detect_part(
@@ -33,8 +33,10 @@ def detect_part(
 def preprocess_image(
     img: VisionImage,
     *,
+    rescale_intensity: bool = True,
+    threshold: int | None = 127,
     otsu: bool = False,
-    adaptive_otsu: bool = True,
+    adaptive_otsu: bool = False,
     morph_opening: bool = True,
     morph_iterations: int = 3,
     blur: bool = False,
@@ -50,23 +52,33 @@ def preprocess_image(
     if create_checkpoints:
         img.add_checkpoint("grayscale")
 
+    if rescale_intensity:
+        filters.rescale_intensity(img)
+        if create_checkpoints:
+            img.add_checkpoint("rescale-intensity")
+
     if smooth:
-        edge_preserving_filter(img)
+        filters.edge_preserving_filter(img)
         if create_checkpoints:
             img.add_checkpoint("smooth")
 
     if blur:
-        blur_gaussian(img, blur_size, blur_sigma)
+        filters.blur_gaussian(img, blur_size, blur_sigma)
         if create_checkpoints:
             img.add_checkpoint("blur")
 
+    if threshold is not None:
+        filters.threshold_binary(img, threshold=threshold)
+        if create_checkpoints:
+            img.add_checkpoint("threshold")
+
     if otsu:
-        threshold_otsu(img)
+        filters.threshold_otsu(img)
         if create_checkpoints:
             img.add_checkpoint("otsu")
 
     if adaptive_otsu:
-        threshold_adaptive_otsu(img)
+        filters.threshold_adaptive_otsu(img)
         if create_checkpoints:
             img.add_checkpoint("adaptive otsu")
 
