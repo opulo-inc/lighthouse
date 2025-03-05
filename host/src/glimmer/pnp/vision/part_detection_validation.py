@@ -1,10 +1,9 @@
-# Copyright (c) 2024 Opulo, Inc
+# Copyright (c) 2025 Opulo, Inc
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from __future__ import annotations
 
-import itertools
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal, override
 
@@ -13,11 +12,11 @@ import rich.table
 from rich import print
 
 from glimmer.common import colormaps, resources
-from glimmer.common.canvas2d import Color, stack_images
-from glimmer.common.canvas2d.types import IImageBitmap
+from glimmer.common.canvas2d import Color, IImageBitmap
 from glimmer.common.math import Angle, OBBox2D, Vec2D
 from glimmer.pnp.vision._test_helpers import mangle_image
 from glimmer.vision import Annotator, VisionImage
+from glimmer.vision.image_grid_chart import ImageGridChart
 
 from .part_detection import contours_method, keypoints_method, preprocess_image
 
@@ -28,8 +27,8 @@ class PartDetectionReferenceData:
     img_name: str
     img: VisionImage
     obb_px: OBBox2D
-    size_mm: Vec2D
-    size_name: str
+    size_mm: Vec2D = field(default_factory=Vec2D.zero)
+    size_name: str = ""
 
 
 def load_reference_data() -> dict[str, PartDetectionReferenceData]:
@@ -100,8 +99,7 @@ class PartDetectionRunParams:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PartDetectionRunResult:
-    REFERENCE_COLOR: ClassVar[str] = "#00FFFF"
-    RESULT_COLOR: ClassVar[str] = "#FFFF00"
+    REFERENCE_COLOR: ClassVar[str] = "#FF0000"
     COLORMAP: ClassVar = colormaps.isoluminant_blue_pink()
 
     params: PartDetectionRunParams
@@ -132,7 +130,7 @@ class PartDetectionRunResult:
         # error is 10%. Using the enclosing circle is good enough for our testing since we don't have any excessively
         # oblong parts, but a more sophisticated method would use the rotated reference's width and height.
         _, _, obb_a_radius = self.reference_bbox.enclosing_circle()
-        obb_a_dia = obb_a_radius * 2
+        obb_a_dia = obb_a_radius * 2 if obb_a_radius != 0 else 1
         pos_offset_magnitude = self.positional_offset.magnitude()
         return min(pos_offset_magnitude / obb_a_dia, 1)
 
@@ -166,7 +164,7 @@ class PartDetectionRunResult:
 
     def draw_bboxes(self, ann: Annotator):
         ann.draw_rotated_rect_px(self.reference_bbox, color=self.REFERENCE_COLOR, fill_alpha=0)
-        ann.draw_rotated_rect_px(self.result_bbox, color=self.RESULT_COLOR, fill_alpha=0)
+        ann.draw_rotated_rect_px(self.result_bbox, color=self._color_for_value(self.score, 1.0, 0.8), fill_alpha=0)
 
     def draw_labels(self, ann: Annotator, x: float, y: float, font_size: float = 28):
         for n, (text, color) in enumerate(
@@ -257,7 +255,7 @@ def print_results_table(
     *,
     references: list[PartDetectionReferenceData],
     run_params: list[PartDetectionRunParams],
-    results: list[PartDetectionRunResult],
+    run_results: dict[tuple[int, int], PartDetectionRunResult],
 ):
     def format_score(score):
         color = colormaps.normalized(
@@ -265,14 +263,15 @@ def print_results_table(
         )
         return f"[{color}]{score * 100:0.0f}[/]"
 
-    scores = np.array([result.score for result in results])
+    scores = np.array([result.score for result in run_results.values()])
     scores = scores.reshape((-1, len(run_params)))
+    average_scores = np.mean(scores, axis=0)
 
     table = rich.table.Table()
-    table.add_column("image")
+    table.add_column("input", overflow="fold")
 
     for params in run_params:
-        table.add_column(f"{params}", justify="right")
+        table.add_column(f"{params}".replace("+", "\n+"), justify="right")
 
     for ref, row in zip(references, scores, strict=True):
         table.add_row(
@@ -282,30 +281,35 @@ def print_results_table(
 
     table.add_row(end_section=True)
 
-    averages = np.mean(scores, axis=0)
-    table.add_row("[bold]average[/]", *(format_score(score) for score in averages))
+    table.add_row("[bold]average[/]", *(format_score(score) for score in average_scores))
 
     print(table)
 
 
-def save_results_composite_image(
+def save_results_chart(
     *,
     references: list[PartDetectionReferenceData],
     run_params: list[PartDetectionRunParams],
-    results: list[PartDetectionRunResult],
+    run_results: dict[tuple[int, int], PartDetectionRunResult],
 ):
-    print(f"composing {len(results)} image sets to output.png ...")
-    composed = stack_images(
-        [
-            stack_images([result.draw() for result in row], "horizontal")
-            for row in itertools.batched(
-                results,
-                n=len(run_params),
-            )
-        ],
-        "vertical",
+    print("creating results chart ...")
+
+    chart = ImageGridChart(
+        column_labels=["input", *[p.name for p in run_params]],
+        row_labels=[i.img_name for i in references],
+        image_size=(1280 / 4, 720 / 4),
+        label_size=100,
+        gap=6,
     )
-    composed.save("output.png")
+
+    for n, ref in enumerate(references):
+        chart.add_image(ref.img, 0, n)
+        for m, _ in enumerate(run_params):
+            result = run_results[(n, m)]
+            border_color = "#0F0" if result.score >= 0.95 else "#F00"
+            chart.add_image(result.draw(), m + 1, n, border_color=border_color, border_size=3)
+
+    chart.draw().save("output.png")
 
 
 def _main():
@@ -313,37 +317,34 @@ def _main():
     if False:
         ref_data = get_representative_data(ref_data)
 
-    results: list[PartDetectionRunResult] = []
-
     run_params = [
-        PartDetectionRunParams(method="contours"),
-        PartDetectionRunParams(method="keypoints"),
+        PartDetectionRunParams(method="keypoints", preprocess_kwargs=dict(threshold=64)),
+        PartDetectionRunParams(method="contours", preprocess_kwargs=dict(threshold=64)),
+        PartDetectionRunParams(method="contours", preprocess_kwargs=dict(threshold=127)),
         PartDetectionRunParams(mangle_kwargs=dict(method="darken", amount=0.2), method="contours"),
-        PartDetectionRunParams(mangle_kwargs=dict(method="darken", amount=0.2), method="keypoints"),
         PartDetectionRunParams(mangle_kwargs=dict(method="lighten", amount=0.2), method="contours"),
-        PartDetectionRunParams(mangle_kwargs=dict(method="lighten", amount=0.2), method="keypoints"),
     ]
 
-    for n, item in enumerate(ref_data.values(), 1):
-        print(f"processing ({n} / {len(ref_data)})...")
+    run_results: dict[tuple[int, int], PartDetectionRunResult] = {}
 
-        for params in run_params:
+    for n, item in enumerate(ref_data.values()):
+        print(f"processing ({n + 1} / {len(ref_data)})...")
+        for m, params in enumerate(run_params):
             print(f"* using {params}...")
             result = run_one(item, params)
-            results.append(result)
+            run_results[(n, m)] = result
 
     print_results_table(
         references=list(ref_data.values()),
         run_params=run_params,
-        results=results,
+        run_results=run_results,
     )
 
-    if True:
-        save_results_composite_image(
-            references=list(ref_data.values()),
-            run_params=run_params,
-            results=results,
-        )
+    save_results_chart(
+        references=list(ref_data.values()),
+        run_params=run_params,
+        run_results=run_results,
+    )
 
     print("done")
 
