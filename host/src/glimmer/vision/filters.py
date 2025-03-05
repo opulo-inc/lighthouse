@@ -9,6 +9,9 @@ from typing import Literal
 import cv2
 import cv2.ximgproc
 import numpy as np
+import numpy.typing as npt
+
+from glimmer.vision._opencv_image import mat_convert_colorspace
 
 from .image import VisionImage
 
@@ -201,3 +204,10 @@ def rescale_intensity(
     img.mat = imgmat
 
     return img
+
+
+def histogram(img: VisionImage, *, bins: int = 256) -> npt.NDArray[np.float32]:
+    """Returns the luminance histogram for the image. Color images are treated as grayscale."""
+    mat, _ = mat_convert_colorspace(img.mat, img.colorspace, "GRAY")
+    hist = cv2.calcHist([mat], [0], None, [bins], [0, 256])
+    return hist.flatten().astype(np.float32)
