@@ -13,6 +13,7 @@ libraries like scikit-image if needed.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Generator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -74,6 +75,7 @@ class _BaseVisionImage(BaseImageBitmap):
 
 
 class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
+    name: str
     mat: MatLike
     colorspace: Colorspace
     pose: CameraPose
@@ -83,6 +85,8 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     def __init__(
         self,
         src: MatLike | canvas2d.SupportsImageData | canvas2d.ImageData | canvas2d.SupportsToImage,
+        *,
+        name: str = "unnamed",
         colorspace: Colorspace | None = None,
         camera_pose: CameraPose | None = None,
     ):
@@ -108,6 +112,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
         super().__init__(mat=src, colorspace=colorspace, camera_pose=camera_pose)
 
+        self.name = name
         self._checkpoints = _ImageGridList()
         self._annotations = []
         self._annotations_seq = 0
@@ -115,18 +120,32 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     @override
     def __copy__(self) -> Self:
         # NOTE: Does not include checkpoints.
-        return self.__class__(self.mat.copy(), colorspace=self.colorspace, camera_pose=self.camera_pose)
+        return self.__class__(self.mat.copy(), name=self.name, colorspace=self.colorspace, camera_pose=self.camera_pose)
 
     @override
     @classmethod
-    def create(cls, width: int, height: int, fill: canvas2d.Color = (0, 0, 0, 1)) -> Self:
+    def create(
+        cls,
+        width: int,
+        height: int,
+        fill: canvas2d.Color = (0, 0, 0, 1),
+        *,
+        name: str = "unnamed",
+        camera_pose: CameraPose | None = None,
+    ) -> Self:
         data = create_blank_image_data(width, height, fill)
-        return cls(data)
+        return cls(data, name=name, camera_pose=camera_pose)
 
     @override
     @classmethod
     def load(cls, filename_or_bytes: canvas2d.FSPathLike | bytes, *, camera_pose: CameraPose | None = None) -> Self:
-        return cls(*_opencv_image.mat_load(filename_or_bytes), camera_pose=camera_pose)
+        if isinstance(filename_or_bytes, os.PathLike | str):
+            name = Path(filename_or_bytes).name
+        else:
+            name = "unnamed"
+
+        mat, colorspace = _opencv_image.mat_load(filename_or_bytes)
+        return cls(mat, colorspace=colorspace, name=name, camera_pose=camera_pose)
 
     def to_colorspace(self, dst: Colorspace):
         self.mat, self.colorspace = _opencv_image.mat_convert_colorspace(self.mat, self.colorspace, dst)

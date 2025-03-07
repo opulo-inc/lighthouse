@@ -92,6 +92,7 @@ def test_load_path():
     assert img.colorspace == "BGR"
     assert img.mat.shape == (4, 4, 3)
     assert np.all(img.data() == red_4x4_pixels)
+    assert img.name == src.name
 
 
 def test_load_path_error():
