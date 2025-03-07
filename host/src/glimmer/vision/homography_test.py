@@ -11,13 +11,13 @@ from .homography import estimate_affine_2d
 def test_estimate_affine_2d():
     # Visual representation of the coordinate spaces:
     #        world                      image
-    #  (-1, 1)     (1, 1)        (0, 0)      (1280, 0)    # noqa: ERA001
+    #  (-1, 1)     (1, 1)        (0, 0)      (1280, 0)
     #     ┌─────────┐               ┌─────────┐
     #     │         │               │         │
     #     │         │               │         │
     #     │         │               │         │
     #     └─────────┘               └─────────┘
-    #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)  # noqa: ERA001
+    #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)
     #
     world_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
     image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]

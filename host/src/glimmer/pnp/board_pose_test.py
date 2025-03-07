@@ -51,13 +51,13 @@ def test_create_from_position_and_rotation():
 def test_create_from_corresponding_points():
     # Visual representation of the coordinate spaces:
     #        world                      board
-    #  (0, 100)     (100, 100)      (0, 10)      (10, 10)    # noqa: ERA001
+    #  (0, 100)     (100, 100)      (0, 10)      (10, 10)
     #     ┌─────────┐                   ┌─────────┐
     #     │         │                   │         │
     #     │         │                   │         │
     #     │         │                   │         │
     #     └─────────┘                   └─────────┘
-    #  (0, 0)       (100, 0)         (0, 0)      (10, 0)  # noqa: ERA001
+    #  (0, 0)       (100, 0)         (0, 0)      (10, 0)
     #
     # The board origin is at (50, 50) in world space.
 
@@ -78,13 +78,13 @@ def test_create_from_corresponding_points_rotated():
     # Like the previous test, but the board is rotated 90 deg.
     # Visual representation of the coordinate spaces:
     #        world                      board
-    #  (0, 100)     (100, 100)      (10, 10)      (10, 0)    # noqa: ERA001
+    #  (0, 100)     (100, 100)      (10, 10)      (10, 0)
     #     ┌─────────┐                   ┌─────────┐
     #     │         │                   │         │
     #     │         │                   │         │
     #     │         │                   │         │
     #     └─────────┘                   └─────────┘
-    #  (0, 0)       (100, 0)         (0, 10)      (0, 0)  # noqa: ERA001
+    #  (0, 0)       (100, 0)         (0, 10)      (0, 0)
     #
     # The board origin is at (50, 50) in world space.
 
