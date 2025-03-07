@@ -18,6 +18,7 @@ def test_passthrough():
     assert camera.image_center == (640, 360)
     assert camera.pixels_per_mm == 1
     assert camera.position == Vec2D(0, 0)
+    assert not camera.is_y_fliped()
     assert camera.camera.forward == Matrix3.create_identity()
     assert camera.camera.forward.map_radius(42) == 42
     assert camera.camera.reverse.map_radius(42) == 42
@@ -36,6 +37,7 @@ def test_create_from_known_properties():
     assert camera.image_center == (640, 360)
     assert camera.pixels_per_mm == 20
     assert camera.position == Vec2D(100, 100)
+    assert camera.is_y_fliped()
 
     # Check mapping points from camera -> image. These should be the same regardless of camera position.
     assert camera.camera.forward.map_point(Vec2D(0, 0)) == (640, 360)
@@ -67,13 +69,13 @@ def test_create_from_known_properties():
 def test_create_from_corresponding_points():
     # Visual representation of the coordinate spaces:
     #        world                      image
-    #  (-1, 1)     (1, 1)        (0, 0)      (1280, 0)    # noqa: ERA001
+    #  (-1, 1)     (1, 1)        (0, 0)      (1280, 0)
     #     ┌─────────┐               ┌─────────┐
     #     │         │               │         │
     #     │         │               │         │
     #     │         │               │         │
     #     └─────────┘               └─────────┘
-    #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)  # noqa: ERA001
+    #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)
     #
     world_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
     image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]
@@ -160,3 +162,26 @@ def test_with_position():
 
     assert created_using_with_position == created_with_position
     assert created_using_with_position.position == position
+
+
+def test_tomldata():
+    camera = CameraPose.create_from_tomldata(
+        tomldata=dict(
+            position=[100, 200],
+            image_size=[1280, 720],
+            pixels_per_mm=100,
+            flip_y=True,
+        )
+    )
+
+    assert camera.position == (100, 200)
+    assert camera.image_size == (1280, 720)
+    assert camera.pixels_per_mm == 100
+    assert camera.is_y_fliped()
+
+    assert camera.to_tomldata() == dict(
+        position=[100, 200],
+        image_size=[1280, 720],
+        pixels_per_mm=100,
+        flip_y=True,
+    )

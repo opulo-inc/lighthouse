@@ -177,7 +177,7 @@ class CameraPose:
         world_points: Sequence[Vec2D],
         image_points: Sequence[Vec2D],
         image_size: ImageSize = _720P,
-    ):
+    ) -> Self:
         """Creates a camera pose by estimating the homography between a set of cooresponding world and image points
         and then decomposing the homography into separate world and image matrices."""
 
@@ -199,6 +199,30 @@ class CameraPose:
             image_size=image_size,
         )
 
+    @classmethod
+    def create_from_tomldata(cls, *, tomldata: dict, **kwargs) -> Self:
+        if "camera" in tomldata:
+            tomldata = tomldata["camera"]
+
+        if "world_position" in tomldata:
+            kwargs.setdefault("position", Vec2D.create(tomldata["world_position"]))
+        if "position" in tomldata:
+            kwargs.setdefault("position", Vec2D.create(tomldata["position"]))
+
+        kwargs.setdefault("image_size", tuple(tomldata["image_size"]))
+        kwargs.setdefault("pixels_per_mm", tomldata["pixels_per_mm"])
+        kwargs.setdefault("flip_y", tomldata["flip_y"])
+
+        return cls.create_from_known_properties(**kwargs)
+
+    def to_tomldata(self):
+        return dict(
+            position=list(self.position),
+            image_size=list(self.image_size),
+            pixels_per_mm=self.pixels_per_mm,
+            flip_y=self.is_y_fliped(),
+        )
+
     def with_position(self, position: Vec2D) -> Self:
         world = Matrix3.create_translation(position).inverse()
         return self.create(
@@ -206,6 +230,9 @@ class CameraPose:
             world=SpatialTransform.create(forward=world),
             image_size=self.image_size,
         )
+
+    def is_y_fliped(self) -> bool:
+        return self.camera.forward.get_scale().y < 0
 
     def mm_to_px(self, mm: float) -> float:
         """Shortcut for `self.camera.forward.map_radius()`"""
