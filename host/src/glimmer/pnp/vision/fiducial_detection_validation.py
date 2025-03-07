@@ -10,7 +10,6 @@ import numpy as np
 
 from glimmer.common import resources
 from glimmer.vision import CameraPose, Circle, SpatiallyMappedValue, VisionImage
-from glimmer.vision._test_helpers import load_camera_pose_from_tomldata
 from glimmer.vision.annotation import Annotator
 
 from .fiducial_detection import FiducialResult, detect_fiducials
@@ -66,7 +65,7 @@ class FiducialDetectionRunResult:
 def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
     root = f"v3/top-camera/{name}"
     tomldata = resources.read_toml(f"{root}/dataset.toml")
-    camera_pose = load_camera_pose_from_tomldata(tomldata)
+    camera_pose = CameraPose.create_from_tomldata(tomldata)
 
     items = [
         FiducialReferenceData(
