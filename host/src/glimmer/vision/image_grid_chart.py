@@ -72,7 +72,7 @@ class ImageGridChart:
 
     def add_image(
         self,
-        image: SupportsImageData,
+        image: SupportsImageData | None,
         col: int,
         row: int,
         *,
@@ -80,7 +80,9 @@ class ImageGridChart:
         border_color: Color | None = None,
     ):
         dx, dy = self.cell_xy(col, row)
-        self.ctx.draw_image(image, dx=dx, dy=dy, dwidth=self.image_size.x, dheight=self.image_size.y)
+
+        if image:
+            self.ctx.draw_image(image, dx=dx, dy=dy, dwidth=self.image_size.x, dheight=self.image_size.y)
 
         border_size = border_size if border_size is not None else self.border_size
         border_color = border_color if border_color is not None else self.border_color
