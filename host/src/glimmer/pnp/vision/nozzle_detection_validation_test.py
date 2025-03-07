@@ -2,49 +2,58 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import numpy as np
 import pytest
 
-from glimmer.common.format_units import mm
+from glimmer.vision.ground_truth import try_all
 
-from ._test_helpers import mangle_image
-from .nozzle_detection_validation import load_nozzle_reference_dataset, run_detect_nozzle_against_dataset
+from .nozzle_detection_validation import Args, load_dataset, try_one
 
 
 @pytest.mark.parametrize(
-    ("nozzle_size", "max_error_mm"),
+    ("nozzle_size", "min_mean_score"),
     [
         # NOTE: These values are based on empirical testing of the initial implementation - they are here to prevent
         # obvious regressions in performace. As we improve detection, these numbers should be adjusted.
-        ("n045", 0.003),
-        ("n08", 0.007),
-        ("n14", 0.160),
-        ("n24", 0.103),
-        ("n40", 0.116),
-        ("n75", 0.097),
+        ("n045", 0.98),
+        ("n08", 0.97),
+        ("n14", 0.97),
+        ("n24", 0.99),
+        ("n40", 0.98),
+        ("n75", 0.94),
     ],
 )
-def test_detect_nozzle_against_known_data(nozzle_size: str, max_error_mm: float):
-    dataset = load_nozzle_reference_dataset(nozzle_size)
-    results = run_detect_nozzle_against_dataset(dataset)
-    mse = results.mean_squared_position_error_mm()
+def test_detect_nozzle_against_known_data(nozzle_size: str, min_mean_score: float):
+    dataset = load_dataset(nozzle_size)
 
-    assert mse < max_error_mm, (
-        f"mean squared error for {nozzle_size} higher than reference, {mm(mse):.2} > {mm(max_error_mm):.2}"
+    result_set = try_all(
+        try_one=try_one,
+        ground_truth_set=list(dataset.values()),
+        args_set=[Args()],
+    )
+    mean_score = np.mean(result_set.scores())
+
+    assert mean_score >= min_mean_score, (
+        f"average score for {nozzle_size} is lower than reference mininum {mean_score:.2f} < {min_mean_score:.2f}"
     )
 
 
 @pytest.mark.parametrize("mangle_method", ["darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry"])
 def test_detect_nozzle_against_mangled_images(mangle_method):
-    # NOTE: This currently only runs against the n045 dataset, it probably isn't necessary to run these tests against
+    # NOTE: This currently only runs against the n045 dataset, as it probably isn't necessary to run these tests against
     # every nozzle size.
-    max_error_mm = 0.004
+    min_mean_score = 0.97
 
-    dataset = load_nozzle_reference_dataset("n045")
+    dataset = load_dataset("n045")
+    args_set = [Args(mangle_kwargs=dict(method=mangle_method, amount=0.5))]
 
-    for item in dataset.items:
-        item.img = mangle_image(item.img, method=mangle_method, amount=0.5)
+    result_set = try_all(
+        try_one=try_one,
+        ground_truth_set=list(dataset.values()),
+        args_set=args_set,
+    )
+    mean_score = np.mean(result_set.scores())
 
-    results = run_detect_nozzle_against_dataset(dataset)
-
-    mse = results.mean_squared_position_error_mm()
-    assert mse < max_error_mm, f"mean squared error higher than reference, {mm(mse):.2} > {mm(max_error_mm):.2}"
+    assert mean_score >= min_mean_score, (
+        f"average score is lower than reference mininum {mean_score:.2f} < {min_mean_score:.2f}"
+    )

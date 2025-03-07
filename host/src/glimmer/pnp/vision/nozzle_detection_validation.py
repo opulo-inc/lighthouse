@@ -2,139 +2,157 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from math import inf
+from typing import Any, override
 
-import numpy as np
-import rich
+from rich import print
 
 from glimmer.common import resources
-from glimmer.vision import Annotator, CameraPose, Circle, CircleXYR, SpatiallyMappedValue, VisionImage
+from glimmer.common.canvas2d import IImageBitmap
+from glimmer.common.math import Vec2D
+from glimmer.vision import Annotator, CameraPose, Circle, CircleXYR, VisionImage
+from glimmer.vision.ground_truth import (
+    IResult,
+    SimpleArgs,
+    SimpleGroundTruth,
+    ground_truth_color,
+    score_color,
+    try_all,
+)
 
-from ._test_helpers import load_camera_pose_from_tomldata, mangle_image
+from ._test_helpers import mangle_image
 from .nozzle_detection import NozzleTipResult, detect_nozzle
 
 
-@dataclass(slots=True)
-class NozzleReferenceData:
-    n: int
-    img_name: str
-    img: VisionImage
-    known_px: Circle
-    known_mm: Circle
-    circles: list[CircleXYR]
+def load_dataset(nozzle_size: str) -> dict[str, GroundTruth]:
+    root = resources.datasets_path(f"v3/bottom-camera/nozzles/{nozzle_size}")
+    tomldata = resources.read_toml(root / "dataset.toml")
+    camera_pose = CameraPose.create_from_tomldata(tomldata)
 
-
-@dataclass(slots=True)
-class NozzleReferenceDataSet:
-    items: list[NozzleReferenceData]
-    camera: CameraPose
-
-
-@dataclass(slots=True)
-class NozzleDetectionRunResults:
-    dataset: NozzleReferenceDataSet
-    results: list[NozzleTipResult]
-
-    def items(self) -> Iterable[tuple[NozzleReferenceData, NozzleTipResult]]:
-        return zip(self.dataset.items, self.results, strict=True)
-
-    def position_errors(self):
-        for ref, result in self.items():
-            diff_px = (ref.known_px.xy - result.image.xy).magnitude()
-            diff_mm = (ref.known_mm.xy - result.world.xy).magnitude()
-            yield SpatiallyMappedValue(src=diff_px, dst=diff_mm, transform=self.dataset.camera.camera.inverse())
-
-    def size_errors(self):
-        for ref, result in self.items():
-            diff_px = ref.known_px.r - result.image.r
-            diff_mm = ref.known_mm.r - result.world.r
-            yield SpatiallyMappedValue(src=diff_px, dst=diff_mm, transform=self.dataset.camera.camera.inverse())
-
-    def mean_squared_position_error_mm(self):
-        errors = np.array([x.dst for x in self.position_errors()], dtype=np.float64)
-        errors2 = np.square(errors)
-        mse = np.mean(errors2, dtype=np.float64)
-        return float(mse)
-
-    def dead_center_squared_position_error_mm(self):
-        return list(self.position_errors())[6].dst ** 2
-
-    def __rich_repr__(self):
-        yield "dead_center_squared_position_error_mm", self.dead_center_squared_position_error_mm()
-        yield "mean_squared_position_error_mm", self.mean_squared_position_error_mm()
-        yield "position_errors", [x.dst for x in self.position_errors()]
-        yield "size_errors", [x.dst for x in self.size_errors()]
-
-
-def load_nozzle_reference_dataset(nozzle_size: str) -> NozzleReferenceDataSet:
-    root = f"v3/bottom-camera/nozzles/{nozzle_size}"
-    tomldata = resources.read_toml(f"{root}/dataset.toml")
-    camera_pose = load_camera_pose_from_tomldata(tomldata)
-
-    items = [
-        NozzleReferenceData(
-            n=entry["n"],
-            img_name=entry["img"],
-            img=VisionImage.load(resources.path(f"{root}/{entry['img']}"), camera_pose=camera_pose),
-            known_px=Circle(entry["px"]),
-            known_mm=Circle(entry["mm"]),
-            circles=entry.get("circles_px", []),
+    items: dict[str, GroundTruth] = {
+        entry["img"]: GroundTruth(
+            image=VisionImage.load(
+                root / entry["img"],
+                camera_pose=camera_pose,
+            ),
+            expected=Circle(entry["px"]),
+            expected_mm=Circle(entry["mm"]),
+            circles_px=entry.get("circles_px", []),
         )
         for entry in tomldata["images"]
-    ]
+    }
 
-    return NozzleReferenceDataSet(items, camera_pose)
+    return items
 
 
-def run_detect_nozzle_against_dataset(dataset: NozzleReferenceDataSet, save_as: str | None = None, **kwargs):
-    run_results = NozzleDetectionRunResults(dataset=dataset, results=[])
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GroundTruth(SimpleGroundTruth[Circle]):
+    expected_mm: Circle
+    circles_px: list[CircleXYR]
 
-    for ref in dataset.items:
-        img = ref.img.copy()
-        result = detect_nozzle(
-            img,
-            create_annotations=save_as is not None,
-            **kwargs,
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Args(SimpleArgs):
+    mangle_kwargs: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Result(IResult):
+    passing_score: float = 0.95
+    ground_truth: GroundTruth
+    args: Args
+    actual: NozzleTipResult | None
+    image: IImageBitmap
+
+    @override
+    def score(self) -> float:
+        return max(0, 1.0 - self.positional_error)
+
+    @property
+    def positional_offset_px(self) -> Vec2D:
+        if not self.actual:
+            return Vec2D(inf, inf)
+
+        return self.ground_truth.expected.xy - self.actual.image.xy
+
+    @property
+    def positional_offset_mm(self) -> Vec2D:
+        if not self.actual:
+            return Vec2D(inf, inf)
+
+        return self.ground_truth.expected_mm.xy - self.actual.world.xy
+
+    @property
+    def positional_error(self) -> float:
+        radial_error = self.positional_offset_px.magnitude()
+        d_expected = self.ground_truth.expected.r * 2
+        return min(radial_error / d_expected, 1)
+
+    @override
+    def draw(self) -> Annotator:
+        ann = Annotator(self.image)
+        ann.draw_circle_marker_px(
+            *self.ground_truth.expected,
+            label=self.ground_truth.expected.label,
+            color=ground_truth_color(),
+            fill_alpha=0,
         )
+        if self.actual:
+            ann.draw_circle_marker_px(
+                *self.actual.image,
+                label=self.actual.image.label,
+                color=score_color(self),
+                fill_alpha=0,
+            )
+        ann.zoom_px(2)
+        return ann
 
-        if save_as:
-            ann = Annotator(img.first_checkpoint)
-            if result:
-                result.draw(ann, space="camera")
 
-            ref.known_px.draw(ann)
-            img.add_annotation(ann, "known")
-            ann.save(f"{save_as}-{ref.n}.webp")
+def try_one(ground_truth: GroundTruth, args: Args) -> Result:
+    img = ground_truth.image.copy()
 
-        if result is None:
-            msg = f"Failed to detect nozzle in {ref.img_name}"
-            raise RuntimeError(msg)
+    if args.mangle_kwargs:
+        img = mangle_image(img, **args.mangle_kwargs)
 
-        run_results.results.append(result)
+    actual = detect_nozzle(
+        img,
+        **args.kwargs,
+    )
 
-    return run_results
+    return Result(
+        ground_truth=ground_truth,
+        args=args,
+        image=img.last_annotation if img.annotations else img.last_checkpoint,
+        actual=actual,
+    )
 
 
 def _main():
     nozzle_sizes = ("n045", "n08", "n14", "n24", "n40", "n75")
     mangle_methods = ("none", "darken", "lighten", "rescale-bright", "rescale-dark", "deep-fry")
 
-    for nozzle_size in nozzle_sizes:
-        rich.print(f"{nozzle_size=}")
-        for method in mangle_methods:
-            dataset = load_nozzle_reference_dataset(nozzle_size)
-
-            for item in dataset.items:
-                item.img = mangle_image(item.img, method=method, amount=0.5)
-
-            results = run_detect_nozzle_against_dataset(
-                dataset,
-                save_as=f"{nozzle_size}-{method}",
+    args_set = [
+        Args(
+            mangle_kwargs=dict(
+                method=method,
+                amount=0.5,
             )
+        )
+        for method in mangle_methods
+    ]
 
-            rich.print(f"{nozzle_size=} {method=} mse={results.mean_squared_position_error_mm()}")
+    for nozzle_size in nozzle_sizes:
+        print(f"testing {nozzle_size=}")
+        dataset = load_dataset(nozzle_size)
+        result_set = try_all(
+            try_one=try_one,
+            ground_truth_set=list(dataset.values()),
+            args_set=args_set,
+        )
+        print(result_set.rich_score_table())
 
 
 if __name__ == "__main__":

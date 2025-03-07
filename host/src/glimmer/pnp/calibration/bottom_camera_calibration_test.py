@@ -36,11 +36,12 @@ class PnPStub:
 
 
 def test_bottom_camera_calibration():
-    dataset = nozzle_detection_validation.load_nozzle_reference_dataset("n045")
-    central_dataset_item = dataset.items[6]
+    dataset = nozzle_detection_validation.load_dataset("n045")
+    central_gt = list(dataset.values())[6]
+    central_gt_camera = central_gt.image.camera_pose
 
     pnp = PnPStub()
-    pnp.settings.bottom_camera.position = dataset.camera.position
+    pnp.settings.bottom_camera.position = central_gt_camera.position
 
     cal = BottomCameraCalibration(
         pnp=pnp,  # pyright: ignore[reportArgumentType]  # TODO: Remove once a real PickAndPlaceStub is created.
@@ -58,27 +59,27 @@ def test_bottom_camera_calibration():
     # The reference image is chosen to be (essentially) dead center, so it should take one snapshot and return more or
     # less the starting position.
 
-    pnp.snapshots = [central_dataset_item.img]
+    pnp.snapshots = [central_gt.image]
 
     cal.step_1_seek_nozzle_to_camera_center()
 
     assert cal.measured_camera_position is not None
-    assert cal.measured_camera_position.is_close(dataset.camera.position, 1e-4)
+    assert cal.measured_camera_position.is_close(central_gt_camera.position, 1e-4)
 
     # Step 2 - take and measure calibration images at different nozzle positions and calculate a camera matrix.
     # Reference images are in the same diamond pattern expected by take_calibration_images.
     # Should return a matrix close enough to our known dataset's matrix.
 
-    pnp.snapshots = [item.img for item in dataset.items]
+    pnp.snapshots = [gt.image for gt in dataset.values()]
 
     cal.step_2_measure_camera_transform()
 
-    assert len(cal._world_positions) == len(cal._image_positions) == len(dataset.items)  # pyright: ignore[reportPrivateUsage]
+    assert len(cal._world_positions) == len(cal._image_positions) == len(dataset)  # pyright: ignore[reportPrivateUsage]
 
     calculated = cal.calculated_pose
     assert calculated is not None
-    assert calculated.pixels_per_mm == pytest.approx(dataset.camera.pixels_per_mm, rel=1e-2)
-    assert calculated.position.is_close(dataset.camera.position, rel=1e-3)
+    assert calculated.pixels_per_mm == pytest.approx(central_gt_camera.pixels_per_mm, rel=1e-2)
+    assert calculated.position.is_close(central_gt_camera.position, rel=1e-3)
 
     # Step 3 - apply the results to the pnp config.
     cal.step_3_apply_results()
