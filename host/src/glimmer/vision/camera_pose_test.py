@@ -6,7 +6,6 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.common.math import Matrix3, Vec2D
-from glimmer.vision._test_helpers import load_camera_pose_from_tomldata
 
 from .camera_pose import CameraPose
 
@@ -122,7 +121,7 @@ def test_create_from_corresponding_points_with_world_translation():
 
 def test_create_from_corresponding_points_with_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
-    known_camera = load_camera_pose_from_tomldata(tomldata)
+    known_camera = CameraPose.create_from_tomldata(tomldata)
 
     world_points = [Vec2D(*entry["mm"][:2]) for entry in tomldata["images"]]
     image_points = [Vec2D(*entry["px"][:2]) for entry in tomldata["images"]]

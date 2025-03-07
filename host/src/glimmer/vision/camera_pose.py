@@ -200,7 +200,7 @@ class CameraPose:
         )
 
     @classmethod
-    def create_from_tomldata(cls, *, tomldata: dict, **kwargs) -> Self:
+    def create_from_tomldata(cls, tomldata: dict, **kwargs) -> Self:
         if "camera" in tomldata:
             tomldata = tomldata["camera"]
 

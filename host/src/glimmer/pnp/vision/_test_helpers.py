@@ -6,7 +6,7 @@
 from typing import Literal
 
 from glimmer.common import resources
-from glimmer.common.math import Vec2D, Vec2DLike
+from glimmer.common.math import Vec2DLike
 from glimmer.vision import CameraPose, VisionImage, adjust_gamma, rescale_intensity
 
 
@@ -66,17 +66,3 @@ def mangle_image(
                 camera_pose=img.camera_pose,
             )
     raise ValueError
-
-
-def load_camera_pose_from_tomldata(tomldata: dict, **kwargs):
-    if "camera" in tomldata:
-        tomldata = tomldata["camera"]
-
-    if "world_position" in tomldata:
-        kwargs.setdefault("position", Vec2D.create(tomldata["world_position"]))
-
-    kwargs.setdefault("image_size", tuple(tomldata["image_size"]))
-    kwargs.setdefault("pixels_per_mm", tomldata["pixels_per_mm"])
-    kwargs.setdefault("flip_y", tomldata["flip_y"])
-
-    return CameraPose.create_from_known_properties(**kwargs)

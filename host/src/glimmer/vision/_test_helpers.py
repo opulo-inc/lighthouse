@@ -45,17 +45,3 @@ def create_bottom_camera_pose(src: VisionImage, *, position: Vec2DLike | None = 
         pixels_per_mm=30.424999237060547,
         position=position,
     )
-
-
-def load_camera_pose_from_tomldata(tomldata: dict, **kwargs):
-    if "camera" in tomldata:
-        tomldata = tomldata["camera"]
-
-    if "world_position" in tomldata:
-        kwargs.setdefault("position", Vec2D.create(tomldata["world_position"]))
-
-    kwargs.setdefault("image_size", tuple(tomldata["image_size"]))
-    kwargs.setdefault("pixels_per_mm", tomldata["pixels_per_mm"])
-    kwargs.setdefault("flip_y", tomldata["flip_y"])
-
-    return CameraPose.create_from_known_properties(**kwargs)
