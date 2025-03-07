@@ -11,9 +11,18 @@ from .circles import (
     find_circles_with_known_diameter,
 )
 from .concentric_circles import find_concentric_circles
-from .filters import adjust_gamma, blur_gaussian, blur_median, rescale_intensity, threshold_sauvola
+from .filters import (
+    adjust_gamma,
+    blur_gaussian,
+    blur_median,
+    rescale_intensity,
+    threshold_binary,
+    threshold_otsu,
+    threshold_sauvola,
+)
 from .homography import estimate_affine_2d
 from .image import VisionImage, VisionImageCheckpoint
+from .image_grid_chart import ImageGridChart
 from .spatial_transform import SpatiallyMappedValue, SpatialTransform
 
 __all__ = [
@@ -23,6 +32,7 @@ __all__ = [
     "Circle",
     "CircleXYR",
     "HasCameraPose",
+    "ImageGridChart",
     "SpatialTransform",
     "SpatiallyMappedValue",
     "VisionImage",
@@ -34,5 +44,7 @@ __all__ = [
     "find_circles_with_known_diameter",
     "find_concentric_circles",
     "rescale_intensity",
+    "threshold_binary",
+    "threshold_otsu",
     "threshold_sauvola",
 ]
