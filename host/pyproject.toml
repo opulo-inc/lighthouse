@@ -132,7 +132,6 @@ select = [
     "TID",   # flake8-tidy-imports
     "PTH",   # flake8-pathlib
     "TD",    # flake8-todo
-    "ERA",   # eradicate
     "PLC",   # pylint conventions
     "PLE",   # pylint errors
     "PLR",   # pylint refactor
