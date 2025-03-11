@@ -14,8 +14,10 @@ from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.math import Angle, OBBox2D, Vec2D
 from glimmer.vision import Annotator, VisionImage
 from glimmer.vision.ground_truth import (
+    IInput,
+    InputSet2D,
     IResult,
-    SimpleArgs,
+    ResultSet2D,
     SimpleGroundTruth,
     ground_truth_color,
     score_color,
@@ -73,19 +75,28 @@ def get_representative_data(refs: dict[str, GroundTruth]) -> dict[str, GroundTru
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Params(SimpleArgs):
+class Input(IInput):
+    ground_truth: GroundTruth
     method: Literal["keypoints", "contours"]
-    mangle_kwargs: dict[str, Any] = field(default_factory=dict)
-    preprocess_kwargs: dict[str, Any] = field(default_factory=dict)
+    kw: dict[str, Any] = field(default_factory=dict)
+    mangle_kw: dict[str, Any] = field(default_factory=dict)
+    prep_kw: dict[str, Any] = field(default_factory=dict)
+
+    @override
+    def __str__(self):
+        return f"{self.ground_truth} with mangle({self.mangle_kw}) prep({self.prep_kw}) {self.method}({self.kw})"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Result(IResult):
     passing_score: float = 0.95
-    ground_truth: GroundTruth
-    args: Params
+    input: Input
     actual: OBBox2D
     image: IImageBitmap
+
+    @property
+    def expected(self) -> OBBox2D:
+        return self.input.ground_truth.expected
 
     @override
     def score(self) -> float:
@@ -97,7 +108,7 @@ class Result(IResult):
 
     @property
     def positional_offset(self) -> Vec2D:
-        return self.actual.center - self.ground_truth.expected.center
+        return self.actual.center - self.expected.center
 
     @property
     def positional_error(self) -> float:
@@ -105,7 +116,7 @@ class Result(IResult):
         # that if the position is off by 10 units and the part's enclosing circle has a diameter of 100, the positional
         # error is 10%. Using the enclosing circle is good enough for our testing since we don't have any excessively
         # oblong parts, but a more sophisticated method would use the rotated reference's width and height.
-        _, _, obb_a_radius = self.ground_truth.expected.enclosing_circle()
+        _, _, obb_a_radius = self.expected.enclosing_circle()
         obb_a_dia = obb_a_radius * 2 if obb_a_radius != 0 else 1
         pos_offset_magnitude = self.positional_offset.magnitude()
         return min(pos_offset_magnitude / obb_a_dia, 1)
@@ -116,7 +127,7 @@ class Result(IResult):
         # also the case where nearly square parts can cause the result's width/height to be swapped depending on which
         # dimension measures slightly larger. This approach compares the reference's angle to the result *and* to
         # a dimension-swapped result and takes the smaller of the two. This covers our test cases well.
-        obb_a_theta = self.ground_truth.expected.rotation.normalized_90()
+        obb_a_theta = self.expected.rotation.normalized_90()
         obb_b_theta_0 = self.actual.rotation.normalized_90()
         obb_b_theta_1 = self.actual.swap_dimensions().rotation.normalized_90()
         angle_err_0 = (obb_b_theta_0 - obb_a_theta).normalized_90()
@@ -129,7 +140,7 @@ class Result(IResult):
 
     @property
     def intersection_over_union(self) -> float:
-        return self.ground_truth.expected.intersection_over_union(self.actual)
+        return self.expected.intersection_over_union(self.actual)
 
     @override
     def draw(self):
@@ -140,18 +151,30 @@ class Result(IResult):
         return ann
 
     def draw_bboxes(self, ann: Annotator):
-        ann.draw_rotated_rect_px(self.ground_truth.expected, color=ground_truth_color(), fill_alpha=0)
+        ann.draw_rotated_rect_px(self.expected, color=ground_truth_color(), fill_alpha=0)
         ann.draw_rotated_rect_px(self.actual, color=score_color(self), fill_alpha=0)
 
     def draw_labels(self, ann: Annotator, x: float, y: float, font_size: float = 28):
         for n, (text, color) in enumerate(
             (
                 (
-                    f"img={self.ground_truth.image.name}",
+                    f"img={self.input.ground_truth.image.name}",
                     ann.styles.label_color,
                 ),
                 (
-                    f"params={self.args}",
+                    f"mangle_kw={self.input.mangle_kw}",
+                    ann.styles.label_color,
+                ),
+                (
+                    f"prep_kw={self.input.prep_kw}",
+                    ann.styles.label_color,
+                ),
+                (
+                    f"method={self.input.method}",
+                    ann.styles.label_color,
+                ),
+                (
+                    f"kw={self.input.kw}",
                     ann.styles.label_color,
                 ),
                 (
@@ -189,28 +212,27 @@ class Result(IResult):
             )
 
 
-def try_one(ground_truth: GroundTruth, params: Params) -> Result:
-    img = ground_truth.image.copy()
+def try_one(input_: Input) -> Result:
+    img = input_.ground_truth.image.copy()
 
-    if params.mangle_kwargs:
-        img = mangle_image(img, **params.mangle_kwargs)
+    if input_.mangle_kw:
+        img = mangle_image(img, **input_.mangle_kw)
 
-    img = preprocess_image(img, **params.preprocess_kwargs)
+    img = preprocess_image(img, **input_.prep_kw)
 
-    method = contours_method if params.method == "contours" else keypoints_method
+    method = contours_method if input_.method == "contours" else keypoints_method
 
     result_bbox = method(
         img,
         create_annotations=True,
-        **params.kwargs,
+        **input_.kw,
     )
 
     if result_bbox is None:
         result_bbox = OBBox2D.empty()
 
     result = Result(
-        args=params,
-        ground_truth=ground_truth,
+        input=input_,
         image=img.last_annotation if img.annotations else img.last_checkpoint,
         actual=result_bbox,
     )
@@ -219,25 +241,36 @@ def try_one(ground_truth: GroundTruth, params: Params) -> Result:
 
 
 def _main():
-    ground_truths = load_dataset()
-    if False:
-        ground_truths = get_representative_data(ground_truths)
+    dataset = load_dataset()
+    if True:
+        dataset = get_representative_data(dataset)
 
-    params = [
-        Params(method="contours", preprocess_kwargs=dict(threshold=127)),
-        Params(method="keypoints", preprocess_kwargs=dict(threshold=64)),
-        Params(method="contours", preprocess_kwargs=dict(threshold=64)),
-        # Params(mangle_kwargs=dict(method="darken", amount=0.2), method="contours"),
-        # Params(mangle_kwargs=dict(method="lighten", amount=0.2), method="contours"),
-    ]
+    args_set = {
+        "co-t-127": dict(method="contours", prep_kw=dict(threshold=127)),
+        "co-t-64": dict(method="contours", prep_kw=dict(threshold=64)),
+        "kp-t-64": dict(method="keypoints", prep_kw=dict(threshold=64)),
+    }
 
-    ground_truths_values = list(ground_truths.values())
+    inputs_2d = InputSet2D.create_from(
+        rows=dataset,
+        columns=args_set,
+        callback=lambda gt, args: Input(ground_truth=gt, **args),  # type: ignore
+    )
 
-    result_set = try_all(try_one=try_one, ground_truth_set=ground_truths_values, args_set=params)
+    print("rendering input.png...")
+    inputs_2d.grid_chart().save("input.png")
 
-    print(result_set.rich_score_table())
+    print("rendering histogram.png...")
+    inputs_2d.histogram_grid_chart().save("histogram.png")
 
-    result_set.grid_chart().save("output.png")
+    print("running detection...")
+    results = try_all(try_one=try_one, inputs=inputs_2d)
+    results_2d = ResultSet2D.create(inputs_2d, results)
+
+    print(results_2d.rich_score_table())
+
+    print("rendering results.png...")
+    results_2d.grid_chart().save("results.png")
 
     print("done")
 

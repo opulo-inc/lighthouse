@@ -4,24 +4,25 @@
 
 import pytest
 
-from .part_detection_validation import Params, load_dataset, try_one
+from .part_detection_validation import Input, load_dataset, try_one
 
-dataset = load_dataset()
+DATASET = load_dataset()
 
 
 @pytest.mark.parametrize(
-    "item_name",
-    dataset.keys(),
+    "ground_truth_name",
+    DATASET.keys(),
 )
-def test_detect_part_against_ground_truth(record_property, item_name: str):
-    item = dataset[item_name]
-    params = Params(method="contours", preprocess_kwargs=dict(threshold=64))
-    result = try_one(item, params)
+def test_detect_part_against_ground_truth(record_property, ground_truth_name: str):
+    ground_truth = DATASET[ground_truth_name]
+    input_ = Input(ground_truth=ground_truth, method="contours")
+
+    result = try_one(input_)
 
     record_property("score", result.score)
 
     try:
         assert result.passed, f"{result.score} should be >= {result.passing_score}"
     except AssertionError:
-        result.draw().save(item_name)
+        result.draw().save(ground_truth_name)
         raise
