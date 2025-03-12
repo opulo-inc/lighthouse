@@ -33,10 +33,8 @@ def detect_part(
 def preprocess_image(
     img: VisionImage,
     *,
-    rescale_intensity: bool = True,
-    threshold: int | None = 127,
-    otsu: bool = False,
-    adaptive_otsu: bool = False,
+    rescale_intensity: bool = False,
+    threshold_distribution: float | None = 0.015,
     morph_opening: bool = True,
     morph_iterations: int = 3,
     blur: bool = False,
@@ -67,20 +65,10 @@ def preprocess_image(
         if create_checkpoints:
             img.add_checkpoint("blur")
 
-    if threshold is not None:
-        filters.threshold_binary(img, threshold=threshold)
+    if threshold_distribution is not None:
+        filters.threshold_distribution(img, p=threshold_distribution)
         if create_checkpoints:
             img.add_checkpoint("threshold")
-
-    if otsu:
-        filters.threshold_otsu(img)
-        if create_checkpoints:
-            img.add_checkpoint("otsu")
-
-    if adaptive_otsu:
-        filters.threshold_adaptive_otsu(img)
-        if create_checkpoints:
-            img.add_checkpoint("adaptive otsu")
 
     if morph_opening:
         morphology.opening(img, iterations=morph_iterations)
@@ -120,11 +108,11 @@ def keypoints_method(
         max_distance=max_distance_from_center,
     )
 
-    if subpix_corners:
-        points = corners_subpix(img, corners=points, window_size=subpix_window_size)
-
     if points.size == 0:
         return None
+
+    if subpix_corners:
+        points = corners_subpix(img, corners=points, window_size=subpix_window_size)
 
     obb = OBBox2D.from_points(points)
     obb = obb.normalized()
@@ -144,13 +132,12 @@ def keypoints_method(
 def contours_method(
     img: VisionImage,
     *,
-    edge_low_threshold: int = 150,
     min_contour_length: float = 10,
     max_distance_from_center: float = 250,
     create_annotations: bool = False,
 ):
     img.add_checkpoint("before edge")
-    canny_edge(img, low_threshold=edge_low_threshold)
+    canny_edge(img)
 
     contours = find_contours(
         img,

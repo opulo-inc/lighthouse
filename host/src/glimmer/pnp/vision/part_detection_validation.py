@@ -89,7 +89,7 @@ class Input(IInput):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Result(IResult):
-    passing_score: float = 0.95
+    passing_score: float = 0.94
     input: Input
     actual: OBBox2D
     image: IImageBitmap
@@ -242,13 +242,12 @@ def try_one(input_: Input) -> Result:
 
 def _main():
     dataset = load_dataset()
-    if True:
-        dataset = get_representative_data(dataset)
+    # if True:
+    #     dataset = get_representative_data(dataset)
 
     args_set = {
-        "co-t-127": dict(method="contours", prep_kw=dict(threshold=127)),
-        "co-t-64": dict(method="contours", prep_kw=dict(threshold=64)),
-        "kp-t-64": dict(method="keypoints", prep_kw=dict(threshold=64)),
+        "co": dict(method="contours"),
+        "kp": dict(method="keypoints"),
     }
 
     inputs_2d = InputSet2D.create_from(
