@@ -9,13 +9,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 from rich import print
 
 from glimmer.common import resources
-from glimmer.common.math.angle import Angle
-from glimmer.common.math.obbox2d import OBBox2D
-from glimmer.vision import Circle, VisionImage
-from glimmer.vision.camera_pose import CameraPose
+from glimmer.common.itertools_ext import intersperse_even
+from glimmer.common.math import Angle, OBBox2D
+from glimmer.vision import Annotator, CameraPose, Circle, ImageGridChart, VisionImage, filters
 from glimmer.vision.ground_truth import (
     IInput,
     InputSet2D,
@@ -105,15 +105,52 @@ def try_one(input_: nozzle_detection_validation.Input | part_detection_validatio
     raise ValueError()
 
 
+def input_histogram_grid_chart_with_threshold(inputs: InputSet2D):
+    rows = list(intersperse_even(inputs.rows, "Histogram"))
+    chart = ImageGridChart(
+        column_labels=inputs.columns,
+        row_labels=rows,
+        image_size=(int(1280 / 4), int(720 / 4)),
+    )
+
+    for x, y, input_ in inputs.xy_inputs():
+        if not input_:
+            continue
+        image = input_.ground_truth.image.copy()
+        filters.rescale_intensity(image)
+
+        ann = Annotator.create(width=image.width, height=image.height)
+        hist = filters.histogram(image, bins=256)
+        ann.draw_histogram(hist)
+
+        image, t = filters.threshold_distribution(image, p=0.015)
+
+        x_t = np.interp(t, (0, 255), (0, image.width))
+        ann.draw_polyline_px([(x_t, 0), (x_t, image.height)], color="#33FF33", thickness=10)
+
+        chart.add_image(image, x, y * 2)
+        chart.add_image(ann, x, y * 2 + 1)
+
+    chart.draw()
+    return chart.canvas
+
+
 def _main():
     print("loading dataset...")
 
     dataset = load_dataset()
     inputs = {}
+
     for k, item in dataset.items():
         match item:
             case part_detection_validation.GroundTruth():
-                inputs[k] = part_detection_validation.Input(ground_truth=item, method="contours")
+                inputs[k] = part_detection_validation.Input(
+                    ground_truth=item,
+                    method="contours",
+                    kw=dict(
+                        max_distance_from_center=max(item.expected.size) * 1.2,
+                    ),
+                )
             case nozzle_detection_validation.GroundTruth():
                 inputs[k] = nozzle_detection_validation.Input(ground_truth=item)
 
@@ -123,7 +160,7 @@ def _main():
     inputs_2d.grid_chart().save("items-inputs.png")
 
     print("drawing histogram chart to items-histograms.png...")
-    inputs_2d.histogram_grid_chart().save("items-histograms.png")
+    input_histogram_grid_chart_with_threshold(inputs_2d).save("items-histograms.png")
 
     print("running detection...")
     results = try_all(
