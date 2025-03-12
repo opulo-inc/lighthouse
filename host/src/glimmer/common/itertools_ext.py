@@ -12,6 +12,7 @@ Refs:
 - https://github.com/more-itertools/more-itertools/blob/master/more_itertools/recipes.pyi
 """
 
+import itertools
 from collections.abc import Iterable, Iterator, Sequence
 from typing import overload
 
@@ -32,6 +33,35 @@ def first_or[T](iterable: Iterable[T], default: T) -> T:
 def transpose[T](matrix: Iterable[Iterable[T]]) -> Iterator[tuple[T, ...]]:
     """Transpose a matrix or "unzip" a list of tuples."""
     return zip(*matrix, strict=True)
+
+
+def interleave[T](*iterables: Iterable[T], strict: bool = False) -> Iterator[T]:
+    """Return a new iterable yielding from each iterable in turn, until the shortest is exhausted.
+
+    ```
+    >>> list(interleave([1, 2, 3], [4, 5], [6, 7, 8]))
+    [1, 4, 6, 2, 5, 7]
+    ```
+    """
+    return itertools.chain.from_iterable(zip(*iterables, strict=strict))
+
+
+def intersperse_even(iterable, e):
+    """Creates an iterator that yields a filler element for every _even_ index.
+    ```
+    >>> list(intersperse_even([1, 2, 3, 4, 5], '!'))
+    [1, '!', 2, '!', 3, '!', 4, '!', 5, '!']
+    """
+    return interleave(iterable, itertools.repeat(e), strict=False)
+
+
+def intersperse_odd(iterable, e):
+    """Creates an iterator that yields a filler element for every _odd_ index.
+    ```
+    >>> list(intersperse_even([1, 2, 3, 4, 5], '!'))
+    ['!', 1, '!', 2, '!', 3, '!', 4, '!', 5]
+    """
+    return interleave(itertools.repeat(e), iterable, strict=False)
 
 
 @overload

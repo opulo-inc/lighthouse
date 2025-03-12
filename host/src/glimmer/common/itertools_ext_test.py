@@ -6,7 +6,15 @@
 from collections.abc import Sequence
 from typing import assert_type, cast
 
-from glimmer.common.itertools_ext import extract_axes, first, first_or, transpose
+from glimmer.common.itertools_ext import (
+    extract_axes,
+    first,
+    first_or,
+    interleave,
+    intersperse_even,
+    intersperse_odd,
+    transpose,
+)
 
 
 def test_first():
@@ -16,6 +24,18 @@ def test_first():
 
 def test_transpose():
     assert list(transpose([[1, 2, 3], [4, 5, 6]])) == [(1, 4), (2, 5), (3, 6)]
+
+
+def test_interleave():
+    assert list(interleave([1, 2, 3], [4, 5], [6, 7, 8])) == [1, 4, 6, 2, 5, 7]
+
+
+def test_intersperse_even():
+    assert list(intersperse_even([1, 2, 3, 4, 5], "!")) == [1, "!", 2, "!", 3, "!", 4, "!", 5, "!"]
+
+
+def test_intersperse_odd():
+    assert list(intersperse_odd([1, 2, 3, 4, 5], "!")) == ["!", 1, "!", 2, "!", 3, "!", 4, "!", 5]
 
 
 def test_extract_axes():
