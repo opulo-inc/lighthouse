@@ -159,6 +159,33 @@ def threshold_adaptive_otsu(img: VisionImage) -> tuple[VisionImage, float]:
     return img, otsu_auto
 
 
+def threshold_distribution(img: VisionImage, p: float = 0.5) -> tuple[VisionImage, int]:
+    """Thresholds the image based on the distribution of pixel values, so that the brightest pixels are kept.
+
+    Converts the input image to grayscale, computes its histogram, and determines a threshold value so that a
+    specified percentile of the histogram is below this threshold.
+    """
+    img.to_grayscale()
+
+    hist = histogram(img, bins=256)
+
+    # Normalizes histogram, equivalent to np.histogram with density=True.
+    hist /= hist.sum()
+
+    # Each bin of the cumulative histogram represents the fraction of pixels with intensity <= bin.
+    cum_hist = np.cumsum(hist)
+
+    # Find the threshold value that corresponds to the specified percentile by figuring out which bucket it falls into,
+    # note the -1 to account for histogram edges. That adjustment specifically handles the case where the percentile
+    # would result in a threshold of 255.
+    t_index = np.searchsorted(cum_hist, 1 - p) - 1
+    t = max(0, min(254, int(t_index)))
+
+    img = threshold_binary(img, t)
+
+    return img, t
+
+
 def adjust_gamma(img: VisionImage, gamma: float = 1.0, gain: float = 1.0) -> VisionImage:
     """Basic filter that implements gamma correction.
 
@@ -209,5 +236,11 @@ def rescale_intensity(
 def histogram(img: VisionImage, *, bins: int = 256) -> npt.NDArray[np.float32]:
     """Returns the luminance histogram for the image. Color images are treated as grayscale."""
     mat, _ = mat_convert_colorspace(img.mat, img.colorspace, "GRAY")
-    hist = cv2.calcHist([mat], [0], None, [bins], [0, 256])
+    hist = cv2.calcHist(
+        [mat],
+        [0],
+        None,
+        [bins],
+        [0, 256],
+    )
     return hist.flatten().astype(np.float32)
