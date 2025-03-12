@@ -10,7 +10,6 @@ from typing import Any, Literal, override
 from rich import print
 
 from glimmer.common import colormaps, resources
-from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.math import Angle, OBBox2D, Vec2D
 from glimmer.vision import Annotator, CameraPose, VisionImage
 from glimmer.vision.ground_truth import (
@@ -93,7 +92,7 @@ class Result(IResult):
     passing_score: float = 0.94
     input: Input
     actual: OBBox2D
-    image: IImageBitmap
+    image: VisionImage
 
     @property
     def expected(self) -> OBBox2D:
@@ -147,6 +146,7 @@ class Result(IResult):
     def draw(self):
         ann = Annotator(self.image)
         self.draw_bboxes(ann)
+
         ann.zoom_px(2)
         self.draw_labels(ann, 5, 5)
         return ann
@@ -154,6 +154,14 @@ class Result(IResult):
     def draw_bboxes(self, ann: Annotator):
         ann.draw_rotated_rect_px(self.expected, color=ground_truth_color(), fill_alpha=0)
         ann.draw_rotated_rect_px(self.actual, color=score_color(self), fill_alpha=0)
+
+        max_dist = self.input.kw.get("max_distance_from_center", self.image.width)
+        cx, cy = self.image.width / 2, self.image.height / 2
+        ann.context.begin_path()
+        ann.context.stroke_style = ann.styles.crosshair_color
+        ann.context.line_width = 3
+        ann.context.circle(cx, cy, max_dist)
+        ann.context.stroke()
 
     def draw_labels(self, ann: Annotator, x: float, y: float, font_size: float = 28):
         for n, (text, color) in enumerate(
@@ -234,7 +242,7 @@ def try_one(input_: Input) -> Result:
 
     result = Result(
         input=input_,
-        image=img.last_annotation if img.annotations else img.last_checkpoint,
+        image=img,
         actual=result_bbox,
     )
 
@@ -274,7 +282,7 @@ def _main():
     print(results_2d.rich_score_table())
 
     print("rendering results.png...")
-    results_2d.grid_chart().save("results.png")
+    results_2d.grid_chart(scale=1 / 2).save("results.png")
 
     print("done")
 
