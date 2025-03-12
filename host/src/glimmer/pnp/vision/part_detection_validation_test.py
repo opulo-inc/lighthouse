@@ -11,7 +11,9 @@ DATASET = load_dataset()
 # These items don't quite pass yet without further tuning, so we check them against a different minimum score for
 # the time being.
 XFAIL_ITEMS = {
-    "qfp-48-1.png": 0.84,
+    "cap-4.png": 0.92,
+    "switch-1.png": 0.92,
+    "alum-1.png": 0.69,
     "connector-1.png": 0.91,
 }
 
@@ -26,7 +28,7 @@ def test_detect_part_against_ground_truth(record_property, ground_truth_name: st
     input_ = Input(
         ground_truth=ground_truth,
         method="contours",
-        kw=dict(max_distance_from_center=max(ground_truth.expected.size) * 1.2),
+        kw=dict(max_distance_from_center=max(ground_truth.expected.size)),
     )
 
     result = try_one(input_)

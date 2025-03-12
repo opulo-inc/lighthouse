@@ -34,8 +34,10 @@ def preprocess_image(
     img: VisionImage,
     *,
     rescale_intensity: bool = False,
-    threshold_distribution: float | None = 0.015,
+    threshold_distribution: float | None = 0.01,
     morph_opening: bool = True,
+    morph_shape: Literal["rect", "circle"] = "circle",
+    morph_size: int = 3,
     morph_iterations: int = 3,
     blur: bool = False,
     blur_size: int = 0,
@@ -71,7 +73,9 @@ def preprocess_image(
             img.add_checkpoint("threshold")
 
     if morph_opening:
-        morphology.opening(img, iterations=morph_iterations)
+        shape_fn = morphology.rect if morph_shape == "rect" else morphology.ellipse
+        shape = shape_fn(size=morph_size)
+        morphology.opening(img, footprint=shape, iterations=morph_iterations)
         if create_checkpoints:
             img.add_checkpoint("opening")
 

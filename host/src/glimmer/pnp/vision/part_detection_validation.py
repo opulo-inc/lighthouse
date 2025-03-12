@@ -147,7 +147,7 @@ class Result(IResult):
         ann = Annotator(self.image)
         self.draw_bboxes(ann)
 
-        ann.zoom_px(2)
+        ann.zoom_px(1.5)
         self.draw_labels(ann, 5, 5)
         return ann
 
@@ -227,12 +227,12 @@ def try_one(input_: Input) -> Result:
     if input_.mangle_kw:
         img = mangle_image(img, **input_.mangle_kw)
 
-    img = preprocess_image(img, **input_.prep_kw)
+    pp_img = preprocess_image(img, **input_.prep_kw)
 
     method = contours_method if input_.method == "contours" else keypoints_method
 
     result_bbox = method(
-        img,
+        pp_img.copy(),
         create_annotations=True,
         **input_.kw,
     )
@@ -242,7 +242,7 @@ def try_one(input_: Input) -> Result:
 
     result = Result(
         input=input_,
-        image=img,
+        image=pp_img,
         actual=result_bbox,
     )
 
