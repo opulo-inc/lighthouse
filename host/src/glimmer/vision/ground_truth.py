@@ -162,7 +162,7 @@ class ResultSet[InputT: IInput, ResultT: IResult]:
         return np.array([result.score() for result in self], dtype=float)
 
     def passed(self) -> np.ndarray:
-        return np.array([result.score() for result in self], dtype=bool)
+        return np.array([result.passed() for result in self], dtype=bool)
 
     def __iter__(self) -> Generator[ResultT]:
         # NOTE: It's possible to add results out of order, so this takes care to yield results in the order that
@@ -285,40 +285,53 @@ class InputSet2D[InputT: IInput]:
         return self.inputs.get((row, column))
 
     def grid_chart(self, *, scale: float = 1 / 6) -> Canvas:
-        def _callback(input_: InputT | None, chart: ImageGridChart, x: int, y: int, row: str, column: str):
-            if input_ is None:
-                return
-            chart.add_image(input_.ground_truth.image, x, y)
-
-        return _create_and_fill_grid_chart(
+        chart = _create_grid_chart(
             img0=_first_image_in_inputs(self.inputs),
             rows=self.rows,
             columns=self.columns,
-            get=self.get,
             scale=scale,
-            callback=_callback,
         )
 
-    def histogram_grid_chart(self, *, scale: float = 1 / 6, bins: int = 32) -> Canvas:
-        def _callback(input_: InputT | None, chart: ImageGridChart, x: int, y: int, row: str, column: str):
+        for x, y, input_ in self.xy_inputs():
             if input_ is None:
-                return
+                continue
+            chart.add_image(input_.ground_truth.image, x, y)
+
+        return chart.draw()
+
+    def histogram_grid_chart(self, *, scale: float = 1 / 6, bins: int = 32) -> Canvas:
+        chart = _create_grid_chart(
+            img0=_first_image_in_inputs(self.inputs),
+            rows=self.rows,
+            columns=self.columns,
+            scale=scale,
+        )
+
+        for x, y, input_ in self.xy_inputs():
+            if input_ is None:
+                continue
             image = input_.ground_truth.image
             ann = Annotator.create(width=image.width, height=image.height)
             ann.draw_histogram(filters.histogram(image, bins=bins))
             chart.add_image(ann, x, y)
 
-        return _create_and_fill_grid_chart(
-            img0=_first_image_in_inputs(self.inputs),
-            rows=self.rows,
-            columns=self.columns,
-            get=self.get,
-            scale=scale,
-            callback=_callback,
-        )
+        return chart.draw()
 
     def __iter__(self) -> Generator[InputT]:
         yield from self.inputs.values()
+
+    def __len__(self) -> int:
+        return len(self.inputs)
+
+    def xy_inputs(self) -> Generator[tuple[int, int, InputT | None]]:
+        """Yields (x, y, input) for each x in len(columns), y in len(rows), and inputs in the set.
+
+        If no input is assigned to a given row and column, it will yield `None` for that input.
+        """
+        for x, column in enumerate(self.columns):
+            for y, row in enumerate(self.rows):
+                input_ = self.get(row, column)
+                yield x, y, input_
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -372,14 +385,22 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
     def __rich__(self):
         return self.rich_score_table()
 
-    def scores(self):
-        arr = np.zeros(shape=(len(self.rows), len(self.columns)))
-        for y, row in enumerate(self.rows):
-            for x, column in enumerate(self.columns):
+    def xy_results(self) -> Generator[tuple[int, int, ResultT | None]]:
+        """Yields (x, y, result) for each x in len(columns), y in len(rows), and results in the set.
+
+        If no result is assigned to a given row and column, it will yield `None` for that result.
+        """
+        for x, column in enumerate(self.columns):
+            for y, row in enumerate(self.rows):
                 result = self.get(row, column)
-                if result is None:
-                    continue
-                arr[y][x] = result.score()
+                yield x, y, result
+
+    def scores(self) -> np.ndarray:
+        arr = np.zeros(shape=(len(self.rows), len(self.columns)))
+        for x, y, result in self.xy_results():
+            if result is None:
+                continue
+            arr[y][x] = result.score()
         return arr
 
     def rich_score_table(self) -> rich.table.Table:
@@ -398,8 +419,15 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
 
         return table
 
-    def grid_chart(self, *, scale: float = 1 / 6):
-        def _callback(result: ResultT | None, chart: ImageGridChart, x: int, y: int, row: str, column: str):
+    def grid_chart(self, *, scale: float = 1 / 6) -> Canvas:
+        chart = _create_grid_chart(
+            img0=_first_image_in_inputs(self.inputs),
+            rows=self.rows,
+            columns=self.columns,
+            scale=scale,
+        )
+
+        for x, y, result in self.xy_results():
             if result is not None:
                 result_img = result.draw()
             else:
@@ -409,44 +437,13 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
 
             chart.add_image(result_img, x, y, border_size=4, border_color=border_color)
 
-        return _create_and_fill_grid_chart(
-            img0=_first_image_in_inputs(self.inputs),
-            rows=self.rows,
-            columns=self.columns,
-            get=self.get,
-            scale=scale,
-            callback=_callback,
-        )
+        return chart.draw()
 
 
 def _first_image_in_inputs(inputs: Iterable[IInput] | Mapping[Any, IInput]) -> VisionImage:
     if isinstance(inputs, Mapping):
         inputs = inputs.values()
     return itertools_ext.first(inputs).ground_truth.image
-
-
-def _create_and_fill_grid_chart[T](
-    *,
-    img0: IImageBitmap,
-    rows: list[Any],
-    columns: list[Any],
-    get: Callable[[Any, Any], T],
-    scale: float,
-    callback: Callable[[T | None, ImageGridChart, int, int, Any, Any], None],
-):
-    chart = _create_grid_chart(
-        img0=img0,
-        rows=rows,
-        columns=columns,
-        scale=scale,
-    )
-
-    for x, column in enumerate(columns):
-        for y, row in enumerate(rows):
-            item = get(row, column)
-            callback(item, chart, x, y, row, column)
-
-    return chart.draw()
 
 
 def _create_grid_chart(*, img0: IImageBitmap, rows: list, columns: list, scale: float = 1 / 6):
