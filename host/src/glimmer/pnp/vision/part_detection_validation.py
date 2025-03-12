@@ -12,7 +12,7 @@ from rich import print
 from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.math import Angle, OBBox2D, Vec2D
-from glimmer.vision import Annotator, VisionImage
+from glimmer.vision import Annotator, CameraPose, VisionImage
 from glimmer.vision.ground_truth import (
     IInput,
     InputSet2D,
@@ -29,21 +29,22 @@ from ._test_helpers import mangle_image
 from .part_detection import contours_method, keypoints_method, preprocess_image
 
 
-def load_dataset() -> dict[str, GroundTruth]:
-    root = resources.datasets_path("v3/bottom-camera/parts")
+def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
+    root = resources.datasets_path(f"v3/bottom-camera/{which}")
     tomldata = resources.read_toml(root / "dataset.toml")
+    camera_pose = CameraPose.create_from_tomldata(tomldata)
 
     items: dict[str, GroundTruth] = {
         entry["img"]: GroundTruth(
-            image=VisionImage.load(root / entry["img"]),
+            image=VisionImage.load(root / entry["img"], camera_pose=camera_pose),
             expected=OBBox2D(
                 center=Vec2D.create(entry["center_px"]),
                 size=Vec2D.create(entry["size_px"]),
                 # TODO: Flipping rotation here for now since I'm not using a real camera pose yet.
                 rotation=Angle(degrees=360 - entry["rotation"]).normalized_180(),
             ),
-            size_mm=Vec2D.create(entry["size_mm"]),
-            size_name=entry["size_name"],
+            size_mm=Vec2D.create(entry.get("size_mm", (0, 0))),
+            size_name=entry.get("size_name", ""),
         )
         for entry in tomldata["images"]
     }
@@ -253,7 +254,11 @@ def _main():
     inputs_2d = InputSet2D.create_from(
         rows=dataset,
         columns=args_set,
-        callback=lambda gt, args: Input(ground_truth=gt, **args),  # type: ignore
+        callback=lambda gt, args: Input(
+            ground_truth=gt,
+            **args,  # type: ignore
+            kw=dict(max_distance_from_center=max(gt.expected.size)),
+        ),
     )
 
     print("rendering input.png...")

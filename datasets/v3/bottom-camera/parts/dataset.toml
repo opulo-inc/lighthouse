@@ -1,3 +1,9 @@
+[camera]
+image_size = [1280, 720]
+world_position = [100, 100]
+pixels_per_mm = 29.970261524407626
+flip_y = true
+
 [[images]]
 img = "cap-1.png"
 center_px = [648.6, 366.0]

@@ -1,0 +1,101 @@
+[camera]
+image_size = [1280, 720]
+world_position = [100, 100]
+pixels_per_mm = 29.970261524407626
+flip_y = true
+
+[[images]]
+img = "bead-0603-1.webp"
+center_px = [629, 343]
+size_px = [51, 25]
+rotation = 99
+
+[[images]]
+img = "button-1.webp"
+center_px = [640, 365.4]
+size_px = [136, 105]
+rotation = 106
+
+[[images]]
+img = "cap-0603-1.webp"
+center_px = [621, 351]
+size_px = [51, 26]
+rotation = 2
+
+[[images]]
+img = "cap-0603-2.webp"
+center_px = [640, 356]
+size_px = [51, 26]
+rotation = 79
+
+[[images]]
+img = "cap-0805-1.webp"
+center_px = [637, 363]
+size_px = [63, 40]
+rotation = -3
+
+[[images]]
+img = "cap-0805-2.webp"
+center_px = [626, 375]
+size_px = [59.2, 35.9]
+rotation = 78
+
+[[images]]
+img = "diode-1.webp"
+center_px = [622, 347]
+size_px = [121, 43]
+rotation = 15
+
+[[images]]
+img = "led-1.webp"
+center_px = [629, 349]
+size_px = [70, 45]
+rotation = -45
+
+[[images]]
+img = "qfn-1.webp"
+center_px = [645, 371]
+size_px = [218, 218]
+rotation = -44.2
+
+[[images]]
+img = "qfp-1.webp"
+center_px = [619, 338]
+size_px = [283, 283]
+rotation = 144
+
+[[images]]
+img = "res-0603-1.webp"
+center_px = [634, 354]
+size_px = [51, 32]
+rotation = 0
+
+[[images]]
+img = "res-0603-2.webp"
+center_px = [626, 354]
+size_px = [51, 32]
+rotation = -29
+
+[[images]]
+img = "sot-23-1.webp"
+center_px = [629, 351]
+size_px = [85, 80]
+rotation = -60
+
+[[images]]
+img = "sot-23-2.webp"
+center_px = [631, 342]
+size_px = [85, 80]
+rotation = 28
+
+[[images]]
+img = "sot-223-1.webp"
+center_px = [643, 370]
+size_px = [221, 198]
+rotation = 121
+
+[[images]]
+img = "tssop-1.webp"
+center_px = [620, 358]
+size_px = [207, 153]
+rotation = -3
