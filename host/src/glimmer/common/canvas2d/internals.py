@@ -11,6 +11,7 @@ from typing import Literal, Protocol, Self, override
 
 import numpy as np
 
+from .color import ensure_color4f
 from .types import (
     Color,
     FSPathLike,
@@ -244,5 +245,6 @@ def create_data_url(*, mime_type: str, data: bytes):
 
 def create_blank_image_data(width: int, height: int, fill: Color = (0, 0, 0, 1)) -> ImageData:
     """Creates an raw image data with the given width and height and fill."""
+    fill = ensure_color4f(fill)
     fill_uint8 = (np.array(fill) * 255).astype(dtype=np.uint8)
     return np.full((height, width, 4), fill_value=fill_uint8, dtype=np.uint8)
