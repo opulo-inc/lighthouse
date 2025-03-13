@@ -102,11 +102,11 @@ class CameraPose:
         *,
         image_size: ImageSize = _720P,
     ):
-        """Creates a 'passthrough' pose, where all transformations are essentially no-ops- pixels per mm is 1, world and
-        image space are the same."""
+        """Creates a 'passthrough' pose, where *most* transformations are essentially no-ops- pixels per mm is 1, world and
+        image space are the same, however, camera space still has its origin at the center of the image."""
 
-        world = Matrix3.create_identity()
-        camera = Matrix3.create_identity()
+        world = Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2).inverse()
+        camera = Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2)
         return cls.create(
             camera=SpatialTransform.create(forward=camera),
             world=SpatialTransform.create(forward=world),
@@ -230,6 +230,42 @@ class CameraPose:
             world=SpatialTransform.create(forward=world),
             image_size=self.image_size,
         )
+
+    def cropped_xywh(self, x: float, y: float, w: float, h: float) -> Self:
+        # Create the new camera matrix by undoing the translation to the old image center and then translating to the
+        # cropped image center.
+        cx0, cy0 = self.image_center
+        cx, cy = w / 2, h / 2
+        trans0 = Matrix3.create_translation((cx0, cy0)).inverse()
+        trans1 = Matrix3.create_translation((cx, cy))
+        camera = trans1 @ trans0 @ self.camera.forward
+
+        # Calculate the new world position by mapping the cropped image center in old image space to world space.
+        cx1, cy1 = x + cx, y + cy  # cropped image center coordinate in uncropped image space
+        # We can skip this is the crop is centered, as it'll have the exact same position.
+        if (cx1, cy1) == (cx0, cy0):
+            position = self.position
+            world = self.world
+        else:
+            position = self.image_to_world((cx1, cy1))
+            world_f = Matrix3.create_translation(position).inverse()
+            world = SpatialTransform.create(forward=world_f)
+        # NOTE: It's possible that if the world matrix encoded something other than translation, it would be lost by
+        # the above process.
+
+        world_camera = SpatialTransform.create(forward=camera @ world.forward)
+        return self.__class__(
+            world=world,
+            camera=SpatialTransform.create(forward=camera),
+            image_size=(int(w), int(h)),
+            world_camera=world_camera,
+            position=position,
+            pixels_per_mm=self.pixels_per_mm,
+            image_center=Vec2D(cx, cy),
+        )
+
+    def cropped_corners(self, x0: float, y0: float, x1: float, y1: float) -> Self:
+        return self.cropped_xywh(x0, y0, x1 - x0, y1 - y0)
 
     def is_y_fliped(self) -> bool:
         return self.camera.forward.get_scale().y < 0
