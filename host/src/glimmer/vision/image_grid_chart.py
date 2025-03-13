@@ -9,115 +9,236 @@ from collections.abc import Sequence
 from math import ceil
 from typing import Any
 
-from glimmer.common.canvas2d import Canvas, Color, SupportsImageData
+from glimmer.common.canvas2d import Canvas, Color, FSPathLike, IImageBitmap, ImageBitmap, SupportsImageData, TextMetrics
+from glimmer.common.canvas2d.skia import measure_text
 from glimmer.common.math import Angle, Vec2D, Vec2DLike
 
 
 class ImageGridChart:
     """Helper for plotting a chart containing a 2D grid of images."""
 
+    rows: int
+    columns: int
+    row_labels: Sequence[str] | None
+    column_labels: Sequence[str] | None
+    cell_size: Vec2D
+    label_padding: Vec2D
+    font: str
+
     def __init__(
         self,
         *,
-        column_labels: Sequence[Any],
-        row_labels: Sequence[Any],
-        image_size: Vec2DLike,
-        gutter_size: float | None = None,
+        columns: int,
+        rows: int,
+        cell_size: Vec2DLike,
+        column_labels: Sequence[Any] | None = None,
+        row_labels: Sequence[Any] | None = None,
+        cell_have_labels: bool = False,
         label_size: float | None = None,
+        label_color: Color = "#fff",
         gap: float = 3,
         border_size: float = 1,
-        border_color: Color = "#FFF",
+        border_color: Color = "#fff",
     ):
         super().__init__()
 
-        self.column_labels = column_labels
-        self.row_labels = row_labels
-        self.num_columns = len(self.column_labels)
-        self.num_rows = len(self.row_labels)
-        self.image_size = Vec2D.create(image_size)
+        self.rows = rows
+        self.columns = columns
+        self.column_labels = list(map(str, column_labels)) if column_labels is not None else None
+        self.row_labels = list(map(str, row_labels)) if row_labels is not None else None
+        self.cell_size = Vec2D.create(cell_size)
+        self.cells_have_labels = cell_have_labels
         self.gap = gap
         self.border_size = border_size
         self.border_color = border_color
 
-        if gutter_size is None:
-            gutter_size = min(max(50, self.image_size.x * 0.25), 200)
+        if label_size is None:
+            label_size = max(10, min(self.cell_size.y * 0.1, 24))
+        self.label_size = label_size
+        self.label_color = label_color
+        self.font = f"{self.label_size:0.2f}px sans"
 
-        self.gutter_size = gutter_size
+        pad_top, pad_left = 0, 0
 
-        self.width = ceil((self.num_columns * (self.image_size.x + self.gap)) + self.gutter_size)
-        self.height = ceil((self.num_rows * (self.image_size.y + self.gap)) + self.gutter_size)
+        if self.column_labels:
+            longest_label_height = _measure_longest(
+                self.column_labels, font=self.font, max_width=self.cell_size.x
+            ).height
+            pad_top = min(longest_label_height + self.label_size, self.cell_size.y)
+
+        if self.row_labels:
+            longest_label_width = _measure_longest(
+                self.row_labels, font=self.font, max_width=self.cell_size.x
+            ).actual_bounding_box_right
+            pad_left = min(longest_label_width + self.label_size, self.cell_size.y)
+
+        self.label_padding = Vec2D(pad_left, pad_top)
+
+        self._x_step = self.cell_size.x + self.gap + self.border_size * 2
+        self._y_step = self.cell_size.y + self.gap + self.border_size * 2
+
+        if cell_have_labels:
+            self._y_step += self.label_size * 2
+
+        self.width = ceil(self.label_padding.x + (self.columns * self._x_step))
+        self.height = ceil(self.label_padding.y + (self.rows * self._y_step))
 
         self.canvas = Canvas(self.width, self.height)
         self.ctx = self.canvas.get_context()
         self.ctx.fill_style = "#000"
         self.ctx.fill_rect(0, 0, self.width, self.height)
+        self.ctx.font = self.font
 
-        if label_size is None:
-            # This picks a font size that'll fit within the label region.
-            self.ctx.font = "10px sans"
-            longest_row_label = max([*self.row_labels], key=lambda v: len(f"{v}"))
-            longest_row_label_width = self.ctx.measure_text(f"{longest_row_label}").actual_bounding_box_right
-            longest_column_label = max([*self.column_labels], key=lambda v: len(f"{v}"))
-            longest_column_label_width = self.ctx.measure_text(f"{longest_column_label}").actual_bounding_box_right
-            row_label_ratio = self.gutter_size / longest_row_label_width
-            column_label_ratio = self.image_size.x / longest_column_label_width
-            label_size = round(10 * min(row_label_ratio, column_label_ratio), 2)
+    def column_label_xy(self, col: int) -> tuple[float, float]:
+        cx, _, cw, _ = self.cell_xywh(col, 0)
+        lx = cx + cw / 2
+        ly = self.label_padding.y / 2
+        return lx, ly
 
-        self.label_size = label_size
+    def row_label_xy(self, row: int) -> tuple[float, float]:
+        _, cy, _, ch = self.cell_xywh(0, row)
+        ly = cy + ch / 2
+        lx = self.label_padding.x / 2
+        return lx, ly
 
     def cell_xy(self, col: int, row: int) -> tuple[float, float]:
-        dx = self.gutter_size + (col * (self.image_size.x + self.gap))
-        dy = self.gutter_size + (row * (self.image_size.y + self.gap))
-        return dx, dy
+        px, py = self.label_padding
+        sx, sy = self._x_step, self._y_step
+        bs = self.border_size
+        cx = px + (col * sx) + bs
+        cy = py + (row * sy) + bs
+        return cx, cy
 
-    def add_image(
+    def cell_xywh(self, col: int, row: int) -> tuple[float, float, float, float]:
+        cx, cy = self.cell_xy(col, row)
+        cw, ch = self.cell_size
+        return cx, cy, cw, ch
+
+    def cell_label_xy(self, col: int, row: int) -> tuple[float, float]:
+        cx, cy, cw, ch = self.cell_xywh(col, row)
+        bs = self.border_size
+        ls = self.label_size
+        lx = cx + cw / 2
+        ly = cy + ch + bs + ls
+        return lx, ly
+
+    def cell_border_xywh(self, col: int, row: int, size: float | None = None) -> tuple[float, float, float, float]:
+        if size is None:
+            size = self.border_size
+
+        cx, cy, cw, ch = self.cell_xywh(col, row)
+        size_h = size / 2
+        bx = cx - size_h
+        by = cy - size_h
+        bw = cw + size
+        bh = ch + size
+        return bx, by, bw, bh
+
+    def draw_cell(
         self,
-        image: SupportsImageData | None,
         col: int,
         row: int,
         *,
+        image: SupportsImageData | None = None,
+        label: str | None = None,
+        label_color: Color | None = None,
         border_size: float | None = None,
         border_color: Color | None = None,
     ):
-        dx, dy = self.cell_xy(col, row)
+        if label:
+            self.draw_cell_label(col, row, label, label_color)
 
-        if image:
-            self.ctx.draw_image(image, dx=dx, dy=dy, dwidth=self.image_size.x, dheight=self.image_size.y)
+        self.draw_cell_border(col, row, size=border_size, color=border_color)
 
-        border_size = border_size if border_size is not None else self.border_size
-        border_color = border_color if border_color is not None else self.border_color
-        self.ctx.stroke_style = border_color
-        self.ctx.line_width = border_size
-        self.ctx.stroke_rect(dx, dy, *self.image_size)
+        self.draw_cell_image(col, row, image)
 
-    def draw(self) -> Canvas:
+    def draw_cell_image(self, col: int, row: int, image: SupportsImageData | None):
+        if image is None:
+            return
+
+        if not isinstance(image, IImageBitmap):
+            image = ImageBitmap(image)
+
+        cx, cy, cw, ch = self.cell_xywh(col, row)
+        iw, ih = image.width, image.height
+
+        i_aspect = iw / ih
+        c_aspect = cw / ch
+
+        dx, dy, dw, dh = cx, cy, cw, ch
+
+        if i_aspect > c_aspect:
+            # image wider than cell
+            dh = cw / i_aspect
+            dy = cy + (ch - dh) / 2
+        else:
+            # image taller than cell
+            dw = ch * i_aspect
+            dx = cx + (cw - dw) / 2
+
         ctx = self.ctx
+        ctx.draw_image(image, dx=dx, dy=dy, dwidth=dw, dheight=dh)
 
-        # Draw axis lables
-        ctx.font = f"{self.label_size:0.2f}px sans"
+    def draw_cell_border(self, col: int, row: int, *, size: float | None = None, color: Color | None = None):
+        ctx = self.ctx
+        color = color if color is not None else self.border_color
+        size = size if size is not None else self.border_size
+
+        bx, by, bw, bh = self.cell_border_xywh(col, row, size=size)
+
+        ctx.stroke_style = color
+        ctx.line_width = size
+        ctx.stroke_rect(bx, by, bw, bh)
+
+    def draw_column_label(self, col: int, label: str, color: Color | None = None):
+        lx, ly = self.column_label_xy(col)
+        self.draw_label(lx, ly, label, color=color)
+
+    def draw_column_labels(self):
+        for col, label in enumerate(self.column_labels or []):
+            self.draw_column_label(col, label)
+
+    def draw_row_label(self, row: int, label: str, color: Color | None = None):
+        ctx = self.ctx
+        lx, ly = self.row_label_xy(row)
+        ctx.save()
+        ctx.translate(lx, ly)
+        ctx.rotate(Angle(degrees=-45).radians)
+        self.draw_label(0, 0, label, color=color)
+        ctx.restore()
+
+    def draw_row_labels(self):
+        for row, label in enumerate(self.row_labels or []):
+            self.draw_row_label(row, label)
+
+    def draw_axis_labels(self):
+        self.draw_column_labels()
+        self.draw_row_labels()
+
+    def draw_cell_label(self, col: int, row: int, label: str, color: Color | None = None):
+        lx, ly = self.cell_label_xy(col, row)
+        self.draw_label(lx, ly, label, color)
+
+    def draw_label(self, x: float, y: float, label: str, color: Color | None = None):
+        ctx = self.ctx
+        ctx.font = self.font
         ctx.line_width = 3
         ctx.stroke_style = "#000"
-        ctx.fill_style = "#fff"
+        ctx.fill_style = color or self.label_color
         ctx.text_baseline = "middle"
         ctx.text_align = "center"
+        cw = self.cell_size.x
+        ctx.stroke_text(label, x, y, max_width=cw)
+        ctx.fill_text(label, x, y, max_width=cw)
 
-        for col, xval in enumerate(self.column_labels):
-            dx, _ = self.cell_xy(col, 0)
-            dx += self.image_size.x / 2
-            dy = self.gutter_size / 2
-            ctx.stroke_text(f"{xval}", dx, dy)
-            ctx.fill_text(f"{xval}", dx, dy)
-
-        for row, yval in enumerate(self.row_labels):
-            _, dy = self.cell_xy(0, row)
-            dy += self.image_size.y / 2
-            dx = self.gutter_size / 2
-
-            ctx.save()
-            ctx.translate(dx, dy)
-            ctx.rotate(Angle(degrees=-45).radians)
-            ctx.stroke_text(f"{yval}", 0, 0)
-            ctx.fill_text(f"{yval}", 0, 0)
-            ctx.restore()
-
+    def draw(self) -> Canvas:
+        self.draw_axis_labels()
         return self.canvas
+
+    def save(self, filename: FSPathLike) -> None:
+        self.canvas.save(filename)
+
+
+def _measure_longest(strs: list[str], *, font: str, max_width: float) -> TextMetrics:
+    longest = max(strs, key=lambda v: len(v))
+    return measure_text(longest, max_width=max_width, font=font)
