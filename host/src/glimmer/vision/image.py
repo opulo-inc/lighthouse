@@ -210,10 +210,14 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     def crop_corners(self, x0: int, y0: int, x1: int, y1: int) -> Self:
         h, w = self.mat.shape[:2]
 
-        x0 = min(x0, w)
-        y0 = min(y0, h)
-        x1 = min(x1, w)
-        y1 = min(y1, h)
+        x0 = np.clip(x0, 0, w)
+        y0 = np.clip(y0, 0, h)
+        x1 = np.clip(x1, 0, w)
+        y1 = np.clip(y1, 0, h)
+
+        # Shortcut: if the crop results in the exact same dimensions, there's no need to do anything else.
+        if x0 == 0 and y0 == 0 and x1 == w and y1 == w:
+            return self
 
         self.mat = np.ascontiguousarray(self.mat[y0:y1, x0:x1])
         self.height, self.width = self.mat.shape[:2]
@@ -225,6 +229,11 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
     def crop_bbox(self, bb: BBox2D):
         return self.crop_corners(int(bb.x1), int(bb.y1), int(bb.x2), int(bb.y2))
+
+    def crop_centered(self, w: int, h: int):
+        x = int((self.width / 2) - (w / 2))
+        y = int((self.height / 2) - (h / 2))
+        return self.crop_xywh(x, y, w, h)
 
     def create_mask(self) -> VisionImageMask:
         """Creates or gets the current mask for this image.
