@@ -24,6 +24,7 @@ from .types import (
     SupportsToImage,
     TextAlign,
     TextBaseline,
+    TextMetrics,
 )
 
 __all__ = [
@@ -49,6 +50,7 @@ __all__ = [
     "SupportsToImage",
     "TextAlign",
     "TextBaseline",
+    "TextMetrics",
     "stack_images",
     "transform_image",
 ]
