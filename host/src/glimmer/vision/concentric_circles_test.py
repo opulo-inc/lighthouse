@@ -27,7 +27,7 @@ def test_find_concentric_circles_simple():
     assert len(result) == 1
     assert len(result[0]) == 4
 
-    assert len(img.annotations)
+    assert img.last_annotation is not None
     assert_images("auto", img.last_annotation)
 
 
@@ -47,5 +47,5 @@ def test_find_concentric_circles_multiple_groups():
     for group in result:
         assert len(group) == 2
 
-    assert len(img.annotations)
+    assert img.last_annotation is not None
     assert_images("auto", img.last_annotation)

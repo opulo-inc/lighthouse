@@ -33,6 +33,5 @@ def test_detect_fiducial_simple():
     assert y == pytest.approx(0, 1e-1, 1e-1)
     assert r == pytest.approx(0.5, 1e-1, 1e-1)
 
-    assert len(img.annotations) is not None
-
+    assert img.last_annotation is not None
     assert_images("auto", img.last_annotation)

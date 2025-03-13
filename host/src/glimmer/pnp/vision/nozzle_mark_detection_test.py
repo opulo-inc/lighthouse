@@ -27,4 +27,5 @@ def test_detect_nozzle_mark_simple():
     assert y == pytest.approx(img.height / 2, 1e-2)
     assert r == pytest.approx(90 / 2, 1e-1)
 
+    assert img.last_annotation is not None
     assert_images("auto", img.last_annotation)

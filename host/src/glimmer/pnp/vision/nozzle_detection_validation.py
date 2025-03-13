@@ -159,7 +159,7 @@ def try_one(input_: Input) -> Result:
 
     return Result(
         input=input_,
-        image=img.last_annotation if img.annotations else img.last_checkpoint,
+        image=img.last_annotation or img.last_checkpoint,
         actual=actual,
     )
 
