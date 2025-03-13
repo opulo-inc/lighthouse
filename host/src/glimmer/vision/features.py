@@ -67,6 +67,8 @@ def corners_shi_tomasi(
 ) -> np.ndarray:
     """Detects strong corners in the image using the Shi-Tomasi method.
 
+    NOTE: If the image has a mask, it's passed along to the underlying OpenCV function.
+
     Refs:
     - https://docs.opencv.org/4.x/dd/d1a/group__imgproc__feature.html#ga1d6bb77486c8f92d79c8793ad995d541
     """
@@ -74,6 +76,7 @@ def corners_shi_tomasi(
 
     corners = cv2.goodFeaturesToTrack(
         image=img.mat,
+        mask=img.mask.mat if img.mask else None,
         maxCorners=max_corners,
         qualityLevel=quality_level,
         minDistance=min_distance,
@@ -94,6 +97,8 @@ def corners_harris(
 ) -> np.ndarray:
     """Detects strong corners in the image using the Harris method.
 
+    NOTE: If the image has a mask, it's passed along to the underlying OpenCV function.
+
     Refs:
     - https://docs.opencv.org/4.x/dd/d1a/group__imgproc__feature.html#ga1d6bb77486c8f92d79c8793ad995d541
     """
@@ -101,6 +106,7 @@ def corners_harris(
 
     corners = cv2.goodFeaturesToTrack(
         image=img.mat,
+        mask=img.mask.mat if img.mask else None,
         maxCorners=max_corners,
         qualityLevel=quality_level,
         minDistance=min_distance,
@@ -131,7 +137,11 @@ def corners_subpix(
         0.001,  # Epsilon
     )
     corners = cv2.cornerSubPix(
-        img.mat, corners, winSize=(window_size, window_size), zeroZone=(-1, -1), criteria=criteria
+        image=img.mat,
+        corners=corners,
+        winSize=(window_size, window_size),
+        zeroZone=(-1, -1),
+        criteria=criteria,
     )
 
     return _corners_to_array(corners)

@@ -3,6 +3,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+import numpy as np
+
 from glimmer.common.testing import assert_images
 
 from ._test_helpers import load_fiducial_img, load_nozzle_img
@@ -10,6 +12,7 @@ from .filters import (
     adjust_gamma,
     blur_gaussian,
     edge_preserving_filter,
+    histogram,
     rescale_intensity,
     threshold_adaptive_otsu,
     threshold_distribution,
@@ -102,3 +105,15 @@ def test_rescale_intensity():
     src = load_nozzle_img()
     result = rescale_intensity(src, out_range=(127, 255))
     assert_images("auto", result)
+
+
+def test_masked_histogram():
+    img = load_nozzle_img()
+    hist = histogram(img, bins=16)
+
+    mask = img.create_mask()
+    mask.inset_circle(100)
+
+    masked_hist = histogram(img, bins=16)
+
+    assert np.any(hist != masked_hist)
