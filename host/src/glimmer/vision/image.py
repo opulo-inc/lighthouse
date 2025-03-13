@@ -14,7 +14,7 @@ libraries like scikit-image if needed.
 from __future__ import annotations
 
 import os
-from collections.abc import Generator, Sequence
+from collections.abc import Sequence
 from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,11 +26,12 @@ from cv2.typing import MatLike
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import BaseImageBitmap, create_blank_image_data
-from glimmer.common.canvas2d.ipython import display_image_from_data_url, display_image_grid
+from glimmer.common.canvas2d.ipython import display_image_from_data_url
 from glimmer.common.paths import sanitize_path_name
-from glimmer.vision.camera_pose import CameraPose
 
 from . import _opencv_image
+from .camera_pose import CameraPose
+from .image_grid_chart import ImageGridChart
 
 type Colorspace = _opencv_image.Colorspace
 
@@ -102,6 +103,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     pose: CameraPose
     _checkpoints: list[VisionImageCheckpoint]
     _annotations: list[VisionImageAnnotation]
+    _timeline: list[VisionImageCheckpoint | VisionImageAnnotation]
 
     def __init__(
         self,
@@ -136,13 +138,18 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         super().__init__(mat=src, colorspace=colorspace, camera_pose=camera_pose, mask=mask)
 
         self.name = name
-        self._checkpoints = _ImageGridList()
+
+        # NOTE: Technically only the `_timeline` list is needed as it has all of the items in `_checkpoints` and
+        # `_annotations` so you could just filter it to get those, but keeping a separate list has the benefit of
+        # making the `annotations()`, `checkpoints()`, `last_checkpoint()`, etc functions a bit faster. The overhead
+        # is pretty small, so it's not a big deal.
+        self._timeline = []
+        self._checkpoints = []
         self._annotations = []
-        self._annotations_seq = 0
 
     @override
     def __copy__(self) -> Self:
-        # NOTE: Does not include checkpoints.
+        # NOTE: Does not include checkpoints/annotations
         return self.__class__(
             self.mat.copy(),
             colorspace=self.colorspace,
@@ -235,24 +242,30 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         return self._annotations
 
     @property
-    def last_annotation(self) -> VisionImageAnnotation:
+    def last_annotation(self) -> VisionImageAnnotation | None:
+        if not self.annotations:
+            return None
         return self._annotations[-1]
+
+    @property
+    def timeline(self) -> Sequence[VisionImageAnnotation | VisionImageCheckpoint]:
+        return self._timeline
 
     def add_checkpoint(self, label: str | None = None) -> VisionImageCheckpoint:
         if label is None:
-            label = f"{len(self.checkpoints)}"
+            label = f"{len(self._timeline)}"
 
         checkpoint = VisionImageCheckpoint(
             mat=self.mat.copy(),
             colorspace=self.colorspace,
             camera_pose=self.camera_pose,
             mask=copy(self.mask),
-            num=len(self.checkpoints),
+            num=len(self._timeline),
             label=label,
         )
 
         self._checkpoints.append(checkpoint)
-        self._annotations_seq = 0
+        self._timeline.append(checkpoint)
 
         return checkpoint
 
@@ -263,14 +276,15 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
             annotated = canvas2d.ImageBitmap(annotated)
 
         entry = VisionImageAnnotation(
-            checkpoint=len(self._checkpoints) - 1 if self.checkpoints else None,
-            num=self._annotations_seq,
+            num=len(self._timeline),
             image=annotated,
             label=label,
+            width=annotated.width,
+            height=annotated.height,
         )
         self._annotations.append(entry)
+        self._timeline.append(entry)
 
-        self._annotations_seq += 1
         return entry
 
     def restore_checkpoint(self, checkpoint: VisionImageCheckpoint):
@@ -279,40 +293,61 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         self.mask = copy(checkpoint.mask)
 
     def save_checkpoints(self, filename: canvas2d.FSPathLike):
+        """Saves each annotation in the timeline as a separate image."""
         for checkpoint in self.checkpoints:
             checkpoint.save(filename)
 
     def save_annotations(self, filename: canvas2d.FSPathLike):
+        """Saves each annotation in the timeline as a separate image."""
         for annotation in self.annotations:
             annotation.save(filename)
 
-    def save_all(self, filename):
-        """Saves the image along with any checkpoints and annotations."""
+    def save_timeline_items(self, filename: canvas2d.FSPathLike):
+        """Saves each item in the timeline as a separate image."""
         self.save(filename)
         self.save_checkpoints(filename)
         self.save_annotations(filename)
 
-    def checkpoints_and_annotations(self) -> Sequence[canvas2d.SupportsImageEncoding]:
-        def gen():
-            yield from self.annotations_for_checkpoint(None)
+    def save_timeline(self, filename: canvas2d.FSPathLike) -> canvas2d.SupportsImageData:
+        """Saves the entire timeline as a single image chart."""
+        chart = self.create_timeline_chart()
+        chart.save(filename)
+        return chart.canvas
 
-            for checkpoint in self.checkpoints:
-                yield checkpoint
-                # Yes, this is inefficient, but it is simple and there are never enough of these to be a problem in normal
-                # operation.
-                yield from self.annotations_for_checkpoint(checkpoint)
+    def create_timeline_chart(self) -> ImageGridChart:
+        images = [*self._timeline, self]
+        image_sizes = np.array([[item.width, item.height] for item in images], dtype=int)
+        max_width, max_height = np.max(image_sizes, axis=0)
 
-        return _ImageGridList(gen())
+        row_labels = [
+            *(f"{image.num}" if isinstance(image, VisionImageCheckpoint) else "" for image in self._timeline),
+            "-",
+        ]
+        cell_labels = [*(image.label for image in self._timeline), "final image"]
 
-    def annotations_for_checkpoint(
-        self, checkpoint: None | int | VisionImageCheckpoint
-    ) -> Generator[VisionImageAnnotation]:
-        if not isinstance(checkpoint, int | None):
-            checkpoint = checkpoint.num
+        chart = ImageGridChart(
+            rows=len(images),
+            row_labels=row_labels,
+            columns=1,
+            column_labels=[f"{self.name} timeline"],
+            cell_size=(max_width, max_height),
+            cell_have_labels=True,
+            border_size=2,
+        )
 
-        for annotation in self.annotations:
-            if annotation.checkpoint == checkpoint:
-                yield annotation
+        for row, (image, label) in enumerate(zip(images, cell_labels, strict=True)):
+            match image:
+                case VisionImageCheckpoint():
+                    color = "#a3ffcf"
+                case VisionImageAnnotation():
+                    color = "#c5a3ff"
+                case _:
+                    color = "#fff"
+
+            chart.draw_cell(0, row, image=image, label=label, border_color=color)
+
+        chart.draw()
+        return chart
 
 
 class VisionImageMask:
@@ -426,24 +461,25 @@ class VisionImageCheckpoint(_BaseVisionImage):
 class VisionImageAnnotation(BaseImageBitmap):
     num: int
     label: str | None
-    checkpoint: int | None
     image: canvas2d.IImageBitmap
+    width: int
+    height: int
 
     @override
     def __copy__(self) -> Self:
         return self.__class__(
             num=self.num,
             label=self.label,
-            checkpoint=self.checkpoint,
             image=self.image,
+            width=self.width,
+            height=self.height,
         )
 
     @override
     def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
         filename = Path(filename)
-        checkpoint = f"{self.checkpoint:02d}" if self.checkpoint is not None else "__"
         label = self.label if self.label is not None else ""
-        filename = sanitize_path_name(filename.with_stem(f"{filename.stem}-{checkpoint}-{self.num:02d}-{label}"))
+        filename = sanitize_path_name(filename.with_stem(f"{filename.stem}-{self.num:02d}-{label}"))
         self.image.save(filename, quality=quality)
 
     @override
@@ -455,13 +491,4 @@ class VisionImageAnnotation(BaseImageBitmap):
         return self.image.encode(mime_type=mime_type, quality=quality)
 
     def _repr_html_(self):
-        return display_image_from_data_url(self.to_data_url(), f"{self.checkpoint}:{self.num} - {self.label}")
-
-
-class _ImageGridList(list):
-    """Custom list subclass for images/checkpoints/annotations that shows a nicely-formatted list in IPython"""
-
-    slots = ()
-
-    def _repr_html_(self):
-        return display_image_grid(self)
+        return display_image_from_data_url(self.to_data_url(), f"{self.num} - {self.label}")

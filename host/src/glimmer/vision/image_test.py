@@ -185,29 +185,35 @@ def test_to_canvas_image_bitmap():
 
 
 def test_checkpoints_and_annotations(tmp_path):
-    cv_img = VisionImage.load(red_4x4_path())
-    annotation = ImageBitmap.create(4, 4)
+    # cv_img = VisionImage.load(red_4x4_path())
+    cv_img = load_coins_image()
 
     assert len(cv_img.checkpoints) == 0
 
-    cv_img.add_annotation(annotation, "annotation without checkpoint")
+    cv_img.add_annotation(ImageBitmap.create(4, 4, fill="#0f0"), "annotation without checkpoint")
     cv_img.add_checkpoint("first")
     cv_img.add_checkpoint("second")
-    cv_img.add_annotation(annotation, "annotation for second checkpoint")
-    cv_img.add_annotation(annotation)
+    cv_img.add_annotation(ImageBitmap.create(4, 4, fill="#ff0"), "annotation for second checkpoint")
+    cv_img.add_annotation(ImageBitmap.create(4, 4, fill="#0ff"))
 
     assert len(cv_img.checkpoints) == 2
     assert len(cv_img.annotations) == 3
+    assert len(cv_img.timeline) == 5
 
-    # Save the checkpoints and annotations and check that it saves everything.
-    cv_img.save_all(tmp_path / "red.webp")
+    # Save the timeline and check that it saves everything.
+    cv_img.save_timeline_items(tmp_path / "red.png")
 
-    assert (tmp_path / "red.webp").exists()
-    assert (tmp_path / "red-__-00-annotation-without-checkpoint.webp").exists()
-    assert (tmp_path / "red-00-first.webp").exists()
-    assert (tmp_path / "red-01-second.webp").exists()
-    assert (tmp_path / "red-01-00-annotation-for-second-checkpoint.webp").exists()
-    assert (tmp_path / "red-01-01.webp").exists()
+    assert (tmp_path / "red.png").exists()
+    assert (tmp_path / "red-00-annotation-without-checkpoint.png").exists()
+    assert (tmp_path / "red-01-first.png").exists()
+    assert (tmp_path / "red-02-second.png").exists()
+    assert (tmp_path / "red-03-annotation-for-second-checkpoint.png").exists()
+    assert (tmp_path / "red-04.png").exists()
+
+    # Save the timeline as a single chart.
+    chart = cv_img.save_timeline(tmp_path / "chart.png")
+
+    assert_images("auto", chart)
 
 
 def test_masking_basics():
