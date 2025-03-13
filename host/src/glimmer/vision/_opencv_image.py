@@ -44,7 +44,7 @@ def mat_convert_colorspace(mat: MatLike, src: Colorspace, dst: Colorspace) -> tu
 
     code = cv2.__dict__.get(f"COLOR_{src}2{dst}")
 
-    if not code:
+    if code is None:
         msg = f"Can not convert from {src} to {dst}"
         raise ValueError(msg)
 
