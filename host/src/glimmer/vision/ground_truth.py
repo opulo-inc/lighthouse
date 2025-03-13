@@ -435,9 +435,18 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
             else:
                 result_img = None
 
-            border_color = "#0F0" if result and result.score() >= 0.95 else "#F00"
+            score = result.score() if result else 0
+            border_color = "#0F0" if score >= 0.95 else "#F00"
+            score_color_ = score_color(score)
 
-            chart.draw_cell(x, y, image=result_img, border_color=border_color)
+            chart.draw_cell(
+                x,
+                y,
+                image=result_img,
+                label=f"score={score * 100:0.0f}",
+                label_color=score_color_,
+                border_color=border_color,
+            )
 
         return chart.draw()
 
@@ -457,6 +466,7 @@ def _create_grid_chart(*, img0: IImageBitmap, rows: list, columns: list, scale: 
         column_labels=columns,
         row_labels=rows,
         cell_size=(scaled_w, scaled_h),
+        cell_have_labels=True,
         gap=8,
         border_size=3,
     )
