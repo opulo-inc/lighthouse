@@ -11,6 +11,7 @@ import pytest
 from glimmer.common import resources
 from glimmer.common.canvas2d import ImageBitmap, ImageMIMETypeOrAlias, SupportsImageData
 from glimmer.common.testing.image_diff import assert_images
+from glimmer.vision.camera_pose import CameraPose
 
 from ._test_helpers import load_coins_image
 from .image import VisionImage
@@ -182,6 +183,26 @@ def test_to_canvas_image_bitmap():
     cv_img = VisionImage.load(red_4x4_path())
     canvas_img = ImageBitmap(cv_img)
     assert np.all(canvas_img.data() == red_4x4_pixels)
+
+
+def test_crop():
+    img = load_coins_image()
+    pose0 = img.camera_pose = CameraPose.create_passthrough(image_size=(img.width, img.height))
+    img.crop_xywh(100, 100, 100, 100)
+
+    assert img.width == 100
+    assert img.height == 100
+
+    # Check that cropping *also* cropped the camera pose correctly.
+    pose1 = img.camera_pose
+
+    # The new pose position should be the same as the world position of the center of the crop region.
+    assert pose1.position == pose0.image_to_world((150, 150))
+    # Likewise, the corners of the cropped image should be the same as the world position of the crop region corners.
+    assert pose1.image_to_world((0, 0)) == pose0.image_to_world((100, 100))
+    assert pose1.image_to_world((100, 100)) == pose0.image_to_world((200, 200))
+
+    assert_images("auto", img)
 
 
 def test_checkpoints_and_annotations(tmp_path):

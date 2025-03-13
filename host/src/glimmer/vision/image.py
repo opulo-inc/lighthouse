@@ -27,6 +27,7 @@ from cv2.typing import MatLike
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import BaseImageBitmap, create_blank_image_data
 from glimmer.common.canvas2d.ipython import display_image_from_data_url
+from glimmer.common.math.bbox2d import BBox2D
 from glimmer.common.paths import sanitize_path_name
 
 from . import _opencv_image
@@ -205,6 +206,25 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
     def to_rgba(self):
         return self.to_colorspace("RGBA")
+
+    def crop_corners(self, x0: int, y0: int, x1: int, y1: int) -> Self:
+        h, w = self.mat.shape[:2]
+
+        x0 = min(x0, w)
+        y0 = min(y0, h)
+        x1 = min(x1, w)
+        y1 = min(y1, h)
+
+        self.mat = np.ascontiguousarray(self.mat[y0:y1, x0:x1])
+        self.height, self.width = self.mat.shape[:2]
+        self.camera_pose = self.camera_pose.cropped_corners(x0, y0, x1, y1)
+        return self
+
+    def crop_xywh(self, x: int, y: int, w: int, h: int) -> Self:
+        return self.crop_corners(x, y, x + w, y + h)
+
+    def crop_bbox(self, bb: BBox2D):
+        return self.crop_corners(int(bb.x1), int(bb.y1), int(bb.x2), int(bb.y2))
 
     def create_mask(self) -> VisionImageMask:
         """Creates or gets the current mask for this image.
