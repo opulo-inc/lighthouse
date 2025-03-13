@@ -33,10 +33,10 @@ from glimmer.vision import CameraPose, CameraPosedCircle, VisionImage
 
 
 class BacklashMeasurer:
-    def __init__(self, pnp: PickAndPlace, *, save_annotations: bool = False):
+    def __init__(self, pnp: PickAndPlace, *, save_timeline: bool = False):
         super().__init__()
         self.pnp = pnp
-        self.save_annotations = save_annotations
+        self.save_timeline = save_timeline
         self._log = logging.bind(prefix="backlash-measurement")
 
     def step_0_check_state(self):
@@ -265,10 +265,8 @@ class BacklashMeasurer:
             margin=0.25,
         )
 
-        if self.save_annotations:
-            snapshot.last_annotation.save(f"snapshot-backlash-{name}.webp")
-            snapshot.last_checkpoint.save(f"snapshot-backlash-{name}.webp")
-            snapshot.save(f"snapshot-backlash-{name}.webp")
+        if self.save_timeline:
+            snapshot.save_timeline(f"backlash-{name}.png")
 
         if not fids:
             raise RuntimeError()
@@ -473,11 +471,11 @@ def _main():
 
         pnp.calibrate_xy()
 
-        bm = BacklashMeasurer(pnp, save_annotations=True)
+        bm = BacklashMeasurer(pnp, save_timeline=True)
 
         result = bm.measure_xy_backlash_uncompensated()
-        result.plot_fiducial_spread_chart().save("backlash-spread.webp")
-        result.plot_scatter_chart().save("backlash-scatter.webp")
+        result.plot_fiducial_spread_chart().save("backlash-spread.png")
+        result.plot_scatter_chart().save("backlash-scatter.png")
 
 
 if __name__ == "__main__":

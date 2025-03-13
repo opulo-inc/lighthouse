@@ -309,7 +309,14 @@ class PickAndPlace:
         return result
 
     def seek_fiducial(
-        self, expected_position: Vec2D, *, diameter=1, margin=0.25, uncalibrated_move: bool = False, iterations: int = 4
+        self,
+        expected_position: Vec2D,
+        *,
+        diameter=1,
+        margin=0.25,
+        uncalibrated_move: bool = False,
+        iterations: int = 4,
+        save_timeline: bool = False,
     ) -> VisualSeekResult:
         def move_fn(x: float, y: float):
             if uncalibrated_move:
@@ -317,15 +324,17 @@ class PickAndPlace:
             return self.move_xy(x, y, safe_z=True)
 
         def measure_fn():
-            snapshot = self.take_snapshot("top", save_as="snapshot-top.webp")
+            snapshot = self.take_snapshot("top")
 
             fids = detect_fiducials(snapshot, diameter_mm=diameter, margin=0.25)
+
+            if save_timeline:
+                snapshot.save_timeline("snapshot-fiducial.png")
 
             if not fids:
                 raise FiducialNotFoundError()
 
             self._log.info(f"found {len(fids)} fiducials")
-            snapshot.save_all("snapshot-fiducial.webp")
 
             return fids[0].camera.xy
 

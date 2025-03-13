@@ -88,7 +88,7 @@ class NozzleMarkOffsetCalibration:
             return self.pnp.move_xy(x, y, safe_z=True)
 
         def measure_fn():
-            snapshot = pnp.take_snapshot("top", save_as="snapshot-mark.webp")
+            snapshot = pnp.take_snapshot("top")
             return self.measure_mark(snapshot)
 
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
@@ -103,16 +103,17 @@ class NozzleMarkOffsetCalibration:
 
         return self.measured_nozzle_offset
 
-    def measure_mark(self, snapshot: VisionImage):
+    def measure_mark(self, snapshot: VisionImage, *, save_timeline: bool = False):
         mark_diameter = 1.0
 
         marks = detect_nozzle_marks(snapshot, diameter_mm=mark_diameter)
 
+        if save_timeline:
+            snapshot.save_timeline("nozzle-mark.png")
+
         self._log.debug(f"found {len(marks)} marks")
         if not marks:
             raise MarkNotFoundError()
-
-        snapshot.save_all("snapshot-nozzle-mark.webp")
 
         return marks[0].camera.xy
 

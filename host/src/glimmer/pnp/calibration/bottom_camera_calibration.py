@@ -29,14 +29,14 @@ class BottomCameraCalibration:
         nozzle: str = "left",
         seek_iterations: int = 3,
         pattern_size: float = 1,
-        save_annotations: bool = False,
+        save_timeline: bool = False,
     ):
         super().__init__()
         self.pnp = pnp
         self.nozzle = nozzle
         self.seek_iterations = seek_iterations
         self.pattern_size = pattern_size
-        self.save_annotations = save_annotations
+        self.save_timeline = save_timeline
 
         self.camera_config = self.pnp.settings.bottom_camera
 
@@ -93,11 +93,11 @@ class BottomCameraCalibration:
 
         nozzle_position = nozzle_detection.detect_nozzle(
             snapshot,
-            create_annotations=self.save_annotations,
+            create_annotations=self.save_timeline,
         )
 
-        if self.save_annotations:
-            snapshot.save_all("bottom-camera-calibration.webp")
+        if self.save_timeline:
+            snapshot.save_timeline("bottom-camera-calibration.png")
 
         if nozzle_position is None:
             msg = "Nozzle not found"
@@ -128,9 +128,7 @@ class BottomCameraCalibration:
         for n, xy in enumerate(coords):
             self.pnp.move_nozzle_xy(self.nozzle, *xy, safe_z=True)
 
-            save_as = (
-                f"bottom-camera-calibration-n-{n}-x-{xy.x:0.3f}-y-{xy.y:0.3f}.webp" if self.save_annotations else None
-            )
+            save_as = f"bottom-camera-calibration-n-{n}-x-{xy.x:0.3f}-y-{xy.y:0.3f}.png" if self.save_timeline else None
 
             snapshot = self.pnp.take_snapshot(
                 "bottom",

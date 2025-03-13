@@ -31,7 +31,7 @@ class NozzleOffsetCalibration:
         self.pnp = pnp
         self.nozzle = nozzle
         self.seek_iterations = seek_iterations
-        self.save_annotations = save_annotations
+        self.save_timeline = save_annotations
 
         self.camera_config = self.pnp.settings.bottom_camera
 
@@ -89,11 +89,11 @@ class NozzleOffsetCalibration:
 
         nozzle_position = nozzle_detection.detect_nozzle(
             snapshot,
-            create_annotations=self.save_annotations,
+            create_annotations=self.save_timeline,
         )
 
-        if self.save_annotations:
-            snapshot.save_all("nozzle-offset-calibration.webp")
+        if self.save_timeline:
+            snapshot.save_timeline("nozzle-offset-calibration.png")
 
         if nozzle_position is None:
             msg = "Nozzle not found"
