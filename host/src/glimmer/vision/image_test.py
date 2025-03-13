@@ -10,7 +10,9 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.common.canvas2d import ImageBitmap, ImageMIMETypeOrAlias, SupportsImageData
+from glimmer.common.testing.image_diff import assert_images
 
+from ._test_helpers import load_coins_image
 from .image import VisionImage
 
 
@@ -206,3 +208,34 @@ def test_checkpoints_and_annotations(tmp_path):
     assert (tmp_path / "red-01-second.webp").exists()
     assert (tmp_path / "red-01-00-annotation-for-second-checkpoint.webp").exists()
     assert (tmp_path / "red-01-01.webp").exists()
+
+
+def test_masking_basics():
+    img = load_coins_image().to_rgb()
+    img_masked = img.copy()
+    mask = img_masked.create_mask()
+
+    mask.fill(0)
+    assert np.all(img_masked.masked_mat() == 0)
+
+    mask.fill(1)
+    assert np.all(img_masked.masked_mat() == img.mat)
+
+    mask.fill(0)
+    img_masked.bake_mask()
+    assert np.all(img_masked.mat == img_masked.masked_mat())
+    assert np.any(img_masked.mat != img.mat)
+
+
+def test_masking_inset_rect():
+    img = load_coins_image().to_rgb()
+    mask = img.create_mask()
+    mask.inset_rect(100, 100)
+    assert_images("auto", img)
+
+
+def test_masking_inset_circle():
+    img = load_coins_image().to_rgb()
+    mask = img.create_mask()
+    mask.inset_circle(400)
+    assert_images("auto", img)
