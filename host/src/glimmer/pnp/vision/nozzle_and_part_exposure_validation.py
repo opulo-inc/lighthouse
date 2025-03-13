@@ -108,9 +108,11 @@ def try_one(input_: nozzle_detection_validation.Input | part_detection_validatio
 def input_histogram_grid_chart_with_threshold(inputs: InputSet2D):
     rows = list(intersperse_even(inputs.rows, "Histogram"))
     chart = ImageGridChart(
-        column_labels=inputs.columns,
+        rows=len(rows),
         row_labels=rows,
-        image_size=(int(1280 / 4), int(720 / 4)),
+        columns=len(inputs.columns),
+        column_labels=inputs.columns,
+        cell_size=(int(1280 / 4), int(720 / 4)),
     )
 
     for x, y, input_ in inputs.xy_inputs():
@@ -128,8 +130,8 @@ def input_histogram_grid_chart_with_threshold(inputs: InputSet2D):
         x_t = np.interp(t, (0, 255), (0, image.width))
         ann.draw_polyline_px([(x_t, 0), (x_t, image.height)], color="#33FF33", thickness=10)
 
-        chart.add_image(image, x, y * 2)
-        chart.add_image(ann, x, y * 2 + 1)
+        chart.draw_cell(x, y * 2, image=image)
+        chart.draw_cell(x, y * 2 + 1, image=ann)
 
     chart.draw()
     return chart.canvas
