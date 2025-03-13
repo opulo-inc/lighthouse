@@ -195,25 +195,27 @@ class ResultSet[InputT: IInput, ResultT: IResult]:
         src_w, src_h = img0.width, img0.height
         scaled_w, scaled_h = src_w * scale, src_h * scale
 
+        row_labels = list(self.labels())
+
         chart = ImageGridChart(
+            columns=2,
             column_labels=["input", "result"],
-            row_labels=list(self.labels()),
-            image_size=(scaled_w, scaled_h),
-            gutter_size=100,
-            gap=6,
+            rows=len(row_labels),
+            row_labels=row_labels,
+            cell_size=(scaled_w, scaled_h),
+            border_size=3,
         )
 
-        for n, input in enumerate(self.inputs):
-            chart.add_image(input.ground_truth.image, 0, n)
-            result = self.get(input)
+        for n, input_ in enumerate(self.inputs):
+            chart.draw_cell(0, n, image=input_.ground_truth.image)
+            result = self.get(input_)
 
             border_color = "#0F0" if result.passed() else "#F00"
-            chart.add_image(
-                result.draw(),
+            chart.draw_cell(
                 1,
                 n,
+                image=result.draw(),
                 border_color=border_color,
-                border_size=3,
             )
         return chart.draw()
 
@@ -295,7 +297,7 @@ class InputSet2D[InputT: IInput]:
         for x, y, input_ in self.xy_inputs():
             if input_ is None:
                 continue
-            chart.add_image(input_.ground_truth.image, x, y)
+            chart.draw_cell(x, y, image=input_.ground_truth.image)
 
         return chart.draw()
 
@@ -313,7 +315,7 @@ class InputSet2D[InputT: IInput]:
             image = input_.ground_truth.image
             ann = Annotator.create(width=image.width, height=image.height)
             ann.draw_histogram(filters.histogram(image, bins=bins))
-            chart.add_image(ann, x, y)
+            chart.draw_cell(x, y, image=ann)
 
         return chart.draw()
 
@@ -435,7 +437,7 @@ class ResultSet2D[InputT: IInput, ResultT: IResult]:
 
             border_color = "#0F0" if result and result.score() >= 0.95 else "#F00"
 
-            chart.add_image(result_img, x, y, border_size=4, border_color=border_color)
+            chart.draw_cell(x, y, image=result_img, border_color=border_color)
 
         return chart.draw()
 
@@ -450,10 +452,13 @@ def _create_grid_chart(*, img0: IImageBitmap, rows: list, columns: list, scale: 
     src_w, src_h = img0.width, img0.height
     scaled_w, scaled_h = src_w * scale, src_h * scale
     return ImageGridChart(
+        rows=len(rows),
+        columns=len(columns),
         column_labels=columns,
         row_labels=rows,
-        image_size=(scaled_w, scaled_h),
+        cell_size=(scaled_w, scaled_h),
         gap=8,
+        border_size=3,
     )
 
 
