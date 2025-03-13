@@ -519,6 +519,30 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         raise NotImplementedError()
 
 
+def measure_text(
+    text: str,
+    *,
+    font: str,
+    max_width: float | None = None,
+    text_align: TextAlign = "left",
+    text_baseline: TextBaseline = "alphabetic",
+):
+    """Convenience method to measure text without creating a Canvas."""
+    paint = skia.Paint(
+        Color=skia.Color4f(0, 0, 0, 1),
+        Style=skia.Paint.kFill_Style,
+    )
+    _, _, paragraph = _TEXT_RENDERING.layout_text(
+        text=text,
+        paint=paint,
+        font=font,
+        width=max_width,
+        align=text_align,
+        baseline=text_baseline,
+    )
+    return _TEXT_RENDERING.create_text_metrics(paragraph=paragraph)
+
+
 _DEFAULT_FONTS = ["Noto Sans", "Noto Sans Symbols", "Noto Sans Math", "Noto Sans Symbols 2", "Noto Emoji"]
 
 

@@ -12,7 +12,7 @@ import skia
 from glimmer.common import resources
 from glimmer.common.testing.image_diff import assert_images
 
-from .skia import SkiaCanvas, SkiaImageBitmap
+from .skia import SkiaCanvas, SkiaImageBitmap, measure_text
 from .types import ImageMIMETypeOrAlias, SupportsImageData, TextBaseline
 
 
@@ -233,3 +233,10 @@ class TestSkiaCanvasContext:
 
         # NOTE: Tolerance is set pretty high because text rendering varies a lot by platform.
         assert_images("auto", canvas, tolerance=1000)
+
+
+class TestTextMetrics:
+    def test_measure_text_helper(self):
+        metrics = measure_text("hello, world", font="16px sans")
+        assert metrics.width > 0
+        assert metrics.height > 0
