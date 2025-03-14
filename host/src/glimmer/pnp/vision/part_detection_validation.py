@@ -33,20 +33,27 @@ def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
     tomldata = resources.read_toml(root / "dataset.toml")
     camera_pose = CameraPose.create_from_tomldata(tomldata)
 
-    items: dict[str, GroundTruth] = {
-        entry["img"]: GroundTruth(
-            image=VisionImage.load(root / entry["img"], camera_pose=camera_pose),
+    items: dict[str, GroundTruth] = {}
+
+    for entry in tomldata["images"]:
+        # NOTE: The dataset is annotated such that the center is in absolute pixels and the rotation is CW - this is
+        # because these are annotated in standard image editing software. To match our expections, we need to flip
+        # handedness of the rotation.
+        img = VisionImage.load(root / entry["img"], camera_pose=camera_pose)
+        center = Vec2D.create(entry["center_px"])
+        rotation = Angle(degrees=entry["rotation"]).flip_handedness().normalized_180()
+
+        items[entry["img"]] = GroundTruth(
+            image=img,
             expected=OBBox2D(
-                center=Vec2D.create(entry["center_px"]),
+                center=center,
                 size=Vec2D.create(entry["size_px"]),
-                # TODO: Flipping rotation here for now since I'm not using a real camera pose yet.
-                rotation=Angle(degrees=360 - entry["rotation"]).normalized_180(),
+                rotation=rotation,
             ),
             size_mm=Vec2D.create(entry.get("size_mm", (0, 0))),
             size_name=entry.get("size_name", ""),
         )
-        for entry in tomldata["images"]
-    }
+
     return items
 
 
@@ -96,7 +103,20 @@ class Result(IResult):
 
     @property
     def expected(self) -> OBBox2D:
-        return self.input.ground_truth.expected
+        # If the image was cropped during detection, the center coordinates will be incorrect. This re-adjusts the
+        # center to match the final image dimensions.
+        gt = self.input.ground_truth
+        expected = gt.expected
+        old_center = gt.image.camera_pose.image_center
+        new_center = self.image.camera_pose.image_center
+        delta = new_center - old_center
+        bb_center = expected.center + delta
+
+        return OBBox2D(
+            bb_center,
+            expected.size,
+            expected.rotation,
+        )
 
     @override
     def score(self) -> float:
@@ -166,26 +186,6 @@ class Result(IResult):
     def draw_labels(self, ann: Annotator, x: float, y: float, font_size: float = 28):
         for n, (text, color) in enumerate(
             (
-                (
-                    f"img={self.input.ground_truth.image.name}",
-                    ann.styles.label_color,
-                ),
-                (
-                    f"mangle_kw={self.input.mangle_kw}",
-                    ann.styles.label_color,
-                ),
-                (
-                    f"prep_kw={self.input.prep_kw}",
-                    ann.styles.label_color,
-                ),
-                (
-                    f"method={self.input.method}",
-                    ann.styles.label_color,
-                ),
-                (
-                    f"kw={self.input.kw}",
-                    ann.styles.label_color,
-                ),
                 (
                     f"result={self.actual:0.0f}",
                     ann.styles.label_color,

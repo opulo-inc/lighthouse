@@ -33,6 +33,7 @@ def detect_part(
 def preprocess_image(
     img: VisionImage,
     *,
+    crop_size: int | None = 700,
     rescale_intensity: bool = False,
     threshold_distribution: float | None = 0.01,
     morph_opening: bool = True,
@@ -51,6 +52,9 @@ def preprocess_image(
     img.to_grayscale()
     if create_checkpoints:
         img.add_checkpoint("grayscale")
+
+    if crop_size:
+        img.crop_centered(crop_size, crop_size)
 
     if rescale_intensity:
         filters.rescale_intensity(img)
