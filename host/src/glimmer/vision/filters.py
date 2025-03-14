@@ -164,8 +164,6 @@ def threshold_distribution(img: VisionImage, p: float = 0.5) -> tuple[VisionImag
 
     Converts the input image to grayscale, computes its histogram, and determines a threshold value so that a
     specified percentile of the histogram is below this threshold.
-
-    NOTE: If the image has a mask, it's passed along to the underlying OpenCV functions.
     """
     img.to_grayscale()
 
@@ -236,18 +234,14 @@ def rescale_intensity(
 
 
 def histogram(img: VisionImage, *, bins: int = 256) -> npt.NDArray[np.float32]:
-    """Returns the luminance histogram for the image. Color images are treated as grayscale.
-
-    NOTE: If the image has a mask, it's passed along to the underlying OpenCV functions.
-    """
+    """Returns the luminance histogram for the image. Color images are treated as grayscale."""
     mat, _ = mat_convert_colorspace(img.mat, img.colorspace, "GRAY")
-    mask = img.mask.mat if img.mask else None
 
     hist = cv2.calcHist(
-        [mat],
-        [0],
-        mask,
-        [bins],
-        [0, 256],
+        images=[mat],
+        channels=[0],
+        mask=None,
+        histSize=[bins],
+        ranges=[0, 256],
     )
     return hist.flatten().astype(np.float32)

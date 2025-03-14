@@ -235,34 +235,3 @@ def test_checkpoints_and_annotations(tmp_path):
     chart = cv_img.save_timeline(tmp_path / "chart.png")
 
     assert_images("auto", chart)
-
-
-def test_masking_basics():
-    img = load_coins_image().to_rgb()
-    img_masked = img.copy()
-    mask = img_masked.create_mask()
-
-    mask.fill(0)
-    assert np.all(img_masked.masked_mat() == 0)
-
-    mask.fill(1)
-    assert np.all(img_masked.masked_mat() == img.mat)
-
-    mask.fill(0)
-    img_masked.bake_mask()
-    assert np.all(img_masked.mat == img_masked.masked_mat())
-    assert np.any(img_masked.mat != img.mat)
-
-
-def test_masking_inset_rect():
-    img = load_coins_image().to_rgb()
-    mask = img.create_mask()
-    mask.inset_rect(100, 100)
-    assert_images("auto", img)
-
-
-def test_masking_inset_circle():
-    img = load_coins_image().to_rgb()
-    mask = img.create_mask()
-    mask.inset_circle(400)
-    assert_images("auto", img)

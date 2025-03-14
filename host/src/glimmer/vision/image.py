@@ -15,12 +15,10 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
-from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Self, cast, override
 
-import cv2
 import numpy as np
 from cv2.typing import MatLike
 
@@ -39,7 +37,6 @@ type Colorspace = _opencv_image.Colorspace
 
 class _BaseVisionImage(BaseImageBitmap):
     mat: MatLike
-    mask: VisionImageMask | None
     colorspace: Colorspace
     camera_pose: CameraPose
 
@@ -49,7 +46,6 @@ class _BaseVisionImage(BaseImageBitmap):
         mat: MatLike,
         colorspace: Colorspace,
         camera_pose: CameraPose | None = None,
-        mask: VisionImageMask | None = None,
     ):
         height, width = mat.shape[:2]
 
@@ -57,22 +53,16 @@ class _BaseVisionImage(BaseImageBitmap):
 
         self.mat = mat
         self.colorspace = colorspace
-        self.mask = mask
 
         if camera_pose is None:
             camera_pose = CameraPose.create_passthrough(image_size=(self.width, self.height))
 
         self.camera_pose = camera_pose
 
-    def masked_mat(self) -> MatLike:
-        if self.mask is None:
-            return self.mat
-        return self.mask.apply(self.mat.copy())
-
     @override
     def __image_data__(self) -> canvas2d.ImageData:
         mat, _ = _opencv_image.mat_convert_colorspace(
-            self.masked_mat(),
+            self.mat,
             self.colorspace,
             "RGBA",
         )
@@ -82,7 +72,7 @@ class _BaseVisionImage(BaseImageBitmap):
     def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
         return _opencv_image.mat_save_from_colorspace(
             filename=filename,
-            mat=self.masked_mat(),
+            mat=self.mat,
             colorspace=self.colorspace,
             quality=quality,
         )
@@ -90,7 +80,7 @@ class _BaseVisionImage(BaseImageBitmap):
     @override
     def encode(self, mime_type: canvas2d.ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
         return _opencv_image.mat_encode_from_colorspace(
-            self.masked_mat(),
+            self.mat,
             colorspace=self.colorspace,
             mime_type=mime_type,
             quality=quality,
@@ -113,12 +103,10 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         name: str = "unnamed",
         colorspace: Colorspace | None = None,
         camera_pose: CameraPose | None = None,
-        mask: VisionImageMask | None = None,
     ):
         if isinstance(src, VisionImage):
             camera_pose = src.camera_pose
             colorspace = src.colorspace
-            mask = copy(src.mask)
             src = src.mat
 
         elif isinstance(src, canvas2d.SupportsImageData):
@@ -136,7 +124,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         if colorspace is None:
             colorspace = _opencv_image.mat_guess_colorspace(src)
 
-        super().__init__(mat=src, colorspace=colorspace, camera_pose=camera_pose, mask=mask)
+        super().__init__(mat=src, colorspace=colorspace, camera_pose=camera_pose)
 
         self.name = name
 
@@ -154,7 +142,6 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         return self.__class__(
             self.mat.copy(),
             colorspace=self.colorspace,
-            mask=copy(self.mask),
             camera_pose=self.camera_pose,
             name=self.name,
         )
@@ -169,10 +156,9 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         *,
         name: str = "unnamed",
         camera_pose: CameraPose | None = None,
-        mask: VisionImageMask | None = None,
     ) -> Self:
         data = create_blank_image_data(width, height, fill)
-        return cls(data, mask=mask, name=name, camera_pose=camera_pose)
+        return cls(data, name=name, camera_pose=camera_pose)
 
     @override
     @classmethod
@@ -180,7 +166,6 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         cls,
         filename_or_bytes: canvas2d.FSPathLike | bytes,
         *,
-        mask: VisionImageMask | None = None,
         camera_pose: CameraPose | None = None,
     ) -> Self:
         if isinstance(filename_or_bytes, os.PathLike | str):
@@ -189,7 +174,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
             name = "unnamed"
 
         mat, colorspace = _opencv_image.mat_load(filename_or_bytes)
-        return cls(mat, colorspace=colorspace, mask=mask, name=name, camera_pose=camera_pose)
+        return cls(mat, colorspace=colorspace, name=name, camera_pose=camera_pose)
 
     def to_colorspace(self, dst: Colorspace):
         self.mat, self.colorspace = _opencv_image.mat_convert_colorspace(self.mat, self.colorspace, dst)
@@ -235,25 +220,6 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         y = int((self.height / 2) - (h / 2))
         return self.crop_xywh(x, y, w, h)
 
-    def create_mask(self) -> VisionImageMask:
-        """Creates or gets the current mask for this image.
-
-        Masks can be used to filter the image to focus on specific areas. Note that very few vision functions are
-        mask-aware, you'll typically need to use `bake_mask()`. Note that `filters.histogram()` is **specifically**
-        mask-aware, allowing you to more easily get the histogram of a specific region of the image.
-        """
-        if self.mask is None:
-            self.mask = VisionImageMask.create(self.width, self.height, 0)
-        return self.mask
-
-    def bake_mask(self):
-        """Bake the current mask into the image.
-
-        This sets all masked pixels to zero (black). Note that this can cause issues for some operations, since it
-        will typically replace pixels with black which could lead to things like false edges.
-        """
-        self.mat = self.masked_mat()
-
     @property
     def checkpoints(self) -> Sequence[VisionImageCheckpoint]:
         return self._checkpoints
@@ -288,7 +254,6 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
             mat=self.mat.copy(),
             colorspace=self.colorspace,
             camera_pose=self.camera_pose,
-            mask=copy(self.mask),
             num=len(self._timeline),
             label=label,
         )
@@ -319,7 +284,6 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     def restore_checkpoint(self, checkpoint: VisionImageCheckpoint):
         self.mat = checkpoint.mat.copy()
         self.colorspace = checkpoint.colorspace
-        self.mask = copy(checkpoint.mask)
 
     def save_checkpoints(self, filename: canvas2d.FSPathLike):
         """Saves each annotation in the timeline as a separate image."""
@@ -379,73 +343,6 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         return chart
 
 
-class VisionImageMask:
-    mat: MatLike
-
-    def __init__(self, mat: MatLike):
-        super().__init__()
-        self.mat = mat
-
-    @classmethod
-    def create(cls, width: int, height: int, fill: int = 0):
-        mat = np.full(
-            shape=(height, width),
-            fill_value=_mask_v(fill),
-            dtype=np.uint8,
-        )
-        return cls(mat)
-
-    def __copy__(self) -> Self:
-        return self.__class__(self.mat.copy())
-
-    def apply(self, mat: MatLike) -> MatLike:
-        if len(mat.shape) == 3:
-            zero = np.zeros_like(mat[-1], shape=mat.shape[-1])
-        else:
-            zero = 0
-
-        mat[self.mat < 1] = zero
-        return mat
-
-    def _fill(self, fill):
-        return
-
-    def fill(self, fill: int = 0):
-        self.mat[:] = _mask_v(fill)
-
-    def circle(self, x: int, y: int, radius: int, fill: int = 1):
-        cv2.circle(
-            self.mat,
-            (x, y),
-            radius,
-            [_mask_v(fill)],
-            cv2.FILLED,
-        )
-
-    def rect(self, x: int, y: int, width: int, height: int, fill: int = 1):
-        cv2.rectangle(
-            self.mat,
-            rec=(x, y, width, height),
-            color=[_mask_v(fill)],
-            thickness=cv2.FILLED,
-        )
-
-    def inset_rect(self, x: int, y: int, fill: int = 1):
-        h, w = self.mat.shape[:2]
-        new_w = w - (x * 2)
-        new_h = h - (y * 2)
-        self.rect(x, y, new_w, new_h, fill)
-
-    def inset_circle(self, r: int, fill: int = 1):
-        h, w = self.mat.shape[:2]
-        cx, cy = w / 2, h / 2
-        self.circle(int(cx), int(cy), r, fill=fill)
-
-
-def _mask_v(v: int | bool):
-    return 255 if v else 0
-
-
 class VisionImageCheckpoint(_BaseVisionImage):
     label: str | None
     num: int
@@ -456,11 +353,10 @@ class VisionImageCheckpoint(_BaseVisionImage):
         mat: MatLike,
         colorspace: Colorspace,
         camera_pose: CameraPose,
-        mask: VisionImageMask | None,
         num: int,
         label: str | None,
     ):
-        super().__init__(mat=mat, colorspace=colorspace, camera_pose=camera_pose, mask=mask)
+        super().__init__(mat=mat, colorspace=colorspace, camera_pose=camera_pose)
         self.num = num
         self.label = label
 
@@ -477,7 +373,6 @@ class VisionImageCheckpoint(_BaseVisionImage):
             mat=self.mat.copy(),
             colorspace=self.colorspace,
             camera_pose=self.camera_pose,
-            mask=copy(self.mask),
             num=self.num,
             label=self.label,
         )
