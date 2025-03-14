@@ -4,6 +4,69 @@
 
 ## Pre-release sprints
 
+### March 14th, 2025
+
+This sprint focused on implementing and validating part detection which has also brought new features and improvements across various aspects of the codebase. Part detection is now by far the most extensively tested vision algorithm and is working reasonably well against ground truth datasets. The next step is to finish cleaning up the code interface and move on to *part alignment*, where machine motion becomes involved in iteratively aligning the part.
+
+Part detection:
+
+-   Implemented basic part detection that performs reasonably well against our ground truth datasets. The approach involves pre-processing the image and thresholding to the bright pixels before using either contour or corner detection to find the part's position and orientation. The current method can operate with zero knowledge but performs better when it knows the maximum radial size of the part.
+-   Added several ground truth datasets for testing and evaluating part detection:
+    -   `parts` containing pictures of various parts taken from production Lumen machines at Opulo.
+    -   `parts-2` containing pictures of various parts taken from Thea's V3 Lumen.
+    -   `part-exposure` containing pictures of a handful of parts taken at a range of exposure times on Thea's V3 Lumen.
+    -   `nozzle-exposure` containing pictures of the n045 nozzle taken at a range of exposure times on Thea's V3 Lumen.
+-   Added `nozzle_and_part_exposure_validation.py` script for testing part and nozzle detection over different exposure levels.
+
+Pick and Place:
+
+-   Fixed up `fiducial_detection_validation` to use new `CameraPose` helpers.
+-   Updated `nozzle_detection_validation` to use `ground_truth` over its ad-hoc helpers.
+-   Updated `nozzle_detection` to crop the image, making it a bit faster and better.
+-   Fixed a few cases of tricky use of image-space results from cropped images.
+
+Vision:
+
+-   Added `ground_truth` module which contains helpers for doing _ground truth testing_ - evaluating the performance of vision algorithms against a known, human-annotated dataset. This type of testing is critical for tuning part, nozzle, and fiducial detection.
+-   Added image cropping support via `VisionImage.crop_xywh()`, `CameraPose.crop_xywh()`, etc. helpers. Cropping an image will re-calculate the camera pose to match the newly cropped region. Working on cropped images makes most of our vision algorithms perform better and faster.
+-   Added `ImageGridChart` which helps with creating 2D grid charts of images with axis and cell labels. This is used by `ground_truth` and friends to visualize inputs, results, and other information about image datasets.
+-   Re-worked how `VisionImage` handles its "timeline" of annotations and checkpoints. It's now a bit simpler and it's also now possible to save the entire timeline as a single image using `image.save_timeline()` which uses `ImageGridChart`.
+-   Added new filters to support part detection experiments:
+    -   `threshold_binary()` for simple binary thresholding.
+    -   `threshold_distribution()` which thresholds based on the brightest pixels in an image.
+    -   `histogram()` for getting the luminance histogram of an image.
+-   Added and subsequently removed image masking functionality, as cropping ended up being easier to work with. Included here for posterity.
+-   Added `Annotator.draw_histogram()`.
+-   Updated `annotation_test`'s zoomed-in reference images due to Canvas2D now having higher-quality image scaling.
+-   Added `VisionImage.name` property, which just lets us optionally attach a name to a vision image.
+-   Added `CameraPose.create_from_tomldata()` and `to_tomldata()` to help with loading/saving camera poses to TOML files and removed ad-hoc `load_camera_pose_from_tomldata()` helpers.
+-   Fixed bug where we were not handling the case where `cv2.imread()` can return `None` if couldn't find the image file.
+-   Fixed a bug in `_opencv_image` where converting from RGB to RGBA would fail because the `COLOR_RGB2RGBA` enum resolves to `0` and we were checking `if code` instead of `if code is None`.
+
+Math:
+
+-   Added `Angle.flip_handedness`
+
+Common:
+
+-   Added `colormaps.map()` for mapping many values to a colormap.
+-   Fixed up an issue in `glimmer.common.resources` where paths with leading `/` wouldn't be resolved correctly, also replaced usage of `inspect.stack()` with the significantly faster `sys._getframe()`.
+-   Added `itertools_ext` with some small helpers for working with iterators, including `interleave()`, `intersperse_even()`, and `intersperse_odd()`.
+
+Canvas2D:
+
+-   Changed `SkiaCanvasRenderingContext2D.drawImage()` to use linear filtering instead of nearest-neighbor, improving the appearance of scaled images.
+-   Changed `SkiaCanvas.from_image()` to use a far more efficient implementation that avoids unnecessary copies.
+-   Changed `SkiaImageBitmap()` to use a slightly more efficient means for converting from BGRA to RGBA when necessary.
+-   Added `skia.measure_text()` helper for measuring text without needing to create an entire canvas.
+-   Fixed `SkiaCanvasRenderingContext2D.rotate()` to convert the angle from radians to degrees before passing it along to Skia, since Skia expects degrees.
+-   Fixed a bug where `create_blank_image_data()` would fail on `str` colors.
+-   Added `TextMetrics` to `canvas2d.__all__`.
+
+Other:
+
+-   Disabled ruff's `eradicate` rules, since they were more annoying than useful and removed some now unneeded `# noqa: ERA` comments.
+-   Updated host dependencies `ruff`, `pyright`, `aiohttp`, and `pytest`.
 
 ### February 28th, 2025
 
@@ -47,11 +110,9 @@ Other:
 -   Added a few terms to the cspell dictionary.
 -   Fixed up some long-winded imports.
 
-
-
 ### February 14th, 2025
 
-Following the exciting energy of the previous sprint accomplishing basic pick and place cycles, this sprint focuses on refinement and iteration. Settings has been overhauled and simplified, with a single point for loading and saving in `GlimmerSettings` which means that both `leash` and `app` share the exact same code paths for settings. Vision's `Annotator` gets a massive overhaul which makes it far easier to use across *world*, *camera, and *image* space and even with custom coordinate spaces, which makes visualizing and debugging what the machine and code are doing much better. Meanwhile, Pick and Place picks up *nozzle offset calibration*, which handles (re-)calibrating the nozzle tip offset using the bottom camera position as the reference dimension. Finally, Canvas picks up better text rendering courtesy of newly exposed APIs in `skia-python` and the host's dependencies were all updated to the latest version.
+Following the exciting energy of the previous sprint accomplishing basic pick and place cycles, this sprint focuses on refinement and iteration. Settings has been overhauled and simplified, with a single point for loading and saving in `GlimmerSettings` which means that both `leash` and `app` share the exact same code paths for settings. Vision's `Annotator` gets a massive overhaul which makes it far easier to use across _world_, *camera, and *image* space and even with custom coordinate spaces, which makes visualizing and debugging what the machine and code are doing much better. Meanwhile, Pick and Place picks up *nozzle offset calibration\*, which handles (re-)calibrating the nozzle tip offset using the bottom camera position as the reference dimension. Finally, Canvas picks up better text rendering courtesy of newly exposed APIs in `skia-python` and the host's dependencies were all updated to the latest version.
 
 Vision:
 
