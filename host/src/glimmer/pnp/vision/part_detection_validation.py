@@ -103,6 +103,7 @@ class Result(IResult):
 
     @property
     def expected(self) -> OBBox2D:
+        # HACK: Somewhat- perhaps there's a cleaner way to do this.
         # If the image was cropped during detection, the center coordinates will be incorrect. This re-adjusts the
         # center to match the final image dimensions.
         gt = self.input.ground_truth

@@ -59,7 +59,7 @@ def test_bottom_camera_calibration():
     # The reference image is chosen to be (essentially) dead center, so it should take one snapshot and return more or
     # less the starting position.
 
-    pnp.snapshots = [central_gt.image]
+    pnp.snapshots = [central_gt.image.copy()]
 
     cal.step_1_seek_nozzle_to_camera_center()
 

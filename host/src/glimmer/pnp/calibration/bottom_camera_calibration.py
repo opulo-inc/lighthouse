@@ -143,7 +143,15 @@ class BottomCameraCalibration:
                 msg = "could not detect nozzle in calibration image {n} at {xy}"
                 raise CalibrationError(msg)
 
-            self._image_positions.append(result.image.xy)
+            # HACK: Somewhat- perhaps there's a cleaner way to do this.
+            # Unlike most cases of nozzle detection, we actually need the pixel result here. Since the image can be
+            # cropped during detection, the image.xy will point to the cropped center instead of the original center.
+            # This accounts for that.
+            adjusted_xy_px = Vec2D(self.camera_config.image_size[0] / 2, self.camera_config.image_size[1] / 2) + (
+                result.camera_pose.image_center - result.image.xy
+            )
+
+            self._image_positions.append(adjusted_xy_px)
             self._world_positions.append(xy)
 
         self._log.success("finished taking measurements")
