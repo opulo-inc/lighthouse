@@ -16,13 +16,13 @@ def detect_nozzle(
     img: VisionImage,
     *,
     min_radius: float = 1,
-    max_radius: float = 1000,
+    max_radius: float = 700,
     min_circularity: float = 0.9,
     blur_ksize: int = 7,
     canny_high_threshold: int = 200,
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
-    circle_filter_max_distance: float = 50,
+    crop_size: int | None = 700,
     create_annotations: bool = True,
 ) -> NozzleTipResult | None:
     """Nozzle tip detection using concentric circle analysis.
@@ -31,12 +31,13 @@ def detect_nozzle(
     - `min_circularity` determines how circular candidate contours must be. In testing, `0.92` appears to be a good
       value for this for a variety of nozzles. Lower values start including false circles, higher values, especially
       above `0.95`, end up excluding very small circles which generally harms the overall result.
-    - `circle_filter_max_distance` is used to eliminate outliers and in theory generally be set to around the same
-       radius as the nozzle. In practice, a value of 50 seems to work well for most cases.
 
     See `find_concentric_circles()` for details on other parameters. The defaults here are chosen specifically for
     nozzle detection.
     """
+
+    if crop_size:
+        img.crop_centered(crop_size, crop_size)
 
     circle_groups = find_concentric_circles(
         img,

@@ -12,7 +12,6 @@ from typing import Any, override
 from rich import print
 
 from glimmer.common import resources
-from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.math import Vec2D
 from glimmer.vision import Annotator, CameraPose, Circle, CircleXYR, VisionImage
 from glimmer.vision.ground_truth import (
@@ -78,11 +77,20 @@ class Result(IResult):
     passing_score: float = 0.93
     input: Input
     actual: NozzleTipResult | None
-    image: IImageBitmap
+    image: VisionImage
 
     @property
     def expected_px(self) -> Circle:
-        return self.input.ground_truth.expected
+        # If the image was cropped during detection, the center coordinates will be incorrect. This re-adjusts the
+        # center to match the final image dimensions.
+        gt = self.input.ground_truth
+        expected = gt.expected
+        old_center = gt.image.camera_pose.image_center
+        new_center = self.image.camera_pose.image_center
+        delta = new_center - old_center
+        adjusted_center = expected.xy + delta
+
+        return Circle((*adjusted_center, expected.r))
 
     @property
     def expected_mm(self) -> Circle:
@@ -120,29 +128,23 @@ class Result(IResult):
 
     @override
     def draw(self) -> Annotator:
-        ann = Annotator(self.input.ground_truth.image)
+        ann = Annotator(self.image)
         ann.darken(0.6)
         ann.draw_circle_marker_px(
             *self.expected_px,
-            label=self.input.ground_truth.expected.label,
+            label="expected",
             color=ground_truth_color(),
             fill_alpha=0,
         )
+
         if self.actual:
             ann.draw_circle_marker_px(
                 *self.actual.image,
-                label=self.actual.image.label,
+                label="actual",
                 color=score_color(self),
                 fill_alpha=0,
             )
         ann.zoom_px(2)
-        ann.draw_label_px(
-            20,
-            20,
-            f"{self.score() * 100:0.0f}",
-            color=score_color(self.score()),
-            font="64px sans",
-        )
         return ann
 
 
@@ -159,7 +161,7 @@ def try_one(input_: Input) -> Result:
 
     return Result(
         input=input_,
-        image=img.last_annotation or img.last_checkpoint,
+        image=img,
         actual=actual,
     )
 
@@ -191,7 +193,7 @@ def _main():
     print(results_2d.rich_score_table())
 
     print("rendering to results.png....")
-    results_2d.grid_chart().save("results.png")
+    results_2d.grid_chart(scale=1 / 4).save("results.png")
 
 
 if __name__ == "__main__":
