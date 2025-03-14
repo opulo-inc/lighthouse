@@ -163,7 +163,7 @@ def threshold_distribution(img: VisionImage, p: float = 0.5) -> tuple[VisionImag
     """Thresholds the image based on the distribution of pixel values, so that the brightest pixels are kept.
 
     Converts the input image to grayscale, computes its histogram, and determines a threshold value so that a
-    specified percentile of the histogram is below this threshold.
+    specified percentile of the histogram is below this threshold. The higher `p`, the less dark pixels are kept.
     """
     img.to_grayscale()
 
@@ -178,7 +178,7 @@ def threshold_distribution(img: VisionImage, p: float = 0.5) -> tuple[VisionImag
     # Find the threshold value that corresponds to the specified percentile by figuring out which bucket it falls into,
     # note the -1 to account for histogram edges. That adjustment specifically handles the case where the percentile
     # would result in a threshold of 255.
-    t_index = np.searchsorted(cum_hist, 1 - p) - 1
+    t_index = np.searchsorted(cum_hist, p) - 1
     t = max(0, min(254, int(t_index)))
 
     img = threshold_binary(img, t)

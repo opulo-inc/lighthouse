@@ -35,7 +35,7 @@ def preprocess_image(
     *,
     crop_size: int | None = 700,
     rescale_intensity: bool = False,
-    threshold_distribution: float | None = 0.01,
+    threshold_distribution: float | None = 0.99,
     morph_opening: bool = True,
     morph_shape: Literal["rect", "circle"] = "circle",
     morph_size: int = 3,

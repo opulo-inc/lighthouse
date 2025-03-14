@@ -37,7 +37,7 @@ def test_edge_preserving_filter():
 
 def test_threshold_distribution():
     src = load_fiducial_img()
-    result, threshold = threshold_distribution(src, p=0.1)
+    result, threshold = threshold_distribution(src, p=0.9)
 
     assert result.mat is src.mat, "should modify in place"
     assert threshold > 200
@@ -54,7 +54,7 @@ def test_threshold_distribution_low_dynamic_range():
     # Halve the dynamic range of the input image but just dividing every pixel by 2. The maximum pixel value is now 127.
     src.mat >>= 1  # type: ignore
 
-    result, threshold = threshold_distribution(src, p=0.01)
+    result, threshold = threshold_distribution(src, p=0.99)
 
     # The threshold should be 126 so that all pixels valued 127 are kept.
     assert threshold == 126
