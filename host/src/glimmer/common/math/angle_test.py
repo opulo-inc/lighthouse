@@ -133,6 +133,28 @@ def test_normalized_90(degs, expected):
 
 
 @pytest.mark.parametrize(
+    ("degs", "expected"),
+    [
+        (0, 0),
+        (360, 0),
+        (180, 180),
+        (90, 270),
+        (270, 90),
+        (45, 315),
+        (315, 45),
+        (135, 225),
+        (225, 135),
+    ],
+)
+def test_fliphandedness(degs, expected):
+    a = Angle(degrees=degs).flip_handedness().normalized()
+    assert round(a.degrees) == expected
+
+    b = Angle(degrees=degs).as_radians().flip_handedness().normalized()
+    assert round(b.degrees) == expected
+
+
+@pytest.mark.parametrize(
     ("start", "end", "expected"),
     [
         (0, 10, 10),

@@ -182,6 +182,16 @@ class Angle:
                     theta -= 180.0
                 return self.__class__(degrees=theta)
 
+    def flip_handedness(self) -> Self:
+        """If this angle is counterclockwise, returns the clockwise version and vice-versa."""
+        match self._kind:
+            case _AngleKind.radians:
+                theta = _tau - self.normalized().radians
+                return self.__class__(radians=theta)
+            case _AngleKind.degrees:
+                theta = 360 - self.normalized().degrees
+                return self.__class__(degrees=theta)
+
     def distance(self, other: Self) -> Self:
         """Returns the smallest angle between this angle and another, such that `a + a.distance(b) == b`"""
         x = self.normalized()._value
