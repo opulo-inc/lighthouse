@@ -229,7 +229,7 @@ class LumenMotionController(IMotionController):
         for axis in self._virtual_axes:
             axis.apply_home(axes_set)
 
-        self.gcode(gcode.encode(g=28, **{axis: True for axis in axes_set}))
+        self.gcode(gcode.encode(g=28, **dict.fromkeys(axes_set, True)))
 
         self._state_helper.update_homed(axes_set)
 
