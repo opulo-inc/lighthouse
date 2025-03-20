@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 import shapely
 
+from glimmer.common.math.matrix3 import Matrix3
 from glimmer.common.rich import rich_repr_as_repr
 
 from .angle import Angle
@@ -182,6 +183,26 @@ class OBBox2D:
         rotation = (self.rotation + Angle(degrees=90)).normalized_90()
 
         return OBBox2D(self.center, (width, height), rotation)
+
+    def transform(self, matrix: Matrix3) -> OBBox2D:
+        """Applies the given transformation matrix and returns a new OBB.
+
+        NOTE: This will produce invalid results if the matrix has non-uniform scaling (skew).
+        """
+        # NOTE: This implementation does additional work to preserve the angle "handedness", especially useful when
+        # transforming between image and camera space and visualizing results. It's possible do this faster/in less
+        # code by just transforming the corners and then creating a new OBB from the transformed corners.
+        center = matrix.map_point(self.center)
+        c0, c1, c2, _ = matrix.map_points(self.corners)
+
+        e01 = c0 - c1
+        e12 = c1 - c2
+        size = (e01.magnitude(), e12.magnitude())
+
+        direction0 = Vec2D(1, 0).rotate(self.rotation)
+        direction = matrix.map_point(self.center + direction0) - center
+
+        return OBBox2D(center=center, size=size, rotation=direction.angle())
 
     def is_equivalent(self, other: OBBox2D) -> bool:
         """Checks if the given OBB is equivalent to this one, which means that they represent the same physical rotated

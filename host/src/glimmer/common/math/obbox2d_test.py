@@ -8,6 +8,8 @@ import numpy as np
 import pytest
 import rich.pretty
 
+from glimmer.common.math.matrix3 import Matrix3
+
 from .angle import Angle
 from .obbox2d import OBBox2D
 from .vec2d import Vec2D
@@ -277,6 +279,37 @@ def test_intersection_over_union():
     assert a.intersection_over_union(b) == 1 / 7
     assert b.intersection_over_union(a) == 1 / 7
     assert a.intersection_over_union(c) == 0
+
+
+def test_transform():
+    matrix_tr = Matrix3.create_translation(Vec2D(10, 20)) @ Matrix3.create_rotation(Angle(degrees=90))
+    bb0 = OBBox2D((0, 0), (10, 20), Angle(degrees=0))
+    bb0 = bb0.transform(matrix_tr)
+
+    assert bb0.center.is_close(Vec2D(10, 20))
+    assert bb0.size.is_close(Vec2D(10, 20))
+    assert bb0.rotation.degrees == pytest.approx(90)
+
+    # Uniform scale should produce valid results
+    matrix_s = Matrix3.create_scale(2, -2)
+    bb0 = OBBox2D((5, 10), (10, 20), Angle(degrees=45))
+    bb1 = bb0.transform(matrix_s)
+
+    assert bb1.center.is_close(Vec2D(10, -20))
+    assert bb1.size.is_close(Vec2D(20, 40))
+    assert bb1.rotation.degrees == pytest.approx(-45)
+
+    # Non-uniform scale produces nonsensical results.
+    matrix_s = Matrix3.create_scale(2, -0.5)
+    bb0 = OBBox2D((5, 10), (10, 20), Angle(degrees=45))
+    bb1 = bb0.transform(matrix_s)
+
+    # center should be preserved
+    assert bb1.center.is_close(Vec2D(10, -5))
+    # but size will be wacky
+    assert not bb1.size.is_close(Vec2D(20, 10))
+    # as will rotation
+    assert bb1.rotation.degrees != pytest.approx(-45)
 
 
 def test_repr():
