@@ -145,7 +145,10 @@ class ImageDiff:
         return cls(diff)
 
     def _clip_and_convert(self):
-        return np.clip(self.data, 0.0, 255.0).astype(np.uint8)
+        data = np.clip(self.data, 0.0, 255.0).astype(np.uint8)
+        # Set alpha channel so that differences are actually visible.
+        data[:, :, 3] = 255
+        return data
 
     def error(self):
         return np.sum(self.data, axis=-1)
