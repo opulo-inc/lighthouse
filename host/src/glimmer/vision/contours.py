@@ -92,7 +92,6 @@ def find_contours(
             # calculating circularity, so instead, this filters based on the circularity of the _convex hull_. This can
             # lead to false positives, but it's a decent enough first-pass. Further filtering can be done with
             # circle/ellipse fitting algorithms if needed.
-            hull = cv2.convexHull(contour)
             hull_area = cv2.contourArea(hull)
             hull_perimeter = cv2.arcLength(hull, closed=True)
 
@@ -107,6 +106,7 @@ def find_contours(
 
         # Contour checks
         moments = cv2.moments(contour)
+        hull_moments = cv2.moments(hull)
         contour_area = moments["m00"]
 
         if min_area is not None and contour_area < min_area:
@@ -114,8 +114,10 @@ def find_contours(
         if max_area is not None and contour_area > max_area:
             continue
 
+        # NOTE: OpenCV doesn't appear to calculate the correct moments for many contours, so we use the convex hull to
+        # figure out the centroid. I hate this.
         try:
-            centroid = Vec2D(moments["m10"] / moments["m00"], moments["m01"] / moments["m00"])
+            centroid = Vec2D(hull_moments["m10"] / hull_moments["m00"], hull_moments["m01"] / hull_moments["m00"])
         except ZeroDivisionError:
             # Some contours cause a divide by zero here, so just mark their centroid as outside the image space.
             centroid = Vec2D(-1, -1)
