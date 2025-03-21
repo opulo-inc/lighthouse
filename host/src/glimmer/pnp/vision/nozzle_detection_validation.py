@@ -130,7 +130,7 @@ class Result(IResult):
     def draw(self) -> Annotator:
         ann = Annotator(self.image)
         ann.darken(0.6)
-        ann.draw_circle_marker_px(
+        ann.draw_circle_marker(
             *self.expected_px,
             label="expected",
             color=ground_truth_color(),
@@ -138,7 +138,7 @@ class Result(IResult):
         )
 
         if self.actual:
-            ann.draw_circle_marker_px(
+            ann.draw_circle_marker(
                 *self.actual.image,
                 label="actual",
                 color=score_color(self),

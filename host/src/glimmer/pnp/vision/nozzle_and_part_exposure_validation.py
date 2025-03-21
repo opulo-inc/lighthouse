@@ -128,7 +128,7 @@ def input_histogram_grid_chart_with_threshold(inputs: InputSet2D):
         image, t = filters.threshold_distribution(image, p=0.015)
 
         x_t = np.interp(t, (0, 255), (0, image.width))
-        ann.draw_polyline_px([(x_t, 0), (x_t, image.height)], color="#33FF33", thickness=10)
+        ann.draw_polyline([(x_t, 0), (x_t, image.height)], stroke_color="#33FF33", thickness=10)
 
         chart.draw_cell(x, y * 2, image=image)
         chart.draw_cell(x, y * 2 + 1, image=ann)
