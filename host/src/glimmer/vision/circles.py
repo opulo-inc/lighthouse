@@ -69,7 +69,7 @@ class Circle(SupportsCameraPoseTransform, tuple[float, float, float]):
 
     def draw(self, annotator: Annotator):
         x, y, r = self
-        annotator.draw_circle_marker_px(x, y, r, label=self.label)
+        annotator.draw_circle_marker(x, y, r, label=self.label)
 
 
 class CameraPosedCircle(CameraPosedValue[Circle]):

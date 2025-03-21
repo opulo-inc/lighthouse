@@ -86,7 +86,7 @@ def find_concentric_circles(
     if create_annotations:
         ann = Annotator(img)
         ann.darken(0.7)
-        ann.draw_polylines_px(contours, closed=True)
+        ann.draw_polylines(contours, closed=True)
         img.add_annotation(ann, "contours")
 
     # Step 3: Construct circles from contours
@@ -97,7 +97,7 @@ def find_concentric_circles(
         ann = Annotator(img)
         ann.darken(0.7)
         for n, (x, y, r) in enumerate(circles):
-            ann.draw_circle_marker_px(x, y, r, label=f"{n}", fill_alpha=0)
+            ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
         img.add_annotation(ann, "circles")
 
     # Step 4: Filter circles, removing similar circles and outliers
@@ -112,7 +112,7 @@ def find_concentric_circles(
         ann = Annotator(img)
         ann.darken(0.7)
         for n, (x, y, r) in enumerate(circles):
-            ann.draw_circle_marker_px(x, y, r, label=f"{n}", fill_alpha=0)
+            ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
         img.add_annotation(ann, "filtered circles")
 
     # Step 5: Group circles
@@ -125,7 +125,7 @@ def find_concentric_circles(
         for n, group in enumerate(circle_groups):
             color = ann.next_qualitative_color()
             for m, (x, y, r) in enumerate(group):
-                ann.draw_circle_marker_px(x, y, r, label=f"{n}:{m}", fill_alpha=0, color=color)
+                ann.draw_circle_marker(x, y, r, label=f"{n}:{m}", fill_alpha=0, color=color)
         img.add_annotation(ann, "grouped circles")
 
     return circle_groups
