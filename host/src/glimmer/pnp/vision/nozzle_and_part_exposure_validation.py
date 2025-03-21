@@ -14,8 +14,7 @@ from rich import print
 
 from glimmer.common import resources
 from glimmer.common.itertools_ext import intersperse_even
-from glimmer.common.math import Angle, OBBox2D
-from glimmer.vision import Annotator, CameraPose, Circle, ImageGridChart, VisionImage, filters
+from glimmer.vision import Annotator, CameraPose, ImageGridChart, VisionImage, filters
 from glimmer.vision.ground_truth import (
     IInput,
     InputSet2D,
@@ -46,14 +45,8 @@ def load_dataset():
     for itemset_def in tomldata["itemsets"]:
         images = _load_itemset_images(root, exposure_range, camera_pose, itemset_def)
         items = {
-            k: part_detection_validation.GroundTruth(
-                image=image,
-                expected=OBBox2D(
-                    itemset_def["center_px"],
-                    itemset_def["size_px"],
-                    Angle(degrees=itemset_def["rotation"]),
-                ),
-                part_radius=max(itemset_def["size_px"]) / 2,
+            k: part_detection_validation.GroundTruth.from_tomldata(
+                root=root, camera_pose=camera_pose, data=itemset_def | dict(img=image)
             )
             for k, image in images.items()
         }
@@ -65,12 +58,11 @@ def load_dataset():
     itemset_def = tomldata["items"]
     images = _load_itemset_images(root, exposure_range, camera_pose, itemset_def)
     items = {
-        k: nozzle_detection_validation.GroundTruth(
+        k: nozzle_detection_validation.GroundTruth.from_tomldata(
             nozzle_size="n045",
-            image=image,
-            expected=Circle(itemset_def["expected_px"]),
-            expected_mm=Circle(itemset_def["expected_mm"]),
-            circles_px=[],
+            root=root,
+            camera_pose=camera_pose,
+            data=itemset_def | dict(img=image),
         )
         for k, image in images.items()
     }

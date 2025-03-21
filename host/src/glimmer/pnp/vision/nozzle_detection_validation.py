@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from math import inf
+from pathlib import Path
 from typing import Any, override
 
 from rich import print
@@ -14,6 +15,8 @@ from rich import print
 from glimmer.common import resources
 from glimmer.common.math import Vec2D
 from glimmer.vision import Annotator, CameraPose, Circle, CircleXYR, VisionImage
+from glimmer.vision.camera_pose import CameraPosedValue
+from glimmer.vision.circles import CameraPosedCircle
 from glimmer.vision.ground_truth import (
     IInput,
     InputSet2D,
@@ -40,15 +43,8 @@ def load_dataset(nozzle_sizes: Sequence[str] = NOZZLE_SIZES) -> dict[str, dict[s
         camera_pose = CameraPose.create_from_tomldata(tomldata)
 
         items: dict[str, GroundTruth] = {
-            entry["img"]: GroundTruth(
-                image=VisionImage.load(
-                    root / entry["img"],
-                    camera_pose=camera_pose,
-                ),
-                nozzle_size=nozzle_size,
-                expected=Circle(entry["px"]),
-                expected_mm=Circle(entry["mm"]),
-                circles_px=entry.get("circles_px", []),
+            entry["img"]: GroundTruth.from_tomldata(
+                root=root, camera_pose=camera_pose, nozzle_size=nozzle_size, data=entry
             )
             for entry in tomldata["images"]
         }
@@ -59,10 +55,31 @@ def load_dataset(nozzle_sizes: Sequence[str] = NOZZLE_SIZES) -> dict[str, dict[s
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GroundTruth(SimpleGroundTruth[Circle]):
+class GroundTruth(SimpleGroundTruth[CameraPosedValue[Circle]]):
     nozzle_size: str
     expected_mm: Circle
     circles_px: list[CircleXYR]
+
+    @classmethod
+    def from_tomldata(cls, *, root: Path, camera_pose: CameraPose, nozzle_size: str, data: Any):
+        # NOTE: The dataset is annotated such that expected obb is in image space *but* the rotation is CW instead of
+        # CCW- this is because these are annotated in standard image editing software. To match our expections,
+        # we need to flip handedness of the rotation.
+        if isinstance(data["img"], VisionImage):
+            img = data["img"]
+        else:
+            img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
+
+        circle = Circle(data["px"])
+        posed = CameraPosedCircle.from_image_space(circle, camera_pose=camera_pose)
+
+        return cls(
+            image=img,
+            nozzle_size=nozzle_size,
+            expected=posed,
+            expected_mm=Circle(data["mm"]),
+            circles_px=data.get("circles_px", []),
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -80,17 +97,12 @@ class Result(IResult):
     image: VisionImage
 
     @property
-    def expected_px(self) -> Circle:
-        # If the image was cropped during detection, the center coordinates will be incorrect. This re-adjusts the
-        # center to match the final image dimensions.
-        gt = self.input.ground_truth
-        expected = gt.expected
-        old_center = gt.image.camera_pose.image_center
-        new_center = self.image.camera_pose.image_center
-        delta = new_center - old_center
-        adjusted_center = expected.xy + delta
+    def expected_camera_space(self) -> Circle:
+        return self.input.ground_truth.expected.camera
 
-        return Circle((*adjusted_center, expected.r))
+    @property
+    def actual_camera_space(self) -> Circle | None:
+        return self.actual.camera if self.actual is not None else None
 
     @property
     def expected_mm(self) -> Circle:
@@ -98,14 +110,15 @@ class Result(IResult):
 
     @override
     def score(self) -> float:
-        return max(0, 1.0 - self.positional_error_px)
+        return max(0, 1.0 - self.positional_error)
 
     @property
-    def positional_offset_px(self) -> Vec2D:
-        if not self.actual:
+    def positional_offset(self) -> Vec2D:
+        actual, expected = self.actual_camera_space, self.expected_camera_space
+        if actual is None:
             return Vec2D(inf, inf)
 
-        return self.expected_px.xy - self.actual.image.xy
+        return expected.xy - actual.xy
 
     @property
     def positional_offset_mm(self) -> Vec2D:
@@ -115,9 +128,10 @@ class Result(IResult):
         return self.expected_mm.xy - self.actual.world.xy
 
     @property
-    def positional_error_px(self) -> float:
-        radial_error = self.positional_offset_px.magnitude()
-        d_expected = self.expected_px.r * 2
+    def positional_error(self) -> float:
+        expected = self.expected_camera_space
+        radial_error = self.positional_offset.magnitude()
+        d_expected = expected.r * 2
         return min(radial_error / d_expected, 1)
 
     @property
@@ -128,22 +142,28 @@ class Result(IResult):
 
     @override
     def draw(self) -> Annotator:
+        actual, expected = self.actual_camera_space, self.expected_camera_space
+
         ann = Annotator(self.image)
         ann.darken(0.6)
+
         ann.draw_circle_marker(
-            *self.expected_px,
+            *expected,
+            space="camera",
             label="expected",
             color=ground_truth_color(),
             fill_alpha=0,
         )
 
-        if self.actual:
+        if actual is not None:
             ann.draw_circle_marker(
-                *self.actual.image,
+                *actual,
+                space="camera",
                 label="actual",
                 color=score_color(self),
                 fill_alpha=0,
             )
+
         ann.zoom_px(2)
         return ann
 

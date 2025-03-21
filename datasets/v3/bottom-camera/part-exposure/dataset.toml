@@ -104,25 +104,25 @@ name = "r-0603"
 pattern = "r-0603/r-0603-exp-{exposure}.webp"
 center_px = [637.5, 348.8]
 size_px = [49, 25]
-rotation = -5
+rotation = 5
 
 [[itemsets]]
 name = "c-0805"
 pattern = "c-0805/c-0805-exp-{exposure}.webp"
 center_px = [625.5, 350.5]
 size_px = [58, 34]
-rotation = 1
+rotation = -1
 
 [[itemsets]]
 name = "sot-223-3"
 pattern = "sot-223-3/sot-223-3-exp-{exposure}.webp"
 center_px = [620.5, 344.5]
 size_px = [223, 191]
-rotation = 82
+rotation = -82
 
 [[itemsets]]
 name = "qfp-48"
 pattern = "qfp-48/qfp-48-exp-{exposure}.webp"
 center_px = [631.0, 340.7]
 size_px = [284, 283]
-rotation = 84
+rotation = -84

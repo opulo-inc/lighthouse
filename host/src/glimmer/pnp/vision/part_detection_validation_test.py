@@ -24,7 +24,7 @@ def test_detect_part_against_ground_truth(record_property, ground_truth_name: st
 
     input_ = Input(
         ground_truth=ground_truth,
-        kw=dict(part_radius=max(ground_truth.expected.size) / 2),
+        kw=dict(),
     )
 
     result = try_one(input_)
