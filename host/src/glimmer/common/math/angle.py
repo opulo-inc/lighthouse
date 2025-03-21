@@ -2,15 +2,19 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
 
 from enum import IntEnum
-from typing import Any, Self, overload, override
+from typing import TYPE_CHECKING, Any, Self, overload, override
 
 import numpy as np
 import pydantic
 import pydantic_core
 
 from glimmer.common.rich import rich_repr_as_repr
+
+if TYPE_CHECKING:
+    from .vec2d import Vec2D
 
 _tau = np.pi * 2
 
@@ -133,6 +137,13 @@ class Angle:
         cos = np.cos(radians)
         sin = np.sin(radians)
         return sin, cos
+
+    def direction(self) -> Vec2D:
+        """Returns a unit vector rotated in this angle's direction."""
+        from .vec2d import Vec2D
+
+        sin, cos = self.sincos()
+        return Vec2D(cos, sin)
 
     def normalized(self) -> Self:
         """Returns the angle normalized within 0 to 360 degrees."""
