@@ -2,289 +2,191 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
 
-import dataclasses
+from dataclasses import dataclass, field
 
-from glimmer.common.canvas2d import Canvas, CanvasRenderingContext2D, Color
+from glimmer.common.canvas2d import Canvas, Color
+from glimmer.common.math import BBox2D, Vec2D
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
-
-type Coord2D = tuple[float, float]
-
-
-@dataclasses.dataclass
-class Colors:
-    debug: Color = (1, 0, 1, 1)
-    workspace: Color = (0.1, 0.1, 0.1, 1)
-    grid: Color = (1, 1, 1, 0.5)
-    enig: Color = (1, 1, 0, 1)
-    black_soldermask: Color = (0.3, 0.3, 0.3, 1)
-    black_soldermask_no_copper: Color = (0.2, 0.2, 0.2, 1)
-    white_silkscreen: Color = (1.0, 1.0, 1.0, 1.0)
-
-
-@dataclasses.dataclass
-class Config:
-    workspace_size: Coord2D = (433, 487)
-    datum_board_position: Coord2D = (218.198, 187.419)
-    top_camera_size: Coord2D = (19, 11)
-    colors: Colors = dataclasses.field(default_factory=Colors)
-
-
-def _workspace_to_world(workspace_size: tuple[float, float], x, y) -> Coord2D:
-    return (x, workspace_size[1] - y)
-
-
-def _transform_to_workspace(ctx: CanvasRenderingContext2D, workspace_size: Coord2D):
-    ctx.translate(0, workspace_size[1])
-    ctx.scale(1, -1)
-
-
-def _set_camera(ctx: CanvasRenderingContext2D, workspace_size: Coord2D, cx: float, cy: float, w: float, h: float):
-    cx, cy = _workspace_to_world(workspace_size, cx, cy)
-    ctx.set_camera(cx, cy, w, h)
-
-
-def _draw_grid(ctx: CanvasRenderingContext2D, w, h, *, step, color):
-    ctx.line_width = 0.5
-    ctx.stroke_style = color
-    ctx.line_dash = [1, 4]
-
-    ctx.begin_path()
-    for n in range(1, round(w / step)):
-        ctx.move_to(n * step, 0)
-        ctx.line_to(n * step, h)
-    for n in range(1, round(h / step)):
-        ctx.move_to(0, n * step)
-        ctx.line_to(w, n * step)
-    ctx.stroke()
-
-
-def _draw_fiducial(ctx: CanvasRenderingContext2D, x, y, *, radius, clearance, copper_color, mask_color):
-    ctx.fill_style = mask_color
-    ctx.begin_path()
-    ctx.circle(x, y, clearance)
-    ctx.fill()
-
-    ctx.fill_style = copper_color
-    ctx.begin_path()
-    ctx.circle(x, y, radius)
-    ctx.fill()
-
-
-def _render_workspace(ctx: CanvasRenderingContext2D, cfg: Config):
-    ctx.save()
-
-    _transform_to_workspace(ctx, cfg.workspace_size)
-    w, h = cfg.workspace_size
-    ctx.fill_style = cfg.colors.workspace
-    ctx.fill_rect(0, 0, w, h)
-    _draw_grid(ctx, w, h, step=50, color=cfg.colors.grid)
-
-    ctx.restore()
-
-
-def _render_datum_board(ctx: CanvasRenderingContext2D, cfg: Config):
-    x, y = cfg.datum_board_position
-
-    ctx.save()
-    _transform_to_workspace(ctx, cfg.workspace_size)
-    ctx.translate(x, y)
-
-    # Background
-    ctx.begin_path()
-    ctx.polygon(
-        (20, 10),
-        (40, -10),
-        (40, -20),
-        (35, -25),
-        (25, -25),
-        (15, -15),
-        (-15, -15),
-        (-25, -25),
-        (-35, -25),
-        (-40, -20),
-        (-40, -10),
-        (-20, 10),
-    )
-    ctx.fill_style = cfg.colors.black_soldermask
-    ctx.fill()
-
-    # Smallest circle
-    ctx.begin_path()
-    ctx.circle(0, 0, 2.4)
-    ctx.stroke_style = cfg.colors.white_silkscreen
-    ctx.line_width = 0.339
-    ctx.stroke()
-
-    # Outer circle
-    ctx.begin_path()
-    ctx.circle(0, 0, 4)
-    ctx.line_width = 0.150
-    ctx.stroke()
-
-    # Grid lines
-    ctx.begin_path()
-    ctx.line_segment(-10, 5, 10, 5)
-    ctx.line_segment(-10, 0, -4, 0)
-    ctx.line_segment(4, 0, 10, 0)
-    ctx.line_segment(-10, -5, 10, -5)
-    ctx.line_segment(-10, -10, 10, -10)
-    ctx.line_segment(-10, 5, -10, -10)
-    ctx.line_segment(-5, 5, -5, -10)
-    ctx.line_segment(0, 5, 0, 4)
-    ctx.line_segment(0, -4, 0, -10)
-    ctx.line_segment(5, 5, 5, -10)
-    ctx.line_segment(10, 5, 10, -10)
-    ctx.line_width = 0.150
-    ctx.stroke()
-
-    # Inner fiducial
-    _draw_fiducial(
-        ctx,
-        0,
-        0,
-        radius=0.5,
-        clearance=1.0,
-        copper_color=cfg.colors.enig,
-        mask_color=cfg.colors.black_soldermask_no_copper,
-    )
-
-    # Corner fiducials
-    _draw_fiducial(
-        ctx,
-        -10,
-        5,
-        radius=0.5,
-        clearance=1.5,
-        copper_color=cfg.colors.enig,
-        mask_color=cfg.colors.black_soldermask_no_copper,
-    )
-    _draw_fiducial(
-        ctx,
-        10,
-        5,
-        radius=0.5,
-        clearance=1.5,
-        copper_color=cfg.colors.enig,
-        mask_color=cfg.colors.black_soldermask_no_copper,
-    )
-    _draw_fiducial(
-        ctx,
-        -10,
-        -10,
-        radius=0.5,
-        clearance=1.5,
-        copper_color=cfg.colors.enig,
-        mask_color=cfg.colors.black_soldermask_no_copper,
-    )
-    _draw_fiducial(
-        ctx,
-        10,
-        -10,
-        radius=0.5,
-        clearance=1.5,
-        copper_color=cfg.colors.enig,
-        mask_color=cfg.colors.black_soldermask_no_copper,
-    )
-
-    # Outer fiducials
-    _draw_fiducial(
-        ctx,
-        -35,
-        -20,
-        radius=0.5,
-        clearance=1.5,
-        copper_color=cfg.colors.enig,
-        mask_color=cfg.colors.black_soldermask_no_copper,
-    )
-    _draw_fiducial(
-        ctx,
-        35,
-        -20,
-        radius=0.5,
-        clearance=1.5,
-        copper_color=cfg.colors.enig,
-        mask_color=cfg.colors.black_soldermask_no_copper,
-    )
-
-    # Reference circles
-    ctx.begin_path()
-    ctx.circle(-22.5, -7.5, 2.5)
-    ctx.fill_style = cfg.colors.white_silkscreen
-    ctx.fill()
-
-    ctx.begin_path()
-    ctx.circle(22.5, -7.5, 2.5)
-    ctx.fill_style = cfg.colors.enig
-    ctx.fill()
-
-    ctx.restore()
-
-
-def _render_camera_frame(ctx: CanvasRenderingContext2D, cfg: Config, name, x, y, w, h):
-    cx, cy = _workspace_to_world(cfg.workspace_size, x, y)
-    left, top = -w / 2, -h / 2
-
-    ctx.save()
-    ctx.translate(cx, cy)
-
-    ctx.line_width = 0.15
-    ctx.stroke_style = cfg.colors.debug
-    ctx.stroke_rect(left, top, w, h)
-
-    ctx.fill_text(f"{name} ({x:0.2f},{y:0.2f})", left + 0.1, top + 0.5)
-
-    ctx.restore()
-
-
-def _render_top_camera_frame(ctx: CanvasRenderingContext2D, cfg: Config, state: LumenSimulatorState):
-    _render_camera_frame(ctx, cfg, "Top Camera", float(state.x_axis), float(state.y_axis), *cfg.top_camera_size)
-
-
-def _setup_canvas_and_ctx(config: Config, size: tuple[int, int], camera: tuple[float, float, float, float]):
-    canvas = Canvas(*size)
-    ctx = canvas.get_context()
-    _set_camera(ctx, config.workspace_size, *camera)
-    return canvas, ctx
+from glimmer.vision import CameraPose
+from glimmer.vision.drawing import Drawing
 
 
 class Visualizer:
     def __init__(self, config: Config):
         super().__init__()
         self.config = config
+        self.overview_camera_pose = CameraPose.create_from_known_properties(
+            position=(self.config.workspace_size.x / 2, self.config.workspace_size.y / 2),
+            image_size=self.config.workspace_render_size,
+            pixels_per_mm=max(self.config.workspace_render_size) / max(self.config.workspace_size),
+            flip_y=True,
+        )
+        self.top_camera_pose = CameraPose.create_from_known_properties(
+            position=(0, 0),
+            image_size=self.config.top_camera_image_size,
+            pixels_per_mm=self.config.top_camera_pixels_per_mm,
+            flip_y=True,
+        )
+        self._top_scene = _TopScene(self.config)
 
-    def render_overview(self, state: LumenSimulatorState, canvas_size=(1280, 720)):
-        x, y = (x / 2 for x in self.config.workspace_size)
-        w, h = self.config.workspace_size
-        camera = (x, y, w, h)
+    def _create_canvas(self, pose: CameraPose):
+        w, h = pose.image_size
+        matrix = pose.world_camera.forward
+        canvas = Canvas(w, h)
+        ctx = canvas.get_context()
+        ctx.set_transform(*matrix.to_affine())
+        return Drawing(ctx)
 
-        canvas, ctx = _setup_canvas_and_ctx(self.config, canvas_size, camera)
+    def current_top_camera_pose(self):
+        return self.top_camera_pose.with_position(Vec2D(state.x_axis, state.y_axis))
 
-        _render_workspace(ctx, self.config)
-        _render_datum_board(ctx, self.config)
-        _render_top_camera_frame(ctx, self.config, state)
+    def render_overview(self, state: LumenSimulatorState):
+        drawing = self._create_canvas(self.overview_camera_pose)
+        self._top_scene.draw(drawing, self.current_top_camera_pose())
+        return drawing.context.canvas
 
-        return canvas
-
-    def render_top_camera(self, state: LumenSimulatorState, canvas_size=(1280, 720)):
-        x, y = (float(state.x_axis), float(state.y_axis))
-        w, h = self.config.top_camera_size
-        camera = (x, y, w, h)
-
-        canvas, ctx = _setup_canvas_and_ctx(self.config, canvas_size, camera)
-
-        _render_workspace(ctx, self.config)
-        _render_datum_board(ctx, self.config)
-        _render_top_camera_frame(ctx, self.config, state)
-
-        return canvas
+    def render_top_camera(self, state: LumenSimulatorState):
+        pose = self.current_top_camera_pose()
+        drawing = self._create_canvas(pose)
+        self._top_scene.draw(drawing)
+        return drawing.context.canvas
 
     def render_bottom_camera(self):
         pass
 
 
+@dataclass
+class Colors:
+    debug: Color = "#f0f"
+    workspace: Color = "#111"
+    grid: Color = "#fff7"
+    enig: Color = "#ff0"
+    black_soldermask: Color = (0.3, 0.3, 0.3, 1)
+    black_soldermask_no_copper: Color = (0.2, 0.2, 0.2, 1)
+    white_silkscreen: Color = "#fff"
+
+
+@dataclass
+class Config:
+    workspace_size: Vec2D = field(default_factory=lambda: Vec2D(433, 487))
+    workspace_render_size: tuple[int, int] = (1000, 1000)
+    top_camera_image_size: tuple[int, int] = (1280, 720)
+    top_camera_pixels_per_mm: float = 75
+    datum_board_position: Vec2D = field(default_factory=lambda: Vec2D(210, 180))
+    colors: Colors = field(default_factory=Colors)
+
+
+class _TopScene:
+    def __init__(self, config: Config):
+        super().__init__()
+        self.config = config
+
+    def draw(self, drawing: Drawing, top_camera_pose: CameraPose | None = None):
+        self._draw_workspace(drawing)
+        self._draw_datum_board(drawing)
+        if top_camera_pose:
+            self._draw_camera_frame(drawing, top_camera_pose)
+
+    def _draw_workspace(self, drawing: Drawing):
+        size = self.config.workspace_size
+        drawing.draw_rect(((0, 0), size), fill_color=self.config.colors.workspace)
+        drawing.draw_grid((0, 0), spacing=50, stroke_color=self.config.colors.grid, thickness=0.5)
+
+    def _draw_datum_board(self, drawing: Drawing):
+        cfg = self.config
+        x, y = cfg.datum_board_position
+        silk = cfg.colors.white_silkscreen
+        mask_copper = cfg.colors.black_soldermask
+        mask_no_copper = cfg.colors.black_soldermask_no_copper
+        enig = cfg.colors.enig
+
+        ctx = drawing.context
+        ctx.save()
+        ctx.translate(x, y)
+
+        # Board shape
+        drawing.draw_polygon(
+            [
+                (20, 10),
+                (40, -10),
+                (40, -20),
+                (35, -25),
+                (25, -25),
+                (15, -15),
+                (-15, -15),
+                (-25, -25),
+                (-35, -25),
+                (-40, -20),
+                (-40, -10),
+                (-20, 10),
+            ],
+            fill_color=mask_copper,
+        )
+
+        # Central circles
+        drawing.draw_circle(0, 0, 2.4, stroke_color=silk, thickness=0.339)
+        drawing.draw_circle(0, 0, 4, stroke_color=silk, thickness=0.150)
+
+        # Grid lines
+        lines = [
+            ((-10, 5), (10, 5)),
+            ((-10, 0), (-4, 0)),
+            ((4, 0), (10, 0)),
+            ((-10, -5), (10, -5)),
+            ((-10, -10), (10, -10)),
+            ((-10, 5), (-10, -10)),
+            ((-5, 5), (-5, -10)),
+            ((0, 5), (0, 4)),
+            ((0, -4), (0, -10)),
+            ((5, 5), (5, -10)),
+            ((10, 5), (10, -10)),
+        ]
+        for line in lines:
+            drawing.draw_polyline(line, stroke_color=silk, thickness=0.150)
+
+        fiducials = [
+            # Central (homing) fiducial
+            (0, 0, 0.5, 1.0),
+            # Corners
+            (-10, 5, 0.5, 1.5),
+            (10, 5, 0.5, 1.5),
+            (-10, -10, 0.5, 1.5),
+            (10, -10, 0.5, 1.5),
+            # Two small fiducials on the "wings"
+            (-35, -20, 0.5, 1.5),
+            (35, -20, 0.5, 1.5),
+        ]
+
+        for fiducial in fiducials:
+            self._draw_fiducial(
+                drawing,
+                *fiducial,
+                copper_color=enig,
+                mask_color=mask_no_copper,
+            )
+
+        # Reference circles on the "wings"
+        drawing.draw_circle(-22.5, -7.5, 2.5, fill_color=silk)
+        drawing.draw_circle(22.5, -7.5, 2.5, fill_color=enig)
+
+        ctx.restore()
+
+    def _draw_fiducial(self, drawing: Drawing, x, y, radius, clearance, *, copper_color, mask_color):
+        drawing.draw_circle(x, y, clearance, fill_color=mask_color)
+        drawing.draw_circle(x, y, radius, fill_color=copper_color)
+
+    def _draw_camera_frame(self, drawing: Drawing, camera: CameraPose):
+        bb = BBox2D(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))
+        drawing.draw_rect(bb, stroke_color=self.config.colors.debug, thickness=0.5)
+
+
 if __name__ == "__main__":
     v = Visualizer(Config())
-    state = LumenSimulatorState()
+    state = LumenSimulatorState(
+        x_axis=v.config.datum_board_position[0],
+        y_axis=v.config.datum_board_position[1],
+    )
     v.render_overview(state).to_image().save("overview.png")
     v.render_top_camera(state).to_image().save("top_camera.png")
