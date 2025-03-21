@@ -68,7 +68,7 @@ rotation = 144
 img = "res-0603-1.webp"
 center_px = [634, 354]
 size_px = [51, 32]
-rotation = 0
+rotation = -4
 
 [[images]]
 img = "res-0603-2.webp"

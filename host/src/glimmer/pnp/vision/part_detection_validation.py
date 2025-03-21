@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal, override
+from typing import Any, override
 
 from rich import print
 
@@ -23,9 +23,10 @@ from glimmer.vision.ground_truth import (
     score_colormap,
     try_all,
 )
+from glimmer.vision.image import VisionImageCheckpoint
 
 from ._test_helpers import mangle_image
-from .part_detection import contours_method, keypoints_method, preprocess_image
+from .part_detection import detect_part
 
 
 def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
@@ -42,14 +43,16 @@ def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
         img = VisionImage.load(root / entry["img"], camera_pose=camera_pose)
         center = Vec2D.create(entry["center_px"])
         rotation = Angle(degrees=entry["rotation"]).flip_handedness().normalized_180()
+        obb = OBBox2D(
+            center=center,
+            size=Vec2D.create(entry["size_px"]),
+            rotation=rotation,
+        )
 
         items[entry["img"]] = GroundTruth(
             image=img,
-            expected=OBBox2D(
-                center=center,
-                size=Vec2D.create(entry["size_px"]),
-                rotation=rotation,
-            ),
+            expected=obb,
+            part_radius=max(obb.size) / 2,
             size_mm=Vec2D.create(entry.get("size_mm", (0, 0))),
             size_name=entry.get("size_name", ""),
         )
@@ -61,6 +64,7 @@ def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
 class GroundTruth(SimpleGroundTruth[OBBox2D]):
     size_mm: Vec2D = field(default_factory=Vec2D.zero)
     size_name: str = ""
+    part_radius: float
 
 
 def get_representative_data(refs: dict[str, GroundTruth]) -> dict[str, GroundTruth]:
@@ -84,14 +88,14 @@ def get_representative_data(refs: dict[str, GroundTruth]) -> dict[str, GroundTru
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Input(IInput):
     ground_truth: GroundTruth
-    method: Literal["keypoints", "contours"]
     kw: dict[str, Any] = field(default_factory=dict)
     mangle_kw: dict[str, Any] = field(default_factory=dict)
-    prep_kw: dict[str, Any] = field(default_factory=dict)
 
     @override
     def __str__(self):
-        return f"{self.ground_truth} with mangle({self.mangle_kw}) prep({self.prep_kw}) {self.method}({self.kw})"
+        if self.mangle_kw:
+            return f"{self.ground_truth} + mangle({self.mangle_kw}) + ({self.kw})"
+        return f"{self.ground_truth} + ({self.kw})"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -99,7 +103,7 @@ class Result(IResult):
     passing_score: float = 0.94
     input: Input
     actual: OBBox2D
-    image: VisionImage
+    image: VisionImage | VisionImageCheckpoint
 
     @property
     def expected(self) -> OBBox2D:
@@ -167,14 +171,13 @@ class Result(IResult):
     def draw(self):
         ann = Annotator(self.image)
         self.draw_bboxes(ann)
-
         ann.zoom_px(1.5)
-        self.draw_labels(ann, 5, 5)
+        # self.draw_labels(ann, 5, 5)
         return ann
 
     def draw_bboxes(self, ann: Annotator):
-        ann.draw_rotated_rect_px(self.expected, color=ground_truth_color(), fill_alpha=0)
-        ann.draw_rotated_rect_px(self.actual, color=score_color(self), fill_alpha=0)
+        ann.draw_rotated_rect_marker(self.expected, color=ground_truth_color(), fill_alpha=0)
+        ann.draw_rotated_rect_marker(self.actual, color=score_color(self), fill_alpha=0)
 
         max_dist = self.input.kw.get("max_distance_from_center", self.image.width)
         cx, cy = self.image.width / 2, self.image.height / 2
@@ -213,7 +216,7 @@ class Result(IResult):
                 ),
             )
         ):
-            ann.draw_label_px(
+            ann.draw_label(
                 x,
                 y + ((font_size + 4) * n),
                 text,
@@ -228,15 +231,16 @@ def try_one(input_: Input) -> Result:
     if input_.mangle_kw:
         img = mangle_image(img, **input_.mangle_kw)
 
-    pp_img = preprocess_image(img, **input_.prep_kw)
-
-    method = contours_method if input_.method == "contours" else keypoints_method
-
-    result_bbox = method(
-        pp_img.copy(),
+    result = detect_part(
+        img,
+        part_radius=input_.ground_truth.part_radius,
         create_annotations=True,
         **input_.kw,
     )
+
+    result_bbox = result.image if result is not None else OBBox2D.empty()
+    pp_img = img.last_checkpoint
+    img.save_timeline(f"results-{img.name}")
 
     if result_bbox is None:
         result_bbox = OBBox2D.empty()
@@ -251,23 +255,22 @@ def try_one(input_: Input) -> Result:
 
 
 def _main():
-    dataset = load_dataset()
+    dataset = load_dataset("parts-2")
     # if True:
     #     dataset = get_representative_data(dataset)
 
     args_set = {
-        "co": dict(method="contours"),
-        "kp": dict(method="keypoints"),
+        # "sens-0.05": dict(light_sensitivity=0.05),
+        # "sens-0.1": dict(light_sensitivity=0.1),
+        "sens-0.2": dict(light_sensitivity=0.5),
+        # "sens-0.3": dict(light_sensitivity=0.3),
+        # "sens-0.4": dict(light_sensitivity=0.4),
     }
 
     inputs_2d = InputSet2D.create_from(
         rows=dataset,
         columns=args_set,
-        callback=lambda gt, args: Input(
-            ground_truth=gt,
-            **args,  # type: ignore
-            kw=dict(max_distance_from_center=max(gt.expected.size)),
-        ),
+        callback=lambda gt, args: Input(ground_truth=gt, kw=args),
     )
 
     print("rendering input.png...")

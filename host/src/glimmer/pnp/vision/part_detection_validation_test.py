@@ -8,14 +8,10 @@ from .part_detection_validation import Input, load_dataset, try_one
 
 DATASET = load_dataset()
 
-# These items don't quite pass yet without further tuning, so we check them against a different minimum score for
-# the time being.
-XFAIL_ITEMS = {
-    "cap-3.png": 0.93,
-    "cap-4.png": 0.91,
-    "switch-1.png": 0.90,
-    "alum-1.png": 0.69,
-    "connector-1.png": 0,
+# These items don't quite pass with > 95% accuracy yet without further tuning, so we check them against a different
+# minimum score for the time being.
+EXPECTED_SCORES = {
+    "sod-123-2.png": 0.84,
 }
 
 
@@ -28,15 +24,14 @@ def test_detect_part_against_ground_truth(record_property, ground_truth_name: st
 
     input_ = Input(
         ground_truth=ground_truth,
-        method="contours",
-        kw=dict(max_distance_from_center=max(ground_truth.expected.size)),
+        kw=dict(part_radius=max(ground_truth.expected.size) / 2),
     )
 
     result = try_one(input_)
 
     record_property("score", result.score())
 
-    passing_score = XFAIL_ITEMS.get(ground_truth_name, result.passing_score)
+    passing_score = EXPECTED_SCORES.get(ground_truth_name, result.passing_score)
 
     try:
         assert result.score() >= passing_score

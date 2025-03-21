@@ -53,6 +53,7 @@ def load_dataset():
                     itemset_def["size_px"],
                     Angle(degrees=itemset_def["rotation"]),
                 ),
+                part_radius=max(itemset_def["size_px"]) / 2,
             )
             for k, image in images.items()
         }
@@ -146,13 +147,7 @@ def _main():
     for k, item in dataset.items():
         match item:
             case part_detection_validation.GroundTruth():
-                inputs[k] = part_detection_validation.Input(
-                    ground_truth=item,
-                    method="contours",
-                    kw=dict(
-                        max_distance_from_center=max(item.expected.size) * 1.2,
-                    ),
-                )
+                inputs[k] = part_detection_validation.Input(ground_truth=item)
             case nozzle_detection_validation.GroundTruth():
                 inputs[k] = nozzle_detection_validation.Input(ground_truth=item)
 
