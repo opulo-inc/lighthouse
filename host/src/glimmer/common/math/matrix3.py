@@ -342,9 +342,29 @@ class Matrix3:
 
         return Vec2D(*(self._elements @ (x, y, 1))[:2])
 
-    def map_points(self, vecs: Iterable[Vec2DLike]) -> Generator[Vec2D]:
+    def map_points(self, points: Iterable[Vec2DLike]) -> Generator[Vec2D]:
         """Applies forward transformation to the given points."""
-        return (self.map_point(v) for v in vecs)
+        return (self.map_point(v) for v in points)
+
+    def map_vector(self, vec: Vec2DLike) -> Vec2D:
+        """Like `map_point()`, but ignores any translation.
+
+        Ref:
+        - https://api.skia.org/classSkMatrix.html#abafffbeeb2e2a17c2adb87170dc1ffeb"""
+        x, y = Vec2D.create(vec)
+        elems = self._elements.copy()
+        elems[0, 2] = 0
+        elems[1, 2] = 0
+        return Vec2D(*(elems @ (x, y, 1))[:2])
+
+    def map_direction(self, direction: Vec2DLike | Angle) -> Angle:
+        """Shortcut for map_vector with a vector or angle that returns the resulting vector's rotation"""
+        if isinstance(direction, Angle):
+            direction = direction.direction()
+
+        mapped = self.map_vector(direction)
+
+        return mapped.angle()
 
     def map_radius(self, r: SupportsFloat) -> float:
         """Applies forward transformation to a *radius*.

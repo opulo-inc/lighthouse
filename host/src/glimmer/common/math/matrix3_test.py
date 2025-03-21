@@ -323,6 +323,29 @@ def test_map_radius():
     assert (s1 @ r1 @ t1).map_radius(42) == 84
 
 
+def test_map_vector():
+    t1 = Matrix3.create_translation(100, 100)
+    assert t1.map_vector((1, 1)) == (1, 1)
+    assert t1.map_vector((-1, -1)) == (-1, -1)
+
+    ts1 = Matrix3.create_scale(2, 0.5) @ t1
+    assert ts1.map_vector((1, 1)) == (2, 0.5)
+    assert ts1.map_vector((-1, -1)) == (-2, -0.5)
+
+    tr1 = Matrix3.create_rotation(Angle(degrees=90)) @ t1
+    assert tr1.map_vector((1, 1)) == (-1, 1)
+
+
+def test_map_direction():
+    t1 = Matrix3.create_translation(100, 100)
+    assert t1.map_direction((1, 0)) == Angle(degrees=0)
+    assert t1.map_direction((0, 1)) == Angle(degrees=90)
+
+    ts1 = Matrix3.create_scale(2, -2) @ t1
+    assert ts1.map_direction((1, 0)) == Angle(degrees=0)
+    assert ts1.map_direction((0, 1)) == Angle(degrees=-90)
+
+
 def test_repr():
     a = Matrix3.create_identity()
     rrepr = rich.pretty.pretty_repr(a)
