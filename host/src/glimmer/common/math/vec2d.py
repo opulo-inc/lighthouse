@@ -6,12 +6,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from math import atan2
-from typing import Self, SupportsFloat, overload
+from typing import TYPE_CHECKING, Self, SupportsFloat, overload
 
 import numpy as np
 
 from ._vecbase import VecBase
-from .angle import Angle
+
+if TYPE_CHECKING:
+    from .angle import Angle
 
 type Vec2DLike = Vec2D | tuple[SupportsFloat, SupportsFloat] | Sequence[SupportsFloat]
 
@@ -73,6 +75,8 @@ class Vec2D(VecBase, dimensions=2):
         return self.__class__(-self.y, self.x)
 
     def angle(self) -> Angle:
+        from .angle import Angle
+
         return Angle(radians=atan2(self.y, self.x))
 
     def rotate(self, angle: Angle) -> Vec2D:
