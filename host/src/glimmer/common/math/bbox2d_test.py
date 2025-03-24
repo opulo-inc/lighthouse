@@ -17,6 +17,20 @@ def test_construct():
     assert bb.y2 == bb.end.y == 3
 
 
+def test_from_center_and_size():
+    bb = BBox2D.from_center_and_size((0, 0), (10, 20))
+    assert bb.start == (-5, -10)
+    assert bb.end == (5, 10)
+
+    bb = BBox2D.from_center_and_size((0, 0), (-10, -20))
+    assert bb.start == (-5, -10)
+    assert bb.end == (5, 10)
+
+    bb = BBox2D.from_center_and_size((100, 200), (10, 20))
+    assert bb.start == (95, 190)
+    assert bb.end == (105, 210)
+
+
 def test_from_points():
     bb = BBox2D.from_points(Vec2D(-1, -1), Vec2D(0, 0), Vec2D(1, 1), Vec2D(0.5, 0.5))
     assert bb.x1 == -1

@@ -3,10 +3,18 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from ._bboxbase import BBoxBase
-from .vec2d import Vec2D
+from .vec2d import Vec2D, Vec2DLike
 
 
 class BBox2D(BBoxBase, vectype=Vec2D):
+    @classmethod
+    def from_center_and_size(cls, center: Vec2DLike, size: Vec2DLike):
+        center = Vec2D.create(center)
+        extents = Vec2D.create(size).scale(0.5)
+        start = center - extents
+        end = center + extents
+        return cls(start, end)
+
     @property
     def w(self) -> float:
         return self.x2 - self.x1
