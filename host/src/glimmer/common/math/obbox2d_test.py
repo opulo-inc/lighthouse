@@ -8,9 +8,8 @@ import numpy as np
 import pytest
 import rich.pretty
 
-from glimmer.common.math.matrix3 import Matrix3
-
 from .angle import Angle
+from .matrix3 import Matrix3
 from .obbox2d import OBBox2D
 from .vec2d import Vec2D
 
@@ -195,6 +194,33 @@ def test_normalized():
     assert bb1n.normalized() == bb1n
 
     assert bb1n.is_equivalent(bb0n)
+
+
+@pytest.mark.parametrize(
+    ("start_angle", "expected_angle", "size_flipped"),
+    [
+        (0, 0, False),
+        (90, 0, True),
+        (-90, 0, True),
+        (180, 0, False),
+        (-180, 0, False),
+        (45, 45, False),
+        (-45, -45, False),
+        (135, -45, False),
+        (225, 45, False),
+    ],
+)
+def test_normalized_45(start_angle, expected_angle, size_flipped):
+    bb0 = OBBox2D((0, 0), (50, 10), Angle(degrees=start_angle))
+    bb0n = bb0.normalized_45()
+
+    if size_flipped:
+        assert bb0n.size == (10, 50)
+    else:
+        assert bb0n.size == (50, 10)
+
+    assert bb0n.rotation.degrees == expected_angle
+    assert bb0n.is_equivalent(bb0)
 
 
 def test_enclosing_circle():

@@ -11,11 +11,11 @@ import cv2
 import numpy as np
 import shapely
 
-from glimmer.common.math.matrix3 import Matrix3
 from glimmer.common.rich import rich_repr_as_repr
 
 from .angle import Angle
 from .bbox2d import BBox2D
+from .matrix3 import Matrix3
 from .vec2d import Vec2D, Vec2DLike
 
 
@@ -256,6 +256,13 @@ class OBBox2D:
         rot = obb.rotation.normalized_90()
 
         return obb.with_rotation(rot)
+
+    def normalized_45(self) -> OBBox2D:
+        obb = self.normalized()
+        rot = obb.rotation.degrees
+        if rot > 45 or rot < -45:
+            return obb.swap_dimensions()
+        return obb
 
     def enclosing_circle(self) -> tuple[float, float, float]:
         x, y = self.center
