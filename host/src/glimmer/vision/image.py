@@ -288,12 +288,12 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
     def save_checkpoints(self, filename: canvas2d.FSPathLike):
         """Saves each annotation in the timeline as a separate image."""
         for checkpoint in self.checkpoints:
-            checkpoint.save(filename)
+            checkpoint.save(filename, with_label=True)
 
     def save_annotations(self, filename: canvas2d.FSPathLike):
         """Saves each annotation in the timeline as a separate image."""
         for annotation in self.annotations:
-            annotation.save(filename)
+            annotation.save(filename, with_label=True)
 
     def save_timeline_items(self, filename: canvas2d.FSPathLike):
         """Saves each item in the timeline as a separate image."""
@@ -361,10 +361,11 @@ class VisionImageCheckpoint(_BaseVisionImage):
         self.label = label
 
     @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None, *, with_label: bool = False):
         filename = Path(filename)
-        label = self.label if self.label is not None else ""
-        filename = sanitize_path_name(filename.with_stem(f"{filename.stem}-{self.num:02d}-{label}"))
+        if with_label:
+            label = self.label if self.label is not None else ""
+            filename = sanitize_path_name(filename.with_stem(f"{filename.stem}-{self.num:02d}-{label}"))
         super().save(filename=filename, quality=quality)
 
     @override
@@ -400,10 +401,11 @@ class VisionImageAnnotation(BaseImageBitmap):
         )
 
     @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None, *, with_label: bool = False):
         filename = Path(filename)
-        label = self.label if self.label is not None else ""
-        filename = sanitize_path_name(filename.with_stem(f"{filename.stem}-{self.num:02d}-{label}"))
+        if with_label:
+            label = self.label if self.label is not None else ""
+            filename = sanitize_path_name(filename.with_stem(f"{filename.stem}-{self.num:02d}-{label}"))
         self.image.save(filename, quality=quality)
 
     @override
