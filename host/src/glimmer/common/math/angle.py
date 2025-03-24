@@ -205,15 +205,17 @@ class Angle:
 
     def distance(self, other: Self) -> Self:
         """Returns the smallest angle between this angle and another, such that `a + a.distance(b) == b`"""
-        x = self.normalized()._value
-        y = other.normalized()._value
-        a = y - x
-
         match self._kind:
             case _AngleKind.radians:
+                x = self.normalized().radians
+                y = other.normalized().radians
+                a = y - x
                 dist = (a + np.pi) % _tau - np.pi
                 return self.__class__(radians=dist)
             case _AngleKind.degrees:
+                x = self.normalized().degrees
+                y = other.normalized().degrees
+                a = y - x
                 dist = (a + 180) % 360 - 180
                 return self.__class__(degrees=dist)
 

@@ -164,20 +164,25 @@ def test_fliphandedness(degs, expected):
         (90, 180, 90),
         (360 * 4, 0, 0),
         (360 * 4 + 10, 11, 1),
+        (79, 90, 11),
     ],
 )
 def test_distance(start, end, expected):
     a = Angle(degrees=start)
     b = Angle(degrees=end)
-    assert a.distance(b).degrees == pytest.approx(expected, rel=1e3)
+    assert a.distance(b).degrees == pytest.approx(expected, rel=1e-3)
 
     a = Angle(degrees=start).as_radians()
     b = Angle(degrees=end).as_radians()
-    assert a.distance(b).degrees == pytest.approx(expected, rel=1e3)
+    assert a.distance(b).degrees == pytest.approx(expected, rel=1e-3)
 
     a = Angle(degrees=start).as_radians()
     b = Angle(degrees=end)
-    assert a.distance(b).degrees == pytest.approx(expected, rel=1e3)
+    assert a.distance(b).degrees == pytest.approx(expected, rel=1e-3)
+
+    a = Angle(degrees=start)
+    b = Angle(degrees=end).as_radians()
+    assert a.distance(b).degrees == pytest.approx(expected, rel=1e-3)
 
 
 def test_operations_degrees():
