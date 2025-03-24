@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from glimmer.common.canvas2d.default import Canvas
+from glimmer.common.canvas2d import Canvas
 from glimmer.common.math import Angle, Matrix3, OBBox2D, Vec2D
 from glimmer.common.testing import image_diff
 from glimmer.vision.image_grid_chart import ImageGridChart
@@ -22,6 +22,7 @@ def create_drawing(w=200, h=200) -> Drawing:
 
 
 def check_drawing(drawing: Drawing):
+    drawing.context.canvas.save("output.png")
     image_diff.assert_images("auto", drawing.context.canvas)
 
 
@@ -64,11 +65,17 @@ def test_draw_rotated_rect_options():
 
 def test_draw_rotated_rect_rotations():
     steps = 36
-    drawing = create_drawing(50 * steps, 100)
+    drawing = create_drawing(50 * steps, 300)
     obb = OBBox2D((50, 50), (30, 15), Angle(degrees=45))
 
     for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
-        obb_ = obb.replace(center=(25 + 50 * step, 50), rotation=Angle(degrees=deg))
+        rot = Angle(degrees=deg)
+        x = 25 + 50 * step
+        obb_ = obb.replace(center=(x, 50), rotation=rot)
+        drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
+        obb_ = obb.replace(center=(x, 150), rotation=rot).normalized()
+        drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
+        obb_ = obb.replace(center=(x, 250), rotation=rot).normalized_45()
         drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
 
     check_drawing(drawing)
