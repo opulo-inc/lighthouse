@@ -6,7 +6,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import resources
-from glimmer.common.math import Matrix3, Vec2D
+from glimmer.common.geometry import Matrix3, Vec2D
 from glimmer.vision.camera_pose import CameraPose
 from glimmer.vision.image import VisionImage
 from glimmer.vision.spatial_transform import SpatialTransform

@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from glimmer.common.math import Vec2D, Vec2DLike
+from glimmer.common.geometry import Vec2D, Vec2DLike
 
 from .backlash_compensation import OneSidedBacklashCompensation
 

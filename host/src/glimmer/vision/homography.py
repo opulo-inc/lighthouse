@@ -11,7 +11,7 @@ from collections.abc import Sequence
 import cv2
 import numpy as np
 
-from glimmer.common.math import Matrix3, Vec2D
+from glimmer.common.geometry import Matrix3, Vec2D
 
 from .spatial_transform import SpatialTransform
 

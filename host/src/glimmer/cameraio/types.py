@@ -10,7 +10,7 @@ import pydantic
 
 from glimmer.common.canvas2d import IImageBitmap, ImageTransforms
 from glimmer.common.events import Event
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 from glimmer.common.pydantic import ExceptionAsStr, model_replace
 
 from . import v4l2

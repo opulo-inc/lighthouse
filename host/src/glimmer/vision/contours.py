@@ -11,7 +11,7 @@ from typing import cast
 import cv2
 import numpy as np
 
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 
 from .image import VisionImage
 

@@ -27,7 +27,7 @@ from glimmer.common.canvas2d import (
     TextBaseline,
 )
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
-from glimmer.common.math import Angle, BBox2D, Matrix3, OBBox2D, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, BBox2D, Matrix3, OBBox2D, Vec2D, Vec2DLike
 
 from .camera_pose import CameraPose
 from .drawing import ColorOrAuto, Drawing, DrawingKw

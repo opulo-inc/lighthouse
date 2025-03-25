@@ -7,7 +7,7 @@
 
 import pytest
 
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 from glimmer.machineio.marlin_i2cio import MarlinI2CIO
 from glimmer.machineio.serial_gcodeio import SerialGCodeIO
 from glimmer.simulator.lumen_simulator import LumenSimulator

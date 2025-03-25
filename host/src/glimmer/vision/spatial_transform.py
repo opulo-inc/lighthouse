@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Self
 
-from glimmer.common.math import Matrix3
+from glimmer.common.geometry import Matrix3
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)

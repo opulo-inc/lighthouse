@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.math import Matrix3
+from glimmer.common.geometry import Matrix3
 
 from .spatial_transform import SpatialTransform
 

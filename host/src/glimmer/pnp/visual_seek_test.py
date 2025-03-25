@@ -5,7 +5,7 @@
 
 import pytest
 
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 
 from .visual_seek import VisualSeeker
 

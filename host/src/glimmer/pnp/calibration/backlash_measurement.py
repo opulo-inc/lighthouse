@@ -24,7 +24,7 @@ import numpy as np
 
 from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.format_units import mm
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 from glimmer.machineio.lumen_motion_controller import LumenMotionController
 from glimmer.pnp.errors import InvalidStateCalibrationError
 from glimmer.pnp.pnp import PickAndPlace

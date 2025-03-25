@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.math import Angle
+from glimmer.common.geometry import Angle
 from glimmer.common.testing.image_diff import assert_images
 from glimmer.vision import Annotator
 

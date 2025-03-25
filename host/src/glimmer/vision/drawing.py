@@ -21,7 +21,7 @@ from glimmer.common.canvas2d import (
     TextBaseline,
 )
 from glimmer.common.canvas2d.color import ensure_color4f
-from glimmer.common.math import Angle, BBox2D, Matrix3, OBBox2D, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, BBox2D, Matrix3, OBBox2D, Vec2D, Vec2DLike
 
 if TYPE_CHECKING:
     from .circles import CircleXYR
@@ -273,7 +273,7 @@ class Drawing:
         if transform is not None and not transform.is_identity():
             start, end = transform.map_points((start, end))
 
-        direction = (end - start).normalized()
+        direction = (end - start).normalize()
         arm = direction.scale(arm_length)
         left_arm = end + arm.rotate(Angle(degrees=-135))
         right_arm = end + arm.rotate(Angle(degrees=135))

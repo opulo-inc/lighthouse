@@ -9,7 +9,7 @@ import numpy as np
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.helpers import stack_images
-from glimmer.common.math import Angle, BBox2D, OBBox2D, Vec2D
+from glimmer.common.geometry import Angle, BBox2D, OBBox2D, Vec2D
 from glimmer.common.testing import assert_images
 
 from . import filters

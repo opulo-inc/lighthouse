@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 
 from glimmer.common.canvas2d import Canvas
-from glimmer.common.math import Angle, Matrix3, OBBox2D, Vec2D
+from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D
 from glimmer.common.testing import image_diff
 from glimmer.vision.image_grid_chart import ImageGridChart
 
@@ -57,9 +57,9 @@ def test_draw_rotated_rect_options():
     drawing = create_drawing()
     obb = OBBox2D((50, 50), (40, 20), Angle(degrees=45))
     drawing.draw_rotated_rect(obb, **STROKE_ONLY)
-    drawing.draw_rotated_rect(obb.with_center((150, 50)), **FILL_ONLY)
-    drawing.draw_rotated_rect(obb.with_center((50, 150)), **STROKE_AND_FILL)
-    drawing.draw_rotated_rect(obb.with_center((150, 150)), **STROKE_FILL_AND_OUTLINE)
+    drawing.draw_rotated_rect(obb.replace(center=(150, 50)), **FILL_ONLY)
+    drawing.draw_rotated_rect(obb.replace(center=(50, 150)), **STROKE_AND_FILL)
+    drawing.draw_rotated_rect(obb.replace(center=(150, 150)), **STROKE_FILL_AND_OUTLINE)
     check_drawing(drawing)
 
 
@@ -73,9 +73,9 @@ def test_draw_rotated_rect_rotations():
         x = 25 + 50 * step
         obb_ = obb.replace(center=(x, 50), rotation=rot)
         drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
-        obb_ = obb.replace(center=(x, 150), rotation=rot).normalized()
+        obb_ = obb.replace(center=(x, 150), rotation=rot).normalize()
         drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
-        obb_ = obb.replace(center=(x, 250), rotation=rot).normalized_45()
+        obb_ = obb.replace(center=(x, 250), rotation=rot).normalize_45()
         drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
 
     check_drawing(drawing)

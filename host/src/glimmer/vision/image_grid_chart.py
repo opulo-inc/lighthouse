@@ -11,7 +11,7 @@ from typing import Any
 
 from glimmer.common.canvas2d import Canvas, Color, FSPathLike, IImageBitmap, ImageBitmap, SupportsImageData, TextMetrics
 from glimmer.common.canvas2d.skia import measure_text
-from glimmer.common.math import Angle, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, Vec2D, Vec2DLike
 
 
 class ImageGridChart:

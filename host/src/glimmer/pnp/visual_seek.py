@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from glimmer.cameraio import SnapshotError
 from glimmer.common import format_units, logging
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 
 from .errors import MeasurementError, VisualSeekError
 

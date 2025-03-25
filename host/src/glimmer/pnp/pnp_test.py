@@ -6,7 +6,7 @@
 import pytest
 
 from glimmer.cameraio import CameraIOStub
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 from glimmer.machineio import MotionControllerStub
 
 from .errors import (

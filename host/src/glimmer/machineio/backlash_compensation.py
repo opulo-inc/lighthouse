@@ -7,7 +7,7 @@ from typing import Protocol, override
 
 import numpy as np
 
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 
 
 class IBacklashCompensation(Protocol):

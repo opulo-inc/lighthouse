@@ -8,7 +8,7 @@ import time
 
 from glimmer.cameraio import CameraName, ICameraIO
 from glimmer.common import logging
-from glimmer.common.math import Angle, Vec2D, Vec3D
+from glimmer.common.geometry import Angle, Vec2D, Vec3D
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState

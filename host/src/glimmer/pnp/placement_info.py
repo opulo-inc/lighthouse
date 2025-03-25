@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
 
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 
 
 @dataclass(slots=True, kw_only=True)

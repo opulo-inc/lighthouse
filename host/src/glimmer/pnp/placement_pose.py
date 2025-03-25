@@ -5,7 +5,7 @@
 from typing import Any, Literal, Self
 
 from glimmer.common.canvas2d import Color
-from glimmer.common.math import Angle, Matrix3, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, Matrix3, Vec2D, Vec2DLike
 from glimmer.vision import Annotator, CameraPose, HasCameraPose, SpatialTransform
 
 from .board_pose import BoardPose

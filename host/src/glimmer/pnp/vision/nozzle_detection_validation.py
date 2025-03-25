@@ -13,7 +13,7 @@ from typing import Any, override
 from rich import print
 
 from glimmer.common import resources
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 from glimmer.vision import Annotator, CameraPose, Circle, CircleXYR, VisionImage
 from glimmer.vision.camera_pose import CameraPosedValue
 from glimmer.vision.circles import CameraPosedCircle

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 from glimmer.vision import Annotator, CameraPosedCircle, Circle, VisionImage, find_concentric_circles
 
 

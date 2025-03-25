@@ -25,7 +25,7 @@ from cv2.typing import MatLike
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import BaseImageBitmap, create_blank_image_data
 from glimmer.common.canvas2d.ipython import display_image_from_data_url
-from glimmer.common.math.bbox2d import BBox2D
+from glimmer.common.geometry import BBox2D
 from glimmer.common.paths import sanitize_path_name
 
 from . import _opencv_image

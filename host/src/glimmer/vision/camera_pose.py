@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol, Self
 
-from glimmer.common.math import Matrix3, Vec2D, Vec2DLike
+from glimmer.common.geometry import Matrix3, Vec2D, Vec2DLike
 
 from .homography import estimate_affine_2d
 from .spatial_transform import SpatialTransform

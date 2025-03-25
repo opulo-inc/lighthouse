@@ -9,7 +9,7 @@ from typing import override
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.math import BBox3D, Vec2D, Vec3D
+from glimmer.common.geometry import BBox3D, Vec2D, Vec3D
 
 from . import gcode
 from .backlash_compensation import NoBacklashCompensation, OneSidedBacklashCompensation

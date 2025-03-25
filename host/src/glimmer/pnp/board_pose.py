@@ -5,7 +5,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from glimmer.common.math import Angle, Matrix3, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, Matrix3, Vec2D, Vec2DLike
 from glimmer.vision import CameraPose, HasCameraPose, SpatialTransform, estimate_affine_2d
 
 

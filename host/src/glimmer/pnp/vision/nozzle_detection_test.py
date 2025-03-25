@@ -6,7 +6,7 @@
 import pytest
 
 from glimmer.common import resources
-from glimmer.common.math import Vec2D
+from glimmer.common.geometry import Vec2D
 from glimmer.common.testing import assert_images
 from glimmer.vision import VisionImage
 

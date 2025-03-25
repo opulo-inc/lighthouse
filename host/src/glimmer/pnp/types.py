@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pydantic
 
-from glimmer.common.math import Angle, Matrix3, Vec2D, Vec3D
+from glimmer.common.geometry import Angle, Matrix3, Vec2D, Vec3D
 from glimmer.vision import CameraPose
 
 

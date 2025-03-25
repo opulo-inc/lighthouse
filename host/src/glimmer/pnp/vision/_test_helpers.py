@@ -6,7 +6,7 @@
 from typing import Literal
 
 from glimmer.common import resources
-from glimmer.common.math import Vec2DLike
+from glimmer.common.geometry import Vec2DLike
 from glimmer.vision import CameraPose, VisionImage, adjust_gamma, rescale_intensity
 
 

@@ -8,7 +8,7 @@ from typing import Any
 
 from glimmer.common import colormaps
 from glimmer.common.canvas2d import Color
-from glimmer.common.math import BBox2D, Vec2D
+from glimmer.common.geometry import BBox2D, Vec2D
 from glimmer.common.paths import PathLikeOrStr
 from glimmer.vision import Annotator, CameraPose, VisionImage
 
@@ -44,10 +44,10 @@ class BoardPosedPlacements:
         if include_origin:
             local_points.append(Vec2D(0, 0))
 
-        return BBox2D.from_points(*local_points)
+        return BBox2D.create_from_points(*local_points)
 
     def world_bbox(self, *, include_origin: bool = True) -> BBox2D:
-        return BBox2D.from_points(
+        return BBox2D.create_from_points(
             *(self.board_pose.board_to_world(p) for p in self.bbox(include_origin=include_origin).corners)
         )
 
