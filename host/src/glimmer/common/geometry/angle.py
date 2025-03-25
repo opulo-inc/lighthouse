@@ -16,8 +16,6 @@ from glimmer.common.rich import rich_repr_as_repr
 if TYPE_CHECKING:
     from .vec2d import Vec2D
 
-math.tau = math.pi * 2
-
 
 class _AngleKind(IntEnum):
     radians = 0
