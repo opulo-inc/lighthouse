@@ -3,9 +3,9 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import resources
-from glimmer.common.geometry import Vec2D
 
 from .homography import estimate_affine_2d
+from .vec2d import Vec2D
 
 
 def test_estimate_affine_2d():
@@ -22,14 +22,15 @@ def test_estimate_affine_2d():
     world_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
     image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]
 
-    transform = estimate_affine_2d(src_points=world_points, dst_points=image_points)
+    mat = estimate_affine_2d(src_points=world_points, dst_points=image_points)
+    mat_inv = mat.inverse()
 
     for world, image in zip(world_points, image_points, strict=True):
-        assert transform.forward @ world == image
-        assert transform.reverse @ image == world
+        assert mat @ world == image
+        assert mat_inv @ image == world
 
 
-def test_estimate_affine_2dfrom_known_dataset():
+def test_estimate_affine_2d_from_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
     camera_info = tomldata["camera"]
     camera_position = camera_info["world_position"]
@@ -37,12 +38,13 @@ def test_estimate_affine_2dfrom_known_dataset():
     world_points = [Vec2D(*entry["mm"][:2]) for entry in tomldata["images"]]
     image_points = [Vec2D(*entry["px"][:2]) for entry in tomldata["images"]]
 
-    transform = estimate_affine_2d(src_points=world_points, dst_points=image_points)
+    mat = estimate_affine_2d(src_points=world_points, dst_points=image_points)
+    mat_inv = mat.inverse()
 
     # Check that the center of the image corresponds to the camera's world position.
-    assert transform.reverse.map_point(image_center).is_close(camera_position, rel=1e-2)
+    assert mat_inv.map_point(image_center).is_close(camera_position, rel=1e-2)
 
     # Check transforming between image and world space.
     for world, image in zip(world_points, image_points, strict=True):
-        assert transform.forward.map_point(world).is_close(image, rel=1e-02)
-        assert transform.reverse.map_point(image).is_close(world, rel=1e-02)
+        assert mat.map_point(world).is_close(image, rel=1e-02)
+        assert mat_inv.map_point(image).is_close(world, rel=1e-02)
