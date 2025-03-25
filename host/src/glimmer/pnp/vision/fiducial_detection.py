@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from glimmer.vision import Annotator, CameraPosedCircle, Circle, VisionImage, find_concentric_circles
+from glimmer.common.geometry import CameraPosedValue, Circle
+from glimmer.vision import Annotator, VisionImage, find_concentric_circles
 
 
-class FiducialResult(CameraPosedCircle):
+class FiducialResult(CameraPosedValue[Circle]):
     pass
 
 
@@ -49,7 +50,7 @@ def detect_fiducials(
         ann.draw_camera_pose()
 
         for n, fiducial in enumerate(fiducials):
-            ann.draw_circle_marker(*fiducial.camera, space="camera", label=f"{n}: {fiducial.camera.label} mm")
+            ann.draw_circle_marker(*fiducial.camera, space="camera", label=f"{n}: {fiducial.camera:0.2f} mm")
 
         img.add_annotation(ann, "fiducials")
 

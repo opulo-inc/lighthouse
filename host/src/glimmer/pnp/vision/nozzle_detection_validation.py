@@ -13,10 +13,8 @@ from typing import Any, override
 from rich import print
 
 from glimmer.common import resources
-from glimmer.common.geometry import Vec2D
-from glimmer.vision import Annotator, CameraPose, Circle, CircleXYR, VisionImage
-from glimmer.vision.camera_pose import CameraPosedValue
-from glimmer.vision.circles import CameraPosedCircle
+from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, TupleXYR, Vec2D
+from glimmer.vision import Annotator, VisionImage
 from glimmer.vision.ground_truth import (
     IInput,
     InputSet2D,
@@ -58,7 +56,7 @@ def load_dataset(nozzle_sizes: Sequence[str] = NOZZLE_SIZES) -> dict[str, dict[s
 class GroundTruth(SimpleGroundTruth[CameraPosedValue[Circle]]):
     nozzle_size: str
     expected_mm: Circle
-    circles_px: list[CircleXYR]
+    circles_px: list[TupleXYR]
 
     @classmethod
     def from_tomldata(cls, *, root: Path, camera_pose: CameraPose, nozzle_size: str, data: Any):
@@ -71,7 +69,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[Circle]]):
             img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
 
         circle = Circle(data["px"])
-        posed = CameraPosedCircle.from_image_space(circle, camera_pose=camera_pose)
+        posed = CameraPosedValue[Circle].from_image_space(circle, camera_pose=camera_pose)
 
         return cls(
             image=img,

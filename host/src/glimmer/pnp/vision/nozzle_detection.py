@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-from glimmer.common.geometry import Vec2D
-from glimmer.vision import Annotator, CameraPosedCircle, Circle, VisionImage, find_concentric_circles
+from glimmer.common.geometry import CameraPosedValue, Circle, Vec2D
+from glimmer.vision import Annotator, VisionImage, find_concentric_circles
 
 
-class NozzleTipResult(CameraPosedCircle):
+class NozzleTipResult(CameraPosedValue[Circle]):
     pass
 
 
@@ -77,7 +77,7 @@ def detect_nozzle(
         ann = Annotator(img.first_checkpoint)
         ann.darken(0.7)
         ann.draw_camera_pose()
-        ann.draw_circle_marker(*final_circle.camera, space="camera", label=f"{final_circle.camera.label} mm")
+        ann.draw_circle_marker(*final_circle.camera, space="camera", label=f"{final_circle.camera:0.2f} mm")
         img.add_annotation(ann, "result")
 
     return final_circle

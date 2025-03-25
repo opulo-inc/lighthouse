@@ -6,10 +6,8 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import resources
-from glimmer.common.geometry import Matrix3, Vec2D
-from glimmer.vision.camera_pose import CameraPose
+from glimmer.common.geometry import CameraPose, Matrix3, SpatialTransform, Vec2D
 from glimmer.vision.image import VisionImage
-from glimmer.vision.spatial_transform import SpatialTransform
 
 from .board_pose import BoardPose
 from .placement_info import load_placement_file
@@ -29,7 +27,7 @@ def create_reference_board_pose():
     | FID3   | 62.5, 70.0           | 394.0349752982979, 294.93364914219643  |
     """
     return BoardPose(
-        world=SpatialTransform.create(
+        world=SpatialTransform(
             forward=Matrix3(
                 (
                     0.9992523759785175,

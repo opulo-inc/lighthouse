@@ -5,8 +5,8 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from glimmer.common.geometry import Angle, Matrix3, Vec2D, Vec2DLike
-from glimmer.vision import CameraPose, HasCameraPose, SpatialTransform, estimate_affine_2d
+from glimmer.common.geometry import Angle, CameraPose, HasCameraPose, Matrix3, SpatialTransform, Vec2D, Vec2DLike
+from glimmer.common.geometry.homography import estimate_affine_2d
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
@@ -43,7 +43,7 @@ class BoardPose:
         at one of the board's corners, usually bottom or top left.
         """
         return cls(
-            world=SpatialTransform.create(
+            world=SpatialTransform(
                 forward=Matrix3.create_rotation(-(rotation or 0)) @ Matrix3.create_translation(position).inverse(),
             )
         )
@@ -58,7 +58,7 @@ class BoardPose:
         """Creates a board pose by estimating the homography between a set of cooresponding world and board points."""
         estimated = estimate_affine_2d(src_points=world_points, dst_points=board_points)
         return cls(
-            world=estimated,
+            world=SpatialTransform(estimated),
         )
 
     def board_to_image_transform(self, camera_pose: CameraPose | HasCameraPose) -> SpatialTransform:
@@ -70,7 +70,7 @@ class BoardPose:
         Essentially a combination of `board -> world -> camera -> image`.
         """
         camera_pose = CameraPose.ensure_camera_pose(camera_pose)
-        return SpatialTransform.create(forward=camera_pose.world_camera.forward @ self.world.reverse)
+        return SpatialTransform(forward=camera_pose.world_camera.forward @ self.world.reverse)
 
     def board_to_world(self, v: Vec2DLike) -> Vec2D:
         """Shortcut to `self.world.reverse.map.point()`"""

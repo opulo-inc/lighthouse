@@ -2,8 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.geometry import Angle, Vec2D
-from glimmer.vision import CameraPose
+from glimmer.common.geometry import Angle, CameraPose, Vec2D
 
 from .board_pose import BoardPose
 

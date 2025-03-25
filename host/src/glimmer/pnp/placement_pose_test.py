@@ -2,9 +2,9 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.geometry import Angle, Vec2D
+from glimmer.common.geometry import Angle, CameraPose, Vec2D
 from glimmer.common.testing.image_diff import assert_images
-from glimmer.vision import Annotator, CameraPose
+from glimmer.vision import Annotator
 
 from ._test_helpers import (
     create_reference_board_pose,
@@ -129,6 +129,7 @@ def test_placement_to_image_transform():
     camera_pose = CameraPose.create_from_known_properties(
         position=fid1_pose.world_position(),
         pixels_per_mm=10,
+        image_size=(1280, 720),
     )
 
     p2i = fid1_pose.placement_to_image_transform(camera_pose)

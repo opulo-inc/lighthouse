@@ -9,8 +9,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from glimmer.common import resources
-from glimmer.vision import CameraPose, Circle, SpatiallyMappedValue, VisionImage
-from glimmer.vision.annotation import Annotator
+from glimmer.common.geometry import CameraPose, Circle, SpatiallyMappedValue
+from glimmer.vision import Annotator, VisionImage
 
 from .fiducial_detection import FiducialResult, detect_fiducials
 
@@ -97,8 +97,8 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
             ann = Annotator(img.first_checkpoint)
             if result:
                 for fid in result:
-                    fid.draw(ann, space="camera")
-            ref.known_px.draw(ann)
+                    ann.draw_circle_marker(*fid.camera, space="camera", label="{fid.camera:0.2f} mm")
+            ann.draw_circle_marker(*ref.known_px, space="image", label="ground truth")
             img.add_annotation(ann, "known")
             ann.save(f"{save_as}-{ref.n}.webp")
 

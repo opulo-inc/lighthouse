@@ -24,12 +24,12 @@ import numpy as np
 
 from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.format_units import mm
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2D
 from glimmer.machineio.lumen_motion_controller import LumenMotionController
 from glimmer.pnp.errors import InvalidStateCalibrationError
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.fiducial_detection import detect_fiducials
-from glimmer.vision import CameraPose, CameraPosedCircle, VisionImage
+from glimmer.vision import VisionImage
 
 
 class BacklashMeasurer:
@@ -256,7 +256,7 @@ class BacklashMeasurer:
             camera_pose=pnp.settings.top_camera.pose(),
         )
 
-    def measure_fiducial(self, name: str = "", settle_time: float = 2) -> tuple[CameraPosedCircle, VisionImage]:
+    def measure_fiducial(self, name: str = "", settle_time: float = 2) -> tuple[CameraPosedValue[Circle], VisionImage]:
         snapshot = self.pnp.take_snapshot("top", settle_time=settle_time)
 
         fids = detect_fiducials(
@@ -277,7 +277,7 @@ class BacklashMeasurer:
 @dataclass(slots=True)
 class BacklashResultItem:
     movements: list[Vec2D]
-    fiducial: CameraPosedCircle
+    fiducial: CameraPosedValue[Circle]
 
 
 @dataclass(slots=True)
@@ -287,7 +287,7 @@ class BacklashResults:
     move_generator: str
     compensator: str
     reference_image: VisionImage
-    reference_fiducial: CameraPosedCircle
+    reference_fiducial: CameraPosedValue[Circle]
     camera_pose: CameraPose
 
     def fiducials(self):

@@ -8,9 +8,9 @@ from typing import Any
 
 from glimmer.common import colormaps
 from glimmer.common.canvas2d import Color
-from glimmer.common.geometry import BBox2D, Vec2D
+from glimmer.common.geometry import BBox2D, CameraPose, Vec2D
 from glimmer.common.paths import PathLikeOrStr
-from glimmer.vision import Annotator, CameraPose, VisionImage
+from glimmer.vision import Annotator, VisionImage
 
 from .board_pose import BoardPose
 from .placement_info import PlacementInfo
@@ -73,7 +73,7 @@ class BoardPosedPlacements:
             bbox.corners,
             space=b2i.forward,
             closed=True,
-            color=color,
+            stroke_color=color,
         )
 
         annotator.draw_reticle_marker(

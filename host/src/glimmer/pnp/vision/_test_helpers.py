@@ -6,8 +6,8 @@
 from typing import Literal
 
 from glimmer.common import resources
-from glimmer.common.geometry import Vec2DLike
-from glimmer.vision import CameraPose, VisionImage, adjust_gamma, rescale_intensity
+from glimmer.common.geometry import CameraPose, Vec2DLike
+from glimmer.vision import VisionImage, adjust_gamma, rescale_intensity
 
 
 def load_fiducial_img():

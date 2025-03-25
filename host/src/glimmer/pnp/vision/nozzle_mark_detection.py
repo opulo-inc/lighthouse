@@ -6,16 +6,16 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from glimmer.common.geometry import CameraPosedValue, Circle
 from glimmer.vision import (
     Annotator,
-    CameraPosedCircle,
     VisionImage,
     find_circles_with_known_diameter,
     threshold_sauvola,
 )
 
 
-class NozzleMarkResult(CameraPosedCircle):
+class NozzleMarkResult(CameraPosedValue[Circle]):
     pass
 
 
@@ -61,7 +61,7 @@ def detect_nozzle_marks(
         ann.darken(0.7)
         ann.draw_camera_pose()
         for n, mark in enumerate(marks):
-            ann.draw_circle_marker(*mark.camera, space="camera", label=f"{n}: {mark.camera.label} mm")
+            ann.draw_circle_marker(*mark.camera, space="camera", label=f"{n}: {mark.camera:0.2} mm")
         img.add_annotation(ann, "marks")
 
     return marks
