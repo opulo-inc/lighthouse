@@ -5,14 +5,13 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import override
+from typing import Literal, override
 
-import cv2
 import numpy as np
-import shapely
 
 from glimmer.common.rich import rich_repr_as_repr
 
+from . import _opencv, _shapely
 from .angle import Angle
 from .bbox2d import BBox2D
 from .matrix3 import Matrix3
@@ -44,7 +43,11 @@ class OBBox2D:
         return cls((0, 0), (0, 0), Angle(degrees=0))
 
     @classmethod
-    def create_from_points(cls, points: Sequence[Vec2DLike] | np.ndarray) -> OBBox2D:
+    def create_from_points(
+        cls,
+        points: Sequence[Vec2DLike] | np.ndarray,
+        _implementation: Literal["shapely", "opencv"] = "shapely",
+    ) -> OBBox2D:
         """Creates a minimum, oriented bounding box that envelopes the given points.
 
         If there are less than 3 points provided or if the points do not have a valid envelope, an empty OBB is
@@ -53,20 +56,21 @@ class OBBox2D:
         NOTE: This currently uses Shapely's `oriented_envelope` over OpenCV's `minAreaRect`, since Shapely's works
               across data types.
         """
-        if len(points) < 3:
-            return cls.create_empty()
-
         points = np.array(points, dtype=float)
 
-        multipoints = shapely.MultiPoint(points)
-        poly = shapely.oriented_envelope(multipoints)
+        match _implementation:
+            case "shapely":
+                corners = _shapely.minimum_oriented_envelope(points)
+                if corners is None:
+                    return cls.create_empty()
 
-        if not isinstance(poly, shapely.Polygon):
-            return cls.create_empty()
-
-        p0, p1, p2, p3 = poly.exterior.coords[:4]
-
-        return cls.create_from_corners(p0, p1, p2, p3)
+                return cls.create_from_corners(*corners)
+            case "opencv":
+                rect = _opencv.minimum_oriented_envelope(points)
+                if rect is None:
+                    return cls.create_empty()
+                center, size, angle = rect
+                return cls(center, size, Angle(degrees=angle))
 
     @classmethod
     def create_from_corners(cls, p0: Vec2DLike, p1: Vec2DLike, p2: Vec2DLike, p3: Vec2DLike) -> OBBox2D:
@@ -86,18 +90,6 @@ class OBBox2D:
         angle = (c0 + c1).angle()
 
         return cls(center, size, angle)
-
-    @classmethod
-    def create_from_opencv(
-        cls, rrect: cv2.RotatedRect | tuple[cv2.typing.Point2f, cv2.typing.Size2f, float]
-    ) -> OBBox2D:
-        """Creates an OBB from OpenCV's `RotatedRect` or the tuple representation of a rotated rect."""
-        if isinstance(rrect, cv2.RotatedRect):
-            center, size, angle = rrect.center, rrect.size, rrect.angle
-        else:
-            center, size, angle = rrect
-
-        return cls(center, size, Angle(degrees=angle))
 
     def replace(
         self,
@@ -257,14 +249,7 @@ class OBBox2D:
 
     def intersection_area(self, other: OBBox2D) -> float:
         """Returns the area of the intersection of this OBB and another. Returns 0 if there is no overlap."""
-        p1 = shapely.Polygon(self.corners)
-        p2 = shapely.Polygon(other.corners)
-        overlap = shapely.intersection(p1, p2)
-
-        if shapely.is_empty(overlap):
-            return 0
-
-        return shapely.area(overlap)
+        return _shapely.polygon_intersection_area(self.corners, other.corners)
 
     def intersection_over_union(self, other: OBBox2D) -> float:
         if self.is_equivalent(other):

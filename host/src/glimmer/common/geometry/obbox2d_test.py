@@ -3,7 +3,6 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-import cv2
 import numpy as np
 import pytest
 import rich.pretty
@@ -74,30 +73,11 @@ def test_from_points_invalid():
     assert bb0.is_empty()
 
 
-def test_from_opencv():
-    rrect = cv2.RotatedRect((75, 100), (20, 10), 45)
-    bb0 = OBBox2D.create_from_opencv(rrect)
-    assert bb0.center == (75, 100)
-    assert bb0.size == (20, 10)
-    assert bb0.rotation.degrees == 45
-
-    bb1 = OBBox2D.create_from_opencv(((75, 100), (20, 10), 45))
-    assert bb1.center == (75, 100)
-    assert bb1.size == (20, 10)
-    assert bb1.rotation.degrees == 45
-
-    rrect = cv2.minAreaRect(np.array([[0, 0], [10, 0], [10, 20], [0, 20]]))
-    bb2 = OBBox2D.create_from_opencv(rrect)
-    assert bb2.center == (5, 10)
-    assert bb2.size == (20, 10)
-    assert bb2.rotation.degrees == 90
-
-
 def test_from_points_opencv_equivalence():
     # This test checks our use of Shapely's from_points() against opencv's minAreaRect()
     points0 = np.array([[0, 0], [10, 0], [10, 20], [0, 20]])
-    bb0_cv = OBBox2D.create_from_opencv(cv2.minAreaRect(points0))
-    bb0_shapely = OBBox2D.create_from_points(points0)
+    bb0_cv = OBBox2D.create_from_points(points0, _implementation="opencv")
+    bb0_shapely = OBBox2D.create_from_points(points0, _implementation="shapely")
     assert not bb0_cv.is_empty()
     assert not bb0_shapely.is_empty()
     assert bb0_cv.is_equivalent(bb0_shapely)
@@ -105,8 +85,8 @@ def test_from_points_opencv_equivalence():
     # OpenCV will end up computing this using 32-bit floats, so some looseness is needed during comparison due to
     # floating point errors. As such, is_equivalent() won't work for assetion, so we assert properties individually.
     points1 = np.array([[50, 100], [30, 20], [110, 40], [200, 20]])
-    bb1_cv = OBBox2D.create_from_opencv(cv2.minAreaRect(points1)).normalize()
-    bb1_shapely = OBBox2D.create_from_points(points1).normalize()
+    bb1_cv = OBBox2D.create_from_points(points1, _implementation="opencv").normalize()
+    bb1_shapely = OBBox2D.create_from_points(points1, _implementation="shapely").normalize()
 
     assert not bb1_cv.is_empty()
     assert not bb1_shapely.is_empty()
