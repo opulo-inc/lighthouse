@@ -10,13 +10,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol, Self
 
-from glimmer.common.geometry import Matrix3, Vec2D, Vec2DLike
-
 from .homography import estimate_affine_2d
+from .matrix3 import Matrix3
 from .spatial_transform import SpatialTransform
+from .vec2d import Vec2D, Vec2DLike
 
 type ImageSize = tuple[int, int]
-_720P: ImageSize = (1280, 720)
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
@@ -76,6 +75,10 @@ class CameraPose:
 
     pixels_per_mm: float
 
+    #
+    # Creation methods
+    #
+
     @classmethod
     def ensure_camera_pose(cls, value: HasCameraPose | CameraPose | CameraPosedValue) -> CameraPose:
         match value:
@@ -90,7 +93,7 @@ class CameraPose:
             world=world,
             camera=camera,
             image_size=image_size,
-            world_camera=SpatialTransform.create(forward=camera.forward @ world.forward),
+            world_camera=SpatialTransform(forward=camera.forward @ world.forward),
             position=world.reverse.map_origin(),
             pixels_per_mm=camera.forward.map_radius(1),
             image_center=Vec2D(image_size[0] / 2, image_size[1] / 2),
@@ -100,7 +103,7 @@ class CameraPose:
     def create_passthrough(
         cls,
         *,
-        image_size: ImageSize = _720P,
+        image_size: ImageSize,
     ):
         """Creates a 'passthrough' pose, where *most* transformations are essentially no-ops- pixels per mm is 1, world and
         image space are the same, however, camera space still has its origin at the center of the image."""
@@ -108,8 +111,8 @@ class CameraPose:
         world = Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2).inverse()
         camera = Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2)
         return cls.create(
-            camera=SpatialTransform.create(forward=camera),
-            world=SpatialTransform.create(forward=world),
+            camera=SpatialTransform(forward=camera),
+            world=SpatialTransform(forward=world),
             image_size=image_size,
         )
 
@@ -129,10 +132,11 @@ class CameraPose:
         if position is None:
             position = Vec2D(0, 0)
 
-        world = Matrix3.create_translation(position).inverse()
+        world_r = Matrix3.create_translation(position)
+
         return cls.create(
-            camera=SpatialTransform.create(forward=camera_matrix),
-            world=SpatialTransform.create(forward=world),
+            camera=SpatialTransform(forward=camera_matrix),
+            world=SpatialTransform(reverse=world_r),
             image_size=image_size,
         )
 
@@ -140,8 +144,8 @@ class CameraPose:
     def create_from_known_properties(
         cls,
         *,
+        image_size: ImageSize,
         position: Vec2DLike | None = None,
-        image_size: ImageSize = _720P,
         pixels_per_mm: float = 1,
         flip_y: bool = True,
     ) -> Self:
@@ -157,7 +161,7 @@ class CameraPose:
         else:
             position = Vec2D.create(position)
 
-        world = Matrix3.create_translation(position).inverse()
+        world_r = Matrix3.create_translation(position)
         camera = (
             Matrix3.create_identity()
             @ Matrix3.create_translation(image_size[0] / 2, image_size[1] / 2)
@@ -165,8 +169,8 @@ class CameraPose:
             @ Matrix3.create_scale(1, -1 if flip_y else 1)
         )
         return cls.create(
-            camera=SpatialTransform.create(forward=camera),
-            world=SpatialTransform.create(forward=world),
+            camera=SpatialTransform(forward=camera),
+            world=SpatialTransform(reverse=world_r),
             image_size=image_size,
         )
 
@@ -176,26 +180,28 @@ class CameraPose:
         *,
         world_points: Sequence[Vec2D],
         image_points: Sequence[Vec2D],
-        image_size: ImageSize = _720P,
+        image_size: ImageSize,
     ) -> Self:
         """Creates a camera pose by estimating the homography between a set of cooresponding world and image points
         and then decomposing the homography into separate world and image matrices."""
 
         estimated = estimate_affine_2d(src_points=world_points, dst_points=image_points)
+        estimated_inv = estimated.inverse()
 
         # The transform is offset by the camera's position in world space. This decomposes it to a position and a
         # normalized transform where the origin maps to the image center ()`M @ (0, 0) = (w / 2, h / 2)`).
         # NOTE: We do not decompose rotation, scale, or skew here. That's left in the camera matrix.
         image_center = Vec2D(image_size[0] / 2, image_size[1] / 2)
-        position = estimated.reverse.map_point(image_center)
+        position = estimated_inv.map_point(image_center)
 
-        world = Matrix3.create_translation(position).inverse()
+        world = Matrix3.create_translation(position)
+        world_inv = world.inverse()
 
-        camera = estimated.forward @ world.inverse()
+        camera = estimated @ world
 
         return cls.create(
-            camera=SpatialTransform.create(forward=camera),
-            world=SpatialTransform.create(forward=world),
+            camera=SpatialTransform(forward=camera),
+            world=SpatialTransform(forward=world_inv, reverse=world),
             image_size=image_size,
         )
 
@@ -223,15 +229,27 @@ class CameraPose:
             flip_y=self.is_y_fliped(),
         )
 
+    #
+    # Introspection
+    #
+
+    def is_y_fliped(self) -> bool:
+        return self.camera.forward.get_scale()[1] < 0
+
+    #
+    # Operations
+    #
+
     def with_position(self, position: Vec2D) -> Self:
-        world = Matrix3.create_translation(position).inverse()
+        world_r = Matrix3.create_translation(position)
+        world_f = world_r.inverse()
         return self.create(
             camera=self.camera,
-            world=SpatialTransform.create(forward=world),
+            world=SpatialTransform(forward=world_f, reverse=world_r),
             image_size=self.image_size,
         )
 
-    def cropped_xywh(self, x: float, y: float, w: float, h: float) -> Self:
+    def crop_xywh(self, x: float, y: float, w: float, h: float) -> Self:
         # Create the new camera matrix by undoing the translation to the old image center and then translating to the
         # cropped image center.
         cx0, cy0 = self.image_center
@@ -248,15 +266,16 @@ class CameraPose:
             world = self.world
         else:
             position = self.image_to_world((cx1, cy1))
-            world_f = Matrix3.create_translation(position).inverse()
-            world = SpatialTransform.create(forward=world_f)
+            world_r = Matrix3.create_translation(position)
+            world_f = world_r.inverse()
+            world = SpatialTransform(forward=world_f, reverse=world_r)
         # NOTE: It's possible that if the world matrix encoded something other than translation, it would be lost by
         # the above process.
 
-        world_camera = SpatialTransform.create(forward=camera @ world.forward)
+        world_camera = SpatialTransform(forward=camera @ world.forward)
         return self.__class__(
             world=world,
-            camera=SpatialTransform.create(forward=camera),
+            camera=SpatialTransform(forward=camera),
             image_size=(int(w), int(h)),
             world_camera=world_camera,
             position=position,
@@ -264,11 +283,12 @@ class CameraPose:
             image_center=Vec2D(cx, cy),
         )
 
-    def cropped_corners(self, x0: float, y0: float, x1: float, y1: float) -> Self:
-        return self.cropped_xywh(x0, y0, x1 - x0, y1 - y0)
+    def crop_corners(self, x0: float, y0: float, x1: float, y1: float) -> Self:
+        return self.crop_xywh(x0, y0, x1 - x0, y1 - y0)
 
-    def is_y_fliped(self) -> bool:
-        return self.camera.forward.get_scale().y < 0
+    #
+    # Mapping
+    #
 
     def mm_to_px(self, mm: float) -> float:
         """Shortcut for `self.camera.forward.map_radius()`"""

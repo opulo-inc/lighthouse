@@ -5,9 +5,9 @@
 import pytest
 
 from glimmer.common import resources
-from glimmer.common.geometry import Vec2D
 
 from .camera_pose import CameraPose
+from .vec2d import Vec2D
 
 
 def test_passthrough():
@@ -172,7 +172,7 @@ def test_cropped():
     )
 
     # Easy case - cropping the top-left corner.
-    pose1 = pose0.cropped_xywh(0, 0, 100, 100)
+    pose1 = pose0.crop_xywh(0, 0, 100, 100)
     assert pose1.image_size == (100, 100)
     assert pose1.image_center == (50, 50)
     assert pose1.image_to_camera((50, 50)) == (0, 0)
@@ -184,7 +184,7 @@ def test_cropped():
     assert pose1.image_to_world((100, 100)) == pose0.image_to_world((100, 100))
 
     # Harder case - cropping somewhere inside the image.
-    pose2 = pose0.cropped_xywh(100, 100, 100, 100)
+    pose2 = pose0.crop_xywh(100, 100, 100, 100)
     assert pose2.image_size == (100, 100)
     assert pose2.image_center == (50, 50)
     assert pose2.image_to_camera((50, 50)) == (0, 0)
@@ -196,7 +196,7 @@ def test_cropped():
     assert pose2.image_to_world((100, 100)) == pose0.image_to_world((200, 200))
 
     # Special case - centered crop
-    pose3 = pose0.cropped_xywh(450, 450, 100, 100)
+    pose3 = pose0.crop_xywh(450, 450, 100, 100)
     assert pose3.image_size == (100, 100)
     assert pose3.image_center == (50, 50)
     assert pose3.image_to_camera((50, 50)) == (0, 0)
