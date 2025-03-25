@@ -120,6 +120,8 @@ def test_operations():
     assert Vec2D(1, 2) == (1, 2)
     assert Vec2D(1, 2) != (1,)
     assert Vec2D(1, 2) != (1, 2, 3)
+    assert hash(Vec2D(1, 1)) == hash(Vec2D(1, 1))
+    assert hash(Vec2D(1, 1)) != hash(Vec2D(0, 0))
 
 
 def test_repr():

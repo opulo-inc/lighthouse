@@ -20,7 +20,7 @@ def test_construct():
 
 
 def test_from_points():
-    bb = BBox3D.from_points(
+    bb = BBox3D.create_from_points(
         Vec3D(-1, -1, -1),
         Vec3D(0, 0, 0),
         Vec3D(1, 1, 1),
@@ -43,14 +43,14 @@ def test_combine():
     bb_q3 = BBox3D(Vec3D(0, 0, 0), Vec3D(-1, -1, -1))
     bb_q4 = BBox3D(Vec3D(0, 0, 0), Vec3D(1, -1, -1))
 
-    assert BBox3D.combine(bb_q1) == bb_q1
-    assert BBox3D.combine(bb_q2) == bb_q2
-    assert BBox3D.combine(bb_q3) == bb_q3
-    assert BBox3D.combine(bb_q4) == bb_q4
-    assert BBox3D.combine(bb_q1, bb_q2) == BBox3D(Vec3D(-1, 1, 0), Vec3D(1, 0, 1))
-    assert BBox3D.combine(bb_q2, bb_q3) == BBox3D(Vec3D(-1, 1, -1), Vec3D(0, -1, 1))
-    assert BBox3D.combine(bb_q3, bb_q4) == BBox3D(Vec3D(-1, -1, -1), Vec3D(1, 0, 0))
-    assert BBox3D.combine(bb_q4, bb_q1) == BBox3D(Vec3D(0, 1, -1), Vec3D(1, -1, 1))
+    assert BBox3D.create_combined(bb_q1) == bb_q1
+    assert BBox3D.create_combined(bb_q2) == bb_q2
+    assert BBox3D.create_combined(bb_q3) == bb_q3
+    assert BBox3D.create_combined(bb_q4) == bb_q4
+    assert BBox3D.create_combined(bb_q1, bb_q2) == BBox3D(Vec3D(-1, 1, 0), Vec3D(1, 0, 1))
+    assert BBox3D.create_combined(bb_q2, bb_q3) == BBox3D(Vec3D(-1, 1, -1), Vec3D(0, -1, 1))
+    assert BBox3D.create_combined(bb_q3, bb_q4) == BBox3D(Vec3D(-1, -1, -1), Vec3D(1, 0, 0))
+    assert BBox3D.create_combined(bb_q4, bb_q1) == BBox3D(Vec3D(0, 1, -1), Vec3D(1, -1, 1))
 
 
 def test_props():
@@ -62,15 +62,15 @@ def test_props():
     assert bb.end.y == bb.y2 == 1
     assert bb.end.z == bb.z2 == 1
     assert bb.center == Vec3D(0, 0, 0)
-    assert bb.is_valid()
+    assert not bb.is_empty()
 
-    assert not BBox3D(Vec3D(0, 0, 0), Vec3D(0, 0, 0)).is_valid()
-    assert not BBox3D(Vec3D(0, 0, 0), Vec3D(1, 0, 0)).is_valid()
-    assert not BBox3D(Vec3D(0, 0, 0), Vec3D(0, 1, 0)).is_valid()
-    assert not BBox3D(Vec3D(0, 0, 0), Vec3D(0, 0, 1)).is_valid()
-    assert not BBox3D(Vec3D(0, 0, 0), Vec3D(0, 1, 1)).is_valid()
-    assert not BBox3D(Vec3D(0, 0, 0), Vec3D(1, 0, 1)).is_valid()
-    assert not BBox3D(Vec3D(0, 0, 0), Vec3D(1, 1, 0)).is_valid()
+    assert BBox3D(Vec3D(0, 0, 0), Vec3D(0, 0, 0)).is_empty()
+    assert BBox3D(Vec3D(0, 0, 0), Vec3D(1, 0, 0)).is_empty()
+    assert BBox3D(Vec3D(0, 0, 0), Vec3D(0, 1, 0)).is_empty()
+    assert BBox3D(Vec3D(0, 0, 0), Vec3D(0, 0, 1)).is_empty()
+    assert BBox3D(Vec3D(0, 0, 0), Vec3D(0, 1, 1)).is_empty()
+    assert BBox3D(Vec3D(0, 0, 0), Vec3D(1, 0, 1)).is_empty()
+    assert BBox3D(Vec3D(0, 0, 0), Vec3D(1, 1, 0)).is_empty()
 
 
 def test_grow():

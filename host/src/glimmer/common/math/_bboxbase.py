@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 import itertools
-from functools import reduce
-from math import inf, isinf
-from typing import Any, Self, override
+import math
+from collections.abc import Sequence
+from typing import Any, ClassVar, Self, override
 
+import numpy as np
 import pydantic
 import pydantic_core
 
@@ -21,9 +22,8 @@ class BBoxBase[VecT: VecBase]:
     __slots__ = (
         "_end",
         "_start",
-        "_vectype",
     )
-    _vectype: type[VecT]  # pyright: ignore[reportUninitializedInstanceVariable]
+    _vectype: ClassVar[type]
     _start: VecT
     _end: VecT
 
@@ -33,7 +33,7 @@ class BBoxBase[VecT: VecBase]:
 
     def __init__(self, start: VecT, end: VecT):
         super().__init__()
-        self._start, self._end = _start_end_from_points(self._vectype, start, end)
+        self._start, self._end = _start_end_from_points(self._vectype, (start, end))
 
     @classmethod
     def __v(cls, *elements: float) -> VecT:
@@ -43,24 +43,32 @@ class BBoxBase[VecT: VecBase]:
     def dimensions(cls):
         return cls._vectype.dimensions
 
+    #
+    # Creation
+    #
+
     @classmethod
-    def empty(cls):
+    def create_empty(cls):
         return cls(cls._vectype.zero(), cls._vectype.zero())
 
     @classmethod
-    def from_points(cls, *points: VecT):
+    def create_from_points(cls, *points: VecT):
         if len(points) < 2:
-            return cls.empty()
+            return cls.create_empty()
 
         if len(points) == 2:
             return cls(*points)
 
-        return cls(*_start_end_from_points(cls._vectype, *points))
+        return cls(*_start_end_from_points(cls._vectype, points))
 
     @classmethod
-    def combine(cls, *boxes: Self):
+    def create_combined(cls, *boxes: Self):
         points = list(itertools.chain(*((b.start, b.end) for b in boxes)))
-        return cls.from_points(*points)
+        return cls.create_from_points(*points)
+
+    #
+    # Properties
+    #
 
     @property
     def start(self) -> VecT:
@@ -78,29 +86,37 @@ class BBoxBase[VecT: VecBase]:
         return self.__v(*center)
 
     @property
+    def size(self) -> VecT:
+        return self.start - self.end
+
+    @property
     def area(self) -> float:
-        span = self.end - self.start
-        return reduce(lambda a, b: a * b, span)
+        return math.prod(self.size)
+
+    #
+    # Introspection
+    #
 
     def is_empty(self):
         return self.area == 0
 
-    def is_valid(self):
-        return not self.is_empty()
+    #
+    # Operations
+    #
 
     def grow(self, *offsets: float) -> Self:
         if len(offsets) != self.dimensions():
-            msg = f"{self.__class__.__name__}.grow takes {self.dimensions()} arguments"
+            msg = f"{self.__class__.__name__}.grow() takes {self.dimensions()} arguments"
             raise TypeError(msg)
 
-        start = list(self._start)
-        end = list(self._end)
+        start = self._start - self.__v(*offsets)
+        end = self._end + self.__v(*offsets)
 
-        for d, offset in enumerate(offsets):
-            start[d] -= offset
-            end[d] += offset
+        return self.__class__(start, end)
 
-        return self.__class__(self.__v(*start), self.__v(*end))
+    #
+    # Comparison
+    #
 
     def contains(self, other: Self | VecT) -> bool:
         if isinstance(other, VecBase):
@@ -118,18 +134,30 @@ class BBoxBase[VecT: VecBase]:
                 return False
         return True
 
+    #
+    # Constraining
+    #
+
     def constrain_point[PointT: VecBase](self, other: PointT) -> PointT:
-        result = []
-
-        for v, low, high in zip(other, self._start, self._end, strict=False):
-            result.append(min(max(v, low), high))
-
-        return other.__class__(*result)
+        elements = (self.constrain_scalar(d, x) for d, x in enumerate(other))
+        return other.__class__(*elements)
 
     def constrain_scalar(self, dim: int, value: float):
         low = self._start[dim]
         high = self._end[dim]
         return min(max(value, low), high)
+
+    #
+    # Python object methods
+    #
+
+    def __copy__(self) -> Self:
+        # BBox is immutable, just return self.
+        return self
+
+    @override
+    def __hash__(self):
+        return hash((self.start, self.end))
 
     @override
     def __eq__(self, other: object) -> bool:
@@ -138,7 +166,7 @@ class BBoxBase[VecT: VecBase]:
         return self._start == other._start and self._end == other._end
 
     def __add__(self, other: Self) -> Self:
-        return self.combine(self, other)
+        return self.create_combined(self, other)
 
     def __len__(self) -> int:
         return 2
@@ -163,6 +191,10 @@ class BBoxBase[VecT: VecBase]:
         return f"{self.__class__.__name__} @ {format(self.start, format_spec)} -> {format(self.end, format_spec)}"
 
     __str__ = __format__
+
+    #
+    # Pydantic
+    #
 
     @classmethod
     def __get_pydantic_core_schema__(
@@ -191,17 +223,13 @@ class BBoxBase[VecT: VecBase]:
         return schema
 
 
-def _start_end_from_points[VecT: VecBase](vec_t: type[VecT], *points: VecBase) -> tuple[VecT, VecT]:
-    dims = vec_t.dimensions
-    start: list[float] = [inf] * dims
-    end: list[float] = [-inf] * dims
+def _start_end_from_points[VecT: VecBase](vec_t: type[VecT], points: Sequence[VecT]) -> tuple[VecT, VecT]:
+    points_ = np.array(points, dtype=float)
 
-    for p in points:
-        for d in range(dims):
-            start[d] = min(start[d], p[d])
-            end[d] = max(end[d], p[d])
+    start = np.min(points_, axis=0)
+    end = np.max(points_, axis=0)
 
-    if any(isinf(v) for v in (*start, *end)):
+    if not np.all(np.isfinite(start)) or not np.all(np.isfinite(end)):
         return vec_t.zero(), vec_t.zero()
 
     return vec_t(*start), vec_t(*end)

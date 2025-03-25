@@ -8,7 +8,7 @@ from .vec2d import Vec2D, Vec2DLike
 
 class BBox2D(BBoxBase, vectype=Vec2D):
     @classmethod
-    def from_center_and_size(cls, center: Vec2DLike, size: Vec2DLike):
+    def create_center_and_size(cls, center: Vec2DLike, size: Vec2DLike):
         center = Vec2D.create(center)
         extents = Vec2D.create(size).scale(0.5)
         start = center - extents

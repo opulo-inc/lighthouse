@@ -21,7 +21,7 @@ type Vec2DLike = Vec2D | tuple[SupportsFloat, SupportsFloat] | Sequence[Supports
 class Vec2D(VecBase, dimensions=2):
     """A 2-dimensional vector.
 
-    NOTE: Vec2D should be considered immutable. Instance methods always return a new instance.
+    NOTE: Like all geometric classes, Vec2D is immutable. Instance methods always return a new instance.
     """
 
     @overload
@@ -65,11 +65,11 @@ class Vec2D(VecBase, dimensions=2):
 
     @property
     def x(self) -> float:
-        return self[0]
+        return self._elements[0]
 
     @property
     def y(self) -> float:
-        return self[1]
+        return self._elements[1]
 
     def normal(self) -> Self:
         return self.__class__(-self.y, self.x)
@@ -80,8 +80,9 @@ class Vec2D(VecBase, dimensions=2):
         return Angle(radians=atan2(self.y, self.x))
 
     def rotate(self, angle: Angle) -> Vec2D:
+        x0, y0 = self
         sin, cos = angle.sincos()
-        x = self.x * cos - self.y * sin
-        y = self.x * sin + self.y * cos
+        x = x0 * cos - y0 * sin
+        y = x0 * sin + y0 * cos
 
         return Vec2D(x, y)

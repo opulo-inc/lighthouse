@@ -84,18 +84,18 @@ def test_create_rotation():
 
 def test_create_rect_to_rect_empty():
     # src and dst both empty
-    src = BBox2D.empty()
-    dst = BBox2D.empty()
+    src = BBox2D.create_empty()
+    dst = BBox2D.create_empty()
     assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
     # src empty, dst valid
-    src = BBox2D.empty()
+    src = BBox2D.create_empty()
     dst = BBox2D((0, 0), (100, 100))
     assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
     # src valid, dst empty
     dst = BBox2D((0, 0), (100, 100))
-    src = BBox2D.empty()
+    src = BBox2D.create_empty()
     assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
 
@@ -178,10 +178,10 @@ def test_to_and_from_column_major():
     cm = m.to_column_major()
     assert cm == (0, 3, 6, 1, 4, 7, 2, 5, 8)
 
-    m2 = Matrix3.from_column_major(cm)
+    m2 = Matrix3.create_from_column_major(cm)
     assert m2 == m
 
-    m3 = Matrix3.from_column_major((0, 3, 1, 4, 2, 5))
+    m3 = Matrix3.create_from_column_major((0, 3, 1, 4, 2, 5))
     assert list(m3) == [0, 1, 2, 3, 4, 5, 0, 0, 1]
 
 
@@ -194,6 +194,71 @@ def test_inverse():
     m = Matrix3.create_translation(-100, 100)
     mi = m.inverse()
     assert m @ mi == Matrix3.create_identity()
+
+
+def test_inverse_non_invertable():
+    m = Matrix3.create_zero()
+    assert m.inverse().is_zero()
+
+
+def test_homography_type():
+    m = Matrix3.create_identity()
+    assert m.is_identity()
+    assert m.is_uniform_scale_translate()
+    assert m.is_scale_translate()
+    assert m.is_similarity()
+    assert not m.has_perspective()
+
+    m = Matrix3.create_translation(1, 1)
+    assert m.is_uniform_scale_translate()
+    assert m.is_scale_translate()
+    assert m.is_similarity()
+    assert not m.has_perspective()
+
+    m = Matrix3.create_scale(2, 2)
+    assert m.is_uniform_scale_translate()
+    assert m.is_scale_translate()
+    assert m.is_similarity()
+    assert not m.has_perspective()
+
+    m = Matrix3.create_translation(1, 1).scale(2, 2)
+    assert m.is_uniform_scale_translate()
+    assert m.is_scale_translate()
+    assert m.is_similarity()
+    assert not m.has_perspective()
+
+    m = Matrix3.create_rotation(90)
+    assert not m.is_uniform_scale_translate()
+    assert not m.is_scale_translate()
+    assert m.is_similarity()
+    assert not m.has_perspective()
+
+    m = Matrix3.create_rotation(90, pivot=(100, -100))
+    assert not m.is_uniform_scale_translate()
+    assert not m.is_scale_translate()
+    assert m.is_similarity()
+    assert not m.has_perspective()
+
+    # Reflection is still uniform and similar
+    m = Matrix3.create_translation(1, 1).scale(2, -2)
+    assert m.is_uniform_scale_translate()
+    assert m.is_scale_translate()
+    assert m.is_similarity()
+    assert not m.has_perspective()
+
+    # Non-uniform scale
+    m = Matrix3.create_scale(2, 5)
+    assert not m.is_uniform_scale_translate()
+    assert m.is_scale_translate()
+    assert not m.is_similarity()
+    assert not m.has_perspective()
+
+    # Perspective
+    m = Matrix3((1, 0, 0, 0, 1, 0, 0.5, 0, 1))
+    assert not m.is_uniform_scale_translate()
+    assert not m.is_scale_translate()
+    assert not m.is_similarity()
+    assert m.has_perspective()
 
 
 def test_eq():

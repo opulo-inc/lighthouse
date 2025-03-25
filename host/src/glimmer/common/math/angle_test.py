@@ -79,11 +79,11 @@ def test_turns(degs, turns):
         (360 * 10 + 20, 20),
     ],
 )
-def test_normalized(degs, expected):
-    a = Angle(degrees=degs).normalized()
+def test_normalize(degs, expected):
+    a = Angle(degrees=degs).normalize()
     assert round(a.degrees) == expected
 
-    b = Angle(degrees=degs).as_radians().normalized()
+    b = Angle(degrees=degs).as_radians().normalize()
     assert round(b.degrees) == expected
 
 
@@ -102,11 +102,11 @@ def test_normalized(degs, expected):
         (270, -90),
     ],
 )
-def test_normalized_180(degs, expected):
-    a = Angle(degrees=degs).normalized_180()
+def test_normalize_180(degs, expected):
+    a = Angle(degrees=degs).normalize_180()
     assert round(a.degrees) == expected
 
-    b = Angle(degrees=degs).as_radians().normalized_180()
+    b = Angle(degrees=degs).as_radians().normalize_180()
     assert round(b.degrees) == expected
 
 
@@ -124,11 +124,11 @@ def test_normalized_180(degs, expected):
         (-270, -90),
     ],
 )
-def test_normalized_90(degs, expected):
-    a = Angle(degrees=degs).normalized_90()
+def test_normalize_90(degs, expected):
+    a = Angle(degrees=degs).normalize_90()
     assert round(a.degrees) == expected
 
-    b = Angle(degrees=degs).as_radians().normalized_90()
+    b = Angle(degrees=degs).as_radians().normalize_90()
     assert round(b.degrees) == expected
 
 
@@ -146,11 +146,11 @@ def test_normalized_90(degs, expected):
         (225, 135),
     ],
 )
-def test_fliphandedness(degs, expected):
-    a = Angle(degrees=degs).flip_handedness().normalized()
+def test_flip(degs, expected):
+    a = Angle(degrees=degs).flip().normalize()
     assert round(a.degrees) == expected
 
-    b = Angle(degrees=degs).as_radians().flip_handedness().normalized()
+    b = Angle(degrees=degs).as_radians().flip().normalize()
     assert round(b.degrees) == expected
 
 
@@ -194,6 +194,8 @@ def test_operations_degrees():
     assert not Angle(degrees=0) > Angle(degrees=1)
     assert Angle(degrees=1) > Angle(degrees=0)
     assert not Angle(degrees=1) < Angle(degrees=0)
+    assert hash(Angle(degrees=1)) == hash(Angle(degrees=1))
+    assert hash(Angle(degrees=1)) != hash(Angle(degrees=0))
 
 
 def test_operations_radians():
@@ -205,6 +207,8 @@ def test_operations_radians():
     assert not Angle(radians=0) > Angle(radians=1)
     assert Angle(radians=1) > Angle(radians=0)
     assert not Angle(radians=1) < Angle(radians=0)
+    assert hash(Angle(radians=1)) == hash(Angle(radians=1))
+    assert hash(Angle(radians=1)) != hash(Angle(radians=0))
 
 
 def test_repr():

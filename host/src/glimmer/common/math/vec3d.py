@@ -9,15 +9,15 @@ from .vec2d import Vec2D
 class Vec3D(VecBase, dimensions=3):
     @property
     def x(self) -> float:
-        return self[0]
+        return self._elements[0]
 
     @property
     def y(self) -> float:
-        return self[1]
+        return self._elements[1]
 
     @property
     def z(self) -> float:
-        return self[2]
+        return self._elements[2]
 
     @property
     def xy(self) -> Vec2D:

@@ -17,7 +17,7 @@ from glimmer.common.rich import rich_repr_as_repr
 
 class VecBase:
     __slots__ = ("_elements",)
-    _elements: Sequence[float]
+    _elements: tuple[float, ...]
     dimensions: int = 0
 
     def __init_subclass__(cls, dimensions, **kwargs) -> None:
@@ -37,18 +37,27 @@ class VecBase:
     def zero(cls):
         return cls(*[0] * cls.dimensions)
 
+    #
+    # Properties
+    #
+
     def magnitude(self) -> float:
         return sqrt(self.squared_magnitude())
 
     def squared_magnitude(self) -> float:
-        return sum(e**2 for e in self)
+        return sum(e**2 for e in self._elements)
 
-    def normalized(self) -> Self:
-        if all(e == 0 for e in self):
-            result = (0 for _ in self)
+    #
+    # Operations
+    #
+
+    def normalize(self) -> Self:
+        els = self._elements
+        if all(e == 0 for e in els):
+            result = (0 for _ in els)
         else:
             m = self.magnitude()
-            result = (e / m for e in self)
+            result = (e / m for e in els)
 
         return self.__class__(*result)
 
@@ -59,8 +68,24 @@ class VecBase:
             result = (a * other for a in self)
         return self.__class__(*result)
 
+    #
+    # Comparison
+    #
+
     def is_close(self, other: Iterable[float], rel=1e-09, abs=1e-09) -> bool:  # noqa: A002
         return all(isclose(an, bn, rel_tol=rel, abs_tol=abs) for an, bn in zip(self, other, strict=False))
+
+    #
+    # Python object methods
+    #
+
+    def __copy__(self) -> Self:
+        # Vectors are immutable, just return self.
+        return self
+
+    @override
+    def __hash__(self):
+        return hash(self._elements)
 
     @override
     def __eq__(self, other: object) -> bool:
@@ -72,24 +97,18 @@ class VecBase:
             case _:
                 return NotImplemented
 
-    def __lt__(self, other: Self) -> bool:
-        return tuple(self) < tuple(other._elements)
-
-    def __gt__(self, other: Self) -> bool:
-        return tuple(self) > tuple(other._elements)
-
     def __pos__(self) -> Self:
-        return self.__class__(*self)
+        return self.__class__(*self._elements)
 
     def __neg__(self) -> Self:
-        return self.__class__(*(-e for e in self))
+        return self.__class__(*(-e for e in self._elements))
 
     def __add__(self, other: Iterable[float]) -> Self:
-        result = (an + bn for an, bn in zip_longest(self, other, fillvalue=0))
+        result = (an + bn for an, bn in zip_longest(self._elements, other, fillvalue=0))
         return self.__class__(*result)
 
     def __sub__(self, other: Iterable[float]) -> Self:
-        result = (an - bn for an, bn in zip_longest(self, other, fillvalue=0))
+        result = (an - bn for an, bn in zip_longest(self._elements, other, fillvalue=0))
         return self.__class__(*result)
 
     def __rich_repr__(self):
@@ -112,6 +131,10 @@ class VecBase:
 
     def __iter__(self) -> Iterator[float]:
         yield from self._elements
+
+    #
+    # Pydantic
+    #
 
     @classmethod
     def __get_pydantic_core_schema__(

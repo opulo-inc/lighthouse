@@ -18,21 +18,21 @@ def test_construct():
 
 
 def test_from_center_and_size():
-    bb = BBox2D.from_center_and_size((0, 0), (10, 20))
+    bb = BBox2D.create_center_and_size((0, 0), (10, 20))
     assert bb.start == (-5, -10)
     assert bb.end == (5, 10)
 
-    bb = BBox2D.from_center_and_size((0, 0), (-10, -20))
+    bb = BBox2D.create_center_and_size((0, 0), (-10, -20))
     assert bb.start == (-5, -10)
     assert bb.end == (5, 10)
 
-    bb = BBox2D.from_center_and_size((100, 200), (10, 20))
+    bb = BBox2D.create_center_and_size((100, 200), (10, 20))
     assert bb.start == (95, 190)
     assert bb.end == (105, 210)
 
 
 def test_from_points():
-    bb = BBox2D.from_points(Vec2D(-1, -1), Vec2D(0, 0), Vec2D(1, 1), Vec2D(0.5, 0.5))
+    bb = BBox2D.create_from_points(Vec2D(-1, -1), Vec2D(0, 0), Vec2D(1, 1), Vec2D(0.5, 0.5))
     assert bb.x1 == -1
     assert bb.y1 == -1
     assert bb.x2 == 1
@@ -47,14 +47,14 @@ def test_combine():
     bb_q3 = BBox2D(Vec2D(0, 0), Vec2D(-1, -1))
     bb_q4 = BBox2D(Vec2D(0, 0), Vec2D(1, -1))
 
-    assert BBox2D.combine(bb_q1) == bb_q1
-    assert BBox2D.combine(bb_q2) == bb_q2
-    assert BBox2D.combine(bb_q3) == bb_q3
-    assert BBox2D.combine(bb_q4) == bb_q4
-    assert BBox2D.combine(bb_q1, bb_q2) == BBox2D(Vec2D(-1, 1), Vec2D(1, 0))
-    assert BBox2D.combine(bb_q2, bb_q3) == BBox2D(Vec2D(-1, 1), Vec2D(0, -1))
-    assert BBox2D.combine(bb_q3, bb_q4) == BBox2D(Vec2D(-1, -1), Vec2D(1, 0))
-    assert BBox2D.combine(bb_q4, bb_q1) == BBox2D(Vec2D(0, 1), Vec2D(1, -1))
+    assert BBox2D.create_combined(bb_q1) == bb_q1
+    assert BBox2D.create_combined(bb_q2) == bb_q2
+    assert BBox2D.create_combined(bb_q3) == bb_q3
+    assert BBox2D.create_combined(bb_q4) == bb_q4
+    assert BBox2D.create_combined(bb_q1, bb_q2) == BBox2D(Vec2D(-1, 1), Vec2D(1, 0))
+    assert BBox2D.create_combined(bb_q2, bb_q3) == BBox2D(Vec2D(-1, 1), Vec2D(0, -1))
+    assert BBox2D.create_combined(bb_q3, bb_q4) == BBox2D(Vec2D(-1, -1), Vec2D(1, 0))
+    assert BBox2D.create_combined(bb_q4, bb_q1) == BBox2D(Vec2D(0, 1), Vec2D(1, -1))
 
 
 def test_props():
@@ -68,11 +68,11 @@ def test_props():
     assert bb.top_right == Vec2D(1, -1)
     assert bb.bottom_left == Vec2D(-1, 1)
     assert bb.center == Vec2D(0, 0)
-    assert bb.is_valid()
+    assert not bb.is_empty()
 
-    assert not BBox2D(Vec2D(0, 0), Vec2D(0, 0)).is_valid()
-    assert not BBox2D(Vec2D(0, 0), Vec2D(1, 0)).is_valid()
-    assert not BBox2D(Vec2D(0, 0), Vec2D(0, 1)).is_valid()
+    assert BBox2D(Vec2D(0, 0), Vec2D(0, 0)).is_empty()
+    assert BBox2D(Vec2D(0, 0), Vec2D(1, 0)).is_empty()
+    assert BBox2D(Vec2D(0, 0), Vec2D(0, 1)).is_empty()
 
 
 def test_grow():

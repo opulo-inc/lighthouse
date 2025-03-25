@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
+import math
 from enum import IntEnum
 from typing import TYPE_CHECKING, Any, Self, overload, override
 
-import numpy as np
 import pydantic
 import pydantic_core
 
@@ -16,20 +16,12 @@ from glimmer.common.rich import rich_repr_as_repr
 if TYPE_CHECKING:
     from .vec2d import Vec2D
 
-_tau = np.pi * 2
+math.tau = math.pi * 2
 
 
 class _AngleKind(IntEnum):
     radians = 0
     degrees = 1
-
-
-def degrees_to_radians(value: float) -> float:
-    return value * np.pi / 180.0
-
-
-def radians_to_degrees(value: float) -> float:
-    return value * 180.0 / np.pi
 
 
 class Angle:
@@ -50,6 +42,10 @@ class Angle:
     def __init__(self, *, degrees: float): ...
     def __init__(self, *, radians: float | None = None, degrees: float | None = None):
         super().__init__()
+        if radians is not None and degrees is not None:
+            msg = "Angle() takes either radians or degrees, not both"
+            raise ValueError(msg)
+
         if radians is not None:
             self._kind = _AngleKind.radians
             self._value = radians
@@ -76,19 +72,23 @@ class Angle:
             case _AngleKind.degrees:
                 return self.as_degrees()
 
+    #
+    # Properties
+    #
+
     @property
     def radians(self) -> float:
         match self._kind:
             case _AngleKind.radians:
                 return self._value
             case _AngleKind.degrees:
-                return degrees_to_radians(self._value)
+                return math.radians(self._value)
 
     @property
     def degrees(self) -> float:
         match self._kind:
             case _AngleKind.radians:
-                return radians_to_degrees(self._value)
+                return math.degrees(self._value)
             case _AngleKind.degrees:
                 return self._value
 
@@ -96,7 +96,7 @@ class Angle:
     def turns(self) -> float:
         match self._kind:
             case _AngleKind.radians:
-                return self.radians / _tau
+                return self.radians / math.tau
             case _AngleKind.degrees:
                 return self.degrees / 360
 
@@ -118,7 +118,7 @@ class Angle:
 
     def sincos(self) -> tuple[float, float]:
         if self._kind == _AngleKind.degrees:
-            match self.normalized().degrees:
+            match self.normalize().degrees:
                 case 0 | 360:
                     return 0, 1
                 case 90:
@@ -134,24 +134,21 @@ class Angle:
 
     def _sincos_rad(self):
         radians = self.radians
-        cos = np.cos(radians)
-        sin = np.sin(radians)
+        cos = math.cos(radians)
+        sin = math.sin(radians)
         return sin, cos
 
-    def direction(self) -> Vec2D:
-        """Returns a unit vector rotated in this angle's direction."""
-        from .vec2d import Vec2D
+    #
+    # Operations
+    #
 
-        sin, cos = self.sincos()
-        return Vec2D(cos, sin)
-
-    def normalized(self) -> Self:
+    def normalize(self) -> Self:
         """Returns the angle normalized within 0 to 360 degrees."""
         match self._kind:
             case _AngleKind.radians:
-                theta = self._value % _tau
+                theta = self._value % math.tau
                 if theta < 0:
-                    theta += _tau
+                    theta += math.tau
                 return self.__class__(radians=theta)
             case _AngleKind.degrees:
                 theta = self._value % 360
@@ -159,15 +156,15 @@ class Angle:
                     theta += 360
                 return self.__class__(degrees=theta)
 
-    def normalized_180(self) -> Self:
+    def normalize_180(self) -> Self:
         """Returns the angle normalized within -180 to +180 degrees."""
         theta = self._value
         match self._kind:
             case _AngleKind.radians:
-                while theta < -np.pi:
-                    theta += _tau
-                while theta > np.pi:
-                    theta -= _tau
+                while theta < -math.pi:
+                    theta += math.tau
+                while theta > math.pi:
+                    theta -= math.tau
                 return self.__class__(radians=theta)
             case _AngleKind.degrees:
                 while theta < -180.0:
@@ -176,15 +173,15 @@ class Angle:
                     theta -= 360.0
                 return self.__class__(degrees=theta)
 
-    def normalized_90(self) -> Self:
+    def normalize_90(self) -> Self:
         """Returns the angle normalized within -90 to +90 degrees."""
         theta = self._value
         match self._kind:
             case _AngleKind.radians:
-                while theta < -np.pi / 2:
-                    theta += np.pi
-                while theta > np.pi / 2:
-                    theta -= np.pi
+                while theta < -math.pi / 2:
+                    theta += math.pi
+                while theta > math.pi / 2:
+                    theta -= math.pi
                 return self.__class__(radians=theta)
             case _AngleKind.degrees:
                 while theta < -90:
@@ -193,31 +190,54 @@ class Angle:
                     theta -= 180.0
                 return self.__class__(degrees=theta)
 
-    def flip_handedness(self) -> Self:
+    def flip(self) -> Self:
         """If this angle is counterclockwise, returns the clockwise version and vice-versa."""
         match self._kind:
             case _AngleKind.radians:
-                theta = _tau - self.normalized().radians
+                theta = math.tau - self.normalize().radians
                 return self.__class__(radians=theta)
             case _AngleKind.degrees:
-                theta = 360 - self.normalized().degrees
+                theta = 360 - self.normalize().degrees
                 return self.__class__(degrees=theta)
+
+    #
+    # Measurement
+    #
+
+    def direction(self) -> Vec2D:
+        """Returns a unit vector rotated in this angle's direction."""
+        from .vec2d import Vec2D
+
+        sin, cos = self.sincos()
+        return Vec2D(cos, sin)
 
     def distance(self, other: Self) -> Self:
         """Returns the smallest angle between this angle and another, such that `a + a.distance(b) == b`"""
         match self._kind:
             case _AngleKind.radians:
-                x = self.normalized().radians
-                y = other.normalized().radians
+                x = self.normalize().radians
+                y = other.normalize().radians
                 a = y - x
-                dist = (a + np.pi) % _tau - np.pi
+                dist = (a + math.pi) % math.tau - math.pi
                 return self.__class__(radians=dist)
             case _AngleKind.degrees:
-                x = self.normalized().degrees
-                y = other.normalized().degrees
+                x = self.normalize().degrees
+                y = other.normalize().degrees
                 a = y - x
                 dist = (a + 180) % 360 - 180
                 return self.__class__(degrees=dist)
+
+    #
+    # Python object methods
+    #
+
+    @override
+    def __hash__(self):
+        return hash((self._kind, self._value))
+
+    def __copy__(self) -> Angle:
+        # Angle is immutable, just return self.
+        return self
 
     @override
     def __eq__(self, other: object) -> bool:
@@ -288,6 +308,10 @@ class Angle:
         return f"{format(self._value, format_spec_)} {unit}"
 
     __str__ = __format__
+
+    #
+    # Pydantic
+    #
 
     @classmethod
     def __get_pydantic_core_schema__(

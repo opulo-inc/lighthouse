@@ -2,15 +2,19 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""2D affine transformation matrixes
+"""2D transformation matrixes
 
 Refs:
-- https://drafts.fxtf.org/geometry/#DOMMatrix
-- https://developer.mozilla.org/en-US/docs/Web/API/DOMMatrix
-- https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.AffineTransform
-- https://github.com/MicrosoftDocs/xamarin-docs/blob/live/docs/xamarin-forms/user-interface/graphics/skiasharp/transforms/matrix.md
-- https://api.skia.org/classSkMatrix.html#details
-- https://threejs.org/docs/#api/en/math/Matrix3
+- HTML DOMMatrix/DOMReadOnlyMatrix
+    - https://drafts.fxtf.org/geometry/#DOMMatrix
+    - https://developer.mozilla.org/en-US/docs/Web/API/DOMMatrix
+- Scikit-Image's Transform
+    - https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.AffineTransform
+- Skia's SkMatrix
+    - https://api.skia.org/classSkMatrix.html#details
+    - https://github.com/MicrosoftDocs/xamarin-docs/blob/live/docs/xamarin-forms/user-interface/graphics/skiasharp/transforms/matrix.md
+- Three.js's Matrix3
+    - https://threejs.org/docs/#api/en/math/Matrix3
 """
 
 from __future__ import annotations
@@ -31,8 +35,26 @@ from .vec2d import Vec2D, Vec2DLike
 
 type _6Elements = tuple[float, float, float, float, float, float]
 type _9Elements = tuple[float, float, float, float, float, float, float, float, float]
+type _NPMat = np.ndarray[tuple[int, ...], np.dtype[np.float64]]
 type _NPMat3x3 = np.ndarray[tuple[int, int], np.dtype[np.float64]]
 type _NPMatUnshaped = np.ndarray[tuple[int, ...], np.dtype[np.floating]]
+
+
+# Matrix3 is row-major order. These are the indices to specific affine elements.
+_SCALEX = 0  # horizontal scale factor
+_SKEWX = 1  # horizontal skew factor
+_TRANSX = 2  # horizontal translation
+_SKEWY = 3  # vertical skew factor
+_SCALEY = 4  # vertical scale factor
+_TRANSY = 5  # vertical translation
+_PERSP0 = 6  # x perspective factor
+_PERSP1 = 7  # y perspective factor
+_PERSP2 = 8  # perspective bias
+
+_IDENTITY_ELEMENTS = np.array((1, 0, 0, 0, 1, 0, 0, 0, 1), dtype=np.float64)
+_IDENTITY_ELEMENTS.setflags(write=False)
+_ZERO_ELEMENTS = np.array((0, 0, 0, 0, 0, 0, 0, 0, 0), dtype=np.float64)
+_ZERO_ELEMENTS.setflags(write=False)
 
 
 class Matrix3:
@@ -68,14 +90,14 @@ class Matrix3:
     """
 
     __slots__ = ("_elements",)
-    _elements: _NPMat3x3
+    _elements: _NPMat
 
     def __init__(self, elements: _6Elements | _9Elements | _NPMat3x3 | _NPMatUnshaped):
         super().__init__()
 
         if isinstance(elements, np.ndarray):
             assert elements.size == 9
-            self._elements = elements.astype(np.float64).reshape(3, 3)
+            self._elements = elements.astype(np.float64).ravel()
 
         else:
             if len(elements) == 6:
@@ -85,13 +107,27 @@ class Matrix3:
                 msg = f"Invalid number of elements, expected 6 or 9, got {len(elements)}"
                 raise ValueError(msg)
 
-            self._elements = np.array(elements, dtype=np.float64).reshape(3, 3)
+            self._elements = np.array(elements, dtype=np.float64)
+
+    @property
+    def _3x3(self) -> _NPMat3x3:
+        return self._elements.reshape(3, 3)
+
+    #
+    # Creation
+    #
+
+    @classmethod
+    @functools.cache
+    def create_zero(cls) -> Matrix3:
+        """Creates a zero matrix."""
+        return cls(_ZERO_ELEMENTS)
 
     @classmethod
     @functools.cache
     def create_identity(cls) -> Matrix3:
         """Creates an identity matrix."""
-        return cls((1, 0, 0, 0, 1, 0, 0, 0, 1))
+        return cls(_IDENTITY_ELEMENTS)
 
     @overload
     @classmethod
@@ -99,6 +135,9 @@ class Matrix3:
     @overload
     @classmethod
     def create_translation(cls, tx: SupportsFloat, ty: SupportsFloat) -> Matrix3: ...
+    @overload
+    @classmethod
+    def create_translation(cls, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3: ...
     @classmethod
     def create_translation(cls, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
         """Creates a new matrix that translates by `(tx, ty)`.
@@ -121,6 +160,9 @@ class Matrix3:
     @overload
     @classmethod
     def create_scale(cls, sx: SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
+    @overload
+    @classmethod
+    def create_scale(cls, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
     @classmethod
     def create_scale(cls, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
         """Creates a new matrix that scales by `(sx, xy)`.
@@ -184,8 +226,12 @@ class Matrix3:
 
         return cls((cos_t, -sin_t, tx, sin_t, cos_t, ty, 0, 0, 1))
 
+    #
+    # Specialized creation and serialization methods
+    #
+
     @classmethod
-    def from_column_major(cls, elements: _6Elements | _9Elements) -> Matrix3:
+    def create_from_column_major(cls, elements: _6Elements | _9Elements) -> Matrix3:
         """Creates a matrix from the given elements in **column-major** order.
 
         If six elements are specified, the resulting row-major matrix is:
@@ -210,6 +256,37 @@ class Matrix3:
 
         (n0, n3, n6, n1, n4, n7, n2, n5, n8) = elements
         return cls((n0, n1, n2, n3, n4, n5, n6, n7, n8))
+
+    def to_column_major(self) -> _9Elements:
+        """Returns elements in **column-major** order."""
+        transposed = tuple(self._3x3.transpose().flat)
+        return cast(_9Elements, tuple(transposed))
+
+    @classmethod
+    def create_from_affine(cls, a: float, b: float, c: float, d: float, tx: float, ty: float) -> Matrix3:
+        """This is for interoperability with tools like Canvas2D, CSS, DOMMatrix, and Skia. It can be interpreted as:
+        ```
+            | a,  c, tx |          |  scale-x,  skew-x,   translate-x |
+            | b,  d, xy |    or    |  skew-y,   scale-y,  translate-y |
+            | 0,  0,  1 |          |  0,        0,        1           |
+        ```
+        """
+        return cls.create_from_column_major((a, b, c, d, tx, ty))
+
+    def to_affine(self) -> _6Elements:
+        """Returns the affine portion of this matrix in **column-major** order."""
+        (
+            a,
+            c,
+            tx,
+            b,
+            d,
+            ty,
+            _,
+            _,
+            _,
+        ) = self._elements
+        return (a, b, c, d, tx, ty)
 
     @classmethod
     def create_rect_to_rect(
@@ -259,38 +336,7 @@ class Matrix3:
             else:
                 ty += diff
 
-        return Matrix3.from_affine(sx, 0, 0, sy, tx, ty)
-
-    def to_column_major(self) -> _9Elements:
-        """Returns elements in **column-major** order."""
-        transposed = tuple(self._elements.transpose().flat)
-        return cast(_9Elements, tuple(transposed))
-
-    @classmethod
-    def from_affine(cls, a: float, b: float, c: float, d: float, tx: float, ty: float) -> Matrix3:
-        """This is for interoperability with tools like Canvas2D, CSS, DOMMatrix, and Skia. It can be interpreted as:
-        ```
-            | a,  c, tx |          |  scale-x,  skew-x,   translate-x |
-            | b,  d, xy |    or    |  skew-y,   scale-y,  translate-y |
-            | 0,  0,  1 |          |  0,        0,        1           |
-        ```
-        """
-        return cls.from_column_major((a, b, c, d, tx, ty))
-
-    def to_affine(self) -> _6Elements:
-        """Returns the affine portion of this matrix in **column-major** order."""
-        (
-            a,
-            c,
-            tx,
-            b,
-            d,
-            ty,
-            _,
-            _,
-            _,
-        ) = self._elements.flatten()
-        return (a, b, c, d, tx, ty)
+        return Matrix3.create_from_affine(sx, 0, 0, sy, tx, ty)
 
     def to_css(self) -> str:
         """Returns the matrix as a CSS matrix transform.
@@ -301,35 +347,140 @@ class Matrix3:
         elements = [f"{e:0.6g}" for e in self.to_affine()]
         return f"matrix({', '.join(elements)})"
 
-    def inverse(self) -> Matrix3:
-        # NOTE: Technically it's possible to get a matrix that is non-invertable, but in graphics application such
-        # instances are vanishingly rare, so we don't really handle it here. Numpy will raise a `LinAlgError` if the
-        # matrix is indeed non-invertable.
-        inv = np.linalg.inv(self._elements)
-        return self.__class__(cast(_NPMat3x3, inv))
+    #
+    # Introspection
+    #
+
+    def is_zero(self) -> bool:
+        return not np.any(self._elements)
 
     def is_identity(self) -> bool:
-        return np.array_equal(self._elements, ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+        return np.array_equal(self._elements, _IDENTITY_ELEMENTS)
+
+    def has_perspective(self) -> bool:
+        """True if this matrix has any perspective factors."""
+        return not np.array_equal(self._elements[6:], [0, 0, 1])
+
+    def is_uniform_scale_translate(self):
+        """True if this transformation *at most* scales uniformly and translates.
+
+        NOTE: Reflection is still considered uniform as long as the scale preserves sizes.
+        """
+        if self.has_perspective():
+            return False
+
+        scale_x = self._elements[_SCALEX]
+        scale_y = self._elements[_SCALEY]
+        skew_x = self._elements[_SKEWX]
+        skew_y = self._elements[_SKEWY]
+        return np.isclose(skew_x, 0) and np.isclose(skew_y, 0) and np.isclose(abs(scale_x), abs(scale_y))
+
+    def is_scale_translate(self):
+        """True if this transformation *at most* scales and translates. Non-uniform scale and reflection is allowed."""
+        if self.has_perspective():
+            return False
+
+        skew_x = self._elements[_SKEWX]
+        skew_y = self._elements[_SKEWY]
+        return np.isclose(skew_x, 0) and np.isclose(skew_y, 0)
+
+    def is_similarity(self, tolerance: float = 1e-6) -> bool:
+        """True if this transformation only applies rotation, translation, reflection, and uniform scale.
+
+        Visually this means that circles remain circles and right angles are preserved, shapes are **similar**.
+        """
+        if self.has_perspective():
+            return False
+
+        # Check if the scale factors are uniform
+        mx, my = self._elements[_SCALEX], self._elements[_SCALEY]
+        if not np.isclose(abs(mx), abs(my), atol=tolerance):
+            return False
+
+        # Check if the 2x2 rotation matrix preserves orthogonality (rotation/reflection)
+        sx, sy = self._elements[_SKEWX], self._elements[_SKEWY]
+        perp_dot = mx * my - sx * sy
+
+        # if it's degenerate, it's definitely not a similarity transform.
+        if np.isclose(perp_dot, 0, tolerance):
+            return False
+
+        # If the basis vectors are perpendicular, then it's uniform scale / reflection.
+        if np.isclose(mx, my, tolerance) and np.isclose(sx, -sy, tolerance):
+            return True
+        if np.isclose(mx, -my, tolerance) and np.isclose(sx, sy, tolerance):  # noqa: SIM103
+            return True
+
+        return False
+
+    def get_scale(self) -> tuple[float, float]:
+        """Returns the affine scale factors."""
+        return self._elements[_SCALEX], self._elements[_SCALEY]
+
+    def get_skew(self) -> tuple[float, float]:
+        """Returns the affine skew factors."""
+        return self._elements[_SKEWX], self._elements[_SKEWY]
+
+    def get_translate(self) -> tuple[float, float]:
+        """Returns the affine translate factors."""
+        return self._elements[_TRANSX], self._elements[_TRANSY]
+
+    #
+    # Operations
+    #
+
+    def inverse(self) -> Matrix3:
+        """Returns the inverse of this matrix.
+
+        NOTE: If the matrix is non-invertable, this returns a zero matrix. You can check this with `.is_zero()`.
+        """
+        if self.is_identity():
+            return self
+
+        try:
+            inv = np.linalg.inv(self._3x3)
+        except np.linalg.LinAlgError:
+            return self.__class__.create_zero()
+
+        return self.__class__(cast(_NPMat3x3, inv))
 
     def concat(self, other: Matrix3) -> Matrix3:
         """Returns this matrix multiplied by `other`, `M = A * B`."""
-        result = self._elements @ other._elements
+        result = self._3x3 @ other._3x3
         return self.__class__(cast(_NPMat3x3, result))
 
-    def get_scale(self) -> Vec2D:
-        """Returns the affine scale factors."""
-        return Vec2D(self._elements[0][0], self._elements[1][1])
+    @overload
+    def translate(self, tx: Vec2DLike) -> Matrix3: ...
+    @overload
+    def translate(self, tx: SupportsFloat, ty: SupportsFloat) -> Matrix3: ...
+    def translate(self, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
+        """Shortcut to `self @ make_translation(tx, ty)"""
+        return self @ Matrix3.create_translation(tx, ty)
 
-    def get_skew(self) -> Vec2D:
-        """Returns the affine skew factors."""
-        return Vec2D(self._elements[0][1], self._elements[1][0])
+    @overload
+    def scale(self, sx: Vec2DLike) -> Matrix3: ...
+    @overload
+    def scale(self, sx: SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
+    @overload
+    def scale(self, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
+    def scale(self, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
+        """Shortcut to `self @ make_scale(sx, sy)."""
+        return self @ Matrix3.create_scale(sx, sy)
 
-    def get_translate(self) -> Vec2D:
-        """Returns the affine translate factors."""
-        return Vec2D(self._elements[0][2], self._elements[1][2])
+    def rotate(
+        self,
+        angle: Angle | float,
+        pivot: Vec2DLike | None = None,
+    ) -> Matrix3:
+        """Shortcut to `self @ rotate(angle, pivot)`."""
+        return self @ Matrix3.create_rotation(angle, pivot)
+
+    #
+    # Mapping
+    #
 
     def map_origin(self) -> Vec2D:
-        """Returns `(0, 0)` multiplied by this matrix."""
+        """Returns `(0, 0)` multiplied by this matrix. Shortcut to `map_point(0, 0)`."""
         return self.map_point(0, 0)
 
     @overload
@@ -340,7 +491,7 @@ class Matrix3:
         """Applies forward transformation to the given point."""
         x, y = Vec2D.create(v_x, y)
 
-        return Vec2D(*(self._elements @ (x, y, 1))[:2])
+        return Vec2D(*(self._3x3 @ (x, y, 1))[:2])
 
     def map_points(self, points: Iterable[Vec2DLike]) -> Generator[Vec2D]:
         """Applies forward transformation to the given points."""
@@ -352,7 +503,7 @@ class Matrix3:
         Ref:
         - https://api.skia.org/classSkMatrix.html#abafffbeeb2e2a17c2adb87170dc1ffeb"""
         x, y = Vec2D.create(vec)
-        elems = self._elements.copy()
+        elems = self._3x3.copy()
         elems[0, 2] = 0
         elems[1, 2] = 0
         return Vec2D(*(elems @ (x, y, 1))[:2])
@@ -383,6 +534,18 @@ class Matrix3:
         d1 = (v1 - vo).magnitude()
         return np.sqrt(d0 * d1)
 
+    #
+    # Python object methods
+    #
+
+    @override
+    def __hash__(self):
+        return hash(self._elements)
+
+    def __copy__(self) -> Matrix3:
+        # Matrix is immutable, just return self.
+        return self
+
     @override
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
@@ -390,14 +553,14 @@ class Matrix3:
         return np.array_equal(self._elements, other._elements)
 
     @property
-    def elements(self) -> np.flatiter[_NPMat3x3]:
+    def elements(self) -> np.flatiter[_NPMat]:
         return self._elements.flat
 
     def __len__(self) -> int:
         return self._elements.size
 
     def __getitem__(self, index: int) -> float:
-        return self._elements.flat[index]
+        return self._elements[index]
 
     def __iter__(self) -> Iterator[float]:
         return iter(self.elements)
@@ -416,16 +579,20 @@ class Matrix3:
                 raise TypeError
 
     def __rich_repr__(self):
-        yield from (float(n) for n in self.elements[:6])
+        yield from (float(n) for n in self._elements[:6])
 
     __repr__ = rich_repr_as_repr
 
     @override
     def __format__(self, format_spec="") -> str:
-        elements = (format(el, format_spec) for el in self.elements[:6])
+        elements = (format(el, format_spec) for el in self._elements[:6])
         return f"Matrix3 [{', '.join(elements)}]"
 
     __str__ = __format__
+
+    #
+    # Pydantic
+    #
 
     @classmethod
     def __get_pydantic_core_schema__(

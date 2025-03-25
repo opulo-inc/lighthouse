@@ -34,13 +34,17 @@ class OBBox2D:
         self._size = Vec2D.create(size)
         self._rotation = rotation
 
+    #
+    # Creation methods
+    #
+
     @classmethod
-    def empty(cls) -> OBBox2D:
+    def create_empty(cls) -> OBBox2D:
         """Creates an empty OBB"""
         return cls((0, 0), (0, 0), Angle(degrees=0))
 
     @classmethod
-    def from_points(cls, points: Sequence[Vec2DLike] | np.ndarray) -> OBBox2D:
+    def create_from_points(cls, points: Sequence[Vec2DLike] | np.ndarray) -> OBBox2D:
         """Creates a minimum, oriented bounding box that envelopes the given points.
 
         If there are less than 3 points provided or if the points do not have a valid envelope, an empty OBB is
@@ -50,7 +54,7 @@ class OBBox2D:
               across data types.
         """
         if len(points) < 3:
-            return cls.empty()
+            return cls.create_empty()
 
         points = np.array(points, dtype=float)
 
@@ -58,14 +62,14 @@ class OBBox2D:
         poly = shapely.oriented_envelope(multipoints)
 
         if not isinstance(poly, shapely.Polygon):
-            return cls.empty()
+            return cls.create_empty()
 
         p0, p1, p2, p3 = poly.exterior.coords[:4]
 
-        return cls.from_corners(p0, p1, p2, p3)
+        return cls.create_from_corners(p0, p1, p2, p3)
 
     @classmethod
-    def from_corners(cls, p0: Vec2DLike, p1: Vec2DLike, p2: Vec2DLike, p3: Vec2DLike) -> OBBox2D:
+    def create_from_corners(cls, p0: Vec2DLike, p1: Vec2DLike, p2: Vec2DLike, p3: Vec2DLike) -> OBBox2D:
         """Creates an OBB given four oriented corners.
 
         NOTE: This assumes the corners form a valid oriented rectangle but does not check this constraint, as such,
@@ -84,7 +88,9 @@ class OBBox2D:
         return cls(center, size, angle)
 
     @classmethod
-    def from_opencv(cls, rrect: cv2.RotatedRect | tuple[cv2.typing.Point2f, cv2.typing.Size2f, float]) -> OBBox2D:
+    def create_from_opencv(
+        cls, rrect: cv2.RotatedRect | tuple[cv2.typing.Point2f, cv2.typing.Size2f, float]
+    ) -> OBBox2D:
         """Creates an OBB from OpenCV's `RotatedRect` or the tuple representation of a rotated rect."""
         if isinstance(rrect, cv2.RotatedRect):
             center, size, angle = rrect.center, rrect.size, rrect.angle
@@ -105,11 +111,9 @@ class OBBox2D:
             rotation=rotation if rotation is not None else self.rotation,
         )
 
-    def is_empty(self):
-        return self.area == 0
-
-    def is_valid(self):
-        return not self.is_empty()
+    #
+    # Properties
+    #
 
     @property
     def center(self) -> Vec2D:
@@ -159,36 +163,46 @@ class OBBox2D:
 
     @property
     def bbox2d(self) -> BBox2D:
-        return BBox2D.from_points(*self.corners)
+        return BBox2D.create_from_points(*self.corners)
 
-    def with_rotation(self, rotation: Angle) -> OBBox2D:
-        return self.replace(rotation=rotation)
+    @property
+    def enclosing_circle(self) -> tuple[float, float, float]:
+        x, y = self.center
+        radius = self.size.magnitude() / 2
+        return x, y, radius
 
-    def rotate(self, rotation: Angle) -> OBBox2D:
-        return self.replace(rotation=self.rotation + rotation)
+    #
+    # Introspection
+    #
 
-    def with_center(self, center: Vec2DLike) -> OBBox2D:
-        return self.replace(center=center)
+    def is_empty(self):
+        return self.area == 0
 
-    def translate(self, offset: Vec2DLike) -> OBBox2D:
-        return self.replace(center=self.center + Vec2D.create(offset))
-
-    def with_size(self, size: Vec2DLike) -> OBBox2D:
-        return self.replace(size=size)
+    #
+    # Operations
+    #
 
     def swap_dimensions(self) -> OBBox2D:
         """Returns an equivalent OBB but with width and height swapped. Rotation is normalized."""
         width, height = self.height, self.width
 
-        rotation = (self.rotation + Angle(degrees=90)).normalized_90()
+        rotation = (self.rotation + Angle(degrees=90)).normalize_90()
 
         return OBBox2D(self.center, (width, height), rotation)
+
+    def rotate(self, rotation: Angle) -> OBBox2D:
+        return self.replace(rotation=self.rotation + rotation)
+
+    def translate(self, offset: Vec2DLike) -> OBBox2D:
+        return self.replace(center=self.center + Vec2D.create(offset))
 
     def transform(self, matrix: Matrix3) -> OBBox2D:
         """Applies the given transformation matrix and returns a new OBB.
 
-        NOTE: This will produce invalid results if the matrix has non-uniform scaling (skew).
+        NOTE: This will produce unexpected results for non-similar transformations - perspective, skew, non-uniform
+        scale, etc.
         """
+
         # NOTE: This implementation does additional work to preserve the angle "handedness", especially useful when
         # transforming between image and camera space and visualizing results. It's possible do this faster/in less
         # code by just transforming the corners and then creating a new OBB from the transformed corners.
@@ -203,6 +217,26 @@ class OBBox2D:
         direction = matrix.map_point(self.center + direction0) - center
 
         return OBBox2D(center=center, size=size, rotation=direction.angle())
+
+    def normalize(self) -> OBBox2D:
+        obb = self
+        if obb.width < obb.height:
+            obb = obb.swap_dimensions()
+
+        rot = obb.rotation.normalize_90()
+
+        return obb.replace(rotation=rot)
+
+    def normalize_45(self) -> OBBox2D:
+        obb = self.normalize()
+        rot = obb.rotation.degrees
+        if rot > 45 or rot < -45:
+            return obb.swap_dimensions()
+        return obb
+
+    #
+    # Comparison
+    #
 
     def is_equivalent(self, other: OBBox2D) -> bool:
         """Checks if the given OBB is equivalent to this one, which means that they represent the same physical rotated
@@ -248,26 +282,20 @@ class OBBox2D:
 
         return float(intersection_area / union_area)
 
-    def normalized(self) -> OBBox2D:
-        obb = self
-        if obb.width < obb.height:
-            obb = obb.swap_dimensions()
+    #
+    # Python object methods
+    #
 
-        rot = obb.rotation.normalized_90()
+    def __copy__(self) -> OBBox2D:
+        # OBB is immutable, just return self.
+        return self
 
-        return obb.with_rotation(rot)
+    @override
+    def __hash__(self):
+        return hash((self._center, self._rotation, self._size))
 
-    def normalized_45(self) -> OBBox2D:
-        obb = self.normalized()
-        rot = obb.rotation.degrees
-        if rot > 45 or rot < -45:
-            return obb.swap_dimensions()
-        return obb
-
-    def enclosing_circle(self) -> tuple[float, float, float]:
-        x, y = self.center
-        radius = self.size.magnitude() / 2
-        return x, y, radius
+    def __replace__(self, /, **changes) -> OBBox2D:
+        return self.replace(**changes)
 
     @override
     def __eq__(self, other: object) -> bool:
