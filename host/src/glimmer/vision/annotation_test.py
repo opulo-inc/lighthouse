@@ -9,13 +9,12 @@ import numpy as np
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.helpers import stack_images
-from glimmer.common.geometry import Angle, BBox2D, OBBox2D, Vec2D
+from glimmer.common.geometry import Angle, BBox2D, CameraPose, OBBox2D, Vec2D
 from glimmer.common.testing import assert_images
 
 from . import filters
 from ._test_helpers import load_coins_image, load_fiducial_img
 from .annotation import Annotator
-from .camera_pose import CameraPose
 
 
 def test_draw_camera_pose():

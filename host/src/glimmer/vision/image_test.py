@@ -10,8 +10,8 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.common.canvas2d import ImageBitmap, ImageMIMETypeOrAlias, SupportsImageData
+from glimmer.common.geometry import CameraPose
 from glimmer.common.testing.image_diff import assert_images
-from glimmer.vision.camera_pose import CameraPose
 
 from ._test_helpers import load_coins_image
 from .image import VisionImage

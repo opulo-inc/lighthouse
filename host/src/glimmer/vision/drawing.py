@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from math import ceil
 from types import EllipsisType
-from typing import TYPE_CHECKING, Literal, TypedDict, Unpack
+from typing import Literal, TypedDict, Unpack
 
 import numpy as np
 
@@ -21,10 +21,7 @@ from glimmer.common.canvas2d import (
     TextBaseline,
 )
 from glimmer.common.canvas2d.color import ensure_color4f
-from glimmer.common.geometry import Angle, BBox2D, Matrix3, OBBox2D, Vec2D, Vec2DLike
-
-if TYPE_CHECKING:
-    from .circles import CircleXYR
+from glimmer.common.geometry import Angle, BBox2D, Matrix3, OBBox2D, TupleXYR, Vec2D, Vec2DLike
 
 type ColorOrAuto = Color | Literal["auto"]
 type ColorAutoOrNone = Color | Literal["auto"] | None
@@ -88,7 +85,7 @@ class Drawing:
         *,
         transform: Matrix3 | None = None,
         **kw: Unpack[DrawingKw],
-    ) -> CircleXYR:
+    ) -> TupleXYR:
         if transform is not None and not transform.is_identity():
             x, y = transform.map_point(x, y)
             radius = transform.map_radius(radius)

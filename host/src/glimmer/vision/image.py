@@ -25,11 +25,10 @@ from cv2.typing import MatLike
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import BaseImageBitmap, create_blank_image_data
 from glimmer.common.canvas2d.ipython import display_image_from_data_url
-from glimmer.common.geometry import BBox2D
+from glimmer.common.geometry import BBox2D, CameraPose
 from glimmer.common.paths import sanitize_path_name
 
 from . import _opencv_image
-from .camera_pose import CameraPose
 from .image_grid_chart import ImageGridChart
 
 type Colorspace = _opencv_image.Colorspace
@@ -206,7 +205,7 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
 
         self.mat = np.ascontiguousarray(self.mat[y0:y1, x0:x1])
         self.height, self.width = self.mat.shape[:2]
-        self.camera_pose = self.camera_pose.cropped_corners(x0, y0, x1, y1)
+        self.camera_pose = self.camera_pose.crop_corners(x0, y0, x1, y1)
         return self
 
     def crop_xywh(self, x: int, y: int, w: int, h: int) -> Self:

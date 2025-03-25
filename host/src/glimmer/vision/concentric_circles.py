@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import numpy as np
 
+from glimmer.common.geometry import TupleXYR
+
 from .annotation import Annotator
 from .circles import (
-    CircleXYR,
     filter_circles_remove_similar_keep_smallest,
     group_circles_by_overlap,
 )
@@ -17,7 +18,7 @@ from .features import canny_edge
 from .filters import blur_gaussian
 from .image import VisionImage
 
-ConcentricCircleGroups = list[list[CircleXYR]]
+ConcentricCircleGroups = list[list[TupleXYR]]
 
 
 def find_concentric_circles(

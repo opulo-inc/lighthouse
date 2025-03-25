@@ -27,12 +27,10 @@ from glimmer.common.canvas2d import (
     TextBaseline,
 )
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
-from glimmer.common.geometry import Angle, BBox2D, Matrix3, OBBox2D, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, OBBox2D, SpatialTransform, Vec2D, Vec2DLike
 
-from .camera_pose import CameraPose
 from .drawing import ColorOrAuto, Drawing, DrawingKw
 from .image import VisionImage, VisionImageCheckpoint
-from .spatial_transform import SpatialTransform
 
 
 @dataclass(slots=True)
@@ -183,7 +181,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
         self.camera_pose = CameraPose.create(
             world=self.camera_pose.world,
-            camera=SpatialTransform.create(camera_matrix),
+            camera=SpatialTransform(camera_matrix),
             image_size=self.camera_pose.image_size,
         )
 
