@@ -5,8 +5,11 @@
 from .angle import Angle
 from .bbox2d import BBox2D
 from .bbox3d import BBox3D
+from .camera_pose import CameraPose, CameraPosedValue, HasCameraPose, ImageSize, SupportsCameraPoseTransform
+from .circle import Circle, TupleXYR
 from .matrix3 import Matrix3
 from .obbox2d import OBBox2D
+from .spatial_transform import SpatiallyMappedValue, SpatialTransform
 from .vec2d import Vec2D, Vec2DLike
 from .vec3d import Vec3D
 
@@ -14,8 +17,17 @@ __all__ = [
     "Angle",
     "BBox2D",
     "BBox3D",
+    "CameraPose",
+    "CameraPosedValue",
+    "Circle",
+    "HasCameraPose",
+    "ImageSize",
     "Matrix3",
     "OBBox2D",
+    "SpatialTransform",
+    "SpatiallyMappedValue",
+    "SupportsCameraPoseTransform",
+    "TupleXYR",
     "Vec2D",
     "Vec2DLike",
     "Vec3D",
