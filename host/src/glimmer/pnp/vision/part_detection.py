@@ -9,7 +9,7 @@ from typing import Literal
 
 import numpy as np
 
-from glimmer.common.math import OBBox2D, Vec2DLike
+from glimmer.common.geometry import CameraPosedValue, OBBox2D, Vec2DLike
 from glimmer.vision import (
     Annotator,
     VisionImage,
@@ -17,7 +17,6 @@ from glimmer.vision import (
     morphology,
 )
 from glimmer.vision.annotation import CoordinateSpace
-from glimmer.vision.camera_pose import CameraPosedValue
 from glimmer.vision.contours import find_contours
 from glimmer.vision.features import (
     canny_edge,
@@ -119,7 +118,8 @@ def detect_part(
 
     if create_annotations:
         ann = Annotator(img.first_checkpoint)
-        ann.zoom_px(2)
+        ann.zoom_px(1.5)
+        ann.draw_camera_pose()
         result.draw(ann, space="camera")
         img.add_annotation(ann, label=f"result (camera space) = {result.camera:0.1f}")
 
@@ -220,8 +220,8 @@ def _contours_method(
     if not all_points.size > 0:
         return None
 
-    obb = OBBox2D.from_points(all_points)
-    obb = obb.normalized()
+    obb = OBBox2D.create_from_points(all_points)
+    obb = obb.normalize()
 
     # Result annotation
     if create_annotations:
@@ -282,8 +282,8 @@ def _keypoints_method(
             ann.draw_circle(x, y, 2, fill_color="auto")
         img.add_annotation(ann, "keypoints")
 
-    obb = OBBox2D.from_points(points)
-    obb = obb.normalized()
+    obb = OBBox2D.create_from_points(points)
+    obb = obb.normalize()
 
     # Result annotation
     if create_annotations:

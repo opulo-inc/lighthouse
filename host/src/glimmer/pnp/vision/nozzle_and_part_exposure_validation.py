@@ -13,8 +13,9 @@ import numpy as np
 from rich import print
 
 from glimmer.common import resources
+from glimmer.common.geometry import CameraPose
 from glimmer.common.itertools_ext import intersperse_even
-from glimmer.vision import Annotator, CameraPose, ImageGridChart, VisionImage, filters
+from glimmer.vision import Annotator, ImageGridChart, VisionImage, filters
 from glimmer.vision.ground_truth import (
     IInput,
     InputSet2D,

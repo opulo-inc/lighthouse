@@ -12,9 +12,8 @@ from typing import Any, override
 from rich import print
 
 from glimmer.common import colormaps, resources
-from glimmer.common.math import Angle, OBBox2D, Vec2D
-from glimmer.vision import Annotator, CameraPose, VisionImage
-from glimmer.vision.camera_pose import CameraPosedValue
+from glimmer.common.geometry import Angle, CameraPose, CameraPosedValue, OBBox2D, Vec2D
+from glimmer.vision import Annotator, VisionImage
 from glimmer.vision.ground_truth import (
     IInput,
     InputSet2D,
@@ -63,7 +62,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2D]]):
 
         center = Vec2D.create(data["center_px"])
         size = Vec2D.create(data["size_px"])
-        rotation = Angle(degrees=data["rotation"]).flip_handedness().normalized_180()
+        rotation = Angle(degrees=data["rotation"]).flip().normalize_180()
 
         obb = OBBox2D(
             center=center,
@@ -155,7 +154,7 @@ class Result(IResult):
         # error is 10%. Using the enclosing circle is good enough for our testing since we don't have any excessively
         # oblong parts, but a more sophisticated method would use the rotated reference's width and height.
         expected = self.expected_camera_space
-        _, _, obb_a_radius = expected.enclosing_circle()
+        _, _, obb_a_radius = expected.enclosing_circle
         obb_a_dia = obb_a_radius * 2 if obb_a_radius != 0 else 1
         pos_offset_magnitude = self.positional_offset.magnitude()
         return min(pos_offset_magnitude / obb_a_dia, 1)
@@ -170,11 +169,11 @@ class Result(IResult):
         # also the case where nearly square parts can cause the result's width/height to be swapped depending on which
         # dimension measures slightly larger. This approach compares the reference's angle to the result *and* to
         # a dimension-swapped result and takes the smaller of the two. This covers our test cases well.
-        obb_a_theta = expected.rotation.normalized_90()
-        obb_b_theta_0 = actual.rotation.normalized_90()
-        obb_b_theta_1 = actual.swap_dimensions().rotation.normalized_90()
-        angle_err_0 = (obb_b_theta_0 - obb_a_theta).normalized_90()
-        angle_err_1 = (obb_b_theta_1 - obb_a_theta).normalized_90()
+        obb_a_theta = expected.rotation.normalize_90()
+        obb_b_theta_0 = actual.rotation.normalize_90()
+        obb_b_theta_1 = actual.swap_dimensions().rotation.normalize_90()
+        angle_err_0 = (obb_b_theta_0 - obb_a_theta).normalize_90()
+        angle_err_1 = (obb_b_theta_1 - obb_a_theta).normalize_90()
         return angle_err_0 if abs(angle_err_0) < abs(angle_err_1) else angle_err_1
 
     @property
@@ -259,12 +258,12 @@ def try_one(input_: Input) -> Result:
         **input_.kw,
     )
 
-    result_bbox = result.image if result is not None else OBBox2D.empty()
+    result_bbox = result.image if result is not None else OBBox2D.create_empty()
     pp_img = img.last_checkpoint
     # img.save_timeline(f"results-{img.name}")
 
     if result_bbox is None:
-        result_bbox = OBBox2D.empty()
+        result_bbox = OBBox2D.create_empty()
 
     result = Result(
         input=input_,
