@@ -7,15 +7,8 @@ import random
 
 import pytest
 
-from glimmer.common.canvas2d.helpers import stack_images
-from glimmer.common.testing import assert_images
-
-from ._test_helpers import create_top_camera_pose, load_fiducial_img
-from .annotation import Annotator
+from ._test_helpers import load_fiducial_img
 from .circles import (
-    CameraPosedCircle,
-    Circle,
-    check_circle_contains_circle,
     filter_circles_reject_outliers_by_distance,
     filter_circles_remove_similar_keep_smallest,
     find_circles_with_known_diameter,
@@ -37,24 +30,6 @@ def test_find_circles_with_known_diameter():
     assert circles_px[0].x == pytest.approx(src.width / 2, 1e-1)
     assert circles_px[0].y == pytest.approx(src.height / 2, 1e-1)
     assert circles_px[0].r == pytest.approx(75 / 2, 1e-1)
-
-
-def test_annotate_posed_circle():
-    src = load_fiducial_img()
-    camera_pose = create_top_camera_pose(src, position=(100, 100))
-
-    circle = Circle((src.width / 2, src.height / 2, camera_pose.mm_to_px(1)))
-    posed_circle = CameraPosedCircle.from_image_space(circle, camera_pose=camera_pose)
-
-    imgs = []
-    for space in ("image", "camera", "world"):
-        ann = Annotator(src, camera_pose=camera_pose)
-        ann.draw_camera_pose()
-        posed_circle.draw(ann, space=space)
-        imgs.append(ann.to_image())
-
-    result = stack_images(imgs, direction="vertical")
-    assert_images("auto", result)
 
 
 def test_filter_circles_remove_similar_keep_smallest():
@@ -135,12 +110,6 @@ def test_sort_circles_largest_first():
     assert sorted_circles is not shuffled_circles
 
     assert sort_circles_largest_first(shuffled_circles) == sorted_circles
-
-
-def test_check_circle_contains_circle():
-    assert check_circle_contains_circle((0, 0, 10), (0, 0, 5)) is True
-    assert check_circle_contains_circle((0, 0, 5), (0, 0, 10)) is False
-    assert check_circle_contains_circle((0, 0, 10), (5, 0, 3)) is True
 
 
 def test_group_circles_by_overlap():

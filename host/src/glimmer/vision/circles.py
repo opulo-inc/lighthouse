@@ -6,84 +6,16 @@
 
 from __future__ import annotations
 
-import math
-from collections.abc import Iterable, Sequence
-from typing import Literal, Self, override
+from collections.abc import Sequence
+from typing import Literal
 
 import cv2
 import numpy as np
 
-from glimmer.common.geometry import Matrix3, Vec2D
+from glimmer.common.geometry import Circle, TupleXYR, Vec2D
 
-from .annotation import Annotator, CoordinateSpace
-from .camera_pose import CameraPosedValue, SupportsCameraPoseTransform
 from .filters import blur_gaussian
 from .image import VisionImage
-
-type CircleXYR = tuple[float, float, float]
-
-
-class Circle(SupportsCameraPoseTransform, tuple[float, float, float]):
-    """Wrapper over bare (x, y, radius) circles with some helpful utilities."""
-
-    __slots__ = ()
-
-    @classmethod
-    def from_iterable(cls, values: Iterable[CircleXYR]) -> list[Self]:
-        return [cls(c) for c in values]
-
-    @property
-    def x(self) -> float:
-        return self[0]
-
-    @property
-    def y(self) -> float:
-        return self[1]
-
-    @property
-    def r(self) -> float:
-        return self[2]
-
-    @property
-    def xy(self) -> Vec2D:
-        return Vec2D(*self[:2])
-
-    @property
-    def d(self) -> float:
-        return self.r * 2
-
-    @property
-    def label(self) -> str:
-        return f"({self.x:0.2f}, {self.y:0.2f})\n⍉ {self.d:0.2f}"
-
-    @override
-    def transform(self, matrix: Matrix3):
-        """Returns a copy of this circle transformed by the given matrix.
-
-        NOTE: This isn't strictly mathematically correct, since `Matrix3` can encode affine/projective transformations,
-        which would result in the circle becoming a ellipse. This isn't a concern for our purposes, though.
-        """
-        x, y = matrix.map_point(self.x, self.y)
-        r = matrix.map_radius(self.r)
-        return self.__class__((x, y, r))
-
-    def draw(self, annotator: Annotator):
-        x, y, r = self
-        annotator.draw_circle_marker(x, y, r, label=self.label)
-
-
-class CameraPosedCircle(CameraPosedValue[Circle]):
-    """Represents homologous circles across world, camera, and image space."""
-
-    def draw(self, annotator: Annotator, *, space: CoordinateSpace, **kwargs):
-        match space:
-            case "image":
-                c = self.image
-            case "camera":
-                c = self.camera
-            case "world":
-                c = self.world
-        annotator.draw_circle_marker(c.x, c.y, c.r, space=space, label=c.label, **kwargs)
 
 
 def lowlevel_detect_circles_via_hough(
@@ -97,7 +29,7 @@ def lowlevel_detect_circles_via_hough(
     circularity: float = 0.92,
     inverse_resolution_ratio: float = 1.5,  # Should be 1.5 unless very small circles need to be detected.
     blur: int = 7,  # Lower values result in inconstantly detecting centers, higher values help with noisy images.
-) -> Sequence[CircleXYR]:
+) -> Sequence[TupleXYR]:
     """Low-level circle detection using Hough Circle Transform."""
     img = img.to_grayscale()
 
@@ -167,7 +99,7 @@ def find_circles_with_known_diameter(
         **kwargs,
     )
 
-    circles = Circle.from_iterable(raw_circles)
+    circles = [Circle(*c) for c in raw_circles]
 
     match sort:
         # Sort circles based on how close they are to the center of the image.
@@ -182,10 +114,10 @@ def find_circles_with_known_diameter(
 
 
 def filter_circles_remove_similar_keep_smallest(
-    circles: Sequence[CircleXYR],
+    circles: Sequence[TupleXYR],
     position_tolerance: float = 1,
     radius_tolerance: float = 1,
-) -> Sequence[CircleXYR]:
+) -> Sequence[TupleXYR]:
     """Filters circles by removing similar circles and keeping the smallest of two similar circles.
 
     Similarity is determined by the `position_tolerance` and `radius_tolerance`.
@@ -209,10 +141,10 @@ def filter_circles_remove_similar_keep_smallest(
 
 
 def filter_circles_reject_outliers_by_distance(
-    circles: Sequence[CircleXYR],
+    circles: Sequence[TupleXYR],
     max_distance: float,
     std: float = 1,
-) -> Sequence[CircleXYR]:
+) -> Sequence[TupleXYR]:
     """Filters circles by rejecting circles that are too distant from the average position of all circles."""
     # TODO: this will reject cromulent circles if there are no *real* outliers, so the max_distance argument is designed to
     # work around that. A more robust method would reject outliers by grouping circles into clusters based on position
@@ -240,16 +172,16 @@ def filter_circles_reject_outliers_by_distance(
     return out
 
 
-def group_circles_by_overlap(circles: Sequence[CircleXYR]) -> list[list[CircleXYR]]:
+def group_circles_by_overlap(circles: Sequence[TupleXYR]) -> list[list[TupleXYR]]:
     if not circles:
         return []
 
     circles = sort_circles_largest_first(circles)
-    groups: dict[CircleXYR, list[CircleXYR]] = {}
+    groups: dict[TupleXYR, list[TupleXYR]] = {}
 
     for c in circles:
         for group_c, group in groups.items():
-            if check_circle_contains_circle(group_c, c):
+            if Circle(*group_c).contains_circle(Circle(*c)):
                 group.append(c)
                 break
         else:
@@ -258,14 +190,5 @@ def group_circles_by_overlap(circles: Sequence[CircleXYR]) -> list[list[CircleXY
     return list(groups.values())
 
 
-def sort_circles_largest_first(circles: Sequence[CircleXYR]) -> list[CircleXYR]:
+def sort_circles_largest_first(circles: Sequence[TupleXYR]) -> list[TupleXYR]:
     return sorted(circles, key=lambda c: c[2], reverse=True)
-
-
-def check_circle_contains_circle(larger: CircleXYR, smaller: CircleXYR):
-    x1, y1, r1 = larger
-    x2, y2, r2 = smaller
-
-    dist = math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
-
-    return r1 > dist + r2
