@@ -96,8 +96,11 @@ class Matrix3:
         super().__init__()
 
         if isinstance(elements, np.ndarray):
+            if elements.size == 6:
+                elements = np.array((*elements.flat, 0, 0, 1), dtype=np.float64)
+
             assert elements.size == 9
-            self._elements = elements.astype(np.float64).ravel()
+            self._elements = elements.ravel().astype(np.float64)
 
         else:
             if len(elements) == 6:
@@ -357,6 +360,9 @@ class Matrix3:
     def is_identity(self) -> bool:
         return np.array_equal(self._elements, _IDENTITY_ELEMENTS)
 
+    def is_nearly_identity(self, tolerance=1e-6) -> bool:
+        return bool(np.all(np.isclose(self._elements, _IDENTITY_ELEMENTS, tolerance)))
+
     def has_perspective(self) -> bool:
         """True if this matrix has any perspective factors."""
         return not np.array_equal(self._elements[6:], [0, 0, 1])
@@ -540,7 +546,7 @@ class Matrix3:
 
     @override
     def __hash__(self):
-        return hash(self._elements)
+        return hash(self._elements.data.tobytes())
 
     def __copy__(self) -> Matrix3:
         # Matrix is immutable, just return self.

@@ -190,10 +190,37 @@ def test_to_css():
     assert m.to_css() == "matrix(1, 0, 0, 1, 0, 0)"
 
 
-def test_inverse():
+def test_inverses():
     m = Matrix3.create_translation(-100, 100)
-    mi = m.inverse()
-    assert m @ mi == Matrix3.create_identity()
+    mii = m @ m.inverse()
+    assert mii.is_identity()
+
+    m = Matrix3.create_scale(2, -5)
+    mii = m @ m.inverse()
+    assert mii.is_identity()
+
+    # Rotation cases need to use nearly identity due to float errors.
+    m = Matrix3.create_rotation(45)
+    mii = m @ m.inverse()
+    assert mii.is_nearly_identity()
+
+    m = Matrix3.create_rotation(45, (100, -100))
+    mii = m @ m.inverse()
+    assert mii.is_nearly_identity()
+
+    # Combined transformations
+    m = Matrix3.create_translation(-100, 100).scale(-2, 5)
+    mii = m @ m.inverse()
+    assert mii.is_identity()
+
+    m = Matrix3.create_translation(-100, 100).scale(-2, 5).rotate(45)
+    mii = m @ m.inverse()
+    assert mii.is_nearly_identity()
+
+    # Degenerate case of zero scale
+    m = Matrix3.create_scale(0, 0)
+    mii = m @ m.inverse()
+    assert mii.is_zero()
 
 
 def test_inverse_non_invertable():
