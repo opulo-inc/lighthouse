@@ -3,10 +3,15 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from ._bboxbase import BBoxBase
+from .bbox2d import BBox2D
 from .vec3d import Vec3D
 
 
 class BBox3D(BBoxBase, vectype=Vec3D):
+    @property
+    def xy(self) -> BBox2D:
+        return BBox2D(self.start.xy, self.end.xy)
+
     @property
     def w(self) -> float:
         return self.x2 - self.x1
