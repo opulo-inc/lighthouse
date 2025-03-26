@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from glimmer.common.canvas2d import Canvas, Color
-from glimmer.common.math import BBox2D, Vec2D
+from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, Vec2D, Vec2DLike
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
-from glimmer.vision import CameraPose
 from glimmer.vision.drawing import Drawing
 
 
@@ -17,44 +19,42 @@ class Visualizer:
     def __init__(self, config: Config):
         super().__init__()
         self.config = config
-        self.overview_camera_pose = CameraPose.create_from_known_properties(
-            position=(self.config.workspace_size.x / 2, self.config.workspace_size.y / 2),
-            image_size=self.config.workspace_render_size,
-            pixels_per_mm=max(self.config.workspace_render_size) / max(self.config.workspace_size),
-            flip_y=True,
-        )
-        self.top_camera_pose = CameraPose.create_from_known_properties(
-            position=(0, 0),
-            image_size=self.config.top_camera_image_size,
-            pixels_per_mm=self.config.top_camera_pixels_per_mm,
-            flip_y=True,
-        )
         self._top_scene = _TopScene(self.config)
+        self._bottom_scene = _BottomScene(self.config)
 
     def _create_canvas(self, pose: CameraPose):
         w, h = pose.image_size
         matrix = pose.world_camera.forward
         canvas = Canvas(w, h)
         ctx = canvas.get_context()
+        ctx.fill_rect(0, 0, w, h)
         ctx.set_transform(*matrix.to_affine())
         return Drawing(ctx)
 
-    def current_top_camera_pose(self):
-        return self.top_camera_pose.with_position(Vec2D(state.x_axis, state.y_axis))
-
     def render_overview(self, state: LumenSimulatorState):
-        drawing = self._create_canvas(self.overview_camera_pose)
-        self._top_scene.draw(drawing, self.current_top_camera_pose())
+        bb = state.limits_bbox().xy
+        overview_camera = CameraPose.create_from_known_properties(
+            position=bb.center,
+            image_size=self.config.workspace_render_size,
+            pixels_per_mm=max(self.config.workspace_render_size) / max(bb.size),
+            flip_y=True,
+        )
+
+        drawing = self._create_canvas(overview_camera)
+        self._top_scene.draw(drawing, state, draw_cameras=True, draw_nozzles=True)
         return drawing.context.canvas
 
     def render_top_camera(self, state: LumenSimulatorState):
-        pose = self.current_top_camera_pose()
+        pose = state.top_camera_pose()
         drawing = self._create_canvas(pose)
-        self._top_scene.draw(drawing)
+        self._top_scene.draw(drawing, state)
         return drawing.context.canvas
 
-    def render_bottom_camera(self):
-        pass
+    def render_bottom_camera(self, state: LumenSimulatorState):
+        pose = state.bottom_camera_pose()
+        drawing = self._create_canvas(pose)
+        self._bottom_scene.draw(drawing, state)
+        return drawing.context.canvas
 
 
 @dataclass
@@ -70,12 +70,9 @@ class Colors:
 
 @dataclass
 class Config:
-    workspace_size: Vec2D = field(default_factory=lambda: Vec2D(433, 487))
-    workspace_render_size: tuple[int, int] = (1000, 1000)
-    top_camera_image_size: tuple[int, int] = (1280, 720)
-    top_camera_pixels_per_mm: float = 75
-    datum_board_position: Vec2D = field(default_factory=lambda: Vec2D(210, 180))
+    workspace_render_size: tuple[int, int] = (2000, 2000)
     colors: Colors = field(default_factory=Colors)
+    show_debug_markers: bool = False
 
 
 class _TopScene:
@@ -83,20 +80,41 @@ class _TopScene:
         super().__init__()
         self.config = config
 
-    def draw(self, drawing: Drawing, top_camera_pose: CameraPose | None = None):
-        self._draw_workspace(drawing)
-        self._draw_datum_board(drawing)
-        if top_camera_pose:
-            self._draw_camera_frame(drawing, top_camera_pose)
+    def draw(
+        self, drawing: Drawing, state: LumenSimulatorState, *, draw_cameras: bool = False, draw_nozzles: bool = False
+    ):
+        self._draw_workspace(drawing, bbox=state.limits_bbox().xy)
+        self._draw_datum_board(drawing, position=state.datum_board_position)
+        self._draw_bottom_camera(drawing, position=state.bottom_camera_position)
 
-    def _draw_workspace(self, drawing: Drawing):
-        size = self.config.workspace_size
-        drawing.draw_rect(((0, 0), size), fill_color=self.config.colors.workspace)
-        drawing.draw_grid((0, 0), spacing=50, stroke_color=self.config.colors.grid, thickness=0.5)
+        if draw_nozzles:
+            self._draw_nozzle(
+                drawing,
+                position=state.left_position(),
+                rotation=state.a_axis,
+                runout=state.left_runout(),
+                color="#f00",
+            )
+            self._draw_nozzle(
+                drawing,
+                position=state.right_position(),
+                rotation=state.b_axis,
+                runout=state.right_runout(),
+                color="#0f0",
+            )
 
-    def _draw_datum_board(self, drawing: Drawing):
+        if draw_cameras:
+            self._draw_camera_frame(drawing, camera=state.top_camera_pose())
+            self._draw_camera_frame(drawing, camera=state.bottom_camera_pose())
+
+    def _draw_workspace(self, drawing: Drawing, bbox: BBox2D):
+        drawing.draw_rect(
+            bbox, fill_color=self.config.colors.workspace, stroke_color=self.config.colors.grid, thickness=0.5
+        )
+        drawing.draw_grid(bbox.start, spacing=50, extents=bbox, stroke_color=self.config.colors.grid, thickness=0.5)
+
+    def _draw_datum_board(self, drawing: Drawing, position: Vec2DLike):
         cfg = self.config
-        x, y = cfg.datum_board_position
         silk = cfg.colors.white_silkscreen
         mask_copper = cfg.colors.black_soldermask
         mask_no_copper = cfg.colors.black_soldermask_no_copper
@@ -104,7 +122,7 @@ class _TopScene:
 
         ctx = drawing.context
         ctx.save()
-        ctx.translate(x, y)
+        ctx.translate(*position)
 
         # Board shape
         drawing.draw_polygon(
@@ -128,6 +146,13 @@ class _TopScene:
         # Central circles
         drawing.draw_circle(0, 0, 2.4, stroke_color=silk, thickness=0.339)
         drawing.draw_circle(0, 0, 4, stroke_color=silk, thickness=0.150)
+
+        # Central orientation markers
+        thickness_h = 0.339 / 2
+        drawing.draw_rect(((1.6, -thickness_h), (2.8, thickness_h)), fill_color=silk)
+        drawing.draw_rect(((-thickness_h, -1.6), (thickness_h, -2.8)), fill_color=silk)
+        drawing.draw_rect(((-2.8, -thickness_h), (0, thickness_h)), fill_color=silk)
+        drawing.draw_rect(((-thickness_h, 0), (thickness_h, 2.8)), fill_color=silk)
 
         # Grid lines
         lines = [
@@ -168,8 +193,8 @@ class _TopScene:
             )
 
         # Reference circles on the "wings"
-        drawing.draw_circle(-22.5, -7.5, 2.5, fill_color=silk)
-        drawing.draw_circle(22.5, -7.5, 2.5, fill_color=enig)
+        drawing.draw_circle(22.5, -7.5, 2.5, fill_color=silk)
+        drawing.draw_circle(-22.5, -7.5, 2.5, fill_color=enig)
 
         ctx.restore()
 
@@ -177,16 +202,162 @@ class _TopScene:
         drawing.draw_circle(x, y, clearance, fill_color=mask_color)
         drawing.draw_circle(x, y, radius, fill_color=copper_color)
 
+    def _draw_bottom_camera(self, drawing: Drawing, position: Vec2DLike):
+        drawing.draw_circle(*position, radius=22, fill_color="#fff")
+        drawing.draw_circle(*position, radius=10, fill_color="#000")
+        drawing.draw_circle(*position, radius=6, fill_color="#333")
+        drawing.draw_circle(*position, radius=4, fill_color="#666")
+
+    def _draw_nozzle(self, drawing: Drawing, position: Vec2D, rotation: float, runout: Vec2D, color: Color):
+        # NOTE: Negative because the nozzle rotates clockwise and the coordinate plane is flipped.
+        direction = Angle(degrees=-rotation)
+        drawing.draw_recticle(*position, radius=10, direction=direction, stroke_color=color, thickness=2)
+
     def _draw_camera_frame(self, drawing: Drawing, camera: CameraPose):
         bb = BBox2D(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))
-        drawing.draw_rect(bb, stroke_color=self.config.colors.debug, thickness=0.5)
+        thickness = 1
+        color = self.config.colors.debug
+        drawing.draw_rect(bb, stroke_color=color, thickness=thickness)
+        drawing.draw_crosshairs(*bb.center, radius=min(bb.size) * 0.25, stroke_color=color, thickness=thickness)
+
+
+class _BottomScene:
+    def __init__(self, config: Config):
+        super().__init__()
+        self.config = config
+
+    def draw(self, drawing: Drawing, state: LumenSimulatorState):
+        self._draw_grid(drawing, state.bottom_camera_position)
+
+        self._draw_nozzle(
+            drawing,
+            position=state.left_position(),
+            rotation=state.a_axis,
+            runout=state.left_runout(),
+        )
+
+        if state.left_part == "sot-223":
+            transform = state.left_part_transform()
+            self._draw_sot_233(
+                drawing,
+                transform,
+            )
+
+    def _draw_grid(self, drawing: Drawing, center: Vec2DLike):
+        drawing.draw_grid(center, spacing=5, stroke_color="#fff2", thickness=0.1)
+
+    def _draw_nozzle(self, drawing: Drawing, position: Vec2D, rotation: float, runout: Vec2D):
+        body_color = "#335"
+        bolt_dark = "#171f28"
+        bolt_bright = "#707ca8"
+        ring_shadow = "#050c32"
+        ring_dark = "#424d6f"
+        ring_light = "#a3afdd"
+        ring_bright = "#f7feff"
+        perspective_factor = 0.7  # a fudge factor to simulate perspective for background items.
+        body_size = Vec2D(38, 33)
+
+        bb = BBox2D.create_center_and_size(position, body_size.scale(perspective_factor))
+        drawing.draw_rect(bb, fill_color=body_color)
+
+        bolt_spacing = 23 / 2
+        bolt_positions = [
+            (-bolt_spacing, -bolt_spacing),
+            (-bolt_spacing, bolt_spacing),
+            (bolt_spacing, bolt_spacing),
+            (bolt_spacing, -bolt_spacing),
+        ]
+        bolt_radii = [2.5, 2, 1, 0.5]
+        bolt_colors = [bolt_dark, bolt_bright, bolt_dark, bolt_bright]
+        for p in bolt_positions:
+            p_ = position + Vec2D(*p).scale(perspective_factor)
+            for r, color in zip(bolt_radii, bolt_colors, strict=True):
+                drawing.draw_circle(*p_, radius=r * 0.8, fill_color=color)
+
+        # Rings that form the nozzle itself
+        rings = [
+            # size, runout factor, color
+            (10.8, 0.2, ring_shadow),
+            (10.5, 0.3, ring_light),
+            (6.22, 0.4, ring_dark),
+            (5, 0.5, ring_light),
+            (2, 0.8, ring_dark),
+            (1, 1.0, ring_light),
+            (0.8, 1.0, ring_bright),
+            (0.6, 1.0, ring_light),
+            (0.45, 1.0, ring_dark),
+        ]
+        for size, runout_factor, color in rings:
+            drawing.draw_circle(*(position + runout.scale(runout_factor)), radius=size / 2, fill_color=color)
+
+        if self.config.show_debug_markers:
+            direction = Angle(degrees=-rotation)
+            drawing.draw_recticle(
+                *position, radius=5, direction=direction, stroke_color=self.config.colors.debug, thickness=0.1
+            )
+
+    def _draw_sot_233(self, drawing: Drawing, transform: Matrix3):
+        # NOTE: I put in the coordinates below 90 degrees off, lol, this corrects that.
+        transform = transform @ Matrix3.create_rotation(-90)
+
+        body_color = "#000a"
+        pin_color = "#fff"
+        b_w = 6.5
+        b_h = 3.6
+        p_w = 0.8
+        p_h = 1.75
+        p_sp = 2.3
+        p4_w = 3
+        p4_h = 1.75
+
+        drawing.context.save()
+        t0 = Matrix3.create_from_affine(*drawing.context.get_transform())
+        drawing.context.set_transform(*(t0 @ transform).to_affine())
+
+        drawing.draw_rect(
+            BBox2D.create_center_and_size((0, 0), (b_w, b_h)),
+            fill_color=body_color,
+        )
+        drawing.draw_rect(
+            BBox2D.create_center_and_size((0, b_h / 2 + p4_h / 2), (p4_w, p4_h)),
+            fill_color=pin_color,
+        )
+        for p in (-1, 0, 1):
+            drawing.draw_rect(
+                BBox2D.create_center_and_size((p * p_sp, -(b_h / 2 + p_h / 2)), (p_w, p_h)),
+                fill_color=pin_color,
+            )
+
+        drawing.context.restore()
 
 
 if __name__ == "__main__":
-    v = Visualizer(Config())
+    v = Visualizer(Config(show_debug_markers=True))
     state = LumenSimulatorState(
-        x_axis=v.config.datum_board_position[0],
-        y_axis=v.config.datum_board_position[1],
+        a_axis=20,
+        b_axis=-20,
+        left_part="sot-223",
+        left_pick_offset=(0, 0),
+        left_pick_rotation=0,
     )
+    state.x_axis, state.y_axis = state.datum_board_position
     v.render_overview(state).to_image().save("overview.png")
     v.render_top_camera(state).to_image().save("top_camera.png")
+    v.render_bottom_camera(state).to_image().save("bottom_camera.png")
+
+    for n in np.linspace(0, 360, num=20):
+        x, y = state.bottom_camera_position
+        state = LumenSimulatorState(
+            x_axis=x,
+            y_axis=y,
+            a_axis=n,
+            left_part="sot-223",
+            left_runout_circle=(0, 0, 1),
+            left_runout_phase=0,
+            left_pick_offset=(1, 1),
+            left_pick_rotation=20,
+        )
+        print(n)
+        v.render_overview(state).to_image().save("overview.png")
+        v.render_bottom_camera(state).to_image().save("bottom_camera.png")
+        time.sleep(0.1)
