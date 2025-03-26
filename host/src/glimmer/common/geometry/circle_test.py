@@ -100,3 +100,13 @@ def test_circle_hash():
 def test_circle_iteration():
     c = Circle(1, 2, 3)
     assert list(c) == [1, 2, 3]
+
+
+def test_format():
+    c = Circle(1, 2, 3)
+
+    assert f"{c}" == "Circle(1, 2, r=3)"
+    assert f"{c:0.2f}" == "Circle(1.00, 2.00, r=3.00)"
+    assert f"{c:0.2f:d}" == "Circle(1.00, 2.00, d=6.00)"
+    assert f"{c:0.2f:ds}" == "(1.00, 2.00, ⌀6.00)"
+    assert f"{c:0.2f:s}" == "(1.00, 2.00, 3.00r)"

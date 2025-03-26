@@ -153,8 +153,23 @@ class Circle:
 
     @override
     def __format__(self, format_spec="") -> str:
-        x, y, r = (format(el, format_spec) for el in (self._x, self._y, self._r))
-        return f"Circle({x}, {y}, r={r})"
+        """Format using `f"{c:0.2f:...}"` where `...` can include `d` to show diameter instead of radius and `s` to
+        show in short form."""
+        format_spec, _, options = format_spec.partition(":")
+
+        vl, v = ("r", self._r) if "d" not in options else ("d", self.d)
+
+        x, y, v = (format(el, format_spec) for el in (self._x, self._y, v))
+
+        if "s" not in options:
+            return f"Circle({x}, {y}, {vl}={v})"
+
+        if vl == "d":
+            v = f"⌀{v}"
+        else:
+            v = f"{v}r"
+
+        return f"({x}, {y}, {v})"
 
     __str__ = __format__
 
