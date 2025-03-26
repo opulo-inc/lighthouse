@@ -73,7 +73,7 @@ def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
             img_name=entry["img"],
             img=VisionImage.load(resources.path(f"{root}/{entry['img']}"), camera_pose=camera_pose),
             known_px=Circle(entry["px"]),
-            known_mm=Circle(entry["mm"]),
+            known_mm=Circle((*entry["mm"], 0.5)),
         )
         for entry in tomldata["images"]
     ]

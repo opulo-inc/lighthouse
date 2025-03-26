@@ -77,7 +77,7 @@ def detect_nozzle(
         ann = Annotator(img.first_checkpoint)
         ann.darken(0.7)
         ann.draw_camera_pose()
-        ann.draw_circle_marker(*final_circle.camera, space="camera", label=f"{final_circle.camera:0.2f} mm")
+        ann.draw_circle_marker(*final_circle.camera, space="camera", label=f"{final_circle.camera:0.2f:ds} mm")
         img.add_annotation(ann, "result")
 
     return final_circle
