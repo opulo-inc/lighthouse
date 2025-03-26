@@ -8,6 +8,7 @@ import numpy as np
 
 from glimmer.common.canvas2d import Canvas
 from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D
+from glimmer.common.geometry.bbox2d import BBox2D
 from glimmer.common.testing import image_diff
 from glimmer.vision.image_grid_chart import ImageGridChart
 
@@ -178,28 +179,44 @@ def test_draw_crosshairs():
 
 
 def test_draw_grid():
-    chart = ImageGridChart(columns=2, rows=2, cell_size=(200, 200))
+    chart = ImageGridChart(columns=2, rows=3, cell_size=(200, 200))
     kw = DrawingKw(stroke_color="#f00", thickness=2)
 
     # Grid center at origin
     drawing = create_drawing()
-    drawing.draw_grid((0, 0), 20, **kw)
+    drawing.draw_grid((0, 0), spacing=20, **kw)
     chart.draw_cell(0, 0, image=drawing.context.canvas)
 
     # Grid center negative offset
     drawing = create_drawing()
-    drawing.draw_grid((-10, -10), 20, **kw)
+    drawing.draw_grid((-10, -10), spacing=20, **kw)
     chart.draw_cell(1, 0, image=drawing.context.canvas)
 
     # Grid center in middle of image
     drawing = create_drawing()
-    drawing.draw_grid(..., 20, **kw)
+    drawing.draw_grid((100, 100), spacing=20, **kw)
+    drawing.draw_circle(100, 100, 3, fill_color="#0f0")
     chart.draw_cell(0, 1, image=drawing.context.canvas)
 
     # Grid center in random spot
     drawing = create_drawing()
-    drawing.draw_grid((15, 41), 50, **kw)
+    drawing.draw_grid((15, 41), spacing=50, **kw)
+    drawing.draw_circle(15, 41, 3, fill_color="#0f0")
     chart.draw_cell(1, 1, image=drawing.context.canvas)
+
+    # Negative, non-uniform grid center
+    drawing = create_drawing()
+    drawing.draw_grid((15 - 50, 41 - 50), spacing=50, **kw)
+    drawing.draw_circle(15, 41, 3, fill_color="#0f0")
+    chart.draw_cell(1, 2, image=drawing.context.canvas)
+
+    # Negative grid center with extents
+    drawing = create_drawing()
+    extents = BBox2D((50, 50), (150, 150))
+    drawing.draw_grid((15 - 40, 41 - 40), spacing=20, **kw, extents=extents)
+    drawing.draw_rect(extents, stroke_color="#0f0", thickness=1)
+    drawing.draw_circle(15, 41, 3, fill_color="#0f0")
+    chart.draw_cell(0, 2, image=drawing.context.canvas)
 
     image_diff.assert_images("auto", chart.canvas)
 

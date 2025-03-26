@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from math import ceil
 from types import EllipsisType
 from typing import Literal, TypedDict, Unpack
 
@@ -227,39 +226,56 @@ class Drawing:
 
     def draw_grid(
         self,
-        center: Vec2DLike | EllipsisType,
+        center: Vec2DLike,
         spacing: float,
         *,
+        extents: BBox2D | None = None,
         transform: Matrix3 | None = None,
         **kw: Unpack[DrawingKw],
     ):
-        w, h = self.width, self.height
+        """Draws a finite or infinite grid.
+
+        If extents is provided, the grid will over cover the specified bounding box. If unspecified, the grid will
+        cover the entire image.
+
+        NOTE: Transform is only applied to the center and spacing of the grid, any rotation, skew, etc. will be ignored.
+        """
+        full_extents = BBox2D((0, 0), (self.width, self.height))
 
         if transform is not None and not transform.is_identity():
-            if center is not ...:
-                cx, cy = transform.map_point(center)
-            else:
-                cx, cy = transform.map_origin()
-
+            center = transform.map_point(center)
             spacing = transform.map_radius(spacing)
 
+        if extents is None:
+            extents = full_extents
         else:
-            cx, cy = map(float, center) if center is not ... else (w / 2, h / 2)
+            extents = BBox2D(
+                full_extents.constrain_point(extents.start),
+                full_extents.constrain_point(extents.end),
+            )
 
-        start_x = cx % spacing
-        x_steps = ceil(w / spacing)
-        start_y = cy % spacing
-        y_steps = ceil(h / spacing)
+        thickness = kw.get("thickness", 0) + kw.get("outline_thickness", 0)
+        outer_extents = extents.grow(thickness, thickness)
+
+        center = Vec2D.create(center)
+        cell_size = Vec2D.create(spacing, spacing)
+
+        def snap_grid_bottom_right(point):
+            p1 = point - center  # offset by grid center
+            p2 = Vec2D(p1.x % spacing, p1.y % spacing)  # difference between p1 and the nearest top-left grid line
+            p3 = point - p2  # adjust point to line on the nearest top-left grid line
+            p4 = p3 + cell_size  # move point to the bottom-right grid line of its cell.
+            return p4
+
+        start_cell = snap_grid_bottom_right(outer_extents.start)
+        end_cell = snap_grid_bottom_right(outer_extents.end)
 
         self.context.begin_path()
 
-        for n in range(x_steps + 1):
-            x = start_x + (n * spacing)
-            self.context.line_segment(x, 0, x, h)
-
-        for n in range(y_steps + 1):
-            y = start_y + (n * spacing)
-            self.context.line_segment(0, y, w, y)
+        for x in np.arange(start_cell.x, end_cell.x, spacing, dtype=float):
+            self.context.line_segment(x, extents.y1, x, extents.y2)
+        for y in np.arange(start_cell.y, end_cell.y, spacing, dtype=float):
+            self.context.line_segment(extents.x1, y, extents.x2, y)
 
         self.fill_stroke_and_outline(kw)
 
