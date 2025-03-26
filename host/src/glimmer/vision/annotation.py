@@ -365,6 +365,9 @@ class Annotator(ImageEncodingWithToImageMixin):
         )
         kw = self._process_drawing_kw(kw)
 
+        if center is ...:
+            center = matrix.map_origin()
+
         self.drawing.draw_grid(center=center, spacing=spacing, transform=matrix, **kw)
 
     #
