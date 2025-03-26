@@ -21,14 +21,17 @@ def test_from_center_and_size():
     bb = BBox2D.create_center_and_size((0, 0), (10, 20))
     assert bb.start == (-5, -10)
     assert bb.end == (5, 10)
+    assert bb.size == (10, 20)
 
     bb = BBox2D.create_center_and_size((0, 0), (-10, -20))
     assert bb.start == (-5, -10)
     assert bb.end == (5, 10)
+    assert bb.size == (10, 20)
 
     bb = BBox2D.create_center_and_size((100, 200), (10, 20))
     assert bb.start == (95, 190)
     assert bb.end == (105, 210)
+    assert bb.size == (10, 20)
 
 
 def test_from_points():
@@ -68,8 +71,17 @@ def test_props():
     assert bb.top_right == Vec2D(1, -1)
     assert bb.bottom_left == Vec2D(-1, 1)
     assert bb.center == Vec2D(0, 0)
+    assert bb.size == (2, 2)
     assert not bb.is_empty()
 
+    bb = BBox2D((10, 20), (25, 45))
+    assert bb.start == (10, 20)
+    assert bb.end == (25, 45)
+    assert bb.size == (15, 25)
+    assert bb.center == (17.5, 32.5)
+
+
+def test_empty():
     assert BBox2D(Vec2D(0, 0), Vec2D(0, 0)).is_empty()
     assert BBox2D(Vec2D(0, 0), Vec2D(1, 0)).is_empty()
     assert BBox2D(Vec2D(0, 0), Vec2D(0, 1)).is_empty()

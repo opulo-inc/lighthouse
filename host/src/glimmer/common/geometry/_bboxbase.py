@@ -80,14 +80,11 @@ class BBoxBase[VecT: VecBase]:
 
     @property
     def center(self) -> VecT:
-        center = []
-        for d in range(self.dimensions()):
-            center.append((self.start[d] + self.end[d]) / 2)
-        return self.__v(*center)
+        return self.__v(*np.mean([[*self.start], [*self.end]], axis=0))
 
     @property
     def size(self) -> VecT:
-        return self.start - self.end
+        return self.end - self.start
 
     @property
     def area(self) -> float:
