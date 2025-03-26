@@ -15,7 +15,9 @@ from ._vecbase import VecBase
 if TYPE_CHECKING:
     from .angle import Angle
 
-type Vec2DLike = Vec2D | tuple[SupportsFloat, SupportsFloat] | Sequence[SupportsFloat]
+
+type TupleXY = tuple[float, float]
+type Vec2DLike = Vec2D | TupleXY | tuple[float, float] | Sequence[float]
 
 
 class Vec2D(VecBase, dimensions=2):

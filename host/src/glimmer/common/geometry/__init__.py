@@ -10,7 +10,7 @@ from .circle import Circle, TupleXYR
 from .matrix3 import Matrix3
 from .obbox2d import OBBox2D
 from .spatial_transform import SpatiallyMappedValue, SpatialTransform
-from .vec2d import Vec2D, Vec2DLike
+from .vec2d import TupleXY, Vec2D, Vec2DLike
 from .vec3d import Vec3D
 
 __all__ = [
@@ -27,6 +27,7 @@ __all__ = [
     "SpatialTransform",
     "SpatiallyMappedValue",
     "SupportsCameraPoseTransform",
+    "TupleXY",
     "TupleXYR",
     "Vec2D",
     "Vec2DLike",
