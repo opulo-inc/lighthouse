@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 from rich import print
@@ -121,7 +122,9 @@ def input_histogram_grid_chart_with_threshold(inputs: InputSet2D):
 
         image, t = filters.threshold_distribution(image, p=0.015)
 
-        x_t = np.interp(t, (0, 255), (0, image.width))
+        x_t = cast(
+            float, np.interp(t, (0, 255), (0, image.width))
+        )  # pyright thinks this returns an array instead of a scalar
         ann.draw_polyline([(x_t, 0), (x_t, image.height)], stroke_color="#33FF33", thickness=10)
 
         chart.draw_cell(x, y * 2, image=image)
