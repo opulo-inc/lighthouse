@@ -438,17 +438,32 @@ def test_map_direction():
     assert ts1.map_direction((0, 1)) == Angle(degrees=-90)
 
 
-def test_repr():
+def test_rich_repr():
     a = Matrix3.create_identity()
     rrepr = rich.pretty.pretty_repr(a)
+    assert rrepr == "Matrix3(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)"
+
+
+def test_repr():
+    a = Matrix3.create_identity()
     repr_ = repr(a)
-    assert rrepr == repr_ == "Matrix3(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)"
+    assert repr_ == "Matrix3([1, 0, 0, 0, 1, 0])"
+
+    a = Matrix3([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    repr_ = repr(a)
+    assert repr_ == "Matrix3([1, 2, 3, 4, 5, 6, 7, 8, 9])"
 
 
 def test_str_format():
     a = Matrix3.create_identity()
-    assert str(a) == f"{a}" == "Matrix3 [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]"
-    assert f"{a:0.2f}" == "Matrix3 [1.00, 0.00, 0.00, 0.00, 1.00, 0.00]"
+    assert f"{a}" == "Matrix3(1, 0, 0, 0, 1, 0)"
+    assert f"{a::l}" == "Matrix3([1, 0, 0, 0, 1, 0])"
+    assert f"{a::s}" == "[1, 0, 0, 0, 1, 0]"
+
+    a = Matrix3([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    assert f"{a}" == "Matrix3(1, 2, 3, 4, 5, 6, 7, 8, 9)"
+    assert f"{a::l}" == "Matrix3([1, 2, 3, 4, 5, 6, 7, 8, 9])"
+    assert f"{a::s}" == "[1, 2, 3, 4, 5, 6, 7, 8, 9]"
 
 
 def test_pydantic():

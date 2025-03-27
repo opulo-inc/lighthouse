@@ -11,7 +11,14 @@ from typing import TYPE_CHECKING, Any, Self, overload, override
 import pydantic
 import pydantic_core
 
-from glimmer.common.rich import rich_repr_as_repr
+from .scalar import format_scalar
+from .string_formatting import (
+    HUMAN_OPTION,
+    LONG_FORM,
+    NO_CLASS_OPTION,
+    SHORT_FORM,
+    parse_composite_format_spec,
+)
 
 if TYPE_CHECKING:
     from .vec2d import Vec2D
@@ -105,14 +112,6 @@ class Angle:
                 return "radians"
             case _AngleKind.degrees:
                 return "degrees"
-
-    @property
-    def short_unit(self) -> str:
-        match self._kind:
-            case _AngleKind.radians:
-                return "rad"
-            case _AngleKind.degrees:
-                return "°"
 
     def sincos(self) -> tuple[float, float]:
         if self._kind == _AngleKind.degrees:
@@ -294,18 +293,41 @@ class Angle:
             case _AngleKind.degrees:
                 return self.__class__(degrees=self._value - other.degrees)
 
-    def __rich_repr__(self):
-        yield self.unit, self._value
-
-    __repr__ = rich_repr_as_repr
+    #
+    # String formatting
+    #
 
     @override
     def __format__(self, format_spec="") -> str:
-        format_spec_ = format_spec.removesuffix("~")
-        unit = self.unit if format_spec == format_spec_ else self.short_unit
-        return f"{format(self._value, format_spec_)} {unit}"
+        num_spec, options = parse_composite_format_spec(format_spec)
+        cls = self.__class__.__name__ if NO_CLASS_OPTION not in options else ""
+
+        v = self if HUMAN_OPTION not in options else self.as_degrees()
+
+        value = format_scalar(v._value, num_spec)
+
+        if LONG_FORM in options:
+            return f"{cls}({v.unit}={value})"
+
+        if SHORT_FORM in options:
+            unit = "°" if v.unit == "degrees" else "rad"
+            return f"{value}{unit}"
+
+        unit = "deg" if v.unit == "degrees" else "rad"
+
+        if not cls:
+            return f"{value} {unit}"
+
+        return f"{cls}({value} {unit})"
 
     __str__ = __format__
+
+    @override
+    def __repr__(self) -> str:
+        return self.__format__(":l")
+
+    def __rich_repr__(self):
+        yield self.unit, self._value
 
     #
     # Pydantic

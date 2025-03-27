@@ -162,15 +162,18 @@ def test_operations():
 
 def test_repr():
     a = BBox2D((10, 42), (20, 54))
-    rrepr = rich.pretty.pretty_repr(a)
     repr_ = repr(a)
-    assert rrepr == repr_ == "BBox2D(start=(10.0, 42.0), end=(20.0, 54.0))"
+    assert repr_ == "BBox2D(start=(10, 42), end=(20, 54))"
+
+    rrepr = rich.pretty.pretty_repr(a)
+    assert rrepr == "BBox2D(start=(10.0, 42.0), end=(20.0, 54.0))"
 
 
 def test_str_format():
     a = BBox2D((10, 42), (20, 54))
-    assert str(a) == f"{a}" == "BBox2D @ (10.0, 42.0) -> (20.0, 54.0)"
-    assert f"{a:0.2f}" == "BBox2D @ (10.00, 42.00) -> (20.00, 54.00)"
+    assert str(a) == f"{a}" == "BBox2D((10, 42), (20, 54))"
+    assert f"{a::l}" == "BBox2D(start=(10, 42), end=(20, 54))"
+    assert f"{a::s}" == "[(10, 42) → (20, 54)]"
 
 
 def test_pydantic():

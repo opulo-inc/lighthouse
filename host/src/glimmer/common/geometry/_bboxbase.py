@@ -13,9 +13,13 @@ import numpy as np
 import pydantic
 import pydantic_core
 
-from glimmer.common.rich import rich_repr_as_repr
-
 from ._vecbase import VecBase
+from .string_formatting import (
+    LONG_FORM,
+    NO_CLASS_OPTION,
+    SHORT_FORM,
+    parse_composite_format_spec,
+)
 
 
 class BBoxBase[VecT: VecBase]:
@@ -177,17 +181,36 @@ class BBoxBase[VecT: VecBase]:
     def __contains__(self, other: VecT):
         return self.contains_point(other)
 
-    def __rich_repr__(self):
-        yield "start", tuple(self._start)
-        yield "end", tuple(self._end)
-
-    __repr__ = rich_repr_as_repr
+    #
+    # String formatting
+    #
 
     @override
     def __format__(self, format_spec="") -> str:
-        return f"{self.__class__.__name__} @ {format(self.start, format_spec)} -> {format(self.end, format_spec)}"
+        num_spec, options = parse_composite_format_spec(format_spec)
+        cls = self.__class__.__name__ if NO_CLASS_OPTION not in options else ""
+
+        format_spec = f"{num_spec}:{options}x"
+        start = format(self.start, format_spec)
+        end = format(self.end, format_spec)
+
+        if LONG_FORM in options:
+            return f"{cls}(start={start}, end={end})"
+
+        if SHORT_FORM in options:
+            return f"[{start} → {end}]"
+
+        return f"{cls}({start}, {end})"
 
     __str__ = __format__
+
+    @override
+    def __repr__(self) -> str:
+        return self.__format__(":l")
+
+    def __rich_repr__(self):
+        yield "start", tuple(self._start)
+        yield "end", tuple(self._end)
 
     #
     # Pydantic

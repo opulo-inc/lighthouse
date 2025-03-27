@@ -12,7 +12,8 @@ from typing import Any, Self, SupportsFloat, override
 import pydantic
 import pydantic_core
 
-from glimmer.common.rich import rich_repr_as_repr
+from .scalar import format_scalars
+from .string_formatting import NO_CLASS_OPTION, SHORT_FORM, parse_composite_format_spec
 
 
 class VecBase:
@@ -111,18 +112,6 @@ class VecBase:
         result = (an - bn for an, bn in zip_longest(self._elements, other, fillvalue=0))
         return self.__class__(*result)
 
-    def __rich_repr__(self):
-        yield from self
-
-    __repr__ = rich_repr_as_repr
-
-    @override
-    def __format__(self, format_spec="") -> str:
-        elements = (format(el, format_spec) for el in self)
-        return f"({', '.join(elements)})"
-
-    __str__ = __format__
-
     def __getitem__(self, index: int) -> float:
         return self._elements[index]
 
@@ -131,6 +120,32 @@ class VecBase:
 
     def __iter__(self) -> Iterator[float]:
         yield from self._elements
+
+    #
+    # String formatting
+    #
+
+    @override
+    def __format__(self, format_spec="") -> str:
+        num_spec, options = parse_composite_format_spec(format_spec)
+        cls = self.__class__.__name__ if NO_CLASS_OPTION not in options else ""
+
+        v = format_scalars(self, num_spec)
+        vf = ", ".join(v)
+
+        if SHORT_FORM in options:
+            return f"({vf})"
+
+        return f"{cls}({vf})"
+
+    __str__ = __format__
+
+    @override
+    def __repr__(self) -> str:
+        return self.__format__(":l")
+
+    def __rich_repr__(self):
+        yield from self
 
     #
     # Pydantic

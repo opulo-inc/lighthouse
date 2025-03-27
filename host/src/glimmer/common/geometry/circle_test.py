@@ -106,7 +106,8 @@ def test_format():
     c = Circle(1, 2, 3)
 
     assert f"{c}" == "Circle(1, 2, r=3)"
-    assert f"{c:0.2f}" == "Circle(1.00, 2.00, r=3.00)"
-    assert f"{c:0.2f:d}" == "Circle(1.00, 2.00, d=6.00)"
-    assert f"{c:0.2f:ds}" == "(1.00, 2.00, ⌀6.00)"
-    assert f"{c:0.2f:s}" == "(1.00, 2.00, 3.00r)"
+    assert f"{c::d}" == "Circle(1, 2, d=6)"
+    assert f"{c::l}" == "Circle(x=1, y=2, radius=3)"
+    assert f"{c::dl}" == "Circle(x=1, y=2, diameter=6)"
+    assert f"{c::s}" == "(1, 2, r3)"
+    assert f"{c::ds}" == "(1, 2, ⌀6)"

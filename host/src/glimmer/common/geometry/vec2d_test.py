@@ -127,15 +127,20 @@ def test_operations():
 def test_repr():
     a = Vec2D(10, 42)
 
-    rrepr = rich.pretty.pretty_repr(a)
     repr_ = repr(a)
-    assert rrepr == repr_ == "Vec2D(10.0, 42.0)"
+    assert repr_ == "Vec2D(10, 42)"
+
+    rrepr = rich.pretty.pretty_repr(a)
+    assert rrepr == "Vec2D(10.0, 42.0)"
 
 
 def test_str_format():
-    a = Vec2D(10, 42)
-    assert str(a) == f"{a}" == "(10.0, 42.0)"
-    assert f"{a:0.2f}" == "(10.00, 42.00)"
+    a = Vec2D(10, 142.12345123924)
+    assert str(a) == f"{a}" == "Vec2D(10, 142.1235)"
+    assert f"{a::l}" == "Vec2D(10, 142.123451)"
+    assert f"{a::s}" == "(10, 142.12)"
+    assert f"{a:>10.3z:s}" == "(        10,    142.123)"
+    assert f"{a::x}" == "(10, 142.1235)"
 
 
 def test_pydantic():

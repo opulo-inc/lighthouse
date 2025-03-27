@@ -9,12 +9,17 @@ from typing import Literal, override
 
 import numpy as np
 
-from glimmer.common.rich import rich_repr_as_repr
-
 from . import _opencv, _shapely
 from .angle import Angle
 from .bbox2d import BBox2D
 from .matrix3 import Matrix3
+from .scalar import format_scalars
+from .string_formatting import (
+    LONG_FORM,
+    NO_CLASS_OPTION,
+    SHORT_FORM,
+    parse_composite_format_spec,
+)
 from .vec2d import Vec2D, Vec2DLike
 
 
@@ -288,19 +293,38 @@ class OBBox2D:
             return NotImplemented
         return self._center == other._center and self._size == other._size and self._rotation == other._rotation
 
+    #
+    # String formatting
+    #
+
+    @override
+    def __format__(self, format_spec="") -> str:
+        num_spec, options = parse_composite_format_spec(format_spec)
+        cls = self.__class__.__name__ if NO_CLASS_OPTION not in options else ""
+
+        vec_format_spec = f"{num_spec}:{options}x"
+        center = format(self.center, vec_format_spec)
+        size = format(self.size, vec_format_spec)
+        rot = format(self.rotation, format_spec)
+
+        if LONG_FORM in options:
+            return f"{cls}(center={center}, size={size}, rotation={rot})"
+
+        if SHORT_FORM in options:
+            w, h = format_scalars(self.size, num_spec)
+            return f"[{center}, {w} x {h}, {rot}]"
+
+        rot = format(self.rotation, vec_format_spec)
+
+        return f"{cls}({center}, {size}, {rot})"
+
+    __str__ = __format__
+
+    @override
+    def __repr__(self) -> str:
+        return self.__format__(":l")
+
     def __rich_repr__(self):
         yield "center", (self.center.x, self.center.y)
         yield "size", (self.size.x, self.size.y)
         yield "rotation", self.rotation.as_degrees()
-
-    __repr__ = rich_repr_as_repr
-
-    @override
-    def __format__(self, format_spec="") -> str:
-        center = format(self.center, format_spec)
-        sx = format(self.size.x, format_spec)
-        sy = format(self.size.y, format_spec)
-        rot = format(self.rotation.as_degrees(), format_spec + "~")
-        return f"OBBox2D({center}, {sx} x {sy}, {rot})"
-
-    __str__ = __format__

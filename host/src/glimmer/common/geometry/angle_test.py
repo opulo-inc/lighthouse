@@ -225,11 +225,20 @@ def test_repr():
 
 def test_str_format():
     a = Angle(degrees=90)
-    assert str(a) == f"{a}" == "90 degrees"
-    assert f"{a:0.2f~}" == "90.00 °"
-    a = Angle(radians=3.14)
-    assert str(a) == f"{a}" == "3.14 radians"
-    assert f"{a:0.3f~}" == "3.140 rad"
+    assert f"{a}" == "Angle(90 deg)"
+    assert f"{a:0.2f}" == "Angle(90.00 deg)"
+    assert f"{a::l}" == "Angle(degrees=90)"
+    assert f"{a::h}" == "Angle(90 deg)"
+    assert f"{a::hx}" == "90 deg"
+    assert f"{a::s}" == "90°"
+
+    a = Angle(radians=math.pi / 2)
+    assert f"{a}" == "Angle(1.5708 rad)"
+    assert f"{a:0.2f}" == "Angle(1.57 rad)"
+    assert f"{a::l}" == "Angle(radians=1.570796)"
+    assert f"{a::h}" == "Angle(90 deg)"  # human formatting forces degrees
+    assert f"{a::hx}" == "90 deg"
+    assert f"{a::s}" == "1.57rad"
 
 
 def test_pydantic():

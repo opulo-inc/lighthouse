@@ -316,12 +316,19 @@ def test_transform():
 
 def test_repr():
     bb0 = OBBox2D((42, 52), (10, 10), Angle(degrees=0))
-
-    rrepr = rich.pretty.pretty_repr(bb0)
     repr_ = repr(bb0)
-    assert rrepr == repr_ == "OBBox2D(center=(42.0, 52.0), size=(10.0, 10.0), rotation=Angle(degrees=0))"
+    assert repr_ == "OBBox2D(center=(42, 52), size=(10, 10), rotation=Angle(degrees=0))"
+
+
+def test_rich_repr():
+    bb0 = OBBox2D((42, 52), (10, 10), Angle(degrees=0))
+    rrepr = rich.pretty.pretty_repr(bb0)
+    assert rrepr == "OBBox2D(center=(42.0, 52.0), size=(10.0, 10.0), rotation=Angle(degrees=0))"
 
 
 def test_str_format():
-    bb0 = OBBox2D((42, 52), (10, 10), Angle(degrees=90))
-    assert str(bb0) == "OBBox2D((42.0, 52.0), 10.0 x 10.0, 90 °)"
+    bb0 = OBBox2D((42.2, 52.5), (10.1, 10.2), Angle(degrees=90))
+
+    assert f"{bb0}" == "OBBox2D((42.2, 52.5), (10.1, 10.2), 90 deg)"
+    assert f"{bb0::l}" == "OBBox2D(center=(42.2, 52.5), size=(10.1, 10.2), rotation=Angle(degrees=90))"
+    assert f"{bb0::s}" == "[(42.2, 52.5), 10.1 x 10.2, 90°]"

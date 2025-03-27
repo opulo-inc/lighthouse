@@ -20,17 +20,22 @@ Refs:
 from __future__ import annotations
 
 import functools
-from collections.abc import Generator, Iterable, Iterator
+from collections.abc import Generator, Iterable, Iterator, Sequence
 from typing import Any, Literal, SupportsFloat, cast, overload, override
 
 import numpy as np
 import pydantic
 import pydantic_core
 
-from glimmer.common.rich import rich_repr_as_repr
-
 from .angle import Angle
 from .bbox2d import BBox2D
+from .scalar import format_scalars
+from .string_formatting import (
+    LONG_FORM,
+    NO_CLASS_OPTION,
+    SHORT_FORM,
+    parse_composite_format_spec,
+)
 from .vec2d import Vec2D, Vec2DLike
 
 type _6Elements = tuple[float, float, float, float, float, float]
@@ -92,7 +97,7 @@ class Matrix3:
     __slots__ = ("_elements",)
     _elements: _NPMat
 
-    def __init__(self, elements: _6Elements | _9Elements | _NPMat3x3 | _NPMatUnshaped):
+    def __init__(self, elements: _6Elements | _9Elements | _NPMat3x3 | _NPMatUnshaped | Sequence[float]):
         super().__init__()
 
         if isinstance(elements, np.ndarray):
@@ -584,17 +589,36 @@ class Matrix3:
             case _:
                 raise TypeError
 
-    def __rich_repr__(self):
-        yield from (float(n) for n in self._elements[:6])
-
-    __repr__ = rich_repr_as_repr
+    #
+    # String formatting
+    #
 
     @override
     def __format__(self, format_spec="") -> str:
-        elements = (format(el, format_spec) for el in self._elements[:6])
-        return f"Matrix3 [{', '.join(elements)}]"
+        num_spec, options = parse_composite_format_spec(format_spec)
+        cls = self.__class__.__name__ if NO_CLASS_OPTION not in options else ""
+
+        elements = self._elements if self.has_perspective() else self._elements[:6]
+        elements = format_scalars(elements, num_spec)
+        elements_s = ", ".join(elements)
+
+        if LONG_FORM in options:
+            return f"{cls}([{elements_s}])"
+
+        if SHORT_FORM in options:
+            return f"[{elements_s}]"
+
+        return f"{cls}({elements_s})"
 
     __str__ = __format__
+
+    @override
+    def __repr__(self) -> str:
+        return self.__format__(":l")
+
+    def __rich_repr__(self):
+        elements = self._elements if self.has_perspective() else self._elements[:6]
+        yield from (float(n) for n in elements)
 
     #
     # Pydantic

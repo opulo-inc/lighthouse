@@ -9,9 +9,14 @@ from typing import Self, SupportsFloat, overload, override
 
 import numpy as np
 
-from glimmer.common.rich import rich_repr_as_repr
-
 from .matrix3 import Matrix3
+from .scalar import format_scalars
+from .string_formatting import (
+    LONG_FORM,
+    NO_CLASS_OPTION,
+    SHORT_FORM,
+    parse_composite_format_spec,
+)
 from .vec2d import Vec2D, Vec2DLike
 
 type TupleXYR = tuple[float, float, float]
@@ -144,35 +149,6 @@ class Circle:
             case _:
                 return NotImplemented
 
-    def __rich_repr__(self):
-        yield "x", self._x
-        yield "y", self._y
-        yield "radius", self._r
-
-    __repr__ = rich_repr_as_repr
-
-    @override
-    def __format__(self, format_spec="") -> str:
-        """Format using `f"{c:0.2f:...}"` where `...` can include `d` to show diameter instead of radius and `s` to
-        show in short form."""
-        format_spec, _, options = format_spec.partition(":")
-
-        vl, v = ("r", self._r) if "d" not in options else ("d", self.d)
-
-        x, y, v = (format(el, format_spec) for el in (self._x, self._y, v))
-
-        if "s" not in options:
-            return f"Circle({x}, {y}, {vl}={v})"
-
-        if vl == "d":
-            v = f"⌀{v}"
-        else:
-            v = f"{v}r"
-
-        return f"({x}, {y}, {v})"
-
-    __str__ = __format__
-
     def __len__(self) -> int:
         return 3
 
@@ -180,3 +156,41 @@ class Circle:
         yield self._x
         yield self._y
         yield self._r
+
+    #
+    # String formatting
+    #
+
+    @override
+    def __format__(self, format_spec="") -> str:
+        """Format as a string.
+
+        Composite formatting options can include `d` to show diameter instead of radius.
+        """
+        num_spec, options = parse_composite_format_spec(format_spec)
+        cls = self.__class__.__name__ if NO_CLASS_OPTION not in options else ""
+
+        s_name, s = ("d", self.d) if "d" in options else ("r", self._r)
+
+        x, y, s = format_scalars((self.x, self.y, s), num_spec)
+
+        if LONG_FORM in options:
+            s_name = "radius" if s_name == "r" else "diameter"
+            return f"{cls}(x={x}, y={y}, {s_name}={s})"
+
+        if SHORT_FORM in options:
+            s_name = "⌀" if s_name == "d" else "r"
+            return f"({x}, {y}, {s_name}{s})"
+
+        return f"{cls}({x}, {y}, {s_name}={s})"
+
+    __str__ = __format__
+
+    @override
+    def __repr__(self) -> str:
+        return self.__format__(":l")
+
+    def __rich_repr__(self):
+        yield "x", self._x
+        yield "y", self._y
+        yield "radius", self._r
