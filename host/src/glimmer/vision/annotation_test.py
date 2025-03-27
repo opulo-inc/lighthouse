@@ -82,23 +82,43 @@ def test_draw_rotated_rect_marker():
 
 
 def test_draw_rotated_rect_marker_transformed():
+    # This checks how rotated rectangles handle transformation and reprojection.
+    # The first annotator show image space, the second shows camera space using `obb.transform()`, the last shows
+    # naive re-projection. The first two should look the same but show different rotations - image space is clockwise,
+    # camera space is counterclockwise. The third should appear rotated the wrong direction.
     coins = load_coins_image()
 
     ann1 = Annotator(coins)
     ann1.darken(0.8)
     ann2 = Annotator(coins)
     ann2.darken(0.8)
+    ann3 = Annotator(coins)
+    ann3.darken(0.8)
+
+    mat = coins.camera_pose.camera.reverse
 
     for n, angle in enumerate(np.linspace(-360, +360, num=36)):
         x = 80 + (120 * (n % 6))
         y = 100 + (90 * floor(n / 6))
         obb_image_space = OBBox2D((x, y), (80, 40), Angle(degrees=angle))
-        obb_camera_space = obb_image_space.transform(coins.camera_pose.camera.reverse)
-        ann1.draw_rotated_rect_marker(obb_image_space, label=f"{angle:.0f} deg")
-        ann2.draw_rotated_rect_marker(obb_camera_space, label=f"{angle:.0f} deg", space="camera")
+        obb_camera_space_transformed = obb_image_space.transform(mat)
+        obb_camera_space_reprojected = OBBox2D(mat.map_point(x, y), mat.map_vector((80, 40)), Angle(degrees=angle))
+        ann1.draw_rotated_rect_marker(
+            obb_image_space, label=f"{obb_image_space.rotation.degrees:.0f} deg", space="image"
+        )
+        ann2.draw_rotated_rect_marker(
+            obb_camera_space_transformed,
+            label=f"{obb_camera_space_transformed.rotation.degrees:.0f} deg",
+            space="camera",
+        )
+        ann3.draw_rotated_rect_marker(
+            obb_camera_space_reprojected,
+            label=f"{obb_camera_space_reprojected.rotation.degrees:.0f} deg",
+            space="camera",
+        )
 
     # NOTE: ann1 and ann2 won't exactly the same since the "top-left" marker will flip for the camera space rectangles.
-    stacked = stack_images([ann1, ann2])
+    stacked = stack_images([ann1, ann2, ann3])
     assert_images("auto", stacked)
 
 
