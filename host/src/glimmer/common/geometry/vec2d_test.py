@@ -139,7 +139,7 @@ def test_str_format():
     assert str(a) == f"{a}" == "Vec2D(10, 142.1235)"
     assert f"{a::l}" == "Vec2D(10, 142.123451)"
     assert f"{a::s}" == "(10, 142.12)"
-    assert f"{a:>10.3z:s}" == "(        10,    142.123)"
+    assert f"{a:>10.3v:s}" == "(        10,    142.123)"
     assert f"{a::x}" == "(10, 142.1235)"
 
 
