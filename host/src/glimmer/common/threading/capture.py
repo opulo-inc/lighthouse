@@ -4,13 +4,13 @@
 
 import io
 import threading
-from typing import AnyStr
+from typing import IO, AnyStr
 
 
 class ThreadLocalCapture:
     """Thread-aware sys.stdout patching / capturing"""
 
-    def __init__(self, upstream):
+    def __init__(self, upstream: IO):
         super().__init__()
         self._upstream = upstream
         self._redirected = {}

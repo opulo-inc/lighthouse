@@ -19,9 +19,6 @@ from __future__ import annotations
 
 import functools
 import importlib
-import importlib.abc
-import importlib.resources
-import importlib.resources.readers
 import itertools
 import json
 import sys

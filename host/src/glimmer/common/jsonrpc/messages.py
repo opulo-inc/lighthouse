@@ -40,7 +40,7 @@ class _Base(pydantic.BaseModel):
 
     def encode(self) -> str:
         exclude = set()
-        for k in self.model_fields:
+        for k in self.__class__.model_fields:
             if getattr(self, k) == unset:
                 exclude.add(k)
 

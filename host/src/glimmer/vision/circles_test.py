@@ -7,6 +7,8 @@ import random
 
 import pytest
 
+from glimmer.vision.image import VisionImage
+
 from ._test_helpers import load_fiducial_img
 from .circles import (
     filter_circles_reject_outliers_by_distance,
@@ -30,6 +32,21 @@ def test_find_circles_with_known_diameter():
     assert circles_px[0].x == pytest.approx(src.width / 2, 1e-1)
     assert circles_px[0].y == pytest.approx(src.height / 2, 1e-1)
     assert circles_px[0].r == pytest.approx(75 / 2, 1e-1)
+
+
+def test_find_circles_with_known_diameter_no_results():
+    src = VisionImage.create(
+        100,
+        100,
+    )
+
+    circles_px = find_circles_with_known_diameter(
+        src,
+        diameter=75,
+        margin=0.1,
+    )
+
+    assert len(circles_px) == 0
 
 
 def test_filter_circles_remove_similar_keep_smallest():

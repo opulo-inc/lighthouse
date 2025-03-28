@@ -258,12 +258,8 @@ def try_one(input_: Input) -> Result:
         **input_.kw,
     )
 
-    result_bbox = result.image if result is not None else OBBox2D.create_empty()
     pp_img = img.last_checkpoint
     # img.save_timeline(f"results-{img.name}")
-
-    if result_bbox is None:
-        result_bbox = OBBox2D.create_empty()
 
     result = Result(
         input=input_,

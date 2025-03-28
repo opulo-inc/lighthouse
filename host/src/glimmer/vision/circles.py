@@ -55,7 +55,7 @@ def lowlevel_detect_circles_via_hough(
         maxRadius=max_radius,
     )
 
-    if circles is None:
+    if circles is None:  # pyright: ignore[reportUnnecessaryComparison] - typeshed is wrong, cv2.HoughCircles can return None.
         return []
 
     return list(circles[0, :max_results])

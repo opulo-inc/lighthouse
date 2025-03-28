@@ -58,7 +58,7 @@ class StubApp:
 type SetupWs = AsyncFunction[..., tuple[StubApp, test_utils.TestClient, ClientWebSocketResponse]]
 
 
-@pytest_asyncio.fixture()  # type: ignore
+@pytest_asyncio.fixture()
 async def setup_ws(aiohttp_client) -> SetupWs:
     async def _setup(on_msg_fn):
         handler = StubHandler(on_msg_fn)
