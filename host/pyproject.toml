@@ -17,12 +17,12 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: CPython",
 ]
 dependencies = [
-    "aiohttp==3.11.13",                          # https://docs.aiohttp.org/en/stable/changes.html
+    "aiohttp==3.11.14",                          # https://docs.aiohttp.org/en/stable/changes.html
     "linuxpy==0.20.0",                           # https://github.com/tiagocoutinho/linuxpy
     "loglady==2025.2.7",                         # https://github.com/theacodes/loglady/commits/main/
     "numpy==2.2.0",                              # https://numpy.org/doc/stable/release
     "opencv-contrib-python-headless==4.11.0.86", # https://github.com/opencv/opencv-python/releases
-    "pydantic==2.10.6",                          # https://docs.pydantic.dev/latest/changelog/
+    "pydantic==2.11.0",                          # https://docs.pydantic.dev/latest/changelog/
     "pyserial==3.5",                             # https://github.com/pyserial/pyserial/blob/master/CHANGES.rst
     "python-ulid==3.0.0",                        # https://python-ulid.readthedocs.io/en/latest/changelog.html
     "rich==13.9.4",                              # https://github.com/Textualize/rich/blob/master/CHANGELOG.md
@@ -46,10 +46,10 @@ allow-direct-references = true
 installer = "uv"
 dependencies = [
     "pytest-aiohttp==1.1.0",  # https://github.com/aio-libs/pytest-aiohttp/blob/master/CHANGES.rst
-    "pytest-asyncio==0.25.3", # https://pytest-asyncio.readthedocs.io/en/latest/reference/changelog.html
+    "pytest-asyncio==0.26.0", # https://pytest-asyncio.readthedocs.io/en/latest/reference/changelog.html
     "pytest==8.3.5",          # https://docs.pytest.org/en/stable/changelog.html
-    "pyright==v1.1.396",      # https://github.com/microsoft/pyright/releases
-    "ruff==0.11.0",           # https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md
+    "pyright==v1.1.398",      # https://github.com/microsoft/pyright/releases
+    "ruff==0.11.2",           # https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md
 ]
 
 [tool.hatch.envs.default.scripts]
