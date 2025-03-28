@@ -4,9 +4,81 @@
 
 ## Pre-release sprints
 
+### March 28th, 2025
+
+This sprint marked the beginning of extending part *detection* into **part alignment**. To that end, the simulator and its visualizer were greatly expanded to support generating synthetic images of the nozzle with a part attached - including simulated nozzle tip runout and pick inaccuracy. Initial proof-of-concept part alignment shows promising results against synthetic images (that code has yet to be committed). This sprint also saw vast improvements to the `geometry` (née `math`) module, with new features, more consistent interfaces, and better, more consistent string formatting. Vision's `Annotator` saw its core drawing code split out into a separate `Drawing` class that's easier to re-use and test in isolation, which is subsequently used to grant the simulator's visualizer more functionality.
+
+Geometry:
+
+-   Consolidated geometry-related code:
+    -   Renamed `glimmer.common.math` to `glimmer.common.geometry`.
+    -   Moved `glimmer.vision.homography` to `glimmer.common.geometry.homography`.
+    -   Moved `glimmer.vision.spatial_transform` to `glimmer.common.geometry.spatial_transform`.
+    -   Moved `glimmer.vision.camera_pose` to `glimmer.common.geometry.camera_pose`.
+    -   Moved `Circle` from `glimmer.vision.circles` to `glimmer.common.geometry.circle`.
+-   Added new features:
+    -   Added `geometry.scalar` with `format_scalar()`, an extension of Python's float formatting that uses `numpy` for better control over float formatting.
+    -   Added `geometry.string_formatting` for handling string formatting consistently across geometry classes.
+    -   Updated `Vec2D`, `Vec3D`, `BBox2D`, `BBox3D`, `Angle`, `Circle`, `Matrix3`, and `OBBox2D` to use new, common string formatting.
+    -   Added `Angle.direction()`.
+    -   Added `BBox2D.create_from_center_and_size()`.
+    -   Added `BBox3D.xy`.
+    -   Added `Matrix3.map_vector()` and `Matrix3.map_direction()`.
+    -   Added `Matrix3.is_nearly_identity()` and expanded the tests for `Matrix3.inverse()`.
+    -   Added `OBBox2D.transform()`.
+    -   Added `OBBox2D.normalized_45()`.
+    -   Added `TupleXY` type.
+-   Fixed bugs:
+    -   Fixed a bug in `Angle.distance()` that showed up when mixing degrees and radians.
+    -   Fixed bug in `BBox2D.size()` and `BBox2D.center()`.
+-   Cleaned up and refactored code:
+    -   Moved shapely and opencv-specific geometry code into isolated modules.
+    -   Added explicit tests for `nan` and `inf` in `format_scalar()` and cleaned up some instances of using `z` instead of `v` for the format type.
+
+Vision:
+
+-   Separated drawing code from `Annotator` into new `Drawing` class.
+    -   Added `vision.drawing.Drawing` along with tests. This pulls out some of the lower-level drawing code out from `Annotator` and makes it easier to test and re-use.
+    -   Updated `Annotator` to use the new `Drawing` helper and cleaned up a bit of the code.
+    -   Fixed up code in `glimmer/vision` to use the new, slightly changed `Annotator` interface.
+    -   Updated `Drawing.draw_grid()` to work with both finite and infinite grids.
+-   Fixed bugs:
+    -   Modified `find_contours()` to use a contour's convex hull to determine the centroid, since OpenCV will sometimes fail to return a correct centroid for a contour.
+    -   Fixed up incorrect handling of `...` argument in `Annotator.draw_grid()`.
+    -   Updated `VisionImageAnnotation` and `VisionImageCheckpoint`'s `save()` function to behave like `IImageBitmap.save()` except when `with_label=True` is passed, in which case, it adds the label to the filename.
+-   Improved documentation:
+    -   Added a note about how `iterations` works for `morph_open()`.
+-   Improved tests:
+    -   Updated `drawing_test.test_draw_rotated_rect_rotations` to check normalized rects as well.
+    -   Updated `test_draw_rotated_rect_marker_transformed()` to show direction of rotation.
+
+Pick and Place:
+
+-   Initial pass at wrapping up the disparate part_detection pieces into `detect_part()`.
+-   Fixed up part and nozzle detection validation to use camera-space values for comparison between actual and expected results, removing the hacky image-space nonsense.
+-   Fixed up formatting and reference images for nozzle and fiducial detection tests.
+-   Fixed up false-positive type issue in `nozzle_and_part_exposure_validation.py`.
+
+Simulator:
+
+-   Updated `visualizer` with the ability to draw a scene from the bottom camera's point-of-view, including the nozzle, nozzle runout, and a part (SOT-223).
+-   Expanded `LumenSimulatorState` to include various bits of data and helpers for the visualizer.
+-   Updated the simulator's visualizer to use the new `Drawing` helper.
+
+Other:
+
+-   Update host dependencies.
+-   Fixed up some minor lint/typing/deprecation issues identified after updating dependencies.
+
+Common:
+
+-   Fixed `image_diff`'s "diff" and "highlight" outputs, previously they typically had the alpha channel set to 0.
+-   Removed now unused `rich_repr_as_repr` helper.
+
+
 ### March 14th, 2025
 
-This sprint focused on implementing and validating part detection which has also brought new features and improvements across various aspects of the codebase. Part detection is now by far the most extensively tested vision algorithm and is working reasonably well against ground truth datasets. The next step is to finish cleaning up the code interface and move on to *part alignment*, where machine motion becomes involved in iteratively aligning the part.
+This sprint focused on implementing and validating part detection which has also brought new features and improvements across various aspects of the codebase. Part detection is now by far the most extensively tested vision algorithm and is working reasonably well against ground truth datasets. The next step is to finish cleaning up the code interface and move on to _part alignment_, where machine motion becomes involved in iteratively aligning the part.
 
 Part detection:
 
