@@ -365,11 +365,11 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
 
     @override
     def arc(self, x: float, y: float, radius: float, start: float, end: float, *, counterclockwise: bool = False):
-        raise NotImplementedError
+        self.ellipse(x, y, radius, radius, 0, start, end, counterclockwise=counterclockwise)
 
     @override
     def arc_to(self, x1: float, y1: float, x2: float, y2: float, radius: float):
-        raise NotImplementedError
+        self._ensure_path().arcTo(x1, y1, x2, y2, radius)
 
     @override
     def polygon(self, *points: tuple[float, float]):
@@ -388,7 +388,64 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         *,
         counterclockwise: bool = False,
     ):
-        raise NotImplementedError
+        path = self._ensure_path()
+
+        # based off of CanonicalizeAngle in Chrome
+        new_start_angle = start_angle % math.tau
+        if new_start_angle < 0:
+            new_start_angle += math.tau
+        delta = new_start_angle - start_angle
+        start_angle = new_start_angle
+        end_angle += delta
+
+        # based off AdjustEndAngle in Chrome
+        if not counterclockwise and (end_angle - start_angle) >= math.tau:  # noqa: SIM114
+            # draw complete ellipse
+            end_angle = start_angle + math.tau
+        elif counterclockwise and (start_angle - end_angle) >= math.tau:
+            # draw complete ellipse
+            end_angle = start_angle + math.tau
+        elif not counterclockwise and start_angle > end_angle:
+            end_angle = start_angle + (math.tau - (start_angle - end_angle) % math.tau)
+        elif counterclockwise and start_angle < end_angle:
+            end_angle = start_angle - (math.tau - (end_angle - start_angle) % math.tau)
+
+        if not rotation:
+            self._ellipse_helper(path, x, y, radius_x, radius_y, start_angle, end_angle)
+            return
+
+        m_r = skia.SkMatrix.rotated(rotation, x, y)
+        m_r_i = skia.SkMatrix.rotated(-rotation, x, y)
+
+        path = self._ensure_path()
+
+        path.transform(m_r)
+        self._ellipse_helper(path, x, y, radius_x, radius_y, start_angle, end_angle)
+        path.transform(m_r_i)
+
+    def _ellipse_helper(
+        self,
+        path: skia.SkPath,
+        x: float,
+        y: float,
+        radius_x: float,
+        radius_y: float,
+        start_angle: float,
+        end_angle: float,
+    ):
+        # Mostly based on code in Skia's CanvasKit.
+        sweep = math.degrees(end_angle - start_angle)
+        start = math.degrees(start_angle)
+        oval = skia.Rect.MakeLTRB(x - radius_x, y - radius_y, x + radius_x, y + radius_y)
+
+        # Draw two 180 degree segments as trying to draw 360 degrees at once renders an empty path.
+        if math.isclose(abs(sweep), 360):
+            half_sweep = sweep / 2
+            path.arcTo(oval, start, half_sweep, forceMoveTo=False)
+            path.arcTo(oval, start + half_sweep, half_sweep, forceMoveTo=False)
+            return
+
+        path.arcTo(oval, start, sweep, forceMoveTo=False)
 
     @override
     def circle(self, x: float, y: float, radius: float, *, counterclockwise: bool = False):

@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import math
 import os
 from typing import override
 
@@ -170,6 +171,35 @@ class TestSkiaCanvasContext:
 
         ctx.clear_rect(0, 0, 4, 4)
         assert np.all(canvas.to_image().data() == trans_black_4x4_pixels)
+
+    def test_arc(self):
+        canvas = SkiaCanvas(100, 100)
+        ctx = canvas.get_context()
+        ctx.line_width = 2
+
+        ctx.begin_path()
+        ctx.arc(50, 50, 40, 0, 2 * math.pi)
+        ctx.stroke_style = (1, 0, 0, 1)
+        ctx.stroke()
+
+        ctx.begin_path()
+        ctx.arc(50, 50, 35, 0, math.pi)
+        ctx.stroke_style = (1, 1, 0, 1)
+        ctx.stroke()
+
+        ctx.begin_path()
+        ctx.arc(50, 50, 35, 0, math.pi, counterclockwise=True)
+        ctx.stroke_style = (1, 0, 1, 1)
+        ctx.stroke()
+
+        ctx.begin_path()
+        ctx.move_to(25, 0)
+        ctx.arc_to(100, 50, 25, 100, 30)
+        ctx.line_to(25, 100)
+        ctx.stroke_style = (0, 0, 1, 1)
+        ctx.stroke()
+
+        assert_images("auto", canvas)
 
     def test_css_colors(self):
         canvas = SkiaCanvas(4, 4)
