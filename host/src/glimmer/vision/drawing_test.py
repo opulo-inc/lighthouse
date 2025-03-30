@@ -67,17 +67,21 @@ def test_draw_rotated_rect_options():
 def test_draw_rotated_rect_rotations():
     steps = 36
     drawing = create_drawing(50 * steps, 300)
-    obb = OBBox2D((50, 50), (30, 15), Angle(degrees=45))
+    obb = OBBox2D((50, 50), (30, 15), Angle(degrees=0))
+    kw = DrawingKw(stroke_color="#0f0", thickness=2)
 
     for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
         rot = Angle(degrees=deg)
         x = 25 + 50 * step
         obb_ = obb.replace(center=(x, 50), rotation=rot)
         drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
+        drawing.draw_arrow(obb_.center, obb_.center + obb_.rotation.direction().scale(5), arm_length=3, **kw)
         obb_ = obb.replace(center=(x, 150), rotation=rot).normalize()
         drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
+        drawing.draw_arrow(obb_.center, obb_.center + obb_.rotation.direction().scale(5), arm_length=3, **kw)
         obb_ = obb.replace(center=(x, 250), rotation=rot).normalize_45()
         drawing.draw_rotated_rect(obb_, **STROKE_ONLY)
+        drawing.draw_arrow(obb_.center, obb_.center + obb_.rotation.direction().scale(5), arm_length=3, **kw)
 
     check_drawing(drawing)
 
