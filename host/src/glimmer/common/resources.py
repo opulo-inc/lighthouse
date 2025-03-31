@@ -77,6 +77,14 @@ def all_paths(anchor: Anchor | None = None) -> list[Path]:
     ]
 
 
+def git_root() -> Path:
+    return _find_git_root()
+
+
+def relative_to_git_root(path: Path):
+    return path.absolute().relative_to(git_root())
+
+
 def read_text(name: str | Path, *, anchor: Anchor | None = None) -> str:
     return _path_if_needed(name, anchor).read_text()
 
