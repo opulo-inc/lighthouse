@@ -34,6 +34,9 @@ STROKE_AND_OUTLINE = DrawingKw(stroke_color="#0f0", thickness=5, outline_color="
 STROKE_FILL_AND_OUTLINE = DrawingKw(
     fill_color="#00f", stroke_color="#0f0", outline_color="#f0f", thickness=5, outline_thickness=2
 )
+SCALE_10 = DrawingKw(transform=Matrix3.create_scale(10, 10))
+SCALE_100 = DrawingKw(transform=Matrix3.create_scale(100, 100))
+ROTATE_45 = DrawingKw(transform=Matrix3.create_rotation(45, (100, 100)))
 
 
 def test_draw_circle():
@@ -42,6 +45,8 @@ def test_draw_circle():
     drawing.draw_circle(100, 50, 20, **FILL_ONLY)
     drawing.draw_circle(100, 100, 20, **STROKE_AND_FILL)
     drawing.draw_circle(100, 150, 20, **STROKE_FILL_AND_OUTLINE)
+    drawing.draw_circle(1, 1, 0.5, **STROKE_ONLY | SCALE_100)
+
     check_drawing(drawing)
 
 
@@ -51,6 +56,8 @@ def test_draw_rect():
     drawing.draw_rect(((110, 10), (190, 90)), **FILL_ONLY)
     drawing.draw_rect(((10, 110), (90, 190)), **STROKE_AND_FILL)
     drawing.draw_rect(((110, 110), (190, 190)), **STROKE_FILL_AND_OUTLINE)
+    drawing.draw_rect(((2, 2), (8, 8)), **STROKE_ONLY | SCALE_10)
+
     check_drawing(drawing)
 
 
@@ -61,6 +68,10 @@ def test_draw_rotated_rect_options():
     drawing.draw_rotated_rect(obb.replace(center=(150, 50)), **FILL_ONLY)
     drawing.draw_rotated_rect(obb.replace(center=(50, 150)), **STROKE_AND_FILL)
     drawing.draw_rotated_rect(obb.replace(center=(150, 150)), **STROKE_FILL_AND_OUTLINE)
+
+    obb = OBBox2D((5, 5), (2, 0.5), Angle(degrees=45))
+    drawing.draw_rotated_rect(obb, **STROKE_ONLY | SCALE_10)
+
     check_drawing(drawing)
 
 
@@ -175,10 +186,61 @@ def test_draw_text_transformed():
             font="bold 16px sans",
         )
 
+    check_drawing(drawing)
+
+
+def test_draw_text_transformed_stroke_and_outline():
+    drawing = create_drawing(400, 200)
+    mat = Matrix3.create_scale(10, 10)
+    font = "bold 30px sans"
+    drawing.draw_text(
+        1,
+        0.5 + 3.5 * 1,
+        "stroke",
+        font=font,
+        stroke_color="#f00",
+        thickness=2,
+        transform=mat,
+    )
+    drawing.draw_text(
+        1,
+        0.5 + 3.5 * 2,
+        "stroke & fill",
+        font=font,
+        fill_color="#0f0",
+        stroke_color="#f00",
+        thickness=2,
+        transform=mat,
+    )
+    drawing.draw_text(
+        1,
+        0.5 + 3.5 * 4,
+        "fill & outline",
+        font=font,
+        outline_color="#f0f",
+        outline_thickness=3,
+        transform=mat,
+    )
+    drawing.draw_text(
+        1,
+        0.5 + 3.5 * 3,
+        "stroke & fill & outline",
+        font=font,
+        fill_color="#0f0",
+        stroke_color="#00f",
+        thickness=2,
+        outline_color="#f0f",
+        outline_thickness=2,
+        transform=mat,
+    )
+
+    check_drawing(drawing)
+
 
 def test_draw_crosshairs():
     drawing = create_drawing()
     drawing.draw_crosshairs(100, 100, 50, **STROKE_ONLY)
+    drawing.draw_crosshairs(100, 100, 50, **STROKE_ONLY | ROTATE_45)
     check_drawing(drawing)
 
 
@@ -229,20 +291,24 @@ def test_draw_arrow():
     drawing = create_drawing()
     drawing.draw_arrow((100, 100), (150, 150), 10, **STROKE_ONLY)
     drawing.draw_arrow((100, 100), (50, 50), 20, **STROKE_AND_OUTLINE)
+    drawing.draw_arrow((100, 100), (150, 150), 10, **STROKE_ONLY | ROTATE_45)
     check_drawing(drawing)
 
 
 def test_draw_arrow_transformed():
     drawing = create_drawing()
     m0 = Matrix3.create_rotation(Angle(degrees=45), (100, 100)) @ Matrix3.create_scale(1, -1)
-    drawing.draw_arrow((100, -100), (150, -150), 10, transform=m0, **STROKE_ONLY)
-    drawing.draw_arrow((100, -100), (50, -50), 20, transform=m0, **STROKE_AND_OUTLINE)
+    kw = DrawingKw(transform=m0)
+
+    drawing.draw_arrow((100, -100), (150, -150), 10, **STROKE_ONLY | kw)
+    drawing.draw_arrow((100, -100), (50, -50), 20, **STROKE_AND_OUTLINE | kw)
+
     check_drawing(drawing)
 
 
-def test_draw_recticle_options():
+def test_draw_reticle_options():
     drawing = create_drawing()
-    drawing.draw_recticle(
+    drawing.draw_reticle(
         50,
         50,
         radius=20,
@@ -250,7 +316,7 @@ def test_draw_recticle_options():
         stroke_color="#f00",
         thickness=2,
     )
-    drawing.draw_recticle(
+    drawing.draw_reticle(
         150,
         50,
         radius=20,
@@ -260,7 +326,7 @@ def test_draw_recticle_options():
         outline_color="#fff",
         outline_thickness=2,
     )
-    drawing.draw_recticle(
+    drawing.draw_reticle(
         50,
         150,
         radius=10,
@@ -275,19 +341,23 @@ def test_draw_recticle_options():
 
 
 def test_draw_reticle_rotations():
-    kw = DrawingKw(stroke_color="#f00", thickness=2)
     steps = 36
     drawing = create_drawing(50 * steps, 100)
 
+    kw = DrawingKw(stroke_color="#f00", thickness=2)
     for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
-        drawing.draw_recticle(25 + 50 * step, 50, radius=10, direction=Angle(degrees=deg), **kw)
+        drawing.draw_reticle(25 + 50 * step, 50, radius=10, direction=Angle(degrees=deg), **kw)
+
+    kw = DrawingKw(stroke_color="#0f0", thickness=2, transform=Matrix3.create_scale(1, -1).translate(0, -100))
+    for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
+        drawing.draw_reticle(25 + 50 * step, 50, radius=10, direction=Angle(degrees=deg), **kw)
 
     check_drawing(drawing)
 
 
-def test_draw_recticle_transformed():
+def test_draw_reticle_transformed():
     drawing = create_drawing()
-    drawing.draw_recticle(
+    drawing.draw_reticle(
         100,
         100,
         30,
@@ -296,11 +366,11 @@ def test_draw_recticle_transformed():
         thickness=2,
     )
 
-    m0 = Matrix3.create_rotation(Angle(degrees=45), (100, 100)) @ Matrix3.create_scale(1, -1)
-    drawing.draw_recticle(
-        100,
-        -100,
-        30,
+    m0 = Matrix3.create_rotation(Angle(degrees=45), (100, 100)) @ Matrix3.create_scale(10, -10)
+    drawing.draw_reticle(
+        10,
+        -10,
+        3,
         Angle(degrees=45),
         transform=m0,
         stroke_color="#0f0",
