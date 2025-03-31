@@ -155,37 +155,44 @@ class Angle:
 
     def normalize_180(self) -> Self:
         """Returns the angle normalized within -180 to +180 degrees."""
-        theta = self._value
-        match self._kind:
-            case _AngleKind.radians:
-                while theta < -math.pi:
-                    theta += math.tau
-                while theta > math.pi:
-                    theta -= math.tau
-                return self.__class__(radians=theta)
-            case _AngleKind.degrees:
-                while theta < -180.0:
-                    theta += 360.0
-                while theta > 180.0:
-                    theta -= 360.0
-                return self.__class__(degrees=theta)
+        return self._normalize(
+            clip_radians=math.pi,
+            step_radians=math.tau,
+            clip_degrees=180,
+            step_degrees=360,
+        )
 
     def normalize_90(self) -> Self:
         """Returns the angle normalized within -90 to +90 degrees."""
+        return self._normalize(
+            clip_radians=math.pi / 2,
+            step_radians=math.pi,
+            clip_degrees=90,
+            step_degrees=180,
+        )
+
+    def normalize_45(self) -> Self:
+        """Returns the angle normalized with -45 to +45 degrees, essentially returning the distance from this angle
+        to the nearest 90 degree angle."""
+        return self._normalize(
+            clip_radians=math.pi / 4,
+            step_radians=math.pi / 2,
+            clip_degrees=45,
+            step_degrees=90,
+        )
+
+    def _normalize(self, *, clip_radians: float, step_radians: float, clip_degrees: float, step_degrees: float) -> Self:
         theta = self._value
         match self._kind:
             case _AngleKind.radians:
-                while theta < -math.pi / 2:
-                    theta += math.pi
-                while theta > math.pi / 2:
-                    theta -= math.pi
-                return self.__class__(radians=theta)
+                return self.__class__(radians=self._normalize_theta(theta, clip_radians, step_radians))
             case _AngleKind.degrees:
-                while theta < -90:
-                    theta += 180
-                while theta > 90.0:
-                    theta -= 180.0
-                return self.__class__(degrees=theta)
+                return self.__class__(degrees=self._normalize_theta(theta, clip_degrees, step_degrees))
+
+    def _normalize_theta(self, theta: float, clip: float, step: float) -> float:
+        while abs(theta) > clip:
+            theta += step if theta < 0 else -step
+        return theta
 
     def flip(self) -> Self:
         """If this angle is counterclockwise, returns the clockwise version and vice-versa."""
@@ -292,6 +299,20 @@ class Angle:
                 return self.__class__(radians=self._value - other.radians)
             case _AngleKind.degrees:
                 return self.__class__(degrees=self._value - other.degrees)
+
+    def __mul__(self, other: float) -> Self:
+        match self._kind:
+            case _AngleKind.radians:
+                return self.__class__(radians=self._value * other)
+            case _AngleKind.degrees:
+                return self.__class__(degrees=self._value * other)
+
+    def __div__(self, other: float) -> Self:
+        match self._kind:
+            case _AngleKind.radians:
+                return self.__class__(radians=self._value * other)
+            case _AngleKind.degrees:
+                return self.__class__(degrees=self._value * other)
 
     #
     # String formatting

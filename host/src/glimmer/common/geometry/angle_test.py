@@ -136,6 +136,27 @@ def test_normalize_90(degs, expected):
     ("degs", "expected"),
     [
         (0, 0),
+        (45, 45),
+        (-45, -45),
+        (90, 0),
+        (135, 45),
+        (100, 10),
+        (180, 0),
+        (270, 0),
+    ],
+)
+def test_normalize_45(degs, expected):
+    a = Angle(degrees=degs).normalize_45()
+    assert round(a.degrees) == expected
+
+    b = Angle(degrees=degs).as_radians().normalize_45()
+    assert round(b.degrees) == expected
+
+
+@pytest.mark.parametrize(
+    ("degs", "expected"),
+    [
+        (0, 0),
         (360, 0),
         (180, 180),
         (90, 270),
