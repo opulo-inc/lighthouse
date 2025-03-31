@@ -54,19 +54,25 @@ def assert_images(
         if create_missing and not expected_path.exists():
             expected_path.parent.mkdir(parents=True, exist_ok=True)
             actual_img.save(expected_path)
-            warn(f"expected image {expected_path} did not exist, it was created from the actual image", stacklevel=2)
+            warn(
+                f"expected image {resources.relative_to_git_root(expected_path)} did not exist, it was created from the actual image",
+                stacklevel=2,
+            )
             return True
 
         expected_img = _ensure_image(expected_path, lookup=path_lookup)
     else:
         expected_img = _ensure_image(expected, lookup=path_lookup)
 
-    expected_dst = dst / f"{calling_fn}.expected.png"
+    expected_dst = expected_path or dst / f"{calling_fn}.expected.png"
     actual_dst = dst / f"{calling_fn}.actual.png"
     diff_dst = dst / f"{calling_fn}.diff.png"
     hl_dst = dst / f"{calling_fn}.highlight.png"
     cwd = Path.cwd()
-    rel_paths = [p.relative_to(cwd) for p in (expected_dst, actual_dst, diff_dst, hl_dst)]
+    rel_paths = [
+        resources.relative_to_git_root(p.relative_to(cwd)) for p in (expected_dst, actual_dst, diff_dst, hl_dst)
+    ]
+
     diff = None
     save_images = True
 
@@ -81,13 +87,16 @@ def assert_images(
         raise ImageDiffMSEAssertionError(expected_error=tolerance, observed_error=mse, paths=rel_paths)
 
     except ValueError as err:
-        raise ImageDiffSizeAssertionError(err.args[0]) from err
+        raise ImageDiffSizeAssertionError(err.args[0], paths=rel_paths) from err
 
     finally:
         if save_images:
             dst.mkdir(parents=True, exist_ok=True)
-            expected_img.save(expected_dst)
+
             actual_img.save(actual_dst)
+
+            if expected_path is None:
+                expected_img.save(expected_dst)
 
             if diff is not None:
                 diff.image().save(diff_dst)
@@ -95,21 +104,24 @@ def assert_images(
 
 
 class ImageDiffAssertionError(AssertionError):
-    pass
+    def __init__(self, msg: str, paths: list[Path]):
+        super().__init__(msg)
+        self.add_note(f"See: \n{'\n'.join(f'- {p}' for p in paths)}")
+        self.paths = paths
 
 
 class ImageDiffSizeAssertionError(ImageDiffAssertionError):
-    def __init__(self, msg: str):
-        super().__init__(msg)
+    def __init__(self, msg: str, paths: list[Path]):
+        super().__init__(msg, paths)
 
 
 class ImageDiffMSEAssertionError(ImageDiffAssertionError):
     def __init__(self, expected_error: float, observed_error: float, paths: list[Path]):
-        super().__init__(f"Image comparison failed, expected mean squared error {observed_error} < {expected_error}")
-        self.add_note(f"See: \n{'\n'.join(f'- {p}' for p in paths)}")
+        super().__init__(
+            f"Image comparison failed, expected mean squared error {observed_error} < {expected_error}", paths=paths
+        )
         self.expected_error = expected_error
         self.observed_error = observed_error
-        self.paths = paths
 
 
 def _ensure_image(

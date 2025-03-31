@@ -12,7 +12,7 @@ from .pytest_context import get_context
 def expected_images_path() -> Path:
     ctx = get_context()
     anchor = resources.resolve_anchor(ctx.module)
-    return resources.resources_path("expected-images", anchor=anchor)
+    return resources.resources_path("expected-images", anchor=anchor).absolute()
 
 
 def expected_image_path(name: str | None = None) -> Path:
