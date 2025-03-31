@@ -31,7 +31,7 @@ from .types import (
 )
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(slots=True)
 class Canvas2DState:
     """
     Helper class to contain the state saved/restored by save()/restore().
