@@ -266,7 +266,7 @@ class Drawing(ImageEncodingWithToImageMixin):
 
         self._finish_path(opts, use_inverses=False)
 
-    def _path_arrow(self, start: Vec2DLike, end: Vec2DLike, arm_length: float, transform_inv: Matrix3):
+    def path_arrow(self, start: Vec2DLike, end: Vec2DLike, arm_length: float, transform_inv: Matrix3):
         ctx = self.context
         start = Vec2D.create(start)
         end = Vec2D.create(end)
@@ -294,7 +294,7 @@ class Drawing(ImageEncodingWithToImageMixin):
         **kw: Unpack[DrawingKw],
     ):
         with self.draw_context(kw) as (_, opts):
-            self._path_arrow(start=start, end=end, arm_length=arm_length, transform_inv=opts.transform_inv)
+            self.path_arrow(start=start, end=end, arm_length=arm_length, transform_inv=opts.transform_inv)
 
     def draw_reticle(
         self,
@@ -362,7 +362,7 @@ class Drawing(ImageEncodingWithToImageMixin):
             # Direction arrow
             v_as = v_xnorm.scale(p2)
             v_ae = v_xnorm.scale(p5)
-            self._path_arrow(v_as, v_ae, arm_length=arrow_arm_length, transform_inv=opts.transform_inv)
+            self.path_arrow(v_as, v_ae, arm_length=arrow_arm_length, transform_inv=opts.transform_inv)
 
     def draw_histogram(
         self,
