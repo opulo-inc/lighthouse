@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .annotation import Annotator
+from .annotation import Annotator, ColorOrAuto
 from .circles import find_circles_with_known_diameter
 from .concentric_circles import find_concentric_circles
 from .filters import (
@@ -19,6 +19,7 @@ from .image_grid_chart import ImageGridChart
 
 __all__ = [
     "Annotator",
+    "ColorOrAuto",
     "ImageGridChart",
     "VisionImage",
     "VisionImageCheckpoint",

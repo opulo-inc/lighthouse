@@ -5,8 +5,7 @@
 from typing import Any, Literal, Self
 
 from glimmer.common.geometry import Angle, CameraPose, HasCameraPose, Matrix3, SpatialTransform, Vec2D, Vec2DLike
-from glimmer.vision import Annotator
-from glimmer.vision.drawing import ColorOrAuto
+from glimmer.vision import Annotator, ColorOrAuto
 
 from .board_pose import BoardPose
 from .placement_info import PlacementInfo

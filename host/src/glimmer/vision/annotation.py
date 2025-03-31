@@ -28,9 +28,12 @@ from glimmer.common.canvas2d import (
 )
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, OBBox2D, SpatialTransform, Vec2D, Vec2DLike
+from glimmer.common.geometry.circle import Circle
 
-from .drawing import ColorOrAuto, Drawing, DrawingKw
+from .drawing import Drawing, DrawingKw
 from .image import VisionImage, VisionImageCheckpoint
+
+type ColorOrAuto = Color | Literal["auto"]
 
 
 @dataclass(slots=True)
@@ -200,7 +203,10 @@ class Annotator(ImageEncodingWithToImageMixin):
     # Routines for drawing simple shapes, thin wrappers over Drawing.
     #
 
-    def _process_drawing_kw(self, kw: DrawingKw) -> DrawingKw:
+    def _process_drawing_kw(self, kw: DrawingKw, space: CoordinateSpaceOrMatrix = None) -> DrawingKw:
+        if space is not None:
+            kw["transform"] = self.matrix_for_space(space)
+
         # If both stroke and fill are set to auto, make sure they get set to the same color.
         if kw.get("fill_color") == "auto" and kw.get("stroke_color") == "auto":
             kw["fill_color"] = kw["stroke_color"] = self.next_qualitative_color()
@@ -223,13 +229,12 @@ class Annotator(ImageEncodingWithToImageMixin):
     ):
         kw.setdefault("stroke_color", "auto")
         kw.setdefault("thickness", self.styles.circle_thickness)
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=space)
 
         self.drawing.draw_circle(
             x,
             y,
             radius,
-            transform=self.matrix_for_space(space),
             **kw,
         )
 
@@ -252,11 +257,10 @@ class Annotator(ImageEncodingWithToImageMixin):
     ):
         kw.setdefault("stroke_color", "auto")
         kw.setdefault("thickness", self.styles.rect_thickness)
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=space)
 
         self.drawing.draw_rect(
             rect,
-            transform=self.matrix_for_space(space),
             **kw,
         )
 
@@ -279,11 +283,10 @@ class Annotator(ImageEncodingWithToImageMixin):
     ):
         kw.setdefault("stroke_color", "auto")
         kw.setdefault("thickness", self.styles.rect_thickness)
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=space)
 
         self.drawing.draw_rotated_rect(
             rect,
-            transform=self.matrix_for_space(space),
             **kw,
         )
 
@@ -307,12 +310,11 @@ class Annotator(ImageEncodingWithToImageMixin):
     ):
         kw.setdefault("stroke_color", "auto")
         kw.setdefault("thickness", self.styles.polyline_thickness)
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=space)
 
         self.drawing.draw_polyline(
             points,
             closed=closed,
-            transform=self.matrix_for_space(space),
             **kw,
         )
 
@@ -337,16 +339,15 @@ class Annotator(ImageEncodingWithToImageMixin):
         color: ColorOrAuto | EllipsisType = ...,
         thickness: float | EllipsisType = ...,
     ):
-        matrix = self.matrix_for_space(space)
         radius = radius if radius is not ... else max(self.canvas.width, self.canvas.height)
 
         kw = DrawingKw(
             thickness=self.styles.crosshair_thickness if thickness is ... else thickness,
             stroke_color=self.styles.crosshair_color if color is ... else color,
         )
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=space)
 
-        self.drawing.draw_crosshairs(x, y, radius, transform=matrix, **kw)
+        self.drawing.draw_crosshairs(x, y, radius, **kw)
 
     def draw_grid(
         self,
@@ -363,12 +364,12 @@ class Annotator(ImageEncodingWithToImageMixin):
             thickness=self.styles.grid_thickness if thickness is ... else thickness,
             stroke_color=self.styles.grid_color if color is ... else color,
         )
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=matrix)
 
         if center is ...:
             center = matrix.map_origin()
 
-        self.drawing.draw_grid(center=center, spacing=spacing, transform=matrix, **kw)
+        self.drawing.draw_grid(center=center, spacing=spacing, **kw)
 
     #
     # Specialized drawing routines
@@ -388,8 +389,6 @@ class Annotator(ImageEncodingWithToImageMixin):
         baseline: TextBaseline = "top",
         align: TextAlign = "left",
     ):
-        matrix = self.matrix_for_space(space)
-
         kw = DrawingKw(
             thickness=0,
             stroke_color=None,
@@ -398,7 +397,7 @@ class Annotator(ImageEncodingWithToImageMixin):
             outline_color=self.styles.label_outline_color if outline_color is ... else outline_color,
             outline_thickness=self.styles.label_outline_thickness if outline_thickness is ... else outline_thickness,
         )
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=space)
 
         font = font if font else self.styles.label_font
         self.drawing.draw_text(
@@ -408,7 +407,6 @@ class Annotator(ImageEncodingWithToImageMixin):
             font=font,
             baseline=baseline,
             align=align,
-            transform=matrix,
             **kw,
         )
 
@@ -448,42 +446,38 @@ class Annotator(ImageEncodingWithToImageMixin):
         thickness: float | EllipsisType = ...,
         fill_alpha: float | EllipsisType = ...,
     ):
+        circle = Circle(x, y, radius)
         matrix = self.matrix_for_space(space)
 
-        kw = DrawingKw(
-            thickness=self.styles.circle_thickness if thickness is ... else thickness,
+        if color == "auto":
+            color = self.next_qualitative_color()
+
+        fill_kw = DrawingKw(
             fill_color=color,
             fill_alpha=self.styles.circle_fill_alpha if fill_alpha is ... else fill_alpha,
+        )
+        fill_kw = self._process_drawing_kw(fill_kw, space=matrix)
+        with self.drawing.draw_context(fill_kw) as (ctx, _):
+            ctx.circle(x, y, radius)
+
+        stroke_kw = DrawingKw(
+            thickness=self.styles.circle_thickness if thickness is ... else thickness,
             stroke_color=color,
         )
-        kw = self._process_drawing_kw(kw)
-
-        x1, y1, radius1 = self.drawing.draw_circle(
-            x,
-            y,
-            radius,
-            transform=matrix,
-            **kw,
-        )
-
-        # Crosshair
-        self.context.begin_path()
-        self.context.line_segment(x1 - radius1, y1, x1 + radius1, y1)
-        self.context.line_segment(x1, y1 - radius1, x1, y1 + radius1)
-        self.context.stroke()
-
-        # Center dot
-        self.context.begin_path()
-        self.context.circle(x1, y1, kw.get("thickness", 0) * 1.5)
-        self.context.fill_style = self.context.stroke_style
-        self.context.fill()
+        stroke_kw = self._process_drawing_kw(stroke_kw, space=matrix)
+        with self.drawing.draw_context(stroke_kw) as (ctx, _):
+            ctx.circle(x, y, radius)
+            ctx.line_segment(x - radius, y, x + radius, y)
+            ctx.line_segment(x, y - radius, x, y + radius)
 
         if label:
+            # Screen space coordinates
+            x1, y1, radius1 = circle.transform(matrix)
             self.draw_label(
                 x1 + radius1 * 3 / 4,
                 y1 + radius1 * 3 / 4,
                 label,
-                color=kw.get("stroke_color"),
+                color=stroke_kw.get("stroke_color"),
             )
 
     def draw_rect_marker(
@@ -507,14 +501,15 @@ class Annotator(ImageEncodingWithToImageMixin):
             fill_alpha=self.styles.rect_fill_alpha if fill_alpha is ... else fill_alpha,
             stroke_color=color,
         )
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=matrix)
 
-        transformed = self.drawing.draw_rect(rect, transform=matrix, **kw)
+        self.drawing.draw_rect(rect, **kw)
 
         if label:
+            rect1 = rect.transform(matrix)
             self.draw_label(
-                transformed.left,
-                transformed.top,
+                rect1.left,
+                rect1.top,
                 label,
                 color=kw.get("stroke_color"),
                 baseline="bottom",
@@ -539,13 +534,15 @@ class Annotator(ImageEncodingWithToImageMixin):
             fill_alpha=self.styles.rect_fill_alpha if fill_alpha is ... else fill_alpha,
             stroke_color=color,
         )
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=matrix)
 
-        transformed = self.drawing.draw_rotated_rect(rect, transform=matrix, **kw)
+        self.drawing.draw_rotated_rect(rect, **kw)
 
-        bb = transformed.bbox2d
-        size = transformed.size
-        center = transformed.center
+        rect1 = rect.transform(matrix)
+
+        bb = rect1.bbox2d
+        size = rect1.size
+        center = rect1.center
         direction = rect.rotation.direction()
         direction = matrix.map_point(rect.center + direction) - center
 
@@ -590,20 +587,20 @@ class Annotator(ImageEncodingWithToImageMixin):
             outline_color=self.styles.arrow_outline_color if outline_color is ... else outline_color,
             outline_thickness=self.styles.arrow_outline_thickness if outline_thickness is ... else outline_thickness,
         )
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=matrix)
 
         if arm_length is ...:
             arm_length = self.styles.arrow_arm_length
 
-        start1, _ = self.drawing.draw_arrow(
+        self.drawing.draw_arrow(
             start,
             end,
             arm_length=arm_length,
-            transform=matrix,
             **kw,
         )
 
         if label:
+            start1 = matrix.map_point(start)
             self.draw_label(
                 start1.x,
                 start1.y,
@@ -636,23 +633,24 @@ class Annotator(ImageEncodingWithToImageMixin):
             outline_color=self.styles.reticle_outline_color if outline_color is ... else outline_color,
             outline_thickness=self.styles.reticle_outline_thickness if outline_thickness is ... else outline_thickness,
         )
-        kw = self._process_drawing_kw(kw)
+        kw = self._process_drawing_kw(kw, space=matrix)
 
         radius = radius if radius is not ... else self.styles.reticle_radius
         feature_size = feature_size if feature_size is not ... else self.styles.reticle_feature_size
 
-        x, y, r = self.drawing.draw_recticle(
+        self.drawing.draw_reticle(
             *map(float, position),
             radius=radius,
             direction=direction,
             feature_size=feature_size,
-            transform=matrix,
             **kw,
         )
 
         if label:
-            lx = x
-            ly = y + r + kw.get("outline_thickness", 0) * 3
+            x1, y1, r1 = Circle(*position, radius=radius).transform(matrix)
+
+            lx = x1
+            ly = y1 + r1 + kw.get("outline_thickness", 0) * 3
             self.draw_label(
                 lx,
                 ly,
