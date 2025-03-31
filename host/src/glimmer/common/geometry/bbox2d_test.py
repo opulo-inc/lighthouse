@@ -6,6 +6,7 @@ import rich.pretty
 from pydantic import TypeAdapter
 
 from .bbox2d import BBox2D
+from .matrix3 import Matrix3
 from .vec2d import Vec2D
 
 
@@ -158,6 +159,33 @@ def test_operations():
 
     assert Vec2D(0, 0) in BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
     assert Vec2D(5, 5) not in BBox2D(Vec2D(-1, -1), Vec2D(1, 1))
+
+
+def test_transform():
+    bb0 = BBox2D(Vec2D(0, 0), Vec2D(1, 1))
+    mat_i = Matrix3.create_identity()
+    bb1 = bb0.transform(mat_i)
+    assert bb1 == bb0
+
+    mat_t = Matrix3.create_translation(10, 20)
+    bb1 = bb0.transform(mat_t)
+    assert bb1.start == Vec2D(10, 20)
+    assert bb1.end == Vec2D(11, 21)
+
+    mat_s = Matrix3.create_scale(2, 3)
+    bb1 = bb0.transform(mat_s)
+    assert bb1.start == Vec2D(0, 0)
+    assert bb1.end == Vec2D(2, 3)
+
+    mat_r = Matrix3.create_rotation(90)
+    bb1 = bb0.transform(mat_r)
+    assert bb1.start == Vec2D(-1, 0)
+    assert bb1.end == Vec2D(0, 1)
+
+    mat = Matrix3.create_translation(5, 5).scale(2, 2)
+    bb1 = bb0.transform(mat)
+    assert bb1.start == Vec2D(5, 5)
+    assert bb1.end == Vec2D(7, 7)
 
 
 def test_repr():

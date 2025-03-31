@@ -2,8 +2,15 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Self
+
 from ._bboxbase import BBoxBase
 from .vec2d import Vec2D, Vec2DLike
+
+if TYPE_CHECKING:
+    from .matrix3 import Matrix3
 
 
 class BBox2D(BBoxBase, vectype=Vec2D):
@@ -82,3 +89,14 @@ class BBox2D(BBoxBase, vectype=Vec2D):
     @property
     def corners(self) -> tuple[Vec2D, Vec2D, Vec2D, Vec2D]:
         return (self.top_left, self.top_right, self.bottom_right, self.bottom_left)
+
+    def transform(self, matrix: Matrix3) -> Self:
+        """Applies the given transformation matrix and returns a new bounding box.
+
+        This applies the matrix to the box's start and end points and constructs a new box from the transformed points.
+
+        NOTE: This may produce unexpected results for non-similar transformations - perspective, skew, non-uniform
+        scale, etc.
+        """
+        start, end = matrix.map_points((self.start, self.end))
+        return self.__class__(start, end)
