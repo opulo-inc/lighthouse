@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from types import EllipsisType
@@ -33,12 +34,12 @@ from glimmer.common.geometry.circle import Circle
 from .drawing import Drawing, DrawingKw
 from .image import VisionImage, VisionImageCheckpoint
 
-type ColorOrAuto = Color | Literal["auto"]
+type ColorOrAuto = Color | Literal["auto", "last"]
 
 
 @dataclass(slots=True)
 class AnnotationStyles:
-    label_font = '16px "Noto Sans", sans-serif'
+    label_font = 'bold 16px "Noto Sans", sans-serif'
     label_color: Color = "#FFFFFF"
     label_outline_color: Color = "#000"
     label_outline_thickness = 3
@@ -86,6 +87,7 @@ class Annotator(ImageEncodingWithToImageMixin):
     height: int
     styles: AnnotationStyles
     drawing: Drawing
+    last_qualitative_color: Color
 
     def __init__(self, src: IImageBitmap | SupportsImageData | Self, *, camera_pose: CameraPose | None = None):
         super().__init__()
@@ -108,6 +110,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         self.width = self.canvas.width
         self.height = self.canvas.height
         self.styles = AnnotationStyles()
+        self.last_qualitative_color = "#fff"
         self.context = self.canvas.get_context()
         self.context.text_baseline = "top"
         self.context.line_cap = "round"
@@ -151,7 +154,7 @@ class Annotator(ImageEncodingWithToImageMixin):
                 return Matrix3.create_identity()
 
     def next_qualitative_color(self):
-        color = colormaps.nth(self.styles.qualitative_colormap, self._n)
+        self.last_qualitative_color = color = colormaps.nth(self.styles.qualitative_colormap, self._n)
         self._n += 1
         return color
 
@@ -207,14 +210,20 @@ class Annotator(ImageEncodingWithToImageMixin):
         if space is not None:
             kw["transform"] = self.matrix_for_space(space)
 
-        # If both stroke and fill are set to auto, make sure they get set to the same color.
+        # If both stroke and fill are set to auto/last, make sure they get set to the same color.
+        if kw.get("fill_color") == "last" and kw.get("stroke_color") == "last":
+            kw["fill_color"] = kw["stroke_color"] = self.last_qualitative_color
         if kw.get("fill_color") == "auto" and kw.get("stroke_color") == "auto":
             kw["fill_color"] = kw["stroke_color"] = self.next_qualitative_color()
 
         if kw.get("fill_color") == "auto":
             kw["fill_color"] = self.next_qualitative_color()
+        if kw.get("fill_color") == "last":
+            kw["fill_color"] = self.last_qualitative_color
         if kw.get("stroke_color") == "auto":
             kw["stroke_color"] = self.next_qualitative_color()
+        if kw.get("stroke_color") == "last":
+            kw["stroke_color"] = self.last_qualitative_color
 
         return kw
 
@@ -658,4 +667,83 @@ class Annotator(ImageEncodingWithToImageMixin):
                 color=kw.get("stroke_color"),
                 baseline="top",
                 align="center",
+            )
+
+    def draw_rotation_marker(
+        self,
+        position: Vec2DLike,
+        start: Angle,
+        delta: Angle,
+        *,
+        radius: float | EllipsisType = ...,
+        space: CoordinateSpaceOrMatrix = None,
+        label: str | None = None,
+        color: ColorOrAuto = "auto",
+        thickness: float | EllipsisType = ...,
+        outline_color: Color | EllipsisType = ...,
+        outline_thickness: float | EllipsisType = ...,
+        draw_extension_lines: bool | Literal["start", "end", "both"] = True,
+        inner_radius: float | None = None,
+    ):
+        position = Vec2D.create(position)
+        radius = radius if radius is not ... else self.styles.reticle_radius
+        inner_radius = inner_radius or 0
+        matrix = self.matrix_for_space(space)
+
+        kw = DrawingKw(
+            fill_color=None,
+            stroke_color=color,
+            thickness=self.styles.arrow_thickness if thickness is ... else thickness,
+            outline_color=self.styles.arrow_outline_color if outline_color is ... else outline_color,
+            outline_thickness=self.styles.arrow_outline_thickness if outline_thickness is ... else outline_thickness,
+        )
+        kw = self._process_drawing_kw(kw, space=matrix)
+
+        arm_length = self.styles.arrow_arm_length
+
+        end = start + delta
+        nearly_end = end - Angle(degrees=math.copysign(0.01, delta.radians))
+        mid = start + (delta * 0.5)
+
+        start_dir = start.direction()
+        end_dir = end.direction()
+        mid_dir = mid.direction()
+
+        arc_start = position + start_dir.scale(radius)
+        arc_mid = position + mid_dir.scale(radius)
+        arc_end = position + end_dir.scale(radius)
+        arc_nearly_end = position + nearly_end.direction().scale(radius)
+        ext_start = position + start_dir.scale(inner_radius)
+        ext_end = position + end_dir.scale(inner_radius)
+
+        if draw_extension_lines is not False:
+            ext_kw = kw | DrawingKw(outline_color=None)
+            with self.drawing.draw_context(ext_kw) as (ctx, opts):
+                if draw_extension_lines in ("start", "both", True):
+                    ctx.move_to(*ext_start)
+                    ctx.line_to(*arc_start)
+                if draw_extension_lines in ("end", "both", True):
+                    ctx.move_to(*arc_end)
+                    ctx.line_to(*ext_end)
+
+        with self.drawing.draw_context(kw) as (ctx, opts):
+            ctx.arc(
+                *position,
+                radius=radius,
+                start=start.radians,
+                end=end.radians,
+                counterclockwise=delta.radians < 0,
+            )
+            self.drawing.path_arrow(arc_nearly_end, arc_end, arm_length=arm_length, transform_inv=opts.transform_inv)
+
+        if label:
+            offset = arm_length * 2
+            arc_mid = position + mid_dir.scale(radius + matrix.inverse().map_radius(offset))
+            label_anchor = matrix.map_point(arc_mid)
+            self.draw_label(
+                *label_anchor,
+                text=label,
+                color=kw.get("stroke_color"),
+                baseline="middle",
+                align="left" if label_anchor.x > position.x else "right",
             )
