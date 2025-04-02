@@ -37,9 +37,9 @@ from .image import VisionImage, VisionImageCheckpoint
 type ColorOrAuto = Color | Literal["auto", "last"]
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=False)
 class AnnotationStyles:
-    label_font = 'bold 16px "Noto Sans", sans-serif'
+    label_font: str = 'bold 16px "Noto Sans", sans-serif'
     label_color: Color = "#FFFFFF"
     label_outline_color: Color = "#000"
     label_outline_thickness = 3
