@@ -4,15 +4,14 @@
 
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass, field
 
-import numpy as np
-
+from glimmer.common import colormaps
 from glimmer.common.canvas2d import Canvas, Color
 from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, Vec2D, Vec2DLike
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
 from glimmer.vision.drawing import Drawing
+from glimmer.vision.image import VisionImage
 
 
 class Visualizer:
@@ -55,6 +54,12 @@ class Visualizer:
         drawing = self._create_canvas(pose)
         self._bottom_scene.draw(drawing, state)
         return drawing.context.canvas
+
+    def top_snapshot(self, state: LumenSimulatorState):
+        return VisionImage(self.render_top_camera(state), camera_pose=state.top_camera_pose())
+
+    def bottom_snapshot(self, state: LumenSimulatorState):
+        return VisionImage(self.render_bottom_camera(state), camera_pose=state.bottom_camera_pose())
 
 
 @dataclass
@@ -211,7 +216,7 @@ class _TopScene:
     def _draw_nozzle(self, drawing: Drawing, position: Vec2D, rotation: float, runout: Vec2D, color: Color):
         # NOTE: Negative because the nozzle rotates clockwise and the coordinate plane is flipped.
         direction = Angle(degrees=-rotation)
-        drawing.draw_recticle(*position, radius=10, direction=direction, stroke_color=color, thickness=2)
+        drawing.draw_reticle(*position, radius=10, direction=direction, stroke_color=color, thickness=2)
 
     def _draw_camera_frame(self, drawing: Drawing, camera: CameraPose):
         bb = BBox2D(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))
@@ -232,7 +237,6 @@ class _BottomScene:
         self._draw_nozzle(
             drawing,
             position=state.left_position(),
-            rotation=state.a_axis,
             runout=state.left_runout(),
         )
 
@@ -243,10 +247,89 @@ class _BottomScene:
                 transform,
             )
 
+        if self.config.show_debug_markers:
+            self._draw_debug_markers(drawing, state)
+
+    def _draw_debug_markers(self, drawing: Drawing, state: LumenSimulatorState):
+        colors = iter(colormaps.qualitative_light())
+
+        # Nozzle
+        position = state.left_position()
+        rotation = state.left_rotation().flip()
+        tip_position = state.left_position() + state.left_runout()
+        runout_circle = state.left_runout_circle
+        runout_center = position + runout_circle[:2]
+        runout_phase = state.left_runout_phase
+        runout_phase_start = Angle(degrees=runout_phase).flip().direction().scale(runout_circle[2])
+
+        # Nozzle position
+        c = next(colors)
+        drawing.draw_crosshairs(
+            *position,
+            radius=0.2,
+            stroke_color=c,
+            thickness=0.1,
+        )
+
+        # Runout orbit
+        c = next(colors)
+        drawing.draw_circle(
+            *runout_center,
+            radius=0.05,
+            stroke_color=c,
+            thickness=0.1,
+        )
+        drawing.draw_circle(
+            *runout_center,
+            radius=runout_circle[2],
+            stroke_color=c,
+            thickness=0.1,
+        )
+        drawing.draw_circle(
+            *runout_center + runout_phase_start,
+            radius=0.2,
+            stroke_color=c,
+            thickness=0.1,
+        )
+
+        # Tip position
+        drawing.draw_reticle(
+            *tip_position,
+            radius=1,
+            direction=rotation,
+            stroke_color=next(colors),
+            thickness=0.1,
+            feature_size=0.2,
+        )
+
+        # Part
+        part_transform = state.left_part_transform()
+        part_center = part_transform.map_origin()
+        part_direction = part_transform.map_vector((1, 0))
+        part_orbit_radius = (part_center - runout_center).magnitude()
+
+        drawing.draw_circle(
+            *runout_center,
+            radius=part_orbit_radius,
+            stroke_color=next(colors),
+            thickness=0.1,
+        )
+        drawing.draw_reticle(
+            *part_center, radius=1, direction=part_direction, feature_size=0.3, stroke_color=next(colors), thickness=0.1
+        )
+
+        # Crosshairs
+        drawing.draw_crosshairs(*state.bottom_camera_position, radius=100, stroke_color="#f00", thickness=0.02)
+
     def _draw_grid(self, drawing: Drawing, center: Vec2DLike):
         drawing.draw_grid(center, spacing=5, stroke_color="#fff2", thickness=0.1)
 
-    def _draw_nozzle(self, drawing: Drawing, position: Vec2D, rotation: float, runout: Vec2D):
+    def _draw_nozzle(
+        self,
+        drawing: Drawing,
+        position: Vec2D,
+        runout: Vec2D,
+    ):
         body_color = "#335"
         bolt_dark = "#171f28"
         bolt_bright = "#707ca8"
@@ -289,12 +372,6 @@ class _BottomScene:
         ]
         for size, runout_factor, color in rings:
             drawing.draw_circle(*(position + runout.scale(runout_factor)), radius=size / 2, fill_color=color)
-
-        if self.config.show_debug_markers:
-            direction = Angle(degrees=-rotation)
-            drawing.draw_recticle(
-                *position, radius=5, direction=direction, stroke_color=self.config.colors.debug, thickness=0.1
-            )
 
     def _draw_sot_233(self, drawing: Drawing, transform: Matrix3):
         # NOTE: I put in the coordinates below 90 degrees off, lol, this corrects that.
@@ -344,20 +421,3 @@ if __name__ == "__main__":
     v.render_overview(state).to_image().save("overview.png")
     v.render_top_camera(state).to_image().save("top_camera.png")
     v.render_bottom_camera(state).to_image().save("bottom_camera.png")
-
-    for n in np.linspace(0, 360, num=20):
-        x, y = state.bottom_camera_position
-        state = LumenSimulatorState(
-            x_axis=x,
-            y_axis=y,
-            a_axis=n,
-            left_part="sot-223",
-            left_runout_circle=(0, 0, 1),
-            left_runout_phase=0,
-            left_pick_offset=(1, 1),
-            left_pick_rotation=20,
-        )
-        print(n)
-        v.render_overview(state).to_image().save("overview.png")
-        v.render_bottom_camera(state).to_image().save("bottom_camera.png")
-        time.sleep(0.1)
