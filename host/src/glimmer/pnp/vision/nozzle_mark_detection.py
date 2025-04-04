@@ -54,7 +54,7 @@ def detect_nozzle_marks(
         blur=21,
     )
 
-    marks = [NozzleMarkResult.from_image_space(c, camera_pose=img.camera_pose) for c in circles]
+    marks = [NozzleMarkResult.create_from_image_space(c, camera_pose=img.camera_pose) for c in circles]
 
     if create_annotations:
         ann = Annotator(start_img)

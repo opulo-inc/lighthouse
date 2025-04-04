@@ -69,7 +69,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[Circle]]):
             img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
 
         circle = Circle(data["px"])
-        posed = CameraPosedValue[Circle].from_image_space(circle, camera_pose=camera_pose)
+        posed = CameraPosedValue[Circle].create_from_image_space(circle, camera_pose=camera_pose)
 
         return cls(
             image=img,

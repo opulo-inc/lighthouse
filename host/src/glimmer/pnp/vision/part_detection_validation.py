@@ -70,7 +70,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2D]]):
             rotation=rotation,
         )
 
-        posed_obb = CameraPosedValue.from_image_space(obb, camera_pose=camera_pose)
+        posed_obb = CameraPosedValue.create_from_image_space(obb, camera_pose=camera_pose)
 
         return cls(
             image=img,

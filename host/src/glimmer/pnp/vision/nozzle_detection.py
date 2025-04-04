@@ -71,7 +71,7 @@ def detect_nozzle(
         return None
 
     final_circle_px = Circle(circles[-1])
-    final_circle = NozzleTipResult.from_image_space(final_circle_px, camera_pose=img.camera_pose)
+    final_circle = NozzleTipResult.create_from_image_space(final_circle_px, camera_pose=img.camera_pose)
 
     if create_annotations:
         ann = Annotator(img.first_checkpoint)

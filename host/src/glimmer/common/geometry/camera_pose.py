@@ -339,13 +339,25 @@ class CameraPosedValue[T: SupportsCameraPoseTransform]:
     camera_pose: CameraPose
 
     @classmethod
-    def from_image_space(cls, value: T, *, camera_pose: CameraPose) -> Self:
+    def create_from_image_space(cls, value: T, camera_pose: CameraPose) -> Self:
         camera_value = value.transform(camera_pose.camera.reverse)
         world_value = value.transform(camera_pose.world_camera.reverse)
 
         return cls(
             image=value,
             camera=camera_value,
+            world=world_value,
+            camera_pose=camera_pose,
+        )
+
+    @classmethod
+    def create_from_camera_space(cls, value: T, camera_pose: CameraPose) -> Self:
+        image_value = value.transform(camera_pose.camera.forward)
+        world_value = value.transform(camera_pose.world.reverse)
+
+        return cls(
+            image=image_value,
+            camera=value,
             world=world_value,
             camera_pose=camera_pose,
         )

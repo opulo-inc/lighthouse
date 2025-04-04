@@ -42,7 +42,9 @@ def detect_fiducials(
     smallest_circles = [group[-1] for group in groups]
 
     # Apply the camera pose to transform image space circles into the world and camera space fiducials.
-    fiducials = [FiducialResult.from_image_space(Circle(c), camera_pose=img.camera_pose) for c in smallest_circles]
+    fiducials = [
+        FiducialResult.create_from_image_space(Circle(c), camera_pose=img.camera_pose) for c in smallest_circles
+    ]
 
     if create_annotations:
         ann = Annotator(img.first_checkpoint)
