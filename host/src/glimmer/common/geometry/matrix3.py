@@ -366,13 +366,13 @@ class Matrix3:
         return np.array_equal(self._elements, _IDENTITY_ELEMENTS)
 
     def is_nearly_identity(self, tolerance=1e-6) -> bool:
-        return bool(np.all(np.isclose(self._elements, _IDENTITY_ELEMENTS, tolerance)))
+        return np.allclose(self._elements, _IDENTITY_ELEMENTS, tolerance)
 
     def has_perspective(self) -> bool:
         """True if this matrix has any perspective factors."""
         return not np.array_equal(self._elements[6:], [0, 0, 1])
 
-    def is_uniform_scale_translate(self):
+    def is_uniform_scale_translate(self, tolerance=1e-6):
         """True if this transformation *at most* scales uniformly and translates.
 
         NOTE: Reflection is still considered uniform as long as the scale preserves sizes.
@@ -384,16 +384,16 @@ class Matrix3:
         scale_y = self._elements[_SCALEY]
         skew_x = self._elements[_SKEWX]
         skew_y = self._elements[_SKEWY]
-        return np.isclose(skew_x, 0) and np.isclose(skew_y, 0) and np.isclose(abs(scale_x), abs(scale_y))
+        return np.allclose([skew_x, skew_y, abs(scale_x)], [0, 0, abs(scale_y)], rtol=tolerance, atol=tolerance)
 
-    def is_scale_translate(self):
+    def is_scale_translate(self, tolerance=1e-6):
         """True if this transformation *at most* scales and translates. Non-uniform scale and reflection is allowed."""
         if self.has_perspective():
             return False
 
         skew_x = self._elements[_SKEWX]
         skew_y = self._elements[_SKEWY]
-        return np.isclose(skew_x, 0) and np.isclose(skew_y, 0)
+        return np.allclose([skew_x, skew_y], [0, 0], atol=tolerance)
 
     def is_similarity(self, tolerance: float = 1e-6) -> bool:
         """True if this transformation only applies rotation, translation, reflection, and uniform scale.
@@ -405,7 +405,7 @@ class Matrix3:
 
         # Check if the scale factors are uniform
         mx, my = self._elements[_SCALEX], self._elements[_SCALEY]
-        if not np.isclose(abs(mx), abs(my), atol=tolerance):
+        if not np.isclose(abs(mx), abs(my), tolerance):
             return False
 
         # Check if the 2x2 rotation matrix preserves orthogonality (rotation/reflection)
@@ -413,7 +413,7 @@ class Matrix3:
         perp_dot = mx * my - sx * sy
 
         # if it's degenerate, it's definitely not a similarity transform.
-        if np.isclose(perp_dot, 0, tolerance):
+        if np.isclose(perp_dot, 0, rtol=tolerance):
             return False
 
         # If the basis vectors are perpendicular, then it's uniform scale / reflection.

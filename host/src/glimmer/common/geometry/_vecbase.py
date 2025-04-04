@@ -73,7 +73,7 @@ class VecBase:
     # Comparison
     #
 
-    def is_close(self, other: Iterable[float], rel=1e-09, abs=1e-09) -> bool:  # noqa: A002
+    def is_close(self, other: Iterable[float], rel: float = 1e-09, abs: float = 1e-9) -> bool:  # noqa: A002
         return all(isclose(an, bn, rel_tol=rel, abs_tol=abs) for an, bn in zip(self, other, strict=False))
 
     #
