@@ -34,7 +34,7 @@ class VisualSeeker:
         super().__init__()
         self.move = move
         self.measure = measure
-        self._log = logging.bind(prefix="visualseeker")
+        self._log = logging.bind(prefix="visual-seeker")
 
     def seek(
         self,
@@ -80,7 +80,7 @@ class VisualSeeker:
             measure_position = next_position
 
         else:
-            logging.info(f"seeking exhausted after {iterations} iterations")
+            self._log.info(f"seeking exhausted after {iterations} iterations")
 
         return VisualSeekResult(
             final_position=measure_position,
