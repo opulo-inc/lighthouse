@@ -15,9 +15,9 @@ from glimmer.vision.image import VisionImage
 
 
 class Visualizer:
-    def __init__(self, config: Config):
+    def __init__(self, config: Config | None = None):
         super().__init__()
-        self.config = config
+        self.config = config or Config()
         self._top_scene = _TopScene(self.config)
         self._bottom_scene = _BottomScene(self.config)
 
