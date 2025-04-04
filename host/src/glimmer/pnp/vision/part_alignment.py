@@ -47,6 +47,8 @@ from typing import Literal, Protocol
 from glimmer.common import colormaps, logging
 from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D, Vec2DLike
 from glimmer.vision import Annotator, VisionImage
+from glimmer.vision.image import VisionImageAnnotation
+from glimmer.vision.image_grid_chart import ImageGridChart
 
 from .part_detection import PartDetectionFn, PartDetectionResult
 
@@ -183,6 +185,31 @@ class PartAligner:
         self.results.append(result)
 
         return result
+
+    @property
+    def result(self) -> PartAlignmentResult | PartAlignmentFailure | None:
+        if not self.results:
+            return None
+        return self.results[-1]
+
+    def chart_results(self) -> ImageGridChart:
+        snapshots = (result.snapshot for result in self.results)
+        images = [snapshot.last_annotation or snapshot.last_checkpoint for snapshot in snapshots]
+
+        chart = ImageGridChart(
+            columns=1,
+            rows=len(images),
+            cell_size=(1280, 720),
+            row_labels=[f"{n}" for n in range(len(images))],
+            cell_have_labels=True,
+        )
+
+        for n, img in enumerate(images):
+            chart.draw_cell(0, n, image=img, label=img.label if isinstance(img, VisionImageAnnotation) else None)
+
+        chart.draw()
+
+        return chart
 
 
 def solve_alignment(
