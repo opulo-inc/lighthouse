@@ -37,7 +37,7 @@ def test_solve_alignment_angular_error():
     # This tests `solve_alignment()` with the part having *only* angular error and no positional error. In this case,
     # the resulting motion plan should only rotate and should rotate exactly `-1 * angular error`.
     #
-    # This case runs through 360° and checks `solve_alignment()` with angular error of -44° and +44°, which is right at
+    # This case runs through 360° and checks `solve_alignment()` with angular error of -40° and +40°, which is right at
     # the edge of what it's designed to handle.
 
     for n in range(360):
