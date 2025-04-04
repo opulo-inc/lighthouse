@@ -13,7 +13,12 @@ from glimmer.simulator.lumen_simulator import LumenSimulatorState
 from .part_alignment_simulation import simulate_once
 from .part_detection import PartDetector
 
-_save_as_counter = (f"frames/{n:04n}.png" for n in itertools.count())
+SAVE_IMAGES = False
+
+if SAVE_IMAGES:
+    _save_as_counter = (f"frames/{n:04n}.png" for n in itertools.count())
+else:
+    _save_as_counter = (None for _ in itertools.count())
 
 
 def assert_result_motion(
