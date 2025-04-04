@@ -1,11 +1,13 @@
-# Copyright (c) 2024 Opulo, Inc
+# Copyright (c) 2025 Opulo, Inc
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from __future__ import annotations
 
+import dataclasses
 import math
-from typing import Literal
+from dataclasses import dataclass
+from typing import Literal, Protocol, override
 
 import numpy as np
 
@@ -26,16 +28,32 @@ from glimmer.vision.features import (
 )
 
 
-class PartDetectionResult(CameraPosedValue[OBBox2D]):
-    def draw(self, annotator: Annotator, *, space: CoordinateSpace, **kwargs):
-        match space:
-            case "image":
-                obb = self.image
-            case "camera":
-                obb = self.camera
-            case "world":
-                obb = self.world
-        annotator.draw_rotated_rect_marker(obb, space=space, **kwargs)
+class PartDetectionFn(Protocol):
+    def __call__(self, img: VisionImage) -> PartDetectionResult | None: ...
+
+
+@dataclass(kw_only=True, slots=True)
+class PartDetector(PartDetectionFn):
+    """Wrapper for `detect_part()` that gathers parameters ahead of time. Essentially a fancy `functools.partial()`."""
+
+    part_radius: float
+    light_sensitivity: float = 0.5
+
+    # Advanced parameters
+    speckle_filter_size: int = 3
+    speckle_filter_iterations: int = 3
+    create_annotations: bool = False
+    speckle_filter_shape: Literal["rect", "circle"] = "circle"
+
+    # Really advanced parameters
+    strategy: Literal["contour", "corner"] = "contour"
+    crop_padding: int = 15
+    crop_size_factor: float = 3
+    part_radius_factor: float = 2
+
+    @override
+    def __call__(self, img: VisionImage) -> PartDetectionResult | None:
+        return detect_part(img, **dataclasses.asdict(self))
 
 
 def detect_part(
@@ -114,7 +132,7 @@ def detect_part(
     if obb is None:
         return None
 
-    result = PartDetectionResult.from_image_space(obb, camera_pose=img.camera_pose)
+    result = PartDetectionResult.create_from_image_space(obb, camera_pose=img.camera_pose)
 
     if create_annotations:
         ann = Annotator(img.first_checkpoint)
@@ -124,6 +142,18 @@ def detect_part(
         img.add_annotation(ann, label=f"result (camera space) = {result.camera:0.1f}")
 
     return result
+
+
+class PartDetectionResult(CameraPosedValue[OBBox2D]):
+    def draw(self, annotator: Annotator, *, space: CoordinateSpace, **kwargs):
+        match space:
+            case "image":
+                obb = self.image
+            case "camera":
+                obb = self.camera
+            case "world":
+                obb = self.world
+        annotator.draw_rotated_rect_marker(obb, space=space, **kwargs)
 
 
 def _preprocess_image(
