@@ -5,10 +5,11 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Glimmer Host",
+            "name": "Debug Host",
             "type": "debugpy",
             "request": "launch",
-            "module": "glimmer"
-        }
+            "module": "glimmer",
+            "cwd": "${workspaceFolder}/host",
+        },
     ]
 }
