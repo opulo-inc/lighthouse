@@ -18,13 +18,10 @@ from .visualizer import Config, Visualizer
 
 def main():
     v = Visualizer(Config(show_debug_markers=True))
-    state = LumenSimulatorState()
-    render = None
 
     win = "window"
 
     def update(*args, **kwargs):
-        nonlocal state, render, win
         a = cv2.getTrackbarPos("nozzle", win)
         runout_r = cv2.getTrackbarPos("runout_r", win) / 100 * 5.0
         runout_x = cast(float, np.interp(cv2.getTrackbarPos("runout_x", win), [0, 100], [-5, 5]))
@@ -34,10 +31,7 @@ def main():
         pick_y = cast(float, np.interp(cv2.getTrackbarPos("pick_y", win), [0, 100], [-5, 5]))
         pick_a = cast(float, np.interp(cv2.getTrackbarPos("pick_a", win), [0, 100], [-360, 360]))
 
-        x, y = state.bottom_camera_position
         state = LumenSimulatorState(
-            x_axis=x,
-            y_axis=y,
             a_axis=a,
             left_part="sot-223",
             left_runout_circle=(runout_x, runout_y, runout_r),
@@ -45,7 +39,10 @@ def main():
             left_pick_offset=(pick_x, pick_y),
             left_pick_rotation=pick_a,
         )
+        state.x_axis, state.y_axis = state.bottom_camera_position
+
         render = v.render_bottom_camera(state)
+
         cv2.imshow(win, VisionImage(render).mat)
 
     import cv2
