@@ -54,6 +54,10 @@ class PickAndPlace:
 
         motion.on_state_changed(self._handle_motion_state_changed)
 
+    #
+    # Internals
+    #
+
     def _update_state(self, **kwargs):
         state = model_replace(self.state(), **kwargs)
 
@@ -100,6 +104,32 @@ class PickAndPlace:
             raise NotCalibratedError()
         if nozzle is not None and nozzle not in self.settings.nozzles:
             raise InvalidNozzleError(nozzle, self.settings.nozzles)
+
+    #
+    # Movement
+    #
+
+    def home(self) -> None:
+        self._check(connected=True)
+        motion = self.motion
+
+        # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
+        # safe Z zone. Figure out how to handle this.
+
+        # TODO: Handle homing errors
+        motion.home(["x", "y"])
+        motion.home(["z"])
+        motion.safe_z()
+
+        # Reset rotational axes, since they could be left at a random value by previous usage.
+        motion.move({f"r_{name}": 0 for name in self.settings.nozzles})
+
+        self._wait_for_moves_to_finish()
+
+        self._update_state(
+            xy_calibrated=False,
+            xy_offset=Vec2D(0, 0),
+        )
 
     def move_xy_uncalibrated(
         self,
@@ -235,27 +265,21 @@ class PickAndPlace:
     def move_nozzle_to_bottom_camera(self, nozzle: str):
         self.move_nozzle_xy(nozzle, *self.bottom_camera_position, safe_z=True)
 
-    def home(self) -> None:
-        self._check(connected=True)
-        motion = self.motion
+    #
+    # Other physical actuators
+    #
 
-        # TODO: It's possible to damage the machine if attempting to home without the user manually putting the heads in the
-        # safe Z zone. Figure out how to handle this.
+    def enable_vacuum(self, nozzle: str) -> None:
+        self._check(nozzle=nozzle)
+        self.motion.enable_vacuum(nozzle)
 
-        # TODO: Handle homing errors
-        motion.home(["x", "y"])
-        motion.home(["z"])
-        motion.safe_z()
+    def disable_vacuum(self, nozzle: str) -> None:
+        self._check(nozzle=nozzle)
+        self.motion.disable_vacuum(nozzle)
 
-        # Reset rotational axes, since they could be left at a random value by previous usage.
-        motion.move({f"r_{name}": 0 for name in self.settings.nozzles})
-
-        self._wait_for_moves_to_finish()
-
-        self._update_state(
-            xy_calibrated=False,
-            xy_offset=Vec2D(0, 0),
-        )
+    #
+    # Vision
+    #
 
     @property
     def bottom_camera_pose(self) -> CameraPose:
@@ -321,27 +345,9 @@ class PickAndPlace:
 
         return snapshot
 
-    def calibrate_xy(self, *, iterations: int = 4) -> VisualSeekResult:
-        self._check(connected=True)
-
-        if not self.state().homed:
-            self.home()
-
-        self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
-
-        expected_position = self.settings.homing_fiducial_position
-
-        result = self.seek_fiducial(expected_position=expected_position, uncalibrated_move=True, iterations=iterations)
-
-        self._update_state(xy_offset=result.offset_from_start, xy_calibrated=True)
-
-        self._log.success(
-            "measured homing fiducial and calibrated x/y",
-            final_position=result.final_position,
-            offset=result.offset_from_start,
-        )
-
-        return result
+    #
+    # Vision-directed movement
+    #
 
     def seek_fiducial(
         self,
@@ -377,13 +383,35 @@ class PickAndPlace:
 
         return seeker.seek(starting_position=expected_position, iterations=iterations)
 
-    def enable_vacuum(self, nozzle: str) -> None:
-        self._check(nozzle=nozzle)
-        self.motion.enable_vacuum(nozzle)
+    #
+    # Calibration
+    #
 
-    def disable_vacuum(self, nozzle: str) -> None:
-        self._check(nozzle=nozzle)
-        self.motion.disable_vacuum(nozzle)
+    def calibrate_xy(self, *, iterations: int = 4) -> VisualSeekResult:
+        self._check(connected=True)
+
+        if not self.state().homed:
+            self.home()
+
+        self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
+
+        expected_position = self.settings.homing_fiducial_position
+
+        result = self.seek_fiducial(expected_position=expected_position, uncalibrated_move=True, iterations=iterations)
+
+        self._update_state(xy_offset=result.offset_from_start, xy_calibrated=True)
+
+        self._log.success(
+            "measured homing fiducial and calibrated x/y",
+            final_position=result.final_position,
+            offset=result.offset_from_start,
+        )
+
+        return result
+
+    #
+    # Higher-level actions
+    #
 
     def pick(self, nozzle: str, x: float, y: float, z: float) -> None:
         self._check(nozzle=nozzle)
