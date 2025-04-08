@@ -15,11 +15,11 @@ from .types import Color4f, ColorValue
 
 def ensure_color4f(color: Color4f | ColorValue) -> Color4f:
     if isinstance(color, str):
-        return css_color_to_rgba_cached(color)
+        return css_color_to_rgba_4f_cached(color)
     return color
 
 
-def oklch_to_rgba(l: float, c: float, h: float, a: float) -> Color4f:  # noqa: E741
+def oklch_to_rgba_4f(l: float, c: float, h: float, a: float) -> Color4f:  # noqa: E741
     """Converts Oklch color to sRGB color.
 
     Refs:
@@ -52,13 +52,19 @@ def _linear_rgb_to_srgb(x):
     return 12.92 * x
 
 
-def rgba_to_hex(r: float, g: float, b: float, a: float) -> str:
-    """Converts a Color4f to an RGBA hex string."""
+def rgba_4f_to_u8_tuple(r: float, g: float, b: float, a: float) -> tuple[int, int, int, int]:
+    """Converts a Color4f to a tuple of four 8-bit values."""
     ri, gi, bi, ai = (int(c * 255) for c in (r, g, b, a))
+    return ri, gi, bi, ai
+
+
+def rgba_4f_to_hex(r: float, g: float, b: float, a: float) -> str:
+    """Converts a Color4f to an RGBA hex string."""
+    ri, gi, bi, ai = rgba_4f_to_u8_tuple(r, g, b, a)
     return f"#{ri:02x}{gi:02x}{bi:02x}{ai:02x}"
 
 
-def hex_to_rgba(val: str) -> Color4f:
+def hex_to_rgba_4f(val: str) -> Color4f:
     """Converts an RGB / RGBA hex value to a Color4f.
 
     Supported formats:
@@ -94,7 +100,7 @@ def hex_to_rgba(val: str) -> Color4f:
 _color_func_expr = re.compile(r"^(?P<func>(?:\w+?))\((?P<args>.+?)\)$")
 
 
-def css_color_to_rgba(value: str) -> Color4f:
+def css_color_to_rgba_4f(value: str) -> Color4f:
     """Extremely limited implementation of css color value parsing.
 
     Supported formats:
@@ -115,7 +121,7 @@ def css_color_to_rgba(value: str) -> Color4f:
 
     # RGB hex values
     if value.startswith("#"):
-        return hex_to_rgba(value)
+        return hex_to_rgba_4f(value)
 
     # Color function values
     if (match := _color_func_expr.match(value)) is not None:
@@ -150,8 +156,8 @@ def css_color_to_rgba(value: str) -> Color4f:
 
 
 @functools.lru_cache(maxsize=128)
-def css_color_to_rgba_cached(value: str) -> Color4f:
-    return css_color_to_rgba(value)
+def css_color_to_rgba_4f_cached(value: str) -> Color4f:
+    return css_color_to_rgba_4f(value)
 
 
 def _css_rgb_color_func(r: str, g: str, b: str, a: str) -> Color4f:
@@ -190,7 +196,7 @@ def _css_oklch_color_func(l: str, c: str, h: str, a: str) -> Color4f:  # noqa: E
     hf = _css_angle_or_number(h)
     af = _clamp_0_1(_css_number_or_percentage(a)[0])
 
-    return oklch_to_rgba(lf, cf, hf, af)
+    return oklch_to_rgba_4f(lf, cf, hf, af)
 
 
 def _css_angle_or_number(value) -> float:
