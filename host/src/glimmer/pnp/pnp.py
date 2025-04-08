@@ -16,6 +16,8 @@ from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
+from glimmer.pnp.vision.part_alignment import PartAligner, PartAlignmentFailure, PartAlignmentResult
+from glimmer.pnp.vision.part_detection import PartDetectionFn
 from glimmer.vision import Annotator, VisionImage
 
 from .errors import (
@@ -382,6 +384,54 @@ class PickAndPlace:
         seeker = VisualSeeker(move=move_fn, measure=measure_fn)
 
         return seeker.seek(starting_position=expected_position, iterations=iterations)
+
+    def create_part_aligner(
+        self,
+        *,
+        nozzle: str,
+        detector: PartDetectionFn,
+        z_offset: float = 0,
+    ) -> PartAligner:
+        xy_ref = self.bottom_camera_position
+        z_ref = self.settings.bottom_camera.focal_plane_z
+
+        def move_fn(x: float, y: float, a: float):
+            xy = xy_ref + Vec2D(x, y)
+
+            self.move_nozzle_xy(nozzle, *xy, safe_z=True)
+            self.move_nozzle_z(nozzle, z_ref + z_offset)
+            self.rotate_nozzle(nozzle, a)
+
+        def snapshot_fn():
+            return self.take_snapshot("bottom")
+
+        return PartAligner(
+            move_fn=move_fn,
+            snapshot_fn=snapshot_fn,
+            detect_fn=detector,
+        )
+
+    def align_part(
+        self,
+        *,
+        nozzle: str,
+        detector: PartDetectionFn,
+        target_rotation: float | Angle,
+        z_offset: float = 0,
+        iterations: int = 3,
+        angular_tolerance: float | Angle = 0.1,
+        linear_tolerance: float = 0.01,
+    ) -> PartAlignmentFailure | PartAlignmentResult:
+        aligner = self.create_part_aligner(nozzle=nozzle, detector=detector, z_offset=z_offset)
+
+        result = aligner.align(
+            target_rotation=target_rotation,
+            iterations=iterations,
+            angular_tolerance=angular_tolerance,
+            linear_tolerance=linear_tolerance,
+        )
+
+        return result
 
     #
     # Calibration

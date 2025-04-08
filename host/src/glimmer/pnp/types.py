@@ -22,6 +22,8 @@ class CameraSettings(pydantic.BaseModel):
     pixels_per_mm: float = 1
     flip_y: bool = True
     settle_time: float = 2
+    # TODO: Should this default to safe_z?
+    focal_plane_z: float = 63 / 2
 
     @classmethod
     def create_default_top(cls) -> CameraSettings:
