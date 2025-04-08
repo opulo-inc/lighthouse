@@ -65,11 +65,10 @@ type AnnotationTypes = _AnnotationTypes | set[_AnnotationTypes] | bool | None
 
 
 class MoveFn(Protocol):
-    def __call__(self, x: float, y: float, z: float, a: float) -> None:
+    def __call__(self, x: float, y: float, a: float) -> None:
         """Moves and rotates the nozzle in camera space, where:
 
         - `x` & `y` are relative to the camera's position.
-        - `z` is relative to the height where the nozzle is in focus.
         - `a` is rotation counter-clockwise.
         """
         ...
@@ -119,17 +118,16 @@ class PartAligner:
         self,
         target_rotation: Angle | float = 0,
         *,
-        starting_position: Vec2DLike = (0, 0),
-        nozzle_z: float = 0,  # NOTE: Relative to camera focal point!
         iterations: int = 3,
         angular_tolerance: Angle | float = 0.1,
         linear_tolerance: float = 0.01,
         create_annotations: AnnotationTypes = False,
     ) -> PartAlignmentFailure | PartAlignmentResult:
-        """Iteratively align the part."""
-        self.results = []
+        """Iteratively align the part.
 
-        starting_position = Vec2D.create(starting_position)
+        NOTE: Alignment always starts at position (0, 0) with the nozzle rotated to `target_rotation`.
+        """
+        self.results = []
 
         if not isinstance(target_rotation, Angle):
             target_rotation = Angle(degrees=target_rotation)
@@ -139,7 +137,7 @@ class PartAligner:
 
         self._log.info(f"starting alignment, target={target_rotation::sh}")
 
-        measure_position = starting_position
+        measure_position = Vec2D(0, 0)
         nozzle_rotation = target_rotation
         result = None
 
@@ -152,7 +150,6 @@ class PartAligner:
                 target_rotation=target_rotation,
                 nozzle_position=measure_position,
                 nozzle_rotation=nozzle_rotation,
-                nozzle_z=nozzle_z,
                 create_annotations=create_annotations,
             )
 
@@ -184,7 +181,6 @@ class PartAligner:
         target_rotation: Angle | float,
         nozzle_position: Vec2DLike,  # NOTE: camera space!
         nozzle_rotation: Angle | float,
-        nozzle_z: float = 0,  # NOTE: Relative to camera focal point!
         create_annotations: AnnotationTypes = False,
     ) -> PartAlignmentResult | PartAlignmentFailure:
         """Perform a single alignment and measurement step."""
@@ -198,7 +194,7 @@ class PartAligner:
         nozzle_position = Vec2D.create(nozzle_position)
 
         # Move the nozzle, take a picture.
-        self.move_fn(nozzle_position.x, nozzle_position.y, nozzle_z, nozzle_rotation.degrees)
+        self.move_fn(nozzle_position.x, nozzle_position.y, nozzle_rotation.degrees)
         snapshot = self.snapshot_fn()
 
         # Detect the part and get its pose

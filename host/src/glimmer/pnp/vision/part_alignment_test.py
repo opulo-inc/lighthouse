@@ -136,12 +136,12 @@ def test_solve_alignment_combined_error():
 class HostStub:
     def __init__(self):
         super().__init__()
-        self.moves = []
+        self.moves: list[tuple[float, float, float]] = []
         self.snapshots = []
         self.detect_results = []
 
-    def move(self, x: float, y: float, z: float, a: float):
-        self.moves.append((x, y, z, a))
+    def move(self, x: float, y: float, a: float):
+        self.moves.append((x, y, a))
 
     def snapshot(self) -> VisionImage:
         return self.snapshots.pop(0)
@@ -177,7 +177,7 @@ def test_part_aligner_align_once_no_op():
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
     assert aligner.results == [result]
-    assert host.moves == [(0, 0, 0, 0)]
+    assert host.moves == [(0, 0, 0)]
 
 
 def test_part_aligner_align_once_detection_failure():
@@ -194,7 +194,7 @@ def test_part_aligner_align_once_detection_failure():
 
     assert isinstance(result, PartAlignmentFailure)
     assert aligner.results == [result]
-    assert host.moves == [(0, 0, 0, 0)]
+    assert host.moves == [(0, 0, 0)]
 
 
 def test_part_aligner_align_no_op():
@@ -215,7 +215,7 @@ def test_part_aligner_align_no_op():
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
     assert aligner.results == [result]
-    assert host.moves == [(0, 0, 0, 0)]
+    assert host.moves == [(0, 0, 0)]
 
 
 def test_part_aligner_align_two_step():
@@ -248,9 +248,9 @@ def test_part_aligner_align_two_step():
     assert len(aligner.results) == 2
     assert host.moves == [
         # first move to the initial measurement location.
-        (0, 0, 0, 0),
+        (0, 0, 0),
         # second move to the adjusted part location and second measurement location.
-        (-1, -2, 0, 0),
+        (-1, -2, 0),
     ]
 
 
@@ -289,11 +289,11 @@ def test_part_aligner_align_exhaust():
     assert len(aligner.results) == 3
     assert host.moves == [
         # first move to the initial measurement location.
-        (0, 0, 0, 0),
+        (0, 0, 0),
         # second move to the adjusted part location and second measurement location.
-        (-1, -2, 0, 0),
+        (-1, -2, 0),
         # second move to the adjusted part location and third measurement location.
-        (2, 2, 0, 0),
+        (2, 2, 0),
     ]
 
 
@@ -306,4 +306,4 @@ def test_part_aligner_align_detection_failure():
     result = aligner.align(target_rotation=Angle(degrees=0))
 
     assert isinstance(result, PartAlignmentFailure)
-    assert host.moves == [(0, 0, 0, 0)]
+    assert host.moves == [(0, 0, 0)]
