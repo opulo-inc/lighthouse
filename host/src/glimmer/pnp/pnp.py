@@ -9,6 +9,7 @@ import time
 from glimmer.cameraio import CameraName, ICameraIO
 from glimmer.common import logging
 from glimmer.common.geometry import Angle, Vec2D, Vec3D
+from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
@@ -250,6 +251,18 @@ class PickAndPlace:
             xy_offset=Vec2D(0, 0),
         )
 
+    @property
+    def bottom_camera_pose(self) -> CameraPose:
+        return self.settings.bottom_camera.pose()
+
+    @property
+    def bottom_camera_position(self) -> Vec2D:
+        return self.settings.bottom_camera.position
+
+    @property
+    def top_camera_pose(self) -> CameraPose:
+        return self.settings.top_camera.pose().with_position(self.state().head_position)
+
     def take_snapshot(
         self,
         camera: CameraName,
@@ -261,8 +274,10 @@ class PickAndPlace:
         match camera:
             case "top":
                 config = self.settings.top_camera
+                pose = self.top_camera_pose
             case "bottom":
                 config = self.settings.bottom_camera
+                pose = self.bottom_camera_pose
             case "vision":
                 msg = "can't snapshot the virtual vision feed"
                 raise ValueError(msg)
@@ -276,8 +291,6 @@ class PickAndPlace:
         if settle_time > 0:
             self._log.info(f"waiting {settle_time}s for camera to settle...")
             time.sleep(settle_time)
-
-        pose = config.pose().with_position(self.state().head_position)
 
         snapshot = VisionImage(
             self.cameraio.take_snapshot(camera),
