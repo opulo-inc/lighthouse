@@ -314,7 +314,12 @@ class _BottomScene:
             thickness=0.1,
         )
         drawing.draw_reticle(
-            *part_center, radius=1, direction=part_direction, feature_size=0.3, stroke_color=next(colors), thickness=0.1
+            *part_center,
+            radius=1.2,
+            direction=part_direction,
+            feature_size=0.3,
+            stroke_color=next(colors),
+            thickness=0.1,
         )
 
         # Crosshairs

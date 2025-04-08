@@ -106,6 +106,9 @@ class LumenSimulatorState:
     def right_rotation(self) -> Angle:
         return Angle(degrees=self.b_axis)
 
+    def safe_z(self) -> float:
+        return sum(self.z_limits) / 2
+
     def left_runout(self) -> Vec2D:
         return self._calculate_runout(
             circle=self.left_runout_circle,
@@ -161,8 +164,8 @@ class LumenSimulatorState:
         return (
             Matrix3.create_identity()
             .translate(nozzle_position + nozzle_runout)
-            .rotate(-nozzle_rotation)
-            .rotate(-pick_rotation)
+            .rotate(nozzle_rotation)
+            .rotate(pick_rotation)
             .translate(-pick_offset)
         )
 
