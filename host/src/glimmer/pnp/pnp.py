@@ -232,6 +232,9 @@ class PickAndPlace:
         dst = self.state().nozzles[nozzle].rotation.degrees + degrees
         return self.rotate_nozzle(nozzle, dst)
 
+    def move_nozzle_to_bottom_camera(self, nozzle: str):
+        self.move_nozzle_xy(nozzle, *self.bottom_camera_position, safe_z=True)
+
     def home(self) -> None:
         self._check(connected=True)
         motion = self.motion
