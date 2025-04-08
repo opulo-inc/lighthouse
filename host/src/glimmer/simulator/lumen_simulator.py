@@ -128,8 +128,7 @@ class LumenSimulatorState:
         center = Vec2D(x, y)
         total_rotation = rotation.degrees + phase
 
-        # NOTE: Negative because the nozzle rotates clockwise and the coordinate plane is flipped.
-        runout = center + Vec2D(r, 0).rotate(Angle(degrees=-total_rotation))
+        runout = center + Vec2D(r, 0).rotate(Angle(degrees=total_rotation))
         return runout
 
     def left_part_transform(self) -> Matrix3:

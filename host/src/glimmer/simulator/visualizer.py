@@ -214,8 +214,7 @@ class _TopScene:
         drawing.draw_circle(*position, radius=4, fill_color="#666")
 
     def _draw_nozzle(self, drawing: Drawing, position: Vec2D, rotation: float, runout: Vec2D, color: Color):
-        # NOTE: Negative because the nozzle rotates clockwise and the coordinate plane is flipped.
-        direction = Angle(degrees=-rotation)
+        direction = Angle(degrees=rotation)
         drawing.draw_reticle(*position, radius=10, direction=direction, stroke_color=color, thickness=2)
 
     def _draw_camera_frame(self, drawing: Drawing, camera: CameraPose):
@@ -255,12 +254,12 @@ class _BottomScene:
 
         # Nozzle
         position = state.left_position()
-        rotation = state.left_rotation().flip()
+        rotation = state.left_rotation()
         tip_position = state.left_position() + state.left_runout()
         runout_circle = state.left_runout_circle
         runout_center = position + runout_circle[:2]
         runout_phase = state.left_runout_phase
-        runout_phase_start = Angle(degrees=runout_phase).flip().direction().scale(runout_circle[2])
+        runout_phase_start = Angle(degrees=runout_phase).direction().scale(runout_circle[2])
 
         # Nozzle position
         c = next(colors)
