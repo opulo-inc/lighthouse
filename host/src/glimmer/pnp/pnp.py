@@ -41,6 +41,7 @@ class PickAndPlace:
         self.cameraio = cameraio
 
         self._log = logging.bind(prefix="pnp")
+        self._last_move_time = time.monotonic()
 
         self.settings = settings if settings is not None else PickAndPlaceSettings()
 
@@ -81,6 +82,10 @@ class PickAndPlace:
     def _handle_motion_state_changed(self, state: MotionControllerState):
         self._update_state()
 
+    def _wait_for_moves_to_finish(self):
+        self.motion.finish_moves()
+        self._last_move_time = time.monotonic()
+
     def _check(self, *, connected=True, homed=False, xy_calibrated=False, nozzle: str | None = None):
         state = self.state()
         if connected and not state.connected:
@@ -109,7 +114,8 @@ class PickAndPlace:
 
         # TODO: Calls to motion are blocking. We might consider making this async.
         motion.move(axes=dict(x=dest.x, y=dest.y))
-        motion.finish_moves()
+
+        self._wait_for_moves_to_finish()
 
         self._update_state(machine_position=dest)
 
@@ -150,7 +156,7 @@ class PickAndPlace:
     def move_safe_z(self):
         self._check(homed=True)
         self.motion.safe_z()
-        self.motion.finish_moves()
+        self._wait_for_moves_to_finish()
         self._update_state()
 
     def move_nozzle_xy(
@@ -194,7 +200,7 @@ class PickAndPlace:
 
         nozzle_axis = f"z_{nozzle}"
         self.motion.move(axes={nozzle_axis: z})
-        self.motion.finish_moves()
+        self._wait_for_moves_to_finish()
 
         self._update_state()
         return z
@@ -209,7 +215,7 @@ class PickAndPlace:
 
         nozzle_axis = f"r_{nozzle}"
         self.motion.move(axes={nozzle_axis: degrees})
-        self.motion.finish_moves()
+        self._wait_for_moves_to_finish()
 
         nozzles = self.state().nozzles
         nozzles[nozzle].rotation = Angle(degrees=degrees)
@@ -237,7 +243,7 @@ class PickAndPlace:
         # Reset rotational axes, since they could be left at a random value by previous usage.
         motion.move({f"r_{name}": 0 for name in self.settings.nozzles})
 
-        motion.finish_moves()
+        self._wait_for_moves_to_finish()
 
         self._update_state(
             xy_calibrated=False,
@@ -261,13 +267,15 @@ class PickAndPlace:
                 msg = "can't snapshot the virtual vision feed"
                 raise ValueError(msg)
 
-        # TODO: We only need to sleep if the machine moved recently enough to cause the camera image to not yet be
-        # stable.
         if settle_time is None:
             settle_time = config.settle_time
 
-        self._log.info(f"waiting {settle_time}s for camera to settle...")
-        time.sleep(settle_time)
+        now = time.monotonic()
+        settle_time = settle_time - (self._last_move_time - now)
+
+        if settle_time > 0:
+            self._log.info(f"waiting {settle_time}s for camera to settle...")
+            time.sleep(settle_time)
 
         pose = config.pose().with_position(self.state().head_position)
 
