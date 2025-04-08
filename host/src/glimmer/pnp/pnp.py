@@ -7,7 +7,10 @@ from __future__ import annotations
 import time
 
 from glimmer.cameraio import CameraName, ICameraIO
+from glimmer.cameraio.types import CameraControlValues
 from glimmer.common import logging
+from glimmer.common.canvas2d.color import ensure_color4f, rgba_4f_to_u8_tuple
+from glimmer.common.canvas2d.types import Color
 from glimmer.common.geometry import Angle, Vec2D, Vec3D
 from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.pydantic import model_replace
@@ -262,6 +265,14 @@ class PickAndPlace:
     @property
     def top_camera_pose(self) -> CameraPose:
         return self.settings.top_camera.pose().with_position(self.state().head_position)
+
+    def set_camera_lights(self, camera: CameraName, color: Color):
+        color_u8 = rgba_4f_to_u8_tuple(*ensure_color4f(color))
+        self.motion.set_light(camera, *color_u8)
+
+    def set_camera_exposure(self, camera: CameraName, exposure_time: int):
+        controls = CameraControlValues(exposure_time=exposure_time)
+        self.cameraio.set_camera_controls(camera, controls)
 
     def take_snapshot(
         self,
