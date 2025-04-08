@@ -33,12 +33,12 @@ class SimulatedHost:
     def bottom_camera_position(self) -> Vec2D:
         return Vec2D.create(self.state.bottom_camera_position)
 
-    def move(self, xy: Vec2D, a: Angle):
-        xy += self.bottom_camera_position
+    def move(self, x: float, y: float, z: float, a: float):
+        xy = self.bottom_camera_position + Vec2D(x, y)
         self.state.x_axis = xy.x
         self.state.y_axis = xy.y
-        # NOTE: Nozzle rotates clockwise.
-        self.state.a_axis = a.flip().degrees
+        self.state.z_axis = self.state.safe_z() + z
+        self.state.a_axis = a
 
     def snapshot(self) -> VisionImage:
         return self.visualizer.bottom_snapshot(self.state)

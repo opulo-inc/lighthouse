@@ -140,8 +140,8 @@ class HostStub:
         self.snapshots = []
         self.detect_results = []
 
-    def move(self, xy: Vec2D, a: Angle):
-        self.moves.append((xy, a))
+    def move(self, x: float, y: float, z: float, a: float):
+        self.moves.append((x, y, z, a))
 
     def snapshot(self) -> VisionImage:
         return self.snapshots.pop(0)
@@ -151,9 +151,6 @@ class HostStub:
 
 
 def make_aligner():
-    # move_fn = mock.create_autospec(MoveFn, instance=True)
-    # snapshot_fn = mock.create_autospec(SnapshotFn, instance=True)
-    # detect_fn = mock.create_autospec(PartDetectionFn, instance=True)
     host = HostStub()
     aligner = PartAligner(move_fn=host.move, snapshot_fn=host.snapshot, detect_fn=host.detect)
     return host, aligner
@@ -180,7 +177,7 @@ def test_part_aligner_align_once_no_op():
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
     assert aligner.results == [result]
-    assert host.moves == [(Vec2D(0, 0), Angle(degrees=0))]
+    assert host.moves == [(0, 0, 0, 0)]
 
 
 def test_part_aligner_align_once_detection_failure():
@@ -197,7 +194,7 @@ def test_part_aligner_align_once_detection_failure():
 
     assert isinstance(result, PartAlignmentFailure)
     assert aligner.results == [result]
-    assert host.moves == [(Vec2D(0, 0), Angle(degrees=0))]
+    assert host.moves == [(0, 0, 0, 0)]
 
 
 def test_part_aligner_align_no_op():
@@ -218,7 +215,7 @@ def test_part_aligner_align_no_op():
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
     assert aligner.results == [result]
-    assert host.moves == [(Vec2D(0, 0), Angle(degrees=0))]
+    assert host.moves == [(0, 0, 0, 0)]
 
 
 def test_part_aligner_align_two_step():
@@ -251,9 +248,9 @@ def test_part_aligner_align_two_step():
     assert len(aligner.results) == 2
     assert host.moves == [
         # first move to the initial measurement location.
-        (Vec2D(0, 0), Angle(degrees=0)),
+        (0, 0, 0, 0),
         # second move to the adjusted part location and second measurement location.
-        (Vec2D(-1, -2), Angle(degrees=0)),
+        (-1, -2, 0, 0),
     ]
 
 
@@ -292,11 +289,11 @@ def test_part_aligner_align_exhaust():
     assert len(aligner.results) == 3
     assert host.moves == [
         # first move to the initial measurement location.
-        (Vec2D(0, 0), Angle(degrees=0)),
+        (0, 0, 0, 0),
         # second move to the adjusted part location and second measurement location.
-        (Vec2D(-1, -2), Angle(degrees=0)),
+        (-1, -2, 0, 0),
         # second move to the adjusted part location and third measurement location.
-        (Vec2D(2, 2), Angle(degrees=0)),
+        (2, 2, 0, 0),
     ]
 
 
@@ -309,4 +306,4 @@ def test_part_aligner_align_detection_failure():
     result = aligner.align(target_rotation=Angle(degrees=0))
 
     assert isinstance(result, PartAlignmentFailure)
-    assert host.moves == [(Vec2D(0, 0), Angle(degrees=0))]
+    assert host.moves == [(0, 0, 0, 0)]

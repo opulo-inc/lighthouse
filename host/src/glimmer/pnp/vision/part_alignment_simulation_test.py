@@ -35,7 +35,7 @@ def assert_result_motion(
     if delta_position_magnitude is not None:
         assert result.delta_position.magnitude() == pytest.approx(delta_position_magnitude, rel=1e-1, abs=1e-1)
 
-    assert result.delta_rotation.degrees == pytest.approx(delta_rotation, abs=1e1)
+    assert result.delta_rotation.degrees == pytest.approx(delta_rotation, rel=1e-1, abs=1)
 
 
 @pytest.mark.slow
@@ -101,7 +101,7 @@ def test_angular_error():
             )
 
             # First result should rotate.
-            assert_result_motion(aligner.results[0], (0, 0), m)
+            assert_result_motion(aligner.results[0], (0, 0), -m)
             # Second result should be aligned.
             assert_result_motion(aligner.results[1], (0, 0), 0)
 
