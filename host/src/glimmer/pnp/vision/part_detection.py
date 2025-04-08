@@ -4,13 +4,13 @@
 
 from __future__ import annotations
 
-import dataclasses
 import math
 from dataclasses import dataclass
 from typing import Literal, Protocol, override
 
 import numpy as np
 
+from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, OBBox2D, Vec2DLike
 from glimmer.vision import (
     Annotator,
@@ -53,7 +53,7 @@ class PartDetector(PartDetectionFn):
 
     @override
     def __call__(self, img: VisionImage) -> PartDetectionResult | None:
-        return detect_part(img, **dataclasses.asdict(self))
+        return detect_part(img, **shallow_asdict(self))
 
 
 def detect_part(
