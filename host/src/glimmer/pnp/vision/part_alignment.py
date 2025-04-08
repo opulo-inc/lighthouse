@@ -35,16 +35,24 @@ Terminology:
   target pose.
 - *Run-out* refers to the nozzle's tendency to orbit around the nozzle position instead of rotating in place.
 
+Future work:
+
+- The nozzle likely moves in an ellipse instead of strictly in a circle. It may be a good idea to try to characterize,
+  model, and account for this.
+- Fancier part detection could give give absolute orientation information which would allow absolute alignment instead
+  of relative alignment.
+- More sophisticated illumination techniques, such as backlighting, can lead to *far* better detection results and
+  faster alignment, it may be worth exploring.
 """
 
 from __future__ import annotations
 
-import dataclasses
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Literal, Protocol
 
 from glimmer.common import colormaps, logging
+from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D, Vec2DLike
 from glimmer.vision import Annotator, VisionImage
 from glimmer.vision.image import VisionImageAnnotation
@@ -57,7 +65,9 @@ type AnnotationTypes = _AnnotationTypes | set[_AnnotationTypes] | bool | None
 
 
 class MoveFn(Protocol):
-    def __call__(self, xy: Vec2D, a: Angle) -> None: ...
+    def __call__(self, xy: Vec2D, a: Angle) -> None:
+        """Moves and rotates the nozzle in camera space."""
+        ...
 
 
 class SnapshotFn(Protocol):
@@ -76,7 +86,8 @@ class PartAligner:
     It stops either when it has exhausted all iterations or when the part's pose is within a given tolerance. It is
     *very* similar to `VisualSeeker`.
 
-    NOTE: All rotations are *counter-clockwise* in **camera**/**world** space. This matches KiCAD.
+    NOTE: All positions are in bottom **camera** space, relative to the camera center.
+    NOTE: All rotations are *counter-clockwise* in **camera**/**world** space. This matches KiCAD and the machine.
     """
 
     def __init__(
@@ -86,6 +97,12 @@ class PartAligner:
         snapshot_fn: SnapshotFn,
         detect_fn: PartDetectionFn,
     ):
+        """
+        Args:
+        - `move_fn(xy, a)` should move the nozzle to the given **camera space** x, y, and rotation.
+        - `snapshot_fn()` should return a `VisionImage` taken from the bottom camera.
+        - `detect_fn(img)` should typically be an instance of `PartDetector`.
+        """
         super().__init__()
         self.move_fn = move_fn
         self.snapshot_fn = snapshot_fn
@@ -99,10 +116,11 @@ class PartAligner:
         *,
         starting_position: Vec2DLike = (0, 0),
         iterations: int = 3,
-        angular_tolerance: Angle | float = 0.05,
+        angular_tolerance: Angle | float = 0.1,
         linear_tolerance: float = 0.01,
         create_annotations: AnnotationTypes = False,
     ) -> PartAlignmentFailure | PartAlignmentResult:
+        """Iteratively align the part."""
         self.results = []
 
         starting_position = Vec2D.create(starting_position)
@@ -156,11 +174,21 @@ class PartAligner:
     def align_once(
         self,
         *,
-        target_rotation: Angle,
-        nozzle_position: Vec2D,
-        nozzle_rotation: Angle,
+        target_rotation: Angle | float,
+        nozzle_position: Vec2DLike,  # NOTE: camera space!
+        nozzle_rotation: Angle | float,
         create_annotations: AnnotationTypes = False,
     ) -> PartAlignmentResult | PartAlignmentFailure:
+        """Perform a single alignment and measurement step."""
+
+        if not isinstance(target_rotation, Angle):
+            target_rotation = Angle(degrees=target_rotation)
+
+        if not isinstance(nozzle_rotation, Angle):
+            nozzle_rotation = Angle(degrees=nozzle_rotation)
+
+        nozzle_position = Vec2D.create(nozzle_position)
+
         # Move the nozzle, take a picture.
         self.move_fn(nozzle_position, nozzle_rotation)
         snapshot = self.snapshot_fn()
@@ -259,10 +287,8 @@ def solve_alignment(
     # axis of rotation differs and therefor reduces the accuracy of this estimation. In practice it tends to work well
     # even with a fair amount of runout.
 
-    # The estimated axis of rotation (e) is the nozzle's position in **camera** space. The nozzle's position is given
-    # in world space, so we have to move it into camera space.
-    camera_pose = detected.camera_pose
-    axis_of_rotation = camera_pose.world_to_camera(nozzle_position)
+    # The estimated axis of rotation (e) is the nozzle's position in **camera** space.
+    axis_of_rotation = nozzle_position
 
     # Using the axis of rotation (e), angular displacement (Δθ), and measured part center (p₀), we can estimate
     # the post-rotation center position (p₁) via a rotation & translation matrix:
@@ -288,7 +314,6 @@ def solve_alignment(
 
     result = PartAlignmentSolution(
         detected=detected,
-        measured=measured,
         target_position=target_position,
         target_rotation=target_rotation,
         nozzle_position=nozzle_position,
@@ -307,7 +332,6 @@ def solve_alignment(
 @dataclass(kw_only=True, frozen=True)
 class PartAlignmentSolution:
     detected: PartDetectionResult
-    measured: OBBox2D  # in camera space, should be detected.camera.normalized()
 
     target_position: Vec2D  # in camera space, always (0, 0) (camera center). included for completeness.
     target_rotation: Angle  # in world space
@@ -337,7 +361,7 @@ class PartAlignmentResult(PartAlignmentSolution):
 
     @classmethod
     def create(cls, snapshot: VisionImage, solution: PartAlignmentSolution) -> PartAlignmentResult:
-        return cls(snapshot=snapshot, **dataclasses.asdict(solution))
+        return cls(snapshot=snapshot, **shallow_asdict(solution))
 
     def label(self) -> str:
         return f"measured={self.measured::sh}, target={self.target_rotation::sh}, {self.label_motion()})"
@@ -353,10 +377,12 @@ class PartAlignmentResult(PartAlignmentSolution):
             abs(self.delta_rotation.degrees) < angular_tolerance and self.delta_position.magnitude() < linear_tolerance
         )
 
-    @cached_property
-    def obb_0(self) -> OBBox2D:
-        """The part bounding box before any movement, same as `measured`, included for completeness."""
-        return self.measured
+    @property
+    def measured(self) -> OBBox2D:
+        """The part bounding box in camera space before any movement, same as `detected.measured`."""
+        return self.detected.camera
+
+    obb_0 = measured
 
     @cached_property
     def obb_1(self) -> OBBox2D:

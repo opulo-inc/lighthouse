@@ -34,6 +34,7 @@ class SimulatedHost:
         return Vec2D.create(self.state.bottom_camera_position)
 
     def move(self, xy: Vec2D, a: Angle):
+        xy += self.bottom_camera_position
         self.state.x_axis = xy.x
         self.state.y_axis = xy.y
         # NOTE: Nozzle rotates clockwise.
@@ -62,7 +63,6 @@ def simulate_once(
     )
 
     aligner.align(
-        starting_position=Vec2D.create(host.bottom_camera_position),
         target_rotation=target_rotation,
         create_annotations={"result"} if save_as else None,
     )
