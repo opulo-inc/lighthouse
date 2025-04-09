@@ -5,31 +5,36 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal, Protocol, override
+from typing import Literal, Protocol, cast, override
 
 import numpy as np
 
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, OBBox2D, Vec2DLike
+from glimmer.common.numpy_ext import Float64x2Array
 from glimmer.vision import (
     Annotator,
     VisionImage,
     filters,
     morphology,
 )
-from glimmer.vision.annotation import CoordinateSpace
-from glimmer.vision.contours import find_contours
+from glimmer.vision.contours import Contour, find_contours
 from glimmer.vision.features import (
     canny_edge,
     corners_harris,
     corners_shi_tomasi,
     corners_subpix,
 )
+from glimmer.vision.image import VisionImageAnnotation
+
+type _ContoursArray = Sequence[Contour]
+type _PointsArray = Float64x2Array
 
 
 class PartDetectionFn(Protocol):
-    def __call__(self, img: VisionImage) -> PartDetectionResult | None: ...
+    def __call__(self, image: VisionImage) -> PartDetectionResult | PartDetectionFailure: ...
 
 
 @dataclass(kw_only=True, slots=True)
@@ -42,7 +47,6 @@ class PartDetector(PartDetectionFn):
     # Advanced parameters
     speckle_filter_size: int = 3
     speckle_filter_iterations: int = 3
-    create_annotations: bool = False
     speckle_filter_shape: Literal["rect", "circle"] = "circle"
 
     # Really advanced parameters
@@ -50,20 +54,94 @@ class PartDetector(PartDetectionFn):
     crop_padding: int = 15
     crop_size_factor: float = 3
     part_radius_factor: float = 2
+    create_detailed_checkpoints: bool = False
 
     @override
-    def __call__(self, img: VisionImage) -> PartDetectionResult | None:
-        return detect_part(img, **shallow_asdict(self))
+    def __call__(self, image: VisionImage) -> PartDetectionResult | PartDetectionFailure:
+        return detect_part(image, **shallow_asdict(self))
+
+
+@dataclass(frozen=True, kw_only=True)
+class _ResultCommon:
+    image: VisionImage
+
+    # NOTE: These may end up consuming a fair amount of memory if we aren't careful, but typically these are pretty
+    # small (1 to 10kB), which is nothing compared to the size of a 720p image (~3MB). We could eagerly "bake" them into
+    # an annotation, but that consumes CPU time which is precious on the Raspberry Pi.
+    contours: _ContoursArray | None = None
+    corners: _PointsArray | None = None
+
+    def create_annotations(self) -> tuple[VisionImageAnnotation, ...]:
+        return (self.create_keypoints_annotation(),)
+
+    def create_keypoints_annotation(self) -> VisionImageAnnotation:
+        ann = Annotator(self.image.first_checkpoint)
+        ann.darken(0.5)
+
+        count = 0
+
+        if self.contours is not None:
+            count = len(self.contours)
+            for contour in self.contours:
+                ann.draw_polyline(contour, closed=False, stroke_color="auto", thickness=1)
+                ann.draw_crosshairs(*contour.centroid, radius=3, color="last", thickness=1.5)
+        if self.corners is not None:
+            count = len(self.corners)
+            for x, y in self.corners:
+                ann.draw_circle(x, y, 2, fill_color="auto")
+
+        return self.image.add_annotation(ann, label=f"{count} keypoints")
+
+
+@dataclass(frozen=True, kw_only=True)
+class PartDetectionResult(_ResultCommon):
+    obb: CameraPosedValue[OBBox2D]
+
+    @classmethod
+    def create(cls, *, image: VisionImage, obb: OBBox2D, contours=None, corners=None):
+        return cls(
+            image=image,
+            obb=CameraPosedValue.create_from_image_space(obb, camera_pose=image.camera_pose),
+            contours=contours,
+            corners=corners,
+        )
+
+    @classmethod
+    def create_from_camera_space(cls, *, image: VisionImage, obb: OBBox2D, contours=None, corners=None):
+        return cls(
+            image=image,
+            obb=CameraPosedValue.create_from_camera_space(obb, camera_pose=image.camera_pose),
+            contours=contours,
+            corners=corners,
+        )
+
+    @override
+    def create_annotations(self) -> tuple[VisionImageAnnotation, ...]:
+        return (*super().create_annotations(), self.create_result_annotation())
+
+    def create_result_annotation(self) -> VisionImageAnnotation:
+        ann = Annotator(self.image.first_checkpoint)
+        ann.darken(0.5)
+        # ann.zoom_px(1.5)
+        ann.draw_camera_pose()
+
+        ann.draw_rotated_rect_marker(self.obb.camera, space="camera", color="#0f0")
+
+        return self.image.add_annotation(ann, label=f"{self.obb.camera:0.2z:sh}")
+
+
+@dataclass(frozen=True, kw_only=True)
+class PartDetectionFailure(_ResultCommon):
+    pass
 
 
 def detect_part(
-    img: VisionImage,
+    image: VisionImage,
     *,
     part_radius: float,
     light_sensitivity: float = 0.5,
     speckle_filter_size: int = 3,
     speckle_filter_iterations: int = 3,
-    create_annotations: bool = False,
     # The following parameters are intended to be fixed constants that are the same regardless of which part is being
     # detected. Change with care.
     speckle_filter_shape: Literal["rect", "circle"] = "circle",
@@ -71,7 +149,8 @@ def detect_part(
     crop_padding: int = 15,
     crop_size_factor: float = 3,
     part_radius_factor: float = 2,
-) -> PartDetectionResult | None:
+    create_detailed_checkpoints: bool = False,
+) -> PartDetectionResult | PartDetectionFailure:
     """Detects a part's pose in the given image.
 
     This approach has some explicit goals:
@@ -101,14 +180,14 @@ def detect_part(
 
     """
     _preprocess_image(
-        img,
+        image,
         crop_size=math.ceil((part_radius * 2 * crop_size_factor) + crop_padding),
         threshold_distribution=1.0 - (light_sensitivity * 0.1),
         morph_opening=speckle_filter_iterations > 0,
         morph_iterations=speckle_filter_iterations,
         morph_size=speckle_filter_size,
         morph_shape=speckle_filter_shape,
-        create_checkpoints=create_annotations,
+        create_checkpoints=create_detailed_checkpoints,
     )
 
     # NOTE: We're currently filtering on the maximum distance from the center of the image, but this could cause issues
@@ -117,47 +196,33 @@ def detect_part(
     max_dist = part_radius * part_radius_factor
 
     if strategy == "contour":
-        obb = _contours_method(
-            img,
+        obb, contours = _contours_method(
+            image,
             max_distance_from_center=max_dist,
-            create_annotations=create_annotations,
         )
+        corners = None
     else:
-        obb = _keypoints_method(
-            img,
+        obb, corners = _corners_method(
+            image,
             max_distance_from_center=max_dist,
-            create_annotations=create_annotations,
         )
+        contours = None
 
     if obb is None:
-        return None
+        return PartDetectionFailure(image=image, contours=contours, corners=corners)
 
-    result = PartDetectionResult.create_from_image_space(obb, camera_pose=img.camera_pose)
-
-    if create_annotations:
-        ann = Annotator(img.first_checkpoint)
-        ann.zoom_px(1.5)
-        ann.draw_camera_pose()
-        result.draw(ann, space="camera")
-        img.add_annotation(ann, label=f"result (camera space) = {result.camera:0.1f}")
+    result = PartDetectionResult.create(
+        image=image,
+        obb=obb,
+        contours=contours,
+        corners=corners,
+    )
 
     return result
 
 
-class PartDetectionResult(CameraPosedValue[OBBox2D]):
-    def draw(self, annotator: Annotator, *, space: CoordinateSpace, **kwargs):
-        match space:
-            case "image":
-                obb = self.image
-            case "camera":
-                obb = self.camera
-            case "world":
-                obb = self.world
-        annotator.draw_rotated_rect_marker(obb, space=space, **kwargs)
-
-
 def _preprocess_image(
-    img: VisionImage,
+    image: VisionImage,
     *,
     crop_size: int | None = 700,
     threshold_distribution: float | None = 0.99,
@@ -168,103 +233,79 @@ def _preprocess_image(
     create_checkpoints: bool = False,
 ):
     if create_checkpoints:
-        img.add_checkpoint("before preprocessing")
+        image.add_checkpoint("before preprocessing")
 
-    img.to_grayscale()
+    image.to_grayscale()
 
     if crop_size:
-        img.crop_centered(crop_size, crop_size)
+        image.crop_centered(crop_size, crop_size)
 
     if create_checkpoints:
-        img.add_checkpoint("grayscale + crop")
+        image.add_checkpoint("grayscale + crop")
 
     if threshold_distribution is not None:
-        filters.threshold_distribution(img, p=threshold_distribution)
+        filters.threshold_distribution(image, p=threshold_distribution)
         if create_checkpoints:
-            img.add_checkpoint("threshold")
+            image.add_checkpoint("threshold")
 
     if morph_opening and morph_iterations > 0 and morph_size > 0:
         # NOTE: Morphological opening should be *idempotent*! OpenCV is so BROKEN.
         # See: https://www.crisluengo.net/archives/1140/
         shape_fn = morphology.rect if morph_shape == "rect" else morphology.ellipse
         shape = shape_fn(size=morph_size)
-        morphology.opening(img, footprint=shape, iterations=morph_iterations)
+        morphology.opening(image, footprint=shape, iterations=morph_iterations)
         if create_checkpoints:
-            img.add_checkpoint("opening")
+            image.add_checkpoint("opening")
 
-    return img
+    return image
 
 
 def _contours_method(
-    img: VisionImage,
+    image: VisionImage,
     *,
     min_contour_length: float = 10,
     max_distance_from_center: float = 0,
-    create_annotations: bool = False,
-):
-    start_checkpoint = img.last_checkpoint if img.checkpoints else img.add_checkpoint("before edge")
+) -> tuple[OBBox2D | None, Sequence[Contour]]:
+    if not image.checkpoints:
+        image.add_checkpoint("before edge")
 
-    canny_edge(img)
-
-    if create_annotations:
-        img.add_checkpoint("canny edge")
+    canny_edge(image)
+    image.add_checkpoint("canny edge")
 
     contours = find_contours(
-        img,
+        image,
         use_closed_arc_length=False,
         min_arc_length=min_contour_length,
     )
 
     if max_distance_from_center:
-        centroids = np.array([c.centroid for c in contours])
+        centroids = cast(_PointsArray, np.array([c.centroid for c in contours], dtype=np.float64))
         mask = _filter_points_by_distance_mask(
-            centroids, center=img.camera_pose.image_center, max_distance=max_distance_from_center
+            points=centroids,
+            center=image.camera_pose.image_center,
+            max_distance=max_distance_from_center,
         )
         filtered_contours = np.array(contours)[mask]
+
     else:
         filtered_contours = np.array(contours)
-        centroids = []
 
     if not filtered_contours.size > 0:
-        return None
+        return None, []
 
-    # Contour annotations
-    if create_annotations:
-        ann = Annotator(start_checkpoint)
-        ann.darken(0.5)
-        for contour in filtered_contours:
-            color = ann.next_qualitative_color()
-            ann.draw_polyline(contour, closed=False, stroke_color=color, thickness=2)
-            ann.draw_circle(*contour.centroid, radius=2, fill_color=color)
-        ann.draw_circle(
-            ann.width / 2,
-            ann.height / 2,
-            max_distance_from_center,
-            stroke_color="#0ff",
-            thickness=1,
-        )
-        img.add_annotation(ann, "contours")
-
-    all_points = np.concat([c.points for c in filtered_contours])
+    all_points = np.concat([c.points for c in filtered_contours], dtype=np.float64)
 
     if not all_points.size > 0:
-        return None
+        return None, []
 
     obb = OBBox2D.create_from_points(all_points)
     obb = obb.normalize()
 
-    # Result annotation
-    if create_annotations:
-        ann = Annotator(start_checkpoint)
-        ann.darken(0.5)
-        ann.draw_rotated_rect_marker(obb, color="#FFFF00")
-        img.add_annotation(ann, f"result (image space) = {obb:0.1f}")
-
-    return obb
+    return obb, cast(_ContoursArray, filtered_contours)
 
 
-def _keypoints_method(
-    img: VisionImage,
+def _corners_method(
+    image: VisionImage,
     *,
     corner_method: Literal["shi-tomasi", "harris"] = "shi-tomasi",
     quality_level: float = 0.1,
@@ -273,68 +314,52 @@ def _keypoints_method(
     max_distance_from_center: float = 0,
     subpix_corners: bool = True,
     subpix_window_size: int = 3,
-    create_annotations: bool = False,
-):
-    start_checkpoint = img.last_checkpoint if img.checkpoints else img
-
+) -> tuple[OBBox2D | None, _PointsArray]:
     if corner_method == "shi-tomasi":
         corner_fn = corners_shi_tomasi
     else:
         corner_fn = corners_harris
 
-    corner_points = corner_fn(
-        img,
+    corners = corner_fn(
+        image,
         quality_level=quality_level,
         min_distance=min_distance,
         max_corners=max_corners,
     )
 
     if max_distance_from_center:
-        points = _filter_points_by_distance(
-            corner_points,
-            center=img.camera_pose.image_center,
+        corners = _filter_points_by_distance(
+            corners,
+            center=image.camera_pose.image_center,
             max_distance=max_distance_from_center,
         )
-    else:
-        points = corner_points
 
-    if points.size == 0:
-        return None
+    if corners.size == 0:
+        return None, corners
 
     if subpix_corners:
-        points = corners_subpix(img, corners=points, window_size=subpix_window_size)
+        corners = corners_subpix(image, corners=corners, window_size=subpix_window_size)
 
-    # Keypoints annotation
-    if create_annotations:
-        ann = Annotator(start_checkpoint)
-        ann.darken(0.5)
-        for x, y in points:
-            ann.draw_circle(x, y, 2, fill_color="auto")
-        img.add_annotation(ann, "keypoints")
-
-    obb = OBBox2D.create_from_points(points)
+    obb = OBBox2D.create_from_points(corners)
     obb = obb.normalize()
 
-    # Result annotation
-    if create_annotations:
-        ann = Annotator(start_checkpoint)
-        ann.darken(0.5)
-        ann.draw_rotated_rect_marker(obb, color="#FFFF00")
-        img.add_annotation(ann, f"result (image space) = {obb:0.1f}")
-
-    return obb
+    return obb, corners
 
 
-def _filter_points_by_distance(points: np.ndarray, *, center: Vec2DLike, max_distance: float):
+def _filter_points_by_distance(points: _PointsArray, *, center: Vec2DLike, max_distance: float) -> _PointsArray:
     mask = _filter_points_by_distance_mask(points, center=center, max_distance=max_distance)
-    return points[mask]
+    return cast(_PointsArray, points[mask])
 
 
-def _filter_points_by_distance_mask(points: np.ndarray, *, center: Vec2DLike, max_distance: float):
+def _filter_points_by_distance_mask(
+    points: _PointsArray, *, center: Vec2DLike, max_distance: float
+) -> np.ndarray[tuple[int], np.dtype[np.bool]]:
     if points.size == 0:
-        return np.empty_like(points, dtype=bool)
+        return np.empty((0,), dtype=np.bool)
+
+    center_ = np.array(center, dtype=np.float64)
 
     max_distance_2 = max_distance**2
-    offsets = points - center
+    offsets = points - center_
     distances_2 = np.vecdot(offsets, offsets)
     return distances_2 < max_distance_2
