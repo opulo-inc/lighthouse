@@ -21,7 +21,6 @@ from glimmer.pnp.vision.part_detection import PartDetectionFn
 from glimmer.vision import Annotator, VisionImage
 
 from .errors import (
-    FiducialNotFoundError,
     InvalidNozzleError,
     NotCalibratedError,
     NotConnectedError,
@@ -30,8 +29,13 @@ from .errors import (
     NozzleDoesntHavePartError,
 )
 from .types import PickAndPlaceSettings, PickAndPlaceState
-from .vision.fiducial_detection import detect_fiducials
-from .visual_seek import VisualSeeker, VisualSeekResult
+from .vision.fiducial_detection import (
+    FiducalDetector,
+    FiducialDetectionFailure,
+    FiducialDetectionFn,
+    FiducialDetectionResult,
+)
+from .visual_seek import VisualSeeker, VisualSeekFailure, VisualSeekResult
 
 
 class PickAndPlace:
@@ -351,6 +355,36 @@ class PickAndPlace:
     # Vision-directed movement
     #
 
+    def create_fiducial_seeker(
+        self,
+        *,
+        detector: FiducialDetectionFn,
+        uncalibrated_move: bool = False,
+        save_timeline: bool = False,
+    ):
+        def move_fn(x: float, y: float):
+            if uncalibrated_move:
+                self.move_xy_uncalibrated(x, y, safe_z=True)
+            self.move_xy(x, y, safe_z=True)
+
+        def snapshot_fn() -> VisionImage:
+            return self.take_snapshot("top")
+
+        def measure_fn(image: VisionImage) -> VisualSeekFailure | Vec2D:
+            result = detector(image)
+
+            if save_timeline:
+                if isinstance(result, FiducialDetectionResult):
+                    result.create_annotation()
+                image.save_timeline("snapshot-fiducial.png")
+
+            if isinstance(result, FiducialDetectionFailure):
+                return VisualSeekFailure(image=result.image, description="no fiducials found")
+
+            return result.fiducials[0].camera.xy
+
+        return VisualSeeker(move_fn=move_fn, snapshot_fn=snapshot_fn, measure_fn=measure_fn)
+
     def seek_fiducial(
         self,
         expected_position: Vec2D,
@@ -360,28 +394,17 @@ class PickAndPlace:
         uncalibrated_move: bool = False,
         iterations: int = 4,
         save_timeline: bool = False,
-    ) -> VisualSeekResult:
-        def move_fn(x: float, y: float):
-            if uncalibrated_move:
-                return self.move_xy_uncalibrated(x, y, safe_z=True)
-            return self.move_xy(x, y, safe_z=True)
+    ) -> VisualSeekResult | VisualSeekFailure:
+        detector = FiducalDetector(
+            diameter_mm=diameter,
+            margin=margin,
+        )
 
-        def measure_fn():
-            snapshot = self.take_snapshot("top")
-
-            fids = detect_fiducials(snapshot, diameter_mm=diameter, margin=0.25)
-
-            if save_timeline:
-                snapshot.save_timeline("snapshot-fiducial.png")
-
-            if not fids:
-                raise FiducialNotFoundError()
-
-            self._log.info(f"found {len(fids)} fiducials")
-
-            return fids[0].camera.xy
-
-        seeker = VisualSeeker(move=move_fn, measure=measure_fn)
+        seeker = self.create_fiducial_seeker(
+            uncalibrated_move=uncalibrated_move,
+            save_timeline=save_timeline,
+            detector=detector,
+        )
 
         return seeker.seek(starting_position=expected_position, iterations=iterations)
 
@@ -437,24 +460,30 @@ class PickAndPlace:
     # Calibration
     #
 
-    def calibrate_xy(self, *, iterations: int = 4) -> VisualSeekResult:
+    def calibrate_xy(self, *, iterations: int = 5) -> VisualSeekResult | VisualSeekFailure:
         self._check(connected=True)
 
-        if not self.state().homed:
-            self.home()
+        rough_position = self.settings.homing_fiducial_position
 
+        self._log.info(f"calibrating xy via homing fiducial, rough position={rough_position:0.2z:sh}")
         self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
 
-        expected_position = self.settings.homing_fiducial_position
+        if not self.state().homed:
+            self._log.info("homing axes before seeking fiducial")
+            self.home()
 
-        result = self.seek_fiducial(expected_position=expected_position, uncalibrated_move=True, iterations=iterations)
+        result = self.seek_fiducial(expected_position=rough_position, uncalibrated_move=True, iterations=iterations)
 
-        self._update_state(xy_offset=result.offset_from_start, xy_calibrated=True)
+        if isinstance(result, VisualSeekFailure):
+            self._log.error(f"unable to calibrate xy, failed to find homing fiducial: {result}")
+            return result
+
+        self._update_state(xy_offset=result.cumulative_offset, xy_calibrated=True)
 
         self._log.success(
-            "measured homing fiducial and calibrated x/y",
-            final_position=result.final_position,
-            offset=result.offset_from_start,
+            f"measured homing fiducial and calibrated x/y, "
+            f"refined position={result.next_measurement_position:0.3z:sh}, "
+            "total xy offset={result.cumulative_offset:0.2z:sh}",
         )
 
         return result
