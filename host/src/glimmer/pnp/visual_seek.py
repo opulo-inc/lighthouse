@@ -4,18 +4,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Protocol, override
 
-from glimmer.cameraio import SnapshotError
 from glimmer.common import format_units, logging
 from glimmer.common.geometry import Vec2D
-
-from .errors import MeasurementError, VisualSeekError
-
-type MoveFn = Callable[[float, float], Any]
-type MeasureFn = Callable[[], Vec2D]
+from glimmer.common.geometry.vec2d import Vec2DLike
+from glimmer.vision.image import VisionImage
 
 
 class VisualSeeker:
@@ -30,106 +25,204 @@ class VisualSeeker:
     `MotionCompensation`.
     """
 
-    def __init__(self, *, move: MoveFn, measure: MeasureFn):
+    _motion_comp: MotionCompensation
+
+    def __init__(self, *, move_fn: MoveFn, snapshot_fn: SnapshotFn, measure_fn: MeasureFn):
         super().__init__()
-        self.move = move
-        self.measure = measure
+        self.move_fn = move_fn
+        self.snapshot_fn = snapshot_fn
+        self.measure_fn = measure_fn
+        self.results: list[VisualSeekResult | VisualSeekFailure] = []
         self._log = logging.bind(prefix="visual-seeker")
+        self._motion_comp = MotionCompensation()
 
     def seek(
         self,
         *,
-        starting_position: Vec2D,
+        starting_position: Vec2DLike,
         iterations: int = 5,
-        measurement_attempts=3,
         tolerance=0.01,
-        use_motion_compensation: bool = True,
-    ) -> VisualSeekResult:
-        self._log.info("starting visual seek...", starting_position=starting_position)
+        apply_motion_compensation: bool = True,
+    ) -> VisualSeekResult | VisualSeekFailure:
+        """Iteratively seek to the target."""
+        starting_position = Vec2D.create(starting_position)
 
-        motion_comp = MotionCompensation()
+        self._log.info("starting visual seek", starting_position=starting_position)
+
+        self.results = []
+        self._motion_comp.reset()
         measure_position = starting_position
-        measured_offset = Vec2D(0, 0)
+        last_result = VisualSeekResult(
+            image=VisionImage.create(0, 0),
+            measured_offset=Vec2D(0, 0),
+            measurement_position=starting_position,
+            starting_position=starting_position,
+        )
 
         for n in range(1, iterations + 1):
             self._log.info(f"seeking (iteration {n}/{iterations})")
+            self._log.debug(f"measuring at {measure_position:0.4z:s} mm")
 
-            measured_offset = self.seek_once(measure_position, measurement_attempts=measurement_attempts)
-
-            remaining_distance = measured_offset.magnitude()
-
-            self._log.debug(
-                f"measurement {n}", offset=measured_offset, remaining_distance=format_units.mm(remaining_distance)
+            result = self.seek_once(
+                position=measure_position,
+                starting_position=starting_position,
+                apply_motion_compensation=apply_motion_compensation,
             )
 
-            if remaining_distance <= tolerance:
+            if isinstance(result, VisualSeekFailure):
+                self._log.error(f"failed to measure target: {result.description}")
+                return result
+
+            last_result = result
+
+            self._log.debug(result.label())
+
+            if result.is_below_tolerance(tolerance):
                 self._log.success(
-                    "remaining distance is lower than tolerance, seeking complete",
-                    tolerance=format_units.mm(tolerance),
+                    f"remaining distance {format_units.mm(result.remaining_distance)} is lower than tolerance of {format_units.mm(tolerance)}",
                 )
                 break
 
-            if not use_motion_compensation:
-                measure_position += measured_offset
-                continue
-
-            next_position = self._apply_motion_compensation(motion_comp, measure_position, measured_offset)
-            if next_position is False:
-                break
-
-            measure_position = next_position
+            measure_position = result.next_measurement_position
 
         else:
             self._log.info(f"seeking exhausted after {iterations} iterations")
 
-        return VisualSeekResult(
-            final_position=measure_position,
-            offset_from_start=measure_position - starting_position,
+        return last_result
+
+    def seek_once(
+        self,
+        position: Vec2DLike,
+        *,
+        starting_position: Vec2D | None = None,
+        apply_motion_compensation: bool = False,
+    ) -> VisualSeekResult | VisualSeekFailure:
+        position = Vec2D.create(position)
+
+        if starting_position is None:
+            starting_position = position
+
+        # Move machine, take picture
+        self.move_fn(*position)
+        image = self.snapshot_fn()
+
+        offset = self.measure_fn(image)
+
+        if isinstance(offset, VisualSeekFailure):
+            self.results.append(offset)
+            return offset
+
+        result = VisualSeekResult(
+            image=image,
+            measurement_position=position,
+            measured_offset=offset,
+            starting_position=starting_position,
         )
 
+        if apply_motion_compensation:
+            compensation = self._motion_comp.apply(
+                measurement_position=result.measurement_position,
+                measured_offset=result.measured_offset,
+            )
+            result = MotionCompensatedVisualSeekResult.create(uncompensated=result, compensation=compensation)
+
+        self.results.append(result)
+
+        return result
+
     def _apply_motion_compensation(
-        self, motion_comp: MotionCompensation, measure_position: Vec2D, measured_offset: Vec2D
-    ) -> Vec2D | Literal[False]:
-        result = motion_comp.apply(measure_position=measure_position, measured_offset=measured_offset)
-
-        match result:
-            case "no_apparent_motion":
-                self._log.debug("apparent motion is too small to seek any closer")
-                return False
-            case MotionCompensationInitialResult():
-                return result.next_measure_position
-            case MotionCompensationResult():
-                self._log.debug(
-                    "applying motion compensation",
-                    motion_errorcompensation=result.motion_error,
-                    expected_motion=format_units.mm(result.expected_motion.magnitude()),
-                    apparent_motion=format_units.mm(result.apparent_motion.magnitude()),
-                )
-                return result.next_measure_position
-
-    def seek_once(self, position: Vec2D, measurement_attempts: int = 3):
-        last_err = None
-
-        for n in range(1, measurement_attempts + 1):
-            self._log.debug(f"measuring offset... (attempt {n}/{measurement_attempts})...", position=position)
-
-            self.move(*position)
-
-            try:
-                return self.measure()
-
-            except (MeasurementError, SnapshotError) as err:
-                self._log.warning("measurement failed", err=err)
-                last_err = err
-
-        self._log.error("measurement attempts exhausted")
-        raise VisualSeekError() from last_err
+        self,
+        motion_comp: MotionCompensation,
+        seek_result: VisualSeekResult,
+    ) -> VisualSeekResult:
+        motion_result = motion_comp.apply(
+            measurement_position=seek_result.measurement_position,
+            measured_offset=seek_result.measured_offset,
+        )
+        return MotionCompensatedVisualSeekResult.create(uncompensated=seek_result, compensation=motion_result)
 
 
-@dataclass(frozen=True, slots=True)
+class MoveFn(Protocol):
+    def __call__(self, x: float, y: float) -> None: ...
+
+
+class SnapshotFn(Protocol):
+    def __call__(self) -> VisionImage: ...
+
+
+class MeasureFn(Protocol):
+    def __call__(self, image: VisionImage) -> Vec2D | VisualSeekFailure: ...
+
+
+@dataclass(frozen=True)
+class VisualSeekFailure:
+    image: VisionImage
+    description: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class VisualSeekResult:
-    final_position: Vec2D
-    offset_from_start: Vec2D
+    image: VisionImage
+    measurement_position: Vec2D
+    measured_offset: Vec2D
+    starting_position: Vec2D
+
+    def label(self) -> str:
+        return (
+            f"measurement position={self.measurement_position:0.4z:sh} mm, "
+            f"measured offset={self.measured_offset:0.4z:sh} mm, "
+            f"remaining distance={format_units.mm(self.remaining_distance)}"
+        )
+
+    def is_below_tolerance(self, tolerance: float) -> bool:
+        return self.remaining_distance < tolerance
+
+    @property
+    def next_measurement_position(self) -> Vec2D:
+        return self.measurement_position + self.measured_offset
+
+    @property
+    def cumulative_offset(self) -> Vec2D:
+        return self.next_measurement_position - self.starting_position
+
+    @property
+    def remaining_distance(self):
+        return self.measured_offset.magnitude()
+
+
+@dataclass(frozen=True, kw_only=True)
+class MotionCompensatedVisualSeekResult(VisualSeekResult):
+    uncompensated: VisualSeekResult
+    compensation: MotionCompensationResult
+
+    @classmethod
+    def create(
+        cls, uncompensated: VisualSeekResult, compensation: MotionCompensationResult
+    ) -> MotionCompensatedVisualSeekResult:
+        return cls(
+            uncompensated=uncompensated,
+            compensation=compensation,
+            image=uncompensated.image,
+            starting_position=uncompensated.starting_position,
+            measurement_position=uncompensated.measurement_position,
+            measured_offset=compensation.adjusted_offset,
+        )
+
+    @override
+    def label(self) -> str:
+        return (
+            f"measurement position={self.measurement_position:0.4z:sh} mm, "
+            f"measured offset={self.measured_offset:0.4z:sh} mm, "
+            f"remaining distance={format_units.mm(self.remaining_distance)}"
+            f"uncompensated measured offset={self.uncompensated.measured_offset:0.4z:sh} mm, "
+            f"motion error={self.compensation.motion_error:0.2f}"
+        )
+
+    @override
+    def is_below_tolerance(self, tolerance: float) -> bool:
+        if self.compensation.no_apparent_motion:
+            return True
+        return super().is_below_tolerance(tolerance)
 
 
 class MotionCompensation:
@@ -140,21 +233,30 @@ class MotionCompensation:
     attempt re-measurement.
     """
 
+    _measurement_positions: list[Vec2D]
+    _measured_offsets: list[Vec2D]
+
     def __init__(self):
         super().__init__()
-        self._measure_positions: list[Vec2D] = []
-        self._measured_offsets: list[Vec2D] = []
+        self._measurement_positions = []
+        self._measured_offsets = []
 
-    def apply(
-        self, measure_position: Vec2D, measured_offset: Vec2D
-    ) -> MotionCompensationInitialResult | MotionCompensationResult | Literal["no_apparent_motion"]:
-        self._measure_positions.append(measure_position)
+    def reset(self):
+        self._measurement_positions = []
+        self._measured_offsets = []
+
+    def apply(self, measurement_position: Vec2D, measured_offset: Vec2D) -> MotionCompensationResult:
+        self._measurement_positions.append(measurement_position)
         self._measured_offsets.append(measured_offset)
 
         # Motion compensation can only work after we have at least two measured offsets, so for the first call we just
         # return the uncompensated motion.
         if len(self._measured_offsets) < 2:
-            return MotionCompensationInitialResult(measure_position + measured_offset)
+            return MotionCompensationResult(
+                adjusted_offset=measured_offset,
+                expected_motion=Vec2D(0, 0),
+                apparent_motion=Vec2D(0, 0),
+            )
 
         expected_motion = self._measured_offsets[-2]
         apparent_motion = expected_motion - measured_offset
@@ -164,13 +266,18 @@ class MotionCompensation:
         except ZeroDivisionError:
             # This happens if apparent motion is a zero-length vector, essentially meaning that the machine appeared
             # to not move at all, signaling that we're reached the limit of how much we can compensate.
-            return "no_apparent_motion"
+            return MotionCompensationResult(
+                adjusted_offset=measured_offset,
+                expected_motion=expected_motion,
+                apparent_motion=apparent_motion,
+                motion_error=0,
+                no_apparent_motion=True,
+            )
 
         adjusted_offset = measured_offset.scale(motion_error)
-        next_measure_position = measure_position + adjusted_offset
 
         return MotionCompensationResult(
-            next_measure_position=next_measure_position,
+            adjusted_offset=adjusted_offset,
             expected_motion=expected_motion,
             apparent_motion=apparent_motion,
             motion_error=motion_error,
@@ -178,13 +285,9 @@ class MotionCompensation:
 
 
 @dataclass(frozen=True, slots=True)
-class MotionCompensationInitialResult:
-    next_measure_position: Vec2D
-
-
-@dataclass(frozen=True, slots=True)
 class MotionCompensationResult:
-    next_measure_position: Vec2D
+    adjusted_offset: Vec2D
     expected_motion: Vec2D
     apparent_motion: Vec2D
-    motion_error: float
+    motion_error: float = 1
+    no_apparent_motion: bool = False
