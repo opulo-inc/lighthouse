@@ -10,7 +10,7 @@ from ._test_helpers import mangle_image
 from .fiducial_detection_validation import load_fiducial_reference_dataset, run_detect_fiducials_against_dataset
 
 
-def test_detect_nozzle_against_known_data():
+def test_detect_fiducials_against_known_data():
     dataset = load_fiducial_reference_dataset("homing-fiducial/sweep-x")
     results = run_detect_fiducials_against_dataset(dataset)
     mse = results.mean_squared_position_error_mm()
@@ -30,7 +30,7 @@ def test_detect_nozzle_against_known_data():
         ("deep-fry", 0.5, 0.0017),
     ],
 )
-def test_detect_nozzle_against_mangled_images(mangle_method, mangle_amount, max_error_mm):
+def test_detect_fiducals_against_mangled_images(mangle_method, mangle_amount, max_error_mm):
     dataset = load_fiducial_reference_dataset("homing-fiducial/sweep-x")
 
     # Reduce the number of images used for this, since it takes a long time to test against 30+ images and doesn't help

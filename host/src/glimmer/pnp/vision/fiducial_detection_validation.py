@@ -10,9 +10,10 @@ import numpy as np
 
 from glimmer.common import resources
 from glimmer.common.geometry import CameraPose, Circle, SpatiallyMappedValue
+from glimmer.common.geometry.camera_pose import CameraPosedValue
 from glimmer.vision import Annotator, VisionImage
 
-from .fiducial_detection import FiducialResult, detect_fiducials
+from .fiducial_detection import FiducialDetectionFailure, detect_fiducials
 
 
 @dataclass(slots=True)
@@ -33,9 +34,9 @@ class FiducialReferenceDataSet:
 @dataclass(slots=True)
 class FiducialDetectionRunResult:
     dataset: FiducialReferenceDataSet
-    results: list[FiducialResult]
+    results: list[CameraPosedValue[Circle]]
 
-    def items(self) -> Iterable[tuple[FiducialReferenceData, FiducialResult]]:
+    def items(self) -> Iterable[tuple[FiducialReferenceData, CameraPosedValue[Circle]]]:
         return zip(self.dataset.items, self.results, strict=True)
 
     def position_errors(self):
@@ -89,24 +90,22 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
 
         result = detect_fiducials(
             img,
-            create_annotations=save_as is not None,
             **kwargs,
         )
+
+        if isinstance(result, FiducialDetectionFailure):
+            msg = f"Failed to detect fiducial in {ref.img_name}"
+            raise RuntimeError(msg)  # noqa: TRY004
 
         if save_as:
             ann = Annotator(img.first_checkpoint)
             if result:
-                for fid in result:
+                for fid in result.fiducials:
                     ann.draw_circle_marker(*fid.camera, space="camera", label="{fid.camera:0.2f} mm")
             ann.draw_circle_marker(*ref.known_px, space="image", label="ground truth")
             img.add_annotation(ann, "known")
             ann.save(f"{save_as}-{ref.n}.webp")
-
-        if not result:
-            msg = f"Failed to detect fiducial in {ref.img_name}"
-            raise RuntimeError(msg)
-
-        result = result[0]
+        result = result.fiducials[0]
         run_results.results.append(result)
 
     return run_results
