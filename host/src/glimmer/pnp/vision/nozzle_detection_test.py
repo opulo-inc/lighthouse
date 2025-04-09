@@ -11,34 +11,33 @@ from glimmer.common.testing import assert_images
 from glimmer.vision import VisionImage
 
 from ._test_helpers import load_nozzle_img
-from .nozzle_detection import detect_nozzle
+from .nozzle_detection import NozzleDetectionFailure, NozzleDetectionResult, detect_nozzle
 
 
 def test_detect_nozzle_simple():
-    img = load_nozzle_img()
-    img.camera_pose = img.camera_pose.with_position(position=Vec2D(100, 100))
+    image = load_nozzle_img()
+    image.camera_pose = image.camera_pose.with_position(position=Vec2D(100, 100))
 
-    result = detect_nozzle(img=img, create_annotations=True)
+    result = detect_nozzle(image=image)
 
-    assert result is not None
+    assert isinstance(result, NozzleDetectionResult)
 
-    x, y, r = result.image
-    assert x == pytest.approx(img.width / 2, 1e-2)
-    assert y == pytest.approx(img.height / 2, 1e-2)
+    x, y, r = result.tip.image
+    assert x == pytest.approx(image.width / 2, 1e-2)
+    assert y == pytest.approx(image.height / 2, 1e-2)
     assert r == pytest.approx(6, 1e-1)
 
-    x, y, r = result.camera
+    x, y, r = result.tip.camera
     assert x == pytest.approx(0, 1e-1, 1e-1)
     assert y == pytest.approx(0, 1e-1, 1e-1)
     assert r == pytest.approx(0.2, 1e-1, 1e-1)
 
-    x, y, r = result.world
+    x, y, r = result.tip.world
     assert x == pytest.approx(100, 1e-1, 1e-1)
     assert y == pytest.approx(100, 1e-1, 1e-1)
     assert r == pytest.approx(0.2, 1e-1, 1e-1)
 
-    assert img.last_annotation is not None
-    assert_images("auto", img.last_annotation)
+    assert_images("auto", result.create_annotation())
 
 
 def test_detect_nozzle_no_result():
@@ -47,4 +46,4 @@ def test_detect_nozzle_no_result():
 
     result = detect_nozzle(img)
 
-    assert result is None
+    assert isinstance(result, NozzleDetectionFailure)

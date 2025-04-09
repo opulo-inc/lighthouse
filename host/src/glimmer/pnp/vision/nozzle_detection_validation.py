@@ -27,7 +27,7 @@ from glimmer.vision.ground_truth import (
 )
 
 from ._test_helpers import mangle_image
-from .nozzle_detection import NozzleTipResult, detect_nozzle
+from .nozzle_detection import NozzleDetectionFailure, NozzleDetectionResult, detect_nozzle
 
 NOZZLE_SIZES = ("n045", "n08", "n14", "n24", "n40", "n75")
 
@@ -91,7 +91,7 @@ class Input(IInput):
 class Result(IResult):
     passing_score: float = 0.93
     input: Input
-    actual: NozzleTipResult | None
+    actual: NozzleDetectionResult | NozzleDetectionFailure
     image: VisionImage
 
     @property
@@ -100,7 +100,7 @@ class Result(IResult):
 
     @property
     def actual_camera_space(self) -> Circle | None:
-        return self.actual.camera if self.actual is not None else None
+        return self.actual.tip.camera if isinstance(self.actual, NozzleDetectionResult) else None
 
     @property
     def expected_mm(self) -> Circle:
@@ -120,10 +120,10 @@ class Result(IResult):
 
     @property
     def positional_offset_mm(self) -> Vec2D:
-        if not self.actual:
+        if not isinstance(self.actual, NozzleDetectionResult):
             return Vec2D(inf, inf)
 
-        return self.expected_mm.xy - self.actual.world.xy
+        return self.expected_mm.xy - self.actual.tip.world.xy
 
     @property
     def positional_error(self) -> float:

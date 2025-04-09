@@ -4,16 +4,48 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+
 from glimmer.common.geometry import CameraPosedValue, Circle, Vec2D
+from glimmer.common.geometry.circle import TupleXYR
 from glimmer.vision import Annotator, VisionImage, find_concentric_circles
+from glimmer.vision.image import VisionImageAnnotation
 
 
-class NozzleTipResult(CameraPosedValue[Circle]):
-    pass
+@dataclass(kw_only=True, slots=True, frozen=True)
+class NozzleDetectionResult:
+    image: VisionImage
+    tip: CameraPosedValue[Circle]
+    circles: Sequence[TupleXYR]
+
+    @classmethod
+    def create(cls, *, image: VisionImage, circles: Sequence[TupleXYR]):
+        tip_px = Circle(circles[-1])
+        tip = CameraPosedValue[Circle].create_from_image_space(tip_px, camera_pose=image.camera_pose)
+
+        return cls(image=image, tip=tip, circles=circles)
+
+    def create_annotation(self) -> VisionImageAnnotation:
+        ann = Annotator(self.image.last_checkpoint)
+        ann.darken(0.5)
+        ann.draw_camera_pose()
+
+        for c in self.circles:
+            ann.draw_circle(*c, space="image", thickness=1)
+
+        ann.draw_circle_marker(*self.tip.camera, space="camera", label=f"{self.tip.camera:0.2f:ds} mm", color="#0f0")
+
+        return self.image.add_annotation(ann, "result")
+
+
+@dataclass(kw_only=True, slots=True, frozen=True)
+class NozzleDetectionFailure:
+    image: VisionImage
 
 
 def detect_nozzle(
-    img: VisionImage,
+    image: VisionImage,
     *,
     min_radius: float = 1,
     max_radius: float = 700,
@@ -23,8 +55,7 @@ def detect_nozzle(
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
     crop_size: int | None = 700,
-    create_annotations: bool = True,
-) -> NozzleTipResult | None:
+) -> NozzleDetectionResult | NozzleDetectionFailure:
     """Nozzle tip detection using concentric circle analysis.
 
     Parameters:
@@ -35,12 +66,12 @@ def detect_nozzle(
     See `find_concentric_circles()` for details on other parameters. The defaults here are chosen specifically for
     nozzle detection.
     """
-
     if crop_size:
-        img.crop_centered(crop_size, crop_size)
+        image.crop_centered(crop_size, crop_size)
+        image.add_checkpoint("cropped")
 
     circle_groups = find_concentric_circles(
-        img,
+        image,
         min_radius=min_radius,
         max_radius=max_radius,
         min_circularity=min_circularity,
@@ -48,17 +79,18 @@ def detect_nozzle(
         canny_high_threshold=canny_high_threshold,
         circle_filter_position_tolerance=circle_filter_position_tolerance,
         circle_filter_radius_tolerance=circle_filter_radius_tolerance,
-        create_annotations=create_annotations,
+        # TODO: At some point it would be nice to expose this for debugging.
+        create_annotations=False,
     )
 
     if not circle_groups:
-        return None
+        return NozzleDetectionFailure(image=image)
 
     # If there's more than one group of circles, find the group closest to the center of the camera.
     if len(circle_groups) == 1:
         circles = circle_groups[0]
     else:
-        center = img.camera_pose.image_center
+        center = image.camera_pose.image_center
         largest_circles = [group[0] for group in circle_groups]
         distances = [(center - Vec2D(x, y)).squared_magnitude() for x, y, _ in largest_circles]
         sorted_indexes = sorted(enumerate(distances), key=lambda v: v[1])
@@ -68,16 +100,7 @@ def detect_nozzle(
     # circle in a series of concentric circles.
 
     if not circles:
-        return None
+        # TODO: It might be nice to include the unfiltered circles for debugging purposes.
+        return NozzleDetectionFailure(image=image)
 
-    final_circle_px = Circle(circles[-1])
-    final_circle = NozzleTipResult.create_from_image_space(final_circle_px, camera_pose=img.camera_pose)
-
-    if create_annotations:
-        ann = Annotator(img.first_checkpoint)
-        ann.darken(0.7)
-        ann.draw_camera_pose()
-        ann.draw_circle_marker(*final_circle.camera, space="camera", label=f"{final_circle.camera:0.2f:ds} mm")
-        img.add_annotation(ann, "result")
-
-    return final_circle
+    return NozzleDetectionResult.create(image=image, circles=circles)
