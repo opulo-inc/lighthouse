@@ -159,6 +159,11 @@ class VisionImage(_BaseVisionImage, canvas2d.IImageBitmapCreator):
         data = create_blank_image_data(width, height, fill)
         return cls(data, name=name, camera_pose=camera_pose)
 
+    @classmethod
+    def create_empty(cls, name: str = "unnamed", camera_pose: CameraPose | None = None) -> Self:
+        # Okay, not technically empty but empty enough.
+        return cls(create_blank_image_data(1, 1), camera_pose=camera_pose, name=name)
+
     @override
     @classmethod
     def load(
