@@ -54,7 +54,7 @@ def find_concentric_circles(
         A list of circle groups. Each group is a list of concentric circles ordered largest to smallest.
     """
 
-    if create_annotations:
+    if create_annotations and not img.checkpoints:
         img.add_checkpoint("start")
 
     # Step 1: Find edges using canny edge
