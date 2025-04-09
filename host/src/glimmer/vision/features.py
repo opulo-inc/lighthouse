@@ -2,8 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from typing import cast
+
 import cv2
 import numpy as np
+
+from glimmer.common.numpy_ext import Float64x2Array
 
 from .image import VisionImage
 
@@ -57,6 +61,9 @@ def canny_edge_auto_threshold(
     return canny_edge(img, low_threshold=low_threshold, high_threshold=high_threshold, aperture_size=aperture_size)
 
 
+type CornersArray = Float64x2Array
+
+
 def corners_shi_tomasi(
     img: VisionImage,
     *,
@@ -64,7 +71,7 @@ def corners_shi_tomasi(
     min_distance: float = 3,
     max_corners: int = 0,
     block_size: int = 3,
-) -> np.ndarray:
+) -> CornersArray:
     """Detects strong corners in the image using the Shi-Tomasi method.
 
     Refs:
@@ -91,7 +98,7 @@ def corners_harris(
     max_corners: int = 0,
     block_size: int = 3,
     k: float = 0.04,
-) -> np.ndarray:
+) -> CornersArray:
     """Detects strong corners in the image using the Harris method.
 
     Refs:
@@ -115,34 +122,34 @@ def corners_harris(
 def corners_subpix(
     img: VisionImage,
     *,
-    corners: np.ndarray,
+    corners: CornersArray,
     window_size: int = 11,
-) -> np.ndarray:
+) -> CornersArray:
     """Refines the position of corners down to subpixel coordinates.
 
     Refs:
     - https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.corner_subpix
     """
-    corners = corners.reshape((1, -1, 2))
+    corners_ = corners.reshape((1, -1, 2))
 
     criteria = (
         cv2.TERM_CRITERIA_EPS + cv2.TermCriteria_COUNT,
         40,  # Max count
         0.001,  # Epsilon
     )
-    corners = cv2.cornerSubPix(
+    corners_ = cv2.cornerSubPix(
         image=img.mat,
-        corners=corners,
+        corners=corners_,
         winSize=(window_size, window_size),
         zeroZone=(-1, -1),
         criteria=criteria,
     )
 
-    return _corners_to_array(corners)
+    return _corners_to_array(corners_)
 
 
-def _corners_to_array(keypoints):
+def _corners_to_array(keypoints: np.ndarray | None) -> CornersArray:
     if keypoints is None:
-        return np.array([], dtype=np.float64).reshape((-1, 2))
+        return cast(CornersArray, np.array([], dtype=np.float64))
 
-    return keypoints.reshape((-1, 2))
+    return cast(CornersArray, keypoints.reshape((-1, 2)))
