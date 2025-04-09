@@ -49,31 +49,3 @@ class NozzleAlreadyHasPartError(InvalidActionError):
 class NozzleDoesntHavePartError(InvalidActionError):
     def __init__(self, nozzle: str, *args):
         super().__init__(f"Can't place, nozzle {nozzle} does not have a part", *args)
-
-
-class CalibrationError(PickAndPlaceError):
-    """Calibration failed"""
-
-
-class InvalidStateCalibrationError(CalibrationError):
-    """The machine isn't in the correct state to perform this calibration"""
-
-
-class XYCalibrationError(CalibrationError):
-    """Could not calibrate X/Y offset"""
-
-
-class VisualSeekError(PickAndPlaceError):
-    """Visually seeking to a target failed"""
-
-
-class MeasurementError(PickAndPlaceError):
-    """Measurement failed"""
-
-
-class FiducialNotFoundError(MeasurementError):
-    """Could not find fiducial"""
-
-
-class MarkNotFoundError(MeasurementError):
-    """Could not find mark"""
