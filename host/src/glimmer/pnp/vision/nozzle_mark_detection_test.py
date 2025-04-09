@@ -8,24 +8,24 @@ import pytest
 from glimmer.common.testing import assert_images
 
 from ._test_helpers import load_nozzle_mark_img
-from .nozzle_mark_detection import detect_nozzle_marks
+from .nozzle_mark_detection import NozzleMarkDetectionResult, detect_nozzle_marks
 
 
 def test_detect_nozzle_mark_simple():
     img = load_nozzle_mark_img()
 
-    marks = detect_nozzle_marks(
-        img=img,
+    result = detect_nozzle_marks(
+        image=img,
         diameter_mm=1.2,
-        create_annotations=True,
     )
 
-    assert len(marks) == 1
+    assert isinstance(result, NozzleMarkDetectionResult)
 
-    x, y, r = marks[0].image
+    assert len(result.marks) == 1
+
+    x, y, r = result.marks[0].image
     assert x == pytest.approx(img.width / 2, 1e-2)
     assert y == pytest.approx(img.height / 2, 1e-2)
     assert r == pytest.approx(90 / 2, 1e-1)
 
-    assert img.last_annotation is not None
-    assert_images("auto", img.last_annotation)
+    assert_images("auto", result.create_annotation())
