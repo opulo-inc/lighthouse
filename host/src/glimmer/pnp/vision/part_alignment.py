@@ -49,33 +49,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Literal, Protocol
+from typing import Protocol
 
 from glimmer.common import colormaps, logging
-from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D, Vec2DLike
 from glimmer.vision import Annotator, VisionImage
 from glimmer.vision.image import VisionImageAnnotation
 from glimmer.vision.image_grid_chart import ImageGridChart
 
-from .part_detection import PartDetectionFn, PartDetectionResult
-
-type _AnnotationTypes = Literal["result", "orbit", "onion"]
-type AnnotationTypes = _AnnotationTypes | set[_AnnotationTypes] | bool | None
-
-
-class MoveFn(Protocol):
-    def __call__(self, x: float, y: float, a: float) -> None:
-        """Moves and rotates the nozzle in camera space, where:
-
-        - `x` & `y` are relative to the camera's position.
-        - `a` is rotation counter-clockwise.
-        """
-        ...
-
-
-class SnapshotFn(Protocol):
-    def __call__(self) -> VisionImage: ...
+from .part_detection import PartDetectionFailure, PartDetectionFn, PartDetectionResult
 
 
 class PartAligner:
@@ -121,7 +103,6 @@ class PartAligner:
         iterations: int = 3,
         angular_tolerance: Angle | float = 0.1,
         linear_tolerance: float = 0.01,
-        create_annotations: AnnotationTypes = False,
     ) -> PartAlignmentFailure | PartAlignmentResult:
         """Iteratively align the part.
 
@@ -142,7 +123,7 @@ class PartAligner:
         result = None
 
         for n in range(1, iterations + 1):
-            self._log.info(f"aligning iteration {n}/{iterations}")
+            self._log.info(f"aligning (iteration {n}/{iterations})")
 
             self._log.debug(f"measuring at {measure_position::s} mm {nozzle_rotation::sh}")
 
@@ -150,7 +131,6 @@ class PartAligner:
                 target_rotation=target_rotation,
                 nozzle_position=measure_position,
                 nozzle_rotation=nozzle_rotation,
-                create_annotations=create_annotations,
             )
 
             if isinstance(result, PartAlignmentFailure):
@@ -181,7 +161,6 @@ class PartAligner:
         target_rotation: Angle | float,
         nozzle_position: Vec2DLike,  # NOTE: camera space!
         nozzle_rotation: Angle | float,
-        create_annotations: AnnotationTypes = False,
     ) -> PartAlignmentResult | PartAlignmentFailure:
         """Perform a single alignment and measurement step."""
 
@@ -196,24 +175,23 @@ class PartAligner:
         # Move the nozzle, take a picture.
         self.move_fn(nozzle_position.x, nozzle_position.y, nozzle_rotation.degrees)
         snapshot = self.snapshot_fn()
+        snapshot.add_checkpoint("initial")
 
         # Detect the part and get its pose
         detected = self.detect_fn(snapshot)
 
-        if detected is None:
-            result = PartAlignmentFailure(snapshot=snapshot)
+        if isinstance(detected, PartDetectionFailure):
+            result = PartAlignmentFailure(failure=detected)
             self.results.append(result)
             return result
 
         # Figure out a motion plan to align the pose
-        solution = solve_alignment(
+        result = solve_alignment(
             detected=detected,
             target_rotation=target_rotation,
             nozzle_position=nozzle_position,
             nozzle_rotation=nozzle_rotation,
         )
-        result = PartAlignmentResult.create(snapshot=snapshot, solution=solution)
-        result.annotate(create_annotations)
         self.results.append(result)
 
         return result
@@ -225,8 +203,10 @@ class PartAligner:
         return self.results[-1]
 
     def chart_results(self) -> ImageGridChart:
-        snapshots = (result.snapshot for result in self.results)
-        images = [snapshot.last_annotation or snapshot.last_checkpoint for snapshot in snapshots]
+        images = [
+            (result.create_annotation() if isinstance(result, PartAlignmentResult) else result.image)
+            for result in self.results
+        ]
 
         chart = ImageGridChart(
             columns=1,
@@ -244,19 +224,263 @@ class PartAligner:
         return chart
 
 
+class MoveFn(Protocol):
+    def __call__(self, x: float, y: float, a: float) -> None:
+        """Moves and rotates the nozzle in camera space, where:
+
+        - `x` & `y` are relative to the camera's position.
+        - `a` is rotation counter-clockwise.
+        """
+        ...
+
+
+class SnapshotFn(Protocol):
+    def __call__(self) -> VisionImage: ...
+
+
+@dataclass(kw_only=True, frozen=True)
+class PartAlignmentResult:
+    detected: PartDetectionResult
+
+    target_position: Vec2D  # in camera space, always (0, 0) (camera center). included for completeness.
+    target_rotation: Angle  # in world space
+
+    nozzle_position: Vec2D  # in world space
+    nozzle_rotation: Angle  # in world space
+
+    delta_position: Vec2D  # in camera space
+    delta_rotation: Angle  # in camera space
+    axis_of_rotation: Vec2D  # in camera space
+    post_rotation_position: Vec2D  # in camera space
+
+    next_nozzle_position: Vec2D  # in world space
+    next_nozzle_rotation: Angle  # in world space
+
+    def label(self) -> str:
+        return f"measured={self.measured::sh}, target={self.target_rotation::sh}, {self.label_motion()})"
+
+    def label_motion(self) -> str:
+        return f"Δθ={self.delta_rotation::sh} Δp={self.delta_position::sh}"
+
+    def is_below_tolerance(self, linear_tolerance: float, angular_tolerance: Angle | float) -> bool:
+        if isinstance(angular_tolerance, Angle):
+            angular_tolerance = angular_tolerance.degrees
+
+        return (
+            abs(self.delta_rotation.degrees) < angular_tolerance and self.delta_position.magnitude() < linear_tolerance
+        )
+
+    @property
+    def image(self) -> VisionImage:
+        return self.detected.image
+
+    @property
+    def measured(self) -> OBBox2D:
+        """The part bounding box in camera space before any movement, same as `detected.obb.camera`."""
+        return self.detected.obb.camera
+
+    obb_0 = measured
+
+    @cached_property
+    def obb_1(self) -> OBBox2D:
+        """The part bounding box after rotating to correct angular displacement."""
+        m_dt_e = Matrix3.create_rotation(self.delta_rotation, self.axis_of_rotation)
+        return self.obb_0.transform(m_dt_e)
+
+    @cached_property
+    def obb_2(self) -> OBBox2D:
+        """The part bounding box after rotating to correct angular displacement and translating to correct linear
+        displacement."""
+        m_dp = Matrix3.create_translation(self.delta_position)
+        return self.obb_1.transform(m_dp)
+
+    def rotational_motion_info(self) -> tuple[Vec2D, Angle, Angle, float]:
+        e = self.axis_of_rotation
+        obb_0 = self.obb_0
+        obb_1 = self.obb_1
+        p_0 = obb_0.center - e
+        p_1 = obb_1.center - e
+        t_0 = p_0.angle()
+        t_1 = p_1.angle()
+        r = p_0.magnitude()
+
+        return e, t_0, t_1 - t_0, r
+
+    def linear_motion_info(self):
+        p_1 = self.obb_1.center
+        p_2 = self.obb_2.center
+        return p_1, p_2
+
+    def _make_annotator(self) -> Annotator:
+        ann = Annotator(self.image.first_checkpoint)
+        ann.darken(0.5)
+        ann.zoom_px(1.5)
+        ann.draw_camera_pose()
+        return ann
+
+    def create_annotation(self) -> Annotator:
+        """Annotates this result in a 'standard' view, showing the detected part along with the motion path formed by
+        the angular and linear displacement."""
+
+        obb = self.measured
+        ann = self._make_annotator()
+
+        # Axis of rotation / nozzle position marker.
+        ann.draw_reticle_marker(
+            self.axis_of_rotation,
+            direction=self.nozzle_rotation,
+            radius=0.2,
+            space="camera",
+            label="nozzle",
+        )
+
+        # Target angle marker
+        m_theta_t = Matrix3.create_rotation(
+            self.target_rotation,
+            pivot=obb.center,
+        )
+        ann.draw_crosshairs(
+            *obb.center,
+            radius=obb.width,
+            space=ann.camera_matrix @ m_theta_t,
+            color=ann.next_qualitative_color(),
+        )
+
+        # Detected OBB
+        ann.draw_rotated_rect_marker(obb, space="camera")
+
+        # Angular displacement marker
+        delta_t = self.delta_rotation
+        marker_r = max(obb.size) / 2
+        ann.draw_rotation_marker(
+            obb.center,
+            obb.rotation,
+            delta_t,
+            radius=marker_r * 1,
+            inner_radius=marker_r * 0.5,
+            draw_extension_lines="start",
+            label=f"Δθ={delta_t::sh}",
+            space="camera",
+        )
+
+        # Motion path markers
+        start, end = self.linear_motion_info()
+        ann.draw_arrow_marker(start, end, space="camera")
+        p, start, delta, r = self.rotational_motion_info()
+        ann.draw_rotation_marker(p, start, delta, radius=r, draw_extension_lines=False, space="camera", color="last")
+
+        self.image.add_annotation(ann, self.label())
+        return ann
+
+    def create_orbit_annotation(self):
+        """Annotates a specialized view showing the estimated axis of rotation and expected part orbit."""
+        ann = self._make_annotator()
+        e, start, delta, r = self.rotational_motion_info()
+
+        # Estimated orbit
+        ann.draw_circle(
+            *e,
+            radius=r,
+            space="camera",
+            stroke_color="auto",
+            thickness=2,
+        )
+        # Marker showing angular displacement along orbit.
+        ann.draw_rotation_marker(
+            e,
+            start,
+            delta,
+            radius=r,
+            draw_extension_lines=True,
+            thickness=5,
+            space="camera",
+        )
+        # Axis of rotation / nozzle position marker.
+        ann.draw_reticle_marker(
+            e,
+            direction=self.nozzle_rotation,
+            radius=0.2,
+            space="camera",
+            label="nozzle",
+        )
+
+        self.image.add_annotation(ann, f"{self.label()} (orbit view)")
+        return ann
+
+    def create_onionskin_annotation(self):
+        """Similar to annotate_result, but shows the part's pose at each step of the motion path"""
+        ann = self._make_annotator()
+        obb_0 = self.obb_0
+        obb_1 = self.obb_1
+        obb_2 = self.obb_2
+
+        def color_n(n):
+            return colormaps.normalized(colormaps.isoluminant_blue_green_orange(), n, 1, 3, reverse=True)
+
+        # Measured OBB
+        ann.context.global_alpha = 0.8
+        ann.draw_rotated_rect_marker(
+            obb_0,
+            space="camera",
+            color=color_n(1),
+            reticle=False,
+        )
+
+        # OBB after angular displacement
+        ann.context.global_alpha = 0.9
+        p, start, delta, r = self.rotational_motion_info()
+        ann.draw_rotation_marker(
+            p,
+            start,
+            delta,
+            radius=r,
+            draw_extension_lines=False,
+            space="camera",
+            color=color_n(2),
+        )
+        ann.draw_rotated_rect_marker(obb_1, space="camera", color=color_n(2), reticle=False)
+
+        # OBB after angular and linear displacement
+        ann.context.global_alpha = 1
+        ann.draw_arrow_marker(
+            obb_1.center,
+            obb_2.center,
+            space="camera",
+            color=color_n(3),
+        )
+        ann.draw_rotated_rect_marker(
+            obb_2,
+            space="camera",
+            color=color_n(3),
+            reticle=False,
+        )
+
+        self.image.add_annotation(ann, f"{self.label()} (onionskin view)")
+        return ann
+
+
+@dataclass(kw_only=True, frozen=True)
+class PartAlignmentFailure:
+    failure: PartDetectionFailure
+
+    @property
+    def image(self) -> VisionImage:
+        return self.failure.image
+
+
 def solve_alignment(
     detected: PartDetectionResult,
     target_rotation: Angle,
     nozzle_position: Vec2D,
     nozzle_rotation: Angle,
-) -> PartAlignmentSolution:
+) -> PartAlignmentResult:
     """Given a measured **pose** determine the motion (translation and rotation) needed to align it with a **target**
     pose."""
 
     # NOTE: pₜ = (0, 0), since the goal is to position the part in the dead center of camera space.
     target_position = Vec2D(0, 0)
 
-    measured = detected.camera
+    measured = detected.obb.camera
 
     #
     # Stage 1: Estimate angular displacement (Δθ) needed to correctly orient the part.
@@ -316,7 +540,7 @@ def solve_alignment(
     next_nozzle_position = nozzle_position + delta_p
     next_nozzle_rotation = nozzle_rotation + delta_theta
 
-    result = PartAlignmentSolution(
+    result = PartAlignmentResult(
         detected=detected,
         target_position=target_position,
         target_rotation=target_rotation,
@@ -331,254 +555,3 @@ def solve_alignment(
     )
 
     return result
-
-
-@dataclass(kw_only=True, frozen=True)
-class PartAlignmentSolution:
-    detected: PartDetectionResult
-
-    target_position: Vec2D  # in camera space, always (0, 0) (camera center). included for completeness.
-    target_rotation: Angle  # in world space
-
-    nozzle_position: Vec2D  # in world space
-    nozzle_rotation: Angle  # in world space
-
-    delta_position: Vec2D  # in camera space
-    delta_rotation: Angle  # in camera space
-    axis_of_rotation: Vec2D  # in camera space
-    post_rotation_position: Vec2D  # in camera space
-
-    next_nozzle_position: Vec2D  # in world space
-    next_nozzle_rotation: Angle  # in world space
-
-
-@dataclass(kw_only=True, frozen=True)
-class PartAlignmentFailure:
-    snapshot: VisionImage
-
-
-@dataclass(kw_only=True, frozen=True)
-class PartAlignmentResult(PartAlignmentSolution):
-    # NOTE: PartAlignmentResult is separate from PartAlignmentSolution so that `solve_alignment()` doesn't need to keep
-    # track of the snapshot, which makes things a little easier for testing.
-    snapshot: VisionImage
-
-    @classmethod
-    def create(cls, snapshot: VisionImage, solution: PartAlignmentSolution) -> PartAlignmentResult:
-        return cls(snapshot=snapshot, **shallow_asdict(solution))
-
-    def label(self) -> str:
-        return f"measured={self.measured::sh}, target={self.target_rotation::sh}, {self.label_motion()})"
-
-    def label_motion(self) -> str:
-        return f"Δθ={self.delta_rotation::sh} Δp={self.delta_position::sh}"
-
-    def is_below_tolerance(self, linear_tolerance: float, angular_tolerance: Angle | float) -> bool:
-        if isinstance(angular_tolerance, Angle):
-            angular_tolerance = angular_tolerance.degrees
-
-        return (
-            abs(self.delta_rotation.degrees) < angular_tolerance and self.delta_position.magnitude() < linear_tolerance
-        )
-
-    @property
-    def measured(self) -> OBBox2D:
-        """The part bounding box in camera space before any movement, same as `detected.measured`."""
-        return self.detected.camera
-
-    obb_0 = measured
-
-    @cached_property
-    def obb_1(self) -> OBBox2D:
-        """The part bounding box after rotating to correct angular displacement."""
-        m_dt_e = Matrix3.create_rotation(self.delta_rotation, self.axis_of_rotation)
-        return self.obb_0.transform(m_dt_e)
-
-    @cached_property
-    def obb_2(self) -> OBBox2D:
-        """The part bounding box after rotating to correct angular displacement and translating to correct linear
-        displacement."""
-        m_dp = Matrix3.create_translation(self.delta_position)
-        return self.obb_1.transform(m_dp)
-
-    def rotational_motion_info(self) -> tuple[Vec2D, Angle, Angle, float]:
-        e = self.axis_of_rotation
-        obb_0 = self.obb_0
-        obb_1 = self.obb_1
-        p_0 = obb_0.center - e
-        p_1 = obb_1.center - e
-        t_0 = p_0.angle()
-        t_1 = p_1.angle()
-        r = p_0.magnitude()
-
-        return e, t_0, t_1 - t_0, r
-
-    def linear_motion_info(self):
-        p_1 = self.obb_1.center
-        p_2 = self.obb_2.center
-        return p_1, p_2
-
-    def _make_annotator(self) -> Annotator:
-        ann = Annotator(self.snapshot.first_checkpoint)
-        ann.darken(0.5)
-        ann.zoom_px(1.5)
-        ann.draw_camera_pose()
-        return ann
-
-    def annotate(self, which: AnnotationTypes):
-        match which:
-            case False | None:
-                return
-            case True:
-                which = {"result"}
-            case str():
-                which = {which}
-            case set():
-                pass
-
-        if "result" in which:
-            self.annotate_result()
-        if "orbit" in which:
-            self.annotate_orbit()
-        if "onion" in which:
-            self.annotate_onionskin()
-
-    def annotate_result(self) -> Annotator:
-        """Annotates this result in a 'standard' view, showing the detected part along with the motion path formed by
-        the angular and linear displacement."""
-
-        obb = self.measured
-        ann = self._make_annotator()
-
-        # Axis of rotation / nozzle position marker.
-        ann.draw_reticle_marker(
-            self.axis_of_rotation,
-            direction=self.nozzle_rotation,
-            radius=0.2,
-            space="camera",
-            label="nozzle",
-        )
-
-        # Target angle marker
-        m_theta_t = Matrix3.create_rotation(
-            self.target_rotation,
-            pivot=obb.center,
-        )
-        ann.draw_crosshairs(
-            *obb.center,
-            radius=obb.width,
-            space=ann.camera_matrix @ m_theta_t,
-            color=ann.next_qualitative_color(),
-        )
-
-        # Detected OBB
-        ann.draw_rotated_rect_marker(obb, space="camera")
-
-        # Angular displacement marker
-        delta_t = self.delta_rotation
-        marker_r = max(obb.size) / 2
-        ann.draw_rotation_marker(
-            obb.center,
-            obb.rotation,
-            delta_t,
-            radius=marker_r * 1,
-            inner_radius=marker_r * 0.5,
-            draw_extension_lines="start",
-            label=f"Δθ={delta_t::sh}",
-            space="camera",
-        )
-
-        # Motion path markers
-        start, end = self.linear_motion_info()
-        ann.draw_arrow_marker(start, end, space="camera")
-        p, start, delta, r = self.rotational_motion_info()
-        ann.draw_rotation_marker(p, start, delta, radius=r, draw_extension_lines=False, space="camera", color="last")
-
-        self.snapshot.add_annotation(ann, self.label())
-        return ann
-
-    def annotate_orbit(self):
-        """Annotates a specialized view showing the estimated axis of rotation and expected part orbit."""
-        ann = self._make_annotator()
-        e, start, delta, r = self.rotational_motion_info()
-
-        # Estimated orbit
-        ann.draw_circle(
-            *e,
-            radius=r,
-            space="camera",
-            stroke_color="auto",
-            thickness=2,
-        )
-        # Marker showing angular displacement along orbit.
-        ann.draw_rotation_marker(
-            e,
-            start,
-            delta,
-            radius=r,
-            draw_extension_lines=True,
-            thickness=5,
-            space="camera",
-        )
-        # Axis of rotation / nozzle position marker.
-        ann.draw_reticle_marker(
-            e,
-            direction=self.nozzle_rotation,
-            radius=0.2,
-            space="camera",
-            label="nozzle",
-        )
-
-        self.snapshot.add_annotation(ann, f"{self.label()} (orbit view)")
-        return ann
-
-    def annotate_onionskin(self):
-        """Similar to annotate_result, but shows the part's pose at each step of the motion path"""
-        ann = self._make_annotator()
-        obb_0 = self.obb_0
-        obb_1 = self.obb_1
-        obb_2 = self.obb_2
-
-        def color_n(n):
-            return colormaps.normalized(colormaps.isoluminant_blue_green_orange(), n, 1, 3, reverse=True)
-
-        # Measured OBB
-        ann.context.global_alpha = 0.8
-        ann.draw_rotated_rect_marker(
-            obb_0,
-            space="camera",
-            color=color_n(1),
-            reticle=False,
-        )
-
-        # OBB after angular displacement
-        ann.context.global_alpha = 0.9
-        p, start, delta, r = self.rotational_motion_info()
-        ann.draw_rotation_marker(
-            p,
-            start,
-            delta,
-            radius=r,
-            draw_extension_lines=False,
-            space="camera",
-            color=color_n(2),
-        )
-        ann.draw_rotated_rect_marker(obb_1, space="camera", color=color_n(2), reticle=False)
-
-        # OBB after angular and linear displacement
-        ann.context.global_alpha = 1
-        ann.draw_arrow_marker(
-            obb_1.center,
-            obb_2.center,
-            space="camera",
-            color=color_n(3),
-        )
-        ann.draw_rotated_rect_marker(
-            obb_2,
-            space="camera",
-            color=color_n(3),
-            reticle=False,
-        )
-
-        self.snapshot.add_annotation(ann, f"{self.label()} (onionskin view)")
-        return ann

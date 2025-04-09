@@ -63,7 +63,6 @@ def simulate_once(
 
     aligner.align(
         target_rotation=target_rotation,
-        create_annotations={"result"} if save_as else None,
     )
 
     if save_as:

@@ -5,12 +5,18 @@
 
 from glimmer.common.geometry import Angle, OBBox2D, Vec2D
 from glimmer.common.geometry.camera_pose import CameraPose
-from glimmer.pnp.vision.part_detection import PartDetectionResult
+from glimmer.pnp.vision.part_detection import PartDetectionFailure, PartDetectionResult
 from glimmer.vision.image import VisionImage
 
 from .part_alignment import PartAligner, PartAlignmentFailure, PartAlignmentResult, solve_alignment
 
-camera_pose = CameraPose.create_from_known_properties(image_size=(1280, 720), position=(0, 0), pixels_per_mm=10)
+CAMERA_POSE = CameraPose.create_from_known_properties(image_size=(1, 1), position=(0, 0), pixels_per_mm=10)
+IMAGE = VisionImage.create_empty(camera_pose=CAMERA_POSE)
+
+
+def create_part_detection_result(obb: OBBox2D) -> PartDetectionResult:
+    detected = PartDetectionResult.create_from_camera_space(image=IMAGE, obb=obb)
+    return detected
 
 
 def test_solve_alignment_idempotent():
@@ -19,8 +25,7 @@ def test_solve_alignment_idempotent():
 
     for n in range(360):
         target_rotation = Angle(degrees=n)
-        obb = OBBox2D((0, 0), (5, 10), target_rotation)
-        detected = PartDetectionResult.create_from_camera_space(obb, camera_pose=camera_pose)
+        detected = create_part_detection_result(OBBox2D((0, 0), (5, 10), target_rotation))
 
         result = solve_alignment(
             detected=detected,
@@ -44,8 +49,7 @@ def test_solve_alignment_angular_error():
         target_rotation = Angle(degrees=n)
         for j in (-40, +40):
             angular_error = Angle(degrees=j)
-            obb = OBBox2D((0, 0), (5, 10), target_rotation + angular_error)
-            detected = PartDetectionResult.create_from_camera_space(obb, camera_pose=camera_pose)
+            detected = create_part_detection_result(OBBox2D((0, 0), (5, 10), target_rotation + angular_error))
 
             result = solve_alignment(
                 detected=detected,
@@ -70,7 +74,7 @@ def test_solve_alignment_angular_error_range():
     for j in range(-360, 360):
         angular_error = Angle(degrees=j)
         obb = OBBox2D((0, 0), (5, 10), target_rotation + angular_error)
-        detected = PartDetectionResult.create_from_camera_space(obb, camera_pose=camera_pose)
+        detected = create_part_detection_result(obb)
 
         result = solve_alignment(
             detected=detected,
@@ -94,8 +98,7 @@ def test_solve_alignment_positional_error():
         target_rotation = Angle(degrees=n)
         for j in (0, 90, 180, 270):
             positional_error = Angle(degrees=j).direction().scale(5)
-            obb = OBBox2D(positional_error, (5, 10), target_rotation)
-            detected = PartDetectionResult.create_from_camera_space(obb, camera_pose=camera_pose)
+            detected = create_part_detection_result(OBBox2D(positional_error, (5, 10), target_rotation))
 
             result = solve_alignment(
                 detected=detected,
@@ -119,8 +122,7 @@ def test_solve_alignment_combined_error():
     # to center the part.
 
     target_rotation = Angle(degrees=0)
-    obb = OBBox2D((5, 0), (10, 10), target_rotation + Angle(degrees=22.5))
-    detected = PartDetectionResult.create_from_camera_space(obb, camera_pose=camera_pose)
+    detected = create_part_detection_result(OBBox2D((5, 0), (10, 10), target_rotation + Angle(degrees=22.5)))
 
     result = solve_alignment(
         detected=detected,
@@ -146,25 +148,22 @@ class HostStub:
     def snapshot(self) -> VisionImage:
         return self.snapshots.pop(0)
 
-    def detect(self, img: VisionImage) -> PartDetectionResult | None:
+    def detect(self, image: VisionImage) -> PartDetectionResult | PartDetectionFailure:
         return self.detect_results.pop(0)
 
 
-def make_aligner():
+def create_aligner() -> tuple[HostStub, PartAligner]:
     host = HostStub()
     aligner = PartAligner(move_fn=host.move, snapshot_fn=host.snapshot, detect_fn=host.detect)
     return host, aligner
 
 
 def test_part_aligner_align_once_no_op():
-    host, aligner = make_aligner()
+    host, aligner = create_aligner()
 
-    host.snapshots = [VisionImage.create(1, 1, camera_pose=camera_pose)]
+    host.snapshots = [VisionImage.create(1, 1, camera_pose=CAMERA_POSE)]
     host.detect_results = [
-        PartDetectionResult.create_from_camera_space(
-            OBBox2D((0, 0), (5, 10), Angle(degrees=0)),
-            camera_pose,
-        )
+        create_part_detection_result(OBBox2D((0, 0), (5, 10), Angle(degrees=0))),
     ]
 
     result = aligner.align_once(
@@ -181,10 +180,10 @@ def test_part_aligner_align_once_no_op():
 
 
 def test_part_aligner_align_once_detection_failure():
-    host, aligner = make_aligner()
+    host, aligner = create_aligner()
 
-    host.snapshots = [VisionImage.create(1, 1, camera_pose=camera_pose)]
-    host.detect_results = [None]
+    host.snapshots = [IMAGE]
+    host.detect_results = [PartDetectionFailure(image=IMAGE)]
 
     result = aligner.align_once(
         target_rotation=Angle(degrees=0),
@@ -199,14 +198,11 @@ def test_part_aligner_align_once_detection_failure():
 
 def test_part_aligner_align_no_op():
     # tests the case where the part is already at the target pose. It should move and measure once and return.
-    host, aligner = make_aligner()
+    host, aligner = create_aligner()
 
-    host.snapshots = [VisionImage.create(1, 1, camera_pose=camera_pose)]
+    host.snapshots = [IMAGE]
     host.detect_results = [
-        PartDetectionResult.create_from_camera_space(
-            OBBox2D((0, 0), (5, 10), Angle(degrees=0)),
-            camera_pose,
-        )
+        create_part_detection_result(OBBox2D((0, 0), (5, 10), Angle(degrees=0))),
     ]
 
     result = aligner.align(target_rotation=Angle(degrees=0))
@@ -221,20 +217,14 @@ def test_part_aligner_align_no_op():
 def test_part_aligner_align_two_step():
     # tests the case where the part reaches the target pose before the number of iterations is exhausted. in this case,
     # the part is aligned to the target pose after the first iteration, so it will do two iterations and exit.
-    host, aligner = make_aligner()
+    host, aligner = create_aligner()
 
-    host.snapshots = [VisionImage.create(1, 1, camera_pose=camera_pose)] * 2
+    host.snapshots = [IMAGE, IMAGE]
     host.detect_results = [
         # First result slightly off center
-        PartDetectionResult.create_from_camera_space(
-            OBBox2D((1, 2), (5, 10), Angle(degrees=0)),
-            camera_pose,
-        ),
+        create_part_detection_result(OBBox2D((1, 2), (5, 10), Angle(degrees=0))),
         # Second result perfectly aligned
-        PartDetectionResult.create_from_camera_space(
-            OBBox2D((0, 0), (5, 10), Angle(degrees=0)),
-            camera_pose,
-        ),
+        create_part_detection_result(OBBox2D((0, 0), (5, 10), Angle(degrees=0))),
     ]
 
     result = aligner.align(target_rotation=Angle(degrees=0))
@@ -256,25 +246,16 @@ def test_part_aligner_align_two_step():
 
 def test_part_aligner_align_exhaust():
     # tests the case where the iterations are exhausted before the target pose is reached.
-    host, aligner = make_aligner()
+    host, aligner = create_aligner()
 
-    host.snapshots = [VisionImage.create(1, 1, camera_pose=camera_pose)] * 3
+    host.snapshots = [IMAGE, IMAGE, IMAGE]
     host.detect_results = [
         # First result slightly off center
-        PartDetectionResult.create_from_camera_space(
-            OBBox2D((1, 2), (5, 10), Angle(degrees=0)),
-            camera_pose,
-        ),
+        create_part_detection_result(OBBox2D((1, 2), (5, 10), Angle(degrees=0))),
         # Second result still off center
-        PartDetectionResult.create_from_camera_space(
-            OBBox2D((-3, -4), (5, 10), Angle(degrees=0)),
-            camera_pose,
-        ),
+        create_part_detection_result(OBBox2D((-3, -4), (5, 10), Angle(degrees=0))),
         # Third result still off center
-        PartDetectionResult.create_from_camera_space(
-            OBBox2D((5, 6), (5, 10), Angle(degrees=0)),
-            camera_pose,
-        ),
+        create_part_detection_result(OBBox2D((5, 6), (5, 10), Angle(degrees=0))),
     ]
 
     result = aligner.align(target_rotation=Angle(degrees=0))
@@ -298,10 +279,10 @@ def test_part_aligner_align_exhaust():
 
 
 def test_part_aligner_align_detection_failure():
-    host, aligner = make_aligner()
+    host, aligner = create_aligner()
 
-    host.snapshots = [VisionImage.create(1, 1, camera_pose=camera_pose)]
-    host.detect_results = [None]
+    host.snapshots = [IMAGE]
+    host.detect_results = [PartDetectionFailure(image=IMAGE)]
 
     result = aligner.align(target_rotation=Angle(degrees=0))
 
