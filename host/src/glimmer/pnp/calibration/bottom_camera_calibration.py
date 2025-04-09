@@ -11,13 +11,14 @@ offset to work well. The nozzle offset can be calibrated using `nozzle_mark_offs
 """
 
 from glimmer.common import logging
-from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import CameraPose, Vec2D
-from glimmer.pnp.errors import CalibrationError, InvalidStateCalibrationError, MeasurementError
+from glimmer.common.geometry.camera_pose import CameraPosedValue
+from glimmer.common.geometry.circle import Circle
+from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection
-from glimmer.pnp.visual_seek import VisualSeeker
+from glimmer.pnp.visual_seek import VisualSeeker, VisualSeekFailure
 from glimmer.vision import VisionImage
 
 
@@ -51,7 +52,7 @@ class BottomCameraCalibration:
     def step_0_check_state(self):
         if not self.pnp.state().xy_calibrated:
             msg = "must be homed and x/y calibrated"
-            raise InvalidStateCalibrationError(msg)
+            raise NotCalibratedError(msg)
 
         # TODO: Check for fine nozzle offset calibration?
 
@@ -60,17 +61,21 @@ class BottomCameraCalibration:
 
         pnp = self.pnp
 
+        # TODO: Consolidate this with nozzle_offset_calibration into something like `create_nozzle_seeker`
         def move_fn(x, y):
-            return self.pnp.move_nozzle_xy(self.nozzle, x, y, safe_z=True)
+            self.pnp.move_nozzle_xy(self.nozzle, x, y, safe_z=True)
 
-        def measure_fn():
-            snapshot = pnp.take_snapshot("bottom")
-            offset = self.measure_nozzle(snapshot)
+        def snapshot_fn() -> VisionImage:
+            return pnp.take_snapshot("bottom")
+
+        def measure_fn(image: VisionImage):
+            tip = self.measure_nozzle(image, save_as="bottom-camera-calibration-0.png")
+            offset = tip.camera.xy
             # NOTE: Offset must be negated here since the nozzle is moving within the camera's frame instead
             # of the other way around.
             return -offset
 
-        seeker = VisualSeeker(move=move_fn, measure=measure_fn)
+        seeker = VisualSeeker(move_fn=move_fn, snapshot_fn=snapshot_fn, measure_fn=measure_fn)
 
         starting_position = self.camera_config.position
         self._log.info(f"finding bottom camera center using {self.nozzle}...", starting_position=starting_position)
@@ -79,7 +84,12 @@ class BottomCameraCalibration:
             starting_position=starting_position,
             iterations=self.seek_iterations,
         )
-        self.measured_camera_position = result.final_position
+
+        if isinstance(result, VisualSeekFailure):
+            msg = "could not find nozzle in camera viewport"
+            raise PickAndPlaceError(msg)
+
+        self.measured_camera_position = result.next_measurement_position
 
         self._log.success(
             f"found bottom camera center position using {self.nozzle} nozzle",
@@ -88,24 +98,23 @@ class BottomCameraCalibration:
 
         return self.measured_camera_position
 
-    def measure_nozzle(self, snapshot: IImageBitmap):
-        snapshot = VisionImage(snapshot)
-
-        nozzle_position = nozzle_detection.detect_nozzle(
-            snapshot,
-            create_annotations=self.save_timeline,
+    def measure_nozzle(self, image: VisionImage, save_as: str | None = None) -> CameraPosedValue[Circle]:
+        result = nozzle_detection.detect_nozzle(
+            image,
         )
 
-        if self.save_timeline:
-            snapshot.save_timeline("bottom-camera-calibration.png")
+        if self.save_timeline and save_as:
+            if isinstance(result, nozzle_detection.NozzleDetectionResult):
+                result.create_annotation()
+            image.save_timeline(save_as)
 
-        if nozzle_position is None:
+        if isinstance(result, nozzle_detection.NozzleDetectionFailure):
             msg = "Nozzle not found"
-            raise MeasurementError(msg)
+            raise PickAndPlaceError(msg)
 
-        self._log.debug(f"found nozzle at {nozzle_position.camera}")
+        self._log.debug(f"found nozzle at {result.tip.camera:0.3z:sh}")
 
-        return nozzle_position.camera.xy
+        return result.tip
 
     def step_2_measure_camera_transform(self):
         self._log.info(f"measuring bottom camera transform using {self.nozzle} nozzle...")
@@ -116,7 +125,8 @@ class BottomCameraCalibration:
 
     def step_2a_take_calibration_images(self):
         if self.measured_camera_position is None:
-            raise InvalidStateCalibrationError()
+            msg = "camera position not measured"
+            raise NotCalibratedError(msg)
 
         coords = [self.measured_camera_position + offset for offset in _generate_diamond_pattern(self.pattern_size)]
 
@@ -130,18 +140,8 @@ class BottomCameraCalibration:
 
             save_as = f"bottom-camera-calibration-n-{n}-x-{xy.x:0.3f}-y-{xy.y:0.3f}.png" if self.save_timeline else None
 
-            snapshot = self.pnp.take_snapshot(
-                "bottom",
-                save_as=save_as,
-            )
-
-            result = nozzle_detection.detect_nozzle(
-                snapshot,
-            )
-
-            if result is None:
-                msg = "could not detect nozzle in calibration image {n} at {xy}"
-                raise CalibrationError(msg)
+            image = self.pnp.take_snapshot("bottom")
+            result = self.measure_nozzle(image, save_as=save_as)
 
             # HACK: Somewhat- perhaps there's a cleaner way to do this.
             # Unlike most cases of nozzle detection, we actually need the pixel result here. Since the image can be
@@ -177,7 +177,8 @@ class BottomCameraCalibration:
 
     def step_2c_move_to_camera_center(self):
         if self.calculated_pose is None:
-            raise InvalidStateCalibrationError()
+            msg = "camera pose not calculated yet"
+            raise NotCalibratedError(msg)
 
         self.pnp.move_nozzle_xy(self.nozzle, *self.calculated_pose.position)
 
@@ -185,7 +186,8 @@ class BottomCameraCalibration:
 
     def step_3_apply_results(self):
         if self.calculated_pose is None or self.measured_camera_position is None:
-            raise InvalidStateCalibrationError()
+            msg = "camera pose not calculated yet"
+            raise NotCalibratedError(msg)
 
         self.pnp.settings.bottom_camera = CameraSettings(
             matrix=self.calculated_pose.camera.forward,

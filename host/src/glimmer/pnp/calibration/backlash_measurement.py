@@ -26,9 +26,9 @@ from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.format_units import mm
 from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2D
 from glimmer.machineio.lumen_motion_controller import LumenMotionController
-from glimmer.pnp.errors import InvalidStateCalibrationError
+from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
-from glimmer.pnp.vision.fiducial_detection import detect_fiducials
+from glimmer.pnp.vision.fiducial_detection import FiducialDetectionFailure, FiducialDetectionResult, detect_fiducials
 from glimmer.vision import VisionImage
 
 
@@ -42,7 +42,7 @@ class BacklashMeasurer:
     def step_0_check_state(self):
         if not self.pnp.state().xy_calibrated:
             msg = "must be homed and x/y calibrated"
-            raise InvalidStateCalibrationError(msg)
+            raise NotCalibratedError(msg)
 
     def step_1_measure_x_backlash(self):
         self.step_0_check_state()
@@ -215,11 +215,13 @@ class BacklashMeasurer:
         # a known direction.
         pnp.move_xy(*(home - Vec2D(5, 5)))
         pnp.move_xy(*home)
-        reference_fiducial, reference_image = self.measure_fiducial(name="ref")
+
+        reference_result = self.measure_fiducial(name="ref")
+
         results.append(
             BacklashResultItem(
                 movements=[Vec2D(0, 0)],
-                fiducial=reference_fiducial,
+                fiducial=reference_result.fiducial,
             )
         )
 
@@ -237,12 +239,12 @@ class BacklashMeasurer:
                 pnp.move_xy_relative(*xy)
                 movements.append(Vec2D.create(xy))
 
-            fiducial, _ = self.measure_fiducial(name=f"{n:02d}")
+            nth_result = self.measure_fiducial(name=f"{n:02d}")
 
             results.append(
                 BacklashResultItem(
                     movements=movements,
-                    fiducial=fiducial,
+                    fiducial=nth_result.fiducial,
                 )
             )
 
@@ -251,27 +253,30 @@ class BacklashMeasurer:
             num_moves=num_moves,
             move_generator=generate_moves.__doc__ or generate_moves.__name__,
             compensator=compensator.__doc__ or compensator.__name__,
-            reference_fiducial=reference_fiducial,
-            reference_image=reference_image,
+            reference_fiducial=reference_result.fiducial,
+            reference_image=reference_result.image,
             camera_pose=pnp.settings.top_camera.pose(),
         )
 
-    def measure_fiducial(self, name: str = "", settle_time: float = 2) -> tuple[CameraPosedValue[Circle], VisionImage]:
-        snapshot = self.pnp.take_snapshot("top", settle_time=settle_time)
+    def measure_fiducial(self, name: str = "", settle_time: float = 2) -> FiducialDetectionResult:
+        image = self.pnp.take_snapshot("top", settle_time=settle_time)
 
-        fids = detect_fiducials(
-            snapshot,
+        result = detect_fiducials(
+            image,
             diameter_mm=1,
             margin=0.25,
         )
 
         if self.save_timeline:
-            snapshot.save_timeline(f"backlash-{name}.png")
+            if isinstance(result, FiducialDetectionResult):
+                result.create_annotation()
+            image.save_timeline(f"backlash-{name}.png")
 
-        if not fids:
-            raise RuntimeError()
+        if isinstance(result, FiducialDetectionFailure):
+            msg = "could not find fiducial"
+            raise PickAndPlaceError(msg)
 
-        return fids[0], snapshot
+        return result
 
 
 @dataclass(slots=True)

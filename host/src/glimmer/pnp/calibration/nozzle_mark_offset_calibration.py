@@ -33,10 +33,11 @@ To perform this calibration:
 
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2D, Vec3D
-from glimmer.pnp.errors import InvalidStateCalibrationError, MarkNotFoundError
+from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
-from glimmer.pnp.vision.nozzle_mark_detection import detect_nozzle_marks
-from glimmer.pnp.visual_seek import VisualSeeker
+from glimmer.pnp.vision.nozzle_detection import NozzleDetectionResult
+from glimmer.pnp.vision.nozzle_mark_detection import NozzleMarkDetectionFailure, detect_nozzle_marks
+from glimmer.pnp.visual_seek import VisualSeeker, VisualSeekFailure
 from glimmer.vision import VisionImage
 
 
@@ -58,11 +59,11 @@ class NozzleMarkOffsetCalibration:
     def step_0_check_state(self):
         if not self.pnp.state().xy_calibrated:
             msg = "must be homed and x/y calibrated"
-            raise InvalidStateCalibrationError(msg)
+            raise NotCalibratedError(msg)
 
         if self.initial_nozzle_offset == Vec2D(0, 0):
             msg = "nozzle must have a rough, initial offset"
-            raise InvalidStateCalibrationError(msg)
+            raise NotCalibratedError(msg)
 
     def step_1_move_nozzle_above_mark_position(self):
         self.step_0_check_state()
@@ -82,18 +83,23 @@ class NozzleMarkOffsetCalibration:
         self._log.success(f"made mark using {self.nozzle} nozzle")
 
     def step_2b_measure_mark(self):
-        pnp = self.pnp
-
         def move_fn(x, y):
-            return self.pnp.move_xy(x, y, safe_z=True)
+            self.pnp.move_xy(x, y, safe_z=True)
 
-        def measure_fn():
-            snapshot = pnp.take_snapshot("top")
-            return self.measure_mark(snapshot)
+        def snapshot_fn() -> VisionImage:
+            return self.pnp.take_snapshot("top")
 
-        seeker = VisualSeeker(move=move_fn, measure=measure_fn)
+        def measure_fn(image: VisionImage) -> Vec2D:
+            return self.measure_mark(image)
+
+        seeker = VisualSeeker(move_fn=move_fn, snapshot_fn=snapshot_fn, measure_fn=measure_fn)
         result = seeker.seek(starting_position=self.mark_position.xy, iterations=3)
-        self.measured_nozzle_offset = self.initial_nozzle_offset + result.offset_from_start
+
+        if isinstance(result, VisualSeekFailure):
+            msg = "couldn't find nozzle mark"
+            raise PickAndPlaceError(msg)
+
+        self.measured_nozzle_offset = self.initial_nozzle_offset + result.cumulative_offset
 
         self._log.success(
             f"measured true {self.nozzle} nozzle offset",
@@ -103,24 +109,28 @@ class NozzleMarkOffsetCalibration:
 
         return self.measured_nozzle_offset
 
-    def measure_mark(self, snapshot: VisionImage, *, save_timeline: bool = False):
+    def measure_mark(self, snapshot: VisionImage, *, save_timeline: bool = False) -> Vec2D:
         mark_diameter = 1.0
 
-        marks = detect_nozzle_marks(snapshot, diameter_mm=mark_diameter)
+        result = detect_nozzle_marks(snapshot, diameter_mm=mark_diameter)
 
         if save_timeline:
+            if isinstance(result, NozzleDetectionResult):
+                result.create_annotation()
             snapshot.save_timeline("nozzle-mark.png")
 
-        self._log.debug(f"found {len(marks)} marks")
-        if not marks:
-            raise MarkNotFoundError()
+        if isinstance(result, NozzleMarkDetectionFailure):
+            msg = "couldn't find nozzle mark"
+            raise PickAndPlaceError(msg)
 
-        return marks[0].camera.xy
+        self._log.debug(f"found {len(result.marks)} marks")
+
+        return result.marks[0].camera.xy
 
     def step_3_apply_results(self):
         if self.measured_nozzle_offset is None:
             msg = "must measure the true nozzle offset first"
-            raise InvalidStateCalibrationError(msg)
+            raise NotCalibratedError(msg)
 
         self.pnp.settings.nozzles[self.nozzle].offset = self.measured_nozzle_offset
         self._log.success(f"applied {self.nozzle} nozzle offset to pnp settings", offset=self.measured_nozzle_offset)
