@@ -6,6 +6,7 @@
 # TODO: At some point we should allow using non-fiducial markers to do calibration, like plated through holes.
 
 from glimmer.common.geometry import Vec2D
+from glimmer.pnp.visual_seek import VisualSeekFailure
 
 from .board_pose import BoardPose
 from .pnp import PickAndPlace
@@ -19,11 +20,17 @@ class BoardPoseMeasurer:
         self.pnp = pnp
         self.measurements: dict[str, tuple[Vec2D, Vec2D]] = {}
 
-    def measure_fiducial(self, ref: str, *, board_position: Vec2D, approx_world_position: Vec2D):
+    def measure_fiducial(self, ref: str, *, board_position: Vec2D, approx_world_position: Vec2D) -> None | Vec2D:
         self.pnp.move_xy(*approx_world_position)
+
         result = self.pnp.seek_fiducial(approx_world_position)
-        self.add_measurement(ref, board_position=board_position, world_position=result.final_position)
-        return result.final_position
+
+        if isinstance(result, VisualSeekFailure):
+            return None
+
+        self.add_measurement(ref, board_position=board_position, world_position=result.next_measurement_position)
+
+        return result.next_measurement_position
 
     def add_measurement(self, ref: str, *, board_position: Vec2D, world_position: Vec2D):
         self.measurements[ref] = (board_position, world_position)
