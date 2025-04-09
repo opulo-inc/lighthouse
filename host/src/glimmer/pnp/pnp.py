@@ -16,8 +16,6 @@ from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
-from glimmer.pnp.vision.part_alignment import PartAligner, PartAlignmentFailure, PartAlignmentResult
-from glimmer.pnp.vision.part_detection import PartDetectionFn
 from glimmer.vision import Annotator, VisionImage
 
 from .errors import (
@@ -29,12 +27,10 @@ from .errors import (
     NozzleDoesntHavePartError,
 )
 from .types import PickAndPlaceSettings, PickAndPlaceState
-from .vision.fiducial_detection import (
-    FiducalDetector,
-    FiducialDetectionFailure,
-    FiducialDetectionFn,
-    FiducialDetectionResult,
-)
+from .vision.fiducial_detection import FiducalDetector, FiducialDetectionFn
+from .vision.part_alignment import PartAligner, PartAlignmentFailure, PartAlignmentResult
+from .vision.part_detection import PartDetectionFn
+from .vision.result import is_failure
 from .visual_seek import VisualSeeker, VisualSeekFailure, VisualSeekResult
 
 
@@ -374,11 +370,9 @@ class PickAndPlace:
             result = detector(image)
 
             if save_timeline:
-                if isinstance(result, FiducialDetectionResult):
-                    result.create_annotation()
-                image.save_timeline("snapshot-fiducial.png")
+                result.create_timeline_chart().save("snapshot-fiducial.png")
 
-            if isinstance(result, FiducialDetectionFailure):
+            if is_failure(result):
                 return VisualSeekFailure(image=result.image, description="no fiducials found")
 
             return result.fiducials[0].camera.xy
@@ -474,7 +468,7 @@ class PickAndPlace:
 
         result = self.seek_fiducial(expected_position=rough_position, uncalibrated_move=True, iterations=iterations)
 
-        if isinstance(result, VisualSeekFailure):
+        if is_failure(result):
             self._log.error(f"unable to calibrate xy, failed to find homing fiducial: {result}")
             return result
 

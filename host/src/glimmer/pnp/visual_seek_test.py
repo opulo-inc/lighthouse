@@ -9,7 +9,8 @@ from glimmer.common.geometry import Vec2D
 from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.vision.image import VisionImage
 
-from .visual_seek import VisualSeeker, VisualSeekResult
+from .vision.result import is_success
+from .visual_seek import VisualSeeker
 
 
 class TargetStub:
@@ -43,8 +44,7 @@ def test_visual_seek_simple():
 
     result = seeker.seek(starting_position=Vec2D(1, 1))
 
-    assert isinstance(result, VisualSeekResult)
-
+    assert is_success(result)
     assert result.next_measurement_position == (5, 5), "should report that the final position is (5, 5)"
     assert result.cumulative_offset == (4, 4), "should report that the overall offset from start to actual is (4, 4)"
     assert stub.position == (5, 5), "should end on the target position"
@@ -68,7 +68,7 @@ def test_visual_seek_without_motion_comp_undershoot():
         apply_motion_compensation=False,
     )
 
-    assert isinstance(result, VisualSeekResult)
+    assert is_success(result)
     assert result.cumulative_offset == (0.9984, 0.9984), (
         "should report that the final cumulative offset is slightly less than 1"
     )
@@ -82,7 +82,7 @@ def test_visual_seek_with_motion_comp_undershoot():
 
     result = seeker.seek(starting_position=Vec2D(0, 0))
 
-    assert isinstance(result, VisualSeekResult)
+    assert is_success(result)
     assert result.next_measurement_position == (1, 1), "should report that the final position is (1, 1)"
     assert result.cumulative_offset == (1, 1), "should report that the overall offset from start to actual is (1, 1)"
     assert stub.position == (1, 1), "should end on the target position"
@@ -95,7 +95,7 @@ def test_visual_seek_with_motion_comp_overshoot():
 
     result = seeker.seek(starting_position=Vec2D(0, 0))
 
-    assert isinstance(result, VisualSeekResult)
+    assert is_success(result)
     assert result.next_measurement_position == (1, 1), "should report that the final position is (1, 1)"
     assert result.cumulative_offset == (1, 1), "should report that the overall offset from start to actual is (1, 1)"
     assert len(stub.moves) > 2, "should take more than two iterations"
@@ -120,5 +120,5 @@ def test_visual_seek_quadrants_with_compensation(target: Vec2D, start: Vec2D):
 
     result = seeker.seek(starting_position=start)
 
-    assert isinstance(result, VisualSeekResult)
+    assert is_success(result)
     assert result.next_measurement_position == target

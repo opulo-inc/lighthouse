@@ -12,9 +12,11 @@ from glimmer.common.geometry.circle import TupleXYR
 from glimmer.vision import Annotator, VisionImage, find_concentric_circles
 from glimmer.vision.image import VisionImageAnnotation
 
+from .result import BaseFailure, BaseResult
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class NozzleDetectionResult:
+
+@dataclass(kw_only=True)
+class NozzleDetectionResult(BaseResult):
     image: VisionImage
     tip: CameraPosedValue[Circle]
     circles: Sequence[TupleXYR]
@@ -39,9 +41,9 @@ class NozzleDetectionResult:
         return self.image.add_annotation(ann, "result")
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class NozzleDetectionFailure:
-    image: VisionImage
+@dataclass(kw_only=True)
+class NozzleDetectionFailure(BaseFailure):
+    pass
 
 
 def detect_nozzle(

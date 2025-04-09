@@ -12,6 +12,8 @@ from glimmer.common.geometry import Vec2D
 from glimmer.common.geometry.vec2d import Vec2DLike
 from glimmer.vision.image import VisionImage
 
+from .vision.result import BaseFailure, BaseResult, is_failure
+
 
 class VisualSeeker:
     """Visual seeker attempts to move the machine as close as possible to a target by iteratively:
@@ -69,7 +71,7 @@ class VisualSeeker:
                 apply_motion_compensation=apply_motion_compensation,
             )
 
-            if isinstance(result, VisualSeekFailure):
+            if is_failure(result):
                 self._log.error(f"failed to measure target: {result.description}")
                 return result
 
@@ -154,15 +156,13 @@ class MeasureFn(Protocol):
     def __call__(self, image: VisionImage) -> Vec2D | VisualSeekFailure: ...
 
 
-@dataclass(frozen=True)
-class VisualSeekFailure:
-    image: VisionImage
-    description: str
+@dataclass(kw_only=True)
+class VisualSeekFailure(BaseFailure):
+    description: str = ""
 
 
-@dataclass(frozen=True, kw_only=True)
-class VisualSeekResult:
-    image: VisionImage
+@dataclass(kw_only=True)
+class VisualSeekResult(BaseResult):
     measurement_position: Vec2D
     measured_offset: Vec2D
     starting_position: Vec2D
@@ -190,7 +190,7 @@ class VisualSeekResult:
         return self.measured_offset.magnitude()
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(kw_only=True)
 class MotionCompensatedVisualSeekResult(VisualSeekResult):
     uncompensated: VisualSeekResult
     compensation: MotionCompensationResult

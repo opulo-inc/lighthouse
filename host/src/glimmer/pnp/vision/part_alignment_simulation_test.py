@@ -12,6 +12,7 @@ from glimmer.simulator.lumen_simulator import LumenSimulatorState
 
 from .part_alignment_simulation import simulate_once
 from .part_detection import PartDetector
+from .result import is_success
 
 SAVE_IMAGES = False
 
@@ -27,7 +28,8 @@ def assert_result_motion(
     delta_rotation: float = 0,
     delta_position_magnitude: float | None = None,
 ):
-    assert isinstance(result, PartAlignmentResult)
+    assert result is not None
+    assert is_success(result)
 
     if delta_position is not None:
         assert result.delta_position.is_close(delta_position, rel=1e-1, abs=1e-1)

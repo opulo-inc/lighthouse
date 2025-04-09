@@ -35,9 +35,9 @@ from glimmer.common import logging
 from glimmer.common.geometry import Vec2D, Vec3D
 from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
-from glimmer.pnp.vision.nozzle_detection import NozzleDetectionResult
-from glimmer.pnp.vision.nozzle_mark_detection import NozzleMarkDetectionFailure, detect_nozzle_marks
-from glimmer.pnp.visual_seek import VisualSeeker, VisualSeekFailure
+from glimmer.pnp.vision.nozzle_mark_detection import detect_nozzle_marks
+from glimmer.pnp.vision.result import raise_if_failure
+from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import VisionImage
 
 
@@ -95,9 +95,7 @@ class NozzleMarkOffsetCalibration:
         seeker = VisualSeeker(move_fn=move_fn, snapshot_fn=snapshot_fn, measure_fn=measure_fn)
         result = seeker.seek(starting_position=self.mark_position.xy, iterations=3)
 
-        if isinstance(result, VisualSeekFailure):
-            msg = "couldn't find nozzle mark"
-            raise PickAndPlaceError(msg)
+        result = raise_if_failure(result, PickAndPlaceError("could not find nozzle mark"))
 
         self.measured_nozzle_offset = self.initial_nozzle_offset + result.cumulative_offset
 
@@ -115,13 +113,9 @@ class NozzleMarkOffsetCalibration:
         result = detect_nozzle_marks(snapshot, diameter_mm=mark_diameter)
 
         if save_timeline:
-            if isinstance(result, NozzleDetectionResult):
-                result.create_annotation()
-            snapshot.save_timeline("nozzle-mark.png")
+            result.create_timeline_chart().save("nozzle-mark.png")
 
-        if isinstance(result, NozzleMarkDetectionFailure):
-            msg = "couldn't find nozzle mark"
-            raise PickAndPlaceError(msg)
+        result = raise_if_failure(result, PickAndPlaceError("could not find nozzle mark"))
 
         self._log.debug(f"found {len(result.marks)} marks")
 

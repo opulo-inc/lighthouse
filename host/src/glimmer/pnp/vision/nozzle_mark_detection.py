@@ -14,9 +14,11 @@ from glimmer.vision import (
     threshold_sauvola,
 )
 
+from .result import BaseFailure, BaseResult
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class NozzleMarkDetectionResult:
+
+@dataclass(kw_only=True)
+class NozzleMarkDetectionResult(BaseResult):
     image: VisionImage
     marks: list[CameraPosedValue[Circle]]
 
@@ -31,8 +33,8 @@ class NozzleMarkDetectionResult:
         return self.image.add_annotation(ann, "result")
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class NozzleMarkDetectionFailure:
+@dataclass(kw_only=True)
+class NozzleMarkDetectionFailure(BaseFailure):
     image: VisionImage
 
 

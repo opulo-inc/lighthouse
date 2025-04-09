@@ -18,7 +18,8 @@ from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection
-from glimmer.pnp.visual_seek import VisualSeeker, VisualSeekFailure
+from glimmer.pnp.vision.result import raise_if_failure
+from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import VisionImage
 
 
@@ -85,9 +86,7 @@ class BottomCameraCalibration:
             iterations=self.seek_iterations,
         )
 
-        if isinstance(result, VisualSeekFailure):
-            msg = "could not find nozzle in camera viewport"
-            raise PickAndPlaceError(msg)
+        result = raise_if_failure(result, PickAndPlaceError("could not find nozzle in camera viewport"))
 
         self.measured_camera_position = result.next_measurement_position
 
@@ -104,13 +103,9 @@ class BottomCameraCalibration:
         )
 
         if self.save_timeline and save_as:
-            if isinstance(result, nozzle_detection.NozzleDetectionResult):
-                result.create_annotation()
-            image.save_timeline(save_as)
+            result.create_timeline_chart().save(save_as)
 
-        if isinstance(result, nozzle_detection.NozzleDetectionFailure):
-            msg = "Nozzle not found"
-            raise PickAndPlaceError(msg)
+        result = raise_if_failure(result, PickAndPlaceError("could not find nozzle in camera viewport"))
 
         self._log.debug(f"found nozzle at {result.tip.camera:0.3z:sh}")
 

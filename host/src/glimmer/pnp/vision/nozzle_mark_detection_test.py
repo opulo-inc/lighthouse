@@ -8,7 +8,8 @@ import pytest
 from glimmer.common.testing import assert_images
 
 from ._test_helpers import load_nozzle_mark_img
-from .nozzle_mark_detection import NozzleMarkDetectionResult, detect_nozzle_marks
+from .nozzle_mark_detection import detect_nozzle_marks
+from .result import is_success
 
 
 def test_detect_nozzle_mark_simple():
@@ -19,7 +20,7 @@ def test_detect_nozzle_mark_simple():
         diameter_mm=1.2,
     )
 
-    assert isinstance(result, NozzleMarkDetectionResult)
+    assert is_success(result)
 
     assert len(result.marks) == 1
 

@@ -28,7 +28,8 @@ from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2D
 from glimmer.machineio.lumen_motion_controller import LumenMotionController
 from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
-from glimmer.pnp.vision.fiducial_detection import FiducialDetectionFailure, FiducialDetectionResult, detect_fiducials
+from glimmer.pnp.vision.fiducial_detection import FiducialDetectionResult, detect_fiducials
+from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.vision import VisionImage
 
 
@@ -268,13 +269,9 @@ class BacklashMeasurer:
         )
 
         if self.save_timeline:
-            if isinstance(result, FiducialDetectionResult):
-                result.create_annotation()
-            image.save_timeline(f"backlash-{name}.png")
+            result.create_timeline_chart().save(f"backlash-{name}.png")
 
-        if isinstance(result, FiducialDetectionFailure):
-            msg = "could not find fiducial"
-            raise PickAndPlaceError(msg)
+        result = raise_if_failure(result, PickAndPlaceError("could not find fiducial"))
 
         return result
 

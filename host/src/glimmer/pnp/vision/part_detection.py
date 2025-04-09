@@ -29,6 +29,8 @@ from glimmer.vision.features import (
 )
 from glimmer.vision.image import VisionImageAnnotation
 
+from .result import BaseResultOrFailure, IsFailure, IsSuccess
+
 type _ContoursArray = Sequence[Contour]
 type _PointsArray = Float64x2Array
 
@@ -61,17 +63,15 @@ class PartDetector(PartDetectionFn):
         return detect_part(image, **shallow_asdict(self))
 
 
-@dataclass(frozen=True, kw_only=True)
-class _ResultCommon:
-    image: VisionImage
-
+@dataclass(kw_only=True)
+class _ResultCommon(BaseResultOrFailure):
     # NOTE: These may end up consuming a fair amount of memory if we aren't careful, but typically these are pretty
     # small (1 to 10kB), which is nothing compared to the size of a 720p image (~3MB). We could eagerly "bake" them into
     # an annotation, but that consumes CPU time which is precious on the Raspberry Pi.
     contours: _ContoursArray | None = None
     corners: _PointsArray | None = None
 
-    def create_annotations(self) -> tuple[VisionImageAnnotation, ...]:
+    def create_annotation(self) -> tuple[VisionImageAnnotation, ...]:
         return (self.create_keypoints_annotation(),)
 
     def create_keypoints_annotation(self) -> VisionImageAnnotation:
@@ -93,8 +93,8 @@ class _ResultCommon:
         return self.image.add_annotation(ann, label=f"{count} keypoints")
 
 
-@dataclass(frozen=True, kw_only=True)
-class PartDetectionResult(_ResultCommon):
+@dataclass(kw_only=True)
+class PartDetectionResult(_ResultCommon, IsSuccess):
     obb: CameraPosedValue[OBBox2D]
 
     @classmethod
@@ -116,8 +116,8 @@ class PartDetectionResult(_ResultCommon):
         )
 
     @override
-    def create_annotations(self) -> tuple[VisionImageAnnotation, ...]:
-        return (*super().create_annotations(), self.create_result_annotation())
+    def create_annotation(self) -> tuple[VisionImageAnnotation, ...]:
+        return (*super().create_annotation(), self.create_result_annotation())
 
     def create_result_annotation(self) -> VisionImageAnnotation:
         ann = Annotator(self.image.first_checkpoint)
@@ -130,8 +130,8 @@ class PartDetectionResult(_ResultCommon):
         return self.image.add_annotation(ann, label=f"{self.obb.camera:0.2z:sh}")
 
 
-@dataclass(frozen=True, kw_only=True)
-class PartDetectionFailure(_ResultCommon):
+@dataclass(kw_only=True)
+class PartDetectionFailure(_ResultCommon, IsFailure):
     pass
 
 

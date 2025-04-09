@@ -3,12 +3,12 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from glimmer.common.geometry import Angle, OBBox2D, Vec2D
-from glimmer.common.geometry.camera_pose import CameraPose
-from glimmer.pnp.vision.part_detection import PartDetectionFailure, PartDetectionResult
+from glimmer.common.geometry import Angle, CameraPose, OBBox2D, Vec2D
 from glimmer.vision.image import VisionImage
 
-from .part_alignment import PartAligner, PartAlignmentFailure, PartAlignmentResult, solve_alignment
+from .part_alignment import PartAligner, solve_alignment
+from .part_detection import PartDetectionFailure, PartDetectionResult
+from .result import is_failure, is_success
 
 CAMERA_POSE = CameraPose.create_from_known_properties(image_size=(1, 1), position=(0, 0), pixels_per_mm=10)
 IMAGE = VisionImage.create_empty(camera_pose=CAMERA_POSE)
@@ -172,7 +172,7 @@ def test_part_aligner_align_once_no_op():
         nozzle_rotation=Angle(degrees=0),
     )
 
-    assert isinstance(result, PartAlignmentResult)
+    assert is_success(result)
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
     assert aligner.results == [result]
@@ -191,7 +191,7 @@ def test_part_aligner_align_once_detection_failure():
         nozzle_rotation=Angle(degrees=0),
     )
 
-    assert isinstance(result, PartAlignmentFailure)
+    assert is_failure(result)
     assert aligner.results == [result]
     assert host.moves == [(0, 0, 0)]
 
@@ -207,7 +207,7 @@ def test_part_aligner_align_no_op():
 
     result = aligner.align(target_rotation=Angle(degrees=0))
 
-    assert isinstance(result, PartAlignmentResult)
+    assert is_success(result)
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
     assert aligner.results == [result]
@@ -229,7 +229,7 @@ def test_part_aligner_align_two_step():
 
     result = aligner.align(target_rotation=Angle(degrees=0))
 
-    assert isinstance(result, PartAlignmentResult)
+    assert is_success(result)
     # The final delta position should be (0, 0), as the second iteration will have moved the part to the center.
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
@@ -260,7 +260,7 @@ def test_part_aligner_align_exhaust():
 
     result = aligner.align(target_rotation=Angle(degrees=0))
 
-    assert isinstance(result, PartAlignmentResult)
+    assert is_success(result)
     # The final delta position should be (-5, -6), as it should contain any remaining displacement from the last
     # measurement, which had the part offset by (5, 6).
     assert result.delta_position == (-5, -6)
@@ -286,5 +286,5 @@ def test_part_aligner_align_detection_failure():
 
     result = aligner.align(target_rotation=Angle(degrees=0))
 
-    assert isinstance(result, PartAlignmentFailure)
+    assert is_failure(result)
     assert host.moves == [(0, 0, 0)]

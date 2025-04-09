@@ -29,6 +29,7 @@ from glimmer.vision.image import VisionImageCheckpoint
 
 from ._test_helpers import mangle_image
 from .part_detection import PartDetectionFailure, PartDetectionResult, detect_part
+from .result import is_failure
 
 
 def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
@@ -129,7 +130,7 @@ class Result(IResult):
 
     @property
     def actual_camera_space(self) -> OBBox2D | None:
-        if isinstance(self.actual, PartDetectionFailure):
+        if is_failure(self.actual):
             return None
         return self.actual.obb.camera
 
@@ -260,7 +261,7 @@ def try_one(input_: Input) -> Result:
     pp_img = img.last_checkpoint
 
     if result:
-        result.create_annotations()
+        result.create_annotation()
         img.save_timeline(f"results-{img.name}")
 
     result = Result(

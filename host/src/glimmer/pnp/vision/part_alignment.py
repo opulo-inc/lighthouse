@@ -58,6 +58,7 @@ from glimmer.vision.image import VisionImageAnnotation
 from glimmer.vision.image_grid_chart import ImageGridChart
 
 from .part_detection import PartDetectionFailure, PartDetectionFn, PartDetectionResult
+from .result import BaseFailure, BaseResult, is_failure, is_success
 
 
 class PartAligner:
@@ -133,7 +134,7 @@ class PartAligner:
                 nozzle_rotation=nozzle_rotation,
             )
 
-            if isinstance(result, PartAlignmentFailure):
+            if is_failure(result):
                 self._log.error("failed to detect part")
                 return result
 
@@ -180,8 +181,8 @@ class PartAligner:
         # Detect the part and get its pose
         detected = self.detect_fn(snapshot)
 
-        if isinstance(detected, PartDetectionFailure):
-            result = PartAlignmentFailure(failure=detected)
+        if is_failure(detected):
+            result = PartAlignmentFailure(image=detected.image, failure=detected)
             self.results.append(result)
             return result
 
@@ -203,10 +204,7 @@ class PartAligner:
         return self.results[-1]
 
     def chart_results(self) -> ImageGridChart:
-        images = [
-            (result.create_annotation() if isinstance(result, PartAlignmentResult) else result.image)
-            for result in self.results
-        ]
+        images = [(result.create_annotation() if is_success(result) else result.image) for result in self.results]
 
         chart = ImageGridChart(
             columns=1,
@@ -238,8 +236,8 @@ class SnapshotFn(Protocol):
     def __call__(self) -> VisionImage: ...
 
 
-@dataclass(kw_only=True, frozen=True)
-class PartAlignmentResult:
+@dataclass(kw_only=True)
+class PartAlignmentResult(BaseResult):
     detected: PartDetectionResult
 
     target_position: Vec2D  # in camera space, always (0, 0) (camera center). included for completeness.
@@ -269,10 +267,6 @@ class PartAlignmentResult:
         return (
             abs(self.delta_rotation.degrees) < angular_tolerance and self.delta_position.magnitude() < linear_tolerance
         )
-
-    @property
-    def image(self) -> VisionImage:
-        return self.detected.image
 
     @property
     def measured(self) -> OBBox2D:
@@ -459,13 +453,9 @@ class PartAlignmentResult:
         return ann
 
 
-@dataclass(kw_only=True, frozen=True)
-class PartAlignmentFailure:
+@dataclass(kw_only=True)
+class PartAlignmentFailure(BaseFailure):
     failure: PartDetectionFailure
-
-    @property
-    def image(self) -> VisionImage:
-        return self.failure.image
 
 
 def solve_alignment(
@@ -541,6 +531,7 @@ def solve_alignment(
     next_nozzle_rotation = nozzle_rotation + delta_theta
 
     result = PartAlignmentResult(
+        image=detected.image,
         detected=detected,
         target_position=target_position,
         target_rotation=target_rotation,

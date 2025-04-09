@@ -11,7 +11,8 @@ from glimmer.common.testing import assert_images
 from glimmer.vision import VisionImage
 
 from ._test_helpers import load_nozzle_img
-from .nozzle_detection import NozzleDetectionFailure, NozzleDetectionResult, detect_nozzle
+from .nozzle_detection import detect_nozzle
+from .result import is_failure, is_success
 
 
 def test_detect_nozzle_simple():
@@ -20,7 +21,7 @@ def test_detect_nozzle_simple():
 
     result = detect_nozzle(image=image)
 
-    assert isinstance(result, NozzleDetectionResult)
+    assert is_success(result)
 
     x, y, r = result.tip.image
     assert x == pytest.approx(image.width / 2, 1e-2)
@@ -46,4 +47,4 @@ def test_detect_nozzle_no_result():
 
     result = detect_nozzle(img)
 
-    assert isinstance(result, NozzleDetectionFailure)
+    assert is_failure(result)

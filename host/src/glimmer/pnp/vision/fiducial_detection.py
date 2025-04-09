@@ -12,6 +12,8 @@ from glimmer.common.geometry import CameraPosedValue, Circle
 from glimmer.vision import Annotator, VisionImage, find_concentric_circles
 from glimmer.vision.image import VisionImageAnnotation
 
+from .result import BaseFailure, BaseResult
+
 
 class FiducialDetectionFn(Protocol):
     def __call__(self, img: VisionImage) -> FiducialDetectionResult | FiducialDetectionFailure: ...
@@ -29,8 +31,8 @@ class FiducalDetector(FiducialDetectionFn):
         return detect_fiducials(img, **shallow_asdict(self))
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class FiducialDetectionResult:
+@dataclass(kw_only=True)
+class FiducialDetectionResult(BaseResult):
     image: VisionImage
     fiducials: list[CameraPosedValue[Circle]]
 
@@ -50,8 +52,8 @@ class FiducialDetectionResult:
         return self.image.add_annotation(ann, "fiducials")
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class FiducialDetectionFailure:
+@dataclass(kw_only=True)
+class FiducialDetectionFailure(BaseFailure):
     image: VisionImage
 
 
