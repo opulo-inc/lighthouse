@@ -1,0 +1,131 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+
+"""Adapters for connecting `PickAndPlace` to `pnp.calibration`'s `IRobot` types, simplifying the large `PickAndPlace` interface for them."""
+
+from typing import override
+
+from glimmer.common.geometry import Vec2D, Vec3D
+from glimmer.vision.image import VisionImage
+
+from .calibration.backlash_measurement import BacklashMeasurer
+from .calibration.bottom_camera_calibration import BottomCameraCalibrator
+from .calibration.nozzle_mark_offset_calibration import NozzleMarkOffsetCalibrator
+from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
+from .pnp import PickAndPlace
+from .types import CameraSettings
+
+
+class BasicRobot:
+    """Common `IRobot` methods used by most calibrators."""
+
+    def __init__(self, pnp: PickAndPlace):
+        super().__init__()
+        self.pnp = pnp
+
+    def is_homed(self) -> bool:
+        return self.pnp.is_homed()
+
+    def is_xy_calibrated(self) -> bool:
+        return self.pnp.is_xy_calibrated()
+
+    def head_position(self) -> Vec2D:
+        return self.pnp.state().head_position
+
+    def bottom_camera_position(self) -> Vec2D:
+        return self.pnp.settings.bottom_camera.position
+
+    def homing_fiducial_position(self) -> Vec2D:
+        return self.pnp.settings.homing_fiducial_position
+
+
+class NozzleRobot(BasicRobot):
+    """An `IRobot` that moves a nozzle around."""
+
+    def __init__(self, pnp: PickAndPlace, nozzle: str):
+        super().__init__(pnp)
+        self.nozzle = nozzle
+
+    def nozzle_offset(self) -> Vec2D:
+        return self.pnp.settings.nozzles[self.nozzle].offset
+
+    def move(self, x: float, y: float) -> None:
+        self.pnp.move_nozzle_xy(nozzle=self.nozzle, x=x, y=y, safe_z=True)
+
+    def move_relative(self, x: float, y: float) -> None:
+        self.pnp.move_nozzle_xy_relative(nozzle=self.nozzle, x=x, y=y, safe_z=True)
+
+    def move_z(self, z: float) -> None:
+        self.pnp.move_nozzle_z(nozzle=self.nozzle, z=z)
+
+    def rotate(self, a: float) -> None:
+        self.pnp.rotate_nozzle(nozzle=self.nozzle, degrees=a)
+
+    def move_safe_z(self) -> None:
+        self.pnp.move_safe_z()
+
+    def move_nozzle_to_homing_fiducial(self) -> None:
+        self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.settings.homing_fiducial_position, safe_z=True)
+        self.pnp.move_nozzle_z(self.nozzle, self.pnp.settings.workplane_z + 1)
+
+    def save_nozzle_offset(self, offset: Vec2D) -> None:
+        nozzle_settings = self.pnp.settings.nozzles[self.nozzle]
+        nozzle_settings.offset = offset
+
+
+class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
+    def __init__(self, pnp: PickAndPlace, nozzle: str, z: float | None = None):
+        super().__init__(pnp=pnp, nozzle=nozzle)
+        self.z = z
+
+    @override
+    def move(self, x: float, y: float) -> None:
+        self.pnp.move_nozzle_xy(nozzle=self.nozzle, x=x, y=y, safe_z=True)
+        if self.z is not None:
+            self.pnp.move_nozzle_z(nozzle=self.nozzle, z=self.z)
+
+    @override
+    def capture_image(self) -> VisionImage:
+        return self.pnp.capture_image("bottom")
+
+    @override
+    def save_camera_settings(self, settings: CameraSettings) -> None:
+        self.pnp.settings.bottom_camera = settings
+
+
+class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
+    def __init__(self, pnp: PickAndPlace, nozzle: str, z: float | None = None):
+        super().__init__(pnp=pnp, nozzle=nozzle)
+        self.z = z
+
+    @override
+    def move(self, x: float, y: float) -> None:
+        self.pnp.move_nozzle_xy(nozzle=self.nozzle, x=x, y=y, safe_z=True)
+        if self.z is not None:
+            self.pnp.move_nozzle_z(nozzle=self.nozzle, z=self.z)
+
+    @override
+    def capture_image(self) -> VisionImage:
+        return self.pnp.capture_image("bottom")
+
+
+class NozzleMarkOffsetCalibrationRobot(NozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
+    @override
+    def default_nozzle_mark_position(self) -> Vec3D:
+        return Vec3D(*self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z)
+
+    @override
+    def capture_image(self) -> VisionImage:
+        return self.pnp.capture_image("bottom")
+
+
+class BacklashMeasurerRobot(NozzleRobot, BacklashMeasurer.IRobot):
+    @override
+    def disable_backlash_compensation(self) -> None:
+        self.pnp.motion.set_backlash_compensation(False)  # type: ignore
+
+    @override
+    def capture_image(self, *, settle_time: float) -> VisionImage:
+        return self.pnp.capture_image("top", settle_time=settle_time)

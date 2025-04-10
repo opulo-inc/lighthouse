@@ -18,35 +18,35 @@ from __future__ import annotations
 
 from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass
-from typing import cast
+from typing import Protocol
 
 import numpy as np
 
 from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.format_units import mm
 from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2D
-from glimmer.machineio.lumen_motion_controller import LumenMotionController
-from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
-from glimmer.pnp.pnp import PickAndPlace
+from glimmer.pnp.errors import PickAndPlaceError
 from glimmer.pnp.vision.fiducial_detection import FiducialDetectionResult, detect_fiducials
 from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.vision import VisionImage
 
 
+class IRobot(Protocol):
+    def homing_fiducial_position(self) -> Vec2D: ...
+    def disable_backlash_compensation(self) -> None: ...
+    def move(self, x: float, y: float) -> None: ...
+    def move_relative(self, x: float, y: float) -> None: ...
+    def capture_image(self, *, settle_time: float) -> VisionImage: ...
+
+
 class BacklashMeasurer:
-    def __init__(self, pnp: PickAndPlace, *, save_timeline: bool = False):
+    IRobot = IRobot
+
+    def __init__(self, robot: IRobot, *, save_timeline: bool = False):
         super().__init__()
-        self.pnp = pnp
+        self.robot = robot
         self.save_timeline = save_timeline
         self._log = logging.bind(prefix="backlash-measurement")
-
-    def step_0_check_state(self):
-        if not self.pnp.state().xy_calibrated:
-            msg = "must be homed and x/y calibrated"
-            raise NotCalibratedError(msg)
-
-    def step_1_measure_x_backlash(self):
-        self.step_0_check_state()
 
     def measure_xy_backlash_uncompensated(
         self,
@@ -205,17 +205,16 @@ class BacklashMeasurer:
         generate_moves: Callable[[int], Iterator[tuple[float, float]]],
         compensator: Callable[[float, float], Generator[tuple[float, float]]],
     ):
-        pnp = self.pnp
-        home = pnp.settings.homing_fiducial_position
+        home = self.robot.homing_fiducial_position()
         results: list[BacklashResultItem] = []
 
         # Disable any existing compensation
-        cast(LumenMotionController, pnp.motion).set_backlash_compensation(enabled=False)
+        self.robot.disable_backlash_compensation()
 
         # To keep things consistent, take the reference fiducial position after approaching the homing fiducial from
         # a known direction.
-        pnp.move_xy(*(home - Vec2D(5, 5)))
-        pnp.move_xy(*home)
+        self.robot.move(*(home - Vec2D(5, 5)))
+        self.robot.move(*home)
 
         reference_result = self.measure_fiducial(name="ref")
 
@@ -232,12 +231,12 @@ class BacklashMeasurer:
 
             # Move away
             for xy in compensator(x, y):
-                pnp.move_xy_relative(*xy)
+                self.robot.move_relative(*xy)
                 movements.append(Vec2D.create(xy))
 
             # Move back
             for xy in compensator(-x, -y):
-                pnp.move_xy_relative(*xy)
+                self.robot.move_relative(*xy)
                 movements.append(Vec2D.create(xy))
 
             nth_result = self.measure_fiducial(name=f"{n:02d}")
@@ -256,11 +255,11 @@ class BacklashMeasurer:
             compensator=compensator.__doc__ or compensator.__name__,
             reference_fiducial=reference_result.fiducial,
             reference_image=reference_result.image,
-            camera_pose=pnp.settings.top_camera.pose(),
+            camera_pose=reference_result.image.camera_pose,
         )
 
     def measure_fiducial(self, name: str = "", settle_time: float = 2) -> FiducialDetectionResult:
-        image = self.pnp.capture_image("top", settle_time=settle_time)
+        image = self.robot.capture_image(settle_time=settle_time)
 
         result = detect_fiducials(
             image,
@@ -465,17 +464,19 @@ class BacklashResults:
 
 def _main():
     from glimmer.leash import Lumen
+    from glimmer.pnp.pnp_calibration_robots import BacklashMeasurerRobot
 
     lumen = Lumen()
+    pnp = lumen.pnp
+    robot = BacklashMeasurerRobot(pnp, "left")
+    bm = BacklashMeasurer(robot, save_timeline=True)
 
     with lumen:
         pnp = lumen.pnp
-
         pnp.calibrate_xy()
 
-        bm = BacklashMeasurer(pnp, save_timeline=True)
-
         result = bm.measure_xy_backlash_uncompensated()
+
         result.plot_fiducial_spread_chart().save("backlash-spread.png")
         result.plot_scatter_chart().save("backlash-scatter.png")
 

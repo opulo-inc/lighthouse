@@ -111,6 +111,12 @@ class PickAndPlace:
     # Movement
     #
 
+    def is_homed(self) -> bool:
+        return self.state().homed
+
+    def is_xy_calibrated(self) -> bool:
+        return self.state().xy_calibrated
+
     def home(self) -> None:
         self._check(connected=True)
         motion = self.motion

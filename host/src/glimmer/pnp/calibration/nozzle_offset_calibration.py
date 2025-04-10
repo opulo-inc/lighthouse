@@ -9,32 +9,43 @@ This calibration uses the bottom camera to do a fully automated calibration of t
 an accurate bottom camera location which can be obtained using `bottom_camera_calibration`.
 """
 
+from typing import Protocol
+
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2D
-from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
-from glimmer.pnp.pnp import PickAndPlace
+from glimmer.pnp.errors import NotCalibratedError, NotHomedError, NotXYCalibratedError, PickAndPlaceError
 from glimmer.pnp.vision import nozzle_detection
 from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import VisionImage
 
 
-class NozzleOffsetCalibration:
+class IRobot(Protocol):
+    def is_homed(self) -> bool: ...
+    def is_xy_calibrated(self) -> bool: ...
+    def head_position(self) -> Vec2D: ...
+    def bottom_camera_position(self) -> Vec2D: ...
+    def move(self, x: float, y: float) -> None: ...
+    def move_nozzle_to_homing_fiducial(self) -> None: ...
+    def rotate(self, a: float) -> None: ...
+    def capture_image(self) -> VisionImage: ...
+    def save_nozzle_offset(self, offset: Vec2D) -> None: ...
+
+
+class NozzleOffsetCalibrator:
+    IRobot = IRobot
+
     def __init__(
         self,
-        pnp: PickAndPlace,
+        robot: IRobot,
         *,
-        nozzle: str = "left",
         seek_iterations: int = 3,
-        save_annotations: bool = False,
+        save_vision_timelines: bool = True,
     ):
         super().__init__()
-        self.pnp = pnp
-        self.nozzle = nozzle
+        self.robot = robot
         self.seek_iterations = seek_iterations
-        self.save_timeline = save_annotations
-
-        self.camera_config = self.pnp.settings.bottom_camera
+        self.save_vision_timelines = save_vision_timelines
 
         self.measured_nozzle_position = None
         self.measured_nozzle_offset = None
@@ -42,62 +53,59 @@ class NozzleOffsetCalibration:
         self._log = logging.bind(prefix="nozzle-offset-calibration")
 
     def step_0_check_state(self):
-        if not self.pnp.state().xy_calibrated:
-            msg = "must be homed and x/y calibrated"
-            raise NotCalibratedError(msg)
-
-        # TODO: Check for bottom camera calibration?
+        if not self.robot.is_homed():
+            raise NotHomedError()
+        if not self.robot.is_xy_calibrated():
+            raise NotXYCalibratedError()
 
     def step_1_seek_nozzle_to_camera_center(self):
         self.step_0_check_state()
 
-        pnp = self.pnp
-
         # TODO: Consolidate this with bottom_camera_calibration into something like `create_nozzle_seeker`
-        def move_fn(x, y):
-            self.pnp.move_nozzle_xy(self.nozzle, x, y, safe_z=True)
-
-        def capture_image() -> VisionImage:
-            return self.pnp.capture_image("bottom")
 
         def measure_fn(image: VisionImage) -> Vec2D:
-            tip = self.measure_nozzle(image)
+            tip = self.measure_nozzle(image, save_as="nozzle-offset-calibration.png")
             offset = tip.camera.xy
             # NOTE: Offset must be negated here since the nozzle is moving within the camera's frame instead
             # of the other way around.
             return -offset
 
-        seeker = VisualSeeker(move_fn=move_fn, capture_image_fn=capture_image, measure_fn=measure_fn)
+        seeker = VisualSeeker(
+            move_fn=self.robot.move,
+            capture_image_fn=self.robot.capture_image,
+            measure_fn=measure_fn,
+        )
 
-        starting_position = self.camera_config.position
-        self._log.info(f"finding {self.nozzle} nozzle position ...", starting_position=starting_position)
+        self._log.info("finding nozzle offset...")
 
-        pnp.rotate_nozzle(self.nozzle, 0)
+        starting_position = self.robot.bottom_camera_position()
+        self.robot.rotate(0)
         result = seeker.seek(
             starting_position=starting_position,
             iterations=self.seek_iterations,
         )
 
-        result = raise_if_failure(result, PickAndPlaceError("could not find nozzle in camera viewport"))
+        result = raise_if_failure(
+            result,
+            PickAndPlaceError("could not find nozzle in camera viewport"),
+        )
 
         self.measured_nozzle_position = result.next_measurement_position
-        self.measured_nozzle_offset = result.next_measurement_position - pnp.state().head_position
+        self.measured_nozzle_offset = result.next_measurement_position - self.robot.head_position()
 
         self._log.success(
-            f"{self.nozzle} nozzle located",
-            position=self.measured_nozzle_position,
-            offset=self.measured_nozzle_offset,
+            f"nozzle located at {self.measured_nozzle_position:0.3z:s} with a total offset of {self.measured_nozzle_offset:0.3z:s}",
         )
 
         return self.measured_nozzle_position
 
-    def measure_nozzle(self, image: VisionImage):
+    def measure_nozzle(self, image: VisionImage, save_as: str):
         result = nozzle_detection.detect_nozzle(
             image,
         )
 
-        if self.save_timeline:
-            result.create_timeline_chart().save("nozzle-offset-calibration.png")
+        if self.save_vision_timelines:
+            result.create_timeline_chart().save(save_as)
 
         result = raise_if_failure(result, PickAndPlaceError("Nozzle not found"))
 
@@ -110,20 +118,24 @@ class NozzleOffsetCalibration:
             msg = "nozzle not measured"
             raise NotCalibratedError(msg)
 
-        settings = self.pnp.settings.nozzles[self.nozzle]
+        self.robot.save_nozzle_offset(self.measured_nozzle_offset)
 
-        settings.offset = self.measured_nozzle_offset
+        self._log.success("applied nozzle offset")
 
-        self._log.success(f"applied {self.nozzle} offset to pnp settings", nozzle_settings=settings)
+    def step_3_move_nozzle_to_homing_fiducial(self):
+        self.robot.move_nozzle_to_homing_fiducial()
+        self._log.success("moved nozzle over homing fiducial")
 
 
 def _main():
     """Leash-based program to test out this calibration"""
     from glimmer.leash import Lumen
+    from glimmer.pnp.pnp_calibration_robots import NozzleOffsetCalibrationRobot
 
     lumen = Lumen()
     pnp = lumen.pnp
-    cal = NozzleOffsetCalibration(pnp)
+    robot = NozzleOffsetCalibrationRobot(pnp, nozzle="left")
+    cal = NozzleOffsetCalibrator(robot)
 
     with lumen:
         input("make sure machine is safe to home, then press enter to continue")

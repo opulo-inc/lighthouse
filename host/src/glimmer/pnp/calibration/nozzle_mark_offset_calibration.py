@@ -31,36 +31,55 @@ To perform this calibration:
 
 """
 
+from typing import Protocol
+
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2D, Vec3D
-from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
-from glimmer.pnp.pnp import PickAndPlace
+from glimmer.pnp.errors import NotCalibratedError, NotHomedError, NotXYCalibratedError, PickAndPlaceError
 from glimmer.pnp.vision.nozzle_mark_detection import detect_nozzle_marks
 from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import VisionImage
 
 
-class NozzleMarkOffsetCalibration:
-    def __init__(self, pnp: PickAndPlace, nozzle: str, mark_position: Vec3D | None = None):
+class IRobot(Protocol):
+    def is_homed(self) -> bool: ...
+    def is_xy_calibrated(self) -> bool: ...
+    def default_nozzle_mark_position(self) -> Vec3D: ...
+    def head_position(self) -> Vec2D: ...
+    def nozzle_offset(self) -> Vec2D: ...
+    def move(self, x: float, y: float) -> None: ...
+    def move_z(self, z: float) -> None: ...
+    def move_safe_z(self) -> None: ...
+    def move_nozzle_to_homing_fiducial(self) -> None: ...
+    def rotate(self, a: float) -> None: ...
+    def capture_image(self) -> VisionImage: ...
+    def save_nozzle_offset(self, offset: Vec2D) -> None: ...
+
+
+class NozzleMarkOffsetCalibrator:
+    IRobot = IRobot
+
+    def __init__(self, robot: IRobot, mark_position: Vec3D | None = None, *, save_vision_timelines: bool = True):
         super().__init__()
-        self.pnp = pnp
-        self.nozzle = nozzle
-        self.initial_nozzle_offset = pnp.settings.nozzles[self.nozzle].offset
+        self.robot = robot
+        self.initial_nozzle_offset = robot.nozzle_offset()
+        self.measured_mark_offset = None
         self.measured_nozzle_offset = None
+        self.save_vision_timelines = save_vision_timelines
 
         if mark_position is None:
-            mark_position = Vec3D(*self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z)
+            mark_position = robot.default_nozzle_mark_position()
 
         self.mark_position = mark_position
 
         self._log = logging.bind(prefix="nozzle-mark-offset-calibration")
 
     def step_0_check_state(self):
-        if not self.pnp.state().xy_calibrated:
-            msg = "must be homed and x/y calibrated"
-            raise NotCalibratedError(msg)
-
+        if not self.robot.is_homed():
+            raise NotHomedError()
+        if not self.robot.is_xy_calibrated():
+            raise NotXYCalibratedError()
         if self.initial_nozzle_offset == Vec2D(0, 0):
             msg = "nozzle must have a rough, initial offset"
             raise NotCalibratedError(msg)
@@ -68,54 +87,63 @@ class NozzleMarkOffsetCalibration:
     def step_1_move_nozzle_above_mark_position(self):
         self.step_0_check_state()
 
-        self.pnp.move_nozzle_xy(self.nozzle, *self.mark_position.xy, safe_z=True)
-        self._log.success(f"moved {self.nozzle} nozzle over mark position, apply ink and call next step to continue")
+        self._log.info(f"moving nozzle over mark position {self.mark_position.xy:0.2z:s}...")
+
+        self.robot.move(*self.mark_position.xy)
+
+        self._log.success("moved nozzle over mark position, apply ink and resume")
 
     def step_2_make_and_measure_mark(self):
         self.step_2a_make_mark()
         self.step_2b_measure_mark()
 
     def step_2a_make_mark(self):
-        self._log.debug("making mark using {self.nozzle} nozzle...", position=self.mark_position)
-        self.pnp.move_nozzle_xy(self.nozzle, *self.mark_position.xy, safe_z=True)
-        self.pnp.move_nozzle_z(self.nozzle, z=self.mark_position.z)
-        self.pnp.move_safe_z()
-        self._log.success(f"made mark using {self.nozzle} nozzle")
+        self._log.debug(f"making mark at z={self.mark_position.z}...")
+        self.robot.move(*self.mark_position.xy)
+        self.robot.move_z(self.mark_position.z)
+        self.robot.move_safe_z()
+        self._log.success("finished making mark")
 
     def step_2b_measure_mark(self):
-        def move_fn(x, y):
-            self.pnp.move_xy(x, y, safe_z=True)
-
-        def capture_image_fn() -> VisionImage:
-            return self.pnp.capture_image("top")
-
         def measure_fn(image: VisionImage) -> Vec2D:
             return self.measure_mark(image)
 
-        seeker = VisualSeeker(move_fn=move_fn, capture_image_fn=capture_image_fn, measure_fn=measure_fn)
-        result = seeker.seek(starting_position=self.mark_position.xy, iterations=3)
+        seeker = VisualSeeker(
+            move_fn=self.robot.move,
+            capture_image_fn=self.robot.capture_image,
+            measure_fn=measure_fn,
+        )
+        result = seeker.seek(
+            starting_position=self.mark_position.xy,
+            iterations=3,
+        )
 
-        result = raise_if_failure(result, PickAndPlaceError("could not find nozzle mark"))
+        result = raise_if_failure(
+            result,
+            PickAndPlaceError("could not find nozzle mark"),
+        )
 
-        self.measured_nozzle_offset = self.initial_nozzle_offset + result.cumulative_offset
+        self.measured_mark_offset = result.cumulative_offset
+        self.measured_nozzle_offset = self.initial_nozzle_offset + self.measured_mark_offset
 
         self._log.success(
-            f"measured true {self.nozzle} nozzle offset",
-            initial=self.initial_nozzle_offset,
-            measured=self.measured_nozzle_offset,
+            f"measured mark, new nozzle offset={self.measured_nozzle_offset:0.3z:s}",
         )
 
         return self.measured_nozzle_offset
 
-    def measure_mark(self, image: VisionImage, *, save_timeline: bool = False) -> Vec2D:
+    def measure_mark(self, image: VisionImage) -> Vec2D:
         mark_diameter = 1.0
 
         result = detect_nozzle_marks(image, diameter_mm=mark_diameter)
 
-        if save_timeline:
+        if self.save_vision_timelines:
             result.create_timeline_chart().save("nozzle-mark.png")
 
-        result = raise_if_failure(result, PickAndPlaceError("could not find nozzle mark"))
+        result = raise_if_failure(
+            result,
+            PickAndPlaceError("could not find nozzle mark"),
+        )
 
         self._log.debug(f"found {len(result.marks)} marks")
 
@@ -123,25 +151,26 @@ class NozzleMarkOffsetCalibration:
 
     def step_3_apply_results(self):
         if self.measured_nozzle_offset is None:
-            msg = "must measure the true nozzle offset first"
+            msg = "must measure the nozzle mark first"
             raise NotCalibratedError(msg)
 
-        self.pnp.settings.nozzles[self.nozzle].offset = self.measured_nozzle_offset
-        self._log.success(f"applied {self.nozzle} nozzle offset to pnp settings", offset=self.measured_nozzle_offset)
+        self.robot.save_nozzle_offset(self.measured_nozzle_offset)
+        self._log.success("applied nozzle offset")
 
     def step_4_move_nozzle_to_homing_fiducial(self):
-        self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.settings.homing_fiducial_position, safe_z=True)
-        self.pnp.move_nozzle_z(self.nozzle, self.pnp.settings.workplane_z + 1)
-        self._log.info(f"moved {self.nozzle} over homing fiducial")
+        self.robot.move_nozzle_to_homing_fiducial()
+        self._log.success("moved nozzle over homing fiducial")
 
 
 def _main():
     """Leash-based program to test out this calibration"""
     from glimmer.leash import Lumen
+    from glimmer.pnp.pnp_calibration_robots import NozzleMarkOffsetCalibrationRobot
 
     lumen = Lumen()
     pnp = lumen.pnp
-    cal = NozzleMarkOffsetCalibration(pnp, "left")
+    robot = NozzleMarkOffsetCalibrationRobot(pnp, nozzle="left")
+    cal = NozzleMarkOffsetCalibrator(robot)
 
     with lumen:
         input("make sure machine is safe to home, then press enter to continue")
