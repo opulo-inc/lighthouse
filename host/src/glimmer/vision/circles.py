@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal
+from typing import Literal, cast
 
 import cv2
 import numpy as np
@@ -55,7 +55,10 @@ def lowlevel_detect_circles_via_hough(
         maxRadius=max_radius,
     )
 
-    if circles is None:  # pyright: ignore[reportUnnecessaryComparison] - typeshed is wrong, cv2.HoughCircles can return None.
+    # typeshed is wrong, cv2.HoughCircles can return None.
+    circles = cast(cv2.Mat | None, circles)
+
+    if circles is None:
         return []
 
     return list(circles[0, :max_results])
