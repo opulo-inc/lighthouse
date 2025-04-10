@@ -13,7 +13,7 @@ from rich import print
 
 from glimmer.common import colormaps, resources
 from glimmer.common.geometry import Angle, CameraPose, CameraPosedValue, OBBox2D, Vec2D
-from glimmer.vision import Annotator, VisionImage
+from glimmer.vision import Annotator, Checkpoint, VisionImage
 from glimmer.vision.ground_truth import (
     IInput,
     InputSet2D,
@@ -25,7 +25,6 @@ from glimmer.vision.ground_truth import (
     score_colormap,
     try_all,
 )
-from glimmer.vision.image import VisionImageCheckpoint
 
 from ._test_helpers import mangle_image
 from .part_detection import PartDetectionFailure, PartDetectionResult, detect_part
@@ -118,7 +117,7 @@ class Result(IResult):
     passing_score: float = 0.94
     input: Input
     actual: PartDetectionResult | PartDetectionFailure
-    image: VisionImage | VisionImageCheckpoint
+    image: VisionImage | Checkpoint
 
     @property
     def expected(self) -> CameraPosedValue[OBBox2D]:
@@ -258,11 +257,10 @@ def try_one(input_: Input) -> Result:
         **input_.kw,
     )
 
-    pp_img = img.last_checkpoint
+    pp_img = img.timeline.end() or img
 
     if result:
-        result.create_annotation()
-        img.save_timeline(f"results-{img.name}")
+        result.create_timeline_chart().save(f"results-{img.name}")
 
     result = Result(
         input=input_,

@@ -24,9 +24,9 @@ def test_detect_nozzle_mark_simple():
 
     assert len(result.marks) == 1
 
-    x, y, r = result.marks[0].image
-    assert x == pytest.approx(img.width / 2, 1e-2)
-    assert y == pytest.approx(img.height / 2, 1e-2)
-    assert r == pytest.approx(90 / 2, 1e-1)
+    x, y, r = result.marks[0].camera
+    assert x == pytest.approx(0.05, rel=1e-3, abs=1e-2)
+    assert y == pytest.approx(0.01, rel=1e-3, abs=1e-2)
+    assert r == pytest.approx(0.6, rel=1e-3, abs=1e-2)
 
-    assert_images("auto", result.create_annotation())
+    assert_images("auto", result.create_timeline_chart())

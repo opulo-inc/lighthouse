@@ -99,12 +99,12 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
             raise RuntimeError(msg)
 
         if save_as:
-            ann = Annotator(img.first_checkpoint)
+            ann = Annotator(img.timeline.start())
+            ann.draw_circle_marker(*ref.known_px, space="image", label="ground truth")
             if result:
                 for fid in result.fiducials:
-                    ann.draw_circle_marker(*fid.camera, space="camera", label="{fid.camera:0.2f} mm")
-            ann.draw_circle_marker(*ref.known_px, space="image", label="ground truth")
-            img.add_annotation(ann, "known")
+                    ann.draw_circle_marker(*fid.camera, space="camera", label=f"{fid.camera:0.2z:sh} mm")
+            img.timeline.add(annotation=ann, label="known")
             ann.save(f"{save_as}-{ref.n}.webp")
         result = result.fiducials[0]
         run_results.results.append(result)

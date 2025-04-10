@@ -9,8 +9,7 @@ from typing import Protocol, override
 
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle
-from glimmer.vision import Annotator, VisionImage, find_concentric_circles
-from glimmer.vision.image import VisionImageAnnotation
+from glimmer.vision import Annotation, Annotator, VisionImage, find_concentric_circles
 
 from .result import BaseFailure, BaseResult
 
@@ -40,8 +39,12 @@ class FiducialDetectionResult(BaseResult):
     def fiducial(self) -> CameraPosedValue[Circle]:
         return self.fiducials[0]
 
-    def create_annotation(self) -> VisionImageAnnotation:
-        ann = Annotator(self.image.first_checkpoint)
+    def create_annotations(self) -> Annotation:
+        key = "fiducial-results"
+        if (ann := self.image.timeline.get_annotation(key)) is not None:
+            return ann
+
+        ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
         ann.draw_camera_pose()
 
@@ -49,7 +52,7 @@ class FiducialDetectionResult(BaseResult):
             l_n = f"{n}: " if len(self.fiducials) > 1 else ""
             ann.draw_circle_marker(*fiducial.camera, space="camera", label=f"{l_n}{fiducial.camera:0.2f:ds} mm")
 
-        return self.image.add_annotation(ann, "fiducials")
+        return self.image.timeline.add(annotation=ann, key=key, label="fiducials")
 
 
 @dataclass(kw_only=True)
@@ -64,8 +67,7 @@ def detect_fiducials(
     margin: float = 0.25,
 ) -> FiducialDetectionResult | FiducialDetectionFailure:
     """Detects fiducials (or fiducial-like objects) in the given image."""
-    if not image.checkpoints:
-        image.add_checkpoint("initial")
+    image.timeline.start()
 
     radius_px = image.camera_pose.mm_to_px(diameter_mm / 2)
     min_radius_px = radius_px * (1 - margin / 2)

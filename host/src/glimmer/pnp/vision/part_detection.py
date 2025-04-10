@@ -15,6 +15,7 @@ from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, OBBox2D, Vec2DLike
 from glimmer.common.numpy_ext import Float64x2Array
 from glimmer.vision import (
+    Annotation,
     Annotator,
     VisionImage,
     filters,
@@ -27,7 +28,6 @@ from glimmer.vision.features import (
     corners_shi_tomasi,
     corners_subpix,
 )
-from glimmer.vision.image import VisionImageAnnotation
 
 from .result import BaseResultOrFailure, IsFailure, IsSuccess
 
@@ -71,11 +71,15 @@ class _ResultCommon(BaseResultOrFailure):
     contours: _ContoursArray | None = None
     corners: _PointsArray | None = None
 
-    def create_annotation(self) -> tuple[VisionImageAnnotation, ...]:
+    def create_annotations(self) -> tuple[Annotation, ...]:
         return (self.create_keypoints_annotation(),)
 
-    def create_keypoints_annotation(self) -> VisionImageAnnotation:
-        ann = Annotator(self.image.first_checkpoint)
+    def create_keypoints_annotation(self) -> Annotation:
+        key = "keypoints"
+        if (ann := self.image.timeline.get_annotation(key)) is not None:
+            return ann
+
+        ann = Annotator(self.image)
         ann.darken(0.5)
 
         count = 0
@@ -90,7 +94,7 @@ class _ResultCommon(BaseResultOrFailure):
             for x, y in self.corners:
                 ann.draw_circle(x, y, 2, fill_color="auto")
 
-        return self.image.add_annotation(ann, label=f"{count} keypoints")
+        return self.image.timeline.add(annotation=ann, key=key, label=f"{count} keypoints")
 
 
 @dataclass(kw_only=True)
@@ -116,18 +120,22 @@ class PartDetectionResult(_ResultCommon, IsSuccess):
         )
 
     @override
-    def create_annotation(self) -> tuple[VisionImageAnnotation, ...]:
-        return (*super().create_annotation(), self.create_result_annotation())
+    def create_annotations(self) -> tuple[Annotation, ...]:
+        return (*super().create_annotations(), self.create_result_annotation())
 
-    def create_result_annotation(self) -> VisionImageAnnotation:
-        ann = Annotator(self.image.first_checkpoint)
+    def create_result_annotation(self) -> Annotation:
+        key = "part"
+        if (ann := self.image.timeline.get_annotation(key)) is not None:
+            return ann
+
+        ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
-        # ann.zoom_px(1.5)
+        ann.zoom_px(1.5)
         ann.draw_camera_pose()
 
         ann.draw_rotated_rect_marker(self.obb.camera, space="camera", color="#0f0")
 
-        return self.image.add_annotation(ann, label=f"{self.obb.camera:0.2z:sh}")
+        return self.image.timeline.add(annotation=ann, key=key, label=f"{self.obb.camera:0.2z:sh}")
 
 
 @dataclass(kw_only=True)
@@ -179,6 +187,8 @@ def detect_part(
        a. A minimum envelope (enclosing rotated rectangle) is obtained from the detected and filtered features.
 
     """
+    image.timeline.start()
+
     _preprocess_image(
         image,
         crop_size=math.ceil((part_radius * 2 * crop_size_factor) + crop_padding),
@@ -232,21 +242,19 @@ def _preprocess_image(
     morph_iterations: int = 3,
     create_checkpoints: bool = False,
 ):
-    if create_checkpoints:
-        image.add_checkpoint("before preprocessing")
-
+    image.timeline.start()
     image.to_grayscale()
 
     if crop_size:
         image.crop_centered(crop_size, crop_size)
 
     if create_checkpoints:
-        image.add_checkpoint("grayscale + crop")
+        image.timeline.add(label="grayscale + crop")
 
     if threshold_distribution is not None:
         filters.threshold_distribution(image, p=threshold_distribution)
         if create_checkpoints:
-            image.add_checkpoint("threshold")
+            image.timeline.add(label="threshold")
 
     if morph_opening and morph_iterations > 0 and morph_size > 0:
         # NOTE: Morphological opening should be *idempotent*! OpenCV is so BROKEN.
@@ -255,7 +263,7 @@ def _preprocess_image(
         shape = shape_fn(size=morph_size)
         morphology.opening(image, footprint=shape, iterations=morph_iterations)
         if create_checkpoints:
-            image.add_checkpoint("opening")
+            image.timeline.add(label="opening")
 
     return image
 
@@ -266,11 +274,8 @@ def _contours_method(
     min_contour_length: float = 10,
     max_distance_from_center: float = 0,
 ) -> tuple[OBBox2D | None, Sequence[Contour]]:
-    if not image.checkpoints:
-        image.add_checkpoint("before edge")
-
     canny_edge(image)
-    image.add_checkpoint("canny edge")
+    image.timeline.add(label="canny edge")
 
     contours = find_contours(
         image,

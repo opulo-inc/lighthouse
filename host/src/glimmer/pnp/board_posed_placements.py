@@ -124,7 +124,7 @@ class BoardPosedPlacements:
 
         img = pnp.take_snapshot("top")
 
-        if create_annotations:
+        if save_as or create_annotations:
             ann = Annotator(img)
             ann.darken(0.1)
             ann.draw_camera_pose()
@@ -133,12 +133,10 @@ class BoardPosedPlacements:
                 label="full",
                 **kwargs,
             )
-            img.add_annotation(ann, "placement")
+            img.timeline.add(annotation=ann, label="placement")
 
         if save_as:
-            img.save(save_as)
-            if create_annotations:
-                img.save_annotations(save_as)
+            img.timeline.save_chart(save_as)
 
         return img
 

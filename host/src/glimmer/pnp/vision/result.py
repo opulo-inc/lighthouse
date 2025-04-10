@@ -7,18 +7,18 @@
 from dataclasses import dataclass
 from typing import ClassVar, Literal, Protocol, TypeIs
 
-from glimmer.vision.image import VisionImage
+from glimmer.vision import ImageGridChart, VisionImage
 
 
 @dataclass(kw_only=True)
 class BaseResultOrFailure:
     image: VisionImage
 
-    def create_timeline_chart(self, *, include_annotations: bool = True):
+    def create_timeline_chart(self, *, include_annotations: bool = True) -> ImageGridChart:
         if include_annotations and hasattr(self, "create_annotations"):
             self.create_annotations()  # type: ignore
 
-        return self.image.create_timeline_chart()
+        return self.image.timeline.create_chart()
 
 
 @dataclass(kw_only=True)

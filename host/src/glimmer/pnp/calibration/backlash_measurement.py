@@ -309,7 +309,7 @@ class BacklashResults:
 
     def plot_fiducial_spread_chart(self, zoom=5):
         pose = self.camera_pose
-        img = self.reference_image.first_checkpoint
+        img = self.reference_image.timeline.start()
         x_mean, y_mean, r_mean = self.fiducials_mean()
         x_ptp, y_ptp, _ = self.fiducials_ptp()
         x_std, y_std, _ = self.fiducials_std()

@@ -9,8 +9,7 @@ from dataclasses import dataclass
 
 from glimmer.common.geometry import CameraPosedValue, Circle, Vec2D
 from glimmer.common.geometry.circle import TupleXYR
-from glimmer.vision import Annotator, VisionImage, find_concentric_circles
-from glimmer.vision.image import VisionImageAnnotation
+from glimmer.vision import Annotation, Annotator, VisionImage, find_concentric_circles
 
 from .result import BaseFailure, BaseResult
 
@@ -19,26 +18,32 @@ from .result import BaseFailure, BaseResult
 class NozzleDetectionResult(BaseResult):
     image: VisionImage
     tip: CameraPosedValue[Circle]
-    circles: Sequence[TupleXYR]
+    circles: Sequence[Circle]
 
     @classmethod
     def create(cls, *, image: VisionImage, circles: Sequence[TupleXYR]):
         tip_px = Circle(circles[-1])
         tip = CameraPosedValue[Circle].create_from_image_space(tip_px, camera_pose=image.camera_pose)
 
-        return cls(image=image, tip=tip, circles=circles)
+        camera_circles = [Circle(c).transform(image.camera_pose.camera.reverse) for c in circles]
 
-    def create_annotation(self) -> VisionImageAnnotation:
-        ann = Annotator(self.image.last_checkpoint)
+        return cls(image=image, tip=tip, circles=camera_circles)
+
+    def create_annotations(self) -> Annotation:
+        key = "nozzle-results"
+        if (ann := self.image.timeline.get_annotation(key)) is not None:
+            return ann
+
+        ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
         ann.draw_camera_pose()
 
         for c in self.circles:
-            ann.draw_circle(*c, space="image", thickness=1)
+            ann.draw_circle(*c, space="camera", stroke_color="auto", fill_color=None, thickness=2)
 
         ann.draw_circle_marker(*self.tip.camera, space="camera", label=f"{self.tip.camera:0.2f:ds} mm", color="#0f0")
 
-        return self.image.add_annotation(ann, "result")
+        return self.image.timeline.add(annotation=ann, key=key, label="nozzle")
 
 
 @dataclass(kw_only=True)
@@ -68,9 +73,11 @@ def detect_nozzle(
     See `find_concentric_circles()` for details on other parameters. The defaults here are chosen specifically for
     nozzle detection.
     """
+    image.timeline.start()
+
     if crop_size:
         image.crop_centered(crop_size, crop_size)
-        image.add_checkpoint("cropped")
+        image.timeline.add(label="cropped")
 
     circle_groups = find_concentric_circles(
         image,

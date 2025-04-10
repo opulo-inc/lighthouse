@@ -22,15 +22,19 @@ class NozzleMarkDetectionResult(BaseResult):
     image: VisionImage
     marks: list[CameraPosedValue[Circle]]
 
-    def create_annotation(self):
-        ann = Annotator(self.image.first_checkpoint)
+    def create_annotations(self):
+        key = "mark-results"
+        if (ann := self.image.timeline.get_annotation(key)) is not None:
+            return ann
+
+        ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
         ann.draw_camera_pose()
 
         for n, m in enumerate(self.marks):
             ann.draw_circle_marker(*m.camera, space="camera", label=f"{n}: {m.camera:0.2z:ds} mm")
 
-        return self.image.add_annotation(ann, "result")
+        return self.image.timeline.add(annotation=ann, key=key, label="mark")
 
 
 @dataclass(kw_only=True)
@@ -43,13 +47,17 @@ def detect_nozzle_marks(
     *,
     diameter_mm: float = 1,
     margin: float = 0.2,
+    crop_size: int | None = 700,
 ) -> NozzleMarkDetectionResult | NozzleMarkDetectionFailure:
     """Nozzle mark detection using circle-finding.
 
     This is used to find marks made using the nozzle along with either an ink pad & tape or using marking paper.
     """
-    if not image.checkpoints:
-        image.add_checkpoint(label="initial")
+    image.timeline.start()
+
+    if crop_size:
+        image.crop_centered(crop_size, crop_size)
+        image.timeline.add(label="cropped")
 
     diameter_px = image.camera_pose.mm_to_px(diameter_mm)
 
@@ -64,6 +72,8 @@ def detect_nozzle_marks(
         window_size=int(diameter_px * 2),
         k=0.2,
     )
+
+    image.timeline.add(label="threshold")
 
     circles = find_circles_with_known_diameter(
         img=image,

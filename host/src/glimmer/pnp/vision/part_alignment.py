@@ -53,9 +53,7 @@ from typing import Protocol
 
 from glimmer.common import colormaps, logging
 from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D, Vec2DLike
-from glimmer.vision import Annotator, VisionImage
-from glimmer.vision.image import VisionImageAnnotation
-from glimmer.vision.image_grid_chart import ImageGridChart
+from glimmer.vision import Annotation, Annotator, ImageGridChart, VisionImage
 
 from .part_detection import PartDetectionFailure, PartDetectionFn, PartDetectionResult
 from .result import BaseFailure, BaseResult, is_failure, is_success
@@ -176,7 +174,6 @@ class PartAligner:
         # Move the nozzle, take a picture.
         self.move_fn(nozzle_position.x, nozzle_position.y, nozzle_rotation.degrees)
         snapshot = self.snapshot_fn()
-        snapshot.add_checkpoint("initial")
 
         # Detect the part and get its pose
         detected = self.detect_fn(snapshot)
@@ -204,7 +201,9 @@ class PartAligner:
         return self.results[-1]
 
     def chart_results(self) -> ImageGridChart:
-        images = [(result.create_annotation() if is_success(result) else result.image) for result in self.results]
+        images = [
+            (result.create_result_annotation() if is_success(result) else result.image) for result in self.results
+        ]
 
         chart = ImageGridChart(
             columns=1,
@@ -215,7 +214,7 @@ class PartAligner:
         )
 
         for n, img in enumerate(images):
-            chart.draw_cell(0, n, image=img, label=img.label if isinstance(img, VisionImageAnnotation) else None)
+            chart.draw_cell(0, n, image=img, label=img.label if isinstance(img, Annotation) else None)
 
         chart.draw()
 
@@ -306,15 +305,21 @@ class PartAlignmentResult(BaseResult):
         return p_1, p_2
 
     def _make_annotator(self) -> Annotator:
-        ann = Annotator(self.image.first_checkpoint)
+        ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
         ann.zoom_px(1.5)
         ann.draw_camera_pose()
         return ann
 
-    def create_annotation(self) -> Annotator:
+    def create_annotations(self):
+        return self.create_result_annotation()
+
+    def create_result_annotation(self):
         """Annotates this result in a 'standard' view, showing the detected part along with the motion path formed by
         the angular and linear displacement."""
+        key = "alignment"
+        if (ann := self.image.timeline.get_annotation(key)) is not None:
+            return ann
 
         obb = self.measured
         ann = self._make_annotator()
@@ -363,11 +368,14 @@ class PartAlignmentResult(BaseResult):
         p, start, delta, r = self.rotational_motion_info()
         ann.draw_rotation_marker(p, start, delta, radius=r, draw_extension_lines=False, space="camera", color="last")
 
-        self.image.add_annotation(ann, self.label())
-        return ann
+        return self.image.timeline.add(annotation=ann, key=key, label=self.label())
 
     def create_orbit_annotation(self):
         """Annotates a specialized view showing the estimated axis of rotation and expected part orbit."""
+        key = "alignment-orbit"
+        if (ann := self.image.timeline.get_annotation(key)) is not None:
+            return ann
+
         ann = self._make_annotator()
         e, start, delta, r = self.rotational_motion_info()
 
@@ -398,11 +406,14 @@ class PartAlignmentResult(BaseResult):
             label="nozzle",
         )
 
-        self.image.add_annotation(ann, f"{self.label()} (orbit view)")
-        return ann
+        return self.image.timeline.add(annotation=ann, key=key, label=f"{self.label()} (orbit view)")
 
     def create_onionskin_annotation(self):
         """Similar to annotate_result, but shows the part's pose at each step of the motion path"""
+        key = "alignment-onionskin"
+        if (ann := self.image.timeline.get_annotation(key)) is not None:
+            return ann
+
         ann = self._make_annotator()
         obb_0 = self.obb_0
         obb_1 = self.obb_1
@@ -449,8 +460,7 @@ class PartAlignmentResult(BaseResult):
             reticle=False,
         )
 
-        self.image.add_annotation(ann, f"{self.label()} (onionskin view)")
-        return ann
+        return self.image.timeline.add(annotation=ann, key=key, label=f"{self.label()} (onionskin view)")
 
 
 @dataclass(kw_only=True)
