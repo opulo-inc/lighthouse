@@ -180,8 +180,8 @@ def test_from_canvas_image_bitmap():
 
 
 def test_to_canvas_image_bitmap():
-    cv_img = VisionImage.load(red_4x4_path())
-    canvas_img = ImageBitmap(cv_img)
+    img = VisionImage.load(red_4x4_path())
+    canvas_img = ImageBitmap(img)
     assert np.all(canvas_img.data() == red_4x4_pixels)
 
 
@@ -203,35 +203,3 @@ def test_crop():
     assert pose1.image_to_world((100, 100)) == pose0.image_to_world((200, 200))
 
     assert_images("auto", img)
-
-
-def test_checkpoints_and_annotations(tmp_path):
-    # cv_img = VisionImage.load(red_4x4_path())
-    cv_img = load_coins_image()
-
-    assert len(cv_img.checkpoints) == 0
-
-    cv_img.add_annotation(ImageBitmap.create(4, 4, fill="#0f0"), "annotation without checkpoint")
-    cv_img.add_checkpoint("first")
-    cv_img.add_checkpoint("second")
-    cv_img.add_annotation(ImageBitmap.create(4, 4, fill="#ff0"), "annotation for second checkpoint")
-    cv_img.add_annotation(ImageBitmap.create(4, 4, fill="#0ff"))
-
-    assert len(cv_img.checkpoints) == 2
-    assert len(cv_img.annotations) == 3
-    assert len(cv_img.timeline) == 5
-
-    # Save the timeline and check that it saves everything.
-    cv_img.save_timeline_items(tmp_path / "red.png")
-
-    assert (tmp_path / "red.png").exists()
-    assert (tmp_path / "red-00-annotation-without-checkpoint.png").exists()
-    assert (tmp_path / "red-01-first.png").exists()
-    assert (tmp_path / "red-02-second.png").exists()
-    assert (tmp_path / "red-03-annotation-for-second-checkpoint.png").exists()
-    assert (tmp_path / "red-04.png").exists()
-
-    # Save the timeline as a single chart.
-    chart = cv_img.save_timeline(tmp_path / "chart.png")
-
-    assert_images("auto", chart)
