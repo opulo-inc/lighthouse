@@ -107,7 +107,7 @@ class BoardPosedPlacements:
         self.draw(annotator=annotator)
         return annotator
 
-    def snapshot_placement(
+    def capture_placement(
         self,
         *,
         pnp: PickAndPlace,
@@ -115,14 +115,14 @@ class BoardPosedPlacements:
         create_annotations: bool = True,
         save_as: PathLikeOrStr | None = None,
         **kwargs,
-    ):
-        """Takes a snapshot of the given placement using the pick and place top camera."""
+    ) -> VisionImage:
+        """Takes a picture of the given placement using the pick and place top camera."""
         placement = self.get_placement(placement)
         position = placement.world_position()
 
         pnp.move_xy(*position, safe_z=True)
 
-        img = pnp.take_snapshot("top")
+        img = pnp.capture_image("top")
 
         if save_as or create_annotations:
             ann = Annotator(img)
@@ -140,7 +140,7 @@ class BoardPosedPlacements:
 
         return img
 
-    def snapshot_placements(
+    def capture_placements(
         self,
         *,
         pnp: PickAndPlace,
@@ -148,7 +148,7 @@ class BoardPosedPlacements:
         create_annotations: bool = True,
         save_as: PathLikeOrStr | None = None,
     ) -> dict[str, tuple[PlacementInfo, VisionImage]]:
-        """Takes snapshots of all placements or each given placement using the pick and place top camera."""
+        """Takes pictures of all placements or each given placement using the pick and place top camera."""
         results = {}
 
         if save_as is not None:
@@ -159,7 +159,7 @@ class BoardPosedPlacements:
 
         for n, placement_ in enumerate(placements):
             placement = self.get_placement(placement_)
-            ss = self.snapshot_placement(
+            ss = self.capture_placement(
                 pnp=pnp,
                 placement=placement,
                 create_annotations=create_annotations,

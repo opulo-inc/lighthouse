@@ -79,18 +79,18 @@ class PartAligner:
         self,
         *,
         move_fn: MoveFn,
-        snapshot_fn: SnapshotFn,
+        capture_image_fn: SnapshotFn,
         detect_fn: PartDetectionFn,
     ):
         """
         Args:
         - `move_fn(xy, a)` should move the nozzle to the given **camera space** x, y, and rotation.
-        - `snapshot_fn()` should return a `VisionImage` taken from the bottom camera.
+        - `capture_image_fn()` should return a `VisionImage` taken from the bottom camera.
         - `detect_fn(img)` should typically be an instance of `PartDetector`.
         """
         super().__init__()
         self.move_fn = move_fn
-        self.snapshot_fn = snapshot_fn
+        self.capture_image_fn = capture_image_fn
         self.detect_fn = detect_fn
         self.results: list[PartAlignmentResult | PartAlignmentFailure] = []
         self._log = logging.bind(prefix="part-aligner")
@@ -173,10 +173,10 @@ class PartAligner:
 
         # Move the nozzle, take a picture.
         self.move_fn(nozzle_position.x, nozzle_position.y, nozzle_rotation.degrees)
-        snapshot = self.snapshot_fn()
+        image = self.capture_image_fn()
 
         # Detect the part and get its pose
-        detected = self.detect_fn(snapshot)
+        detected = self.detect_fn(image)
 
         if is_failure(detected):
             result = PartAlignmentFailure(image=detected.image, failure=detected)

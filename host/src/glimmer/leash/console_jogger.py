@@ -29,26 +29,26 @@ class ConsoleJogger(cmd.Cmd):
         cls,
         *,
         pnp: PickAndPlace,
-        save_snapshot_after_move: str | Literal[False] = "snapshot-top.webp",
+        save_image_after_move: str | Literal[False] = "top.png",
     ):
-        def take_snapshot():
-            if save_snapshot_after_move is False:
+        def capture_image():
+            if save_image_after_move is False:
                 return
 
-            pnp.take_snapshot(
+            pnp.capture_image(
                 "top",
                 settle_time=0.2,
-                save_as=save_snapshot_after_move,
+                save_as=save_image_after_move,
                 annotate_pose=True,
             )
 
         def move_abs(xy):
             pnp.move_xy(*xy)
-            take_snapshot()
+            capture_image()
 
         def move_rel(xy):
             pnp.move_xy_relative(*xy)
-            take_snapshot()
+            capture_image()
 
         def get_pos():
             return pnp.state().head_position

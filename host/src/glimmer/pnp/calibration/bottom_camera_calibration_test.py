@@ -21,15 +21,15 @@ class PnPStub:
         self.state, self.set_state, self.update_state, self.on_state_changed = SimpleObservableState.create(
             PickAndPlaceState()
         )
-        self.snapshots: list[VisionImage] = []
+        self.captures: list[VisionImage] = []
 
     def move_nozzle_xy(self, nozzle: str, x: float, y: float, *, safe_z: bool = True) -> Vec2D:
         destination = Vec2D(x, y)
         self.update_state(machine_position=destination, head_position=destination)
         return destination
 
-    def take_snapshot(self, camera: CameraName, *, settle_time: float = 0.2, save_as: str | None = None) -> VisionImage:
-        return self.snapshots.pop(0)
+    def capture_image(self, camera: CameraName, *, settle_time: float = 0.2, save_as: str | None = None) -> VisionImage:
+        return self.captures.pop(0)
 
     def save_settings(self):
         pass
@@ -56,10 +56,10 @@ def test_bottom_camera_calibration():
     cal.step_0_check_state()
 
     # Step 1 - seek bottom camera by moving the nozzle to its center.
-    # The reference image is chosen to be (essentially) dead center, so it should take one snapshot and return more or
+    # The reference image is chosen to be (essentially) dead center, so it should capture one image and return more or
     # less the starting position.
 
-    pnp.snapshots = [central_gt.image.copy()]
+    pnp.captures = [central_gt.image.copy()]
 
     cal.step_1_seek_nozzle_to_camera_center()
 
@@ -70,7 +70,7 @@ def test_bottom_camera_calibration():
     # Reference images are in the same diamond pattern expected by take_calibration_images.
     # Should return a matrix close enough to our known dataset's matrix.
 
-    pnp.snapshots = [gt.image for gt in dataset.values()]
+    pnp.captures = [gt.image for gt in dataset.values()]
 
     cal.step_2_measure_camera_transform()
 

@@ -66,8 +66,8 @@ class BottomCameraCalibration:
         def move_fn(x, y):
             self.pnp.move_nozzle_xy(self.nozzle, x, y, safe_z=True)
 
-        def snapshot_fn() -> VisionImage:
-            return pnp.take_snapshot("bottom")
+        def capture_image_fn() -> VisionImage:
+            return pnp.capture_image("bottom")
 
         def measure_fn(image: VisionImage):
             tip = self.measure_nozzle(image, save_as="bottom-camera-calibration-0.png")
@@ -76,7 +76,7 @@ class BottomCameraCalibration:
             # of the other way around.
             return -offset
 
-        seeker = VisualSeeker(move_fn=move_fn, snapshot_fn=snapshot_fn, measure_fn=measure_fn)
+        seeker = VisualSeeker(move_fn=move_fn, capture_image_fn=capture_image_fn, measure_fn=measure_fn)
 
         starting_position = self.camera_config.position
         self._log.info(f"finding bottom camera center using {self.nozzle}...", starting_position=starting_position)
@@ -135,7 +135,7 @@ class BottomCameraCalibration:
 
             save_as = f"bottom-camera-calibration-n-{n}-x-{xy.x:0.3f}-y-{xy.y:0.3f}.png" if self.save_timeline else None
 
-            image = self.pnp.take_snapshot("bottom")
+            image = self.pnp.capture_image("bottom")
             result = self.measure_nozzle(image, save_as=save_as)
 
             # HACK: Somewhat- perhaps there's a cleaner way to do this.

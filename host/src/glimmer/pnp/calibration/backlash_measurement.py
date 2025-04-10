@@ -260,7 +260,7 @@ class BacklashMeasurer:
         )
 
     def measure_fiducial(self, name: str = "", settle_time: float = 2) -> FiducialDetectionResult:
-        image = self.pnp.take_snapshot("top", settle_time=settle_time)
+        image = self.pnp.capture_image("top", settle_time=settle_time)
 
         result = detect_fiducials(
             image,

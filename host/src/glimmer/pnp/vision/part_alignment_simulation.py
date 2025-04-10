@@ -39,8 +39,8 @@ class SimulatedHost:
         self.state.y_axis = xy.y
         self.state.a_axis = a
 
-    def snapshot(self) -> VisionImage:
-        return self.visualizer.bottom_snapshot(self.state)
+    def capture_image(self) -> VisionImage:
+        return self.visualizer.capture_bottom_image(self.state)
 
 
 def simulate_once(
@@ -57,7 +57,7 @@ def simulate_once(
 
     aligner = PartAligner(
         move_fn=host.move,
-        snapshot_fn=host.snapshot,
+        capture_image_fn=host.capture_image,
         detect_fn=detector,
     )
 

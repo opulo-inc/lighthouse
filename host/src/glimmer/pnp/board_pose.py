@@ -64,8 +64,8 @@ class BoardPose:
     def board_to_image_transform(self, camera_pose: CameraPose | HasCameraPose) -> SpatialTransform:
         """Returns a `SpatialTransform` for mapping *board* to *image* space.
 
-        Useful for: overlaying board information over snapshots or, by way of the reverse, mapping image pixels to board
-        position.
+        Useful for: overlaying board information over captured images or, by way of the reverse, mapping image pixels to
+        board position.
 
         Essentially a combination of `board -> world -> camera -> image`.
         """

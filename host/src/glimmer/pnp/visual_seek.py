@@ -29,10 +29,10 @@ class VisualSeeker:
 
     _motion_comp: MotionCompensation
 
-    def __init__(self, *, move_fn: MoveFn, snapshot_fn: SnapshotFn, measure_fn: MeasureFn):
+    def __init__(self, *, move_fn: MoveFn, capture_image_fn: CaptureImageFn, measure_fn: MeasureFn):
         super().__init__()
         self.move_fn = move_fn
-        self.snapshot_fn = snapshot_fn
+        self.capture_fn = capture_image_fn
         self.measure_fn = measure_fn
         self.results: list[VisualSeekResult | VisualSeekFailure] = []
         self._log = logging.bind(prefix="visual-seeker")
@@ -106,7 +106,7 @@ class VisualSeeker:
 
         # Move machine, take picture
         self.move_fn(*position)
-        image = self.snapshot_fn()
+        image = self.capture_fn()
 
         offset = self.measure_fn(image)
 
@@ -148,7 +148,7 @@ class MoveFn(Protocol):
     def __call__(self, x: float, y: float) -> None: ...
 
 
-class SnapshotFn(Protocol):
+class CaptureImageFn(Protocol):
     def __call__(self) -> VisionImage: ...
 
 

@@ -303,7 +303,7 @@ class PickAndPlace:
         controls = CameraControlValues(exposure_time=exposure_time)
         self.cameraio.set_camera_controls(camera, controls)
 
-    def take_snapshot(
+    def capture_image(
         self,
         camera: CameraName,
         *,
@@ -319,7 +319,7 @@ class PickAndPlace:
                 config = self.settings.bottom_camera
                 pose = self.bottom_camera_pose
             case "vision":
-                msg = "can't snapshot the virtual vision feed"
+                msg = "can't capture image from the virtual vision feed"
                 raise ValueError(msg)
 
         if settle_time is None:
@@ -332,20 +332,20 @@ class PickAndPlace:
             self._log.info(f"waiting {settle_time}s for camera to settle...")
             time.sleep(settle_time)
 
-        snapshot = VisionImage(
+        image = VisionImage(
             self.cameraio.take_snapshot(camera),
             camera_pose=pose,
         )
 
         if annotate_pose:
-            ann = Annotator(snapshot)
+            ann = Annotator(image)
             ann.draw_camera_pose()
-            snapshot = VisionImage(ann)
+            image = VisionImage(ann)
 
         if save_as is not None:
-            snapshot.save(save_as)
+            image.save(save_as)
 
-        return snapshot
+        return image
 
     #
     # Vision-directed movement
@@ -363,21 +363,21 @@ class PickAndPlace:
                 self.move_xy_uncalibrated(x, y, safe_z=True)
             self.move_xy(x, y, safe_z=True)
 
-        def snapshot_fn() -> VisionImage:
-            return self.take_snapshot("top")
+        def capture_fn() -> VisionImage:
+            return self.capture_image("top")
 
         def measure_fn(image: VisionImage) -> VisualSeekFailure | Vec2D:
             result = detector(image)
 
             if save_timeline:
-                result.create_timeline_chart().save("snapshot-fiducial.png")
+                result.create_timeline_chart().save("fiducial.png")
 
             if is_failure(result):
                 return VisualSeekFailure(image=result.image, description="no fiducials found")
 
             return result.fiducials[0].camera.xy
 
-        return VisualSeeker(move_fn=move_fn, snapshot_fn=snapshot_fn, measure_fn=measure_fn)
+        return VisualSeeker(move_fn=move_fn, capture_image_fn=capture_fn, measure_fn=measure_fn)
 
     def seek_fiducial(
         self,
@@ -419,12 +419,12 @@ class PickAndPlace:
             self.move_nozzle_z(nozzle, z_ref + z_offset)
             self.rotate_nozzle(nozzle, a)
 
-        def snapshot_fn():
-            return self.take_snapshot("bottom")
+        def capture_fn() -> VisionImage:
+            return self.capture_image("bottom")
 
         return PartAligner(
             move_fn=move_fn,
-            snapshot_fn=snapshot_fn,
+            capture_image_fn=capture_fn,
             detect_fn=detector,
         )
 

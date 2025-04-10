@@ -86,13 +86,13 @@ class NozzleMarkOffsetCalibration:
         def move_fn(x, y):
             self.pnp.move_xy(x, y, safe_z=True)
 
-        def snapshot_fn() -> VisionImage:
-            return self.pnp.take_snapshot("top")
+        def capture_image_fn() -> VisionImage:
+            return self.pnp.capture_image("top")
 
         def measure_fn(image: VisionImage) -> Vec2D:
             return self.measure_mark(image)
 
-        seeker = VisualSeeker(move_fn=move_fn, snapshot_fn=snapshot_fn, measure_fn=measure_fn)
+        seeker = VisualSeeker(move_fn=move_fn, capture_image_fn=capture_image_fn, measure_fn=measure_fn)
         result = seeker.seek(starting_position=self.mark_position.xy, iterations=3)
 
         result = raise_if_failure(result, PickAndPlaceError("could not find nozzle mark"))
@@ -107,10 +107,10 @@ class NozzleMarkOffsetCalibration:
 
         return self.measured_nozzle_offset
 
-    def measure_mark(self, snapshot: VisionImage, *, save_timeline: bool = False) -> Vec2D:
+    def measure_mark(self, image: VisionImage, *, save_timeline: bool = False) -> Vec2D:
         mark_diameter = 1.0
 
-        result = detect_nozzle_marks(snapshot, diameter_mm=mark_diameter)
+        result = detect_nozzle_marks(image, diameter_mm=mark_diameter)
 
         if save_timeline:
             result.create_timeline_chart().save("nozzle-mark.png")
@@ -154,9 +154,7 @@ def _main():
 
         cal.step_2_make_and_measure_mark()
 
-        input(
-            "check snapshot-mark-annotated.webp and verify the camera is centered over mark and press enter to continue"
-        )
+        input("check nozzle-mark.png and verify the camera is centered over mark and press enter to continue")
 
         cal.step_3_apply_results()
 

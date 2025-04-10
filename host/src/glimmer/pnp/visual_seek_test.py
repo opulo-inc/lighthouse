@@ -26,7 +26,7 @@ class TargetStub:
         self.moves.append(dst)
         self.position = dst
 
-    def snapshot(self) -> VisionImage:
+    def capture(self) -> VisionImage:
         camera_pose = CameraPose.create_from_known_properties(
             image_size=(1280, 720),
             position=self.position,
@@ -40,7 +40,7 @@ class TargetStub:
 
 def test_visual_seek_simple():
     stub = TargetStub(target=Vec2D(5, 5))
-    seeker = VisualSeeker(move_fn=stub.move, snapshot_fn=stub.snapshot, measure_fn=stub.measure)
+    seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
     result = seeker.seek(starting_position=Vec2D(1, 1))
 
@@ -59,7 +59,7 @@ def test_visual_seek_simple():
 
 def test_visual_seek_without_motion_comp_undershoot():
     stub = TargetStub(target=Vec2D(1, 1), measure_error_factor=0.8)
-    seeker = VisualSeeker(move_fn=stub.move, snapshot_fn=stub.snapshot, measure_fn=stub.measure)
+    seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
     tolerance = 0.01
 
     result = seeker.seek(
@@ -78,7 +78,7 @@ def test_visual_seek_without_motion_comp_undershoot():
 
 def test_visual_seek_with_motion_comp_undershoot():
     stub = TargetStub(target=Vec2D(1, 1), measure_error_factor=0.8)
-    seeker = VisualSeeker(move_fn=stub.move, snapshot_fn=stub.snapshot, measure_fn=stub.measure)
+    seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
     result = seeker.seek(starting_position=Vec2D(0, 0))
 
@@ -91,7 +91,7 @@ def test_visual_seek_with_motion_comp_undershoot():
 
 def test_visual_seek_with_motion_comp_overshoot():
     stub = TargetStub(target=Vec2D(1, 1), measure_error_factor=1.2)
-    seeker = VisualSeeker(move_fn=stub.move, snapshot_fn=stub.snapshot, measure_fn=stub.measure)
+    seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
     result = seeker.seek(starting_position=Vec2D(0, 0))
 
@@ -116,7 +116,7 @@ def test_visual_seek_with_motion_comp_overshoot():
 def test_visual_seek_quadrants_with_compensation(target: Vec2D, start: Vec2D):
     # This test ensures that VisualSeeker doesn't have any bias to any specific quadrants.
     stub = TargetStub(target=target, measure_error_factor=0.9)
-    seeker = VisualSeeker(move_fn=stub.move, snapshot_fn=stub.snapshot, measure_fn=stub.measure)
+    seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
     result = seeker.seek(starting_position=start)
 

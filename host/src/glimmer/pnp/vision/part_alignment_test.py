@@ -139,14 +139,14 @@ class HostStub:
     def __init__(self):
         super().__init__()
         self.moves: list[tuple[float, float, float]] = []
-        self.snapshots = []
+        self.captures = []
         self.detect_results = []
 
     def move(self, x: float, y: float, a: float):
         self.moves.append((x, y, a))
 
-    def snapshot(self) -> VisionImage:
-        return self.snapshots.pop(0)
+    def capture_image(self) -> VisionImage:
+        return self.captures.pop(0)
 
     def detect(self, image: VisionImage) -> PartDetectionResult | PartDetectionFailure:
         return self.detect_results.pop(0)
@@ -154,14 +154,14 @@ class HostStub:
 
 def create_aligner() -> tuple[HostStub, PartAligner]:
     host = HostStub()
-    aligner = PartAligner(move_fn=host.move, snapshot_fn=host.snapshot, detect_fn=host.detect)
+    aligner = PartAligner(move_fn=host.move, capture_image_fn=host.capture_image, detect_fn=host.detect)
     return host, aligner
 
 
 def test_part_aligner_align_once_no_op():
     host, aligner = create_aligner()
 
-    host.snapshots = [VisionImage.create(1, 1, camera_pose=CAMERA_POSE)]
+    host.captures = [VisionImage.create(1, 1, camera_pose=CAMERA_POSE)]
     host.detect_results = [
         create_part_detection_result(OBBox2D((0, 0), (5, 10), Angle(degrees=0))),
     ]
@@ -182,7 +182,7 @@ def test_part_aligner_align_once_no_op():
 def test_part_aligner_align_once_detection_failure():
     host, aligner = create_aligner()
 
-    host.snapshots = [IMAGE]
+    host.captures = [IMAGE]
     host.detect_results = [PartDetectionFailure(image=IMAGE)]
 
     result = aligner.align_once(
@@ -200,7 +200,7 @@ def test_part_aligner_align_no_op():
     # tests the case where the part is already at the target pose. It should move and measure once and return.
     host, aligner = create_aligner()
 
-    host.snapshots = [IMAGE]
+    host.captures = [IMAGE]
     host.detect_results = [
         create_part_detection_result(OBBox2D((0, 0), (5, 10), Angle(degrees=0))),
     ]
@@ -219,7 +219,7 @@ def test_part_aligner_align_two_step():
     # the part is aligned to the target pose after the first iteration, so it will do two iterations and exit.
     host, aligner = create_aligner()
 
-    host.snapshots = [IMAGE, IMAGE]
+    host.captures = [IMAGE, IMAGE]
     host.detect_results = [
         # First result slightly off center
         create_part_detection_result(OBBox2D((1, 2), (5, 10), Angle(degrees=0))),
@@ -248,7 +248,7 @@ def test_part_aligner_align_exhaust():
     # tests the case where the iterations are exhausted before the target pose is reached.
     host, aligner = create_aligner()
 
-    host.snapshots = [IMAGE, IMAGE, IMAGE]
+    host.captures = [IMAGE, IMAGE, IMAGE]
     host.detect_results = [
         # First result slightly off center
         create_part_detection_result(OBBox2D((1, 2), (5, 10), Angle(degrees=0))),
@@ -281,7 +281,7 @@ def test_part_aligner_align_exhaust():
 def test_part_aligner_align_detection_failure():
     host, aligner = create_aligner()
 
-    host.snapshots = [IMAGE]
+    host.captures = [IMAGE]
     host.detect_results = [PartDetectionFailure(image=IMAGE)]
 
     result = aligner.align(target_rotation=Angle(degrees=0))

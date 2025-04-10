@@ -57,8 +57,8 @@ class NozzleOffsetCalibration:
         def move_fn(x, y):
             self.pnp.move_nozzle_xy(self.nozzle, x, y, safe_z=True)
 
-        def snapshot_fn() -> VisionImage:
-            return self.pnp.take_snapshot("bottom")
+        def capture_image() -> VisionImage:
+            return self.pnp.capture_image("bottom")
 
         def measure_fn(image: VisionImage) -> Vec2D:
             tip = self.measure_nozzle(image)
@@ -67,7 +67,7 @@ class NozzleOffsetCalibration:
             # of the other way around.
             return -offset
 
-        seeker = VisualSeeker(move_fn=move_fn, snapshot_fn=snapshot_fn, measure_fn=measure_fn)
+        seeker = VisualSeeker(move_fn=move_fn, capture_image_fn=capture_image, measure_fn=measure_fn)
 
         starting_position = self.camera_config.position
         self._log.info(f"finding {self.nozzle} nozzle position ...", starting_position=starting_position)

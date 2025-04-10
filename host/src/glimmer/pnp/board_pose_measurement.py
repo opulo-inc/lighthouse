@@ -63,12 +63,12 @@ def _main():
         input("make sure machine is safe to home, then press enter to continue")
         pnp.calibrate_xy()
 
-        jogger = ConsoleJogger.create_head_jogger(pnp=pnp, save_snapshot_after_move="snapshot-top.webp")
+        jogger = ConsoleJogger.create_head_jogger(pnp=pnp, save_image_after_move="top.png")
 
         for fid, board_position in fids.items():
             print(f"Locating fiducial {fid} at board position {board_position}")
             jogger.cmdloop(
-                f"Jog to the rough location of {fid}, then use q to continue. snapshot-top.webp is updated after every move."
+                f"Jog to the rough location of {fid}, then use q to continue. top.png is updated after every move."
             )
 
             print("Performing fiducial seek...")
@@ -84,12 +84,12 @@ def _main():
 
         print(f"Estimated: {pose}")
 
-        print("Taking snapshots of re-projected fiducial positions")
+        print("Capturing images of re-projected fiducial positions")
 
         for fid, board_position in fids.items():
             pnp.move_xy(*pose.board_to_world(board_position))
-            save_as = f"snapshot-{fid}.webp"
-            pnp.take_snapshot("top", save_as=save_as, annotate_pose=True)
+            save_as = f"capture-{fid}.png"
+            pnp.capture_image("top", save_as=save_as, annotate_pose=True)
             print(f"saved {save_as}")
 
         print("done!")

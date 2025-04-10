@@ -55,10 +55,10 @@ class Visualizer:
         self._bottom_scene.draw(drawing, state)
         return drawing.context.canvas
 
-    def top_snapshot(self, state: LumenSimulatorState):
+    def capture_top_image(self, state: LumenSimulatorState):
         return VisionImage(self.render_top_camera(state), camera_pose=state.top_camera_pose())
 
-    def bottom_snapshot(self, state: LumenSimulatorState):
+    def capture_bottom_image(self, state: LumenSimulatorState):
         return VisionImage(self.render_bottom_camera(state), camera_pose=state.bottom_camera_pose())
 
 
