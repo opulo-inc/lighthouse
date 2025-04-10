@@ -7,13 +7,13 @@ import pytest
 
 from glimmer.common.testing import assert_images
 
-from ._test_helpers import load_nozzle_mark_img
+from ._test_helpers import load_nozzle_mark_image
 from .nozzle_mark_detection import detect_nozzle_marks
 from .result import is_success
 
 
 def test_detect_nozzle_mark_simple():
-    img = load_nozzle_mark_img()
+    img = load_nozzle_mark_image()
 
     result = detect_nozzle_marks(
         image=img,

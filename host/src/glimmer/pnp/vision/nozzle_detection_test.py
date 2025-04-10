@@ -10,13 +10,13 @@ from glimmer.common.geometry import Vec2D
 from glimmer.common.testing import assert_images
 from glimmer.vision import VisionImage
 
-from ._test_helpers import load_nozzle_img
+from ._test_helpers import load_nozzle_image
 from .nozzle_detection import detect_nozzle
 from .result import is_failure, is_success
 
 
 def test_detect_nozzle_simple():
-    image = load_nozzle_img()
+    image = load_nozzle_image()
     image.camera_pose = image.camera_pose.with_position(position=Vec2D(100, 100))
 
     result = detect_nozzle(image=image)

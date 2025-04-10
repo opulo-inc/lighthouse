@@ -5,14 +5,14 @@
 
 from glimmer.common.testing import assert_images
 
-from ._test_helpers import load_fiducial_img
+from ._test_helpers import load_fiducial_image
 from .annotation import Annotator
 from .contours import find_contours
 from .features import canny_edge
 
 
 def load_fiducial_img_edges():
-    return canny_edge(load_fiducial_img(), low_threshold=150, high_threshold=200)
+    return canny_edge(load_fiducial_image(), low_threshold=150, high_threshold=200)
 
 
 def test_find_contours():

@@ -20,8 +20,8 @@ from .result import is_failure
 @dataclass(slots=True)
 class FiducialReferenceData:
     n: int
-    img_name: str
-    img: VisionImage
+    image_name: str
+    image: VisionImage
     known_px: Circle
     known_mm: Circle
 
@@ -72,8 +72,8 @@ def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
     items = [
         FiducialReferenceData(
             n=entry["n"],
-            img_name=entry["img"],
-            img=VisionImage.load(resources.path(f"{root}/{entry['img']}"), camera_pose=camera_pose),
+            image_name=entry["img"],
+            image=VisionImage.load(resources.path(f"{root}/{entry['img']}"), camera_pose=camera_pose),
             known_px=Circle(entry["px"]),
             known_mm=Circle((*entry["mm"], 0.5)),
         )
@@ -87,7 +87,7 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
     run_results = FiducialDetectionRunResult(dataset=dataset, results=[])
 
     for ref in dataset.items:
-        img = ref.img.copy()
+        img = ref.image.copy()
 
         result = detect_fiducials(
             img,
@@ -95,7 +95,7 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
         )
 
         if is_failure(result):
-            msg = f"Failed to detect fiducial in {ref.img_name}"
+            msg = f"Failed to detect fiducial in {ref.image_name}"
             raise RuntimeError(msg)
 
         if save_as:

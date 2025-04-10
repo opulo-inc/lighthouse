@@ -19,7 +19,7 @@ from .image import VisionImage
 
 
 def lowlevel_detect_circles_via_hough(
-    img: VisionImage,
+    image: VisionImage,
     min_dist: float = 50,
     min_radius: float = 30,
     max_radius: float = 100,
@@ -31,10 +31,10 @@ def lowlevel_detect_circles_via_hough(
     blur: int = 7,  # Lower values result in inconstantly detecting centers, higher values help with noisy images.
 ) -> Sequence[TupleXYR]:
     """Low-level circle detection using Hough Circle Transform."""
-    img = img.to_grayscale()
+    image = image.to_grayscale()
 
     if blur > 0:
-        blur_gaussian(img, blur)
+        blur_gaussian(image, blur)
 
     min_dist = round(min_dist)
     min_radius = round(min_radius)
@@ -45,7 +45,7 @@ def lowlevel_detect_circles_via_hough(
     # See: https://github.com/opencv/opencv/pull/16561
 
     circles = cv2.HoughCircles(
-        img.mat,
+        image.mat,
         method=cv2.HOUGH_GRADIENT_ALT,
         dp=inverse_resolution_ratio,
         minDist=min_dist,
@@ -65,7 +65,7 @@ def lowlevel_detect_circles_via_hough(
 
 
 def find_circles_with_known_diameter(
-    img: VisionImage,
+    image: VisionImage,
     *,
     diameter: float,
     margin: float,
@@ -84,7 +84,7 @@ def find_circles_with_known_diameter(
     - `sort` determines the order of the circles returned. By default, this sorts by how far the circle is from the
        center of the image.
     """
-    center_px = Vec2D(img.width / 2, img.height / 2)
+    center_px = Vec2D(image.width / 2, image.height / 2)
     radius_px: float = diameter / 2
     min_radius_px = radius_px * (1.0 - margin / 2)
     max_radius_px = radius_px * (1.0 + margin / 2)
@@ -95,7 +95,7 @@ def find_circles_with_known_diameter(
         blur = max(7, int(diameter * 0.25) | 1)
 
     raw_circles = lowlevel_detect_circles_via_hough(
-        img,
+        image,
         min_radius=min_radius_px,
         max_radius=max_radius_px,
         blur=blur,

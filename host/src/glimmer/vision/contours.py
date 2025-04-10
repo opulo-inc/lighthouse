@@ -37,7 +37,7 @@ class Contour:
         yield from cast(Generator[tuple[float, float]], self.points)
 
 
-def lowlevel_find_contours(img: VisionImage):
+def lowlevel_find_contours(image: VisionImage):
     """Lowest-level contour finding, returns unfiltered contours.
 
     Use `find_contours()` instead to reduce the number of contours processed and convert them to `Contour` instances.
@@ -46,7 +46,7 @@ def lowlevel_find_contours(img: VisionImage):
     - https://docs.opencv.org/4.x/d3/dc0/group__imgproc__shape.html#gadf1ad6a0b82947fa1fe3c3d497f260e0
     """
     contours, _ = cv2.findContours(
-        img.mat,
+        image.mat,
         cv2.RETR_LIST,
         cv2.CHAIN_APPROX_TC89_KCOS,
     )
@@ -54,7 +54,7 @@ def lowlevel_find_contours(img: VisionImage):
 
 
 def find_contours(
-    img: VisionImage,
+    image: VisionImage,
     *,
     min_area: float | None = None,
     max_area: float | None = None,
@@ -69,7 +69,7 @@ def find_contours(
 ) -> list[Contour]:
     results = []
 
-    raw_contours = lowlevel_find_contours(img)
+    raw_contours = lowlevel_find_contours(image)
 
     for contour in raw_contours:
         # Convex hull checks are generally faster, so do those first.

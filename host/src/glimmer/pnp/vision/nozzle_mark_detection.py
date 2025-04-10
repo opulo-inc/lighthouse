@@ -76,7 +76,7 @@ def detect_nozzle_marks(
     image.timeline.add(label="threshold")
 
     circles = find_circles_with_known_diameter(
-        img=image,
+        image=image,
         diameter=diameter_px,
         margin=margin,
         circularity=0.6,

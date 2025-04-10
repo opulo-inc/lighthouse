@@ -38,7 +38,7 @@ def test_detect_fiducals_against_mangled_images(mangle_method, mangle_amount, ma
     dataset.items = dataset.items[::5]
 
     for item in dataset.items:
-        item.img = mangle_image(item.img, method=mangle_method, amount=mangle_amount)
+        item.image = mangle_image(item.image, method=mangle_method, amount=mangle_amount)
 
     results = run_detect_fiducials_against_dataset(dataset)
 

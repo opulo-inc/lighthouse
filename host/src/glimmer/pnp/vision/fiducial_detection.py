@@ -15,7 +15,7 @@ from .result import BaseFailure, BaseResult
 
 
 class FiducialDetectionFn(Protocol):
-    def __call__(self, img: VisionImage) -> FiducialDetectionResult | FiducialDetectionFailure: ...
+    def __call__(self, image: VisionImage) -> FiducialDetectionResult | FiducialDetectionFailure: ...
 
 
 @dataclass(kw_only=True, slots=True)
@@ -26,8 +26,8 @@ class FiducalDetector(FiducialDetectionFn):
     margin: float = 0.25
 
     @override
-    def __call__(self, img: VisionImage) -> FiducialDetectionResult | FiducialDetectionFailure:
-        return detect_fiducials(img, **shallow_asdict(self))
+    def __call__(self, image: VisionImage) -> FiducialDetectionResult | FiducialDetectionFailure:
+        return detect_fiducials(image, **shallow_asdict(self))
 
 
 @dataclass(kw_only=True)

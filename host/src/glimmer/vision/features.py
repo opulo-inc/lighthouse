@@ -13,7 +13,7 @@ from .image import VisionImage
 
 
 def canny_edge(
-    img: VisionImage,
+    image: VisionImage,
     low_threshold=20,
     high_threshold=100,
     aperture_size=3,
@@ -29,19 +29,19 @@ def canny_edge(
     - https://docs.opencv.org/4.x/dd/d1a/group__imgproc__feature.html#ga04723e007ed888ddf11d9ba04e2232de
     - https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.canny
     """
-    img.to_grayscale()
+    image.to_grayscale()
 
-    img.mat = cv2.Canny(
-        img.mat,
+    image.mat = cv2.Canny(
+        image.mat,
         threshold1=low_threshold,
         threshold2=high_threshold,
         apertureSize=aperture_size,
     )
-    return img
+    return image
 
 
 def canny_edge_auto_threshold(
-    img: VisionImage,
+    image: VisionImage,
     threshold_spread: float = 0.33,
     aperture_size=3,
 ) -> VisionImage:
@@ -52,20 +52,20 @@ def canny_edge_auto_threshold(
     - http://www.kerrywong.com/2009/05/07/canny-edge-detection-auto-thresholding/
     - https://pyimagesearch.com/2015/04/06/zero-parameter-automatic-canny-edge-detection-with-python-and-opencv/
     """
-    img.to_grayscale()
+    image.to_grayscale()
 
-    med = np.median(img.mat)  # type: ignore
+    med = np.median(image.mat)  # type: ignore
     low_threshold = int(max(0, med * (1.0 + threshold_spread)))
     high_threshold = int(min(255, med * (1.0 - threshold_spread)))
 
-    return canny_edge(img, low_threshold=low_threshold, high_threshold=high_threshold, aperture_size=aperture_size)
+    return canny_edge(image, low_threshold=low_threshold, high_threshold=high_threshold, aperture_size=aperture_size)
 
 
 type CornersArray = Float64x2Array
 
 
 def corners_shi_tomasi(
-    img: VisionImage,
+    image: VisionImage,
     *,
     quality_level: float = 0.1,
     min_distance: float = 3,
@@ -77,10 +77,10 @@ def corners_shi_tomasi(
     Refs:
     - https://docs.opencv.org/4.x/dd/d1a/group__imgproc__feature.html#ga1d6bb77486c8f92d79c8793ad995d541
     """
-    img.to_grayscale()
+    image.to_grayscale()
 
     corners = cv2.goodFeaturesToTrack(
-        image=img.mat,
+        image=image.mat,
         maxCorners=max_corners,
         qualityLevel=quality_level,
         minDistance=min_distance,
@@ -91,7 +91,7 @@ def corners_shi_tomasi(
 
 
 def corners_harris(
-    img: VisionImage,
+    image: VisionImage,
     *,
     quality_level: float = 0.1,
     min_distance: float = 3,
@@ -104,10 +104,10 @@ def corners_harris(
     Refs:
     - https://docs.opencv.org/4.x/dd/d1a/group__imgproc__feature.html#ga1d6bb77486c8f92d79c8793ad995d541
     """
-    img.to_grayscale()
+    image.to_grayscale()
 
     corners = cv2.goodFeaturesToTrack(
-        image=img.mat,
+        image=image.mat,
         maxCorners=max_corners,
         qualityLevel=quality_level,
         minDistance=min_distance,
@@ -120,7 +120,7 @@ def corners_harris(
 
 
 def corners_subpix(
-    img: VisionImage,
+    image: VisionImage,
     *,
     corners: CornersArray,
     window_size: int = 11,
@@ -138,7 +138,7 @@ def corners_subpix(
         0.001,  # Epsilon
     )
     corners_ = cv2.cornerSubPix(
-        image=img.mat,
+        image=image.mat,
         corners=corners_,
         winSize=(window_size, window_size),
         zeroZone=(-1, -1),

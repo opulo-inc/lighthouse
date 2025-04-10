@@ -8,12 +8,12 @@ import pytest
 from glimmer.common.testing import assert_images
 from glimmer.pnp.vision.result import is_success
 
-from ._test_helpers import load_fiducial_img
+from ._test_helpers import load_fiducial_image
 from .fiducial_detection import detect_fiducials
 
 
 def test_detect_fiducial_simple():
-    img = load_fiducial_img()
+    img = load_fiducial_image()
 
     result = detect_fiducials(
         image=img,

@@ -13,7 +13,7 @@ from glimmer.common.geometry import Angle, BBox2D, CameraPose, OBBox2D, Vec2D
 from glimmer.common.testing import assert_images
 
 from . import filters
-from ._test_helpers import load_coins_image, load_fiducial_img
+from ._test_helpers import load_coins_image, load_fiducial_image
 from .annotation import Annotator
 
 
@@ -226,7 +226,7 @@ def test_zoom_non_center():
 
 
 def test_draw_histogram():
-    coins = load_fiducial_img()
+    coins = load_fiducial_image()
     histogram = filters.histogram(coins, bins=64)
 
     ann = Annotator(coins)

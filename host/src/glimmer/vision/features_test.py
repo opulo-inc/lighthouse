@@ -6,7 +6,7 @@
 from glimmer.common.testing import assert_images
 from glimmer.vision.annotation import Annotator
 
-from ._test_helpers import load_fiducial_img
+from ._test_helpers import load_fiducial_image
 from .features import (
     canny_edge,
     canny_edge_auto_threshold,
@@ -17,25 +17,25 @@ from .features import (
 
 
 def test_canny_edge():
-    src = load_fiducial_img()
+    src = load_fiducial_image()
     result = canny_edge(src)
     assert_images("auto", result, tolerance=50)
 
 
 def test_canny_edge_auto():
-    src = load_fiducial_img()
+    src = load_fiducial_image()
     result = canny_edge_auto_threshold(src)
     assert_images("auto", result, tolerance=50)
 
 
 def test_canny_edge_auto_narrow():
-    src = load_fiducial_img()
+    src = load_fiducial_image()
     result = canny_edge_auto_threshold(src, threshold_spread=0.1)
     assert_images("auto", result, tolerance=50)
 
 
 def test_corners_shi_tomasi():
-    src = load_fiducial_img()
+    src = load_fiducial_image()
     results = corners_shi_tomasi(src, quality_level=0.5, min_distance=50)
     ann = Annotator(src)
 
@@ -46,7 +46,7 @@ def test_corners_shi_tomasi():
 
 
 def test_corners_shi_tomasi_empty():
-    src = load_fiducial_img()
+    src = load_fiducial_image()
     results = corners_shi_tomasi(src, quality_level=10)
     ann = Annotator(src)
 
@@ -57,7 +57,7 @@ def test_corners_shi_tomasi_empty():
 
 
 def test_corners_harris():
-    src = load_fiducial_img()
+    src = load_fiducial_image()
     results = corners_harris(src, quality_level=0.2, min_distance=20)
     ann = Annotator(src)
 
@@ -68,7 +68,7 @@ def test_corners_harris():
 
 
 def test_corners_subpix():
-    src = load_fiducial_img()
+    src = load_fiducial_image()
     corners = corners_harris(src, quality_level=0.2, min_distance=20)
     results = corners_subpix(src, corners=corners)
 

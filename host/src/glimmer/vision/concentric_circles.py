@@ -24,7 +24,7 @@ ConcentricCircleGroups = list[list[TupleXYR]]
 
 
 def find_concentric_circles(
-    img: VisionImage,
+    image: VisionImage,
     *,
     min_radius: float = 1,
     max_radius: float = 1000,
@@ -55,24 +55,24 @@ def find_concentric_circles(
     Returns:
         A list of circle groups. Each group is a list of concentric circles ordered largest to smallest.
     """
-    img.timeline.start()
+    image.timeline.start()
 
     if create_annotations:
-        annotator_src = Annotator(img)
+        annotator_src = Annotator(image)
         annotator_src.darken(0.7)
     else:
-        annotator_src = img
+        annotator_src = image
 
     # Step 1: Find edges using canny edge
 
-    blur_gaussian(img, ksize=blur_ksize)
+    blur_gaussian(image, ksize=blur_ksize)
     canny_edge(
-        img,
+        image,
         high_threshold=canny_high_threshold,
         low_threshold=int(canny_high_threshold * 0.3),
     )
 
-    img.timeline.add(label="edges")
+    image.timeline.add(label="edges")
 
     # Step 2: Find circular contours
 
@@ -80,7 +80,7 @@ def find_concentric_circles(
     max_perimeter = _circumference(max_radius)
 
     contours = find_contours(
-        img,
+        image,
         min_hull_perimeter=min_perimeter,
         max_hull_perimeter=max_perimeter,
         min_hull_circularity=min_circularity,
@@ -93,7 +93,7 @@ def find_concentric_circles(
         ann = Annotator(annotator_src)
         ann.darken(0.7)
         ann.draw_polylines(contours, closed=True)
-        img.timeline.add(annotation=ann, label="contours")
+        image.timeline.add(annotation=ann, label="contours")
 
     # Step 3: Construct circles from contours
 
@@ -103,7 +103,7 @@ def find_concentric_circles(
         ann = Annotator(annotator_src)
         for n, (x, y, r) in enumerate(circles):
             ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
-        img.timeline.add(annotation=ann, label="unfiltered circles")
+        image.timeline.add(annotation=ann, label="unfiltered circles")
 
     # Step 4: Filter circles, removing similar circles and outliers
 
@@ -117,7 +117,7 @@ def find_concentric_circles(
         ann = Annotator(annotator_src)
         for n, (x, y, r) in enumerate(circles):
             ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
-        img.timeline.add(annotation=ann, label="filtered circles")
+        image.timeline.add(annotation=ann, label="filtered circles")
 
     # Step 5: Group circles
 
@@ -129,7 +129,7 @@ def find_concentric_circles(
             color = ann.next_qualitative_color()
             for m, (x, y, r) in enumerate(group):
                 ann.draw_circle_marker(x, y, r, label=f"{n}:{m}", fill_alpha=0, color=color)
-        img.timeline.add(annotation=ann, label="grouped circles")
+        image.timeline.add(annotation=ann, label="grouped circles")
 
     return circle_groups
 

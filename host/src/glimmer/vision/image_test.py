@@ -21,7 +21,7 @@ def red_4x4_path():
     return resources.path("images/red-4x4.png")
 
 
-def create_cv_img() -> cv2.typing.MatLike:
+def create_cv_image() -> cv2.typing.MatLike:
     return cv2.imread(str(red_4x4_path()))
 
 
@@ -40,7 +40,7 @@ class HasImageDataStub(SupportsImageData):
 
 
 def test_constructor_opencv_mat():
-    cv_img = create_cv_img()
+    cv_img = create_cv_image()
     img = VisionImage(cv_img)
     assert img.width == 4
     assert img.height == 4
@@ -50,7 +50,7 @@ def test_constructor_opencv_mat():
 
 
 def test_constructor_self():
-    img1 = VisionImage(create_cv_img())
+    img1 = VisionImage(create_cv_image())
     img2 = VisionImage(img1)
     assert img1.mat is img2.mat, "should not have copied the underlying mat"
     assert img2.width == 4
@@ -120,13 +120,13 @@ def test_load_encoded_bytes_error():
 
 @pytest.mark.parametrize(("mime_type", "magic"), [("png", "89504E"), ("jpg", "FFD8FF"), ("webp", "52494646")])
 def test_encode(mime_type: ImageMIMETypeOrAlias, magic: str):
-    img = VisionImage(create_cv_img())
+    img = VisionImage(create_cv_image())
     encoded = img.encode(mime_type)
     assert encoded.startswith(bytes.fromhex(magic))
 
 
 def test_save(tmp_path):
-    img = VisionImage(create_cv_img())
+    img = VisionImage(create_cv_image())
     dst = tmp_path / "test.png"
     img.save(dst)
     assert dst.exists()
@@ -148,7 +148,7 @@ def test_save_rgb(tmp_path):
 
 
 def test_colorspace_conversion():
-    cv_img = create_cv_img()
+    cv_img = create_cv_image()
     img = VisionImage(cv_img)
 
     assert img.colorspace == "BGR"
