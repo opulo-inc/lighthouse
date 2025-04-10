@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self, cast, override
 
 import cv2
 import numpy as np
@@ -16,12 +16,65 @@ from cv2.typing import MatLike
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import (
+    BaseImageBitmap,
     default_image_quality_for_mime_type,
     ensure_image_mime_type,
     image_mime_type_from_path,
 )
 
 type Colorspace = Literal["BGR", "BGRA", "RGB", "RGBA", "GRAY"]
+
+
+class OpenCVBitmapImage(BaseImageBitmap):
+    mat: MatLike
+    colorspace: Colorspace
+
+    def __init__(
+        self,
+        *,
+        mat: MatLike,
+        colorspace: Colorspace,
+    ):
+        height, width = mat.shape[:2]
+        super().__init__(width=width, height=height)
+
+        self.mat = mat
+        self.colorspace = colorspace
+
+    @override
+    def __copy__(self) -> Self:
+        # NOTE: Does not include timeline
+        return self.__class__(
+            mat=self.mat.copy(),
+            colorspace=self.colorspace,
+        )
+
+    @override
+    def __image_data__(self) -> canvas2d.ImageData:
+        mat, _ = mat_convert_colorspace(
+            self.mat,
+            self.colorspace,
+            "RGBA",
+        )
+        return cast(canvas2d.ImageData, mat)
+
+    @override
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None):
+        return mat_save_from_colorspace(
+            filename=filename,
+            mat=self.mat,
+            colorspace=self.colorspace,
+            quality=quality,
+        )
+
+    @override
+    def encode(self, mime_type: canvas2d.ImageMIMETypeOrAlias = "image/png", quality: float | None = None) -> bytes:
+        return mat_encode_from_colorspace(
+            self.mat,
+            colorspace=self.colorspace,
+            mime_type=mime_type,
+            quality=quality,
+        )
 
 
 def mat_guess_colorspace(mat: MatLike) -> Colorspace:
