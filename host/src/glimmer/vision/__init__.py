@@ -5,6 +5,7 @@
 from .annotation import Annotator, ColorOrAuto
 from .circles import find_circles_with_known_diameter
 from .concentric_circles import find_concentric_circles
+from .drawing import Drawing
 from .filters import (
     adjust_gamma,
     blur_gaussian,
@@ -14,15 +15,19 @@ from .filters import (
     threshold_otsu,
     threshold_sauvola,
 )
-from .image import VisionImage, VisionImageCheckpoint
+from .image import VisionImage
 from .image_grid_chart import ImageGridChart
+from .timeline import Annotation, Checkpoint, Timeline
 
 __all__ = [
+    "Annotation",
     "Annotator",
+    "Checkpoint",
     "ColorOrAuto",
+    "Drawing",
     "ImageGridChart",
+    "Timeline",
     "VisionImage",
-    "VisionImageCheckpoint",
     "adjust_gamma",
     "blur_gaussian",
     "blur_median",

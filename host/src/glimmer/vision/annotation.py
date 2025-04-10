@@ -32,7 +32,8 @@ from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, OBBox2D,
 from glimmer.common.geometry.circle import Circle
 
 from .drawing import Drawing, DrawingKw
-from .image import VisionImage, VisionImageCheckpoint
+from .image import VisionImage
+from .timeline import Checkpoint
 
 type ColorOrAuto = Color | Literal["auto", "last"]
 
@@ -94,9 +95,9 @@ class Annotator(ImageEncodingWithToImageMixin):
 
         match src:
             case Annotator():
-                canvas = src.canvas
+                canvas = Canvas.from_image(src.canvas)
                 camera_pose = camera_pose or src.camera_pose
-            case VisionImage() | VisionImageCheckpoint():
+            case VisionImage() | Checkpoint():
                 canvas = Canvas.from_image(src)
                 camera_pose = camera_pose or src.camera_pose
             case _:

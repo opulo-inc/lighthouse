@@ -18,6 +18,8 @@ from .features import canny_edge
 from .filters import blur_gaussian
 from .image import VisionImage
 
+# TODO: find_concentric_circles should return a dataclass with additional information, and it should absorb the
+# annotation code within find_concentric_circles.
 ConcentricCircleGroups = list[list[TupleXYR]]
 
 
@@ -53,9 +55,13 @@ def find_concentric_circles(
     Returns:
         A list of circle groups. Each group is a list of concentric circles ordered largest to smallest.
     """
+    img.timeline.start()
 
-    if create_annotations and not img.checkpoints:
-        img.add_checkpoint("start")
+    if create_annotations:
+        annotator_src = Annotator(img)
+        annotator_src.darken(0.7)
+    else:
+        annotator_src = img
 
     # Step 1: Find edges using canny edge
 
@@ -66,8 +72,7 @@ def find_concentric_circles(
         low_threshold=int(canny_high_threshold * 0.3),
     )
 
-    if create_annotations:
-        img.add_checkpoint("edges")
+    img.timeline.add(label="edges")
 
     # Step 2: Find circular contours
 
@@ -85,21 +90,20 @@ def find_concentric_circles(
         return None
 
     if create_annotations:
-        ann = Annotator(img)
+        ann = Annotator(annotator_src)
         ann.darken(0.7)
         ann.draw_polylines(contours, closed=True)
-        img.add_annotation(ann, "contours")
+        img.timeline.add(annotation=ann, label="contours")
 
     # Step 3: Construct circles from contours
 
     circles = [contour.min_enclosing_circle() for contour in contours]
 
     if create_annotations:
-        ann = Annotator(img)
-        ann.darken(0.7)
+        ann = Annotator(annotator_src)
         for n, (x, y, r) in enumerate(circles):
             ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
-        img.add_annotation(ann, "circles")
+        img.timeline.add(annotation=ann, label="unfiltered circles")
 
     # Step 4: Filter circles, removing similar circles and outliers
 
@@ -110,24 +114,22 @@ def find_concentric_circles(
     )
 
     if create_annotations:
-        ann = Annotator(img)
-        ann.darken(0.7)
+        ann = Annotator(annotator_src)
         for n, (x, y, r) in enumerate(circles):
             ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
-        img.add_annotation(ann, "filtered circles")
+        img.timeline.add(annotation=ann, label="filtered circles")
 
     # Step 5: Group circles
 
     circle_groups = group_circles_by_overlap(circles)
 
     if create_annotations:
-        ann = Annotator(img)
-        ann.darken(0.7)
+        ann = Annotator(annotator_src)
         for n, group in enumerate(circle_groups):
             color = ann.next_qualitative_color()
             for m, (x, y, r) in enumerate(group):
                 ann.draw_circle_marker(x, y, r, label=f"{n}:{m}", fill_alpha=0, color=color)
-        img.add_annotation(ann, "grouped circles")
+        img.timeline.add(annotation=ann, label="grouped circles")
 
     return circle_groups
 
