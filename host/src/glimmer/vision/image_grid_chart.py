@@ -7,14 +7,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from math import ceil
-from typing import Any
+from typing import Any, override
 
-from glimmer.common.canvas2d import Canvas, Color, FSPathLike, IImageBitmap, ImageBitmap, SupportsImageData, TextMetrics
+from glimmer.common.canvas2d import Canvas, Color, IImageBitmap, ImageBitmap, SupportsImageData, TextMetrics
+from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.canvas2d.skia import measure_text
 from glimmer.common.geometry import Angle, Vec2D, Vec2DLike
 
 
-class ImageGridChart:
+class ImageGridChart(ImageEncodingWithToImageMixin):
     """Helper for plotting a chart containing a 2D grid of images."""
 
     rows: int
@@ -235,8 +236,9 @@ class ImageGridChart:
         self.draw_axis_labels()
         return self.canvas
 
-    def save(self, filename: FSPathLike) -> None:
-        self.canvas.save(filename)
+    @override
+    def to_image(self) -> IImageBitmap:
+        return self.canvas.to_image()
 
 
 def _measure_longest(strs: list[str], *, font: str, max_width: float) -> TextMetrics:
