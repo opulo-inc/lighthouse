@@ -4,9 +4,92 @@
 
 ## Pre-release sprints
 
+This sprint focused on landing **part alignment**. It brings `PartAligner` along with a sizeable suite of tests including a set simulation-based tests that cover a large variety of situations. While not perfect or exhaustive, these tests show that the part alignment strategy appears to work quite well. I also did some initial testing on a real machine with live parts and the iterative alignment process appears to work well for a variety of different parts from QFP-48 down to 0402. As always, working on higher-level functionality lead to various improvements in underlying code, with `VisionImage`'s timeline seeing a significant upgrade.
+
+With part alignment wrapping up for now, focus has now shifted towards readying `PickAndPlace` and friends for automated control. I've started with some code gardening such as improving the consistency between various detection modules and finally addressing the excessively tight coupling between the calibration modules and pick and place, which makes them far easier to test.
+
+### April 11th, 2025
+
+Pick and place:
+
+-   Added part alignment functionality:
+    -   Added `part_alignment` along with unit tests.
+    -   Added `part_alignment_simulation` and `part_alignment_simulation_test`, which exercises part alignment via the lumen simulator's visualizer.
+    -   Added `part_alignment_simulation_gui`, a small opencv-based gui for interacting with part alignment simulation.
+    -   Added `PartDetector` helper class that acts as a partial for `detect_part()`.
+    -   Added `PartAligner.result` and `PartAligner.chart_results()` helpers.
+    -   Fixed up a bug in `part_detection` where using `dataclasses.asdict()` was _not_ what we wanted, swapped it for `dataclasses_ext.shallow_asdict()`.
+-   Re-worked `visual_seek` to more closely match how `part_align` works, making it easier to test and re-use.
+-   Changes to `PickAndPlace`:
+    -   Updated `PickAndPlace` to calculate camera settle time based on how long its been since the last move.
+    -   Added `PickAndPlace.bottom_camera_pose`, `top_camera_pose`, `bottom_camera_position`, and fixed a case where `take_snapshot()` incorrectly applied the toolhead position to the bottom camera pose.
+    -   Added `PickAndPlace.create_fiducial_seeker()` and re-worked how it uses visual seek to match the new interface.
+    -   Added `pnp.set_camera_light()` and `set_camera_exposure()`.
+    -   Added `pnp.move_nozzle_to_bottom_camera()`
+    -   Re-arranged some stuff in `PickAndPlace` to make it a bit easier to read.
+    -   Initial pass at adding `PickAndPlace.align_part()`.
+-   Re-worked all `glimmer.pnp.calibration` classes to remove tight coupling on the `PickAndPlace` interface. The `*Calibrator` classes now use a simplified `IRobot` interface specialized for each one, allowing us to narrow down the large `PickAndPlace` to only the bits that are actually needed by a specific calibrator. This makes writing tests _far_ easier and more robust, which can be seen in `bottom_camera_calibration_test.py`. `pnp_calibration_robots` (not sure I love that name) was also added provide `PickAndPlace`-backed concrete implementations for the `IRobot` interfaces. These are intentionally very thin adapters.
+-   Improved consistency across the various `detector`s, factoring out the common `Result/Failure` pattern and putting
+    annotations into the `Result` class.
+-   Updated all `pnp/vision` stuff to work with the new image timeline functionality.
+-   Use `capture_image` over `snapshot` throughout `glimmer/pnp` for consistency and clarity.
+
+Vision:
+
+-   Re-worked `VisionImage`'s timeline features:
+    -   Pulled timeline-related code into a new `Timeline` class and module.
+    -   Simplified the timeline item types from `VisionImageCheckpoint` and `VisionImageAnnotation` to just `Checkpoint` and `Annotation`.
+    -   Simplified methods for interacting with the timeline, so now `image.timeline.add()` is the primary means of adding items.
+    -   Re-worked `_BaseVisionImage` into `_opencv_image.OpenCVBitmapImage`.
+-   Improved `Drawing` and `Annotator`:
+    -   Added `Annotator.draw_rotation_marker()` and changed default font to `bold`.
+    -   Fixed `AnnotatorStyles.label_font` being incorrectly marked as read-only.
+    -   Improved how `Drawing` handles transform-invariant properties and consistently applying drawing options.
+    -   Made `Drawing.path_arrow()` public.
+    -   Show OBB rotation in `drawing_test.test_draw_rotated_rect_rotations()`.
+-   Added image encoding methods (`encode()`, `save()`, etc.) to `ImageGridChart` to make it a little more convenient to use since you don't have to do `chart.canvas.save()` and so on.
+-   Added `VisionImage.create_empty()`.
+-   Updated `vision.features` to use the `numpy_ext` typed arrays.
+-   Changed `find_concentric_circles` to only create a checkpoint at the start if needed.
+
+Simulator & visualizer:
+
+-   Turns out the nozzle actually _does_ rotate counter-clockwise, fixed that in the simulator and visualizer.
+-   Improved `Visualizer`:
+    -   Added separate method and flag for drawing debug markers.
+    -   Added `capture_bottom_image()` and `capture_top_image()` methods.
+    -   Made `Visualizer()`'s `config` argument optional.
+-   Added `nozzle_runout_gui.py`, which is an interactive way of visualizing the nozzle runout simulation.
+
+Canvas:
+
+-   Implemented `arc_to`, `arc`, and `ellipse` for `SkiaCanvasRenderingContext2D`.
+-   Added `color.rgba_4f_to_hex()` and gave most color functions slightly better names.
+-   Use `slots=True` for internal `Canvas2DState`.
+
+Geometry:
+
+-   Added `BBox2d.transform()`
+-   Added `Angle.normalize_45()` and re-worked other normalization methods to use the same underlying code.
+-   Added `CameraPosedValue.create_from_camera_space()` and renamed `from_image_space()` to `create_from_image_space()` for consistency.
+-   Added `tolerance` parameters to matrix introspection methods.
+
+Common:
+
+-   Made paths reported by `image_diff()` relative to git root.
+-   Added `glimmer.common.resources.git_root()` and `relative_to_git_root()`.
+-   Added `dataclasses_ext` with some helpers for dataclasses.
+-   Added `numpy_ext` with pre-made type aliases for numpy arrays.
+
+Other:
+
+-   Added `slow` marker for pytest into `pyproject.toml`.
+-   Added proper `cwd` for host's debug in `.vscode/launch.json`
+-   Changed usage of `img` in parameters and function names to be consistently `image`.
+
 ### March 28th, 2025
 
-This sprint marked the beginning of extending part *detection* into **part alignment**. To that end, the simulator and its visualizer were greatly expanded to support generating synthetic images of the nozzle with a part attached - including simulated nozzle tip runout and pick inaccuracy. Initial proof-of-concept part alignment shows promising results against synthetic images (that code has yet to be committed). This sprint also saw vast improvements to the `geometry` (née `math`) module, with new features, more consistent interfaces, and better, more consistent string formatting. Vision's `Annotator` saw its core drawing code split out into a separate `Drawing` class that's easier to re-use and test in isolation, which is subsequently used to grant the simulator's visualizer more functionality.
+This sprint marked the beginning of extending part _detection_ into **part alignment**. To that end, the simulator and its visualizer were greatly expanded to support generating synthetic images of the nozzle with a part attached - including simulated nozzle tip runout and pick inaccuracy. Initial proof-of-concept part alignment shows promising results against synthetic images (that code has yet to be committed). This sprint also saw vast improvements to the `geometry` (née `math`) module, with new features, more consistent interfaces, and better, more consistent string formatting. Vision's `Annotator` saw its core drawing code split out into a separate `Drawing` class that's easier to re-use and test in isolation, which is subsequently used to grant the simulator's visualizer more functionality.
 
 Geometry:
 
@@ -74,7 +157,6 @@ Common:
 
 -   Fixed `image_diff`'s "diff" and "highlight" outputs, previously they typically had the alpha channel set to 0.
 -   Removed now unused `rich_repr_as_repr` helper.
-
 
 ### March 14th, 2025
 
