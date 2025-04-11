@@ -4,11 +4,11 @@
 
 ## Pre-release sprints
 
+### April 11th, 2025
+
 This sprint focused on landing **part alignment**. It brings `PartAligner` along with a sizeable suite of tests including a set simulation-based tests that cover a large variety of situations. While not perfect or exhaustive, these tests show that the part alignment strategy appears to work quite well. I also did some initial testing on a real machine with live parts and the iterative alignment process appears to work well for a variety of different parts from QFP-48 down to 0402. As always, working on higher-level functionality lead to various improvements in underlying code, with `VisionImage`'s timeline seeing a significant upgrade.
 
 With part alignment wrapping up for now, focus has now shifted towards readying `PickAndPlace` and friends for automated control. I've started with some code gardening such as improving the consistency between various detection modules and finally addressing the excessively tight coupling between the calibration modules and pick and place, which makes them far easier to test.
-
-### April 11th, 2025
 
 Pick and place:
 
