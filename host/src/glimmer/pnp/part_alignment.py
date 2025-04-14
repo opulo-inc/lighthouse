@@ -53,10 +53,9 @@ from typing import Protocol
 
 from glimmer.common import colormaps, logging
 from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D, Vec2DLike
-from glimmer.vision import Annotation, Annotator, ImageGridChart, VisionImage
+from glimmer.vision import Annotator, ImageGridChart, VisionImage
 
-from .vision.part_detection import PartDetectionFailure, PartDetectionFn, PartDetectionResult
-from .vision.result import BaseFailure, BaseResult, is_failure, is_success
+from .vision.part_detection import PartDetectionFn, PartDetectionResult
 
 
 class PartAligner:
@@ -92,7 +91,7 @@ class PartAligner:
         self.move_fn = move_fn
         self.capture_image_fn = capture_image_fn
         self.detect_fn = detect_fn
-        self.results: list[PartAlignmentResult | PartAlignmentFailure] = []
+        self.results: list[PartAlignmentResult] = []
         self._log = logging.bind(prefix="part-aligner")
 
     def align(
@@ -102,7 +101,7 @@ class PartAligner:
         iterations: int = 3,
         angular_tolerance: Angle | float = 0.1,
         linear_tolerance: float = 0.01,
-    ) -> PartAlignmentFailure | PartAlignmentResult:
+    ) -> PartAlignmentResult:
         """Iteratively align the part.
 
         NOTE: Alignment always starts at position (0, 0) with the nozzle rotated to `target_rotation`.
@@ -132,10 +131,6 @@ class PartAligner:
                 nozzle_rotation=nozzle_rotation,
             )
 
-            if is_failure(result):
-                self._log.error("failed to detect part")
-                return result
-
             self._log.debug(f"{result.label()}")
 
             if result.is_below_tolerance(linear_tolerance=linear_tolerance, angular_tolerance=angular_tolerance):
@@ -160,7 +155,7 @@ class PartAligner:
         target_rotation: Angle | float,
         nozzle_position: Vec2DLike,  # NOTE: camera space!
         nozzle_rotation: Angle | float,
-    ) -> PartAlignmentResult | PartAlignmentFailure:
+    ) -> PartAlignmentResult:
         """Perform a single alignment and measurement step."""
 
         if not isinstance(target_rotation, Angle):
@@ -178,11 +173,6 @@ class PartAligner:
         # Detect the part and get its pose
         detected = self.detect_fn(image)
 
-        if is_failure(detected):
-            result = PartAlignmentFailure(image=detected.image, failure=detected)
-            self.results.append(result)
-            return result
-
         # Figure out a motion plan to align the pose
         result = solve_alignment(
             detected=detected,
@@ -195,15 +185,12 @@ class PartAligner:
         return result
 
     @property
-    def result(self) -> PartAlignmentResult | PartAlignmentFailure | None:
-        if not self.results:
-            return None
+    def result(self) -> PartAlignmentResult:
+        assert len(self.results), "must have run align() before calling result()"
         return self.results[-1]
 
     def chart_results(self) -> ImageGridChart:
-        images = [
-            (result.create_result_annotation() if is_success(result) else result.image) for result in self.results
-        ]
+        images = [result.create_result_annotation() for result in self.results]
 
         chart = ImageGridChart(
             columns=1,
@@ -214,7 +201,7 @@ class PartAligner:
         )
 
         for n, img in enumerate(images):
-            chart.draw_cell(0, n, image=img, label=img.label if isinstance(img, Annotation) else None)
+            chart.draw_cell(0, n, image=img, label=img.label)
 
         chart.draw()
 
@@ -236,7 +223,8 @@ class SnapshotFn(Protocol):
 
 
 @dataclass(kw_only=True)
-class PartAlignmentResult(BaseResult):
+class PartAlignmentResult:
+    image: VisionImage
     detected: PartDetectionResult
 
     target_position: Vec2D  # in camera space, always (0, 0) (camera center). included for completeness.
@@ -461,11 +449,6 @@ class PartAlignmentResult(BaseResult):
         )
 
         return self.image.timeline.add(annotation=ann, key=key, label=f"{self.label()} (onionskin view)")
-
-
-@dataclass(kw_only=True)
-class PartAlignmentFailure(BaseFailure):
-    failure: PartDetectionFailure
 
 
 def solve_alignment(

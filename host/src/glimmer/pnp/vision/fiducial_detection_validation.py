@@ -14,7 +14,6 @@ from glimmer.common.geometry.camera_pose import CameraPosedValue
 from glimmer.vision import Annotator, VisionImage
 
 from .fiducial_detection import detect_fiducials
-from .result import is_failure
 
 
 @dataclass(slots=True)
@@ -93,10 +92,6 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
             img,
             **kwargs,
         )
-
-        if is_failure(result):
-            msg = f"Failed to detect fiducial in {ref.image_name}"
-            raise RuntimeError(msg)
 
         if save_as:
             ann = Annotator(img.timeline.start())

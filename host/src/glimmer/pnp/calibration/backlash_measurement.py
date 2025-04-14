@@ -25,9 +25,7 @@ import numpy as np
 from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.format_units import mm
 from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2D
-from glimmer.pnp.errors import PickAndPlaceError
 from glimmer.pnp.vision.fiducial_detection import FiducialDetectionResult, detect_fiducials
-from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.vision import VisionImage
 
 
@@ -269,8 +267,6 @@ class BacklashMeasurer:
 
         if self.save_timeline:
             result.create_timeline_chart().save(f"backlash-{name}.png")
-
-        result = raise_if_failure(result, PickAndPlaceError("could not find fiducial"))
 
         return result
 

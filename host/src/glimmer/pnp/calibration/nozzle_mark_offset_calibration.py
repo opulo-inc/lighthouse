@@ -35,9 +35,8 @@ from typing import Protocol
 
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2D, Vec3D
-from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
+from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.vision.nozzle_mark_detection import detect_nozzle_marks
-from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.pnp.visual_seeker import VisualSeeker
 from glimmer.vision import VisionImage
 
@@ -129,11 +128,6 @@ class NozzleMarkOffsetCalibrator:
             iterations=3,
         )
 
-        result = raise_if_failure(
-            result,
-            PickAndPlaceError("could not find nozzle mark"),
-        )
-
         self.measured_mark_offset = result.cumulative_offset
         self.measured_nozzle_offset = self.initial_nozzle_offset + self.measured_mark_offset
 
@@ -150,11 +144,6 @@ class NozzleMarkOffsetCalibrator:
 
         if self.save_vision_timelines:
             result.create_timeline_chart().save("nozzle-mark.png")
-
-        result = raise_if_failure(
-            result,
-            PickAndPlaceError("could not find nozzle mark"),
-        )
 
         self._log.debug(f"found {len(result.marks)} marks")
 

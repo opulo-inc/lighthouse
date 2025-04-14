@@ -10,9 +10,8 @@ from typing import Protocol, override
 from glimmer.common import format_units, logging
 from glimmer.common.geometry import Vec2D
 from glimmer.common.geometry.vec2d import Vec2DLike
+from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.vision.image import VisionImage
-
-from .vision.result import BaseFailure, BaseResult, is_failure
 
 
 class VisualSeeker:
@@ -34,7 +33,7 @@ class VisualSeeker:
         self.move_fn = move_fn
         self.capture_fn = capture_image_fn
         self.measure_fn = measure_fn
-        self.results: list[VisualSeekResult | VisualSeekFailure] = []
+        self.results: list[VisualSeekResult] = []
         self._log = logging.bind(prefix="visual-seeker")
         self._motion_comp = MotionCompensation()
 
@@ -45,7 +44,7 @@ class VisualSeeker:
         iterations: int = 5,
         tolerance=0.01,
         apply_motion_compensation: bool = True,
-    ) -> VisualSeekResult | VisualSeekFailure:
+    ) -> VisualSeekResult:
         """Iteratively seek to the target."""
         starting_position = Vec2D.create(starting_position)
 
@@ -65,15 +64,23 @@ class VisualSeeker:
             self._log.info(f"seeking (iteration {n}/{iterations})")
             self._log.debug(f"measuring at {measure_position:0.4z:s} mm")
 
-            result = self.seek_once(
-                position=measure_position,
-                starting_position=starting_position,
-                apply_motion_compensation=apply_motion_compensation,
-            )
+            try:
+                result = self.seek_once(
+                    position=measure_position,
+                    starting_position=starting_position,
+                    apply_motion_compensation=apply_motion_compensation,
+                )
+            except DetectionError as err:
+                self._log.error(f"failed to detect target: {err.message}")
+                raise
 
-            if is_failure(result):
-                self._log.error(f"failed to measure target: {result.description}")
-                return result
+            except PickAndPlaceError as err:
+                self._log.error(f"failed to seek to target: {err.message}")
+                raise
+
+            except Exception as err:
+                self._log.error("unexpected error while seeking", err=err)
+                raise
 
             last_result = result
 
@@ -98,7 +105,7 @@ class VisualSeeker:
         *,
         starting_position: Vec2D | None = None,
         apply_motion_compensation: bool = False,
-    ) -> VisualSeekResult | VisualSeekFailure:
+    ) -> VisualSeekResult:
         position = Vec2D.create(position)
 
         if starting_position is None:
@@ -109,10 +116,6 @@ class VisualSeeker:
         image = self.capture_fn()
 
         offset = self.measure_fn(image)
-
-        if isinstance(offset, VisualSeekFailure):
-            self.results.append(offset)
-            return offset
 
         result = VisualSeekResult(
             image=image,
@@ -153,16 +156,12 @@ class CaptureImageFn(Protocol):
 
 
 class MeasureFn(Protocol):
-    def __call__(self, image: VisionImage) -> Vec2D | VisualSeekFailure: ...
+    def __call__(self, image: VisionImage) -> Vec2D: ...
 
 
-@dataclass(kw_only=True)
-class VisualSeekFailure(BaseFailure):
-    description: str = ""
-
-
-@dataclass(kw_only=True)
-class VisualSeekResult(BaseResult):
+@dataclass(kw_only=True, slots=True)
+class VisualSeekResult:
+    image: VisionImage
     measurement_position: Vec2D
     measured_offset: Vec2D
     starting_position: Vec2D

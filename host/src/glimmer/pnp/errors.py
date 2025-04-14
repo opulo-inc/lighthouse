@@ -6,6 +6,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from glimmer.common import canvas2d
+from glimmer.vision.image import VisionImage
+
 
 class PickAndPlaceError(Exception):
     """Base class for pick and place errors"""
@@ -14,6 +17,10 @@ class PickAndPlaceError(Exception):
         if msg is None:
             msg = self.__doc__
         super().__init__(msg, *args)
+
+    @property
+    def message(self):
+        return self.args[0]
 
 
 class InvalidStateError(PickAndPlaceError):
@@ -53,3 +60,17 @@ class NozzleAlreadyHasPartError(InvalidActionError):
 class NozzleDoesntHavePartError(InvalidActionError):
     def __init__(self, nozzle: str, *args):
         super().__init__(f"Can't place, nozzle {nozzle} does not have a part", *args)
+
+
+class DetectionError(PickAndPlaceError):
+    """Base class for detection errors"""
+
+    image: VisionImage
+
+    def __init__(self, msg: str, *args, image: VisionImage):
+        self.image = image
+        super().__init__(msg, *args)
+
+    def save_timeline_chart(self, path: canvas2d.FSPathLike):
+        # TODO: Automatically save??
+        self.image.timeline.save_chart(path)

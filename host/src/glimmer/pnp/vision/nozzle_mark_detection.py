@@ -7,18 +7,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from glimmer.common.geometry import CameraPosedValue, Circle
+from glimmer.pnp.errors import DetectionError
 from glimmer.vision import (
     Annotator,
     VisionImage,
     find_circles_with_known_diameter,
     threshold_sauvola,
 )
-
-from .result import BaseFailure, BaseResult
+from glimmer.vision.image_grid_chart import ImageGridChart
 
 
 @dataclass(kw_only=True)
-class NozzleMarkDetectionResult(BaseResult):
+class NozzleMarkDetectionResult:
     image: VisionImage
     marks: list[CameraPosedValue[Circle]]
 
@@ -36,10 +36,9 @@ class NozzleMarkDetectionResult(BaseResult):
 
         return self.image.timeline.add(annotation=ann, key=key, label="mark")
 
-
-@dataclass(kw_only=True)
-class NozzleMarkDetectionFailure(BaseFailure):
-    image: VisionImage
+    def create_timeline_chart(self) -> ImageGridChart:
+        self.create_annotations()
+        return self.image.timeline.create_chart()
 
 
 def detect_nozzle_marks(
@@ -48,7 +47,7 @@ def detect_nozzle_marks(
     diameter_mm: float = 1,
     margin: float = 0.2,
     crop_size: int | None = 700,
-) -> NozzleMarkDetectionResult | NozzleMarkDetectionFailure:
+) -> NozzleMarkDetectionResult:
     """Nozzle mark detection using circle-finding.
 
     This is used to find marks made using the nozzle along with either an ink pad & tape or using marking paper.
@@ -84,7 +83,8 @@ def detect_nozzle_marks(
     )
 
     if not circles:
-        return NozzleMarkDetectionFailure(image=image)
+        msg = "could not find nozzle mark"
+        raise DetectionError(msg, image=image)
 
     marks = [CameraPosedValue[Circle].create_from_image_space(c, camera_pose=image.camera_pose) for c in circles]
 

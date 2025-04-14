@@ -11,9 +11,11 @@ from typing import Literal, Protocol, cast, override
 
 import numpy as np
 
+from glimmer.common import canvas2d
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, OBBox2D, Vec2DLike
 from glimmer.common.numpy_ext import Float64x2Array
+from glimmer.pnp.errors import DetectionError
 from glimmer.vision import (
     Annotation,
     Annotator,
@@ -28,15 +30,14 @@ from glimmer.vision.features import (
     corners_shi_tomasi,
     corners_subpix,
 )
-
-from .result import BaseResultOrFailure, IsFailure, IsSuccess
+from glimmer.vision.image_grid_chart import ImageGridChart
 
 type _ContoursArray = Sequence[Contour]
 type _PointsArray = Float64x2Array
 
 
 class PartDetectionFn(Protocol):
-    def __call__(self, image: VisionImage) -> PartDetectionResult | PartDetectionFailure: ...
+    def __call__(self, image: VisionImage) -> PartDetectionResult: ...
 
 
 @dataclass(kw_only=True, slots=True)
@@ -59,15 +60,16 @@ class PartDetector(PartDetectionFn):
     create_detailed_checkpoints: bool = False
 
     @override
-    def __call__(self, image: VisionImage) -> PartDetectionResult | PartDetectionFailure:
+    def __call__(self, image: VisionImage) -> PartDetectionResult:
         return detect_part(image, **shallow_asdict(self))
 
 
 @dataclass(kw_only=True)
-class _ResultCommon(BaseResultOrFailure):
+class _ResultCommon:
     # NOTE: These may end up consuming a fair amount of memory if we aren't careful, but typically these are pretty
     # small (1 to 10kB), which is nothing compared to the size of a 720p image (~3MB). We could eagerly "bake" them into
     # an annotation, but that consumes CPU time which is precious on the Raspberry Pi.
+    image: VisionImage
     contours: _ContoursArray | None = None
     corners: _PointsArray | None = None
 
@@ -96,9 +98,13 @@ class _ResultCommon(BaseResultOrFailure):
 
         return self.image.timeline.add(annotation=ann, key=key, label=f"{count} keypoints")
 
+    def create_timeline_chart(self) -> ImageGridChart:
+        self.create_annotations()
+        return self.image.timeline.create_chart()
+
 
 @dataclass(kw_only=True)
-class PartDetectionResult(_ResultCommon, IsSuccess):
+class PartDetectionResult(_ResultCommon):
     obb: CameraPosedValue[OBBox2D]
 
     @classmethod
@@ -138,9 +144,15 @@ class PartDetectionResult(_ResultCommon, IsSuccess):
         return self.image.timeline.add(annotation=ann, key=key, label=f"{self.obb.camera:0.2z:sh}")
 
 
-@dataclass(kw_only=True)
-class PartDetectionFailure(_ResultCommon, IsFailure):
-    pass
+class PartDetectionError(DetectionError):
+    def __init__(self, image: VisionImage, contours: _ContoursArray | None = None, corners: _PointsArray | None = None):
+        self.result = _ResultCommon(image=image, contours=contours, corners=corners)
+        super().__init__("could not detect part", image=image)
+
+    @override
+    def save_timeline_chart(self, path: canvas2d.FSPathLike):
+        self.result.create_annotations()
+        super().save_timeline_chart(path)
 
 
 def detect_part(
@@ -158,7 +170,7 @@ def detect_part(
     crop_size_factor: float = 3,
     part_radius_factor: float = 2,
     create_detailed_checkpoints: bool = False,
-) -> PartDetectionResult | PartDetectionFailure:
+) -> PartDetectionResult:
     """Detects a part's pose in the given image.
 
     This approach has some explicit goals:
@@ -219,7 +231,7 @@ def detect_part(
         contours = None
 
     if obb is None:
-        return PartDetectionFailure(image=image, contours=contours, corners=corners)
+        raise PartDetectionError(image=image, contours=contours, corners=corners)
 
     result = PartDetectionResult.create(
         image=image,

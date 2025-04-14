@@ -15,10 +15,9 @@ from typing import Protocol
 
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2D
-from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
+from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.pnp.vision import nozzle_detection
-from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.vision import VisionImage
 
 
@@ -83,11 +82,6 @@ class NozzleOffsetCalibrator:
             iterations=self.seek_iterations,
         )
 
-        result = raise_if_failure(
-            result,
-            PickAndPlaceError("could not find nozzle in camera viewport"),
-        )
-
         self.measured_nozzle_position = self.robot.camera_position() + result.measured_offset
         self.measured_nozzle_offset = self.measured_nozzle_position - self.robot.head_position()
 
@@ -104,8 +98,6 @@ class NozzleOffsetCalibrator:
 
         if self.save_vision_timelines:
             result.create_timeline_chart().save(save_as)
-
-        result = raise_if_failure(result, PickAndPlaceError("Nozzle not found"))
 
         self._log.debug(f"found nozzle at {result.tip.camera:0.3z:sh}")
 

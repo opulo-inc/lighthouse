@@ -14,11 +14,10 @@ from typing import Protocol
 
 from glimmer.common import logging
 from glimmer.common.geometry import CameraPose, Vec2D
-from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
+from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection
-from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.vision import VisionImage
 
 
@@ -85,11 +84,6 @@ class BottomCameraCalibrator:
             iterations=self.seek_iterations,
         )
 
-        result = raise_if_failure(
-            result,
-            PickAndPlaceError("could not find nozzle in camera viewport"),
-        )
-
         self.measured_camera_position = result.next_measurement_position
 
         self._log.success(f"found bottom camera center at {self.measured_camera_position:0.3z:s}")
@@ -125,8 +119,6 @@ class BottomCameraCalibrator:
 
             if save_as:
                 image.timeline.save_chart(save_as)
-
-            result = raise_if_failure(result, PickAndPlaceError("could not find nozzle"))
 
             # HACK: Somewhat- perhaps there's a cleaner way to do this.
             # Unlike most cases of nozzle detection, we actually need the pixel result here. Since the image can be

@@ -6,7 +6,6 @@
 import pytest
 
 from glimmer.common.testing import assert_images
-from glimmer.pnp.vision.result import is_success
 
 from ._test_helpers import load_fiducial_image
 from .fiducial_detection import detect_fiducials
@@ -20,7 +19,6 @@ def test_detect_fiducial_simple():
         diameter_mm=1,
     )
 
-    assert is_success(result)
     assert len(result.fiducials) == 1
 
     x, y, r = result.fiducials[0].image

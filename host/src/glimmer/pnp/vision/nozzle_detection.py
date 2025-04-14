@@ -11,13 +11,13 @@ from typing import Protocol, override
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle, Vec2D
 from glimmer.common.geometry.circle import TupleXYR
+from glimmer.pnp.errors import DetectionError
 from glimmer.vision import Annotation, Annotator, VisionImage, find_concentric_circles
-
-from .result import BaseFailure, BaseResult
+from glimmer.vision.image_grid_chart import ImageGridChart
 
 
 class NozzleDetectionFn(Protocol):
-    def __call__(self, image: VisionImage) -> NozzleDetectionResult | NozzleDetectionFailure: ...
+    def __call__(self, image: VisionImage) -> NozzleDetectionResult: ...
 
 
 @dataclass(kw_only=True, slots=True)
@@ -36,12 +36,12 @@ class NozzleDetector(NozzleDetectionFn):
     crop_size: int | None = 700
 
     @override
-    def __call__(self, image: VisionImage) -> NozzleDetectionResult | NozzleDetectionFailure:
+    def __call__(self, image: VisionImage) -> NozzleDetectionResult:
         return detect_nozzle(image, **shallow_asdict(self))
 
 
-@dataclass(kw_only=True)
-class NozzleDetectionResult(BaseResult):
+@dataclass(kw_only=True, slots=True)
+class NozzleDetectionResult:
     image: VisionImage
     tip: CameraPosedValue[Circle]
     circles: Sequence[Circle]
@@ -71,10 +71,9 @@ class NozzleDetectionResult(BaseResult):
 
         return self.image.timeline.add(annotation=ann, key=key, label="nozzle")
 
-
-@dataclass(kw_only=True)
-class NozzleDetectionFailure(BaseFailure):
-    pass
+    def create_timeline_chart(self) -> ImageGridChart:
+        self.create_annotations()
+        return self.image.timeline.create_chart()
 
 
 def detect_nozzle(
@@ -88,7 +87,7 @@ def detect_nozzle(
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
     crop_size: int | None = 700,
-) -> NozzleDetectionResult | NozzleDetectionFailure:
+) -> NozzleDetectionResult:
     """Nozzle tip detection using concentric circle analysis.
 
     Parameters:
@@ -119,7 +118,8 @@ def detect_nozzle(
     )
 
     if not circle_groups:
-        return NozzleDetectionFailure(image=image)
+        msg = "could not detect nozzle tip - no circular regions found"
+        raise DetectionError(msg, image=image)
 
     # If there's more than one group of circles, find the group closest to the center of the camera.
     if len(circle_groups) == 1:
@@ -136,6 +136,7 @@ def detect_nozzle(
 
     if not circles:
         # TODO: It might be nice to include the unfiltered circles for debugging purposes.
-        return NozzleDetectionFailure(image=image)
+        msg = "could not detect nozzle tip - no circular regions remain after filtering"
+        raise DetectionError(msg, image=image)
 
     return NozzleDetectionResult.create(image=image, circles=circles)

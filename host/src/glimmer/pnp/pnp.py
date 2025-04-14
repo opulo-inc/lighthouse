@@ -20,19 +20,20 @@ from glimmer.vision import Annotator, VisionImage
 
 from . import fiducial_seeker
 from .errors import (
+    DetectionError,
     InvalidNozzleError,
     NotCalibratedError,
     NotConnectedError,
     NotHomedError,
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
+    PickAndPlaceError,
 )
-from .part_alignment import PartAligner, PartAlignmentFailure, PartAlignmentResult
+from .part_alignment import PartAligner, PartAlignmentResult
 from .types import PickAndPlaceSettings, PickAndPlaceState
 from .vision.fiducial_detection import FiducalDetector, FiducialDetectionFn
 from .vision.part_detection import PartDetectionFn
-from .vision.result import is_failure
-from .visual_seeker import VisualSeeker, VisualSeekFailure, VisualSeekResult
+from .visual_seeker import VisualSeeker, VisualSeekResult
 
 
 class PickAndPlace:
@@ -395,7 +396,7 @@ class PickAndPlace:
         uncalibrated_move: bool = False,
         iterations: int = 4,
         save_timelines: bool = False,
-    ) -> VisualSeekResult | VisualSeekFailure:
+    ) -> VisualSeekResult:
         detector = FiducalDetector(
             diameter_mm=diameter,
             margin=margin,
@@ -445,7 +446,7 @@ class PickAndPlace:
         iterations: int = 3,
         angular_tolerance: float | Angle = 0.1,
         linear_tolerance: float = 0.01,
-    ) -> PartAlignmentFailure | PartAlignmentResult:
+    ) -> PartAlignmentResult:
         aligner = self.create_part_aligner(nozzle=nozzle, detector=detector, z_offset=z_offset)
 
         result = aligner.align(
@@ -461,7 +462,7 @@ class PickAndPlace:
     # Calibration
     #
 
-    def calibrate_xy(self, *, iterations: int = 5) -> VisualSeekResult | VisualSeekFailure:
+    def calibrate_xy(self, *, iterations: int = 5) -> VisualSeekResult:
         self._check(connected=True)
 
         rough_position = self.settings.homing_fiducial_position
@@ -473,11 +474,15 @@ class PickAndPlace:
             self._log.info("homing axes before seeking fiducial")
             self.home()
 
-        result = self.seek_fiducial(expected_position=rough_position, uncalibrated_move=True, iterations=iterations)
+        try:
+            result = self.seek_fiducial(expected_position=rough_position, uncalibrated_move=True, iterations=iterations)
 
-        if is_failure(result):
-            self._log.error(f"unable to calibrate xy, failed to find homing fiducial: {result}")
-            return result
+        except DetectionError as err:
+            self._log.error(f"unable to calibrate xy, failed to find homing fiducial: {err.message}")
+            raise
+        except PickAndPlaceError as err:
+            self._log.error(f"unable to calibrate xy, encountered unexpected error: {err.message}")
+            raise
 
         self._update_state(xy_offset=result.cumulative_offset, xy_calibrated=True)
 

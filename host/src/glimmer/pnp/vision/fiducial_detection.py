@@ -9,13 +9,13 @@ from typing import Protocol, override
 
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle
+from glimmer.pnp.errors import DetectionError
 from glimmer.vision import Annotation, Annotator, VisionImage, find_concentric_circles
-
-from .result import BaseFailure, BaseResult
+from glimmer.vision.image_grid_chart import ImageGridChart
 
 
 class FiducialDetectionFn(Protocol):
-    def __call__(self, image: VisionImage) -> FiducialDetectionResult | FiducialDetectionFailure: ...
+    def __call__(self, image: VisionImage) -> FiducialDetectionResult: ...
 
 
 @dataclass(kw_only=True, slots=True)
@@ -26,12 +26,12 @@ class FiducalDetector(FiducialDetectionFn):
     margin: float = 0.25
 
     @override
-    def __call__(self, image: VisionImage) -> FiducialDetectionResult | FiducialDetectionFailure:
+    def __call__(self, image: VisionImage) -> FiducialDetectionResult:
         return detect_fiducials(image, **shallow_asdict(self))
 
 
-@dataclass(kw_only=True)
-class FiducialDetectionResult(BaseResult):
+@dataclass(kw_only=True, slots=True)
+class FiducialDetectionResult:
     image: VisionImage
     fiducials: list[CameraPosedValue[Circle]]
 
@@ -54,10 +54,9 @@ class FiducialDetectionResult(BaseResult):
 
         return self.image.timeline.add(annotation=ann, key=key, label="fiducials")
 
-
-@dataclass(kw_only=True)
-class FiducialDetectionFailure(BaseFailure):
-    image: VisionImage
+    def create_timeline_chart(self) -> ImageGridChart:
+        self.create_annotations()
+        return self.image.timeline.create_chart()
 
 
 def detect_fiducials(
@@ -65,7 +64,7 @@ def detect_fiducials(
     *,
     diameter_mm: float = 1,
     margin: float = 0.25,
-) -> FiducialDetectionResult | FiducialDetectionFailure:
+) -> FiducialDetectionResult:
     """Detects fiducials (or fiducial-like objects) in the given image."""
     image.timeline.start()
 
@@ -82,7 +81,8 @@ def detect_fiducials(
     )
 
     if not groups:
-        return FiducialDetectionFailure(image=image)
+        msg = "no fiducials found"
+        raise DetectionError(msg, image=image)
 
     # Grab the smallest circle in each group
     smallest_circles = [group[-1] for group in groups]

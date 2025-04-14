@@ -3,12 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+import pytest
+
 from glimmer.common.geometry import Angle, CameraPose, OBBox2D, Vec2D
 from glimmer.vision.image import VisionImage
 
 from .part_alignment import PartAligner, solve_alignment
-from .vision.part_detection import PartDetectionFailure, PartDetectionResult
-from .vision.result import is_failure, is_success
+from .vision.part_detection import PartDetectionError, PartDetectionResult
 
 CAMERA_POSE = CameraPose.create_from_known_properties(image_size=(1, 1), position=(0, 0), pixels_per_mm=10)
 IMAGE = VisionImage.create_empty(camera_pose=CAMERA_POSE)
@@ -148,8 +149,11 @@ class HostStub:
     def capture_image(self) -> VisionImage:
         return self.captures.pop(0)
 
-    def detect(self, image: VisionImage) -> PartDetectionResult | PartDetectionFailure:
-        return self.detect_results.pop(0)
+    def detect(self, image: VisionImage) -> PartDetectionResult:
+        result = self.detect_results.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
 
 
 def create_aligner() -> tuple[HostStub, PartAligner]:
@@ -172,7 +176,6 @@ def test_part_aligner_align_once_no_op():
         nozzle_rotation=Angle(degrees=0),
     )
 
-    assert is_success(result)
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
     assert aligner.results == [result]
@@ -183,16 +186,15 @@ def test_part_aligner_align_once_detection_failure():
     host, aligner = create_aligner()
 
     host.captures = [IMAGE]
-    host.detect_results = [PartDetectionFailure(image=IMAGE)]
+    host.detect_results = [PartDetectionError(image=IMAGE)]
 
-    result = aligner.align_once(
-        target_rotation=Angle(degrees=0),
-        nozzle_position=Vec2D(0, 0),
-        nozzle_rotation=Angle(degrees=0),
-    )
+    with pytest.raises(PartDetectionError):
+        aligner.align_once(
+            target_rotation=Angle(degrees=0),
+            nozzle_position=Vec2D(0, 0),
+            nozzle_rotation=Angle(degrees=0),
+        )
 
-    assert is_failure(result)
-    assert aligner.results == [result]
     assert host.moves == [(0, 0, 0)]
 
 
@@ -207,7 +209,6 @@ def test_part_aligner_align_no_op():
 
     result = aligner.align(target_rotation=Angle(degrees=0))
 
-    assert is_success(result)
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
     assert aligner.results == [result]
@@ -229,7 +230,6 @@ def test_part_aligner_align_two_step():
 
     result = aligner.align(target_rotation=Angle(degrees=0))
 
-    assert is_success(result)
     # The final delta position should be (0, 0), as the second iteration will have moved the part to the center.
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
@@ -260,7 +260,6 @@ def test_part_aligner_align_exhaust():
 
     result = aligner.align(target_rotation=Angle(degrees=0))
 
-    assert is_success(result)
     # The final delta position should be (-5, -6), as it should contain any remaining displacement from the last
     # measurement, which had the part offset by (5, 6).
     assert result.delta_position == (-5, -6)
@@ -282,9 +281,9 @@ def test_part_aligner_align_detection_failure():
     host, aligner = create_aligner()
 
     host.captures = [IMAGE]
-    host.detect_results = [PartDetectionFailure(image=IMAGE)]
+    host.detect_results = [PartDetectionError(image=IMAGE)]
 
-    result = aligner.align(target_rotation=Angle(degrees=0))
+    with pytest.raises(PartDetectionError):
+        aligner.align(target_rotation=Angle(degrees=0))
 
-    assert is_failure(result)
     assert host.moves == [(0, 0, 0)]

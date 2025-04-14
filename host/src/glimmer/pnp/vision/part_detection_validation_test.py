@@ -27,7 +27,7 @@ def test_detect_part_against_ground_truth(record_property, ground_truth_name: st
         kw=dict(),
     )
 
-    result = try_one(input_)
+    result = try_one(input_, save_timeline=False)
 
     record_property("score", result.score())
 

@@ -7,9 +7,7 @@ from typing import Literal
 from glimmer.vision import VisionImage
 
 from . import visual_seeker
-from .errors import PickAndPlaceError
 from .vision import fiducial_detection
-from .vision.result import raise_if_failure
 
 
 def create_fiducial_seeker(
@@ -40,11 +38,6 @@ def create_fiducial_measure_fn(
 
         if save_timelines:
             result.create_timeline_chart().save(save_timelines)
-
-        result = raise_if_failure(
-            result,
-            PickAndPlaceError("could not find fiducial in camera viewport"),
-        )
 
         return result.fiducial.camera.xy
 

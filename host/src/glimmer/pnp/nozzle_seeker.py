@@ -7,9 +7,7 @@ from typing import Literal
 from glimmer.vision import VisionImage
 
 from . import visual_seeker
-from .errors import PickAndPlaceError
 from .vision import nozzle_detection
-from .vision.result import raise_if_failure
 
 
 def create_nozzle_seeker(
@@ -40,11 +38,6 @@ def create_nozzle_measure_fn(
 
         if save_timelines:
             result.create_timeline_chart().save(save_timelines)
-
-        result = raise_if_failure(
-            result,
-            PickAndPlaceError("could not find nozzle in camera viewport"),
-        )
 
         # NOTE: Offset must be negated here since the nozzle is moving within the camera's frame instead
         # of the other way around.

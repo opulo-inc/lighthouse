@@ -6,10 +6,9 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from glimmer.common import colormaps
+from glimmer.common import canvas2d, colormaps
 from glimmer.common.canvas2d import Color
 from glimmer.common.geometry import BBox2D, CameraPose, Vec2D
-from glimmer.common.paths import PathLikeOrStr
 from glimmer.vision import Annotator, VisionImage
 
 from .board_pose import BoardPose
@@ -113,7 +112,7 @@ class BoardPosedPlacements:
         pnp: PickAndPlace,
         placement: PlacementPose | PlacementInfo | str,
         create_annotations: bool = True,
-        save_as: PathLikeOrStr | None = None,
+        save_as: canvas2d.FSPathLike | None = None,
         **kwargs,
     ) -> VisionImage:
         """Takes a picture of the given placement using the pick and place top camera."""
@@ -146,7 +145,7 @@ class BoardPosedPlacements:
         pnp: PickAndPlace,
         placements: Iterable[PlacementPose | PlacementInfo | str] | None = None,
         create_annotations: bool = True,
-        save_as: PathLikeOrStr | None = None,
+        save_as: canvas2d.FSPathLike | None = None,
     ) -> dict[str, tuple[PlacementInfo, VisionImage]]:
         """Takes pictures of all placements or each given placement using the pick and place top camera."""
         results = {}
