@@ -228,18 +228,18 @@ class PartAlignmentResult:
     detected: PartDetectionResult
 
     target_position: Vec2D  # in camera space, always (0, 0) (camera center). included for completeness.
-    target_rotation: Angle  # in world space
+    target_rotation: Angle  # in camera space
 
-    nozzle_position: Vec2D  # in world space
-    nozzle_rotation: Angle  # in world space
+    nozzle_position: Vec2D  # in camera space
+    nozzle_rotation: Angle  # in camera space
 
     delta_position: Vec2D  # in camera space
     delta_rotation: Angle  # in camera space
     axis_of_rotation: Vec2D  # in camera space
     post_rotation_position: Vec2D  # in camera space
 
-    next_nozzle_position: Vec2D  # in world space
-    next_nozzle_rotation: Angle  # in world space
+    next_nozzle_position: Vec2D  # in camera space
+    next_nozzle_rotation: Angle  # in camera space
 
     def label(self) -> str:
         return f"measured={self.measured::sh}, target={self.target_rotation::sh}, {self.label_motion()})"
