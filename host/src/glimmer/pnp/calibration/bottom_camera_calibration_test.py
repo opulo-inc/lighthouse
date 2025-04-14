@@ -12,9 +12,9 @@ from glimmer.common.geometry import TupleXY, Vec2D
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection_validation
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
-from glimmer.simulator.visualizer import Visualizer
 from glimmer.vision import VisionImage
 
+from ._test_helpers import BaseSimulatedNozzleRobot
 from .bottom_camera_calibration import BottomCameraCalibrator
 
 
@@ -91,21 +91,12 @@ def test_against_known_dataset():
 
 
 @dataclass(kw_only=True, slots=True)
-class SimulatedRobotStub(BottomCameraCalibrator.IRobot):
-    state_: LumenSimulatorState = field(default_factory=LumenSimulatorState)
-    visualizer_: Visualizer = field(default_factory=Visualizer)
-    nozzle_positional_error_: TupleXY = (0, 0)
+class SimulatedRobot(BaseSimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
     saved_settings_: CameraSettings | None = None
 
     @override
     def camera_position(self) -> Vec2D:
         return Vec2D.create(self.state_.bottom_camera_position)
-
-    @override
-    def move(self, x: float, y: float) -> None:
-        xy = Vec2D(x, y) - self.state_.left_offset + self.nozzle_positional_error_
-        self.state_.x_axis = xy.x
-        self.state_.y_axis = xy.y
 
     @override
     def capture_image(self) -> VisionImage:
@@ -118,7 +109,7 @@ class SimulatedRobotStub(BottomCameraCalibrator.IRobot):
 
 @pytest.mark.slow
 def test_against_simulation():
-    robot = SimulatedRobotStub()
+    robot = SimulatedRobot()
 
     cal = BottomCameraCalibrator(
         robot=robot,
@@ -157,8 +148,9 @@ def test_against_simulation_with_nozzle_positonal_error():
     # Tests the case of the nozzle having some positional error - for example, when manually calibrating the nozzle
     # offset some amount of positional error will be introduced. This error will stack and affect the camera position
     # results.
+    state = LumenSimulatorState()
     error = (0.5, -0.25)
-    robot = SimulatedRobotStub(nozzle_positional_error_=error)
+    robot = SimulatedRobot(nozzle_offset_=Vec2D.create(state.left_offset) + error)
 
     cal = BottomCameraCalibrator(
         robot=robot,
@@ -171,13 +163,13 @@ def test_against_simulation_with_nozzle_positonal_error():
     assert cal.measured_camera_position is not None
 
     # Resulting position should be offset by the positional error.
-    assert cal.measured_camera_position.is_close(robot.camera_position() - error, 1e-3)
+    assert cal.measured_camera_position.is_close(robot.camera_position() + error, 1e-3)
 
     cal.step_2_measure_camera_transform()
 
     calculated = cal.calculated_pose
     assert calculated is not None
-    assert cal.measured_camera_position.is_close(robot.camera_position() - error, 1e-3)
+    assert cal.measured_camera_position.is_close(robot.camera_position() + error, 1e-3)
     # pixels per mm should be the same as without positional error, since it shouldn't affect relative distances.
     assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera_pixels_per_mm, rel=1e-3)
 
@@ -190,7 +182,7 @@ def test_against_simulation_with_nozzle_runout():
     # nozzle was never rotated between calibrations. Regardless, it's useful to understand the behavior of the
     # calibration in this circumstance.
 
-    robot = SimulatedRobotStub()
+    robot = SimulatedRobot()
     robot.state_.left_runout_circle = (0, 0, 1)
     robot.state_.left_runout_phase = 45
 
