@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from glimmer.common import colormaps
 from glimmer.common.canvas2d import Canvas, Color
 from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, Vec2D, Vec2DLike
+from glimmer.common.geometry.circle import TupleXYR
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
 from glimmer.vision.drawing import Drawing
 from glimmer.vision.image import VisionImage
@@ -91,6 +92,9 @@ class _TopScene:
         self._draw_workspace(drawing, bbox=state.limits_bbox().xy)
         self._draw_datum_board(drawing, position=state.datum_board_position)
         self._draw_bottom_camera(drawing, position=state.bottom_camera_position)
+
+        if state.nozzle_mark_circle is not None:
+            self._draw_nozzle_mark(drawing, state.nozzle_mark_circle)
 
         if draw_nozzles:
             self._draw_nozzle(
@@ -216,6 +220,10 @@ class _TopScene:
     def _draw_nozzle(self, drawing: Drawing, position: Vec2D, rotation: float, runout: Vec2D, color: Color):
         direction = Angle(degrees=rotation)
         drawing.draw_reticle(*position, radius=10, direction=direction, stroke_color=color, thickness=2)
+
+    def _draw_nozzle_mark(self, drawing: Drawing, circle: TupleXYR):
+        drawing.draw_rect(BBox2D.create_center_and_size(circle[:2], (10, 10)), fill_color="#f2ff5e")
+        drawing.draw_circle(*circle, fill_color="#333")
 
     def _draw_camera_frame(self, drawing: Drawing, camera: CameraPose):
         bb = BBox2D(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))

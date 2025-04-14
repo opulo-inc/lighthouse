@@ -9,13 +9,14 @@ from typing import override
 import pytest
 
 from glimmer.common.geometry import TupleXY, Vec2D
-from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator
 from glimmer.pnp.errors import PickAndPlaceError
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection_validation
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
 from glimmer.simulator.visualizer import Visualizer
 from glimmer.vision import VisionImage
+
+from .bottom_camera_calibration import BottomCameraCalibrator
 
 
 @dataclass(kw_only=True, slots=True)

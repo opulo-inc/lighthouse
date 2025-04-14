@@ -84,6 +84,7 @@ class LumenSimulatorState:
 
     # Other config, mostly used by the visualizer.
     datum_board_position: TupleXY = (200, 200)
+    nozzle_mark_circle: TupleXYR | None = None
 
     def limits_bbox(self) -> BBox3D:
         x0, x1 = self.x_limits

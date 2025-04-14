@@ -34,6 +34,9 @@ class BasicRobot:
     def head_position(self) -> Vec2D:
         return self.pnp.state().head_position
 
+    def move_camera(self, x: float, y: float) -> None:
+        self.pnp.move_xy(x=x, y=y, safe_z=True)
+
     def bottom_camera_position(self) -> Vec2D:
         return self.pnp.settings.bottom_camera.position
 
