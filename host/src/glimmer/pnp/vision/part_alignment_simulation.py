@@ -34,7 +34,7 @@ class SimulatedHost:
         return Vec2D.create(self.state.bottom_camera_position)
 
     def move(self, x: float, y: float, a: float):
-        xy = self.bottom_camera_position + Vec2D(x, y)
+        xy = self.bottom_camera_position + Vec2D(x, y) - self.state.left_offset
         self.state.x_axis = xy.x
         self.state.y_axis = xy.y
         self.state.a_axis = a
