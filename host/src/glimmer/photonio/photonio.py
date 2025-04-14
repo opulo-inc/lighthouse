@@ -137,7 +137,14 @@ class PhotonIO:
 
         return resp.version
 
-    def initialize(self, addr: int, uuid: str):
+    def initialize(self, addr: int, uuid: str | None = None):
+        if uuid is None:
+            uuid = self.get_uuid(addr)
+
+        if not uuid:
+            msg = f"feeder at 0x{addr:02x} could not be initialized, could not get feeder uuid (is it connected?)"
+            raise PhotonFeederError
+
         resp = self.send(
             packets.InitializeFeederCommand(
                 from_addr=packets.HOST_ADDR,
