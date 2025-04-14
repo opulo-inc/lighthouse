@@ -65,9 +65,7 @@ class SimulatedRobotStub(NozzleMarkOffsetCalibrator.IRobot):
 
     @override
     def move_nozzle_to_homing_fiducial(self) -> None:
-        self.state_.x_axis = 42
-        self.state_.y_axis = 42
-        self.state_.z_axis = self.state_.safe_z()
+        pass
 
     @override
     def capture_image(self) -> VisionImage:

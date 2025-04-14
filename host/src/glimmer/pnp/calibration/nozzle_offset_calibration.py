@@ -6,7 +6,9 @@
 Helpers for automated nozzle offset calibration.
 
 This calibration uses the bottom camera to do a fully automated calibration of the nozzle's offset. This **requires**
-an accurate bottom camera location which can be obtained using `bottom_camera_calibration`.
+an accurate bottom camera location which can be obtained using `bottom_camera_calibration`. The general idea is to seek
+the nozzle to the center of the the bottom camera's view and compute the difference between the nozzle position and
+bottom camera position.
 """
 
 from typing import Protocol
@@ -27,7 +29,6 @@ class IRobot(Protocol):
     def bottom_camera_position(self) -> Vec2D: ...
     def move(self, x: float, y: float) -> None: ...
     def move_nozzle_to_homing_fiducial(self) -> None: ...
-    def rotate(self, a: float) -> None: ...
     def capture_image(self) -> VisionImage: ...
     def save_nozzle_offset(self, offset: Vec2D) -> None: ...
 
@@ -79,7 +80,6 @@ class NozzleOffsetCalibrator:
         self._log.info("finding nozzle offset...")
 
         starting_position = self.robot.bottom_camera_position()
-        self.robot.rotate(0)
         result = seeker.seek(
             starting_position=starting_position,
             iterations=self.seek_iterations,
@@ -90,8 +90,8 @@ class NozzleOffsetCalibrator:
             PickAndPlaceError("could not find nozzle in camera viewport"),
         )
 
-        self.measured_nozzle_position = result.next_measurement_position
-        self.measured_nozzle_offset = result.next_measurement_position - self.robot.head_position()
+        self.measured_nozzle_position = self.robot.bottom_camera_position() + result.measured_offset
+        self.measured_nozzle_offset = self.measured_nozzle_position - self.robot.head_position()
 
         self._log.success(
             f"nozzle located at {self.measured_nozzle_position:0.3z:s} with a total offset of {self.measured_nozzle_offset:0.3z:s}",
