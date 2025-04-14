@@ -22,7 +22,7 @@ class VisualSeeker:
     3. Adjusting the expected position based on the measurement.
 
     Visual seeker returns either when it has exhausted all iterations or when it is within a certain tolerance of the
-    target. It can also compensation for discrepancies between the measured offset and real offset using
+    target. It can also compensate for discrepancies between the measured offset and real offset using
     `MotionCompensation`.
     """
 

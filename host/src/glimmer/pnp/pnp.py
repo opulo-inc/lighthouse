@@ -31,7 +31,7 @@ from .errors import (
 )
 from .part_alignment import PartAligner, PartAlignmentResult
 from .types import PickAndPlaceSettings, PickAndPlaceState
-from .vision.fiducial_detection import FiducalDetector, FiducialDetectionFn
+from .vision.fiducial_detection import FiducialDetectionFn, FiducialDetector
 from .vision.part_detection import PartDetectionFn
 from .visual_seeker import VisualSeeker, VisualSeekResult
 
@@ -368,7 +368,7 @@ class PickAndPlace:
     def create_fiducial_seeker(
         self,
         *,
-        detection_fn: FiducialDetectionFn,
+        detection_fn: FiducialDetectionFn | None = None,
         uncalibrated_move: bool = False,
         save_timelines: bool = False,
     ) -> VisualSeeker:
@@ -379,6 +379,9 @@ class PickAndPlace:
 
         def capture_fn() -> VisionImage:
             return self.capture_image("top")
+
+        if detection_fn is None:
+            detection_fn = FiducialDetector()
 
         return fiducial_seeker.create_fiducial_seeker(
             move_fn=move_fn,
@@ -397,7 +400,7 @@ class PickAndPlace:
         iterations: int = 4,
         save_timelines: bool = False,
     ) -> VisualSeekResult:
-        detector = FiducalDetector(
+        detector = FiducialDetector(
             diameter_mm=diameter,
             margin=margin,
         )

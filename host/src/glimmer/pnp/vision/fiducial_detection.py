@@ -19,7 +19,7 @@ class FiducialDetectionFn(Protocol):
 
 
 @dataclass(kw_only=True, slots=True)
-class FiducalDetector(FiducialDetectionFn):
+class FiducialDetector(FiducialDetectionFn):
     """Wrapper for `detect_fiducials()` that gathers parameters ahead of time. Essentially a fancy `functools.partial()`."""
 
     diameter_mm: float = 1
