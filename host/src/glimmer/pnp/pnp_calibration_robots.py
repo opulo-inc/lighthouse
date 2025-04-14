@@ -37,9 +37,6 @@ class BasicRobot:
     def move_camera(self, x: float, y: float) -> None:
         self.pnp.move_xy(x=x, y=y, safe_z=True)
 
-    def bottom_camera_position(self) -> Vec2D:
-        return self.pnp.settings.bottom_camera.position
-
     def homing_fiducial_position(self) -> Vec2D:
         return self.pnp.settings.homing_fiducial_position
 
@@ -84,6 +81,10 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
         self.z = z
 
     @override
+    def camera_position(self) -> Vec2D:
+        return self.pnp.settings.bottom_camera.position
+
+    @override
     def move(self, x: float, y: float) -> None:
         self.pnp.move_nozzle_xy(nozzle=self.nozzle, x=x, y=y, safe_z=True)
         if self.z is not None:
@@ -102,6 +103,10 @@ class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
     def __init__(self, pnp: PickAndPlace, nozzle: str, z: float | None = None):
         super().__init__(pnp=pnp, nozzle=nozzle)
         self.z = z
+
+    @override
+    def camera_position(self) -> Vec2D:
+        return self.pnp.settings.bottom_camera.position
 
     @override
     def move(self, x: float, y: float) -> None:

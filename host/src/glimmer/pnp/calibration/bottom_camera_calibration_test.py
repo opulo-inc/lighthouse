@@ -9,7 +9,6 @@ from typing import override
 import pytest
 
 from glimmer.common.geometry import TupleXY, Vec2D
-from glimmer.pnp.errors import PickAndPlaceError
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection_validation
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
@@ -21,23 +20,13 @@ from .bottom_camera_calibration import BottomCameraCalibrator
 
 @dataclass(kw_only=True, slots=True)
 class RobotStub(BottomCameraCalibrator.IRobot):
-    is_homed_: bool = False
-    is_xy_calibrated_: bool = False
     bottom_camera_position_: Vec2D = field(default_factory=Vec2D.zero)
     moves_: list[TupleXY] = field(default_factory=list)
     captures_: list[VisionImage] = field(default_factory=list)
     saved_settings_: CameraSettings | None = None
 
     @override
-    def is_homed(self) -> bool:
-        return self.is_homed_
-
-    @override
-    def is_xy_calibrated(self) -> bool:
-        return self.is_xy_calibrated_
-
-    @override
-    def bottom_camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2D:
         return self.bottom_camera_position_
 
     @override
@@ -67,15 +56,6 @@ def test_against_known_dataset():
         pattern_size=4,  # NOTE: Reference dataset is taken with a 4 mm pattern size.
         save_vision_timelines=False,
     )
-
-    # Step 0 - make sure PNP is homed
-    with pytest.raises(PickAndPlaceError):
-        cal.step_0_check_state()
-
-    robot.is_homed_ = True
-    robot.is_xy_calibrated_ = True
-
-    cal.step_0_check_state()
 
     # Step 1 - seek bottom camera by moving the nozzle to its center.
     # The reference image is chosen to be (essentially) dead center, so it should capture one image and return more or
@@ -115,19 +95,10 @@ class SimulatedRobotStub(BottomCameraCalibrator.IRobot):
     state_: LumenSimulatorState = field(default_factory=LumenSimulatorState)
     visualizer_: Visualizer = field(default_factory=Visualizer)
     nozzle_positional_error_: TupleXY = (0, 0)
-
     saved_settings_: CameraSettings | None = None
 
     @override
-    def is_homed(self) -> bool:
-        return True
-
-    @override
-    def is_xy_calibrated(self) -> bool:
-        return True
-
-    @override
-    def bottom_camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2D:
         return Vec2D.create(self.state_.bottom_camera_position)
 
     @override
@@ -200,13 +171,13 @@ def test_against_simulation_with_nozzle_positonal_error():
     assert cal.measured_camera_position is not None
 
     # Resulting position should be offset by the positional error.
-    assert cal.measured_camera_position.is_close(robot.bottom_camera_position() - error, 1e-3)
+    assert cal.measured_camera_position.is_close(robot.camera_position() - error, 1e-3)
 
     cal.step_2_measure_camera_transform()
 
     calculated = cal.calculated_pose
     assert calculated is not None
-    assert cal.measured_camera_position.is_close(robot.bottom_camera_position() - error, 1e-3)
+    assert cal.measured_camera_position.is_close(robot.camera_position() - error, 1e-3)
     # pixels per mm should be the same as without positional error, since it shouldn't affect relative distances.
     assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera_pixels_per_mm, rel=1e-3)
 
@@ -234,7 +205,7 @@ def test_against_simulation_with_nozzle_runout():
     assert cal.measured_camera_position is not None
 
     # Resulting position should be offset by the runout
-    delta_position = robot.bottom_camera_position() - cal.measured_camera_position
+    delta_position = robot.camera_position() - cal.measured_camera_position
     assert delta_position.magnitude() == pytest.approx(1, rel=1e-2)
 
     cal.step_2_measure_camera_transform()

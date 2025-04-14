@@ -23,19 +23,11 @@ class SimulatedRobotStub(NozzleOffsetCalibrator.IRobot):
     assumed_offset_: Vec2D
 
     @override
-    def is_homed(self) -> bool:
-        return True
-
-    @override
-    def is_xy_calibrated(self) -> bool:
-        return True
-
-    @override
     def head_position(self) -> Vec2D:
         return self.state_.xy()
 
     @override
-    def bottom_camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2D:
         return Vec2D.create(self.state_.bottom_camera_position)
 
     @override

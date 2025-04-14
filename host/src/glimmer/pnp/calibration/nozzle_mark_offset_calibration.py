@@ -35,7 +35,7 @@ from typing import Protocol
 
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2D, Vec3D
-from glimmer.pnp.errors import NotCalibratedError, NotHomedError, NotXYCalibratedError, PickAndPlaceError
+from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.vision.nozzle_mark_detection import detect_nozzle_marks
 from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.pnp.visual_seek import VisualSeeker
@@ -43,17 +43,36 @@ from glimmer.vision import VisionImage
 
 
 class IRobot(Protocol):
-    def is_homed(self) -> bool: ...
-    def is_xy_calibrated(self) -> bool: ...
     def default_nozzle_mark_position(self) -> Vec3D: ...
     def nozzle_offset(self) -> Vec2D: ...
-    def move_camera(self, x: float, y: float) -> None: ...
-    def move(self, x: float, y: float) -> None: ...
-    def move_z(self, z: float) -> None: ...
-    def move_safe_z(self) -> None: ...
-    def move_nozzle_to_homing_fiducial(self) -> None: ...
-    def capture_image(self) -> VisionImage: ...
-    def save_nozzle_offset(self, offset: Vec2D) -> None: ...
+
+    def move_camera(self, x: float, y: float) -> None:
+        """Moves the **top** camera."""
+        ...
+
+    def move(self, x: float, y: float) -> None:
+        """Moves the **nozzle**, assuming that safe z will be automatically applied."""
+        ...
+
+    def move_z(self, z: float) -> None:
+        """Moves the **nozzle**'s height."""
+        ...
+
+    def move_safe_z(self) -> None:
+        """Explicitly moves the nozzle to safe z."""
+        ...
+
+    def move_nozzle_to_homing_fiducial(self) -> None:
+        """Moves the nozzle to the homing fiducial."""
+        ...
+
+    def capture_image(self) -> VisionImage:
+        """Captures an image from the **top** camera."""
+        ...
+
+    def save_nozzle_offset(self, offset: Vec2D) -> None:
+        """Saves the nozzle's offset from the head."""
+        ...
 
 
 class NozzleMarkOffsetCalibrator:
@@ -74,17 +93,10 @@ class NozzleMarkOffsetCalibrator:
 
         self._log = logging.bind(prefix="nozzle-mark-offset-calibration")
 
-    def step_0_check_state(self):
-        if not self.robot.is_homed():
-            raise NotHomedError()
-        if not self.robot.is_xy_calibrated():
-            raise NotXYCalibratedError()
+    def step_1_move_nozzle_above_mark_position(self):
         if self.initial_nozzle_offset == Vec2D(0, 0):
             msg = "nozzle must have a rough, initial offset"
             raise NotCalibratedError(msg)
-
-    def step_1_move_nozzle_above_mark_position(self):
-        self.step_0_check_state()
 
         self._log.info(f"moving nozzle over mark position {self.mark_position.xy:0.2z:s}...")
 

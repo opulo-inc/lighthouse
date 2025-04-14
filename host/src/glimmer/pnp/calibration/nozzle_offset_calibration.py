@@ -15,7 +15,7 @@ from typing import Protocol
 
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2D
-from glimmer.pnp.errors import NotCalibratedError, NotHomedError, NotXYCalibratedError, PickAndPlaceError
+from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.vision import nozzle_detection
 from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.pnp.visual_seek import VisualSeeker
@@ -23,14 +23,26 @@ from glimmer.vision import VisionImage
 
 
 class IRobot(Protocol):
-    def is_homed(self) -> bool: ...
-    def is_xy_calibrated(self) -> bool: ...
     def head_position(self) -> Vec2D: ...
-    def bottom_camera_position(self) -> Vec2D: ...
-    def move(self, x: float, y: float) -> None: ...
-    def move_nozzle_to_homing_fiducial(self) -> None: ...
-    def capture_image(self) -> VisionImage: ...
-    def save_nozzle_offset(self, offset: Vec2D) -> None: ...
+    def camera_position(self) -> Vec2D:
+        """Returns the **bottom** camera's position"""
+        ...
+
+    def move(self, x: float, y: float) -> None:
+        """Moves the **nozzle**, assuming that safe z will be automatically applied."""
+        ...
+
+    def move_nozzle_to_homing_fiducial(self) -> None:
+        """Moves the nozzle to the homing fiducial."""
+        ...
+
+    def capture_image(self) -> VisionImage:
+        """Captures an image from the **bottom** camera."""
+        ...
+
+    def save_nozzle_offset(self, offset: Vec2D) -> None:
+        """Saves the nozzle's offset from the head."""
+        ...
 
 
 class NozzleOffsetCalibrator:
@@ -53,15 +65,7 @@ class NozzleOffsetCalibrator:
 
         self._log = logging.bind(prefix="nozzle-offset-calibration")
 
-    def step_0_check_state(self):
-        if not self.robot.is_homed():
-            raise NotHomedError()
-        if not self.robot.is_xy_calibrated():
-            raise NotXYCalibratedError()
-
     def step_1_seek_nozzle_to_camera_center(self):
-        self.step_0_check_state()
-
         # TODO: Consolidate this with bottom_camera_calibration into something like `create_nozzle_seeker`
 
         def measure_fn(image: VisionImage) -> Vec2D:
@@ -79,7 +83,7 @@ class NozzleOffsetCalibrator:
 
         self._log.info("finding nozzle offset...")
 
-        starting_position = self.robot.bottom_camera_position()
+        starting_position = self.robot.camera_position()
         result = seeker.seek(
             starting_position=starting_position,
             iterations=self.seek_iterations,
@@ -90,7 +94,7 @@ class NozzleOffsetCalibrator:
             PickAndPlaceError("could not find nozzle in camera viewport"),
         )
 
-        self.measured_nozzle_position = self.robot.bottom_camera_position() + result.measured_offset
+        self.measured_nozzle_position = self.robot.camera_position() + result.measured_offset
         self.measured_nozzle_offset = self.measured_nozzle_position - self.robot.head_position()
 
         self._log.success(

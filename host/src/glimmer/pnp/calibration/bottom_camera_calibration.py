@@ -14,7 +14,7 @@ from typing import Protocol
 
 from glimmer.common import logging
 from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2D
-from glimmer.pnp.errors import NotCalibratedError, NotHomedError, NotXYCalibratedError, PickAndPlaceError
+from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection
 from glimmer.pnp.vision.result import raise_if_failure
@@ -23,12 +23,21 @@ from glimmer.vision import VisionImage
 
 
 class IRobot(Protocol):
-    def is_homed(self) -> bool: ...
-    def is_xy_calibrated(self) -> bool: ...
-    def bottom_camera_position(self) -> Vec2D: ...
-    def move(self, x: float, y: float) -> None: ...
-    def capture_image(self) -> VisionImage: ...
-    def save_camera_settings(self, settings: CameraSettings) -> None: ...
+    def camera_position(self) -> Vec2D:
+        """Returns the **bottom** camera's position"""
+        ...
+
+    def move(self, x: float, y: float) -> None:
+        """Moves the **nozzle**. Assumes that Z will be set to the focal Z plane for the bottom camera."""
+        ...
+
+    def capture_image(self) -> VisionImage:
+        """Captures an image from the **bottom** camera."""
+        ...
+
+    def save_camera_settings(self, settings: CameraSettings) -> None:
+        """Saves settings for the **bottom** camera."""
+        ...
 
 
 class BottomCameraCalibrator:
@@ -57,16 +66,7 @@ class BottomCameraCalibrator:
 
         self._log = logging.bind(prefix="bottom-camera-calibration")
 
-    def step_0_check_state(self):
-        if not self.robot.is_homed():
-            raise NotHomedError()
-        if not self.robot.is_xy_calibrated():
-            raise NotXYCalibratedError()
-        # TODO: Check for fine nozzle offset calibration?
-
     def step_1_seek_nozzle_to_camera_center(self):
-        self.step_0_check_state()
-
         # TODO: Consolidate this with nozzle_offset_calibration into something like `create_nozzle_seeker`
 
         def measure_fn(image: VisionImage):
@@ -81,7 +81,7 @@ class BottomCameraCalibrator:
             capture_image_fn=self.robot.capture_image,
             measure_fn=measure_fn,
         )
-        starting_position = self.robot.bottom_camera_position()
+        starting_position = self.robot.camera_position()
 
         self._log.info(f"finding bottom camera center using nozzle starting at {starting_position:0.3z:s}")
 
@@ -256,7 +256,6 @@ def _main():
         input("make sure machine is safe to home, then press enter to continue")
 
         pnp.calibrate_xy()
-        cal.step_0_check_state()
         cal.step_1_seek_nozzle_to_camera_center()
         cal.step_2_measure_camera_transform()
         cal.step_3_apply_results()

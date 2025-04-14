@@ -27,14 +27,6 @@ class SimulatedRobotStub(NozzleMarkOffsetCalibrator.IRobot):
         self.state_.nozzle_mark_circle = (x, y, 0.5)
 
     @override
-    def is_homed(self) -> bool:
-        return True
-
-    @override
-    def is_xy_calibrated(self) -> bool:
-        return True
-
-    @override
     def default_nozzle_mark_position(self) -> Vec3D:
         return Vec3D(100, 100, 10)
 
