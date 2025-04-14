@@ -50,6 +50,7 @@ dependencies = [
     "pytest==8.3.5",          # https://docs.pytest.org/en/stable/changelog.html
     "pyright==v1.1.398",      # https://github.com/microsoft/pyright/releases
     "ruff==0.11.2",           # https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md
+    # "pyinstrument",
 ]
 
 [tool.hatch.envs.default.scripts]
