@@ -69,8 +69,6 @@ class NozzleOffsetCalibrator:
         self._log = logging.bind(prefix="nozzle-offset-calibration")
 
     def step_1_seek_nozzle_to_camera_center(self):
-        # TODO: Consolidate this with bottom_camera_calibration into something like `create_nozzle_seeker`
-
         seeker = create_nozzle_seeker(
             move_fn=self.robot.move,
             capture_image_fn=self.robot.capture_image,
