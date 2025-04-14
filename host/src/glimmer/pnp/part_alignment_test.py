@@ -7,8 +7,8 @@ from glimmer.common.geometry import Angle, CameraPose, OBBox2D, Vec2D
 from glimmer.vision.image import VisionImage
 
 from .part_alignment import PartAligner, solve_alignment
-from .part_detection import PartDetectionFailure, PartDetectionResult
-from .result import is_failure, is_success
+from .vision.part_detection import PartDetectionFailure, PartDetectionResult
+from .vision.result import is_failure, is_success
 
 CAMERA_POSE = CameraPose.create_from_known_properties(image_size=(1, 1), position=(0, 0), pixels_per_mm=10)
 IMAGE = VisionImage.create_empty(camera_pose=CAMERA_POSE)

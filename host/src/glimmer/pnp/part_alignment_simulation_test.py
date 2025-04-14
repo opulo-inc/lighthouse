@@ -7,12 +7,12 @@ import itertools
 import pytest
 
 from glimmer.common.geometry import Angle, Vec2DLike
-from glimmer.pnp.vision.part_alignment import PartAlignmentFailure, PartAlignmentResult
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
 
+from .part_alignment import PartAlignmentFailure, PartAlignmentResult
 from .part_alignment_simulation import simulate_once
-from .part_detection import PartDetector
-from .result import is_success
+from .vision.part_detection import PartDetector
+from .vision.result import is_success
 
 SAVE_IMAGES = False
 

@@ -55,8 +55,8 @@ from glimmer.common import colormaps, logging
 from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D, Vec2DLike
 from glimmer.vision import Annotation, Annotator, ImageGridChart, VisionImage
 
-from .part_detection import PartDetectionFailure, PartDetectionFn, PartDetectionResult
-from .result import BaseFailure, BaseResult, is_failure, is_success
+from .vision.part_detection import PartDetectionFailure, PartDetectionFn, PartDetectionResult
+from .vision.result import BaseFailure, BaseResult, is_failure, is_success
 
 
 class PartAligner:

@@ -18,7 +18,7 @@ from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
 from glimmer.vision import Annotator, VisionImage
 
-from .calibration import fiducial_seeker
+from . import fiducial_seeker
 from .errors import (
     InvalidNozzleError,
     NotCalibratedError,
@@ -27,12 +27,12 @@ from .errors import (
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
 )
+from .part_alignment import PartAligner, PartAlignmentFailure, PartAlignmentResult
 from .types import PickAndPlaceSettings, PickAndPlaceState
 from .vision.fiducial_detection import FiducalDetector, FiducialDetectionFn
-from .vision.part_alignment import PartAligner, PartAlignmentFailure, PartAlignmentResult
 from .vision.part_detection import PartDetectionFn
 from .vision.result import is_failure
-from .visual_seek import VisualSeeker, VisualSeekFailure, VisualSeekResult
+from .visual_seeker import VisualSeeker, VisualSeekFailure, VisualSeekResult
 
 
 class PickAndPlace:

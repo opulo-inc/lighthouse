@@ -20,7 +20,7 @@ from glimmer.simulator.visualizer import Visualizer
 from glimmer.vision import VisionImage
 
 from .part_alignment import PartAligner
-from .part_detection import PartDetector
+from .vision.part_detection import PartDetector
 
 
 class SimulatedHost:

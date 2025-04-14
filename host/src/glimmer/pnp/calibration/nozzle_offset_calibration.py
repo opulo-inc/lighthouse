@@ -16,11 +16,10 @@ from typing import Protocol
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2D
 from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
+from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.pnp.vision import nozzle_detection
 from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.vision import VisionImage
-
-from .nozzle_seeker import create_nozzle_seeker
 
 
 class IRobot(Protocol):

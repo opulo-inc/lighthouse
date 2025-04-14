@@ -10,7 +10,7 @@ from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.vision.image import VisionImage
 
 from .vision.result import is_success
-from .visual_seek import VisualSeeker
+from .visual_seeker import VisualSeeker
 
 
 class TargetStub:

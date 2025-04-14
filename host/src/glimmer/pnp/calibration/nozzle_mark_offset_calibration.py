@@ -38,7 +38,7 @@ from glimmer.common.geometry import Vec2D, Vec3D
 from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.vision.nozzle_mark_detection import detect_nozzle_marks
 from glimmer.pnp.vision.result import raise_if_failure
-from glimmer.pnp.visual_seek import VisualSeeker
+from glimmer.pnp.visual_seeker import VisualSeeker
 from glimmer.vision import VisionImage
 
 

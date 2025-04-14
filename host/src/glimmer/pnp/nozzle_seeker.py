@@ -4,23 +4,24 @@
 
 from typing import Literal
 
-from glimmer.pnp import visual_seek
-from glimmer.pnp.errors import PickAndPlaceError
-from glimmer.pnp.vision import nozzle_detection
-from glimmer.pnp.vision.result import raise_if_failure
 from glimmer.vision import VisionImage
+
+from . import visual_seeker
+from .errors import PickAndPlaceError
+from .vision import nozzle_detection
+from .vision.result import raise_if_failure
 
 
 def create_nozzle_seeker(
     *,
-    move_fn: visual_seek.MoveFn,
-    capture_image_fn: visual_seek.CaptureImageFn,
+    move_fn: visual_seeker.MoveFn,
+    capture_image_fn: visual_seeker.CaptureImageFn,
     detection_fn: nozzle_detection.NozzleDetectionFn,
     save_timelines: str | Literal[False] = False,
-) -> visual_seek.VisualSeeker:
+) -> visual_seeker.VisualSeeker:
     measure_fn = create_nozzle_measure_fn(detection_fn=detection_fn, save_timelines=save_timelines)
 
-    seeker = visual_seek.VisualSeeker(
+    seeker = visual_seeker.VisualSeeker(
         move_fn=move_fn,
         capture_image_fn=capture_image_fn,
         measure_fn=measure_fn,
@@ -33,7 +34,7 @@ def create_nozzle_measure_fn(
     *,
     detection_fn: nozzle_detection.NozzleDetectionFn,
     save_timelines: str | Literal[False] = False,
-) -> visual_seek.MeasureFn:
+) -> visual_seeker.MeasureFn:
     def measure_fn(image: VisionImage):
         result = detection_fn(image)
 

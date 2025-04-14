@@ -15,7 +15,7 @@ from glimmer.simulator import LumenSimulatorState
 from glimmer.vision import VisionImage
 
 from .part_alignment_simulation import simulate_once
-from .part_detection import PartDetector
+from .vision.part_detection import PartDetector
 
 
 def _main():
