@@ -18,6 +18,7 @@ from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
 from glimmer.vision import Annotator, VisionImage
 
+from .calibration import fiducial_seeker
 from .errors import (
     InvalidNozzleError,
     NotCalibratedError,
@@ -360,10 +361,10 @@ class PickAndPlace:
     def create_fiducial_seeker(
         self,
         *,
-        detector: FiducialDetectionFn,
+        detection_fn: FiducialDetectionFn,
         uncalibrated_move: bool = False,
-        save_timeline: bool = False,
-    ):
+        save_timelines: bool = False,
+    ) -> VisualSeeker:
         def move_fn(x: float, y: float):
             if uncalibrated_move:
                 self.move_xy_uncalibrated(x, y, safe_z=True)
@@ -372,18 +373,12 @@ class PickAndPlace:
         def capture_fn() -> VisionImage:
             return self.capture_image("top")
 
-        def measure_fn(image: VisionImage) -> VisualSeekFailure | Vec2D:
-            result = detector(image)
-
-            if save_timeline:
-                result.create_timeline_chart().save("fiducial.png")
-
-            if is_failure(result):
-                return VisualSeekFailure(image=result.image, description="no fiducials found")
-
-            return result.fiducials[0].camera.xy
-
-        return VisualSeeker(move_fn=move_fn, capture_image_fn=capture_fn, measure_fn=measure_fn)
+        return fiducial_seeker.create_fiducial_seeker(
+            move_fn=move_fn,
+            capture_image_fn=capture_fn,
+            detection_fn=detection_fn,
+            save_timelines="fiducial.png" if save_timelines else False,
+        )
 
     def seek_fiducial(
         self,
@@ -393,7 +388,7 @@ class PickAndPlace:
         margin=0.25,
         uncalibrated_move: bool = False,
         iterations: int = 4,
-        save_timeline: bool = False,
+        save_timelines: bool = False,
     ) -> VisualSeekResult | VisualSeekFailure:
         detector = FiducalDetector(
             diameter_mm=diameter,
@@ -402,8 +397,8 @@ class PickAndPlace:
 
         seeker = self.create_fiducial_seeker(
             uncalibrated_move=uncalibrated_move,
-            save_timeline=save_timeline,
-            detector=detector,
+            save_timelines=save_timelines,
+            detection_fn=detector,
         )
 
         return seeker.seek(starting_position=expected_position, iterations=iterations)
