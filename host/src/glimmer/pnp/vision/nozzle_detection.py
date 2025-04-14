@@ -6,12 +6,38 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol, override
 
+from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle, Vec2D
 from glimmer.common.geometry.circle import TupleXYR
 from glimmer.vision import Annotation, Annotator, VisionImage, find_concentric_circles
 
 from .result import BaseFailure, BaseResult
+
+
+class NozzleDetectionFn(Protocol):
+    def __call__(self, image: VisionImage) -> NozzleDetectionResult | NozzleDetectionFailure: ...
+
+
+@dataclass(kw_only=True, slots=True)
+class NozzleDetector(NozzleDetectionFn):
+    """Wrapper for `detect_nozzle()` that gathers parameters ahead of time. Essentially a fancy `functools.partial()`."""
+
+    min_radius: float = 1
+    max_radius: float = 700
+
+    # Advanced parameters
+    min_circularity: float = 0.9
+    blur_ksize: int = 7
+    canny_high_threshold: int = 200
+    circle_filter_position_tolerance: float = 10
+    circle_filter_radius_tolerance: float = 10
+    crop_size: int | None = 700
+
+    @override
+    def __call__(self, image: VisionImage) -> NozzleDetectionResult | NozzleDetectionFailure:
+        return detect_nozzle(image, **shallow_asdict(self))
 
 
 @dataclass(kw_only=True)
