@@ -221,13 +221,13 @@ def test_pick_already_has_part():
     pnp.state().nozzles["left"].has_part = True
 
     with pytest.raises(NozzleAlreadyHasPartError):
-        pnp.pick("left", 100, 100, 10)
+        pnp.pick_part("left", 100, 100, 10)
 
 
 def test_pick():
     pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(-1, 1))
 
-    pnp.pick("left", 100, 100, 10)
+    pnp.pick_part("left", 100, 100, 10)
 
     state = pnp.state()
     assert state.nozzles["left"].has_part
@@ -256,14 +256,14 @@ def test_place_no_part():
     pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
 
     with pytest.raises(NozzleDoesntHavePartError):
-        pnp.place("left", 100, 100, 10, 0)
+        pnp.place_part("left", 100, 100, 10, 0)
 
 
 def test_place():
     pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
     pnp.state().nozzles["left"].has_part = True
 
-    pnp.place("left", 100, 100, 10, 180)
+    pnp.place_part("left", 100, 100, 10, 180)
 
     state = pnp.state()
     assert not state.nozzles["left"].has_part

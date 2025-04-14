@@ -79,8 +79,8 @@ def setup(worker: IWorkerContext, settings: GlimmerSettings) -> IMachineIO:
     worker.register_command("pnp.rotate_nozzle", pnp.rotate_nozzle)
     worker.register_command("pnp.home", pnp.home)
     worker.register_command("pnp.calibrate_xy", pnp.calibrate_xy)
-    worker.register_command("pnp.pick", pnp.pick)
-    worker.register_command("pnp.place", pnp.place)
-    worker.register_command("pnp.discard", pnp.discard)
+    worker.register_command("pnp.pick", pnp.pick_part)
+    worker.register_command("pnp.place", pnp.place_part)
+    worker.register_command("pnp.discard", pnp.discard_part)
 
     return machineio

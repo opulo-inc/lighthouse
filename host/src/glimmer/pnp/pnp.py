@@ -27,6 +27,7 @@ from .errors import (
     NotHomedError,
     NozzleAlreadyHasPartError,
     NozzleDoesntHavePartError,
+    NozzleDoesntHavePartPoseError,
     PickAndPlaceError,
 )
 from .part_alignment import PartAligner, PartAlignmentResult
@@ -263,15 +264,18 @@ class PickAndPlace:
         dst = self.state().nozzles[nozzle].position.z + z
         return self.move_nozzle_z(nozzle, dst)
 
-    def rotate_nozzle(self, nozzle: str, degrees: float) -> Angle:
+    def rotate_nozzle(self, nozzle: str, rotation: Angle | float) -> Angle:
         self._check(homed=True, nozzle=nozzle)
 
+        if not isinstance(rotation, Angle):
+            rotation = Angle(degrees=rotation)
+
         nozzle_axis = f"r_{nozzle}"
-        self.motion.move(axes={nozzle_axis: degrees})
+        self.motion.move(axes={nozzle_axis: rotation.degrees})
         self._wait_for_moves_to_finish()
 
         nozzles = self.state().nozzles
-        nozzles[nozzle].rotation = Angle(degrees=degrees)
+        nozzles[nozzle].rotation = rotation
         self._update_state(nozzles=nozzles)
 
         return nozzles[nozzle].rotation
@@ -365,6 +369,29 @@ class PickAndPlace:
     # Vision-directed movement
     #
 
+    def seek_fiducial(
+        self,
+        expected_position: Vec2D,
+        *,
+        diameter=1,
+        margin=0.25,
+        uncalibrated_move: bool = False,
+        iterations: int = 4,
+        save_timelines: bool = False,
+    ) -> VisualSeekResult:
+        detector = FiducialDetector(
+            diameter_mm=diameter,
+            margin=margin,
+        )
+
+        seeker = self.create_fiducial_seeker(
+            uncalibrated_move=uncalibrated_move,
+            save_timelines=save_timelines,
+            detection_fn=detector,
+        )
+
+        return seeker.seek(starting_position=expected_position, iterations=iterations)
+
     def create_fiducial_seeker(
         self,
         *,
@@ -389,77 +416,6 @@ class PickAndPlace:
             detection_fn=detection_fn,
             save_timelines="fiducial.png" if save_timelines else False,
         )
-
-    def seek_fiducial(
-        self,
-        expected_position: Vec2D,
-        *,
-        diameter=1,
-        margin=0.25,
-        uncalibrated_move: bool = False,
-        iterations: int = 4,
-        save_timelines: bool = False,
-    ) -> VisualSeekResult:
-        detector = FiducialDetector(
-            diameter_mm=diameter,
-            margin=margin,
-        )
-
-        seeker = self.create_fiducial_seeker(
-            uncalibrated_move=uncalibrated_move,
-            save_timelines=save_timelines,
-            detection_fn=detector,
-        )
-
-        return seeker.seek(starting_position=expected_position, iterations=iterations)
-
-    def create_part_aligner(
-        self,
-        *,
-        nozzle: str,
-        detector: PartDetectionFn,
-        z_offset: float = 0,
-    ) -> PartAligner:
-        xy_ref = self.bottom_camera_position()
-        z_ref = self.settings.bottom_camera.focal_plane_z
-
-        def move_fn(x: float, y: float, a: float):
-            xy = xy_ref + Vec2D(x, y)
-
-            self.move_nozzle_xy(nozzle, *xy, safe_z=True)
-            self.move_nozzle_z(nozzle, z_ref + z_offset)
-            self.rotate_nozzle(nozzle, a)
-
-        def capture_fn() -> VisionImage:
-            return self.capture_image("bottom")
-
-        return PartAligner(
-            move_fn=move_fn,
-            capture_image_fn=capture_fn,
-            detect_fn=detector,
-        )
-
-    def align_part(
-        self,
-        *,
-        nozzle: str,
-        detector: PartDetectionFn,
-        target_rotation: float | Angle,
-        z_offset: float = 0,
-        iterations: int = 3,
-        angular_tolerance: float | Angle = 0.1,
-        linear_tolerance: float = 0.01,
-    ) -> PartAlignmentResult:
-        aligner = self.create_part_aligner(nozzle=nozzle, detector=detector, z_offset=z_offset)
-
-        result = aligner.align(
-            target_rotation=target_rotation,
-            iterations=iterations,
-            angular_tolerance=angular_tolerance,
-            linear_tolerance=linear_tolerance,
-        )
-
-        return result
 
     #
     # Calibration
@@ -498,10 +454,145 @@ class PickAndPlace:
         return result
 
     #
-    # Higher-level actions
+    # Part-based functionality - picking, aligning, placing, etc.
     #
 
-    def pick(self, nozzle: str, x: float, y: float, z: float) -> None:
+    def has_part(self, nozzle: str) -> bool:
+        self._check(nozzle=nozzle)
+        return self.state().nozzles[nozzle].has_part
+
+    def set_has_part(self, nozzle: str):
+        self._check(nozzle=nozzle)
+        nozzles = self.state().nozzles
+        nozzle_ = nozzles[nozzle]
+        nozzle_.has_part = True
+        nozzle_.part_offset = Vec2D(0, 0)
+        nozzle_.part_rotation = Angle(degrees=0)
+        nozzle_.has_part_pose = False
+        self._update_state(nozzles=nozzles)
+
+    def clear_part(self, nozzle: str):
+        """Clears the has_part and has_part_pose state on the nozzle.
+
+        This is called by `place_part()`, `discard_part()`, etc., it's rarely necessary to call it manually.
+        """
+        nozzles = self.state().nozzles
+        nozzle_ = nozzles[nozzle]
+        nozzle_.has_part = False
+        nozzle_.part_offset = Vec2D(0, 0)
+        nozzle_.part_rotation = Angle(degrees=0)
+        nozzle_.has_part_pose = False
+        self._update_state(nozzles=nozzles)
+
+    def has_part_pose(self, nozzle: str) -> bool:
+        """True if the nozzle has a posed (aligned) part."""
+        self._check(nozzle=nozzle)
+        return self.state().nozzles[nozzle].has_part_pose
+
+    def capture_part_pose(self, *, nozzle: str):
+        """Stores the current part pose from nozzle position and rotation.
+
+        This is called by `align_part()`, it's rarely necessary to call it manually.
+        """
+        nozzles = self.state().nozzles
+        nozzle_ = nozzles[nozzle]
+        nozzle_.part_offset = self.bottom_camera_position() - self.head_position()
+        nozzle_.part_rotation = nozzle_.rotation
+        nozzle_.has_part_pose = True
+        self._update_state(nozzles=nozzles)
+
+    def clear_part_pose(self, *, nozzle: str):
+        """Clears any part pose state on the nozzle.
+
+        This is called by `place_part()`, `discard_part()`, etc., it's rarely necessary to call it manually."""
+        nozzles = self.state().nozzles
+        nozzle_ = nozzles[nozzle]
+        nozzle_.part_offset = Vec2D(0, 0)
+        nozzle_.part_rotation = Angle(degrees=0)
+        nozzle_.has_part_pose = False
+        self._update_state(nozzles=nozzles)
+
+    def align_part(
+        self,
+        *,
+        nozzle: str,
+        detector: PartDetectionFn,
+        target_rotation: float | Angle,
+        z_offset: float = 0,
+        iterations: int = 3,
+        angular_tolerance: float | Angle = 0.1,
+        linear_tolerance: float = 0.01,
+    ) -> PartAlignmentResult:
+        self.clear_part_pose(nozzle=nozzle)
+
+        aligner = self.create_part_aligner(nozzle=nozzle, detector=detector, z_offset=z_offset)
+
+        result = aligner.align(
+            target_rotation=target_rotation,
+            iterations=iterations,
+            angular_tolerance=angular_tolerance,
+            linear_tolerance=linear_tolerance,
+        )
+
+        self.capture_part_pose(nozzle=nozzle)
+
+        return result
+
+    def create_part_aligner(
+        self,
+        *,
+        nozzle: str,
+        detector: PartDetectionFn,
+        z_offset: float = 0,
+    ) -> PartAligner:
+        xy_ref = self.bottom_camera_position()
+        z_ref = self.settings.bottom_camera.focal_plane_z
+
+        def move_fn(x: float, y: float, a: float):
+            xy = xy_ref + Vec2D(x, y)
+
+            self.move_nozzle_xy(nozzle, *xy, safe_z=True)
+            self.move_nozzle_z(nozzle, z_ref + z_offset)
+            self.rotate_nozzle(nozzle, a)
+
+        def capture_fn() -> VisionImage:
+            return self.capture_image("bottom")
+
+        return PartAligner(
+            move_fn=move_fn,
+            capture_image_fn=capture_fn,
+            detect_fn=detector,
+        )
+
+    def move_part_xy(
+        self,
+        nozzle: str,
+        x: float,
+        y: float,
+        *,
+        safe_z: bool = True,
+    ) -> Vec2D:
+        """Moves a **posed** (aligned) part to the given coordinates in world space."""
+        self._check(nozzle=nozzle)
+
+        if not self.has_part_pose(nozzle):
+            raise NozzleDoesntHavePartPoseError(nozzle=nozzle)
+
+        nozzle_ = self.state().nozzles[nozzle]
+        part_offset = nozzle_.part_offset
+
+        destination = Vec2D(x, y)
+        adjusted = destination - part_offset
+
+        self.move_xy(
+            *adjusted,
+            safe_z=safe_z,
+        )
+
+        return destination
+
+    def pick_part(self, nozzle: str, x: float, y: float, z: float) -> None:
+        """Picks a part from the given world space coordinates."""
         self._check(nozzle=nozzle)
 
         if self.state().nozzles[nozzle].has_part:
@@ -517,19 +608,19 @@ class PickAndPlace:
 
         self.move_safe_z()
 
-        nozzles = self.state().nozzles
-        nozzles[nozzle].has_part = True
-        self._update_state(nozzles=nozzles)
+        self.set_has_part(nozzle)
 
-    def place(self, nozzle: str, x: float, y: float, z: float, rotation_degrees: float) -> None:
+    def place_posed_part(self, nozzle: str, x: float, y: float, z: float) -> None:
+        """Places a posed (aligned) part at the given world space coordinates."""
         self._check(nozzle=nozzle)
 
-        if not self.state().nozzles[nozzle].has_part:
+        if not self.has_part(nozzle):
             raise NozzleDoesntHavePartError(nozzle)
 
-        self.move_safe_z()
-        self.rotate_nozzle(nozzle, rotation_degrees)
-        self.move_nozzle_xy(nozzle, x, y, safe_z=False)
+        if not self.has_part_pose(nozzle):
+            raise NozzleDoesntHavePartPoseError(nozzle=nozzle)
+
+        self.move_part_xy(nozzle, x, y, safe_z=True)
         self.move_nozzle_z(nozzle, z)
         self.disable_vacuum(nozzle)
 
@@ -538,11 +629,27 @@ class PickAndPlace:
         self.move_safe_z()
         self.rotate_nozzle(nozzle, 0)
 
-        nozzles = self.state().nozzles
-        nozzles[nozzle].has_part = False
-        self._update_state(nozzles=nozzles)
+        self.clear_part(nozzle)
 
-    def discard(self, nozzle: str) -> None:
+    def place_part(self, nozzle: str, x: float, y: float, z: float, rotation: Angle | float = 0) -> None:
+        self._check(nozzle=nozzle)
+
+        if not self.state().nozzles[nozzle].has_part:
+            raise NozzleDoesntHavePartError(nozzle)
+
+        self.move_nozzle_xy(nozzle, x, y, safe_z=True)
+        self.rotate_nozzle(nozzle, rotation)
+        self.move_nozzle_z(nozzle, z)
+        self.disable_vacuum(nozzle)
+
+        time.sleep(self.settings.place_dwell_time)
+
+        self.move_safe_z()
+        self.rotate_nozzle(nozzle, 0)
+
+        self.clear_part(nozzle)
+
+    def discard_part(self, nozzle: str) -> None:
         self._check(nozzle=nozzle)
 
         position = self.settings.discard_position
@@ -550,6 +657,4 @@ class PickAndPlace:
         self.move_nozzle_xy(nozzle, *position)
         self.disable_vacuum(nozzle)
 
-        nozzles = self.state().nozzles
-        nozzles[nozzle].has_part = False
-        self._update_state(nozzles=nozzles)
+        self.clear_part(nozzle)

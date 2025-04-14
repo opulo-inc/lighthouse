@@ -61,7 +61,7 @@ class NozzleRobot(BasicRobot):
         self.pnp.move_nozzle_z(nozzle=self.nozzle, z=z)
 
     def rotate(self, a: float) -> None:
-        self.pnp.rotate_nozzle(nozzle=self.nozzle, degrees=a)
+        self.pnp.rotate_nozzle(nozzle=self.nozzle, rotation=a)
 
     def move_safe_z(self) -> None:
         self.pnp.move_safe_z()

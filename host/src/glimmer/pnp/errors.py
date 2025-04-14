@@ -54,12 +54,17 @@ class InvalidNozzleError(InvalidActionError):
 
 class NozzleAlreadyHasPartError(InvalidActionError):
     def __init__(self, nozzle: str, *args):
-        super().__init__(f"Can't pick, nozzle {nozzle} already has a part", *args)
+        super().__init__(f"Can't pick, {nozzle} nozzle already has a part", *args)
 
 
 class NozzleDoesntHavePartError(InvalidActionError):
     def __init__(self, nozzle: str, *args):
-        super().__init__(f"Can't place, nozzle {nozzle} does not have a part", *args)
+        super().__init__(f"Can't place, {nozzle} nozzle does not have a part", *args)
+
+
+class NozzleDoesntHavePartPoseError(InvalidActionError):
+    def __init__(self, nozzle: str, *args):
+        super().__init__(f"Can't place, {nozzle} nozzle's part has not been aligned", *args)
 
 
 class DetectionError(PickAndPlaceError):

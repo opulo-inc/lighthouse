@@ -84,6 +84,11 @@ class NozzleState(pydantic.BaseModel):
     position: Vec3D = Vec3D(0, 0, 0)
     rotation: Angle = Angle(degrees=0)
     has_part: bool = False
+    has_part_pose: bool = False
+    # This is offset from the *head* to the part. This is done to avoid cumulative errors with going from head -> nozzle
+    # part.
+    part_offset: Vec2D = Vec2D(0, 0)
+    part_rotation: Angle = Angle(degrees=0)
 
 
 class PickAndPlaceState(pydantic.BaseModel):
