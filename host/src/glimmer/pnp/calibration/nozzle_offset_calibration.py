@@ -18,8 +18,9 @@ from glimmer.common.geometry import Vec2D
 from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.vision import nozzle_detection
 from glimmer.pnp.vision.result import raise_if_failure
-from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import VisionImage
+
+from .nozzle_seeker import create_nozzle_seeker
 
 
 class IRobot(Protocol):
@@ -52,11 +53,13 @@ class NozzleOffsetCalibrator:
         self,
         robot: IRobot,
         *,
+        nozzle_detector: nozzle_detection.NozzleDetectionFn | None = None,
         seek_iterations: int = 3,
         save_vision_timelines: bool = True,
     ):
         super().__init__()
         self.robot = robot
+        self.nozzle_detector = nozzle_detector if nozzle_detector is not None else nozzle_detection.NozzleDetector()
         self.seek_iterations = seek_iterations
         self.save_vision_timelines = save_vision_timelines
 
@@ -68,17 +71,11 @@ class NozzleOffsetCalibrator:
     def step_1_seek_nozzle_to_camera_center(self):
         # TODO: Consolidate this with bottom_camera_calibration into something like `create_nozzle_seeker`
 
-        def measure_fn(image: VisionImage) -> Vec2D:
-            tip = self.measure_nozzle(image, save_as="nozzle-offset-calibration.png")
-            offset = tip.camera.xy
-            # NOTE: Offset must be negated here since the nozzle is moving within the camera's frame instead
-            # of the other way around.
-            return -offset
-
-        seeker = VisualSeeker(
+        seeker = create_nozzle_seeker(
             move_fn=self.robot.move,
             capture_image_fn=self.robot.capture_image,
-            measure_fn=measure_fn,
+            detection_fn=self.nozzle_detector,
+            save_timelines="bottom-camera-calibration.png" if self.save_vision_timelines else False,
         )
 
         self._log.info("finding nozzle offset...")

@@ -13,13 +13,14 @@ offset to work well. The nozzle offset can be calibrated using `nozzle_mark_offs
 from typing import Protocol
 
 from glimmer.common import logging
-from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2D
+from glimmer.common.geometry import CameraPose, Vec2D
 from glimmer.pnp.errors import NotCalibratedError, PickAndPlaceError
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection
 from glimmer.pnp.vision.result import raise_if_failure
-from glimmer.pnp.visual_seek import VisualSeeker
 from glimmer.vision import VisionImage
+
+from .nozzle_seeker import create_nozzle_seeker
 
 
 class IRobot(Protocol):
@@ -47,12 +48,14 @@ class BottomCameraCalibrator:
         self,
         robot: IRobot,
         *,
+        nozzle_detector: nozzle_detection.NozzleDetectionFn | None = None,
         seek_iterations: int = 3,
         pattern_size: float = 1,
         save_vision_timelines: bool = True,
     ):
         super().__init__()
         self.robot = robot
+        self.nozzle_detector = nozzle_detector if nozzle_detector is not None else nozzle_detection.NozzleDetector()
         self.seek_iterations = seek_iterations
         self.pattern_size = pattern_size
         self.save_vision_timelines = save_vision_timelines
@@ -67,20 +70,13 @@ class BottomCameraCalibrator:
         self._log = logging.bind(prefix="bottom-camera-calibration")
 
     def step_1_seek_nozzle_to_camera_center(self):
-        # TODO: Consolidate this with nozzle_offset_calibration into something like `create_nozzle_seeker`
-
-        def measure_fn(image: VisionImage):
-            tip = self.measure_nozzle(image, save_as="bottom-camera-calibration-start.png")
-            offset = tip.camera.xy
-            # NOTE: Offset must be negated here since the nozzle is moving within the camera's frame instead
-            # of the other way around.
-            return -offset
-
-        seeker = VisualSeeker(
+        seeker = create_nozzle_seeker(
             move_fn=self.robot.move,
             capture_image_fn=self.robot.capture_image,
-            measure_fn=measure_fn,
+            detection_fn=self.nozzle_detector,
+            save_timelines="bottom-camera-calibration.png" if self.save_vision_timelines else False,
         )
+
         starting_position = self.robot.camera_position()
 
         self._log.info(f"finding bottom camera center using nozzle starting at {starting_position:0.3z:s}")
@@ -100,23 +96,6 @@ class BottomCameraCalibrator:
         self._log.success(f"found bottom camera center at {self.measured_camera_position:0.3z:s}")
 
         return self.measured_camera_position
-
-    def measure_nozzle(self, image: VisionImage, save_as: str | None = None) -> CameraPosedValue[Circle]:
-        result = nozzle_detection.detect_nozzle(
-            image,
-        )
-
-        if self.save_vision_timelines and save_as:
-            result.create_timeline_chart().save(save_as)
-
-        result = raise_if_failure(
-            result,
-            PickAndPlaceError("could not find nozzle in camera viewport"),
-        )
-
-        self._log.debug(f"found nozzle at {result.tip.camera:0.3z:s}")
-
-        return result.tip
 
     def step_2_measure_camera_transform(self):
         self._log.info("measuring bottom camera transform using nozzle...")
@@ -139,22 +118,23 @@ class BottomCameraCalibrator:
         for n, xy in enumerate(coords):
             self.robot.move(*xy)
 
-            save_as = (
-                f"bottom-camera-calibration-n-{n}-x-{xy.x:0.3f}-y-{xy.y:0.3f}.png"
-                if self.save_vision_timelines
-                else None
-            )
+            save_as = f"bottom-camera-calibration-{n}.png" if self.save_vision_timelines else False
 
             image = self.robot.capture_image()
             self._image_size = image.width, image.height
-            result = self.measure_nozzle(image, save_as=save_as)
+            result = self.nozzle_detector(image)
+
+            if save_as:
+                image.timeline.save_chart(save_as)
+
+            result = raise_if_failure(result, PickAndPlaceError("could not find nozzle"))
 
             # HACK: Somewhat- perhaps there's a cleaner way to do this.
             # Unlike most cases of nozzle detection, we actually need the pixel result here. Since the image can be
             # cropped during detection, the image.xy will point to the cropped center instead of the original center.
             # This accounts for that.
             adjusted_xy_px = Vec2D(self._image_size[0] / 2, self._image_size[1] / 2) + (
-                result.camera_pose.image_center - result.image.xy
+                result.image.camera_pose.image_center - result.tip.image.xy
             )
 
             self._image_positions.append(adjusted_xy_px)
