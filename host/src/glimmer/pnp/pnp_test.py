@@ -271,14 +271,14 @@ def test_place():
     assert state.nozzles["left"].rotation.degrees == 0
 
     events = iter(motion.events)
+
     # Safe Z
     assert next(events) == "safe_z"
+    # Move to the place position
+    assert next(events) == "move"
     assert next(events) == "finish_moves"
     # Rotate to destination
     assert next(events) == ("move", dict(axes=dict(r_left=180)))
-    assert next(events) == "finish_moves"
-    # Move to the place position
-    assert next(events) == "move"
     assert next(events) == "finish_moves"
     # Lower the nozzle and disable the vacuum
     assert next(events) == ("move", dict(axes=dict(z_left=10)))
