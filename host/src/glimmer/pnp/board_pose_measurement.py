@@ -75,7 +75,7 @@ def _main():
             final = measurer.measure_fiducial(
                 fid,
                 board_position=board_position,
-                approx_world_position=pnp.state().head_position,
+                approx_world_position=pnp.head_position(),
             )
             print(f"Located {fid} at {final}")
 

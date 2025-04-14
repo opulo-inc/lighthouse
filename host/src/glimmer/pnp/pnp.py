@@ -118,6 +118,15 @@ class PickAndPlace:
     def is_xy_calibrated(self) -> bool:
         return self.state().xy_calibrated
 
+    def head_position(self) -> Vec2D:
+        return self.state().head_position
+
+    def nozzle_position(self, nozzle: str) -> Vec3D:
+        return self.state().nozzles[nozzle].position
+
+    def nozzle_rotation(self, nozzle: str) -> Angle:
+        return self.state().nozzles[nozzle].rotation
+
     def home(self) -> None:
         self._check(connected=True)
         motion = self.motion
@@ -272,7 +281,7 @@ class PickAndPlace:
         return self.rotate_nozzle(nozzle, dst)
 
     def move_nozzle_to_bottom_camera(self, nozzle: str):
-        self.move_nozzle_xy(nozzle, *self.bottom_camera_position, safe_z=True)
+        self.move_nozzle_xy(nozzle, *self.bottom_camera_position(), safe_z=True)
 
     #
     # Other physical actuators
@@ -290,15 +299,12 @@ class PickAndPlace:
     # Vision
     #
 
-    @property
     def bottom_camera_pose(self) -> CameraPose:
         return self.settings.bottom_camera.pose()
 
-    @property
     def bottom_camera_position(self) -> Vec2D:
         return self.settings.bottom_camera.position
 
-    @property
     def top_camera_pose(self) -> CameraPose:
         return self.settings.top_camera.pose().with_position(self.state().head_position)
 
@@ -321,10 +327,10 @@ class PickAndPlace:
         match camera:
             case "top":
                 config = self.settings.top_camera
-                pose = self.top_camera_pose
+                pose = self.top_camera_pose()
             case "bottom":
                 config = self.settings.bottom_camera
-                pose = self.bottom_camera_pose
+                pose = self.bottom_camera_pose()
             case "vision":
                 msg = "can't capture image from the virtual vision feed"
                 raise ValueError(msg)
@@ -410,7 +416,7 @@ class PickAndPlace:
         detector: PartDetectionFn,
         z_offset: float = 0,
     ) -> PartAligner:
-        xy_ref = self.bottom_camera_position
+        xy_ref = self.bottom_camera_position()
         z_ref = self.settings.bottom_camera.focal_plane_z
 
         def move_fn(x: float, y: float, a: float):

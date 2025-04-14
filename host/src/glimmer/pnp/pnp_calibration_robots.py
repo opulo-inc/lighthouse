@@ -32,7 +32,7 @@ class BasicRobot:
         return self.pnp.is_xy_calibrated()
 
     def head_position(self) -> Vec2D:
-        return self.pnp.state().head_position
+        return self.pnp.head_position()
 
     def move_camera(self, x: float, y: float) -> None:
         self.pnp.move_xy(x=x, y=y, safe_z=True)

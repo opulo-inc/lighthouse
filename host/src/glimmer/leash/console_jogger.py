@@ -50,10 +50,7 @@ class ConsoleJogger(cmd.Cmd):
             pnp.move_xy_relative(*xy)
             capture_image()
 
-        def get_pos():
-            return pnp.state().head_position
-
-        return cls(move_abs=move_abs, move_rel=move_rel, get_pos=get_pos)
+        return cls(move_abs=move_abs, move_rel=move_rel, get_pos=pnp.head_position)
 
     def _parse_xy(self, arg: str) -> tuple[float, float] | None:
         try:
