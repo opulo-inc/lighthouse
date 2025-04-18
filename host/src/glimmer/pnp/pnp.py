@@ -402,7 +402,8 @@ class PickAndPlace:
         def move_fn(x: float, y: float):
             if uncalibrated_move:
                 self.move_xy_uncalibrated(x, y, safe_z=True)
-            self.move_xy(x, y, safe_z=True)
+            else:
+                self.move_xy(x, y, safe_z=True)
 
         def capture_fn() -> VisionImage:
             return self.capture_image("top")

@@ -21,7 +21,7 @@ class CameraSettings(pydantic.BaseModel):
     position: Vec2D = Vec2D(0, 0)
     pixels_per_mm: float = 1
     flip_y: bool = True
-    settle_time: float = 2
+    settle_time: float = 0.5
     # TODO: Should this default to safe_z?
     focal_plane_z: float = 63 / 2
 
