@@ -93,10 +93,11 @@ def test_against_known_dataset():
 @dataclass(kw_only=True, slots=True)
 class SimulatedRobot(BaseSimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
     saved_settings_: CameraSettings | None = None
+    camera_position_: Vec2D | None = None
 
     @override
     def camera_position(self) -> Vec2D:
-        return Vec2D.create(self.state_.bottom_camera_position)
+        return Vec2D.create(self.camera_position_ or self.state_.bottom_camera_position)
 
     @override
     def capture_image(self) -> VisionImage:
@@ -141,6 +142,32 @@ def test_against_simulation():
     cal.step_3_apply_results()
     assert robot.saved_settings_ is not None
     assert robot.saved_settings_.matrix == calculated.camera.forward
+
+
+@pytest.mark.slow
+def test_against_simulation_off_center():
+    # Like the previous test, but doesn't start with a 100% correct estimate of the bottom camera's position.
+    state = LumenSimulatorState()
+    robot = SimulatedRobot(state_=state, camera_position_=Vec2D.create(state.bottom_camera_position) + Vec2D(1, 2))
+
+    cal = BottomCameraCalibrator(
+        robot=robot,
+        seek_iterations=1,
+        save_vision_timelines=False,
+    )
+
+    cal.step_1_seek_nozzle_to_camera_center()
+
+    assert cal.measured_camera_position is not None
+    # Even though the starting position is incorrect, it should still end up close to the correct position after
+    # iterative visual seeking.
+    assert cal.measured_camera_position.is_close(robot.state_.bottom_camera_position, 1e-3)
+
+    cal.step_2_measure_camera_transform()
+    calculated = cal.calculated_pose
+    assert calculated is not None
+    assert calculated.position.is_close(robot.state_.bottom_camera_position, 1e-3)
+    assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera_pixels_per_mm, rel=1e-3)
 
 
 @pytest.mark.slow
