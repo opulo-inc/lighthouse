@@ -18,7 +18,7 @@ from .visualizer import Config, Visualizer
 
 
 def main():
-    v = Visualizer(Config(show_debug_markers=True))
+    v = Visualizer(Config(show_debug_markers=False))
 
     win = "window"
 
@@ -33,10 +33,12 @@ def main():
         pick_x = cast(float, np.interp(cv2.getTrackbarPos("pick_x", win), [0, 100], [-5, 5]))
         pick_y = cast(float, np.interp(cv2.getTrackbarPos("pick_y", win), [0, 100], [-5, 5]))
         pick_a = cast(float, np.interp(cv2.getTrackbarPos("pick_a", win), [0, 100], [-360, 360]))
+        show_debug_markers = cv2.getTrackbarPos("show_debug_markers", win) > 0
+        show_part = cv2.getTrackbarPos("show_part", win) > 0
 
         state = LumenSimulatorState(
             a_axis=a,
-            # left_part="sot-223",
+            left_part="sot-223" if show_part else None,
             left_runout_circle=(runout_x, runout_y, runout_r),
             left_runout_phase=runout_phase,
             left_pick_offset=(pick_x, pick_y),
@@ -45,6 +47,7 @@ def main():
         state.x_axis, state.y_axis = (
             Vec2D.create(state.bottom_camera_position) - Vec2D.create(state.left_offset) + Vec2D(x, y)
         )
+        v.config.show_debug_markers = show_debug_markers
 
         render = v.render_bottom_camera(state)
 
@@ -63,6 +66,8 @@ def main():
     cv2.createTrackbar("pick_x", win, 50, 100, update)
     cv2.createTrackbar("pick_y", win, 50, 100, update)
     cv2.createTrackbar("pick_a", win, 50, 100, update)
+    cv2.createTrackbar("show_debug_markers", win, 0, 1, update)
+    cv2.createTrackbar("show_part", win, 0, 1, update)
 
     update()
 
