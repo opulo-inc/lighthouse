@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 50 50" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;">
+    <g id="z23">
+        <rect id="gantry" x="5.5" y="6.2" width="39" height="33.2" style="fill:#2d3f50;"/>
+        <g>
+            <circle cx="13.5" cy="13.5" r="2.75" style="fill:#041c25;"/>
+            <circle cx="13.5" cy="13.5" r="2.45" style="fill:#808d92;"/>
+            <circle cx="13.5" cy="13.5" r="1.49" style="fill:#374c53;stroke:#1f2a2e;stroke-width:0.11px;"/>
+            <path d="M13.5,12.01L14.79,12.755L14.79,14.245L13.5,14.99L12.21,14.245L12.21,12.755L13.5,12.01Z" style="fill:#0d1315;"/>
+        </g>
+        <g>
+            <circle cx="36.5" cy="13.5" r="2.75" style="fill:#041c25;"/>
+            <circle cx="36.5" cy="13.5" r="2.45" style="fill:#808d92;"/>
+            <circle cx="36.5" cy="13.5" r="1.49" style="fill:#374c53;stroke:#1f2a2e;stroke-width:0.11px;"/>
+            <path d="M36.5,12.01L37.79,12.755L37.79,14.245L36.5,14.99L35.21,14.245L35.21,12.755L36.5,12.01Z" style="fill:#0d1315;"/>
+        </g>
+        <g>
+            <circle cx="13.5" cy="36.5" r="2.75" style="fill:#041c25;"/>
+            <circle cx="13.5" cy="36.5" r="2.45" style="fill:#808d92;"/>
+            <circle cx="13.5" cy="36.5" r="1.49" style="fill:#374c53;stroke:#1f2a2e;stroke-width:0.11px;"/>
+            <path d="M13.5,35.01L14.79,35.755L14.79,37.245L13.5,37.99L12.21,37.245L12.21,35.755L13.5,35.01Z" style="fill:#0d1315;"/>
+        </g>
+        <g>
+            <circle cx="36.5" cy="36.5" r="2.75" style="fill:#041c25;"/>
+            <circle cx="36.5" cy="36.5" r="2.45" style="fill:#808d92;"/>
+            <circle cx="36.5" cy="36.5" r="1.49" style="fill:#374c53;stroke:#1f2a2e;stroke-width:0.11px;"/>
+            <path d="M36.5,35.01L37.79,35.755L37.79,37.245L36.5,37.99L35.21,37.245L35.21,35.755L36.5,35.01Z" style="fill:#0d1315;"/>
+        </g>
+    </g>
+    <g id="Tip">
+        <circle id="z12.5" cx="25" cy="25" r="5.4" style="fill:#afbbeb;"/>
+        <circle id="z11.4" cx="25" cy="25" r="5.4" style="fill:#95a1d1;"/>
+        <circle id="z11.41" serif:id="z11.4" cx="25" cy="25" r="3.2" style="fill:#9ba4dc;"/>
+        <circle id="z6.2" cx="25" cy="25" r="3.2" style="fill:#545b84;"/>
+        <circle id="z5.8" cx="25" cy="25" r="1.6" style="fill:#404968;"/>
+        <circle id="z3.7" cx="25" cy="25" r="2.6" style="fill:#8fa2d4;"/>
+        <circle id="z3.71" serif:id="z3.7" cx="25" cy="25" r="1.3" style="fill:#4b516c;"/>
+        <circle id="z1" cx="25" cy="25" r="0.8" style="fill:#6e759b;"/>
+        <circle id="z11" serif:id="z1" cx="25" cy="25" r="0.5" style="fill:#7e84c0;"/>
+        <circle id="z0" cx="25" cy="25" r="0.5" style="fill:#afb0e2;"/>
+        <circle id="z01" serif:id="z0" cx="25" cy="25" r="0.22"/>
+    </g>
+</svg>
