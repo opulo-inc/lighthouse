@@ -422,7 +422,7 @@ class PickAndPlace:
     # Calibration
     #
 
-    def calibrate_xy(self, *, iterations: int = 5) -> VisualSeekResult:
+    def calibrate_xy(self, *, iterations: int = 5, save_timelines: bool = False) -> VisualSeekResult:
         self._check(connected=True)
 
         rough_position = self.settings.homing_fiducial_position
@@ -439,7 +439,7 @@ class PickAndPlace:
                 expected_position=rough_position,
                 uncalibrated_move=True,
                 iterations=iterations,
-                save_timelines=True,
+                save_timelines=save_timelines,
             )
 
         except DetectionError as err:
