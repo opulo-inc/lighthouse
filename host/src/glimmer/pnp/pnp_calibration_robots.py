@@ -5,7 +5,9 @@
 
 """Adapters for connecting `PickAndPlace` to `pnp.calibration`'s `IRobot` types, simplifying the large `PickAndPlace` interface for them."""
 
-from typing import override
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, override
 
 from glimmer.common.geometry import Vec2D, Vec3D
 from glimmer.vision.image import VisionImage
@@ -14,8 +16,10 @@ from .calibration.backlash_measurement import BacklashMeasurer
 from .calibration.bottom_camera_calibration import BottomCameraCalibrator
 from .calibration.nozzle_mark_offset_calibration import NozzleMarkOffsetCalibrator
 from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
-from .pnp import PickAndPlace
 from .types import CameraSettings
+
+if TYPE_CHECKING:
+    from .pnp import PickAndPlace
 
 
 class BasicRobot:

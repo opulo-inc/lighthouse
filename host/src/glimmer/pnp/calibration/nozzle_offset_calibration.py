@@ -23,6 +23,7 @@ from glimmer.vision import VisionImage
 
 class IRobot(Protocol):
     def head_position(self) -> Vec2D: ...
+
     def camera_position(self) -> Vec2D:
         """Returns the **bottom** camera's position"""
         ...
@@ -71,7 +72,7 @@ class NozzleOffsetCalibrator:
             move_fn=self.robot.move,
             capture_image_fn=self.robot.capture_image,
             detection_fn=self.nozzle_detector,
-            save_timelines="bottom-camera-calibration.png" if self.save_vision_timelines else False,
+            save_timelines="nozzle-offset-calibration.png" if self.save_vision_timelines else False,
         )
 
         self._log.info("finding nozzle offset...")

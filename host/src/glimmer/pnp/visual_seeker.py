@@ -212,7 +212,7 @@ class MotionCompensatedVisualSeekResult(VisualSeekResult):
         return (
             f"measurement position={self.measurement_position:0.4z:sh} mm, "
             f"measured offset={self.measured_offset:0.4z:sh} mm, "
-            f"remaining distance={format_units.mm(self.remaining_distance)}"
+            f"remaining distance={format_units.mm(self.remaining_distance)}, "
             f"uncompensated measured offset={self.uncompensated.measured_offset:0.4z:sh} mm, "
             f"motion error={self.compensation.motion_error:0.2f}"
         )

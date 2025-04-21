@@ -19,6 +19,7 @@ from glimmer.machineio import IMotionController, MotionControllerState
 from glimmer.vision import Annotator, VisionImage
 
 from . import fiducial_seeker
+from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
 from .errors import (
     DetectionError,
     InvalidNozzleError,
@@ -31,8 +32,10 @@ from .errors import (
     PickAndPlaceError,
 )
 from .part_alignment import PartAligner, PartAlignmentResult
+from .pnp_calibration_robots import NozzleOffsetCalibrationRobot
 from .types import PickAndPlaceSettings, PickAndPlaceState
 from .vision.fiducial_detection import FiducialDetectionFn, FiducialDetector
+from .vision.nozzle_detection import NozzleDetector
 from .vision.part_detection import PartDetectionFn
 from .visual_seeker import VisualSeeker, VisualSeekResult
 
@@ -458,6 +461,35 @@ class PickAndPlace:
         )
 
         return result
+
+    def calibrate_nozzle_offset(self, nozzle: str, *, save_timelines: bool = False):
+        """Calibrates the given nozzle using the bottom camera.
+
+        The accuracy of this depends on the bottom camera having a very precise position calibrated.
+        """
+        self._check(nozzle=nozzle, homed=True, xy_calibrated=True)
+
+        robot = NozzleOffsetCalibrationRobot(self, nozzle=nozzle)
+        rough_offset = robot.nozzle_offset()
+
+        detector = NozzleDetector()
+        calibrator = NozzleOffsetCalibrator(robot=robot, nozzle_detector=detector, save_vision_timelines=save_timelines)
+
+        self._log.info(
+            f"calibrating {nozzle} nozzle offset using the bottom camera, rough offset={rough_offset:0.2z:sh}"
+        )
+
+        try:
+            calibrator.step_1_seek_nozzle_to_camera_center()
+            calibrator.step_2_apply_results()
+        except DetectionError as err:
+            self._log.error(f"unable to calibrate nozzle offset, failed to find nozzle tip: {err.message}")
+            raise
+        except PickAndPlaceError as err:
+            self._log.error(f"unable to calibrate nozzle offset, encountered unexpected error: {err.message}")
+            raise
+
+        self._log.success(f"calibrated {nozzle} nozzle offset as {robot.nozzle_offset():0.3z:sh}")
 
     #
     # Part-based functionality - picking, aligning, placing, etc.

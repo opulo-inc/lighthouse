@@ -57,10 +57,14 @@ def pnp(simulator: LumenSimulator, simulator_gcodeio: SerialGCodeIO, simulator_i
     motion = LumenMotionController(gcodeio=simulator_gcodeio, i2cio=simulator_i2cio)
     cameraio = CameraIOStub(lambda: simulator.state, visualizer=visualizer)
     settings = PickAndPlaceSettings(
-        homing_fiducial_position=Vec2D(199, 201),
+        homing_fiducial_position=Vec2D.create(simulator.state.datum_board_position),
     )
     settings.bottom_camera.settle_time = 0
+    settings.bottom_camera.position = Vec2D.create(simulator.state.bottom_camera_position)
+    settings.bottom_camera.pixels_per_mm = simulator.state.bottom_camera_pixels_per_mm
     settings.top_camera.settle_time = 0
+    settings.top_camera.pixels_per_mm = simulator.state.top_camera_pixels_per_mm
+    settings.nozzles["left"].offset = Vec2D.create(simulator.state.left_offset)
 
     pnp = PickAndPlace(
         motion=motion,
@@ -70,7 +74,16 @@ def pnp(simulator: LumenSimulator, simulator_gcodeio: SerialGCodeIO, simulator_i
     return pnp
 
 
-def test_startup_and_visual_home(pnp: PickAndPlace, simulator: LumenSimulator) -> None:
+@pytest.fixture
+def homed_pnp(pnp: PickAndPlace) -> PickAndPlace:
+    pnp.home()
+    pnp._update_state(xy_calibrated=True)
+    return pnp
+
+
+def test_startup_and_visual_home(pnp: PickAndPlace, simulator: LumenSimulator):
+    pnp.settings.homing_fiducial_position = Vec2D(199, 201)
+
     assert not pnp.is_homed()
     assert not pnp.is_xy_calibrated()
 
@@ -82,3 +95,15 @@ def test_startup_and_visual_home(pnp: PickAndPlace, simulator: LumenSimulator) -
 
     # Should have homed close to the real fiducial position.
     assert simulator.state.xy().is_close(simulator.state.datum_board_position, rel=1e-3)
+
+
+def test_calibrate_nozzle_offset(homed_pnp: PickAndPlace, simulator: LumenSimulator):
+    pnp = homed_pnp
+    pnp.settings.nozzles["left"].offset += Vec2D(4, 4)
+
+    pnp.calibrate_nozzle_offset("left", save_timelines=True)
+
+    assert pnp.settings.nozzles["left"].offset.is_close(simulator.state.left_offset, rel=1e-3)
+
+
+# TODO: Test pick and place part?
