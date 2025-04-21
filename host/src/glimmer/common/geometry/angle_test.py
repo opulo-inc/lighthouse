@@ -11,6 +11,19 @@ from pydantic import TypeAdapter
 from .angle import Angle
 
 
+def test_metaclass():
+    a = Angle(radians=3.14)
+    assert Angle(radians=a) is a, "should not create a new instance"
+    assert Angle(radians=100) is not a, "should create a new instance"
+
+    b = Angle(degrees=180)
+    assert Angle(degrees=b) is b, "should not create a new instance"
+    assert Angle(degrees=3) is not b, "should create a new instance"
+
+    assert Angle(radians=b) is b
+    assert Angle(degrees=a) is a
+
+
 def test_construct_radians():
     assert Angle(radians=0).radians == 0
     assert Angle(radians=3).radians == 3

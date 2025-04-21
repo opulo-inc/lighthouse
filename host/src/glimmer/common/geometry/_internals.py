@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from typing import override
+from weakref import WeakKeyDictionary
 
 
 class InstancePassthroughMeta(type):
@@ -13,11 +14,34 @@ class InstancePassthroughMeta(type):
     constructed, *especially* vector classes.
     """
 
+    _arg_map = WeakKeyDictionary()
+
+    @override
+    def __new__(
+        cls,
+        name,
+        bases,
+        namespace,
+        instance_args: tuple[str, ...] | None = None,
+        **kwargs,
+    ):
+        new_class = super().__new__(cls, name, bases, namespace, **kwargs)
+        cls._arg_map[new_class] = instance_args
+        return new_class
+
     @override
     def __call__(cls, *args, **kwargs):
-        if args:
+        instance_args = InstancePassthroughMeta._arg_map[cls]
+        print("meta.__call__", cls, args, kwargs, instance_args)
+
+        if instance_args is None and args:
             a0 = args[0]
             if isinstance(a0, cls):
                 return a0
+        elif instance_args and kwargs:
+            for argname in instance_args:
+                kw = kwargs.get(argname)
+                if isinstance(kw, cls):
+                    return kw
 
         return super().__call__(*args, **kwargs)

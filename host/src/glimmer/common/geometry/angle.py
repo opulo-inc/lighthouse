@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any, Self, overload, override
 import pydantic
 import pydantic_core
 
+from glimmer.common.geometry._internals import InstancePassthroughMeta
+
 from .scalar import format_scalar
 from .string_formatting import (
     HUMAN_OPTION,
@@ -29,7 +31,7 @@ class _AngleKind(IntEnum):
     degrees = 1
 
 
-class Angle:
+class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degrees")):
     """Angle wraps a value in degrees or radians and keeps the internal representation the same throughout operations,
     this reduces floating-point errors when dealing with math on angles represented as whole integer degrees."""
 
