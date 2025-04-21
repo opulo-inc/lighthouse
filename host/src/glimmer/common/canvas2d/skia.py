@@ -13,12 +13,14 @@ See:
 
 from __future__ import annotations
 
+import contextlib
 import importlib.resources
 import math
 import os
+import re
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Self, override
+from typing import Self, cast, override
 
 import numpy as np
 import skia
@@ -162,6 +164,81 @@ def _make_rgba8_image_info(width: int, height: int, alpha_type=skia.AlphaType.kP
     )
 
 
+class SkiaSVGImage(SupportsToImage):
+    dom: skia.SVGDOM
+    intrinsic_width: float
+    intrinsic_height: float
+
+    def __init__(self, dom: skia.SVGDOM, intrinsic_width: float = 0, intrinsic_height: float = 0):
+        super().__init__()
+        self.dom = dom
+        self.intrinsic_width = intrinsic_width
+        self.intrinsic_height = intrinsic_height
+
+    @classmethod
+    def load(
+        cls,
+        filename_or_bytes: FSPathLike | bytes,
+        *,
+        intrinsic_width: float | None = None,
+        intrinsic_height: float | None = None,
+    ) -> Self:
+        if isinstance(filename_or_bytes, str | Path | os.PathLike):
+            stream = skia.Stream.MakeFromFile(os.fspath(filename_or_bytes))
+        else:
+            stream = skia.MemoryStream(filename_or_bytes)
+
+        dom = skia.SVGDOM.MakeFromStream(stream)
+
+        if intrinsic_width is None or intrinsic_height is None:
+            intrinsic_width, intrinsic_height = cast(tuple[int, int], dom.containerSize())
+
+        # HACK: Some SVGs we work with use width=100% height=100%, which results in Skia giving us width=0, height=0.
+        # These SVGs often put the "real" dimensions in the viewBox attribute. This is a gross way of getting that, but
+        # it's effective for the very, very narrow case and allows us to avoid full XML parsing.
+        if intrinsic_width == 0 and intrinsic_height == 0:
+            if isinstance(filename_or_bytes, str | Path | os.PathLike):
+                svg = Path(filename_or_bytes).read_text()
+            else:
+                svg = bytes(filename_or_bytes).decode("utf-8")
+            match = re.search(r'viewBox="(.+?)"', svg, re.IGNORECASE)
+
+            if match:
+                with contextlib.suppress(ValueError, IndexError):
+                    _, _, intrinsic_width, intrinsic_height = map(int, map(float, match[1].split(" ")))
+
+        return cls(dom=dom, intrinsic_width=intrinsic_width, intrinsic_height=intrinsic_height)
+
+    @override
+    def to_image(self) -> SkiaImageBitmap:
+        return SkiaImageBitmap(self.render_to_skia_image())
+
+    def render(
+        self,
+        ctx: SkiaCanvasRenderingContext2D,
+        x: float,
+        y: float,
+        w: float | None = None,
+        h: float | None = None,
+    ):
+        ctx.save()
+        ctx.translate(x, y)
+        w = w if w is not None else self.intrinsic_width
+        h = h if h is not None else self.intrinsic_height
+        self.dom.setContainerSize((w, h))
+        self.dom.render(ctx.skia_canvas)
+        ctx.restore()
+
+    def render_to_skia_image(self, width: int | None = None, height: int | None = None) -> skia.Image:
+        width = width if width is not None else math.ceil(self.intrinsic_width)
+        height = height if height is not None else math.ceil(self.intrinsic_height)
+        self.dom.setContainerSize((width, height))
+        surface = skia.Surface.MakeRaster(_make_rgba8_image_info(width, height))
+        canvas = surface.getCanvas()
+        self.dom.render(canvas)
+        return surface.makeImageSnapshot()
+
+
 class SkiaCanvas(ImageEncodingWithToImageMixin, ICanvas):
     def __init__(
         self,
@@ -199,7 +276,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     def __init__(self, canvas: SkiaCanvas):
         super().__init__()
         self.canvas = canvas
-        self._skcanvas = canvas.skia_surface.getCanvas()
+        self.skia_canvas = canvas.skia_surface.getCanvas()
         self._state_stack: list[Canvas2DState] = []
         self._path: skia.Path | None = None
 
@@ -276,15 +353,15 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
             Style=skia.Paint.kFill_Style,
             BlendMode=skia.BlendMode.kClear,
         )
-        self._skcanvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), paint)
+        self.skia_canvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), paint)
 
     @override
     def fill_rect(self, x: float, y: float, width: float, height: float):
-        self._skcanvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), self._create_fill_paint())
+        self.skia_canvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), self._create_fill_paint())
 
     @override
     def stroke_rect(self, x: float, y: float, width: float, height: float):
-        self._skcanvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), self._create_stroke_paint())
+        self.skia_canvas.drawRect(skia.Rect.MakeXYWH(x, y, width, height), self._create_stroke_paint())
 
     # Drawing text
 
@@ -310,7 +387,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         paint: skia.Paint,
     ):
         dx, dy, paragraph = self._create_paragraph(text=text, paint=paint, max_width=max_width)
-        paragraph.paint(self._skcanvas, x + dx, y + dy)
+        paragraph.paint(self.skia_canvas, x + dx, y + dy)
 
     @override
     def fill_text(self, text: str, x: float, y: float, max_width: float | None = None):
@@ -470,53 +547,54 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         if fill_rule == "evenodd":
             path_.setFillType(skia.PathFillType.kEvenOdd)
 
-        self._skcanvas.drawPath(path_, self._create_fill_paint())
+        self.skia_canvas.drawPath(path_, self._create_fill_paint())
 
     @override
     def stroke(self, path: skia.Path | None = None):
-        self._skcanvas.drawPath(self._ensure_path(), self._create_stroke_paint())
+        path_: skia.Path = path or self._ensure_path()
+        self.skia_canvas.drawPath(path_, self._create_stroke_paint())
 
     # Transformations
 
     @override
     def rotate(self, angle: float):
-        self._skcanvas.rotate(angle * 180.0 / math.pi)
+        self.skia_canvas.rotate(angle * 180.0 / math.pi)
 
     def rotate_degrees(self, angle: float):
-        self._skcanvas.rotate(angle)
+        self.skia_canvas.rotate(angle)
 
     @override
     def scale(self, x: float, y: float):
-        self._skcanvas.scale(x, y)
+        self.skia_canvas.scale(x, y)
 
     @override
     def translate(self, x: float, y: float):
-        self._skcanvas.translate(x, y)
+        self.skia_canvas.translate(x, y)
 
     @override
     def transform(self, a: float, b: float, c: float, d: float, e: float, f: float):
         # parameters are in column-major order.
         mat = skia.Matrix()
         mat.setAffine([a, b, c, d, e, f])
-        self._skcanvas.concat(mat)
+        self.skia_canvas.concat(mat)
 
     @override
     def get_transform(self) -> tuple[float, float, float, float, float, float]:
-        return tuple(self._skcanvas.getTotalMatrix().asAffine())
+        return tuple(self.skia_canvas.getTotalMatrix().asAffine())
 
     @override
     def set_transform(self, a: float, b: float, c: float, d: float, e: float, f: float):
         mat = skia.Matrix()
         mat.setAffine([a, b, c, d, e, f])
-        self._skcanvas.setMatrix(mat)
+        self.skia_canvas.setMatrix(mat)
 
     @override
     def reset_transform(self):
-        self._skcanvas.resetMatrix()
+        self.skia_canvas.resetMatrix()
 
     @override
     def set_camera(self, cx: float, cy: float, width: float, height: float):
-        self._skcanvas.setMatrix(
+        self.skia_canvas.setMatrix(
             skia.Matrix.MakeRectToRect(
                 skia.Rect.MakeXYWH(cx + (-width / 2), cy + (-height / 2), width, height),
                 skia.Rect.MakeXYWH(0, 0, self.canvas.width, self.canvas.height),
@@ -531,7 +609,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     @override
     def draw_image(
         self,
-        image: SupportsImageData | ImageData,
+        image: SupportsImageData | ImageData | SkiaImageBitmap | SkiaSVGImage,
         *,
         dx: float = 0,
         dy: float = 0,
@@ -542,7 +620,27 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         swidth: float | None = None,
         sheight: float | None = None,
     ):
-        skia_image = SkiaImageBitmap(image).skia_image
+        if isinstance(image, SkiaSVGImage):
+            # SVG images are handled with a bit of nuance.
+
+            # First, try to render at the destination width/height if set, otherwise, render at the intrinsic size.
+            r_w = math.ceil(dwidth if dwidth is not None else image.intrinsic_width)
+            r_h = math.ceil(dheight if dheight is not None else image.intrinsic_height)
+
+            # If sx, xy, swidth, or sheight aren't specified, then we can use a simple route of having the SVG image
+            # render itself at dx, dy, dwidth, dheight. NOTE: This skips any global alpha or composite operation!
+            if sx is None and sy is None and swidth is None and sheight is None:
+                image.render(self, dx, dy, dwidth, dheight)
+                return
+
+            # Otherwise, render it to a bitmap first so the rest of the code can treat it the same.
+            image = image.render_to_skia_image(r_w, r_h)
+
+        if not isinstance(image, SkiaImageBitmap):
+            image = SkiaImageBitmap(image)
+
+        skia_image = image.skia_image
+
         w = skia_image.width()
         h = skia_image.height()
 
@@ -550,7 +648,7 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
         drect = skia.Rect.MakeXYWH(dx, dy, dwidth or w, dheight or h)
         paint = self._create_image_paint()
 
-        self._skcanvas.drawImageRect(
+        self.skia_canvas.drawImageRect(
             image=skia_image,
             src=srect,
             dst=drect,
@@ -564,12 +662,12 @@ class SkiaCanvasRenderingContext2D(ICanvasRenderingContext2D):
     @override
     def save(self):
         self._state_stack.append(Canvas2DState.from_context(self))
-        self._skcanvas.save()
+        self.skia_canvas.save()
 
     @override
     def restore(self):
         self._state_stack.pop(0).to_context(self)
-        self._skcanvas.restore()
+        self.skia_canvas.restore()
 
     @override
     def reset(self):
