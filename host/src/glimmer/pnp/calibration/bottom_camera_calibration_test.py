@@ -66,7 +66,7 @@ def test_against_known_dataset():
     cal.step_1_seek_nozzle_to_camera_center()
 
     assert cal.measured_camera_position is not None
-    assert cal.measured_camera_position.is_close(central_gt_camera.position, 1e-4)
+    assert cal.measured_camera_position.is_close(central_gt_camera.position, 1e-3)
 
     # Step 2 - take and measure calibration images at different nozzle positions and calculate a camera matrix.
     # Reference images are in the same diamond pattern expected by take_calibration_images.

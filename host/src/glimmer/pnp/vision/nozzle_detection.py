@@ -29,9 +29,9 @@ class NozzleDetector(NozzleDetectionFn):
     max_radius: float = 700
 
     # Advanced parameters
+    light_sensitivity: float = 0.5
     min_circularity: float = 0.9
     blur_ksize: int = 7
-    canny_high_threshold: int = 200
     circle_filter_position_tolerance: float = 10
     circle_filter_radius_tolerance: float = 10
     crop_size: int | None = 700
