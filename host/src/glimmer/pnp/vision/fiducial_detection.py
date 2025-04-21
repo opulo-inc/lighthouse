@@ -13,6 +13,8 @@ from glimmer.pnp.errors import DetectionError
 from glimmer.vision import Annotation, Annotator, VisionImage, find_concentric_circles
 from glimmer.vision.image_grid_chart import ImageGridChart
 
+from .image_processing import preprocess_image
+
 
 class FiducialDetectionFn(Protocol):
     def __call__(self, image: VisionImage) -> FiducialDetectionResult: ...
@@ -24,6 +26,7 @@ class FiducialDetector(FiducialDetectionFn):
 
     diameter_mm: float = 1
     margin: float = 0.25
+    light_sensitivity: float = 0.5
 
     @override
     def __call__(self, image: VisionImage) -> FiducialDetectionResult:
@@ -64,9 +67,13 @@ def detect_fiducials(
     *,
     diameter_mm: float = 1,
     margin: float = 0.25,
+    light_sensitivity: float = 0.5,
 ) -> FiducialDetectionResult:
     """Detects fiducials (or fiducial-like objects) in the given image."""
-    image.timeline.start()
+    preprocess_image(
+        image,
+        threshold_distribution=1.0 - (light_sensitivity * 0.1),
+    )
 
     radius_px = image.camera_pose.mm_to_px(diameter_mm / 2)
     min_radius_px = radius_px * (1 - margin / 2)

@@ -17,7 +17,7 @@ def test_detect_fiducials_against_known_data():
 
     max_error_mm = 0.00164
 
-    assert mse < max_error_mm, f"mean squared errorhigher than reference, {mm(mse):.2} > {mm(max_error_mm):.2}"
+    assert mse < max_error_mm, f"mean squared error higher than reference, {mm(mse):.2} > {mm(max_error_mm):.2}"
 
 
 @pytest.mark.parametrize(
