@@ -22,7 +22,7 @@ from .string_formatting import (
 from .vec2 import Vec2, Vec2Like
 
 type TupleXYR = tuple[float, float, float]
-type _CircleLike = Circle | TupleXYR | Sequence[float] | np.ndarray
+type CircleLike = Circle | TupleXYR | Sequence[float] | np.ndarray
 
 
 class Circle(metaclass=InstancePassthroughMeta):
@@ -32,11 +32,11 @@ class Circle(metaclass=InstancePassthroughMeta):
     _r: float
 
     @overload
-    def __init__(self, x: _CircleLike): ...
+    def __init__(self, x: CircleLike): ...
     @overload
     def __init__(self, x: float, y: float, radius: float): ...
 
-    def __init__(self, x: _CircleLike | float, y: float | None = None, radius: float | None = None):
+    def __init__(self, x: CircleLike | float, y: float | None = None, radius: float | None = None):
         super().__init__()
         match x:
             case np.ndarray():
@@ -100,7 +100,7 @@ class Circle(metaclass=InstancePassthroughMeta):
     # Comparison
     #
 
-    def contains(self, other: _CircleLike | Vec2Like) -> bool:
+    def contains(self, other: CircleLike | Vec2Like) -> bool:
         if isinstance(other, Vec2) or (isinstance(other, Sequence) and len(other) == 2):
             return self.contains_point(other=other)
         return self.contains_circle(other)
@@ -111,7 +111,7 @@ class Circle(metaclass=InstancePassthroughMeta):
         r_2 = self.r**2
         return dist_2 <= r_2
 
-    def contains_circle(self, other: _CircleLike) -> bool:
+    def contains_circle(self, other: CircleLike) -> bool:
         """True if this circle completely contains the given circle."""
         other = Circle(other)
         xy = other.xy
