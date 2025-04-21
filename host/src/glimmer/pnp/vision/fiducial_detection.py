@@ -10,7 +10,7 @@ from typing import Protocol, override
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle
 from glimmer.pnp.errors import DetectionError
-from glimmer.vision import Annotation, Annotator, VisionImage, find_concentric_circles
+from glimmer.vision import Annotation, Annotator, VisionImage, find_nested_circles
 from glimmer.vision.image_grid_chart import ImageGridChart
 
 from .image_processing import preprocess_image
@@ -79,7 +79,7 @@ def detect_fiducials(
     min_radius_px = radius_px * (1 - margin / 2)
     max_radius_px = radius_px * (1 + margin / 2)
 
-    groups = find_concentric_circles(
+    groups = find_nested_circles(
         image,
         blur_ksize=19,
         min_radius=min_radius_px,
