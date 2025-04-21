@@ -62,6 +62,11 @@ _ZERO_ELEMENTS = np.array((0, 0, 0, 0, 0, 0, 0, 0, 0), dtype=np.float64)
 _ZERO_ELEMENTS.setflags(write=False)
 
 
+_IS_ZERO = 0b001
+_IS_IDENTITY = 0b010
+_IS_PERSPECTIVE = 0b100
+
+
 class Matrix3:
     """A 2D affine transformation matrix.
 
@@ -90,14 +95,20 @@ class Matrix3:
         | m6, m7, m8 |
     ```
 
-    NOTE: The third row is implicitly always `|0, 0, 1|`.
+    NOTE: Unless explicitly set, the third row is `|0, 0, 1|`.
     NOTE: Rotations are clockwise.
     """
 
-    __slots__ = ("_elements",)
+    __slots__ = ("_elements", "_flags")
     _elements: _NPMat
+    _flags: int
 
-    def __init__(self, elements: _6Elements | _9Elements | _NPMat3x3 | _NPMatUnshaped | Sequence[float]):
+    def __init__(
+        self,
+        elements: _6Elements | _9Elements | _NPMat3x3 | _NPMatUnshaped | Sequence[float],
+        *,
+        _flags: int | None = None,
+    ):
         super().__init__()
 
         if isinstance(elements, np.ndarray):
@@ -117,6 +128,17 @@ class Matrix3:
 
             self._elements = np.array(elements, dtype=np.float64)
 
+        if _flags is None:
+            if np.array_equal(self._elements, _IDENTITY_ELEMENTS):
+                _flags = _IS_IDENTITY
+            elif not np.any(self._elements):
+                _flags = _IS_ZERO
+            elif not np.array_equal(self._elements[6:], [0, 0, 1]):
+                _flags = _IS_PERSPECTIVE
+            else:
+                _flags = 0
+        self._flags = _flags
+
     @property
     def _3x3(self) -> _NPMat3x3:
         return self._elements.reshape(3, 3)
@@ -129,13 +151,13 @@ class Matrix3:
     @functools.cache
     def create_zero(cls) -> Matrix3:
         """Creates a zero matrix."""
-        return cls(_ZERO_ELEMENTS)
+        return cls(_ZERO_ELEMENTS, _flags=_IS_ZERO)
 
     @classmethod
     @functools.cache
     def create_identity(cls) -> Matrix3:
         """Creates an identity matrix."""
-        return cls(_IDENTITY_ELEMENTS)
+        return cls(_IDENTITY_ELEMENTS, _flags=_IS_IDENTITY)
 
     @overload
     @classmethod
@@ -160,7 +182,7 @@ class Matrix3:
         """
         tx, ty = Vec2D.create(tx, ty)
         assert ty is not None
-        return cls((1, 0, tx, 0, 1, ty, 0, 0, 1))
+        return cls((1, 0, tx, 0, 1, ty, 0, 0, 1), _flags=0)
 
     @overload
     @classmethod
@@ -187,7 +209,7 @@ class Matrix3:
         """
         sx, sy = Vec2D.create(sx, sx if sy is None and isinstance(sx, SupportsFloat) else sy)
 
-        return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1))
+        return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1), _flags=0)
 
     @classmethod
     def create_rotation(
@@ -232,7 +254,7 @@ class Matrix3:
         else:
             tx, ty = 0, 0
 
-        return cls((cos_t, -sin_t, tx, sin_t, cos_t, ty, 0, 0, 1))
+        return cls((cos_t, -sin_t, tx, sin_t, cos_t, ty, 0, 0, 1), _flags=0)
 
     #
     # Specialized creation and serialization methods
@@ -360,10 +382,10 @@ class Matrix3:
     #
 
     def is_zero(self) -> bool:
-        return not np.any(self._elements)
+        return bool(self._flags & _IS_ZERO)
 
     def is_identity(self) -> bool:
-        return np.array_equal(self._elements, _IDENTITY_ELEMENTS)
+        return bool(self._flags & _IS_IDENTITY)
 
     def is_nearly_identity(self, tolerance=1e-6) -> bool:
         return np.allclose(self._elements, _IDENTITY_ELEMENTS, tolerance)
@@ -490,6 +512,17 @@ class Matrix3:
     # Mapping
     #
 
+    def _map_xyz(self, m33, x: float, y: float, z: float, *, perspective: bool) -> tuple[float, float]:
+        x_, y_, z_ = m33 @ (x, y, z)
+
+        if perspective:
+            if z_:
+                z_ = 1 / z_
+            x_ = x_ * z_
+            y_ = y_ * z_
+
+        return x_, y_
+
     def map_origin(self) -> Vec2D:
         """Returns `(0, 0)` multiplied by this matrix. Shortcut to `map_point(0, 0)`."""
         return self.map_point(0, 0)
@@ -500,9 +533,22 @@ class Matrix3:
     def map_point(self, v_x: Vec2DLike) -> Vec2D: ...
     def map_point(self, v_x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None) -> Vec2D:
         """Applies forward transformation to the given point."""
+        if self._flags & _IS_ZERO:
+            return Vec2D(0, 0)
+        if self._flags & _IS_IDENTITY:
+            return Vec2D.create(v_x, y)
+
         x, y = Vec2D.create(v_x, y)
 
-        return Vec2D(*(self._3x3 @ (x, y, 1))[:2])
+        x_, y_ = self._map_xyz(
+            self._3x3,
+            x,
+            y,
+            1.0,
+            perspective=bool(self._flags & _IS_PERSPECTIVE),
+        )
+
+        return Vec2D(x_, y_)
 
     def map_points(self, points: Iterable[Vec2DLike]) -> Generator[Vec2D]:
         """Applies forward transformation to the given points."""
@@ -513,11 +559,24 @@ class Matrix3:
 
         Ref:
         - https://api.skia.org/classSkMatrix.html#abafffbeeb2e2a17c2adb87170dc1ffeb"""
+        if self._flags & _IS_ZERO:
+            return Vec2D(0, 0)
+        if self._flags & _IS_IDENTITY:
+            return Vec2D.create(vec)
+
         x, y = Vec2D.create(vec)
-        elems = self._3x3.copy()
-        elems[0, 2] = 0
-        elems[1, 2] = 0
-        return Vec2D(*(elems @ (x, y, 1))[:2])
+        m33 = self._3x3.copy()
+        m33[0, 2] = 0
+        m33[1, 2] = 0
+
+        x_, y_ = self._map_xyz(
+            m33,
+            x,
+            y,
+            1.0,
+            perspective=bool(self._flags & _IS_PERSPECTIVE),
+        )
+        return Vec2D(x_, y_)
 
     def map_direction(self, direction: Vec2DLike | Angle) -> Angle:
         """Shortcut for map_vector with a vector or angle that returns the resulting vector's rotation"""

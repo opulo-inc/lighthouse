@@ -439,6 +439,16 @@ def test_map_direction():
     assert ts1.map_direction((0, 1)) == Angle(degrees=-90)
 
 
+def test_map_with_perspective():
+    m = Matrix3([1, 0, 0, 0, 1, 0, 0, 0, 2])
+
+    assert m.map_point(0, 0) == (0, 0)
+    assert m.map_point(1, 1) == (0.5, 0.5)
+    assert m.map_vector((0, 0)) == (0, 0)
+    assert m.map_vector((1, 1)) == (0.5, 0.5)
+    assert m.map_radius(1) == 0.5
+
+
 def test_rich_repr():
     a = Matrix3.create_identity()
     rrepr = rich.pretty.pretty_repr(a)
