@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from typing import Self, SupportsFloat, overload, override
+from typing import SupportsFloat, overload, override
 
 import numpy as np
+
+from glimmer.common.geometry._internals import InstancePassthroughMeta
 
 from .matrix3 import Matrix3
 from .scalar import format_scalars
@@ -20,10 +22,10 @@ from .string_formatting import (
 from .vec2 import Vec2, Vec2Like
 
 type TupleXYR = tuple[float, float, float]
-type _CircleLike = TupleXYR | Sequence[float] | np.ndarray
+type _CircleLike = Circle | TupleXYR | Sequence[float] | np.ndarray
 
 
-class Circle:
+class Circle(metaclass=InstancePassthroughMeta):
     __slots__ = ("_r", "_x", "_y")
     _x: float
     _y: float
@@ -40,6 +42,9 @@ class Circle:
             case np.ndarray():
                 assert x.size >= 3, "array must have 3 elements to define a circle"
                 self._x, self._y, self._r = x[:3]
+            case Circle():
+                # NOTE: The metaclass will always handle the Circle() case, but it's included here for completeness.
+                self._x, self._y, self._r = x
             case tuple() | Sequence():
                 assert len(x) >= 3, "sequence must have 3 elements to define a circle"
                 self._x, self._y, self._r = x[:3]
@@ -95,8 +100,8 @@ class Circle:
     # Comparison
     #
 
-    def contains(self, other: Self | Vec2) -> bool:
-        if isinstance(other, Vec2):
+    def contains(self, other: _CircleLike | Vec2Like) -> bool:
+        if isinstance(other, Vec2) or (isinstance(other, Sequence) and len(other) == 2):
             return self.contains_point(other=other)
         return self.contains_circle(other)
 
@@ -106,14 +111,11 @@ class Circle:
         r_2 = self.r**2
         return dist_2 <= r_2
 
-    def contains_circle(self, other: Circle | TupleXYR) -> bool:
+    def contains_circle(self, other: _CircleLike) -> bool:
         """True if this circle completely contains the given circle."""
-        if isinstance(other, Circle):
-            xy = other.xy
-            r = other.r
-        else:
-            xy = Vec2(other[:2])
-            r = other[2]
+        other = Circle(other)
+        xy = other.xy
+        r = other.r
 
         dist_2 = (self.xy - xy).squared_magnitude()
         r1_2 = self.r**2
@@ -125,7 +127,7 @@ class Circle:
     # Operations
     #
 
-    def transform(self, matrix: Matrix3):
+    def transform(self, matrix: Matrix3) -> Circle:
         """Returns a copy of this circle transformed by the given matrix.
 
         NOTE: If the matrix is not a similarity transformation, the result of this operation is *not* valid.
@@ -138,7 +140,7 @@ class Circle:
     # Python object methods
     #
 
-    def __copy__(self) -> Self:
+    def __copy__(self) -> Circle:
         # Circles are immutable, just return self.
         return self
 
@@ -151,7 +153,9 @@ class Circle:
         match other:
             case Circle():
                 return self._x == other._x and self._y == other._y and self._r == other._r
-            case tuple() | Sequence() | np.ndarray():
+            case tuple() | Sequence() if len(other) == 3:
+                return list(self) == list(other)
+            case np.ndarray() if other.size == 3:
                 return np.array_equal([self._x, self._y, self._r], other)
             case _:
                 return NotImplemented

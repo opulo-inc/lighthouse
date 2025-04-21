@@ -9,6 +9,12 @@ from .matrix3 import Matrix3
 from .vec2 import Vec2
 
 
+def test_metaclass():
+    c = Circle(1, 2, 3)
+    assert Circle(c) is c, "should not create a new instance"
+    assert Circle(2, 3, 4) is not c, "should create a new instance"
+
+
 def test_creation():
     c1 = Circle(1, 2, 3)
     assert c1.x == 1
@@ -86,6 +92,15 @@ def test_circle_equality():
 
     assert c1 == c2
     assert c1 != c3
+
+    assert c1 == (1, 2, 3)
+    assert c1 == [1, 2, 3]
+    assert c1 != (2, 3, 4)
+    assert c1 != [2, 3, 4]
+    assert c1 != [1]
+    assert c1 == np.array([1, 2, 3])
+    assert c1 != np.array([2, 3, 4])
+    assert c1 != np.array([1])
 
 
 def test_circle_hash():

@@ -12,27 +12,12 @@ from typing import Any, Self, SupportsFloat, override
 import pydantic
 import pydantic_core
 
+from ._internals import InstancePassthroughMeta
 from .scalar import format_scalars
 from .string_formatting import NO_CLASS_OPTION, SHORT_FORM, parse_composite_format_spec
 
 
-class _InstancePassthroughMeta(type):
-    """A metaclass that allows __init__() to accept an existing instance and *return* that same instance without
-    unnecessarily creating a new instance. This is very useful for small, immutable classes that can be trivially
-    constructed, *especially* vector classes.
-    """
-
-    @override
-    def __call__(cls, *args, **kwargs):
-        if args:
-            a0 = args[0]
-            if isinstance(a0, cls):
-                return a0
-
-        return super().__call__(*args, **kwargs)
-
-
-class VecBase(metaclass=_InstancePassthroughMeta):
+class VecBase(metaclass=InstancePassthroughMeta):
     __slots__ = ("_elements",)
     _elements: tuple[float, ...]
     dimensions: int = 0
