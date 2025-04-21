@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 class BBox2D(BBoxBase, vectype=Vec2D):
     @classmethod
     def create_center_and_size(cls, center: Vec2DLike, size: Vec2DLike):
-        center = Vec2D.create(center)
-        extents = Vec2D.create(size).scale(0.5)
+        center = Vec2D(center)
+        extents = Vec2D(size).scale(0.5)
         start = center - extents
         end = center + extents
         return cls(start, end)

@@ -37,7 +37,7 @@ def test_from_points_simple():
     assert bb.size == (20, 10)
     assert bb.rotation.degrees == 0
 
-    bb = OBBox2D.create_from_points([Vec2D.create(p) for p in [(0, 0), (20, 10), (20, 0), (0, 10)]])
+    bb = OBBox2D.create_from_points([Vec2D(p) for p in [(0, 0), (20, 10), (20, 0), (0, 10)]])
     assert bb.center == (10, 5)
     assert bb.size == (20, 10)
     assert bb.rotation.degrees == 0

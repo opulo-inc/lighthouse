@@ -97,7 +97,7 @@ class SimulatedRobot(BaseSimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
 
     @override
     def camera_position(self) -> Vec2D:
-        return Vec2D.create(self.camera_position_ or self.state_.bottom_camera.position())
+        return Vec2D(self.camera_position_ or self.state_.bottom_camera.position())
 
     @override
     def capture_image(self) -> VisionImage:
@@ -179,7 +179,7 @@ def test_against_simulation_with_nozzle_positonal_error():
     # results.
     state = SimulatorState()
     error = (0.5, -0.25)
-    robot = SimulatedRobot(nozzle_offset_=Vec2D.create(state.left_nozzle.offset) + error)
+    robot = SimulatedRobot(nozzle_offset_=Vec2D(state.left_nozzle.offset) + error)
 
     cal = BottomCameraCalibrator(
         robot=robot,

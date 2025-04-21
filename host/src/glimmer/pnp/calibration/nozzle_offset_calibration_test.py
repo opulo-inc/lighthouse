@@ -56,7 +56,7 @@ def test_against_simulation_with_offset():
     # Tests against the simulator with there being some error in the starting offset.
     state = SimulatorState()
     offset_error = Vec2D(1, -1)
-    assumed_offset = Vec2D.create(state.left_nozzle.offset) + offset_error
+    assumed_offset = Vec2D(state.left_nozzle.offset) + offset_error
 
     state = SimulatorState()
     robot = SimulatedRobot(

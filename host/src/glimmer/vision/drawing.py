@@ -244,8 +244,8 @@ class Drawing(ImageEncodingWithToImageMixin):
         thickness = opts.thickness_0 + opts.outline_thickness_0
         outer_extents = extents.grow(thickness, thickness)
 
-        center = Vec2D.create(center)
-        cell_size = Vec2D.create(spacing, spacing)
+        center = Vec2D(center)
+        cell_size = Vec2D(spacing, spacing)
 
         def snap_grid_bottom_right(point):
             p1 = point - center  # offset by grid center
@@ -268,8 +268,8 @@ class Drawing(ImageEncodingWithToImageMixin):
 
     def path_arrow(self, start: Vec2DLike, end: Vec2DLike, arm_length: float, transform_inv: Matrix3):
         ctx = self.context
-        start = Vec2D.create(start)
-        end = Vec2D.create(end)
+        start = Vec2D(start)
+        end = Vec2D(end)
         arm_length = transform_inv.map_radius(arm_length)
 
         direction = (end - start).normalize()
@@ -306,10 +306,10 @@ class Drawing(ImageEncodingWithToImageMixin):
         feature_size: float = 5,
         **kw: Unpack[DrawingKw],
     ):
-        position = Vec2D.create(x, y)
+        position = Vec2D(x, y)
 
         if not isinstance(direction, Angle):
-            direction = Vec2D.create(direction).angle()
+            direction = Vec2D(direction).angle()
 
         # TODO: Use angle.direction?
         m_r = Matrix3.create_rotation(direction)

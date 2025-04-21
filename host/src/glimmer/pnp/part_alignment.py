@@ -164,7 +164,7 @@ class PartAligner:
         if not isinstance(nozzle_rotation, Angle):
             nozzle_rotation = Angle(degrees=nozzle_rotation)
 
-        nozzle_position = Vec2D.create(nozzle_position)
+        nozzle_position = Vec2D(nozzle_position)
 
         # Move the nozzle, take a picture.
         self.move_fn(nozzle_position.x, nozzle_position.y, nozzle_rotation.degrees)

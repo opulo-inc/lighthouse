@@ -75,7 +75,7 @@ class PlacementPose:
         This is a shortcut for creating a pose without needing to make a `PlacementInfo` first. Keyword arguments are
         passed on to `PlacementInfo()`.
         """
-        position = Vec2D.create(position or (0, 0))
+        position = Vec2D(position or (0, 0))
         rotation = rotation if rotation is not None else 0
 
         info_kwargs: dict[str, Any] = (

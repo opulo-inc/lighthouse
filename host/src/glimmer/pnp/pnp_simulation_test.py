@@ -54,10 +54,10 @@ def pnp(simulator: LumenSimulator, simulator_gcodeio: SerialGCodeIO, simulator_i
     motion = LumenMotionController(gcodeio=simulator_gcodeio, i2cio=simulator_i2cio)
     cameraio = CameraIOStub(lambda: simulator.state, visualizer=visualizer)
     settings = PickAndPlaceSettings(
-        homing_fiducial_position=Vec2D.create(simulator.state.datum_board_position),
+        homing_fiducial_position=Vec2D(simulator.state.datum_board_position),
     )
 
-    settings.homing_fiducial_position = Vec2D.create(state.datum_board_position)
+    settings.homing_fiducial_position = Vec2D(state.datum_board_position)
 
     settings.bottom_camera.settle_time = 0
     settings.bottom_camera.position = state.bottom_camera.position()
@@ -70,8 +70,8 @@ def pnp(simulator: LumenSimulator, simulator_gcodeio: SerialGCodeIO, simulator_i
     settings.top_camera.flip_y = state.top_camera.flip_y
     settings.top_camera.image_size = state.top_camera.image_size
 
-    settings.nozzles["left"].offset = Vec2D.create(state.left_nozzle.offset)
-    settings.nozzles["right"].offset = Vec2D.create(state.right_nozzle.offset)
+    settings.nozzles["left"].offset = Vec2D(state.left_nozzle.offset)
+    settings.nozzles["right"].offset = Vec2D(state.right_nozzle.offset)
 
     pnp = PickAndPlace(
         motion=motion,

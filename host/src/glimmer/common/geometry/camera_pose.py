@@ -156,10 +156,7 @@ class CameraPose:
         - `flip_y` is almost always necessary since machine coordinates have Y+ pointing up, whereas images have Y+
            pointing down.
         """
-        if position is None:
-            position = Vec2D(0, 0)
-        else:
-            position = Vec2D.create(position)
+        position = Vec2D(position or (0, 0))
 
         world_r = Matrix3.create_translation(position)
         camera = (
@@ -211,9 +208,9 @@ class CameraPose:
             tomldata = tomldata["camera"]
 
         if "world_position" in tomldata:
-            kwargs.setdefault("position", Vec2D.create(tomldata["world_position"]))
+            kwargs.setdefault("position", Vec2D(tomldata["world_position"]))
         if "position" in tomldata:
-            kwargs.setdefault("position", Vec2D.create(tomldata["position"]))
+            kwargs.setdefault("position", Vec2D(tomldata["position"]))
 
         kwargs.setdefault("image_size", tuple(tomldata["image_size"]))
         kwargs.setdefault("pixels_per_mm", tomldata["pixels_per_mm"])

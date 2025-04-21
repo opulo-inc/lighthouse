@@ -34,5 +34,5 @@ from .backlash_compensation import OneSidedBacklashCompensation
 def test_one_sided_backlash_compensation(start: Vec2DLike, end: Vec2DLike, moves: Sequence[Vec2DLike]):
     comp = OneSidedBacklashCompensation(direction=Vec2D(1, 1))
 
-    result = list(comp.apply(Vec2D.create(start), Vec2D.create(end)))
+    result = list(comp.apply(Vec2D(start), Vec2D(end)))
     assert result == moves

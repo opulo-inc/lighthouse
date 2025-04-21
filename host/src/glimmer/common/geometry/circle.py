@@ -102,7 +102,7 @@ class Circle:
 
     def contains_point(self, other: Vec2D | Vec2DLike) -> bool:
         """True if this circle contains the given point."""
-        dist_2 = (self.xy - Vec2D.create(other)).squared_magnitude()
+        dist_2 = (self.xy - Vec2D(other)).squared_magnitude()
         r_2 = self.r**2
         return dist_2 <= r_2
 
@@ -112,7 +112,7 @@ class Circle:
             xy = other.xy
             r = other.r
         else:
-            xy = Vec2D.create(other[0], other[1])
+            xy = Vec2D(other[:2])
             r = other[2]
 
         dist_2 = (self.xy - xy).squared_magnitude()

@@ -180,7 +180,7 @@ class Matrix3:
             |  0   0   1  |
         ```
         """
-        tx, ty = Vec2D.create(tx, ty)
+        tx, ty = Vec2D(tx, ty)
         assert ty is not None
         return cls((1, 0, tx, 0, 1, ty, 0, 0, 1), _flags=0)
 
@@ -207,7 +207,7 @@ class Matrix3:
             |  0   0   1  |
         ```
         """
-        sx, sy = Vec2D.create(sx, sx if sy is None and isinstance(sx, SupportsFloat) else sy)
+        sx, sy = Vec2D(sx, sx if sy is None and isinstance(sx, SupportsFloat) else sy)
 
         return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1), _flags=0)
 
@@ -237,13 +237,10 @@ class Matrix3:
             |  0      0     1    |
         ```
         """
-        if pivot is None:
-            pivot = (0, 0)
-
         if not isinstance(angle, Angle):
             angle = Angle(degrees=angle)
 
-        px, py = Vec2D.create(pivot)
+        px, py = Vec2D(pivot or (0, 0))
 
         sin_t, cos_t = angle.sincos()
 
@@ -536,9 +533,9 @@ class Matrix3:
         if self._flags & _IS_ZERO:
             return Vec2D(0, 0)
         if self._flags & _IS_IDENTITY:
-            return Vec2D.create(v_x, y)
+            return Vec2D(v_x, y)
 
-        x, y = Vec2D.create(v_x, y)
+        x, y = Vec2D(v_x, y)
 
         x_, y_ = self._map_xyz(
             self._3x3,
@@ -562,9 +559,9 @@ class Matrix3:
         if self._flags & _IS_ZERO:
             return Vec2D(0, 0)
         if self._flags & _IS_IDENTITY:
-            return Vec2D.create(vec)
+            return Vec2D(vec)
 
-        x, y = Vec2D.create(vec)
+        x, y = Vec2D(vec)
         m33 = self._3x3.copy()
         m33[0, 2] = 0
         m33[1, 2] = 0

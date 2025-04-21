@@ -21,7 +21,7 @@ class BaseSimulatedNozzleRobot:
         return self.state_.xy()
 
     def nozzle_offset(self) -> Vec2D:
-        return Vec2D.create(self.nozzle_offset_ if self.nozzle_offset_ is not None else self.state_.left_nozzle.offset)
+        return Vec2D(self.nozzle_offset_ or self.state_.left_nozzle.offset)
 
     def move_camera(self, x: float, y: float) -> None:
         self.state_.x_axis = x

@@ -34,8 +34,8 @@ class OBBox2D:
 
     def __init__(self, center: Vec2DLike, size: Vec2DLike, rotation: Angle):
         super().__init__()
-        self._center = Vec2D.create(center)
-        self._size = Vec2D.create(size)
+        self._center = Vec2D(center)
+        self._size = Vec2D(size)
         self._rotation = rotation
 
     #
@@ -84,7 +84,7 @@ class OBBox2D:
         NOTE: This assumes the corners form a valid oriented rectangle but does not check this constraint, as such,
               invalid corners will yield nonsensical results.
         """
-        p0, p1, p2, p3 = (Vec2D.create(p) for p in (p0, p1, p2, p3))
+        p0, p1, p2, p3 = (Vec2D(p) for p in (p0, p1, p2, p3))
 
         center = Vec2D((p0.x + p2.x) / 2, (p0.y + p2.y) / 2)
         e01 = p0 - p1
@@ -191,7 +191,7 @@ class OBBox2D:
         return self.replace(rotation=self.rotation + rotation)
 
     def translate(self, offset: Vec2DLike) -> OBBox2D:
-        return self.replace(center=self.center + Vec2D.create(offset))
+        return self.replace(center=self.center + Vec2D(offset))
 
     def transform(self, matrix: Matrix3) -> OBBox2D:
         """Applies the given transformation matrix and returns a new OBB.

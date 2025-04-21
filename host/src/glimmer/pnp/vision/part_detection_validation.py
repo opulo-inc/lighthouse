@@ -59,8 +59,8 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2D]]):
         else:
             img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
 
-        center = Vec2D.create(data["center_px"])
-        size = Vec2D.create(data["size_px"])
+        center = Vec2D(data["center_px"])
+        size = Vec2D(data["size_px"])
         rotation = Angle(degrees=data["rotation"]).flip().normalize_180()
 
         obb = OBBox2D(
@@ -75,7 +75,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2D]]):
             image=img,
             expected=posed_obb,
             part_radius=max(obb.size) / 2,
-            size_mm=Vec2D.create(data.get("size_mm", (0, 0))),
+            size_mm=Vec2D(data.get("size_mm", (0, 0))),
             size_name=data.get("size_name", ""),
         )
 

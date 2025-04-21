@@ -47,7 +47,7 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
         self.columns = columns
         self.column_labels = list(map(str, column_labels)) if column_labels is not None else None
         self.row_labels = list(map(str, row_labels)) if row_labels is not None else None
-        self.cell_size = Vec2D.create(cell_size)
+        self.cell_size = Vec2D(cell_size)
         self.cells_have_labels = cell_have_labels
         self.gap = gap
         self.border_size = border_size

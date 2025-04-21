@@ -230,12 +230,12 @@ class BacklashMeasurer:
             # Move away
             for xy in compensator(x, y):
                 self.robot.move_relative(*xy)
-                movements.append(Vec2D.create(xy))
+                movements.append(Vec2D(xy))
 
             # Move back
             for xy in compensator(-x, -y):
                 self.robot.move_relative(*xy)
-                movements.append(Vec2D.create(xy))
+                movements.append(Vec2D(xy))
 
             nth_result = self.measure_fiducial(name=f"{n:02d}")
 

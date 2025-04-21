@@ -45,7 +45,7 @@ def main():
         nozzle_state.pick_offset = (pick_x, pick_y)
         nozzle_state.pick_rotation = pick_a
 
-        state.x_axis, state.y_axis = Vec2D.create(state.bottom_camera.position()) - nozzle_state.offset + Vec2D(x, y)
+        state.x_axis, state.y_axis = state.bottom_camera.position() - nozzle_state.offset + Vec2D(x, y)
         v.config.show_debug_markers = show_debug_markers
 
         render = v.render_bottom_camera(state)

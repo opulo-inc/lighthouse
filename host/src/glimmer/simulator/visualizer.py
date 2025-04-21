@@ -289,7 +289,7 @@ class Nozzle:
 
     def draw_bottom(self, drawing: Drawing):
         ctx = drawing.context
-        relative_position = self.state.position() - Vec2D.create(self.camera_position)
+        relative_position = self.state.position() - Vec2D(self.camera_position)
 
         ctx.save()
         ctx.translate(*self.camera_position)

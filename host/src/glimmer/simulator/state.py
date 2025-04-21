@@ -108,7 +108,7 @@ class NozzleState:
         return cls(_xy=xy, _rotation=rotation, offset=(23, -70), **kwargs)
 
     def position(self) -> Vec2D:
-        return self._xy() + Vec2D.create(self.offset)
+        return self._xy() + Vec2D(self.offset)
 
     def rotation(self) -> Angle:
         return Angle(degrees=self._rotation())
@@ -132,7 +132,7 @@ class NozzleState:
             .translate(self.tip_position())
             .rotate(self.rotation())
             .rotate(Angle(degrees=self.pick_rotation))
-            .translate(-Vec2D.create(self.pick_offset))
+            .translate(-Vec2D(self.pick_offset))
         )
 
 

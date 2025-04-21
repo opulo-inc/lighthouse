@@ -171,11 +171,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         src = self.canvas.to_image()
         src_w, src_h = src.width, src.height
         src_w_2, src_h_2 = (src_w / 2), (src_h / 2)
-
-        if center is None:
-            center = Vec2D(src_w_2, src_h_2)
-        else:
-            center = Vec2D.create(center)
+        center = Vec2D(center or (src_w_2, src_h_2))
 
         zoom_matrix = (
             Matrix3.create_translation(src_w_2, src_h_2)
@@ -686,7 +682,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         draw_extension_lines: bool | Literal["start", "end", "both"] = True,
         inner_radius: float | None = None,
     ):
-        position = Vec2D.create(position)
+        position = Vec2D(position)
         radius = radius if radius is not ... else self.styles.reticle_radius
         inner_radius = inner_radius or 0
         matrix = self.matrix_for_space(space)

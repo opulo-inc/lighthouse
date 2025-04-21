@@ -46,7 +46,7 @@ class VisualSeeker:
         apply_motion_compensation: bool = True,
     ) -> VisualSeekResult:
         """Iteratively seek to the target."""
-        starting_position = Vec2D.create(starting_position)
+        starting_position = Vec2D(starting_position)
 
         self._log.info("starting visual seek", starting_position=starting_position)
 
@@ -106,7 +106,7 @@ class VisualSeeker:
         starting_position: Vec2D | None = None,
         apply_motion_compensation: bool = False,
     ) -> VisualSeekResult:
-        position = Vec2D.create(position)
+        position = Vec2D(position)
 
         if starting_position is None:
             starting_position = position
