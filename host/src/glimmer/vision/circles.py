@@ -175,7 +175,13 @@ def filter_circles_reject_outliers_by_distance(
     return out
 
 
-def group_circles_by_overlap(circles: Sequence[TupleXYR]) -> list[list[TupleXYR]]:
+def group_nested_circles(circles: Sequence[TupleXYR], radial_tolerance_factor: float = 1) -> list[list[TupleXYR]]:
+    """Groups nested circles - that is, puts circles into groups where each group contains a list of circles that are
+    nested within each other.
+
+    The optional `radial_tolerance_factor` allows for circles that aren't completely nested to be grouped together,
+    this is useful when dealing with rounding and circles that are "kissing" (nearly tangent).
+    """
     if not circles:
         return []
 
@@ -184,7 +190,9 @@ def group_circles_by_overlap(circles: Sequence[TupleXYR]) -> list[list[TupleXYR]
 
     for c in circles:
         for group_c, group in groups.items():
-            if Circle(*group_c).contains_circle(Circle(*c)):
+            largest = Circle(*group_c[:2], group_c[2] * radial_tolerance_factor)
+            smallest = Circle(*group[-1][:2], group[-1][2] * radial_tolerance_factor)
+            if largest.contains_circle(c) and smallest.contains_circle(c):
                 group.append(c)
                 break
         else:

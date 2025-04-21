@@ -14,7 +14,7 @@ from .circles import (
     filter_circles_reject_outliers_by_distance,
     filter_circles_remove_similar_keep_smallest,
     find_circles_with_known_diameter,
-    group_circles_by_overlap,
+    group_nested_circles,
     sort_circles_largest_first,
 )
 
@@ -150,4 +150,4 @@ def test_group_circles_by_overlap():
     ]
     flattened = list(itertools.chain.from_iterable(grouped_circles))
 
-    assert group_circles_by_overlap(flattened) == grouped_circles
+    assert group_nested_circles(flattened) == grouped_circles
