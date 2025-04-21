@@ -10,6 +10,7 @@ from typing import cast
 
 import numpy as np
 
+from glimmer.common.geometry.vec2d import Vec2D
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
 from glimmer.vision.image import VisionImage
 
@@ -22,7 +23,9 @@ def main():
     win = "window"
 
     def update(*args, **kwargs):
-        a = cv2.getTrackbarPos("nozzle", win)
+        x = cast(float, np.interp(cv2.getTrackbarPos("nozzle_x", win), [0, 100], [-10, 10]))
+        y = cast(float, np.interp(cv2.getTrackbarPos("nozzle_y", win), [0, 100], [-10, 10]))
+        a = cv2.getTrackbarPos("nozzle_a", win)
         runout_r = cv2.getTrackbarPos("runout_r", win) / 100 * 5.0
         runout_x = cast(float, np.interp(cv2.getTrackbarPos("runout_x", win), [0, 100], [-5, 5]))
         runout_y = cast(float, np.interp(cv2.getTrackbarPos("runout_y", win), [0, 100], [-5, 5]))
@@ -33,13 +36,15 @@ def main():
 
         state = LumenSimulatorState(
             a_axis=a,
-            left_part="sot-223",
+            # left_part="sot-223",
             left_runout_circle=(runout_x, runout_y, runout_r),
             left_runout_phase=runout_phase,
             left_pick_offset=(pick_x, pick_y),
             left_pick_rotation=pick_a,
         )
-        state.x_axis, state.y_axis = state.bottom_camera_position
+        state.x_axis, state.y_axis = (
+            Vec2D.create(state.bottom_camera_position) - Vec2D.create(state.left_offset) + Vec2D(x, y)
+        )
 
         render = v.render_bottom_camera(state)
 
@@ -48,7 +53,9 @@ def main():
     import cv2
 
     cv2.setWindowTitle(win, "visualizer")
-    cv2.createTrackbar("nozzle", win, 0, 360, update)
+    cv2.createTrackbar("nozzle_x", win, 50, 100, update)
+    cv2.createTrackbar("nozzle_y", win, 50, 100, update)
+    cv2.createTrackbar("nozzle_a", win, 0, 360, update)
     cv2.createTrackbar("runout_r", win, 0, 100, update)
     cv2.createTrackbar("runout_x", win, 50, 100, update)
     cv2.createTrackbar("runout_y", win, 50, 100, update)
