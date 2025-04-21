@@ -5,7 +5,7 @@
 from glimmer.common import resources
 
 from .homography import estimate_affine_2d
-from .vec2d import Vec2D
+from .vec2 import Vec2
 
 
 def test_estimate_affine_2d():
@@ -19,8 +19,8 @@ def test_estimate_affine_2d():
     #     └─────────┘               └─────────┘
     #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)
     #
-    world_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
-    image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]
+    world_points = [Vec2(-1, 1), Vec2(-1, -1), Vec2(1, -1), Vec2(1, 1)]
+    image_points = [Vec2(0, 0), Vec2(0, 720), Vec2(1280, 720), Vec2(1280, 0)]
 
     mat = estimate_affine_2d(src_points=world_points, dst_points=image_points)
     mat_inv = mat.inverse()
@@ -35,8 +35,8 @@ def test_estimate_affine_2d_from_known_dataset():
     camera_info = tomldata["camera"]
     camera_position = camera_info["world_position"]
     image_center = camera_info["image_size"][0] / 2, camera_info["image_size"][1] / 2
-    world_points = [Vec2D(*entry["mm"][:2]) for entry in tomldata["images"]]
-    image_points = [Vec2D(*entry["px"][:2]) for entry in tomldata["images"]]
+    world_points = [Vec2(*entry["mm"][:2]) for entry in tomldata["images"]]
+    image_points = [Vec2(*entry["px"][:2]) for entry in tomldata["images"]]
 
     mat = estimate_affine_2d(src_points=world_points, dst_points=image_points)
     mat_inv = mat.inverse()

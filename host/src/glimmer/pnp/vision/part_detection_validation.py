@@ -12,7 +12,7 @@ from typing import Any, override
 from rich import print
 
 from glimmer.common import colormaps, resources
-from glimmer.common.geometry import Angle, CameraPose, CameraPosedValue, OBBox2D, Vec2D
+from glimmer.common.geometry import Angle, CameraPose, CameraPosedValue, OBBox2, Vec2
 from glimmer.vision import Annotator, Checkpoint, VisionImage
 from glimmer.vision.ground_truth import (
     IInput,
@@ -44,8 +44,8 @@ def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2D]]):
-    size_mm: Vec2D = field(default_factory=Vec2D.zero)
+class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2]]):
+    size_mm: Vec2 = field(default_factory=Vec2.zero)
     size_name: str = ""
     part_radius: float
 
@@ -59,11 +59,11 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2D]]):
         else:
             img = VisionImage.load(root / data["img"], camera_pose=camera_pose)
 
-        center = Vec2D(data["center_px"])
-        size = Vec2D(data["size_px"])
+        center = Vec2(data["center_px"])
+        size = Vec2(data["size_px"])
         rotation = Angle(degrees=data["rotation"]).flip().normalize_180()
 
-        obb = OBBox2D(
+        obb = OBBox2(
             center=center,
             size=size,
             rotation=rotation,
@@ -75,7 +75,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2D]]):
             image=img,
             expected=posed_obb,
             part_radius=max(obb.size) / 2,
-            size_mm=Vec2D(data.get("size_mm", (0, 0))),
+            size_mm=Vec2(data.get("size_mm", (0, 0))),
             size_name=data.get("size_name", ""),
         )
 
@@ -119,15 +119,15 @@ class Result(IResult):
     image: VisionImage | Checkpoint
 
     @property
-    def expected(self) -> CameraPosedValue[OBBox2D]:
+    def expected(self) -> CameraPosedValue[OBBox2]:
         return self.input.ground_truth.expected
 
     @property
-    def expected_camera_space(self) -> OBBox2D:
+    def expected_camera_space(self) -> OBBox2:
         return self.input.ground_truth.expected.camera
 
     @property
-    def actual_camera_space(self) -> OBBox2D | None:
+    def actual_camera_space(self) -> OBBox2 | None:
         if isinstance(self.actual, PartDetectionError):
             return None
         return self.actual.obb.camera
@@ -141,9 +141,9 @@ class Result(IResult):
         return max(0, 1.0 - self.positional_error - rotational_error_norm)
 
     @property
-    def positional_offset(self) -> Vec2D:
+    def positional_offset(self) -> Vec2:
         if self.actual_camera_space is None:
-            return Vec2D(inf, inf)
+            return Vec2(inf, inf)
         return self.actual_camera_space.center - self.expected_camera_space.center
 
     @property

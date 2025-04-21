@@ -34,7 +34,7 @@ To perform this calibration:
 from typing import Protocol
 
 from glimmer.common import logging
-from glimmer.common.geometry import Vec2D, Vec3D
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.vision.nozzle_mark_detection import detect_nozzle_marks
 from glimmer.pnp.visual_seeker import VisualSeeker
@@ -42,8 +42,8 @@ from glimmer.vision import VisionImage
 
 
 class IRobot(Protocol):
-    def default_nozzle_mark_position(self) -> Vec3D: ...
-    def nozzle_offset(self) -> Vec2D: ...
+    def default_nozzle_mark_position(self) -> Vec3: ...
+    def nozzle_offset(self) -> Vec2: ...
 
     def move_camera(self, x: float, y: float) -> None:
         """Moves the **top** camera."""
@@ -69,7 +69,7 @@ class IRobot(Protocol):
         """Captures an image from the **top** camera."""
         ...
 
-    def save_nozzle_offset(self, offset: Vec2D) -> None:
+    def save_nozzle_offset(self, offset: Vec2) -> None:
         """Saves the nozzle's offset from the head."""
         ...
 
@@ -77,7 +77,7 @@ class IRobot(Protocol):
 class NozzleMarkOffsetCalibrator:
     IRobot = IRobot
 
-    def __init__(self, robot: IRobot, mark_position: Vec3D | None = None, *, save_vision_timelines: bool = True):
+    def __init__(self, robot: IRobot, mark_position: Vec3 | None = None, *, save_vision_timelines: bool = True):
         super().__init__()
         self.robot = robot
         self.initial_nozzle_offset = robot.nozzle_offset()
@@ -93,7 +93,7 @@ class NozzleMarkOffsetCalibrator:
         self._log = logging.bind(prefix="nozzle-mark-offset-calibration")
 
     def step_1_move_nozzle_above_mark_position(self):
-        if self.initial_nozzle_offset == Vec2D(0, 0):
+        if self.initial_nozzle_offset == Vec2(0, 0):
             msg = "nozzle must have a rough, initial offset"
             raise NotCalibratedError(msg)
 
@@ -115,7 +115,7 @@ class NozzleMarkOffsetCalibrator:
         self._log.success("finished making mark")
 
     def step_2b_measure_mark(self):
-        def measure_fn(image: VisionImage) -> Vec2D:
+        def measure_fn(image: VisionImage) -> Vec2:
             return self.measure_mark(image)
 
         seeker = VisualSeeker(
@@ -137,7 +137,7 @@ class NozzleMarkOffsetCalibrator:
 
         return self.measured_nozzle_offset
 
-    def measure_mark(self, image: VisionImage) -> Vec2D:
+    def measure_mark(self, image: VisionImage) -> Vec2:
         mark_diameter = 1.0
 
         result = detect_nozzle_marks(image, diameter_mm=mark_diameter)

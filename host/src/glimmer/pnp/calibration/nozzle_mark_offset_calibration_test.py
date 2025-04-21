@@ -7,7 +7,7 @@ from typing import override
 
 import pytest
 
-from glimmer.common.geometry import Vec2D, Vec3D
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.simulator import SimulatorState
 from glimmer.vision import VisionImage
 
@@ -22,8 +22,8 @@ class SimulatedRobot(BaseSimulatedNozzleRobot, NozzleMarkOffsetCalibrator.IRobot
         self.state_.nozzle_mark_circle = (x, y, 0.5)
 
     @override
-    def default_nozzle_mark_position(self) -> Vec3D:
-        return Vec3D(100, 100, 10)
+    def default_nozzle_mark_position(self) -> Vec3:
+        return Vec3(100, 100, 10)
 
     @override
     def capture_image(self) -> VisionImage:
@@ -46,7 +46,7 @@ def test_against_simulation():
 
     # Step 1 - move over mark position
     cal.step_1_move_nozzle_above_mark_position()
-    assert state.left_nozzle.position() == Vec2D(100, 100)
+    assert state.left_nozzle.position() == Vec2(100, 100)
     assert state.z_axis == state.safe_z()
 
     # Step 2 - make and measure mark
@@ -65,8 +65,8 @@ def test_against_simulation():
 def test_against_simulation_with_offset():
     # Tests against the simulator with there being some error in the starting offset.
     state = SimulatorState()
-    offset_error = Vec2D(1, -1)
-    assumed_offset = Vec2D(state.left_nozzle.offset) + offset_error
+    offset_error = Vec2(1, -1)
+    assumed_offset = Vec2(state.left_nozzle.offset) + offset_error
     robot = SimulatedRobot(
         state_=state,
         nozzle_offset_=assumed_offset,
@@ -79,7 +79,7 @@ def test_against_simulation_with_offset():
 
     # Step 1 - move over mark position
     cal.step_1_move_nozzle_above_mark_position()
-    assert state.left_nozzle.position() == Vec2D(99, 101)
+    assert state.left_nozzle.position() == Vec2(99, 101)
     assert state.z_axis == state.safe_z()
 
     # Step 2 - make and measure mark

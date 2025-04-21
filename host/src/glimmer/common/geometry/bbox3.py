@@ -3,14 +3,14 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from ._bboxbase import BBoxBase
-from .bbox2d import BBox2D
-from .vec3d import Vec3D
+from .bbox2 import BBox2
+from .vec3 import Vec3
 
 
-class BBox3D(BBoxBase, vectype=Vec3D):
+class BBox3(BBoxBase, vectype=Vec3):
     @property
-    def xy(self) -> BBox2D:
-        return BBox2D(self.start.xy, self.end.xy)
+    def xy(self) -> BBox2:
+        return BBox2(self.start.xy, self.end.xy)
 
     @property
     def w(self) -> float:

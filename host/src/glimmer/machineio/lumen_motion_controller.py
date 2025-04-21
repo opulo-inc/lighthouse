@@ -9,7 +9,7 @@ from typing import override
 import pydantic
 
 from glimmer.common import logging
-from glimmer.common.geometry import BBox3D, Vec2D, Vec3D
+from glimmer.common.geometry import BBox3, Vec2, Vec3
 
 from . import gcode
 from .backlash_compensation import NoBacklashCompensation, OneSidedBacklashCompensation
@@ -27,7 +27,7 @@ _LIGHT_MAP = dict(bottom=0, top=1)
 
 
 class LumenMotionControllerSettings(pydantic.BaseModel):
-    axes_limits: BBox3D = BBox3D(Vec3D(0, 0, 0), Vec3D(433, 487, 63))
+    axes_limits: BBox3 = BBox3(Vec3(0, 0, 0), Vec3(433, 487, 63))
     apply_axis_limits: bool = True
     velocity_mm_s: float = 130
     acceleration_mm_s2: float = 3000
@@ -35,7 +35,7 @@ class LumenMotionControllerSettings(pydantic.BaseModel):
     default_top_light: LightRGBA = (255, 255, 255, 255)
     default_bottom_light: LightRGBA = (255, 255, 255, 255)
     backlash_compensation: bool = True
-    backlash_compensation_direction: Vec2D = Vec2D(0.2, 0.2)
+    backlash_compensation_direction: Vec2 = Vec2(0.2, 0.2)
 
 
 class LumenMotionController(IMotionController):
@@ -190,7 +190,7 @@ class LumenMotionController(IMotionController):
         self.gcode(gcode.encode(g=1, f=velocity_mm_m))
         self.gcode(gcode.encode(m=204, p=acceleration_mm_s2, t=acceleration_mm_s2, r=acceleration_mm_s2))
 
-    def set_backlash_compensation(self, *, enabled: bool | None = None, direction: Vec2D | None = None):
+    def set_backlash_compensation(self, *, enabled: bool | None = None, direction: Vec2 | None = None):
         if enabled is not None:
             self.settings.backlash_compensation = enabled
         if direction is not None:
@@ -254,8 +254,8 @@ class LumenMotionController(IMotionController):
     def move(self, axes: dict[str, float]) -> None:
         if self.settings.backlash_compensation and ("x" in axes or "y" in axes):
             state = self.state()
-            start = Vec2D(state.position["x"], state.position["y"])
-            dest = Vec2D(axes.pop("x", start.x), axes.pop("y", start.y))
+            start = Vec2(state.position["x"], state.position["y"])
+            dest = Vec2(axes.pop("x", start.x), axes.pop("y", start.y))
 
             for mx, my in self._backlash_compensation.apply(start, dest):
                 self._move(axes=dict(x=mx, y=my, **axes))

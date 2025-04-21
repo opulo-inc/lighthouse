@@ -3,10 +3,10 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from ._vecbase import VecBase
-from .vec2d import Vec2D
+from .vec2 import Vec2
 
 
-class Vec3D(VecBase, dimensions=3):
+class Vec3(VecBase, dimensions=3):
     @property
     def x(self) -> float:
         return self._elements[0]
@@ -20,5 +20,5 @@ class Vec3D(VecBase, dimensions=3):
         return self._elements[2]
 
     @property
-    def xy(self) -> Vec2D:
-        return Vec2D(self.x, self.y)
+    def xy(self) -> Vec2:
+        return Vec2(self.x, self.y)

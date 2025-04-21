@@ -6,7 +6,7 @@
 # TODO: At some point we should allow using non-fiducial markers to do calibration, like plated through holes.
 
 from glimmer.common import itertools_ext
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 
 from .board_pose import BoardPose
 from .visual_seeker import VisualSeeker
@@ -17,16 +17,16 @@ class BoardPoseMeasurer:
 
     def __init__(self):
         super().__init__()
-        self.measurements: dict[str, tuple[Vec2D, Vec2D]] = {}
+        self.measurements: dict[str, tuple[Vec2, Vec2]] = {}
 
     def measure_fiducial(
-        self, *, ref: str, seeker: VisualSeeker, board_position: Vec2D, approx_world_position: Vec2D
-    ) -> None | Vec2D:
+        self, *, ref: str, seeker: VisualSeeker, board_position: Vec2, approx_world_position: Vec2
+    ) -> None | Vec2:
         result = seeker.seek(starting_position=approx_world_position)
         self.add_measurement(ref, board_position=board_position, world_position=result.next_measurement_position)
         return result.next_measurement_position
 
-    def add_measurement(self, ref: str, *, board_position: Vec2D, world_position: Vec2D):
+    def add_measurement(self, ref: str, *, board_position: Vec2, world_position: Vec2):
         self.measurements[ref] = (board_position, world_position)
 
     def estimate_board_pose(self):
@@ -49,9 +49,9 @@ def _main():
     measurer = BoardPoseMeasurer()
 
     fids = {
-        "FID1": Vec2D(62.5000, 5.0000),
-        "FID2": Vec2D(12.5000, 70.0000),
-        "FID3": Vec2D(62.5000, 70.0000),
+        "FID1": Vec2(62.5000, 5.0000),
+        "FID2": Vec2(12.5000, 70.0000),
+        "FID3": Vec2(62.5000, 70.0000),
     }
 
     with lumen:

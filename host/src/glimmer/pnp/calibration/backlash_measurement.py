@@ -24,13 +24,13 @@ import numpy as np
 
 from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.format_units import mm
-from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2D
+from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2
 from glimmer.pnp.vision.fiducial_detection import FiducialDetectionResult, detect_fiducials
 from glimmer.vision import VisionImage
 
 
 class IRobot(Protocol):
-    def homing_fiducial_position(self) -> Vec2D: ...
+    def homing_fiducial_position(self) -> Vec2: ...
     def disable_backlash_compensation(self) -> None: ...
     def move(self, x: float, y: float) -> None: ...
     def move_relative(self, x: float, y: float) -> None: ...
@@ -63,10 +63,10 @@ class BacklashMeasurer:
         num_moves: int = 10,
         x_distance: int = 10,
         y_distance: int = 10,
-        direction: Vec2D | None = None,
+        direction: Vec2 | None = None,
     ):
         if direction is None:
-            direction = Vec2D(1, 1)
+            direction = Vec2(1, 1)
 
         return self.measure_xy_backlash(
             num_moves=num_moves,
@@ -79,10 +79,10 @@ class BacklashMeasurer:
         num_moves: int = 10,
         x_distance: int = 10,
         y_distance: int = 10,
-        direction: Vec2D | None = None,
+        direction: Vec2 | None = None,
     ):
         if direction is None:
-            direction = Vec2D(1, 1)
+            direction = Vec2(1, 1)
 
         return self.measure_xy_backlash(
             num_moves=num_moves,
@@ -111,7 +111,7 @@ class BacklashMeasurer:
 
         return uncompensated_compensator
 
-    def create_one_sided_compensator(self, direction: Vec2D):
+    def create_one_sided_compensator(self, direction: Vec2):
         def one_sided_compensator(x: float, y: float):
             yield x, y
             yield -direction.x, -direction.y
@@ -121,7 +121,7 @@ class BacklashMeasurer:
 
         return one_sided_compensator
 
-    def create_directional_one_sided_compensator(self, direction: Vec2D):
+    def create_directional_one_sided_compensator(self, direction: Vec2):
         def directional_one_sided_compensator(x, y):
             dx, dy = 0, 0
             if x != 0 and np.sign(x) != np.sign(direction.x):
@@ -211,14 +211,14 @@ class BacklashMeasurer:
 
         # To keep things consistent, take the reference fiducial position after approaching the homing fiducial from
         # a known direction.
-        self.robot.move(*(home - Vec2D(5, 5)))
+        self.robot.move(*(home - Vec2(5, 5)))
         self.robot.move(*home)
 
         reference_result = self.measure_fiducial(name="ref")
 
         results.append(
             BacklashResultItem(
-                movements=[Vec2D(0, 0)],
+                movements=[Vec2(0, 0)],
                 fiducial=reference_result.fiducial,
             )
         )
@@ -230,12 +230,12 @@ class BacklashMeasurer:
             # Move away
             for xy in compensator(x, y):
                 self.robot.move_relative(*xy)
-                movements.append(Vec2D(xy))
+                movements.append(Vec2(xy))
 
             # Move back
             for xy in compensator(-x, -y):
                 self.robot.move_relative(*xy)
-                movements.append(Vec2D(xy))
+                movements.append(Vec2(xy))
 
             nth_result = self.measure_fiducial(name=f"{n:02d}")
 
@@ -273,7 +273,7 @@ class BacklashMeasurer:
 
 @dataclass(slots=True)
 class BacklashResultItem:
-    movements: list[Vec2D]
+    movements: list[Vec2]
     fiducial: CameraPosedValue[Circle]
 
 

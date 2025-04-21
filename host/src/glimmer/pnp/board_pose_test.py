@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.geometry import Angle, CameraPose, Vec2D
+from glimmer.common.geometry import Angle, CameraPose, Vec2
 
 from .board_pose import BoardPose
 
@@ -10,11 +10,11 @@ from .board_pose import BoardPose
 def test_create_from_position_and_rotation():
     # Translation only, no rotation
     pose = BoardPose.create_from_position_and_rotation(
-        position=Vec2D(100, 100),
+        position=Vec2(100, 100),
     )
 
-    assert pose.world_to_board(Vec2D(100, 100)) == (0, 0)
-    assert pose.world_to_board(Vec2D(110, 110)) == (10, 10)
+    assert pose.world_to_board(Vec2(100, 100)) == (0, 0)
+    assert pose.world_to_board(Vec2(110, 110)) == (10, 10)
 
     # Rotation only, no translation.
     # Rotation is *counterclockwise*, matching KiCAD.
@@ -28,23 +28,23 @@ def test_create_from_position_and_rotation():
     #
 
     pose = BoardPose.create_from_position_and_rotation(
-        position=Vec2D(0, 0),
+        position=Vec2(0, 0),
         rotation=Angle(degrees=90),
     )
 
-    assert pose.board_to_world(Vec2D(2, 1)).is_close((-1, 2))
-    assert pose.world_to_board(Vec2D(-1, 2)).is_close((2, 1))
+    assert pose.board_to_world(Vec2(2, 1)).is_close((-1, 2))
+    assert pose.world_to_board(Vec2(-1, 2)).is_close((2, 1))
 
     # Rotation and translation, translation should apply *first* then rotation.
     pose = BoardPose.create_from_position_and_rotation(
-        position=Vec2D(100, 100),
+        position=Vec2(100, 100),
         rotation=Angle(degrees=90),
     )
 
     # Origin should just be translated by 100, 100
-    assert pose.world_to_board(Vec2D(100, 100)) == (0, 0)
+    assert pose.world_to_board(Vec2(100, 100)) == (0, 0)
     # Rotation should happen *after* translation.
-    assert pose.world_to_board(Vec2D(100 - 1, 100 + 2)) == (2, 1)
+    assert pose.world_to_board(Vec2(100 - 1, 100 + 2)) == (2, 1)
 
 
 def test_create_from_corresponding_points():
@@ -60,8 +60,8 @@ def test_create_from_corresponding_points():
     #
     # The board origin is at (50, 50) in world space.
 
-    world_points = [Vec2D(50, 50), Vec2D(50, 60), Vec2D(60, 60), Vec2D(60, 50)]
-    board_points = [Vec2D(0, 0), Vec2D(0, 10), Vec2D(10, 10), Vec2D(10, 0)]
+    world_points = [Vec2(50, 50), Vec2(50, 60), Vec2(60, 60), Vec2(60, 50)]
+    board_points = [Vec2(0, 0), Vec2(0, 10), Vec2(10, 10), Vec2(10, 0)]
 
     pose = BoardPose.create_from_corresponding_points(
         world_points=world_points,
@@ -87,8 +87,8 @@ def test_create_from_corresponding_points_rotated():
     #
     # The board origin is at (50, 50) in world space.
 
-    world_points = [Vec2D(50, 50), Vec2D(50, 60), Vec2D(60, 60), Vec2D(60, 50)]
-    board_points = [Vec2D(0, 10), Vec2D(10, 10), Vec2D(10, 0), Vec2D(0, 0)]
+    world_points = [Vec2(50, 50), Vec2(50, 60), Vec2(60, 60), Vec2(60, 50)]
+    board_points = [Vec2(0, 10), Vec2(10, 10), Vec2(10, 0), Vec2(0, 0)]
 
     pose = BoardPose.create_from_corresponding_points(
         world_points=world_points,
@@ -105,9 +105,9 @@ def test_create_from_corresponding_points_rotated():
 def test_board_to_image_transform():
     # Creates a board located at (100, 100) and puts the camera right over that point. This means that (100, 100)
     # should correspond to the center of the image.
-    pose = BoardPose.create_from_position_and_rotation(position=Vec2D(100, 100))
+    pose = BoardPose.create_from_position_and_rotation(position=Vec2(100, 100))
     camera = CameraPose.create_from_known_properties(
-        position=Vec2D(100, 100),
+        position=Vec2(100, 100),
         image_size=(1280, 720),
         pixels_per_mm=10,
     )

@@ -7,17 +7,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Self
 
 from ._bboxbase import BBoxBase
-from .vec2d import Vec2D, Vec2DLike
+from .vec2 import Vec2, Vec2Like
 
 if TYPE_CHECKING:
     from .matrix3 import Matrix3
 
 
-class BBox2D(BBoxBase, vectype=Vec2D):
+class BBox2(BBoxBase, vectype=Vec2):
     @classmethod
-    def create_center_and_size(cls, center: Vec2DLike, size: Vec2DLike):
-        center = Vec2D(center)
-        extents = Vec2D(size).scale(0.5)
+    def create_center_and_size(cls, center: Vec2Like, size: Vec2Like):
+        center = Vec2(center)
+        extents = Vec2(size).scale(0.5)
         start = center - extents
         end = center + extents
         return cls(start, end)
@@ -71,23 +71,23 @@ class BBox2D(BBoxBase, vectype=Vec2D):
         return self.y2
 
     @property
-    def top_left(self) -> Vec2D:
-        return Vec2D(self.x1, self.y1)
+    def top_left(self) -> Vec2:
+        return Vec2(self.x1, self.y1)
 
     @property
-    def top_right(self) -> Vec2D:
-        return Vec2D(self.x2, self.y1)
+    def top_right(self) -> Vec2:
+        return Vec2(self.x2, self.y1)
 
     @property
-    def bottom_right(self) -> Vec2D:
-        return Vec2D(self.x2, self.y2)
+    def bottom_right(self) -> Vec2:
+        return Vec2(self.x2, self.y2)
 
     @property
-    def bottom_left(self) -> Vec2D:
-        return Vec2D(self.x1, self.y2)
+    def bottom_left(self) -> Vec2:
+        return Vec2(self.x1, self.y2)
 
     @property
-    def corners(self) -> tuple[Vec2D, Vec2D, Vec2D, Vec2D]:
+    def corners(self) -> tuple[Vec2, Vec2, Vec2, Vec2]:
         return (self.top_left, self.top_right, self.bottom_right, self.bottom_left)
 
     def transform(self, matrix: Matrix3) -> Self:

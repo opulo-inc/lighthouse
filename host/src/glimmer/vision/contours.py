@@ -11,7 +11,7 @@ from typing import cast
 import cv2
 import numpy as np
 
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 
 from .image import VisionImage
 
@@ -23,7 +23,7 @@ class Contour:
     points: ContourPointsArray
     arc_length: float
     area: float
-    centroid: Vec2D
+    centroid: Vec2
     hull: ContourPointsArray
     hull_area: float
     hull_perimeter: float
@@ -117,10 +117,10 @@ def find_contours(
         # NOTE: OpenCV doesn't appear to calculate the correct moments for many contours, so we use the convex hull to
         # figure out the centroid. I hate this.
         try:
-            centroid = Vec2D(hull_moments["m10"] / hull_moments["m00"], hull_moments["m01"] / hull_moments["m00"])
+            centroid = Vec2(hull_moments["m10"] / hull_moments["m00"], hull_moments["m01"] / hull_moments["m00"])
         except ZeroDivisionError:
             # Some contours cause a divide by zero here, so just mark their centroid as outside the image space.
-            centroid = Vec2D(-1, -1)
+            centroid = Vec2(-1, -1)
 
         arc_length = cv2.arcLength(contour, closed=use_closed_arc_length)
 

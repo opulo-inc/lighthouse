@@ -17,7 +17,7 @@ from .string_formatting import (
     SHORT_FORM,
     parse_composite_format_spec,
 )
-from .vec2d import Vec2D, Vec2DLike
+from .vec2 import Vec2, Vec2Like
 
 type TupleXYR = tuple[float, float, float]
 type _CircleLike = TupleXYR | Sequence[float] | np.ndarray
@@ -77,11 +77,11 @@ class Circle:
         return self.d
 
     @property
-    def xy(self) -> Vec2D:
-        return Vec2D(self.x, self.y)
+    def xy(self) -> Vec2:
+        return Vec2(self.x, self.y)
 
     @property
-    def center(self) -> Vec2D:
+    def center(self) -> Vec2:
         return self.xy
 
     #
@@ -95,14 +95,14 @@ class Circle:
     # Comparison
     #
 
-    def contains(self, other: Self | Vec2D) -> bool:
-        if isinstance(other, Vec2D):
+    def contains(self, other: Self | Vec2) -> bool:
+        if isinstance(other, Vec2):
             return self.contains_point(other=other)
         return self.contains_circle(other)
 
-    def contains_point(self, other: Vec2D | Vec2DLike) -> bool:
+    def contains_point(self, other: Vec2Like) -> bool:
         """True if this circle contains the given point."""
-        dist_2 = (self.xy - Vec2D(other)).squared_magnitude()
+        dist_2 = (self.xy - Vec2(other)).squared_magnitude()
         r_2 = self.r**2
         return dist_2 <= r_2
 
@@ -112,7 +112,7 @@ class Circle:
             xy = other.xy
             r = other.r
         else:
-            xy = Vec2D(other[:2])
+            xy = Vec2(other[:2])
             r = other[2]
 
         dist_2 = (self.xy - xy).squared_magnitude()

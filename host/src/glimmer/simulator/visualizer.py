@@ -10,7 +10,7 @@ from typing import ClassVar
 from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Canvas, Color
 from glimmer.common.canvas2d.skia import SkiaSVGImage
-from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, TupleXYR, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, TupleXYR, Vec2, Vec2Like
 from glimmer.vision.drawing import Drawing
 from glimmer.vision.image import VisionImage
 
@@ -115,13 +115,13 @@ class _TopScene:
             self._draw_camera_frame(drawing, camera=state.top_camera.pose())
             self._draw_camera_frame(drawing, camera=state.bottom_camera.pose())
 
-    def _draw_workspace(self, drawing: Drawing, bbox: BBox2D):
+    def _draw_workspace(self, drawing: Drawing, bbox: BBox2):
         drawing.draw_rect(
             bbox, fill_color=self.config.colors.workspace, stroke_color=self.config.colors.grid, thickness=0.5
         )
         drawing.draw_grid(bbox.start, spacing=50, extents=bbox, stroke_color=self.config.colors.grid, thickness=0.5)
 
-    def _draw_datum_board(self, drawing: Drawing, position: Vec2DLike):
+    def _draw_datum_board(self, drawing: Drawing, position: Vec2Like):
         ctx = drawing.context
         img = _DATUM_BOARD_IMG
 
@@ -141,7 +141,7 @@ class _TopScene:
         drawing.draw_circle(x, y, clearance, fill_color=mask_color)
         drawing.draw_circle(x, y, radius, fill_color=copper_color)
 
-    def _draw_bottom_camera(self, drawing: Drawing, position: Vec2DLike):
+    def _draw_bottom_camera(self, drawing: Drawing, position: Vec2Like):
         drawing.draw_circle(*position, radius=22, fill_color="#fff")
         drawing.draw_circle(*position, radius=10, fill_color="#000")
         drawing.draw_circle(*position, radius=6, fill_color="#333")
@@ -157,11 +157,11 @@ class _TopScene:
         )
 
     def _draw_nozzle_mark(self, drawing: Drawing, circle: TupleXYR):
-        drawing.draw_rect(BBox2D.create_center_and_size(circle[:2], (10, 10)), fill_color="#f2ff5e")
+        drawing.draw_rect(BBox2.create_center_and_size(circle[:2], (10, 10)), fill_color="#f2ff5e")
         drawing.draw_circle(*circle, fill_color="#333")
 
     def _draw_camera_frame(self, drawing: Drawing, camera: CameraPose):
-        bb = BBox2D(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))
+        bb = BBox2(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))
         thickness = 1
         color = self.config.colors.debug
         drawing.draw_rect(bb, stroke_color=color, thickness=thickness)
@@ -228,7 +228,7 @@ class _BottomScene:
         # Crosshairs
         drawing.draw_crosshairs(*state.bottom_camera.position(), radius=100, stroke_color="#f00", thickness=0.02)
 
-    def _draw_grid(self, drawing: Drawing, center: Vec2DLike):
+    def _draw_grid(self, drawing: Drawing, center: Vec2Like):
         drawing.draw_grid(center, spacing=5, stroke_color="#fff2", thickness=0.1)
 
     def _draw_sot_233(self, drawing: Drawing, transform: Matrix3):
@@ -250,16 +250,16 @@ class _BottomScene:
         drawing.context.set_transform(*(t0 @ transform).to_affine())
 
         drawing.draw_rect(
-            BBox2D.create_center_and_size((0, 0), (b_w, b_h)),
+            BBox2.create_center_and_size((0, 0), (b_w, b_h)),
             fill_color=body_color,
         )
         drawing.draw_rect(
-            BBox2D.create_center_and_size((0, b_h / 2 + p4_h / 2), (p4_w, p4_h)),
+            BBox2.create_center_and_size((0, b_h / 2 + p4_h / 2), (p4_w, p4_h)),
             fill_color=pin_color,
         )
         for p in (-1, 0, 1):
             drawing.draw_rect(
-                BBox2D.create_center_and_size((p * p_sp, -(b_h / 2 + p_h / 2)), (p_w, p_h)),
+                BBox2.create_center_and_size((p * p_sp, -(b_h / 2 + p_h / 2)), (p_w, p_h)),
                 fill_color=pin_color,
             )
 
@@ -285,11 +285,11 @@ class Nozzle:
     focal_length: float = 50
 
     state: NozzleState = field(default_factory=NozzleState)
-    camera_position: Vec2DLike = (0, 0)
+    camera_position: Vec2Like = (0, 0)
 
     def draw_bottom(self, drawing: Drawing):
         ctx = drawing.context
-        relative_position = self.state.position() - Vec2D(self.camera_position)
+        relative_position = self.state.position() - Vec2(self.camera_position)
 
         ctx.save()
         ctx.translate(*self.camera_position)

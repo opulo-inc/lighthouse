@@ -52,7 +52,7 @@ from functools import cached_property
 from typing import Protocol
 
 from glimmer.common import colormaps, logging
-from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, Matrix3, OBBox2, Vec2, Vec2Like
 from glimmer.vision import Annotator, ImageGridChart, VisionImage
 
 from .vision.part_detection import PartDetectionFn, PartDetectionResult
@@ -116,7 +116,7 @@ class PartAligner:
 
         self._log.info(f"starting alignment, target={target_rotation::sh}")
 
-        measure_position = Vec2D(0, 0)
+        measure_position = Vec2(0, 0)
         nozzle_rotation = target_rotation
         result = None
 
@@ -153,7 +153,7 @@ class PartAligner:
         self,
         *,
         target_rotation: Angle | float,
-        nozzle_position: Vec2DLike,  # NOTE: camera space!
+        nozzle_position: Vec2Like,  # NOTE: camera space!
         nozzle_rotation: Angle | float,
     ) -> PartAlignmentResult:
         """Perform a single alignment and measurement step."""
@@ -164,7 +164,7 @@ class PartAligner:
         if not isinstance(nozzle_rotation, Angle):
             nozzle_rotation = Angle(degrees=nozzle_rotation)
 
-        nozzle_position = Vec2D(nozzle_position)
+        nozzle_position = Vec2(nozzle_position)
 
         # Move the nozzle, take a picture.
         self.move_fn(nozzle_position.x, nozzle_position.y, nozzle_rotation.degrees)
@@ -227,18 +227,18 @@ class PartAlignmentResult:
     image: VisionImage
     detected: PartDetectionResult
 
-    target_position: Vec2D  # in camera space, always (0, 0) (camera center). included for completeness.
+    target_position: Vec2  # in camera space, always (0, 0) (camera center). included for completeness.
     target_rotation: Angle  # in camera space
 
-    nozzle_position: Vec2D  # in camera space
+    nozzle_position: Vec2  # in camera space
     nozzle_rotation: Angle  # in camera space
 
-    delta_position: Vec2D  # in camera space
+    delta_position: Vec2  # in camera space
     delta_rotation: Angle  # in camera space
-    axis_of_rotation: Vec2D  # in camera space
-    post_rotation_position: Vec2D  # in camera space
+    axis_of_rotation: Vec2  # in camera space
+    post_rotation_position: Vec2  # in camera space
 
-    next_nozzle_position: Vec2D  # in camera space
+    next_nozzle_position: Vec2  # in camera space
     next_nozzle_rotation: Angle  # in camera space
 
     def label(self) -> str:
@@ -256,26 +256,26 @@ class PartAlignmentResult:
         )
 
     @property
-    def measured(self) -> OBBox2D:
+    def measured(self) -> OBBox2:
         """The part bounding box in camera space before any movement, same as `detected.obb.camera`."""
         return self.detected.obb.camera
 
     obb_0 = measured
 
     @cached_property
-    def obb_1(self) -> OBBox2D:
+    def obb_1(self) -> OBBox2:
         """The part bounding box after rotating to correct angular displacement."""
         m_dt_e = Matrix3.create_rotation(self.delta_rotation, self.axis_of_rotation)
         return self.obb_0.transform(m_dt_e)
 
     @cached_property
-    def obb_2(self) -> OBBox2D:
+    def obb_2(self) -> OBBox2:
         """The part bounding box after rotating to correct angular displacement and translating to correct linear
         displacement."""
         m_dp = Matrix3.create_translation(self.delta_position)
         return self.obb_1.transform(m_dp)
 
-    def rotational_motion_info(self) -> tuple[Vec2D, Angle, Angle, float]:
+    def rotational_motion_info(self) -> tuple[Vec2, Angle, Angle, float]:
         e = self.axis_of_rotation
         obb_0 = self.obb_0
         obb_1 = self.obb_1
@@ -454,14 +454,14 @@ class PartAlignmentResult:
 def solve_alignment(
     detected: PartDetectionResult,
     target_rotation: Angle,
-    nozzle_position: Vec2D,
+    nozzle_position: Vec2,
     nozzle_rotation: Angle,
 ) -> PartAlignmentResult:
     """Given a measured **pose** determine the motion (translation and rotation) needed to align it with a **target**
     pose."""
 
     # NOTE: pₜ = (0, 0), since the goal is to position the part in the dead center of camera space.
-    target_position = Vec2D(0, 0)
+    target_position = Vec2(0, 0)
 
     measured = detected.obb.camera
 

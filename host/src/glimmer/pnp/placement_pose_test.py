@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.geometry import Angle, CameraPose, Vec2D
+from glimmer.common.geometry import Angle, CameraPose, Vec2
 from glimmer.common.testing.image_diff import assert_images
 from glimmer.vision import Annotator
 
@@ -16,7 +16,7 @@ from .placement_pose import PlacementPose
 
 
 def test_placement_transforms():
-    board_world_position = Vec2D(50, 100)
+    board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
         rotation=Angle(degrees=0),
@@ -52,7 +52,7 @@ def test_placement_transforms_with_local_rotation():
     # but should appear within the local spatial transform. This is needed to match footprints and draw orientation
     # markers correctly.
 
-    board_world_position = Vec2D(50, 100)
+    board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
         rotation=Angle(degrees=0),
@@ -70,14 +70,14 @@ def test_placement_transforms_with_local_rotation():
     assert fid1_pose.local_to_world((0, 0)).is_close(board_world_position + placement_board_position), (
         "local origin should map to expected world position regardless of rotation"
     )
-    assert fid1_pose.local_to_world((1, 0)).is_close(board_world_position + placement_board_position + Vec2D(0, 1)), (
+    assert fid1_pose.local_to_world((1, 0)).is_close(board_world_position + placement_board_position + Vec2(0, 1)), (
         "local directional vector should rotate counterclockwise when transformed to world space"
     )
 
 
 def test_placement_transforms_with_board_rotation():
     # Test transforms with the board rotated, which should affect the world position of all placements.
-    board_world_position = Vec2D(50, 100)
+    board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
         rotation=Angle(degrees=90),
@@ -86,7 +86,7 @@ def test_placement_transforms_with_board_rotation():
     fid1_placement = placements["FID1"]
     fid1_pose = PlacementPose(fid1_placement, board_pose=board_pose)
     placement_board_position = fid1_placement.position
-    placement_world_position = board_world_position + Vec2D(-placement_board_position.y, placement_board_position.x)
+    placement_world_position = board_world_position + Vec2(-placement_board_position.y, placement_board_position.x)
 
     # Check basics
     assert fid1_pose.board.forward.map_point(board_world_position) == (0, 0), (
@@ -97,7 +97,7 @@ def test_placement_transforms_with_board_rotation():
     )
 
     # This is where board rotation comes into play. Note that board rotation is counterclockwise.
-    assert fid1_pose.board.forward.map_point(board_world_position + Vec2D(1, 1)) == (1, -1), (
+    assert fid1_pose.board.forward.map_point(board_world_position + Vec2(1, 1)) == (1, -1), (
         "world -> board should rotate points counterclockwise"
     )
     assert fid1_pose.world_position().is_close(placement_world_position), (
@@ -110,13 +110,13 @@ def test_placement_transforms_with_board_rotation():
     assert fid1_pose.local_to_world((0, 0)).is_close(placement_world_position), (
         "local origin should map to expected world position regardless of placement rotation"
     )
-    assert fid1_pose.local_to_world((1, 0)).is_close(placement_world_position + Vec2D(0, 1)), (
+    assert fid1_pose.local_to_world((1, 0)).is_close(placement_world_position + Vec2(0, 1)), (
         "local directional vector should rotate counterclockwise when transformed to world space"
     )
 
 
 def test_placement_to_image_transform():
-    board_world_position = Vec2D(50, 100)
+    board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
         rotation=Angle(degrees=0),
@@ -148,7 +148,7 @@ def test_placement_to_image_transform():
     assert p2i.forward.map_point(0, 0).is_close(camera_pose.image_center), (
         "origin should map to image center regardless of rotation"
     )
-    assert p2i.forward.map_point(1, 0).is_close(camera_pose.image_center + Vec2D(0, -10)), (
+    assert p2i.forward.map_point(1, 0).is_close(camera_pose.image_center + Vec2(0, -10)), (
         "directional vector should be rotated counterclockwise in image space"
     )
 

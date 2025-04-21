@@ -7,9 +7,9 @@ import rich.pretty
 from pydantic import TypeAdapter
 
 from .angle import Angle
-from .bbox2d import BBox2D
+from .bbox2 import BBox2
 from .matrix3 import Matrix3
-from .vec2d import Vec2D
+from .vec2 import Vec2
 
 
 def test_construct():
@@ -38,14 +38,14 @@ def test_create_identity():
     assert m.is_identity()
 
     assert m @ m == m
-    assert (m @ Vec2D(100, -100)) == Vec2D(100, -100)
+    assert (m @ Vec2(100, -100)) == Vec2(100, -100)
 
 
 def test_create_translation():
     m = Matrix3.create_translation(100, -100)
     assert list(m) == [1, 0, 100, 0, 1, -100, 0, 0, 1]
 
-    assert (m @ Vec2D(100, -100)) == Vec2D(200, -200)
+    assert (m @ Vec2(100, -100)) == Vec2(200, -200)
 
 
 def test_create_scale():
@@ -53,7 +53,7 @@ def test_create_scale():
 
     assert list(m) == [2, 0, 0, 0, -2, 0, 0, 0, 1]
 
-    assert (m @ Vec2D(100, -100)) == Vec2D(200, 200)
+    assert (m @ Vec2(100, -100)) == Vec2(200, 200)
 
 
 def test_create_rotation():
@@ -63,52 +63,52 @@ def test_create_rotation():
 
     # With Angle
     m = Matrix3.create_rotation(Angle(degrees=90))
-    assert (m @ Vec2D(100, 0)).is_close((0, 100))
+    assert (m @ Vec2(100, 0)).is_close((0, 100))
 
     # With radians
     m = Matrix3.create_rotation(Angle(radians=np.pi / 2))
-    print(m @ Vec2D(100, 0))
-    assert (m @ Vec2D(100, 0)).is_close((0, 100))
+    print(m @ Vec2(100, 0))
+    assert (m @ Vec2(100, 0)).is_close((0, 100))
 
     # With degrees
     m = Matrix3.create_rotation(90)
-    assert (m @ Vec2D(100, 0)).is_close((0, 100))
+    assert (m @ Vec2(100, 0)).is_close((0, 100))
 
     # With pivot
     m = Matrix3.create_rotation(Angle(radians=np.pi / 2), pivot=(100, 100))
-    tv = m @ Vec2D(100, 0)
+    tv = m @ Vec2(100, 0)
     assert tv.is_close((200, 100))
     m = Matrix3.create_rotation(-Angle(radians=np.pi / 4), pivot=(-100, -100))
-    tv = m @ Vec2D(100, 0)
+    tv = m @ Vec2(100, 0)
     assert tv.is_close((112.132, -170.711), 1e-3)
 
 
 def test_create_rect_to_rect_empty():
     # src and dst both empty
-    src = BBox2D.create_empty()
-    dst = BBox2D.create_empty()
+    src = BBox2.create_empty()
+    dst = BBox2.create_empty()
     assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
     # src empty, dst valid
-    src = BBox2D.create_empty()
-    dst = BBox2D((0, 0), (100, 100))
+    src = BBox2.create_empty()
+    dst = BBox2((0, 0), (100, 100))
     assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
     # src valid, dst empty
-    dst = BBox2D((0, 0), (100, 100))
-    src = BBox2D.create_empty()
+    dst = BBox2((0, 0), (100, 100))
+    src = BBox2.create_empty()
     assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
 
 def test_create_rect_to_rect():
     # Same src and dst, should return identity matrix regardless of fill mode.
-    src = BBox2D((0, 0), (100, 100))
-    dst = BBox2D((0, 0), (100, 100))
+    src = BBox2((0, 0), (100, 100))
+    dst = BBox2((0, 0), (100, 100))
     assert Matrix3.create_rect_to_rect(src, dst).is_identity()
 
     # dst is twice as large as src, but with the same origin and aspect ratio
-    src = BBox2D((0, 0), (100, 100))
-    dst = BBox2D((0, 0), (200, 200))
+    src = BBox2((0, 0), (100, 100))
+    dst = BBox2((0, 0), (200, 200))
     m3 = Matrix3.create_rect_to_rect(src, dst)
     assert m3.get_translate() == (0, 0)
     assert m3.get_scale() == (2, 2)
@@ -116,8 +116,8 @@ def test_create_rect_to_rect():
     assert m3 @ src.bottom_right == dst.bottom_right
 
     # src and dst are the same size, but dst is translated.
-    src = BBox2D((0, 0), (100, 100))
-    dst = BBox2D((100, 100), (200, 200))
+    src = BBox2((0, 0), (100, 100))
+    dst = BBox2((100, 100), (200, 200))
     m3 = Matrix3.create_rect_to_rect(src, dst)
     assert m3.get_translate() == (100, 100)
     assert m3.get_scale() == (1, 1)
@@ -125,8 +125,8 @@ def test_create_rect_to_rect():
     assert m3 @ src.bottom_right == dst.bottom_right
 
     # src has a different aspect ratio than dst. By default, this should *stretch* the transform.
-    src = BBox2D((0, 0), (100, 50))
-    dst = BBox2D((0, 0), (100, 100))
+    src = BBox2((0, 0), (100, 50))
+    dst = BBox2((0, 0), (100, 100))
     m3 = Matrix3.create_rect_to_rect(src, dst)
     assert m3.get_scale() == (1, 2)
     assert m3 @ src.top_left == dst.top_left
@@ -134,8 +134,8 @@ def test_create_rect_to_rect():
 
     # src has a different aspect ratio than dst but same *width*, it should now be centered vertically
     # and not modify scale at all.
-    src = BBox2D((0, 0), (100, 50))
-    dst = BBox2D((0, 0), (100, 100))
+    src = BBox2((0, 0), (100, 50))
+    dst = BBox2((0, 0), (100, 100))
     m3 = Matrix3.create_rect_to_rect(src, dst, "center")
     assert m3.get_scale() == (1, 1)
     assert m3 @ src.top_left != dst.top_left
@@ -151,8 +151,8 @@ def test_create_rect_to_rect():
 
     # src has a different aspect ratio than dst but same *height*, it should now be centered horizontally
     # and not modify scale at all.
-    src = BBox2D((0, 0), (50, 100))
-    dst = BBox2D((0, 0), (100, 100))
+    src = BBox2((0, 0), (50, 100))
+    dst = BBox2((0, 0), (100, 100))
     m3 = Matrix3.create_rect_to_rect(src, dst, "center")
     assert m3.get_scale() == (1, 1)
     assert m3 @ src.top_left != dst.top_left
@@ -167,8 +167,8 @@ def test_create_rect_to_rect():
     assert m3 @ src.center != dst.center
 
     # More advanced test: dst is a 1:1 ratio box centered on 0,0. src is a 2:1 ratio box off in the ether.
-    src = BBox2D((1000, 1000), (2000, 1500))
-    dst = BBox2D((-100, -100), (100, 100))
+    src = BBox2((1000, 1000), (2000, 1500))
+    dst = BBox2((-100, -100), (100, 100))
     m3 = Matrix3.create_rect_to_rect(src, dst, "center")
     assert m3 @ src.center == dst.center
 
@@ -370,14 +370,14 @@ def test_map_point():
     assert t1.map_point((-100, -100)) == (0, 0)
 
     # with one vector argument
-    assert t1.map_point(Vec2D(-100, -100)) == (0, 0)
+    assert t1.map_point(Vec2(-100, -100)) == (0, 0)
 
 
 def test_map_points():
     t1 = Matrix3.create_translation(100, 100)
 
-    points = [Vec2D(0, 0), Vec2D(100, 100), Vec2D(-100, -100)]
-    expected = [Vec2D(100, 100), Vec2D(200, 200), Vec2D(0, 0)]
+    points = [Vec2(0, 0), Vec2(100, 100), Vec2(-100, -100)]
+    expected = [Vec2(100, 100), Vec2(200, 200), Vec2(0, 0)]
 
     # with list of vectors
     assert list(t1.map_points(points)) == expected

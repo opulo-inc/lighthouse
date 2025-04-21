@@ -7,7 +7,7 @@
 
 import pytest
 
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 from glimmer.machineio.marlin_i2cio import MarlinI2CIO
 from glimmer.machineio.serial_gcodeio import SerialGCodeIO
 from glimmer.simulator.lumen_simulator import LumenSimulator
@@ -88,7 +88,7 @@ def test_move_constrains_axes(simulator: LumenSimulator, controller: LumenMotion
 def test_move_backlash_compensation(simulator, controller: LumenMotionController):
     simulator.record = True
     controller.settings.apply_axis_limits = False
-    controller.set_backlash_compensation(enabled=True, direction=Vec2D(1, 1))
+    controller.set_backlash_compensation(enabled=True, direction=Vec2(1, 1))
 
     # Moving in the preferred direction shouldn't apply any additional moves.
     controller.reset()

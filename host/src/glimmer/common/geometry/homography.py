@@ -12,12 +12,12 @@ import numpy as np
 
 from . import _opencv
 from .matrix3 import Matrix3
-from .vec2d import Vec2DLike
+from .vec2 import Vec2Like
 
 
 def estimate_affine_2d(
-    src_points: Sequence[Vec2DLike] | np.ndarray,
-    dst_points: Sequence[Vec2DLike] | np.ndarray,
+    src_points: Sequence[Vec2Like] | np.ndarray,
+    dst_points: Sequence[Vec2Like] | np.ndarray,
 ) -> Matrix3:
     """Estimates an affine transformation matrix between two corellated sets of points.
 

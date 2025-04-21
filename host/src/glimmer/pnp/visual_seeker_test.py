@@ -5,7 +5,7 @@
 
 import pytest
 
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.vision.image import VisionImage
 
@@ -13,15 +13,15 @@ from .visual_seeker import VisualSeeker
 
 
 class TargetStub:
-    def __init__(self, *, target: Vec2D, measure_error_factor: float = 1):
+    def __init__(self, *, target: Vec2, measure_error_factor: float = 1):
         super().__init__()
-        self.position = Vec2D(0, 0)
+        self.position = Vec2(0, 0)
         self.target = target
         self.moves = []
         self.measure_error_factor = measure_error_factor
 
     def move(self, x: float, y: float):
-        dst = Vec2D(x, y)
+        dst = Vec2(x, y)
         self.moves.append(dst)
         self.position = dst
 
@@ -33,15 +33,15 @@ class TargetStub:
         )
         return VisionImage.create(0, 0, camera_pose=camera_pose)
 
-    def measure(self, image: VisionImage) -> Vec2D:
+    def measure(self, image: VisionImage) -> Vec2:
         return (self.target - self.position).scale(self.measure_error_factor)
 
 
 def test_visual_seek_simple():
-    stub = TargetStub(target=Vec2D(5, 5))
+    stub = TargetStub(target=Vec2(5, 5))
     seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
-    result = seeker.seek(starting_position=Vec2D(1, 1))
+    result = seeker.seek(starting_position=Vec2(1, 1))
 
     assert result.next_measurement_position == (5, 5), "should report that the final position is (5, 5)"
     assert result.cumulative_offset == (4, 4), "should report that the overall offset from start to actual is (4, 4)"
@@ -56,12 +56,12 @@ def test_visual_seek_simple():
 
 
 def test_visual_seek_without_motion_comp_undershoot():
-    stub = TargetStub(target=Vec2D(1, 1), measure_error_factor=0.8)
+    stub = TargetStub(target=Vec2(1, 1), measure_error_factor=0.8)
     seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
     tolerance = 0.01
 
     result = seeker.seek(
-        starting_position=Vec2D(0, 0),
+        starting_position=Vec2(0, 0),
         tolerance=0.01,
         apply_motion_compensation=False,
     )
@@ -74,10 +74,10 @@ def test_visual_seek_without_motion_comp_undershoot():
 
 
 def test_visual_seek_with_motion_comp_undershoot():
-    stub = TargetStub(target=Vec2D(1, 1), measure_error_factor=0.8)
+    stub = TargetStub(target=Vec2(1, 1), measure_error_factor=0.8)
     seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
-    result = seeker.seek(starting_position=Vec2D(0, 0))
+    result = seeker.seek(starting_position=Vec2(0, 0))
 
     assert result.next_measurement_position == (1, 1), "should report that the final position is (1, 1)"
     assert result.cumulative_offset == (1, 1), "should report that the overall offset from start to actual is (1, 1)"
@@ -86,10 +86,10 @@ def test_visual_seek_with_motion_comp_undershoot():
 
 
 def test_visual_seek_with_motion_comp_overshoot():
-    stub = TargetStub(target=Vec2D(1, 1), measure_error_factor=1.2)
+    stub = TargetStub(target=Vec2(1, 1), measure_error_factor=1.2)
     seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)
 
-    result = seeker.seek(starting_position=Vec2D(0, 0))
+    result = seeker.seek(starting_position=Vec2(0, 0))
 
     assert result.next_measurement_position == (1, 1), "should report that the final position is (1, 1)"
     assert result.cumulative_offset == (1, 1), "should report that the overall offset from start to actual is (1, 1)"
@@ -99,16 +99,16 @@ def test_visual_seek_with_motion_comp_overshoot():
 @pytest.mark.parametrize(
     ("target", "start"),
     [
-        (Vec2D(5, 5), Vec2D(1, 1)),
-        (Vec2D(-5, -5), Vec2D(1, 1)),
-        (Vec2D(5, -5), Vec2D(1, 1)),
-        (Vec2D(-5, 5), Vec2D(1, 1)),
-        (Vec2D(5, 5), Vec2D(-1, 1)),
-        (Vec2D(5, 5), Vec2D(1, -1)),
-        (Vec2D(5, 5), Vec2D(-1, -1)),
+        (Vec2(5, 5), Vec2(1, 1)),
+        (Vec2(-5, -5), Vec2(1, 1)),
+        (Vec2(5, -5), Vec2(1, 1)),
+        (Vec2(-5, 5), Vec2(1, 1)),
+        (Vec2(5, 5), Vec2(-1, 1)),
+        (Vec2(5, 5), Vec2(1, -1)),
+        (Vec2(5, 5), Vec2(-1, -1)),
     ],
 )
-def test_visual_seek_quadrants_with_compensation(target: Vec2D, start: Vec2D):
+def test_visual_seek_quadrants_with_compensation(target: Vec2, start: Vec2):
     # This test ensures that VisualSeeker doesn't have any bias to any specific quadrants.
     stub = TargetStub(target=target, measure_error_factor=0.9)
     seeker = VisualSeeker(move_fn=stub.move, capture_image_fn=stub.capture, measure_fn=stub.measure)

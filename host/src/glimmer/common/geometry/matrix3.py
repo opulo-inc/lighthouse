@@ -28,7 +28,7 @@ import pydantic
 import pydantic_core
 
 from .angle import Angle
-from .bbox2d import BBox2D
+from .bbox2 import BBox2
 from .scalar import format_scalars
 from .string_formatting import (
     LONG_FORM,
@@ -36,7 +36,7 @@ from .string_formatting import (
     SHORT_FORM,
     parse_composite_format_spec,
 )
-from .vec2d import Vec2D, Vec2DLike
+from .vec2 import Vec2, Vec2Like
 
 type _6Elements = tuple[float, float, float, float, float, float]
 type _9Elements = tuple[float, float, float, float, float, float, float, float, float]
@@ -86,7 +86,7 @@ class Matrix3:
         | 0 0 1 |
     ```
 
-    NOTE: Matrices, like Vec2D and Vec3D, should be considered immutable.
+    NOTE: Matrices, like Vec2 and Vec3, should be considered immutable.
     NOTE: the matrix is represented in row-major order. When flattened, elements are arranged as:
 
     ```
@@ -161,15 +161,15 @@ class Matrix3:
 
     @overload
     @classmethod
-    def create_translation(cls, tx: Vec2DLike) -> Matrix3: ...
+    def create_translation(cls, tx: Vec2Like) -> Matrix3: ...
     @overload
     @classmethod
     def create_translation(cls, tx: SupportsFloat, ty: SupportsFloat) -> Matrix3: ...
     @overload
     @classmethod
-    def create_translation(cls, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3: ...
+    def create_translation(cls, tx: Vec2Like | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3: ...
     @classmethod
-    def create_translation(cls, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
+    def create_translation(cls, tx: Vec2Like | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
         """Creates a new matrix that translates by `(tx, ty)`.
 
         The returned matrix is:
@@ -180,21 +180,21 @@ class Matrix3:
             |  0   0   1  |
         ```
         """
-        tx, ty = Vec2D(tx, ty)
+        tx, ty = Vec2(tx, ty)
         assert ty is not None
         return cls((1, 0, tx, 0, 1, ty, 0, 0, 1), _flags=0)
 
     @overload
     @classmethod
-    def create_scale(cls, sx: Vec2DLike) -> Matrix3: ...
+    def create_scale(cls, sx: Vec2Like) -> Matrix3: ...
     @overload
     @classmethod
     def create_scale(cls, sx: SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
     @overload
     @classmethod
-    def create_scale(cls, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
+    def create_scale(cls, sx: Vec2Like | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
     @classmethod
-    def create_scale(cls, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
+    def create_scale(cls, sx: Vec2Like | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
         """Creates a new matrix that scales by `(sx, xy)`.
 
         If `sy` is omitted, it's set the same as `sx`.
@@ -207,7 +207,7 @@ class Matrix3:
             |  0   0   1  |
         ```
         """
-        sx, sy = Vec2D(sx, sx if sy is None and isinstance(sx, SupportsFloat) else sy)
+        sx, sy = Vec2(sx, sx if sy is None and isinstance(sx, SupportsFloat) else sy)
 
         return cls((sx, 0, 0, 0, sy, 0, 0, 0, 1), _flags=0)
 
@@ -215,7 +215,7 @@ class Matrix3:
     def create_rotation(
         cls,
         angle: Angle | float,
-        pivot: Vec2DLike | None = None,
+        pivot: Vec2Like | None = None,
     ) -> Matrix3:
         """Creates a new matrix that rotates by `angle` with an optional pivot point.
 
@@ -240,7 +240,7 @@ class Matrix3:
         if not isinstance(angle, Angle):
             angle = Angle(degrees=angle)
 
-        px, py = Vec2D(pivot or (0, 0))
+        px, py = Vec2(pivot or (0, 0))
 
         sin_t, cos_t = angle.sincos()
 
@@ -317,7 +317,7 @@ class Matrix3:
 
     @classmethod
     def create_rect_to_rect(
-        cls, src: BBox2D, dst: BBox2D, scale_to_fit: Literal["fill", "center", "start", "end"] = "fill"
+        cls, src: BBox2, dst: BBox2, scale_to_fit: Literal["fill", "center", "start", "end"] = "fill"
     ) -> Matrix3:
         """Creates a matrix that scales and translates `src` to `dst`.
 
@@ -480,27 +480,27 @@ class Matrix3:
         return self.__class__(cast(_NPMat3x3, result))
 
     @overload
-    def translate(self, tx: Vec2DLike) -> Matrix3: ...
+    def translate(self, tx: Vec2Like) -> Matrix3: ...
     @overload
     def translate(self, tx: SupportsFloat, ty: SupportsFloat) -> Matrix3: ...
-    def translate(self, tx: Vec2DLike | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
+    def translate(self, tx: Vec2Like | SupportsFloat, ty: SupportsFloat | None = None) -> Matrix3:
         """Shortcut to `self @ make_translation(tx, ty)"""
         return self @ Matrix3.create_translation(tx, ty)
 
     @overload
-    def scale(self, sx: Vec2DLike) -> Matrix3: ...
+    def scale(self, sx: Vec2Like) -> Matrix3: ...
     @overload
     def scale(self, sx: SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
     @overload
-    def scale(self, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
-    def scale(self, sx: Vec2DLike | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
+    def scale(self, sx: Vec2Like | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3: ...
+    def scale(self, sx: Vec2Like | SupportsFloat, sy: SupportsFloat | None = None) -> Matrix3:
         """Shortcut to `self @ make_scale(sx, sy)."""
         return self @ Matrix3.create_scale(sx, sy)
 
     def rotate(
         self,
         angle: Angle | float,
-        pivot: Vec2DLike | None = None,
+        pivot: Vec2Like | None = None,
     ) -> Matrix3:
         """Shortcut to `self @ rotate(angle, pivot)`."""
         return self @ Matrix3.create_rotation(angle, pivot)
@@ -520,22 +520,22 @@ class Matrix3:
 
         return x_, y_
 
-    def map_origin(self) -> Vec2D:
+    def map_origin(self) -> Vec2:
         """Returns `(0, 0)` multiplied by this matrix. Shortcut to `map_point(0, 0)`."""
         return self.map_point(0, 0)
 
     @overload
-    def map_point(self, v_x: SupportsFloat, y: SupportsFloat) -> Vec2D: ...
+    def map_point(self, v_x: SupportsFloat, y: SupportsFloat) -> Vec2: ...
     @overload
-    def map_point(self, v_x: Vec2DLike) -> Vec2D: ...
-    def map_point(self, v_x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None) -> Vec2D:
+    def map_point(self, v_x: Vec2Like) -> Vec2: ...
+    def map_point(self, v_x: Vec2Like | SupportsFloat, y: SupportsFloat | None = None) -> Vec2:
         """Applies forward transformation to the given point."""
         if self._flags & _IS_ZERO:
-            return Vec2D(0, 0)
+            return Vec2(0, 0)
         if self._flags & _IS_IDENTITY:
-            return Vec2D(v_x, y)
+            return Vec2(v_x, y)
 
-        x, y = Vec2D(v_x, y)
+        x, y = Vec2(v_x, y)
 
         x_, y_ = self._map_xyz(
             self._3x3,
@@ -545,23 +545,23 @@ class Matrix3:
             perspective=bool(self._flags & _IS_PERSPECTIVE),
         )
 
-        return Vec2D(x_, y_)
+        return Vec2(x_, y_)
 
-    def map_points(self, points: Iterable[Vec2DLike]) -> Generator[Vec2D]:
+    def map_points(self, points: Iterable[Vec2Like]) -> Generator[Vec2]:
         """Applies forward transformation to the given points."""
         return (self.map_point(v) for v in points)
 
-    def map_vector(self, vec: Vec2DLike) -> Vec2D:
+    def map_vector(self, vec: Vec2Like) -> Vec2:
         """Like `map_point()`, but ignores any translation.
 
         Ref:
         - https://api.skia.org/classSkMatrix.html#abafffbeeb2e2a17c2adb87170dc1ffeb"""
         if self._flags & _IS_ZERO:
-            return Vec2D(0, 0)
+            return Vec2(0, 0)
         if self._flags & _IS_IDENTITY:
-            return Vec2D(vec)
+            return Vec2(vec)
 
-        x, y = Vec2D(vec)
+        x, y = Vec2(vec)
         m33 = self._3x3.copy()
         m33[0, 2] = 0
         m33[1, 2] = 0
@@ -573,9 +573,9 @@ class Matrix3:
             1.0,
             perspective=bool(self._flags & _IS_PERSPECTIVE),
         )
-        return Vec2D(x_, y_)
+        return Vec2(x_, y_)
 
-    def map_direction(self, direction: Vec2DLike | Angle) -> Angle:
+    def map_direction(self, direction: Vec2Like | Angle) -> Angle:
         """Shortcut for map_vector with a vector or angle that returns the resulting vector's rotation"""
         if isinstance(direction, Angle):
             direction = direction.direction()
@@ -635,12 +635,12 @@ class Matrix3:
     @overload
     def __matmul__(self, other: Matrix3) -> Matrix3: ...
     @overload
-    def __matmul__(self, other: Vec2D) -> Vec2D: ...
-    def __matmul__(self, other: Matrix3 | Vec2D) -> Matrix3 | Vec2D:
+    def __matmul__(self, other: Vec2) -> Vec2: ...
+    def __matmul__(self, other: Matrix3 | Vec2) -> Matrix3 | Vec2:
         match other:
             case Matrix3():
                 return self.concat(other)
-            case Vec2D():
+            case Vec2():
                 return self.map_point(other)
             case _:
                 raise TypeError

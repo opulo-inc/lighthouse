@@ -5,7 +5,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from glimmer.common.geometry import Angle, CameraPose, HasCameraPose, Matrix3, SpatialTransform, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, CameraPose, HasCameraPose, Matrix3, SpatialTransform, Vec2, Vec2Like
 from glimmer.common.geometry.homography import estimate_affine_2d
 
 
@@ -36,7 +36,7 @@ class BoardPose:
     """The matrices describing transformations from world to board space."""
 
     @classmethod
-    def create_from_position_and_rotation(cls, *, position: Vec2DLike, rotation: Angle | None = None):
+    def create_from_position_and_rotation(cls, *, position: Vec2Like, rotation: Angle | None = None):
         """Creates a board pose from basic world position and rotation.
 
         Rotation is **counter-clockwise**, matching KiCAD, and pivots around the board place origin, which is typically
@@ -52,8 +52,8 @@ class BoardPose:
     def create_from_corresponding_points(
         cls,
         *,
-        world_points: Sequence[Vec2D],
-        board_points: Sequence[Vec2D],
+        world_points: Sequence[Vec2],
+        board_points: Sequence[Vec2],
     ):
         """Creates a board pose by estimating the homography between a set of cooresponding world and board points."""
         estimated = estimate_affine_2d(src_points=world_points, dst_points=board_points)
@@ -72,16 +72,16 @@ class BoardPose:
         camera_pose = CameraPose.ensure_camera_pose(camera_pose)
         return SpatialTransform(forward=camera_pose.world_camera.forward @ self.world.reverse)
 
-    def board_to_world(self, v: Vec2DLike) -> Vec2D:
+    def board_to_world(self, v: Vec2Like) -> Vec2:
         """Shortcut to `self.world.reverse.map.point()`"""
         return self.world.reverse.map_point(v)
 
-    def world_to_board(self, v: Vec2DLike) -> Vec2D:
+    def world_to_board(self, v: Vec2Like) -> Vec2:
         """Shortcut to `self.world.forward.map.point()`"""
         return self.world.forward.map_point(v)
 
     @property
-    def position(self) -> Vec2D:
+    def position(self) -> Vec2:
         """The board pose's position in world space. The position is the local origin (0, 0) mapped to world space."""
         return self.board_to_world((0, 0))
 

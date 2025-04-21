@@ -13,7 +13,7 @@ from typing import Any, override
 from rich import print
 
 from glimmer.common import resources
-from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, TupleXYR, Vec2D
+from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, TupleXYR, Vec2
 from glimmer.vision import Annotator, VisionImage
 from glimmer.vision.ground_truth import (
     IInput,
@@ -111,17 +111,17 @@ class Result(IResult):
         return max(0, 1.0 - self.positional_error)
 
     @property
-    def positional_offset(self) -> Vec2D:
+    def positional_offset(self) -> Vec2:
         actual, expected = self.actual_camera_space, self.expected_camera_space
         if actual is None:
-            return Vec2D(inf, inf)
+            return Vec2(inf, inf)
 
         return expected.xy - actual.xy
 
     @property
-    def positional_offset_mm(self) -> Vec2D:
+    def positional_offset_mm(self) -> Vec2:
         if self.actual is None:
-            return Vec2D(inf, inf)
+            return Vec2(inf, inf)
 
         return self.expected_mm.xy - self.actual.tip.world.xy
 

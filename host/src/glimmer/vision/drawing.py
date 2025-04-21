@@ -25,7 +25,7 @@ from glimmer.common.canvas2d import (
 )
 from glimmer.common.canvas2d.color import ensure_color4f
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
-from glimmer.common.geometry import Angle, BBox2D, Matrix3, OBBox2D, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, BBox2, Matrix3, OBBox2, Vec2, Vec2Like
 
 
 class Drawing(ImageEncodingWithToImageMixin):
@@ -106,10 +106,10 @@ class Drawing(ImageEncodingWithToImageMixin):
 
     def draw_rect(
         self,
-        rect: BBox2D | tuple[Vec2DLike, Vec2DLike],
+        rect: BBox2 | tuple[Vec2Like, Vec2Like],
         **kw: Unpack[DrawingKw],
     ):
-        start, end = (rect.start, rect.end) if isinstance(rect, BBox2D) else rect
+        start, end = (rect.start, rect.end) if isinstance(rect, BBox2) else rect
         left, top = start
         right, bottom = end
 
@@ -118,7 +118,7 @@ class Drawing(ImageEncodingWithToImageMixin):
 
     def draw_rotated_rect(
         self,
-        rect: OBBox2D,
+        rect: OBBox2,
         **kw: Unpack[DrawingKw],
     ):
         with self.draw_context(kw) as (ctx, _):
@@ -126,7 +126,7 @@ class Drawing(ImageEncodingWithToImageMixin):
 
     def draw_polyline(
         self,
-        points: Iterable[Vec2DLike] | np.ndarray,
+        points: Iterable[Vec2Like] | np.ndarray,
         *,
         closed: bool = False,
         **kw: Unpack[DrawingKw],
@@ -148,7 +148,7 @@ class Drawing(ImageEncodingWithToImageMixin):
 
     def draw_polygon(
         self,
-        points: Iterable[Vec2DLike] | np.ndarray,
+        points: Iterable[Vec2Like] | np.ndarray,
         **kw: Unpack[DrawingKw],
     ):
         with self.draw_context(kw) as (ctx, _):
@@ -211,10 +211,10 @@ class Drawing(ImageEncodingWithToImageMixin):
 
     def draw_grid(
         self,
-        center: Vec2DLike,
+        center: Vec2Like,
         spacing: float,
         *,
-        extents: BBox2D | None = None,
+        extents: BBox2 | None = None,
         **kw: Unpack[DrawingKw],
     ):
         """Draws a finite or infinite grid.
@@ -227,7 +227,7 @@ class Drawing(ImageEncodingWithToImageMixin):
         """
         opts = _DrawingOptions.create(kw)
 
-        full_extents = BBox2D((0, 0), (self.width, self.height))
+        full_extents = BBox2((0, 0), (self.width, self.height))
 
         if not opts.transform_is_identity:
             center = opts.transform.map_point(center)
@@ -236,7 +236,7 @@ class Drawing(ImageEncodingWithToImageMixin):
         if extents is None:
             extents = full_extents
         else:
-            extents = BBox2D(
+            extents = BBox2(
                 full_extents.constrain_point(extents.start),
                 full_extents.constrain_point(extents.end),
             )
@@ -244,12 +244,12 @@ class Drawing(ImageEncodingWithToImageMixin):
         thickness = opts.thickness_0 + opts.outline_thickness_0
         outer_extents = extents.grow(thickness, thickness)
 
-        center = Vec2D(center)
-        cell_size = Vec2D(spacing, spacing)
+        center = Vec2(center)
+        cell_size = Vec2(spacing, spacing)
 
         def snap_grid_bottom_right(point):
             p1 = point - center  # offset by grid center
-            p2 = Vec2D(p1.x % spacing, p1.y % spacing)  # difference between p1 and the nearest top-left grid line
+            p2 = Vec2(p1.x % spacing, p1.y % spacing)  # difference between p1 and the nearest top-left grid line
             p3 = point - p2  # adjust point to line on the nearest top-left grid line
             p4 = p3 + cell_size  # move point to the bottom-right grid line of its cell.
             return p4
@@ -266,10 +266,10 @@ class Drawing(ImageEncodingWithToImageMixin):
 
         self._finish_path(opts, use_inverses=False)
 
-    def path_arrow(self, start: Vec2DLike, end: Vec2DLike, arm_length: float, transform_inv: Matrix3):
+    def path_arrow(self, start: Vec2Like, end: Vec2Like, arm_length: float, transform_inv: Matrix3):
         ctx = self.context
-        start = Vec2D(start)
-        end = Vec2D(end)
+        start = Vec2(start)
+        end = Vec2(end)
         arm_length = transform_inv.map_radius(arm_length)
 
         direction = (end - start).normalize()
@@ -287,8 +287,8 @@ class Drawing(ImageEncodingWithToImageMixin):
 
     def draw_arrow(
         self,
-        start: Vec2DLike,
-        end: Vec2DLike,
+        start: Vec2Like,
+        end: Vec2Like,
         # TODO: Arm length is currently transform-dependent
         arm_length: float,
         **kw: Unpack[DrawingKw],
@@ -301,20 +301,20 @@ class Drawing(ImageEncodingWithToImageMixin):
         x: float,
         y: float,
         radius: float,
-        direction: Vec2DLike | Angle,
+        direction: Vec2Like | Angle,
         *,
         feature_size: float = 5,
         **kw: Unpack[DrawingKw],
     ):
-        position = Vec2D(x, y)
+        position = Vec2(x, y)
 
         if not isinstance(direction, Angle):
-            direction = Vec2D(direction).angle()
+            direction = Vec2(direction).angle()
 
         # TODO: Use angle.direction?
         m_r = Matrix3.create_rotation(direction)
-        v_xnorm = m_r @ Vec2D(1, 0)
-        v_ynorm = m_r @ Vec2D(0, 1)
+        v_xnorm = m_r @ Vec2(1, 0)
+        v_ynorm = m_r @ Vec2(0, 1)
 
         # Markers are the points along the segmented crosshairs.
         # The Y axis does not have a directional arrow, its points are:

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from glimmer.cameraio.types import CameraControlValues
-from glimmer.common.geometry import Angle, BBox3D, CameraPose, ImageSize, Matrix3, TupleXY, TupleXYR, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, BBox3, CameraPose, ImageSize, Matrix3, TupleXY, TupleXYR, Vec2, Vec2Like
 
 type LightRGBA = tuple[int, int, int, int]
 
@@ -73,14 +73,14 @@ class SimulatorState:
         self.top_camera = CameraState.create_top(self.xy)
         self.bottom_camera = CameraState.create_bottom()
 
-    def limits_bbox(self) -> BBox3D:
+    def limits_bbox(self) -> BBox3:
         x0, x1 = self.x_limits
         y0, y1 = self.y_limits
         z0, z1 = self.z_limits
-        return BBox3D((x0, y0, z0), (x1, y1, z1))
+        return BBox3((x0, y0, z0), (x1, y1, z1))
 
-    def xy(self) -> Vec2D:
-        return Vec2D(self.x_axis, self.y_axis)
+    def xy(self) -> Vec2:
+        return Vec2(self.x_axis, self.y_axis)
 
     def safe_z(self) -> float:
         return sum(self.z_limits) / 2
@@ -88,32 +88,32 @@ class SimulatorState:
 
 @dataclass(kw_only=True)
 class NozzleState:
-    _xy: Callable[..., Vec2D] = Vec2D.zero
+    _xy: Callable[..., Vec2] = Vec2.zero
     _rotation: Callable[..., float] = lambda: 0
 
     # offset from top camera to nozzle, same as NozzleSettings.offset
-    offset: Vec2DLike = (0, 0)
+    offset: Vec2Like = (0, 0)
     runout_circle: TupleXYR = (0, 0, 0)
     runout_phase: float = 0
     part: str | None = None
-    pick_offset: Vec2DLike = (0, 0)
+    pick_offset: Vec2Like = (0, 0)
     pick_rotation: Angle | float = 0
 
     @classmethod
-    def create_left(cls, xy: Callable[..., Vec2D], rotation: Callable[..., float], **kwargs):
+    def create_left(cls, xy: Callable[..., Vec2], rotation: Callable[..., float], **kwargs):
         return cls(_xy=xy, _rotation=rotation, offset=(-23, -70), **kwargs)
 
     @classmethod
-    def create_right(cls, xy: Callable[..., Vec2D], rotation: Callable[..., float], **kwargs):
+    def create_right(cls, xy: Callable[..., Vec2], rotation: Callable[..., float], **kwargs):
         return cls(_xy=xy, _rotation=rotation, offset=(23, -70), **kwargs)
 
-    def position(self) -> Vec2D:
-        return self._xy() + Vec2D(self.offset)
+    def position(self) -> Vec2:
+        return self._xy() + Vec2(self.offset)
 
     def rotation(self) -> Angle:
         return Angle(degrees=self._rotation())
 
-    def tip_position(self) -> Vec2D:
+    def tip_position(self) -> Vec2:
         return self.position() + self.runout()
 
     def runout(self):
@@ -121,9 +121,9 @@ class NozzleState:
         # represented by a circle and a phase- for example, runout=(0, 0, 1) and phase=0 would cause the tip to appear
         # (+1, +0) from the nozzle position when the nozzle is at 0 deg rotation. Changing the phase to 90
         x, y, r = self.runout_circle
-        center = Vec2D(x, y)
+        center = Vec2(x, y)
         total_rotation = self.rotation().degrees + self.runout_phase
-        runout = center + Vec2D(r, 0).rotate(Angle(degrees=total_rotation))
+        runout = center + Vec2(r, 0).rotate(Angle(degrees=total_rotation))
         return runout
 
     def part_transform(self):
@@ -132,13 +132,13 @@ class NozzleState:
             .translate(self.tip_position())
             .rotate(self.rotation())
             .rotate(Angle(degrees=self.pick_rotation))
-            .translate(-Vec2D(self.pick_offset))
+            .translate(-Vec2(self.pick_offset))
         )
 
 
 @dataclass(kw_only=True)
 class CameraState:
-    _position: Callable[..., Vec2D] = Vec2D.zero
+    _position: Callable[..., Vec2] = Vec2.zero
 
     image_size: ImageSize = (1280, 720)
     pixels_per_mm: float = 100
@@ -147,7 +147,7 @@ class CameraState:
     controls: CameraControlValues = field(default_factory=CameraControlValues)
 
     @classmethod
-    def create_top(cls, xy: Callable[..., Vec2D], **kwargs) -> CameraState:
+    def create_top(cls, xy: Callable[..., Vec2], **kwargs) -> CameraState:
         return cls(
             **kwargs,
             _position=xy,
@@ -160,13 +160,13 @@ class CameraState:
     def create_bottom(cls, **kwargs) -> CameraState:
         return cls(
             **kwargs,
-            _position=lambda: Vec2D(200, 150),
+            _position=lambda: Vec2(200, 150),
             image_size=(1280, 720),
             pixels_per_mm=31,
             flip_y=True,
         )
 
-    def position(self) -> Vec2D:
+    def position(self) -> Vec2:
         return self._position()
 
     def pose(self) -> CameraPose:

@@ -7,7 +7,7 @@ from typing import override
 
 import pytest
 
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 from glimmer.simulator.lumen_simulator import SimulatorState
 from glimmer.vision import VisionImage
 
@@ -18,7 +18,7 @@ from .nozzle_offset_calibration import NozzleOffsetCalibrator
 @dataclass(kw_only=True, slots=True)
 class SimulatedRobot(BaseSimulatedNozzleRobot, NozzleOffsetCalibrator.IRobot):
     @override
-    def camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2:
         return self.bottom_camera_position()
 
     @override
@@ -55,8 +55,8 @@ def test_against_simulation():
 def test_against_simulation_with_offset():
     # Tests against the simulator with there being some error in the starting offset.
     state = SimulatorState()
-    offset_error = Vec2D(1, -1)
-    assumed_offset = Vec2D(state.left_nozzle.offset) + offset_error
+    offset_error = Vec2(1, -1)
+    assumed_offset = Vec2(state.left_nozzle.offset) + offset_error
 
     state = SimulatorState()
     robot = SimulatedRobot(

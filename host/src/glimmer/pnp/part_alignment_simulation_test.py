@@ -6,7 +6,7 @@ import itertools
 
 import pytest
 
-from glimmer.common.geometry import Angle, Vec2DLike
+from glimmer.common.geometry import Angle, Vec2Like
 from glimmer.simulator import SimulatorState
 
 from .part_alignment import PartAlignmentResult
@@ -23,7 +23,7 @@ else:
 
 def assert_result_motion(
     result: PartAlignmentResult,
-    delta_position: Vec2DLike | None = None,
+    delta_position: Vec2Like | None = None,
     delta_rotation: float = 0,
     delta_position_magnitude: float | None = None,
 ):

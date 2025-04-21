@@ -22,7 +22,7 @@ from cv2.typing import MatLike
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import create_blank_image_data
-from glimmer.common.geometry import BBox2D, CameraPose
+from glimmer.common.geometry import BBox2, CameraPose
 
 from . import _opencv_image
 from .timeline import Timeline
@@ -153,7 +153,7 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
     def crop_xywh(self, x: int, y: int, w: int, h: int) -> Self:
         return self.crop_corners(x, y, x + w, y + h)
 
-    def crop_bbox(self, bb: BBox2D):
+    def crop_bbox(self, bb: BBox2):
         return self.crop_corners(int(bb.x1), int(bb.y1), int(bb.x2), int(bb.y2))
 
     def crop_centered(self, w: int, h: int):

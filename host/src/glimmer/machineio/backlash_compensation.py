@@ -7,16 +7,16 @@ from typing import Protocol, override
 
 import numpy as np
 
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 
 
 class IBacklashCompensation(Protocol):
-    def apply(self, start: Vec2D, destination: Vec2D) -> Generator[Vec2D]: ...
+    def apply(self, start: Vec2, destination: Vec2) -> Generator[Vec2]: ...
 
 
 class NoBacklashCompensation(IBacklashCompensation):
     @override
-    def apply(self, start: Vec2D, destination: Vec2D):
+    def apply(self, start: Vec2, destination: Vec2):
         yield destination
 
 
@@ -45,12 +45,12 @@ class OneSidedBacklashCompensation(IBacklashCompensation):
     [4]: https://docs.duet3d.com/en/User_manual/Reference/Gcodes#m425-configure-backlash-compensation
     """
 
-    def __init__(self, direction: Vec2D):
+    def __init__(self, direction: Vec2):
         super().__init__()
         self.direction = direction
 
     @override
-    def apply(self, start: Vec2D, destination: Vec2D):
+    def apply(self, start: Vec2, destination: Vec2):
         # Check if the requested movement is in the preferred direction. If so, return it unchanged. If not,
         # yield a movement that position the machine just past the destination and another move to the destination
         # in the preferred direction.
@@ -63,7 +63,7 @@ class OneSidedBacklashCompensation(IBacklashCompensation):
             dy = self.direction.y
 
         if dx != 0 or dy != 0:
-            yield destination - Vec2D(dx, dy)
+            yield destination - Vec2(dx, dy)
             yield destination
         else:
             yield destination

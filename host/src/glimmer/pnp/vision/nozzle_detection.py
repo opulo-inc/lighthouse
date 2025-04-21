@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol, override
 
 from glimmer.common.dataclasses_ext import shallow_asdict
-from glimmer.common.geometry import CameraPosedValue, Circle, Vec2D
+from glimmer.common.geometry import CameraPosedValue, Circle, Vec2
 from glimmer.common.geometry.circle import TupleXYR
 from glimmer.pnp.errors import DetectionError
 from glimmer.pnp.vision.image_processing import preprocess_image
@@ -134,7 +134,7 @@ def detect_nozzle(
     if len(circle_groups) > 1:
         center = image.camera_pose.image_center
         largest_circles = [group[0] for group in circle_groups]
-        distances = [(center - Vec2D(x, y)).squared_magnitude() for x, y, _ in largest_circles]
+        distances = [(center - Vec2(x, y)).squared_magnitude() for x, y, _ in largest_circles]
         sorted_indexes = sorted(enumerate(distances), key=lambda v: v[1])
         circles = circle_groups[sorted_indexes[0][0]]
 

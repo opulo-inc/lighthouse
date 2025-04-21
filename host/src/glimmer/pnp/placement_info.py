@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
 
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 
 
 @dataclass(slots=True, kw_only=True)
@@ -15,7 +15,7 @@ class PlacementInfo:
     reference: str
     value: str
     package: str
-    position: Vec2D
+    position: Vec2
     rotation: float
     side: Literal["top", "bottom"]
 
@@ -36,7 +36,7 @@ def load_placement_file(path: Path) -> dict[str, PlacementInfo]:
             reference=ref,
             value=val,
             package=package,
-            position=Vec2D(float(x), float(y)),
+            position=Vec2(float(x), float(y)),
             rotation=float(rot),
             side=cast(Literal["top", "bottom"], side),
         )

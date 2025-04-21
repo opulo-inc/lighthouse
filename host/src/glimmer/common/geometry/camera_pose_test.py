@@ -7,7 +7,7 @@ import pytest
 from glimmer.common import resources
 
 from .camera_pose import CameraPose
-from .vec2d import Vec2D
+from .vec2 import Vec2
 
 
 def test_passthrough():
@@ -16,7 +16,7 @@ def test_passthrough():
     assert camera.image_size == (1280, 720)
     assert camera.image_center == (640, 360)
     assert camera.pixels_per_mm == 1
-    assert camera.position == Vec2D(640, 360)
+    assert camera.position == Vec2(640, 360)
     assert not camera.is_y_fliped()
     assert camera.camera.forward.map_radius(42) == 42
     assert camera.camera.reverse.map_radius(42) == 42
@@ -27,7 +27,7 @@ def test_passthrough():
 
 def test_create_from_known_properties():
     camera = CameraPose.create_from_known_properties(
-        position=Vec2D(100, 100),
+        position=Vec2(100, 100),
         image_size=(1280, 720),
         pixels_per_mm=20,
     )
@@ -35,34 +35,34 @@ def test_create_from_known_properties():
     assert camera.image_size == (1280, 720)
     assert camera.image_center == (640, 360)
     assert camera.pixels_per_mm == 20
-    assert camera.position == Vec2D(100, 100)
+    assert camera.position == Vec2(100, 100)
     assert camera.is_y_fliped()
 
     # Check mapping points from camera -> image. These should be the same regardless of camera position.
-    assert camera.camera.forward.map_point(Vec2D(0, 0)) == (640, 360)
-    assert camera.camera.reverse.map_point(Vec2D(640, 360)) == (0, 0)
+    assert camera.camera.forward.map_point(Vec2(0, 0)) == (640, 360)
+    assert camera.camera.reverse.map_point(Vec2(640, 360)) == (0, 0)
     assert camera.camera.forward.map_radius(1) == 20
     assert camera.camera.reverse.map_radius(20) == 1
-    assert camera.camera_to_image(Vec2D(0, 0)) == (640, 360)
-    assert camera.image_to_camera(Vec2D(640, 360)) == (0, 0)
+    assert camera.camera_to_image(Vec2(0, 0)) == (640, 360)
+    assert camera.image_to_camera(Vec2(640, 360)) == (0, 0)
 
     # Check that y and x move in the correct direction in each space. Y is up in camera space, but down in image space.
-    assert camera.camera.forward.map_point(Vec2D(1, 1)) == (660, 340)
-    assert camera.camera.forward.map_point(Vec2D(-1, -1)) == (620, 380)
-    assert camera.camera.reverse.map_point(Vec2D(660, 340)) == (1, 1)
-    assert camera.camera.reverse.map_point(Vec2D(620, 380)) == (-1, -1)
+    assert camera.camera.forward.map_point(Vec2(1, 1)) == (660, 340)
+    assert camera.camera.forward.map_point(Vec2(-1, -1)) == (620, 380)
+    assert camera.camera.reverse.map_point(Vec2(660, 340)) == (1, 1)
+    assert camera.camera.reverse.map_point(Vec2(620, 380)) == (-1, -1)
 
     # Check mapping from world -> camera, these are dependent on the position.
     assert camera.world.forward.map_point(100, 100) == (0, 0)
     assert camera.world.reverse.map_point(0, 0) == (100, 100)
-    assert camera.world_to_camera(Vec2D(100, 100)) == (0, 0)
-    assert camera.camera_to_world(Vec2D(0, 0)) == (100, 100)
+    assert camera.world_to_camera(Vec2(100, 100)) == (0, 0)
+    assert camera.camera_to_world(Vec2(0, 0)) == (100, 100)
 
     # Finally, check mapping from world -> image.
     assert camera.world_camera.forward.map_point(100, 100) == (640, 360)
     assert camera.world_camera.reverse.map_point(640, 360) == (100, 100)
-    assert camera.world_to_image(Vec2D(100, 100)) == (640, 360)
-    assert camera.image_to_world(Vec2D(640, 360)) == (100, 100)
+    assert camera.world_to_image(Vec2(100, 100)) == (640, 360)
+    assert camera.image_to_world(Vec2(640, 360)) == (100, 100)
 
 
 def test_create_from_corresponding_points():
@@ -76,8 +76,8 @@ def test_create_from_corresponding_points():
     #     └─────────┘               └─────────┘
     #  (-1, -1)    (1, -1)       (0, 720)    (1280, 720)
     #
-    world_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
-    image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]
+    world_points = [Vec2(-1, 1), Vec2(-1, -1), Vec2(1, -1), Vec2(1, 1)]
+    image_points = [Vec2(0, 0), Vec2(0, 720), Vec2(1280, 720), Vec2(1280, 0)]
 
     camera = CameraPose.create_from_corresponding_points(
         world_points=world_points,
@@ -96,9 +96,9 @@ def test_create_from_corresponding_points():
 
 def test_create_from_corresponding_points_with_world_translation():
     # This coordinate space is the same as for test_create_from_corresponding_points, but offset by (100, 100).
-    local_points = [Vec2D(-1, 1), Vec2D(-1, -1), Vec2D(1, -1), Vec2D(1, 1)]
-    world_points = [Vec2D(100, 100) + v for v in local_points]
-    image_points = [Vec2D(0, 0), Vec2D(0, 720), Vec2D(1280, 720), Vec2D(1280, 0)]
+    local_points = [Vec2(-1, 1), Vec2(-1, -1), Vec2(1, -1), Vec2(1, 1)]
+    world_points = [Vec2(100, 100) + v for v in local_points]
+    image_points = [Vec2(0, 0), Vec2(0, 720), Vec2(1280, 720), Vec2(1280, 0)]
 
     camera = CameraPose.create_from_corresponding_points(
         world_points=world_points,
@@ -123,8 +123,8 @@ def test_create_from_corresponding_points_with_known_dataset():
     tomldata = resources.read_toml("v3/bottom-camera/nozzles/n045/dataset.toml")
     known_camera = CameraPose.create_from_tomldata(tomldata)
 
-    world_points = [Vec2D(*entry["mm"][:2]) for entry in tomldata["images"]]
-    image_points = [Vec2D(*entry["px"][:2]) for entry in tomldata["images"]]
+    world_points = [Vec2(*entry["mm"][:2]) for entry in tomldata["images"]]
+    image_points = [Vec2(*entry["px"][:2]) for entry in tomldata["images"]]
 
     camera = CameraPose.create_from_corresponding_points(
         world_points=world_points,
@@ -141,7 +141,7 @@ def test_create_from_corresponding_points_with_known_dataset():
 
 
 def test_with_position():
-    position = Vec2D(42, 24)
+    position = Vec2(42, 24)
 
     created_without_position = CameraPose.create_from_known_properties(
         image_size=(1280, 720),

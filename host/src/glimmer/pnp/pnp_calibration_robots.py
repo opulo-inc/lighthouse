@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, override
 
-from glimmer.common.geometry import Vec2D, Vec3D
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.vision.image import VisionImage
 
 from .calibration.backlash_measurement import BacklashMeasurer
@@ -35,13 +35,13 @@ class BasicRobot:
     def is_xy_calibrated(self) -> bool:
         return self.pnp.is_xy_calibrated()
 
-    def head_position(self) -> Vec2D:
+    def head_position(self) -> Vec2:
         return self.pnp.head_position()
 
     def move_camera(self, x: float, y: float) -> None:
         self.pnp.move_xy(x=x, y=y, safe_z=True)
 
-    def homing_fiducial_position(self) -> Vec2D:
+    def homing_fiducial_position(self) -> Vec2:
         return self.pnp.settings.homing_fiducial_position
 
 
@@ -52,7 +52,7 @@ class NozzleRobot(BasicRobot):
         super().__init__(pnp)
         self.nozzle = nozzle
 
-    def nozzle_offset(self) -> Vec2D:
+    def nozzle_offset(self) -> Vec2:
         return self.pnp.settings.nozzles[self.nozzle].offset
 
     def move(self, x: float, y: float) -> None:
@@ -74,7 +74,7 @@ class NozzleRobot(BasicRobot):
         self.pnp.move_nozzle_xy(self.nozzle, *self.pnp.settings.homing_fiducial_position, safe_z=True)
         self.pnp.move_nozzle_z(self.nozzle, self.pnp.settings.workplane_z + 1)
 
-    def save_nozzle_offset(self, offset: Vec2D) -> None:
+    def save_nozzle_offset(self, offset: Vec2) -> None:
         nozzle_settings = self.pnp.settings.nozzles[self.nozzle]
         nozzle_settings.offset = offset
 
@@ -85,7 +85,7 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
         self.z = z
 
     @override
-    def camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2:
         return self.pnp.settings.bottom_camera.position
 
     @override
@@ -109,7 +109,7 @@ class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
         self.z = z
 
     @override
-    def camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2:
         return self.pnp.settings.bottom_camera.position
 
     @override
@@ -125,8 +125,8 @@ class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
 
 class NozzleMarkOffsetCalibrationRobot(NozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
     @override
-    def default_nozzle_mark_position(self) -> Vec3D:
-        return Vec3D(*self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z)
+    def default_nozzle_mark_position(self) -> Vec3:
+        return Vec3(*self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z)
 
     @override
     def capture_image(self) -> VisionImage:

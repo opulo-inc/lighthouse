@@ -13,7 +13,7 @@ from typing import Protocol, Self
 from .homography import estimate_affine_2d
 from .matrix3 import Matrix3
 from .spatial_transform import SpatialTransform
-from .vec2d import Vec2D, Vec2DLike
+from .vec2 import Vec2, Vec2Like
 
 type ImageSize = tuple[int, int]
 
@@ -64,13 +64,13 @@ class CameraPose:
     """The matrices describing the complete transformations from world to image space, essentially a combination of
     `camera` and `world`."""
 
-    position: Vec2D
+    position: Vec2
     """The position of the camera in world space. This is the same as the translation part of `world`."""
 
     image_size: ImageSize
     """The size of an image taken with the camera."""
 
-    image_center: Vec2D
+    image_center: Vec2
     """The center of the image, `(0, 0)` in camera space cooresponds to this position in image space."""
 
     pixels_per_mm: float
@@ -96,7 +96,7 @@ class CameraPose:
             world_camera=SpatialTransform(forward=camera.forward @ world.forward),
             position=world.reverse.map_origin(),
             pixels_per_mm=camera.forward.map_radius(1),
-            image_center=Vec2D(image_size[0] / 2, image_size[1] / 2),
+            image_center=Vec2(image_size[0] / 2, image_size[1] / 2),
         )
 
     @classmethod
@@ -121,7 +121,7 @@ class CameraPose:
         cls,
         *,
         camera_matrix: Matrix3,
-        position: Vec2D | None = None,
+        position: Vec2 | None = None,
         image_size: ImageSize,
     ) -> Self:
         """Creates a camera pose from a camera matrix, image size, and optionally a position.
@@ -130,7 +130,7 @@ class CameraPose:
         `position`.
         """
         if position is None:
-            position = Vec2D(0, 0)
+            position = Vec2(0, 0)
 
         world_r = Matrix3.create_translation(position)
 
@@ -145,7 +145,7 @@ class CameraPose:
         cls,
         *,
         image_size: ImageSize,
-        position: Vec2DLike | None = None,
+        position: Vec2Like | None = None,
         pixels_per_mm: float = 1,
         flip_y: bool = True,
     ) -> Self:
@@ -156,7 +156,7 @@ class CameraPose:
         - `flip_y` is almost always necessary since machine coordinates have Y+ pointing up, whereas images have Y+
            pointing down.
         """
-        position = Vec2D(position or (0, 0))
+        position = Vec2(position or (0, 0))
 
         world_r = Matrix3.create_translation(position)
         camera = (
@@ -175,8 +175,8 @@ class CameraPose:
     def create_from_corresponding_points(
         cls,
         *,
-        world_points: Sequence[Vec2D],
-        image_points: Sequence[Vec2D],
+        world_points: Sequence[Vec2],
+        image_points: Sequence[Vec2],
         image_size: ImageSize,
     ) -> Self:
         """Creates a camera pose by estimating the homography between a set of cooresponding world and image points
@@ -188,7 +188,7 @@ class CameraPose:
         # The transform is offset by the camera's position in world space. This decomposes it to a position and a
         # normalized transform where the origin maps to the image center ()`M @ (0, 0) = (w / 2, h / 2)`).
         # NOTE: We do not decompose rotation, scale, or skew here. That's left in the camera matrix.
-        image_center = Vec2D(image_size[0] / 2, image_size[1] / 2)
+        image_center = Vec2(image_size[0] / 2, image_size[1] / 2)
         position = estimated_inv.map_point(image_center)
 
         world = Matrix3.create_translation(position)
@@ -208,9 +208,9 @@ class CameraPose:
             tomldata = tomldata["camera"]
 
         if "world_position" in tomldata:
-            kwargs.setdefault("position", Vec2D(tomldata["world_position"]))
+            kwargs.setdefault("position", Vec2(tomldata["world_position"]))
         if "position" in tomldata:
-            kwargs.setdefault("position", Vec2D(tomldata["position"]))
+            kwargs.setdefault("position", Vec2(tomldata["position"]))
 
         kwargs.setdefault("image_size", tuple(tomldata["image_size"]))
         kwargs.setdefault("pixels_per_mm", tomldata["pixels_per_mm"])
@@ -237,7 +237,7 @@ class CameraPose:
     # Operations
     #
 
-    def with_position(self, position: Vec2D) -> Self:
+    def with_position(self, position: Vec2) -> Self:
         world_r = Matrix3.create_translation(position)
         world_f = world_r.inverse()
         return self.create(
@@ -277,7 +277,7 @@ class CameraPose:
             world_camera=world_camera,
             position=position,
             pixels_per_mm=self.pixels_per_mm,
-            image_center=Vec2D(cx, cy),
+            image_center=Vec2(cx, cy),
         )
 
     def crop_corners(self, x0: float, y0: float, x1: float, y1: float) -> Self:
@@ -295,27 +295,27 @@ class CameraPose:
         """Shortcut for `self.camera.reverse.map_radius()`"""
         return self.camera.reverse.map_radius(px)
 
-    def world_to_camera(self, v: Vec2DLike) -> Vec2D:
+    def world_to_camera(self, v: Vec2Like) -> Vec2:
         """Maps a point from world to camera space, shortcut for `self.world.forward.map_point()`."""
         return self.world.forward.map_point(v)
 
-    def camera_to_world(self, v: Vec2DLike) -> Vec2D:
+    def camera_to_world(self, v: Vec2Like) -> Vec2:
         """Maps a point from camera to world space, shortcut for `self.world.reverse.map_point()`."""
         return self.world.reverse.map_point(v)
 
-    def camera_to_image(self, v: Vec2DLike) -> Vec2D:
+    def camera_to_image(self, v: Vec2Like) -> Vec2:
         """Maps a point from camera to image space, shortcut for `self.camera.forward.map_point()`."""
         return self.camera.forward.map_point(v)
 
-    def image_to_camera(self, v: Vec2DLike) -> Vec2D:
+    def image_to_camera(self, v: Vec2Like) -> Vec2:
         """Maps a point from image to camera space, shortcut for `self.camera.reverse.map_point()`."""
         return self.camera.reverse.map_point(v)
 
-    def world_to_image(self, v: Vec2DLike) -> Vec2D:
+    def world_to_image(self, v: Vec2Like) -> Vec2:
         """Maps a point from world to image space, shortcut for `self.world_camera.forward.map_point()`."""
         return self.world_camera.forward.map_point(v)
 
-    def image_to_world(self, v: Vec2DLike) -> Vec2D:
+    def image_to_world(self, v: Vec2Like) -> Vec2:
         """Maps a point from image to world space, shortcut for `self.world_camera.reverse.map_point()`."""
         return self.world_camera.reverse.map_point(v)
 

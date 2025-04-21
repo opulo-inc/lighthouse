@@ -13,7 +13,7 @@ offset to work well. The nozzle offset can be calibrated using `nozzle_mark_offs
 from typing import Protocol
 
 from glimmer.common import logging
-from glimmer.common.geometry import CameraPose, Vec2D
+from glimmer.common.geometry import CameraPose, Vec2
 from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.pnp.types import CameraSettings
@@ -22,7 +22,7 @@ from glimmer.vision import VisionImage
 
 
 class IRobot(Protocol):
-    def camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2:
         """Returns the **bottom** camera's position"""
         ...
 
@@ -62,8 +62,8 @@ class BottomCameraCalibrator:
         self.calculated_pose = None
 
         self._image_size = (0, 0)
-        self._world_positions: list[Vec2D] = []
-        self._image_positions: list[Vec2D] = []
+        self._world_positions: list[Vec2] = []
+        self._image_positions: list[Vec2] = []
 
         self._log = logging.bind(prefix="bottom-camera-calibration")
 
@@ -124,7 +124,7 @@ class BottomCameraCalibrator:
             # Unlike most cases of nozzle detection, we actually need the pixel result here. Since the image can be
             # cropped during detection, the image.xy will point to the cropped center instead of the original center.
             # This accounts for that.
-            adjusted_xy_px = Vec2D(self._image_size[0] / 2, self._image_size[1] / 2) + (
+            adjusted_xy_px = Vec2(self._image_size[0] / 2, self._image_size[1] / 2) + (
                 result.image.camera_pose.image_center - result.tip.image.xy
             )
 
@@ -180,7 +180,7 @@ class BottomCameraCalibrator:
 
 def _generate_diamond_pattern(size: float = 1):
     return (
-        Vec2D(x * size, y * size)
+        Vec2(x * size, y * size)
         for x, y in (
             # A diamond-like pattern:
             #      *                0

@@ -3,33 +3,33 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .angle import Angle
-from .bbox2d import BBox2D
-from .bbox3d import BBox3D
+from .bbox2 import BBox2
+from .bbox3 import BBox3
 from .camera_pose import CameraPose, CameraPosedValue, HasCameraPose, ImageSize, SupportsCameraPoseTransform
 from .circle import Circle, TupleXYR
 from .matrix3 import Matrix3
-from .obbox2d import OBBox2D
+from .obbox2 import OBBox2
 from .spatial_transform import SpatiallyMappedValue, SpatialTransform
-from .vec2d import TupleXY, Vec2D, Vec2DLike
-from .vec3d import Vec3D
+from .vec2 import TupleXY, Vec2, Vec2Like
+from .vec3 import Vec3
 
 __all__ = [
     "Angle",
-    "BBox2D",
-    "BBox3D",
+    "BBox2",
+    "BBox3",
     "CameraPose",
     "CameraPosedValue",
     "Circle",
     "HasCameraPose",
     "ImageSize",
     "Matrix3",
-    "OBBox2D",
+    "OBBox2",
     "SpatialTransform",
     "SpatiallyMappedValue",
     "SupportsCameraPoseTransform",
     "TupleXY",
     "TupleXYR",
-    "Vec2D",
-    "Vec2DLike",
-    "Vec3D",
+    "Vec2",
+    "Vec2Like",
+    "Vec3",
 ]

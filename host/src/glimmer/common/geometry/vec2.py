@@ -17,38 +17,38 @@ if TYPE_CHECKING:
 
 
 type TupleXY = tuple[float, float]
-type Vec2DLike = Vec2D | TupleXY | tuple[float, float] | Sequence[float]
+type Vec2Like = Vec2 | TupleXY | tuple[float, float] | Sequence[float]
 
 
-class Vec2D(VecBase, dimensions=2):
+class Vec2(VecBase, dimensions=2):
     """A 2-dimensional vector.
 
-    NOTE: Like all geometric classes, Vec2D is immutable. Instance methods always return a new instance.
+    NOTE: Like all geometric classes, Vec2 is immutable. Instance methods always return a new instance.
     """
 
     @overload
-    def __init__(self, x: Vec2DLike): ...
+    def __init__(self, x: Vec2Like): ...
     @overload
     def __init__(self, x: SupportsFloat, y: SupportsFloat): ...
     @overload
-    def __init__(self, x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None): ...
+    def __init__(self, x: Vec2Like | SupportsFloat, y: SupportsFloat | None = None): ...
 
-    def __init__(self, x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None):
-        """Creates a Vec2D from the given arguments:
+    def __init__(self, x: Vec2Like | SupportsFloat, y: SupportsFloat | None = None):
+        """Creates a Vec2 from the given arguments:
 
-        - If both `x` and `y` are `float`, returns `Vec2D(x, y)`.
-        - If `x` is a `tuple[float, float]` or a sequence of `float`s of length `2`, returns `Vec2D(*x)`
-        - If `x` is a `Vec2D`, returns `x`. (See note)
+        - If both `x` and `y` are `float`, returns `Vec2(x, y)`.
+        - If `x` is a `tuple[float, float]` or a sequence of `float`s of length `2`, returns `Vec2(*x)`
+        - If `x` is a `Vec2`, returns `x`. (See note)
         - Otherwise raises a `ValueError`.
 
-        NOTE: The case of `isinstance(x, Vec2D)` is handled by the metaclass, which avoids unnecessarily creating a
-        new `Vec2D` instance.
+        NOTE: The case of `isinstance(x, Vec2)` is handled by the metaclass, which avoids unnecessarily creating a
+        new `Vec2` instance.
         """
         match x:
             case SupportsFloat() if y is not None:
                 super().__init__(x, y)
-            case tuple() | Sequence() | Vec2D():
-                # NOTE: The metaclass will always handle the Vec2D() case, but it's included here for completeness.
+            case tuple() | Sequence() | Vec2():
+                # NOTE: The metaclass will always handle the Vec2() case, but it's included here for completeness.
                 super().__init__(*x)
             case np.ndarray():
                 super().__init__(*x.flat)
@@ -73,10 +73,10 @@ class Vec2D(VecBase, dimensions=2):
 
         return Angle(radians=atan2(self.y, self.x))
 
-    def rotate(self, angle: Angle) -> Vec2D:
+    def rotate(self, angle: Angle) -> Vec2:
         x0, y0 = self
         sin, cos = angle.sincos()
         x = x0 * cos - y0 * sin
         y = x0 * sin + y0 * cos
 
-        return Vec2D(x, y)
+        return Vec2(x, y)

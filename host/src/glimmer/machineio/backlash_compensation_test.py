@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from glimmer.common.geometry import Vec2D, Vec2DLike
+from glimmer.common.geometry import Vec2, Vec2Like
 
 from .backlash_compensation import OneSidedBacklashCompensation
 
@@ -31,8 +31,8 @@ from .backlash_compensation import OneSidedBacklashCompensation
         ((10, 10), (9, 9), [(8, 8), (9, 9)]),
     ],
 )
-def test_one_sided_backlash_compensation(start: Vec2DLike, end: Vec2DLike, moves: Sequence[Vec2DLike]):
-    comp = OneSidedBacklashCompensation(direction=Vec2D(1, 1))
+def test_one_sided_backlash_compensation(start: Vec2Like, end: Vec2Like, moves: Sequence[Vec2Like]):
+    comp = OneSidedBacklashCompensation(direction=Vec2(1, 1))
 
-    result = list(comp.apply(Vec2D(start), Vec2D(end)))
+    result = list(comp.apply(Vec2(start), Vec2(end)))
     assert result == moves

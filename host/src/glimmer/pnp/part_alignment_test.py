@@ -5,7 +5,7 @@
 
 import pytest
 
-from glimmer.common.geometry import Angle, CameraPose, OBBox2D, Vec2D
+from glimmer.common.geometry import Angle, CameraPose, OBBox2, Vec2
 from glimmer.vision.image import VisionImage
 
 from .part_alignment import PartAligner, solve_alignment
@@ -15,7 +15,7 @@ CAMERA_POSE = CameraPose.create_from_known_properties(image_size=(1, 1), positio
 IMAGE = VisionImage.create_empty(camera_pose=CAMERA_POSE)
 
 
-def create_part_detection_result(obb: OBBox2D) -> PartDetectionResult:
+def create_part_detection_result(obb: OBBox2) -> PartDetectionResult:
     detected = PartDetectionResult.create_from_camera_space(image=IMAGE, obb=obb)
     return detected
 
@@ -26,12 +26,12 @@ def test_solve_alignment_idempotent():
 
     for n in range(360):
         target_rotation = Angle(degrees=n)
-        detected = create_part_detection_result(OBBox2D((0, 0), (5, 10), target_rotation))
+        detected = create_part_detection_result(OBBox2((0, 0), (5, 10), target_rotation))
 
         result = solve_alignment(
             detected=detected,
             target_rotation=target_rotation,
-            nozzle_position=Vec2D(0, 0),
+            nozzle_position=Vec2(0, 0),
             nozzle_rotation=Angle(degrees=0),
         )
 
@@ -50,12 +50,12 @@ def test_solve_alignment_angular_error():
         target_rotation = Angle(degrees=n)
         for j in (-40, +40):
             angular_error = Angle(degrees=j)
-            detected = create_part_detection_result(OBBox2D((0, 0), (5, 10), target_rotation + angular_error))
+            detected = create_part_detection_result(OBBox2((0, 0), (5, 10), target_rotation + angular_error))
 
             result = solve_alignment(
                 detected=detected,
                 target_rotation=target_rotation,
-                nozzle_position=Vec2D(0, 0),
+                nozzle_position=Vec2(0, 0),
                 nozzle_rotation=Angle(degrees=0),
             )
 
@@ -74,13 +74,13 @@ def test_solve_alignment_angular_error_range():
 
     for j in range(-360, 360):
         angular_error = Angle(degrees=j)
-        obb = OBBox2D((0, 0), (5, 10), target_rotation + angular_error)
+        obb = OBBox2((0, 0), (5, 10), target_rotation + angular_error)
         detected = create_part_detection_result(obb)
 
         result = solve_alignment(
             detected=detected,
             target_rotation=target_rotation,
-            nozzle_position=Vec2D(0, 0),
+            nozzle_position=Vec2(0, 0),
             nozzle_rotation=Angle(degrees=0),
         )
 
@@ -99,12 +99,12 @@ def test_solve_alignment_positional_error():
         target_rotation = Angle(degrees=n)
         for j in (0, 90, 180, 270):
             positional_error = Angle(degrees=j).direction().scale(5)
-            detected = create_part_detection_result(OBBox2D(positional_error, (5, 10), target_rotation))
+            detected = create_part_detection_result(OBBox2(positional_error, (5, 10), target_rotation))
 
             result = solve_alignment(
                 detected=detected,
                 target_rotation=target_rotation,
-                nozzle_position=Vec2D(0, 0),
+                nozzle_position=Vec2(0, 0),
                 nozzle_rotation=Angle(degrees=0),
             )
 
@@ -123,12 +123,12 @@ def test_solve_alignment_combined_error():
     # to center the part.
 
     target_rotation = Angle(degrees=0)
-    detected = create_part_detection_result(OBBox2D((5, 0), (10, 10), target_rotation + Angle(degrees=22.5)))
+    detected = create_part_detection_result(OBBox2((5, 0), (10, 10), target_rotation + Angle(degrees=22.5)))
 
     result = solve_alignment(
         detected=detected,
         target_rotation=target_rotation,
-        nozzle_position=Vec2D(0, 0),
+        nozzle_position=Vec2(0, 0),
         nozzle_rotation=Angle(degrees=0),
     )
 
@@ -167,12 +167,12 @@ def test_part_aligner_align_once_no_op():
 
     host.captures = [VisionImage.create(1, 1, camera_pose=CAMERA_POSE)]
     host.detect_results = [
-        create_part_detection_result(OBBox2D((0, 0), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((0, 0), (5, 10), Angle(degrees=0))),
     ]
 
     result = aligner.align_once(
         target_rotation=Angle(degrees=0),
-        nozzle_position=Vec2D(0, 0),
+        nozzle_position=Vec2(0, 0),
         nozzle_rotation=Angle(degrees=0),
     )
 
@@ -191,7 +191,7 @@ def test_part_aligner_align_once_detection_failure():
     with pytest.raises(PartDetectionError):
         aligner.align_once(
             target_rotation=Angle(degrees=0),
-            nozzle_position=Vec2D(0, 0),
+            nozzle_position=Vec2(0, 0),
             nozzle_rotation=Angle(degrees=0),
         )
 
@@ -204,7 +204,7 @@ def test_part_aligner_align_no_op():
 
     host.captures = [IMAGE]
     host.detect_results = [
-        create_part_detection_result(OBBox2D((0, 0), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((0, 0), (5, 10), Angle(degrees=0))),
     ]
 
     result = aligner.align(target_rotation=Angle(degrees=0))
@@ -223,9 +223,9 @@ def test_part_aligner_align_two_step():
     host.captures = [IMAGE, IMAGE]
     host.detect_results = [
         # First result slightly off center
-        create_part_detection_result(OBBox2D((1, 2), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((1, 2), (5, 10), Angle(degrees=0))),
         # Second result perfectly aligned
-        create_part_detection_result(OBBox2D((0, 0), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((0, 0), (5, 10), Angle(degrees=0))),
     ]
 
     result = aligner.align(target_rotation=Angle(degrees=0))
@@ -251,11 +251,11 @@ def test_part_aligner_align_exhaust():
     host.captures = [IMAGE, IMAGE, IMAGE]
     host.detect_results = [
         # First result slightly off center
-        create_part_detection_result(OBBox2D((1, 2), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((1, 2), (5, 10), Angle(degrees=0))),
         # Second result still off center
-        create_part_detection_result(OBBox2D((-3, -4), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((-3, -4), (5, 10), Angle(degrees=0))),
         # Third result still off center
-        create_part_detection_result(OBBox2D((5, 6), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((5, 6), (5, 10), Angle(degrees=0))),
     ]
 
     result = aligner.align(target_rotation=Angle(degrees=0))

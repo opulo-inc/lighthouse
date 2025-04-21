@@ -6,7 +6,7 @@
 import pytest
 
 from glimmer.cameraio import CameraIOStub
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 from glimmer.machineio import MotionControllerStub
 
 from .errors import (
@@ -20,7 +20,7 @@ from .errors import (
 from .pnp import PickAndPlace
 
 
-def create_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D | None = None):
+def create_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2 | None = None):
     motion = MotionControllerStub.create()
     cameraio = CameraIOStub()
     pnp = PickAndPlace(motion=motion, cameraio=cameraio)
@@ -38,7 +38,7 @@ def create_pnp(*, connected: bool = False, homed: bool = False, xy_offset: Vec2D
 
     pnp._update_state(  # pyright: ignore[reportPrivateUsage]
         xy_calibrated=bool(xy_offset),
-        xy_offset=xy_offset if xy_offset else Vec2D(0, 0),
+        xy_offset=xy_offset if xy_offset else Vec2(0, 0),
     )
 
     return pnp, motion, cameraio
@@ -64,7 +64,7 @@ def test_connect_disconnect():
     assert not state.homed
 
     # force specific state so we can test disconnection.
-    pnp._update_state(homed=True, xy_calibrated=True, xy_offset=Vec2D(-1, 2))  # pyright: ignore[reportPrivateUsage]
+    pnp._update_state(homed=True, xy_calibrated=True, xy_offset=Vec2(-1, 2))  # pyright: ignore[reportPrivateUsage]
 
     motion.state_helper.update(connected=False)
 
@@ -72,7 +72,7 @@ def test_connect_disconnect():
     assert not state.connected
     assert not state.homed
     assert not state.xy_calibrated
-    assert state.xy_offset == Vec2D(0, 0)
+    assert state.xy_offset == Vec2(0, 0)
 
 
 def test_uncalibrated_move_not_connected():
@@ -94,7 +94,7 @@ def test_uncalibrated_move():
 
     result = pnp.move_xy_uncalibrated(1, 2)
 
-    assert result == Vec2D(1, 2)
+    assert result == Vec2(1, 2)
     assert pnp.state().head_position == result
 
     events = iter(motion.events)
@@ -108,7 +108,7 @@ def test_uncalibrated_move_no_safe_z():
 
     result = pnp.move_xy_uncalibrated(1, 2, safe_z=False)
 
-    assert result == Vec2D(1, 2)
+    assert result == Vec2(1, 2)
     assert pnp.state().head_position == result
 
     events = iter(motion.events)
@@ -124,11 +124,11 @@ def test_move_not_calibrated():
 
 
 def test_move():
-    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(-1, 1))
+    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(-1, 1))
 
     result = pnp.move_xy(100, 100)
 
-    assert result == Vec2D(100, 100)
+    assert result == Vec2(100, 100)
 
     state = pnp.state()
     assert state.head_position == result
@@ -142,18 +142,18 @@ def test_move():
 
 
 def test_move_nozzle_invalid_nozzle():
-    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
 
     with pytest.raises(InvalidNozzleError):
         pnp.move_nozzle_xy("invalid", 0, 0)
 
 
 def test_move_nozzle():
-    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
 
     result = pnp.move_nozzle_xy("left", 100, 100)
 
-    assert result == Vec2D(100, 100)
+    assert result == Vec2(100, 100)
 
     state = pnp.state()
     assert state.head_position == result - pnp.settings.nozzles["left"].offset
@@ -161,7 +161,7 @@ def test_move_nozzle():
 
 
 def test_move_nozzle_z():
-    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
 
     result = pnp.move_nozzle_z("left", 42)
 
@@ -176,7 +176,7 @@ def test_move_nozzle_z():
 
 
 def test_rotate_nozzle():
-    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
 
     result = pnp.rotate_nozzle("left", 180)
 
@@ -205,8 +205,8 @@ def test_home():
     state = pnp.state()
     assert state.homed
     assert not state.xy_calibrated
-    assert state.xy_offset == Vec2D(0, 0)
-    assert state.head_position == Vec2D(0, 0)
+    assert state.xy_offset == Vec2(0, 0)
+    assert state.head_position == Vec2(0, 0)
 
     events = iter(motion.events)
     assert next(events) == ("home", dict(axes=["x", "y"]))
@@ -217,7 +217,7 @@ def test_home():
 
 
 def test_pick_already_has_part():
-    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
     pnp.state().nozzles["left"].has_part = True
 
     with pytest.raises(NozzleAlreadyHasPartError):
@@ -225,7 +225,7 @@ def test_pick_already_has_part():
 
 
 def test_pick():
-    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(-1, 1))
+    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(-1, 1))
 
     pnp.pick_part("left", 100, 100, 10)
 
@@ -253,14 +253,14 @@ def test_pick():
 
 
 def test_place_no_part():
-    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, _, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
 
     with pytest.raises(NozzleDoesntHavePartError):
         pnp.place_part("left", 100, 100, 10, 0)
 
 
 def test_place():
-    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2D(0, 0))
+    pnp, motion, _ = create_pnp(connected=True, homed=True, xy_offset=Vec2(0, 0))
     pnp.state().nozzles["left"].has_part = True
 
     pnp.place_part("left", 100, 100, 10, 180)

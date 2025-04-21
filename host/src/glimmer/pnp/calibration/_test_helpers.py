@@ -4,7 +4,7 @@
 
 from dataclasses import dataclass, field
 
-from glimmer.common.geometry import Vec2D, Vec2DLike
+from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.simulator import SimulatorState, Visualizer
 from glimmer.vision import VisionImage
 
@@ -15,13 +15,13 @@ class BaseSimulatedNozzleRobot:
 
     state_: SimulatorState = field(default_factory=SimulatorState)
     visualizer_: Visualizer = field(default_factory=Visualizer)
-    nozzle_offset_: Vec2DLike | None = None
+    nozzle_offset_: Vec2Like | None = None
 
-    def head_position(self) -> Vec2D:
+    def head_position(self) -> Vec2:
         return self.state_.xy()
 
-    def nozzle_offset(self) -> Vec2D:
-        return Vec2D(self.nozzle_offset_ or self.state_.left_nozzle.offset)
+    def nozzle_offset(self) -> Vec2:
+        return Vec2(self.nozzle_offset_ or self.state_.left_nozzle.offset)
 
     def move_camera(self, x: float, y: float) -> None:
         self.state_.x_axis = x
@@ -29,7 +29,7 @@ class BaseSimulatedNozzleRobot:
         self.state_.z_axis = self.state_.safe_z()
 
     def move(self, x: float, y: float) -> None:
-        xy = Vec2D(x, y) - self.nozzle_offset()
+        xy = Vec2(x, y) - self.nozzle_offset()
         self.state_.x_axis = xy.x
         self.state_.y_axis = xy.y
         self.state_.z_axis = self.state_.safe_z()
@@ -43,10 +43,10 @@ class BaseSimulatedNozzleRobot:
     def move_nozzle_to_homing_fiducial(self) -> None:
         self.move(*self.state_.datum_board_position)
 
-    def save_nozzle_offset(self, offset: Vec2D) -> None:
+    def save_nozzle_offset(self, offset: Vec2) -> None:
         self.nozzle_offset_ = offset
 
-    def bottom_camera_position(self) -> Vec2D:
+    def bottom_camera_position(self) -> Vec2:
         return self.state_.bottom_camera.position()
 
     def capture_bottom_image(self) -> VisionImage:

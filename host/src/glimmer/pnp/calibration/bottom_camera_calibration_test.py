@@ -8,7 +8,7 @@ from typing import override
 
 import pytest
 
-from glimmer.common.geometry import TupleXY, Vec2D
+from glimmer.common.geometry import TupleXY, Vec2
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection_validation
 from glimmer.simulator import SimulatorState
@@ -20,13 +20,13 @@ from .bottom_camera_calibration import BottomCameraCalibrator
 
 @dataclass(kw_only=True, slots=True)
 class RobotStub(BottomCameraCalibrator.IRobot):
-    bottom_camera_position_: Vec2D = field(default_factory=Vec2D.zero)
+    bottom_camera_position_: Vec2 = field(default_factory=Vec2.zero)
     moves_: list[TupleXY] = field(default_factory=list)
     captures_: list[VisionImage] = field(default_factory=list)
     saved_settings_: CameraSettings | None = None
 
     @override
-    def camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2:
         return self.bottom_camera_position_
 
     @override
@@ -93,11 +93,11 @@ def test_against_known_dataset():
 @dataclass(kw_only=True, slots=True)
 class SimulatedRobot(BaseSimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
     saved_settings_: CameraSettings | None = None
-    camera_position_: Vec2D | None = None
+    camera_position_: Vec2 | None = None
 
     @override
-    def camera_position(self) -> Vec2D:
-        return Vec2D(self.camera_position_ or self.state_.bottom_camera.position())
+    def camera_position(self) -> Vec2:
+        return Vec2(self.camera_position_ or self.state_.bottom_camera.position())
 
     @override
     def capture_image(self) -> VisionImage:
@@ -150,7 +150,7 @@ def test_against_simulation_off_center():
     # Like the previous test, but doesn't start with a 100% correct estimate of the bottom camera's position.
     state = SimulatorState()
     real_camera_position = state.bottom_camera.position()
-    robot = SimulatedRobot(state_=state, camera_position_=real_camera_position + Vec2D(1, 2))
+    robot = SimulatedRobot(state_=state, camera_position_=real_camera_position + Vec2(1, 2))
 
     cal = BottomCameraCalibrator(
         robot=robot,
@@ -179,7 +179,7 @@ def test_against_simulation_with_nozzle_positonal_error():
     # results.
     state = SimulatorState()
     error = (0.5, -0.25)
-    robot = SimulatedRobot(nozzle_offset_=Vec2D(state.left_nozzle.offset) + error)
+    robot = SimulatedRobot(nozzle_offset_=Vec2(state.left_nozzle.offset) + error)
 
     cal = BottomCameraCalibrator(
         robot=robot,

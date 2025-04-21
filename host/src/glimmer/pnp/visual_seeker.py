@@ -8,8 +8,7 @@ from dataclasses import dataclass
 from typing import Protocol, override
 
 from glimmer.common import format_units, logging
-from glimmer.common.geometry import Vec2D
-from glimmer.common.geometry.vec2d import Vec2DLike
+from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.vision.image import VisionImage
 
@@ -40,13 +39,13 @@ class VisualSeeker:
     def seek(
         self,
         *,
-        starting_position: Vec2DLike,
+        starting_position: Vec2Like,
         iterations: int = 5,
         tolerance=0.01,
         apply_motion_compensation: bool = True,
     ) -> VisualSeekResult:
         """Iteratively seek to the target."""
-        starting_position = Vec2D(starting_position)
+        starting_position = Vec2(starting_position)
 
         self._log.info("starting visual seek", starting_position=starting_position)
 
@@ -55,7 +54,7 @@ class VisualSeeker:
         measure_position = starting_position
         last_result = VisualSeekResult(
             image=VisionImage.create(0, 0),
-            measured_offset=Vec2D(0, 0),
+            measured_offset=Vec2(0, 0),
             measurement_position=starting_position,
             starting_position=starting_position,
         )
@@ -101,12 +100,12 @@ class VisualSeeker:
 
     def seek_once(
         self,
-        position: Vec2DLike,
+        position: Vec2Like,
         *,
-        starting_position: Vec2D | None = None,
+        starting_position: Vec2 | None = None,
         apply_motion_compensation: bool = False,
     ) -> VisualSeekResult:
-        position = Vec2D(position)
+        position = Vec2(position)
 
         if starting_position is None:
             starting_position = position
@@ -156,15 +155,15 @@ class CaptureImageFn(Protocol):
 
 
 class MeasureFn(Protocol):
-    def __call__(self, image: VisionImage) -> Vec2D: ...
+    def __call__(self, image: VisionImage) -> Vec2: ...
 
 
 @dataclass(kw_only=True, slots=True)
 class VisualSeekResult:
     image: VisionImage
-    measurement_position: Vec2D
-    measured_offset: Vec2D
-    starting_position: Vec2D
+    measurement_position: Vec2
+    measured_offset: Vec2
+    starting_position: Vec2
 
     def label(self) -> str:
         return (
@@ -177,11 +176,11 @@ class VisualSeekResult:
         return self.remaining_distance < tolerance
 
     @property
-    def next_measurement_position(self) -> Vec2D:
+    def next_measurement_position(self) -> Vec2:
         return self.measurement_position + self.measured_offset
 
     @property
-    def cumulative_offset(self) -> Vec2D:
+    def cumulative_offset(self) -> Vec2:
         return self.next_measurement_position - self.starting_position
 
     @property
@@ -232,8 +231,8 @@ class MotionCompensation:
     attempt re-measurement.
     """
 
-    _measurement_positions: list[Vec2D]
-    _measured_offsets: list[Vec2D]
+    _measurement_positions: list[Vec2]
+    _measured_offsets: list[Vec2]
 
     def __init__(self):
         super().__init__()
@@ -244,7 +243,7 @@ class MotionCompensation:
         self._measurement_positions = []
         self._measured_offsets = []
 
-    def apply(self, measurement_position: Vec2D, measured_offset: Vec2D) -> MotionCompensationResult:
+    def apply(self, measurement_position: Vec2, measured_offset: Vec2) -> MotionCompensationResult:
         self._measurement_positions.append(measurement_position)
         self._measured_offsets.append(measured_offset)
 
@@ -253,8 +252,8 @@ class MotionCompensation:
         if len(self._measured_offsets) < 2:
             return MotionCompensationResult(
                 adjusted_offset=measured_offset,
-                expected_motion=Vec2D(0, 0),
-                apparent_motion=Vec2D(0, 0),
+                expected_motion=Vec2(0, 0),
+                apparent_motion=Vec2(0, 0),
             )
 
         expected_motion = self._measured_offsets[-2]
@@ -285,8 +284,8 @@ class MotionCompensation:
 
 @dataclass(frozen=True, slots=True)
 class MotionCompensationResult:
-    adjusted_offset: Vec2D
-    expected_motion: Vec2D
-    apparent_motion: Vec2D
+    adjusted_offset: Vec2
+    expected_motion: Vec2
+    apparent_motion: Vec2
     motion_error: float = 1
     no_apparent_motion: bool = False

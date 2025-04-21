@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
-from glimmer.common.geometry import Angle, Matrix3, Vec2D
+from glimmer.common.geometry import Angle, Matrix3, Vec2
 
 from .default import Canvas, ImageBitmap
 from .types import IImageBitmap, SupportsImageData
@@ -41,7 +41,7 @@ class ImageTransforms:
 def transform_image(
     src: SupportsImageData,
     matrix_or_transforms: Matrix3 | ImageTransforms,
-    origin: Vec2D | Literal["center"] = "center",
+    origin: Vec2 | Literal["center"] = "center",
 ) -> IImageBitmap:
     """Given an image, apply the given image transforms or transformation matrix.
 
@@ -52,7 +52,7 @@ def transform_image(
         src = ImageBitmap(src)
 
     if origin == "center":
-        origin = Vec2D(src.width / 2, src.height / 2)
+        origin = Vec2(src.width / 2, src.height / 2)
 
     if isinstance(matrix_or_transforms, ImageTransforms):
         matrix = matrix_or_transforms.matrix3()

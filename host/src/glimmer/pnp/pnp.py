@@ -11,7 +11,7 @@ from glimmer.cameraio.types import CameraControlValues
 from glimmer.common import logging
 from glimmer.common.canvas2d.color import ensure_color4f, rgba_4f_to_u8_tuple
 from glimmer.common.canvas2d.types import Color
-from glimmer.common.geometry import Angle, Vec2D, Vec3D
+from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
@@ -75,7 +75,7 @@ class PickAndPlace:
         state.homed = motion_state.homed
 
         motion_position = motion_state.position
-        state.machine_position = Vec2D(motion_position["x"], motion_position["y"])
+        state.machine_position = Vec2(motion_position["x"], motion_position["y"])
 
         # Derive head and nozzle positions from the machine position plus calibration and configuration.
         state.head_position = state.machine_position - state.xy_offset
@@ -84,14 +84,14 @@ class PickAndPlace:
             adjusted = state.head_position + nozzle.offset
             z = motion_position[f"z_{name}"]
             rotation = motion_position[f"r_{name}"]
-            state.nozzles[name].position = Vec3D(*adjusted, z)
+            state.nozzles[name].position = Vec3(*adjusted, z)
             state.nozzles[name].rotation = Angle(degrees=rotation)
 
         # If not connected, clear any previous calibration
         if not state.connected:
             state.homed = False
             state.xy_calibrated = False
-            state.xy_offset = Vec2D(0, 0)
+            state.xy_offset = Vec2(0, 0)
 
         self._set_state(state)
 
@@ -123,10 +123,10 @@ class PickAndPlace:
     def is_xy_calibrated(self) -> bool:
         return self.state().xy_calibrated
 
-    def head_position(self) -> Vec2D:
+    def head_position(self) -> Vec2:
         return self.state().head_position
 
-    def nozzle_position(self, nozzle: str) -> Vec3D:
+    def nozzle_position(self, nozzle: str) -> Vec3:
         return self.state().nozzles[nozzle].position
 
     def nozzle_rotation(self, nozzle: str) -> Angle:
@@ -151,7 +151,7 @@ class PickAndPlace:
 
         self._update_state(
             xy_calibrated=False,
-            xy_offset=Vec2D(0, 0),
+            xy_offset=Vec2(0, 0),
         )
 
     def move_xy_uncalibrated(
@@ -160,9 +160,9 @@ class PickAndPlace:
         y: float,
         *,
         safe_z: bool = True,
-    ) -> Vec2D:
+    ) -> Vec2:
         motion = self.motion
-        dest = Vec2D(x, y)
+        dest = Vec2(x, y)
 
         self._check(homed=True)
 
@@ -184,10 +184,10 @@ class PickAndPlace:
         y: float,
         *,
         safe_z: bool = True,
-    ) -> Vec2D:
+    ) -> Vec2:
         self._check(xy_calibrated=True)
 
-        destination = Vec2D(x, y)
+        destination = Vec2(x, y)
         adjusted = destination + self.state().xy_offset
 
         self.move_xy_uncalibrated(
@@ -203,8 +203,8 @@ class PickAndPlace:
         y: float = 0,
         *,
         safe_z: bool = True,
-    ) -> Vec2D:
-        dst = self.state().head_position + Vec2D(x, y)
+    ) -> Vec2:
+        dst = self.state().head_position + Vec2(x, y)
         return self.move_xy(
             *dst,
             safe_z=safe_z,
@@ -223,10 +223,10 @@ class PickAndPlace:
         y: float,
         *,
         safe_z: bool = True,
-    ) -> Vec2D:
+    ) -> Vec2:
         self._check(nozzle=nozzle)
 
-        destination = Vec2D(x, y)
+        destination = Vec2(x, y)
         adjusted = destination - self.settings.nozzles[nozzle].offset
 
         self.move_xy(
@@ -243,9 +243,9 @@ class PickAndPlace:
         y: float = 0,
         *,
         safe_z: bool = True,
-    ) -> Vec2D:
+    ) -> Vec2:
         self._check(nozzle=nozzle)
-        dst = self.state().nozzles[nozzle].position.xy + Vec2D(x, y)
+        dst = self.state().nozzles[nozzle].position.xy + Vec2(x, y)
         return self.move_nozzle_xy(
             nozzle,
             *dst,
@@ -310,7 +310,7 @@ class PickAndPlace:
     def bottom_camera_pose(self) -> CameraPose:
         return self.settings.bottom_camera.pose()
 
-    def bottom_camera_position(self) -> Vec2D:
+    def bottom_camera_position(self) -> Vec2:
         return self.settings.bottom_camera.position
 
     def top_camera_pose(self) -> CameraPose:
@@ -374,7 +374,7 @@ class PickAndPlace:
 
     def seek_fiducial(
         self,
-        expected_position: Vec2D,
+        expected_position: Vec2,
         *,
         diameter=1,
         margin=0.25,
@@ -431,7 +431,7 @@ class PickAndPlace:
         rough_position = self.settings.homing_fiducial_position
 
         self._log.info(f"calibrating xy via homing fiducial, rough position={rough_position:0.2z:sh}")
-        self._update_state(xy_calibrated=False, xy_offset=Vec2D(0, 0))
+        self._update_state(xy_calibrated=False, xy_offset=Vec2(0, 0))
 
         if not self.state().homed:
             self._log.info("homing axes before seeking fiducial")
@@ -504,7 +504,7 @@ class PickAndPlace:
         nozzles = self.state().nozzles
         nozzle_ = nozzles[nozzle]
         nozzle_.has_part = True
-        nozzle_.part_offset = Vec2D(0, 0)
+        nozzle_.part_offset = Vec2(0, 0)
         nozzle_.part_rotation = Angle(degrees=0)
         nozzle_.has_part_pose = False
         self._update_state(nozzles=nozzles)
@@ -517,7 +517,7 @@ class PickAndPlace:
         nozzles = self.state().nozzles
         nozzle_ = nozzles[nozzle]
         nozzle_.has_part = False
-        nozzle_.part_offset = Vec2D(0, 0)
+        nozzle_.part_offset = Vec2(0, 0)
         nozzle_.part_rotation = Angle(degrees=0)
         nozzle_.has_part_pose = False
         self._update_state(nozzles=nozzles)
@@ -545,7 +545,7 @@ class PickAndPlace:
         This is called by `place_part()`, `discard_part()`, etc., it's rarely necessary to call it manually."""
         nozzles = self.state().nozzles
         nozzle_ = nozzles[nozzle]
-        nozzle_.part_offset = Vec2D(0, 0)
+        nozzle_.part_offset = Vec2(0, 0)
         nozzle_.part_rotation = Angle(degrees=0)
         nozzle_.has_part_pose = False
         self._update_state(nozzles=nozzles)
@@ -587,7 +587,7 @@ class PickAndPlace:
         z_ref = self.settings.bottom_camera.focal_plane_z
 
         def move_fn(x: float, y: float, a: float):
-            xy = xy_ref + Vec2D(x, y)
+            xy = xy_ref + Vec2(x, y)
 
             self.move_nozzle_xy(nozzle, *xy, safe_z=True)
             self.move_nozzle_z(nozzle, z_ref + z_offset)
@@ -609,7 +609,7 @@ class PickAndPlace:
         y: float,
         *,
         safe_z: bool = True,
-    ) -> Vec2D:
+    ) -> Vec2:
         """Moves a **posed** (aligned) part to the given coordinates in world space."""
         self._check(nozzle=nozzle)
 
@@ -619,7 +619,7 @@ class PickAndPlace:
         nozzle_ = self.state().nozzles[nozzle]
         part_offset = nozzle_.part_offset
 
-        destination = Vec2D(x, y)
+        destination = Vec2(x, y)
         adjusted = destination - part_offset
 
         self.move_xy(

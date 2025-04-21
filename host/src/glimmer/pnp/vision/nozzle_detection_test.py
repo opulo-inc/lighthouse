@@ -6,7 +6,7 @@
 import pytest
 
 from glimmer.common import resources
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 from glimmer.common.testing import assert_images
 from glimmer.pnp.errors import DetectionError
 from glimmer.vision import VisionImage
@@ -17,7 +17,7 @@ from .nozzle_detection import detect_nozzle
 
 def test_detect_nozzle_simple():
     image = load_nozzle_image()
-    image.camera_pose = image.camera_pose.with_position(position=Vec2D(100, 100))
+    image.camera_pose = image.camera_pose.with_position(position=Vec2(100, 100))
 
     result = detect_nozzle(image=image)
 
@@ -41,7 +41,7 @@ def test_detect_nozzle_simple():
 
 def test_detect_nozzle_no_result():
     img = VisionImage.load(resources.path("images/red-4x4.png"))
-    img.camera_pose = img.camera_pose.with_position(position=Vec2D(100, 100))
+    img.camera_pose = img.camera_pose.with_position(position=Vec2(100, 100))
 
     with pytest.raises(DetectionError):
         detect_nozzle(img)

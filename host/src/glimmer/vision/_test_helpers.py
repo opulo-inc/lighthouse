@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import resources
-from glimmer.common.geometry import CameraPose, Vec2D, Vec2DLike
+from glimmer.common.geometry import CameraPose, Vec2, Vec2Like
 
 from .image import VisionImage
 
@@ -11,7 +11,7 @@ from .image import VisionImage
 def load_coins_image():
     src = resources.read_image("images/coins.jpg")
     pose = CameraPose.create_from_known_properties(
-        position=Vec2D(100, 100),
+        position=Vec2(100, 100),
         image_size=(src.width, src.height),
         pixels_per_mm=10,
     )
@@ -30,7 +30,7 @@ def load_nozzle_image():
     return img
 
 
-def create_top_camera_pose(src: VisionImage, *, position: Vec2DLike | None = None):
+def create_top_camera_pose(src: VisionImage, *, position: Vec2Like | None = None):
     return CameraPose.create_from_known_properties(
         image_size=(src.width, src.height),
         pixels_per_mm=76.80001966080503,
@@ -38,7 +38,7 @@ def create_top_camera_pose(src: VisionImage, *, position: Vec2DLike | None = Non
     )
 
 
-def create_bottom_camera_pose(src: VisionImage, *, position: Vec2DLike | None = None):
+def create_bottom_camera_pose(src: VisionImage, *, position: Vec2Like | None = None):
     return CameraPose.create_from_known_properties(
         image_size=(src.width, src.height),
         pixels_per_mm=30.424999237060547,

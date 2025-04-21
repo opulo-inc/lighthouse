@@ -6,7 +6,7 @@ import numpy as np
 
 from .circle import Circle
 from .matrix3 import Matrix3
-from .vec2d import Vec2D
+from .vec2 import Vec2
 
 
 def test_creation():
@@ -30,7 +30,7 @@ def test_circle_properties():
     c = Circle(1, 2, 3)
     assert c.radius == c.r == 3
     assert c.diameter == c.d == 6
-    assert c.xy == c.center == Vec2D(1, 2)
+    assert c.xy == c.center == Vec2(1, 2)
 
 
 def test_circle_is_empty():
@@ -50,7 +50,7 @@ def test_circle_contains_point():
     assert c.contains_point((0, -5))
     assert c.contains_point((3, 4))
     # outside
-    assert not c.contains_point(Vec2D(6, 0))
+    assert not c.contains_point(Vec2(6, 0))
 
 
 def test_circle_contains_circle():

@@ -12,7 +12,7 @@ from typing import Any, override
 from glimmer.common.canvas2d import Canvas, Color, IImageBitmap, ImageBitmap, SupportsImageData, TextMetrics
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.canvas2d.skia import measure_text
-from glimmer.common.geometry import Angle, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, Vec2, Vec2Like
 
 
 class ImageGridChart(ImageEncodingWithToImageMixin):
@@ -22,8 +22,8 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
     columns: int
     row_labels: Sequence[str] | None
     column_labels: Sequence[str] | None
-    cell_size: Vec2D
-    label_padding: Vec2D
+    cell_size: Vec2
+    label_padding: Vec2
     font: str
 
     def __init__(
@@ -31,7 +31,7 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
         *,
         columns: int,
         rows: int,
-        cell_size: Vec2DLike,
+        cell_size: Vec2Like,
         column_labels: Sequence[Any] | None = None,
         row_labels: Sequence[Any] | None = None,
         cell_have_labels: bool = False,
@@ -47,7 +47,7 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
         self.columns = columns
         self.column_labels = list(map(str, column_labels)) if column_labels is not None else None
         self.row_labels = list(map(str, row_labels)) if row_labels is not None else None
-        self.cell_size = Vec2D(cell_size)
+        self.cell_size = Vec2(cell_size)
         self.cells_have_labels = cell_have_labels
         self.gap = gap
         self.border_size = border_size
@@ -73,7 +73,7 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
             ).actual_bounding_box_right
             pad_left = min(longest_label_width + self.label_size, self.cell_size.y)
 
-        self.label_padding = Vec2D(pad_left, pad_top)
+        self.label_padding = Vec2(pad_left, pad_top)
 
         self._x_step = self.cell_size.x + self.gap + self.border_size * 2
         self._y_step = self.cell_size.y + self.gap + self.border_size * 2

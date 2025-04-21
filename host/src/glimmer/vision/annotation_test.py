@@ -9,7 +9,7 @@ import numpy as np
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.helpers import stack_images
-from glimmer.common.geometry import Angle, BBox2D, CameraPose, OBBox2D, Vec2D
+from glimmer.common.geometry import Angle, BBox2, CameraPose, OBBox2, Vec2
 from glimmer.common.testing import assert_images
 
 from . import filters
@@ -55,10 +55,10 @@ def test_draw_rect_marker():
     coins = load_coins_image()
 
     ann1 = Annotator(coins)
-    ann1.draw_rect_marker(BBox2D((90, 90), (110, 110)), label="rect", space="world")
+    ann1.draw_rect_marker(BBox2((90, 90), (110, 110)), label="rect", space="world")
 
     ann2 = Annotator(coins)
-    ann2.draw_rect_marker(BBox2D((-10, -10), (10, 10)), label="rect", space="camera")
+    ann2.draw_rect_marker(BBox2((-10, -10), (10, 10)), label="rect", space="camera")
 
     assert_images(ann1, ann2)
     assert_images("auto", ann1)
@@ -69,13 +69,13 @@ def test_draw_rotated_rect_marker():
 
     ann1 = Annotator(coins)
     ann1.darken(0.8)
-    ann1.draw_rotated_rect_marker(OBBox2D((100, 100), (20, 10), Angle(degrees=0)), label="rect 0", space="world")
-    ann1.draw_rotated_rect_marker(OBBox2D((100, 100), (20, 10), Angle(degrees=45)), label="rect 1", space="world")
+    ann1.draw_rotated_rect_marker(OBBox2((100, 100), (20, 10), Angle(degrees=0)), label="rect 0", space="world")
+    ann1.draw_rotated_rect_marker(OBBox2((100, 100), (20, 10), Angle(degrees=45)), label="rect 1", space="world")
 
     ann2 = Annotator(coins)
     ann2.darken(0.8)
-    ann2.draw_rotated_rect_marker(OBBox2D((0, 0), (20, 10), Angle(degrees=0)), label="rect 0", space="camera")
-    ann2.draw_rotated_rect_marker(OBBox2D((0, 0), (20, 10), Angle(degrees=45)), label="rect 1", space="camera")
+    ann2.draw_rotated_rect_marker(OBBox2((0, 0), (20, 10), Angle(degrees=0)), label="rect 0", space="camera")
+    ann2.draw_rotated_rect_marker(OBBox2((0, 0), (20, 10), Angle(degrees=45)), label="rect 1", space="camera")
 
     assert_images(ann1, ann2)
     assert_images("auto", ann1)
@@ -100,9 +100,9 @@ def test_draw_rotated_rect_marker_transformed():
     for n, angle in enumerate(np.linspace(-360, +360, num=36)):
         x = 80 + (120 * (n % 6))
         y = 100 + (90 * floor(n / 6))
-        obb_image_space = OBBox2D((x, y), (80, 40), Angle(degrees=angle))
+        obb_image_space = OBBox2((x, y), (80, 40), Angle(degrees=angle))
         obb_camera_space_transformed = obb_image_space.transform(mat)
-        obb_camera_space_reprojected = OBBox2D(mat.map_point(x, y), mat.map_vector((80, 40)), Angle(degrees=angle))
+        obb_camera_space_reprojected = OBBox2(mat.map_point(x, y), mat.map_vector((80, 40)), Angle(degrees=angle))
         ann1.draw_rotated_rect_marker(
             obb_image_space, label=f"{obb_image_space.rotation.degrees:.0f} deg", space="image"
         )
@@ -150,9 +150,9 @@ def test_draw_grid():
     coins = load_coins_image()
 
     ann1 = Annotator(coins)
-    ann1.draw_grid(center=Vec2D(100, 100), spacing=10, space="world")
+    ann1.draw_grid(center=Vec2(100, 100), spacing=10, space="world")
     ann2 = Annotator(coins)
-    ann2.draw_grid(center=Vec2D(0, 0), spacing=10, space="camera")
+    ann2.draw_grid(center=Vec2(0, 0), spacing=10, space="camera")
 
     assert_images(ann1, ann2)
     assert_images("auto", ann1)

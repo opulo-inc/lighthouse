@@ -6,7 +6,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import resources
-from glimmer.common.geometry import CameraPose, Matrix3, SpatialTransform, Vec2D
+from glimmer.common.geometry import CameraPose, Matrix3, SpatialTransform, Vec2
 from glimmer.vision.image import VisionImage
 
 from .board_pose import BoardPose
@@ -45,9 +45,9 @@ def create_reference_board_pose():
     )
 
 
-def create_reference_camera_pose(position: Vec2D | None = None):
+def create_reference_camera_pose(position: Vec2 | None = None):
     if position is None:
-        position = Vec2D(392.655, 229.996)
+        position = Vec2(392.655, 229.996)
     return CameraPose.create_from_camera_matrix(
         camera_matrix=Matrix3(elements=(76.8, 0, 640, 0, -76.8, 360, 0, 0, 1)),
         position=position,

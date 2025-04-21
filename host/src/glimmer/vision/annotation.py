@@ -28,8 +28,17 @@ from glimmer.common.canvas2d import (
     TextBaseline,
 )
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
-from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, OBBox2D, SpatialTransform, Vec2D, Vec2DLike
-from glimmer.common.geometry.circle import Circle
+from glimmer.common.geometry import (
+    Angle,
+    BBox2,
+    CameraPose,
+    Circle,
+    Matrix3,
+    OBBox2,
+    SpatialTransform,
+    Vec2,
+    Vec2Like,
+)
 
 from .drawing import Drawing, DrawingKw
 from .image import VisionImage
@@ -167,11 +176,11 @@ class Annotator(ImageEncodingWithToImageMixin):
         self.context.fill_style = (0, 0, 0, amount)
         self.context.fill_rect(0, 0, self.width, self.height)
 
-    def zoom_px(self, scale: float, center: Vec2DLike | None = None):
+    def zoom_px(self, scale: float, center: Vec2Like | None = None):
         src = self.canvas.to_image()
         src_w, src_h = src.width, src.height
         src_w_2, src_h_2 = (src_w / 2), (src_h / 2)
-        center = Vec2D(center or (src_w_2, src_h_2))
+        center = Vec2(center or (src_w_2, src_h_2))
 
         zoom_matrix = (
             Matrix3.create_translation(src_w_2, src_h_2)
@@ -189,12 +198,12 @@ class Annotator(ImageEncodingWithToImageMixin):
         )
 
         x, y = zoom_matrix.map_point(0, 0)
-        w, h = zoom_matrix.map_point(src_w, src_h) - Vec2D(x, y)
+        w, h = zoom_matrix.map_point(src_w, src_h) - Vec2(x, y)
         self.context.reset_transform()
         self.context.clear_rect(0, 0, src.width, src.height)
         self.context.draw_image(src, dx=x, dy=y, dwidth=w, dheight=h)
 
-    def zoom(self, scale: float, center: Vec2DLike, space: CoordinateSpaceOrMatrix):
+    def zoom(self, scale: float, center: Vec2Like, space: CoordinateSpaceOrMatrix):
         matrix = self.matrix_for_space(space)
         center = matrix.map_point(center)
         self.zoom_px(scale=scale, center=center)
@@ -256,7 +265,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_rect(
         self,
-        rect: BBox2D | tuple[Vec2DLike, Vec2DLike],
+        rect: BBox2 | tuple[Vec2Like, Vec2Like],
         *,
         space: CoordinateSpaceOrMatrix = None,
         **kw: Unpack[DrawingKw],
@@ -272,7 +281,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_rects(
         self,
-        rects: Iterable[BBox2D | tuple[Vec2DLike, Vec2DLike]],
+        rects: Iterable[BBox2 | tuple[Vec2Like, Vec2Like]],
         *,
         space: CoordinateSpaceOrMatrix = None,
         **kw: Unpack[DrawingKw],
@@ -282,7 +291,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_rotated_rect(
         self,
-        rect: OBBox2D,
+        rect: OBBox2,
         *,
         space: CoordinateSpaceOrMatrix = None,
         **kw: Unpack[DrawingKw],
@@ -298,7 +307,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_rotated_rects(
         self,
-        rects: Iterable[OBBox2D],
+        rects: Iterable[OBBox2],
         *,
         space: CoordinateSpaceOrMatrix = None,
         **kw: Unpack[DrawingKw],
@@ -308,7 +317,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_polyline(
         self,
-        points: Iterable[Vec2DLike] | np.ndarray,
+        points: Iterable[Vec2Like] | np.ndarray,
         *,
         closed: bool = False,
         space: CoordinateSpaceOrMatrix = None,
@@ -326,7 +335,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_polylines(
         self,
-        polylines: Iterable[Iterable[Vec2DLike]] | np.ndarray,
+        polylines: Iterable[Iterable[Vec2Like]] | np.ndarray,
         *,
         closed: bool = False,
         space: CoordinateSpaceOrMatrix = None,
@@ -359,7 +368,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         self,
         *,
         space: CoordinateSpaceOrMatrix = None,
-        center: Vec2DLike | EllipsisType = ...,
+        center: Vec2Like | EllipsisType = ...,
         spacing: float = 10,
         color: Color | EllipsisType = ...,
         thickness: float | EllipsisType = ...,
@@ -488,7 +497,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_rect_marker(
         self,
-        rect: BBox2D | tuple[Vec2DLike, Vec2DLike],
+        rect: BBox2 | tuple[Vec2Like, Vec2Like],
         *,
         space: CoordinateSpaceOrMatrix | None = None,
         label: str | None = None,
@@ -498,8 +507,8 @@ class Annotator(ImageEncodingWithToImageMixin):
     ):
         matrix = self.matrix_for_space(space)
 
-        if not isinstance(rect, BBox2D):
-            rect = BBox2D(*rect)
+        if not isinstance(rect, BBox2):
+            rect = BBox2(*rect)
 
         kw = DrawingKw(
             thickness=self.styles.rect_thickness if thickness is ... else thickness,
@@ -523,7 +532,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_rotated_rect_marker(
         self,
-        rect: OBBox2D,
+        rect: OBBox2,
         *,
         space: CoordinateSpaceOrMatrix = None,
         label: str | None = None,
@@ -573,8 +582,8 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_arrow_marker(
         self,
-        start: Vec2DLike,
-        end: Vec2DLike,
+        start: Vec2Like,
+        end: Vec2Like,
         *,
         label: str | None = None,
         space: CoordinateSpaceOrMatrix = None,
@@ -618,8 +627,8 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_reticle_marker(
         self,
-        position: Vec2DLike,
-        direction: Vec2DLike | Angle,
+        position: Vec2Like,
+        direction: Vec2Like | Angle,
         *,
         radius: float | EllipsisType = ...,
         space: CoordinateSpaceOrMatrix = None,
@@ -668,7 +677,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
     def draw_rotation_marker(
         self,
-        position: Vec2DLike,
+        position: Vec2Like,
         start: Angle,
         delta: Angle,
         *,
@@ -682,7 +691,7 @@ class Annotator(ImageEncodingWithToImageMixin):
         draw_extension_lines: bool | Literal["start", "end", "both"] = True,
         inner_radius: float | None = None,
     ):
-        position = Vec2D(position)
+        position = Vec2(position)
         radius = radius if radius is not ... else self.styles.reticle_radius
         inner_radius = inner_radius or 0
         matrix = self.matrix_for_space(space)

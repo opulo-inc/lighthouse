@@ -10,7 +10,7 @@ from typing import cast
 
 import numpy as np
 
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 from glimmer.vision.image import VisionImage
 
 from .lumen_simulator import SimulatorState
@@ -45,7 +45,7 @@ def main():
         nozzle_state.pick_offset = (pick_x, pick_y)
         nozzle_state.pick_rotation = pick_a
 
-        state.x_axis, state.y_axis = state.bottom_camera.position() - nozzle_state.offset + Vec2D(x, y)
+        state.x_axis, state.y_axis = state.bottom_camera.position() - nozzle_state.offset + Vec2(x, y)
         v.config.show_debug_markers = show_debug_markers
 
         render = v.render_bottom_camera(state)

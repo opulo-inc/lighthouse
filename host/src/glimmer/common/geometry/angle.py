@@ -21,7 +21,7 @@ from .string_formatting import (
 )
 
 if TYPE_CHECKING:
-    from .vec2d import Vec2D
+    from .vec2 import Vec2
 
 
 class _AngleKind(IntEnum):
@@ -208,12 +208,12 @@ class Angle:
     # Measurement
     #
 
-    def direction(self) -> Vec2D:
+    def direction(self) -> Vec2:
         """Returns a unit vector rotated in this angle's direction."""
-        from .vec2d import Vec2D
+        from .vec2 import Vec2
 
         sin, cos = self.sincos()
-        return Vec2D(cos, sin)
+        return Vec2(cos, sin)
 
     def distance(self, other: Self) -> Self:
         """Returns the smallest angle between this angle and another, such that `a + a.distance(b) == b`"""

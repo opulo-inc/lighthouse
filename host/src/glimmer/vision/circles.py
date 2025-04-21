@@ -12,7 +12,7 @@ from typing import Literal, cast
 import cv2
 import numpy as np
 
-from glimmer.common.geometry import Circle, TupleXYR, Vec2D
+from glimmer.common.geometry import Circle, TupleXYR, Vec2
 
 from .filters import blur_gaussian
 from .image import VisionImage
@@ -84,7 +84,7 @@ def find_circles_with_known_diameter(
     - `sort` determines the order of the circles returned. By default, this sorts by how far the circle is from the
        center of the image.
     """
-    center_px = Vec2D(image.width / 2, image.height / 2)
+    center_px = Vec2(image.width / 2, image.height / 2)
     radius_px: float = diameter / 2
     min_radius_px = radius_px * (1.0 - margin / 2)
     max_radius_px = radius_px * (1.0 + margin / 2)

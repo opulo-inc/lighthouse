@@ -13,7 +13,7 @@ import numpy as np
 
 from glimmer.common import canvas2d
 from glimmer.common.dataclasses_ext import shallow_asdict
-from glimmer.common.geometry import CameraPosedValue, OBBox2D, Vec2DLike
+from glimmer.common.geometry import CameraPosedValue, OBBox2, Vec2Like
 from glimmer.common.numpy_ext import Float64x2Array
 from glimmer.pnp.errors import DetectionError
 from glimmer.vision import (
@@ -105,10 +105,10 @@ class _ResultCommon:
 
 @dataclass(kw_only=True)
 class PartDetectionResult(_ResultCommon):
-    obb: CameraPosedValue[OBBox2D]
+    obb: CameraPosedValue[OBBox2]
 
     @classmethod
-    def create(cls, *, image: VisionImage, obb: OBBox2D, contours=None, corners=None):
+    def create(cls, *, image: VisionImage, obb: OBBox2, contours=None, corners=None):
         return cls(
             image=image,
             obb=CameraPosedValue.create_from_image_space(obb, camera_pose=image.camera_pose),
@@ -117,7 +117,7 @@ class PartDetectionResult(_ResultCommon):
         )
 
     @classmethod
-    def create_from_camera_space(cls, *, image: VisionImage, obb: OBBox2D, contours=None, corners=None):
+    def create_from_camera_space(cls, *, image: VisionImage, obb: OBBox2, contours=None, corners=None):
         return cls(
             image=image,
             obb=CameraPosedValue.create_from_camera_space(obb, camera_pose=image.camera_pose),
@@ -248,7 +248,7 @@ def _contours_method(
     *,
     min_contour_length: float = 10,
     max_distance_from_center: float = 0,
-) -> tuple[OBBox2D | None, Sequence[Contour]]:
+) -> tuple[OBBox2 | None, Sequence[Contour]]:
     canny_edge(image)
     image.timeline.add(label="canny edge")
 
@@ -278,7 +278,7 @@ def _contours_method(
     if not all_points.size > 0:
         return None, []
 
-    obb = OBBox2D.create_from_points(all_points)
+    obb = OBBox2.create_from_points(all_points)
     obb = obb.normalize()
 
     return obb, cast(_ContoursArray, filtered_contours)
@@ -294,7 +294,7 @@ def _corners_method(
     max_distance_from_center: float = 0,
     subpix_corners: bool = True,
     subpix_window_size: int = 3,
-) -> tuple[OBBox2D | None, _PointsArray]:
+) -> tuple[OBBox2 | None, _PointsArray]:
     if corner_method == "shi-tomasi":
         corner_fn = corners_shi_tomasi
     else:
@@ -320,19 +320,19 @@ def _corners_method(
     if subpix_corners:
         corners = corners_subpix(image, corners=corners, window_size=subpix_window_size)
 
-    obb = OBBox2D.create_from_points(corners)
+    obb = OBBox2.create_from_points(corners)
     obb = obb.normalize()
 
     return obb, corners
 
 
-def _filter_points_by_distance(points: _PointsArray, *, center: Vec2DLike, max_distance: float) -> _PointsArray:
+def _filter_points_by_distance(points: _PointsArray, *, center: Vec2Like, max_distance: float) -> _PointsArray:
     mask = _filter_points_by_distance_mask(points, center=center, max_distance=max_distance)
     return cast(_PointsArray, points[mask])
 
 
 def _filter_points_by_distance_mask(
-    points: _PointsArray, *, center: Vec2DLike, max_distance: float
+    points: _PointsArray, *, center: Vec2Like, max_distance: float
 ) -> np.ndarray[tuple[int], np.dtype[np.bool]]:
     if points.size == 0:
         return np.empty((0,), dtype=np.bool)

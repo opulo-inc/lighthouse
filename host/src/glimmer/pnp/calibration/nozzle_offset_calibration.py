@@ -14,7 +14,7 @@ bottom camera position.
 from typing import Protocol
 
 from glimmer.common import logging
-from glimmer.common.geometry import Vec2D
+from glimmer.common.geometry import Vec2
 from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.pnp.vision import nozzle_detection
@@ -22,9 +22,9 @@ from glimmer.vision import VisionImage
 
 
 class IRobot(Protocol):
-    def head_position(self) -> Vec2D: ...
+    def head_position(self) -> Vec2: ...
 
-    def camera_position(self) -> Vec2D:
+    def camera_position(self) -> Vec2:
         """Returns the **bottom** camera's position"""
         ...
 
@@ -40,7 +40,7 @@ class IRobot(Protocol):
         """Captures an image from the **bottom** camera."""
         ...
 
-    def save_nozzle_offset(self, offset: Vec2D) -> None:
+    def save_nozzle_offset(self, offset: Vec2) -> None:
         """Saves the nozzle's offset from the head."""
         ...
 

@@ -8,7 +8,7 @@ from typing import Any
 
 from glimmer.common import canvas2d, colormaps
 from glimmer.common.canvas2d import Color
-from glimmer.common.geometry import BBox2D, CameraPose, Vec2D
+from glimmer.common.geometry import BBox2, CameraPose, Vec2
 from glimmer.vision import Annotator, VisionImage
 
 from .board_pose import BoardPose
@@ -38,15 +38,15 @@ class BoardPosedPlacements:
 
         self.placements = {p.reference: PlacementPose(p, board_pose=self.board_pose) for p in placements}
 
-    def bbox(self, *, include_origin: bool = True) -> BBox2D:
+    def bbox(self, *, include_origin: bool = True) -> BBox2:
         local_points = [p.position for p in self.placements.values()]
         if include_origin:
-            local_points.append(Vec2D(0, 0))
+            local_points.append(Vec2(0, 0))
 
-        return BBox2D.create_from_points(*local_points)
+        return BBox2.create_from_points(*local_points)
 
-    def world_bbox(self, *, include_origin: bool = True) -> BBox2D:
-        return BBox2D.create_from_points(
+    def world_bbox(self, *, include_origin: bool = True) -> BBox2:
+        return BBox2.create_from_points(
             *(self.board_pose.board_to_world(p) for p in self.bbox(include_origin=include_origin).corners)
         )
 
@@ -78,7 +78,7 @@ class BoardPosedPlacements:
         annotator.draw_reticle_marker(
             space=b2i.forward,
             position=(0, 0),
-            direction=Vec2D(1, 0),
+            direction=Vec2(1, 0),
             radius=0.5,
             label=f"{position.x:0.2f}, {position.y:0.2f} {rotation.degrees:0.2f}°",
             color=color,

@@ -7,8 +7,7 @@ from __future__ import annotations
 import numpy as np
 
 from glimmer.common.canvas2d import Canvas
-from glimmer.common.geometry import Angle, Matrix3, OBBox2D, Vec2D
-from glimmer.common.geometry.bbox2d import BBox2D
+from glimmer.common.geometry import Angle, BBox2, Matrix3, OBBox2, Vec2
 from glimmer.common.testing import image_diff
 from glimmer.vision.image_grid_chart import ImageGridChart
 
@@ -63,13 +62,13 @@ def test_draw_rect():
 
 def test_draw_rotated_rect_options():
     drawing = create_drawing()
-    obb = OBBox2D((50, 50), (40, 20), Angle(degrees=45))
+    obb = OBBox2((50, 50), (40, 20), Angle(degrees=45))
     drawing.draw_rotated_rect(obb, **STROKE_ONLY)
     drawing.draw_rotated_rect(obb.replace(center=(150, 50)), **FILL_ONLY)
     drawing.draw_rotated_rect(obb.replace(center=(50, 150)), **STROKE_AND_FILL)
     drawing.draw_rotated_rect(obb.replace(center=(150, 150)), **STROKE_FILL_AND_OUTLINE)
 
-    obb = OBBox2D((5, 5), (2, 0.5), Angle(degrees=45))
+    obb = OBBox2((5, 5), (2, 0.5), Angle(degrees=45))
     drawing.draw_rotated_rect(obb, **STROKE_ONLY | SCALE_10)
 
     check_drawing(drawing)
@@ -78,7 +77,7 @@ def test_draw_rotated_rect_options():
 def test_draw_rotated_rect_rotations():
     steps = 36
     drawing = create_drawing(50 * steps, 300)
-    obb = OBBox2D((50, 50), (30, 15), Angle(degrees=0))
+    obb = OBBox2((50, 50), (30, 15), Angle(degrees=0))
     kw = DrawingKw(stroke_color="#0f0", thickness=2)
 
     for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
@@ -167,7 +166,7 @@ def test_draw_text_options():
 
 def test_draw_text_transformed():
     drawing = create_drawing()
-    direction = Vec2D(50, 0)
+    direction = Vec2(50, 0)
 
     mt = Matrix3.create_translation(100, 100)
 
@@ -278,7 +277,7 @@ def test_draw_grid():
 
     # Negative grid center with extents
     drawing = create_drawing()
-    extents = BBox2D((50, 50), (150, 150))
+    extents = BBox2((50, 50), (150, 150))
     drawing.draw_grid((15 - 40, 41 - 40), spacing=20, **kw, extents=extents)
     drawing.draw_rect(extents, stroke_color="#0f0", thickness=1)
     drawing.draw_circle(15, 41, 3, fill_color="#0f0")

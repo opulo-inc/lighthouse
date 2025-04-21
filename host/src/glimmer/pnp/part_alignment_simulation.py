@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from glimmer.common import logging
-from glimmer.common.geometry import Angle, TupleXYR, Vec2D, Vec2DLike
+from glimmer.common.geometry import Angle, TupleXYR, Vec2, Vec2Like
 from glimmer.simulator import SimulatorState, Visualizer
 from glimmer.vision import VisionImage
 
@@ -27,11 +27,11 @@ class SimulatedRobot:
         self.state = state
         self.visualizer = visualizer or Visualizer()
 
-    def bottom_camera_position(self) -> Vec2D:
+    def bottom_camera_position(self) -> Vec2:
         return self.state.bottom_camera.position()
 
     def move(self, x: float, y: float, a: float):
-        xy = self.bottom_camera_position() - self.state.left_nozzle.offset + Vec2D(x, y)
+        xy = self.bottom_camera_position() - self.state.left_nozzle.offset + Vec2(x, y)
         self.state.x_axis = xy.x
         self.state.y_axis = xy.y
         self.state.a_axis = a
@@ -46,7 +46,7 @@ def simulate_once(
     target_rotation: Angle | float,
     detector: PartDetector,
     initial_state: SimulatorState | None = None,
-    pick_offset: Vec2DLike = (0, 0),
+    pick_offset: Vec2Like = (0, 0),
     pick_rotation: Angle | float = 0,
     nozzle_runout: tuple[TupleXYR, float] = ((0, 0, 0), 0),
     save_as: Path | str | None = None,
