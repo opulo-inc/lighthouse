@@ -5,14 +5,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import ClassVar
 
-from glimmer.common import colormaps
+from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Canvas, Color
+from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, Vec2D, Vec2DLike
 from glimmer.common.geometry.circle import TupleXYR
 from glimmer.simulator.lumen_simulator import LumenSimulatorState
 from glimmer.vision.drawing import Drawing
 from glimmer.vision.image import VisionImage
+
+_M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg"))
 
 
 class Visualizer:
@@ -237,15 +241,18 @@ class _BottomScene:
     def __init__(self, config: Config):
         super().__init__()
         self.config = config
+        self.left_nozzle = Nozzle()
 
     def draw(self, drawing: Drawing, state: LumenSimulatorState):
         self._draw_grid(drawing, state.bottom_camera_position)
 
-        self._draw_nozzle(
-            drawing,
-            position=state.left_position(),
-            runout=state.left_runout(),
-        )
+        self.left_nozzle.camera_position = state.bottom_camera_position
+        self.left_nozzle.position = state.left_position()
+        self.left_nozzle.rotation = state.left_rotation()
+        self.left_nozzle.runout_at_tip = state.left_runout()
+        self.left_nozzle.runout_circle = state.left_runout_circle
+        self.left_nozzle.runout_phase = state.left_runout_phase
+        self.left_nozzle.draw_bottom(drawing)
 
         if state.left_part == "sot-223":
             transform = state.left_part_transform()
@@ -262,11 +269,154 @@ class _BottomScene:
 
         # Nozzle
         position = state.left_position()
-        rotation = state.left_rotation()
-        tip_position = state.left_position() + state.left_runout()
         runout_circle = state.left_runout_circle
         runout_center = position + runout_circle[:2]
-        runout_phase = state.left_runout_phase
+
+        # Part
+        part_transform = state.left_part_transform()
+        part_center = part_transform.map_origin()
+        part_direction = part_transform.map_vector((1, 0))
+        part_orbit_radius = (part_center - runout_center).magnitude()
+
+        drawing.draw_circle(
+            *runout_center,
+            radius=part_orbit_radius,
+            stroke_color=next(colors),
+            thickness=0.1,
+        )
+        drawing.draw_reticle(
+            *part_center,
+            radius=1.2,
+            direction=part_direction,
+            feature_size=0.3,
+            stroke_color=next(colors),
+            thickness=0.1,
+        )
+
+        # Crosshairs
+        drawing.draw_crosshairs(*state.bottom_camera_position, radius=100, stroke_color="#f00", thickness=0.02)
+
+    def _draw_grid(self, drawing: Drawing, center: Vec2DLike):
+        drawing.draw_grid(center, spacing=5, stroke_color="#fff2", thickness=0.1)
+
+    def _draw_sot_233(self, drawing: Drawing, transform: Matrix3):
+        # NOTE: I put in the coordinates below 90 degrees off, lol, this corrects that.
+        transform = transform @ Matrix3.create_rotation(-90)
+
+        body_color = "#000a"
+        pin_color = "#fff"
+        b_w = 6.5
+        b_h = 3.6
+        p_w = 0.8
+        p_h = 1.75
+        p_sp = 2.3
+        p4_w = 3
+        p4_h = 1.75
+
+        drawing.context.save()
+        t0 = Matrix3.create_from_affine(*drawing.context.get_transform())
+        drawing.context.set_transform(*(t0 @ transform).to_affine())
+
+        drawing.draw_rect(
+            BBox2D.create_center_and_size((0, 0), (b_w, b_h)),
+            fill_color=body_color,
+        )
+        drawing.draw_rect(
+            BBox2D.create_center_and_size((0, b_h / 2 + p4_h / 2), (p4_w, p4_h)),
+            fill_color=pin_color,
+        )
+        for p in (-1, 0, 1):
+            drawing.draw_rect(
+                BBox2D.create_center_and_size((p * p_sp, -(b_h / 2 + p_h / 2)), (p_w, p_h)),
+                fill_color=pin_color,
+            )
+
+        drawing.context.restore()
+
+
+@dataclass(kw_only=True)
+class Nozzle:
+    _nozzle_parts: ClassVar[list[tuple[float, float, str]]] = [
+        # diameter, z, color
+        (10.8, 12.5, "#AFBBEB"),
+        (10.8, 11.4, "#95A1D1"),
+        (6.4, 11.4, "#9BA4DC"),
+        (6.4, 6.2, "#545B84"),
+        (3.2, 5.8, "#404968"),
+        (5.2, 3.7, "#8FA2D4"),
+        (2.6, 3.7, "#4B516C"),
+        (1.6, 1, "#6E759B"),
+        (1, 1, "#7E84C0"),
+        (1, 0, "#AFB0E2"),
+        (0.44, 0, "#000000"),
+    ]
+    focal_length: float = 50
+    runout_at_tip: Vec2DLike = (0, 0)
+    camera_position: Vec2DLike = (0, 0)
+    position: Vec2DLike = (0, 0)
+    rotation: Angle | float = 0
+    runout_circle: TupleXYR = (0, 0, 0)
+    runout_phase: Angle | float = 0
+
+    def draw_bottom(self, drawing: Drawing):
+        ctx = drawing.context
+        relative_position = Vec2D.create(self.position) - Vec2D.create(self.camera_position)
+
+        ctx.save()
+        ctx.translate(*self.camera_position)
+
+        # Z-gantry body
+        mz23 = self._matrix_for_z(23)
+        x, y = mz23.map_point(*relative_position)
+        sw, sh = mz23.map_vector((38, 33))
+
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.begin_path()
+        ctx.fill_style = "#2D3F50"
+        ctx.fill_rect(-sw / 2, -sh / 2, sw, sh)
+
+        # Body bolt heads
+        sw2, sh2 = mz23.map_vector((23 / 2, 23 / 2))
+        bw, bh = mz23.map_vector((_M3_BOLT_HEAD_IMG.intrinsic_width, _M3_BOLT_HEAD_IMG.intrinsic_height))
+        bw2, bh2 = bw / 2, bh / 2
+        bolt_positions = [
+            (-sw2 - bw2, -sh2 - bh2),
+            (-sw2 - bw2, sh2 - bh2),
+            (sw2 - bw2, sh2 - bh2),
+            (sw2 - bw2, -sh2 - bh2),
+        ]
+        for x, y in bolt_positions:
+            ctx.draw_image(_M3_BOLT_HEAD_IMG, dx=x, dy=y, dwidth=bw, dheight=bh)
+
+        ctx.restore()
+
+        # Nozzle tip circles
+        for d, z, c in self._nozzle_parts:
+            m3 = self._matrix_for_z(z)
+            r = m3.map_radius(d / 2)
+            runout = m3.map_vector(self.runout_at_tip)
+            xy = relative_position + runout
+
+            x_, y_ = m3.map_point(xy)
+
+            ctx.begin_path()
+            ctx.circle(x_, y_, r)
+            ctx.fill_style = c
+            ctx.fill()
+
+        ctx.restore()
+
+    def draw_bottom_debug(self, drawing: Drawing):
+        colors = iter(colormaps.qualitative_light())
+
+        # Nozzle
+        position = Vec2D.create(self.position)
+        rotation = Angle(degrees=self.rotation)
+        tip_position = Vec2D.create(self.position) + Vec2D.create(self.runout_at_tip)
+        runout_circle = self.runout_circle
+        runout_center = position + runout_circle[:2]
+        runout_phase = self.runout_phase
         runout_phase_start = Angle(degrees=runout_phase).direction().scale(runout_circle[2])
 
         # Nozzle position
@@ -309,115 +459,8 @@ class _BottomScene:
             feature_size=0.2,
         )
 
-        # Part
-        part_transform = state.left_part_transform()
-        part_center = part_transform.map_origin()
-        part_direction = part_transform.map_vector((1, 0))
-        part_orbit_radius = (part_center - runout_center).magnitude()
-
-        drawing.draw_circle(
-            *runout_center,
-            radius=part_orbit_radius,
-            stroke_color=next(colors),
-            thickness=0.1,
-        )
-        drawing.draw_reticle(
-            *part_center,
-            radius=1.2,
-            direction=part_direction,
-            feature_size=0.3,
-            stroke_color=next(colors),
-            thickness=0.1,
-        )
-
-        # Crosshairs
-        drawing.draw_crosshairs(*state.bottom_camera_position, radius=100, stroke_color="#f00", thickness=0.02)
-
-    def _draw_grid(self, drawing: Drawing, center: Vec2DLike):
-        drawing.draw_grid(center, spacing=5, stroke_color="#fff2", thickness=0.1)
-
-    def _draw_nozzle(
-        self,
-        drawing: Drawing,
-        position: Vec2D,
-        runout: Vec2D,
-    ):
-        body_color = "#335"
-        bolt_dark = "#171f28"
-        bolt_bright = "#707ca8"
-        ring_shadow = "#050c32"
-        ring_dark = "#424d6f"
-        ring_light = "#a3afdd"
-        ring_bright = "#f7feff"
-        perspective_factor = 0.7  # a fudge factor to simulate perspective for background items.
-        body_size = Vec2D(38, 33)
-
-        bb = BBox2D.create_center_and_size(position, body_size.scale(perspective_factor))
-        drawing.draw_rect(bb, fill_color=body_color)
-
-        bolt_spacing = 23 / 2
-        bolt_positions = [
-            (-bolt_spacing, -bolt_spacing),
-            (-bolt_spacing, bolt_spacing),
-            (bolt_spacing, bolt_spacing),
-            (bolt_spacing, -bolt_spacing),
-        ]
-        bolt_radii = [2.5, 2, 1, 0.5]
-        bolt_colors = [bolt_dark, bolt_bright, bolt_dark, bolt_bright]
-        for p in bolt_positions:
-            p_ = position + Vec2D(*p).scale(perspective_factor)
-            for r, color in zip(bolt_radii, bolt_colors, strict=True):
-                drawing.draw_circle(*p_, radius=r * 0.8, fill_color=color)
-
-        # Rings that form the nozzle itself
-        rings = [
-            # size, runout factor, color
-            (10.8, 0.2, ring_shadow),
-            (10.5, 0.3, ring_light),
-            (6.22, 0.4, ring_dark),
-            (5, 0.5, ring_light),
-            (2, 0.8, ring_dark),
-            (1, 1.0, ring_light),
-            (0.8, 1.0, ring_bright),
-            (0.6, 1.0, ring_light),
-            (0.45, 1.0, ring_dark),
-        ]
-        for size, runout_factor, color in rings:
-            drawing.draw_circle(*(position + runout.scale(runout_factor)), radius=size / 2, fill_color=color)
-
-    def _draw_sot_233(self, drawing: Drawing, transform: Matrix3):
-        # NOTE: I put in the coordinates below 90 degrees off, lol, this corrects that.
-        transform = transform @ Matrix3.create_rotation(-90)
-
-        body_color = "#000a"
-        pin_color = "#fff"
-        b_w = 6.5
-        b_h = 3.6
-        p_w = 0.8
-        p_h = 1.75
-        p_sp = 2.3
-        p4_w = 3
-        p4_h = 1.75
-
-        drawing.context.save()
-        t0 = Matrix3.create_from_affine(*drawing.context.get_transform())
-        drawing.context.set_transform(*(t0 @ transform).to_affine())
-
-        drawing.draw_rect(
-            BBox2D.create_center_and_size((0, 0), (b_w, b_h)),
-            fill_color=body_color,
-        )
-        drawing.draw_rect(
-            BBox2D.create_center_and_size((0, b_h / 2 + p4_h / 2), (p4_w, p4_h)),
-            fill_color=pin_color,
-        )
-        for p in (-1, 0, 1):
-            drawing.draw_rect(
-                BBox2D.create_center_and_size((p * p_sp, -(b_h / 2 + p_h / 2)), (p_w, p_h)),
-                fill_color=pin_color,
-            )
-
-        drawing.context.restore()
+    def _matrix_for_z(self, z):
+        return Matrix3([1, 0, 0, 0, 1, 0, 0, 0, (self.focal_length + z) / self.focal_length])
 
 
 if __name__ == "__main__":
