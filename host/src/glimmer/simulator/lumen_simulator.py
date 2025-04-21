@@ -63,7 +63,7 @@ class LumenSimulatorState:
     # Nozzle/part config & state, mostly used by the visualizer.
     # offset from top camera to nozzle, same as NozzleSettings.offset
     left_offset: TupleXY = (-20, -70)
-    right_offset: TupleXY = (20, 70)
+    right_offset: TupleXY = (20, -70)
     left_runout_circle: TupleXYR = (0, 0, 0)
     right_runout_circle: TupleXYR = (0, 0, 0)
     left_runout_phase: float = 0
