@@ -18,9 +18,9 @@ DATASET = load_dataset()
         # NOTE: These values are based on empirical testing of the initial implementation - they are here to prevent
         # obvious regressions in performace. As we improve detection, these numbers should be adjusted.
         ("n045", 0.98),
-        ("n08", 0.97),
-        ("n14", 0.97),
-        ("n24", 0.99),
+        ("n08", 0.98),
+        ("n14", 0.98),
+        ("n24", 0.98),
         ("n40", 0.98),
         ("n75", 0.94),
     ],

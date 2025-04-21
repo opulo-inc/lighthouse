@@ -6,13 +6,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol, override
+from typing import Literal, Protocol, override
 
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle, Vec2D
 from glimmer.common.geometry.circle import TupleXYR
 from glimmer.pnp.errors import DetectionError
-from glimmer.vision import Annotation, Annotator, VisionImage, find_concentric_circles
+from glimmer.pnp.vision.image_processing import preprocess_image
+from glimmer.vision import Annotation, Annotator, VisionImage, find_nested_circles
 from glimmer.vision.image_grid_chart import ImageGridChart
 
 
@@ -79,60 +80,66 @@ class NozzleDetectionResult:
 def detect_nozzle(
     image: VisionImage,
     *,
-    min_radius: float = 1,
-    max_radius: float = 700,
+    min_radius: float = 1,  # pixels
+    max_radius: float = 700,  # pixels
     min_circularity: float = 0.9,
+    light_sensitivity: float = 0.5,
     blur_ksize: int = 7,
-    canny_high_threshold: int = 200,
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
-    crop_size: int | None = 700,
+    crop_size: int | Literal["square"] | None = "square",
 ) -> NozzleDetectionResult:
-    """Nozzle tip detection using concentric circle analysis.
+    """Nozzle tip detection using nested circle analysis.
 
     Parameters:
     - `min_circularity` determines how circular candidate contours must be. In testing, `0.92` appears to be a good
       value for this for a variety of nozzles. Lower values start including false circles, higher values, especially
       above `0.95`, end up excluding very small circles which generally harms the overall result.
 
-    See `find_concentric_circles()` for details on other parameters. The defaults here are chosen specifically for
+    See `find_nested_circles()` for details on other parameters. The defaults here are chosen specifically for
     nozzle detection.
     """
-    image.timeline.start()
+    preprocess_image(
+        image,
+        crop_size=crop_size,
+        threshold_distribution=1.0 - (light_sensitivity * 0.14),
+    )
 
-    if crop_size:
-        image.crop_centered(crop_size, crop_size)
-        image.timeline.add(label="cropped")
-
-    circle_groups = find_concentric_circles(
+    circle_groups = find_nested_circles(
         image,
         min_radius=min_radius,
         max_radius=max_radius,
         min_circularity=min_circularity,
         blur_ksize=blur_ksize,
-        canny_high_threshold=canny_high_threshold,
+        canny_high_threshold=200,
         circle_filter_position_tolerance=circle_filter_position_tolerance,
         circle_filter_radius_tolerance=circle_filter_radius_tolerance,
-        # TODO: At some point it would be nice to expose this for debugging.
-        create_annotations=False,
+        grouping_radial_tolerance_factor=1.02,
     )
 
     if not circle_groups:
         msg = "could not detect nozzle tip - no circular regions found"
         raise DetectionError(msg, image=image)
 
-    # If there's more than one group of circles, find the group closest to the center of the camera.
-    if len(circle_groups) == 1:
-        circles = circle_groups[0]
-    else:
+    # If there's more than one group of circles, use heuristics to determine which is the nozzle. The first heuristic
+    # is that if one group has many more circles than all others, that is most likely the nozzle. This heuristic can
+    # leave more than one group if there are multiple groups with the same number of circles.
+    if len(circle_groups) > 1:
+        # Eliminate all groups with fewer circles than the group with the most circles.
+        max_group_size = max(len(g) for g in circle_groups)
+        circle_groups = [g for g in circle_groups if len(g) >= max_group_size]
+
+    # If there's still more than one group, use the second heuristic: the remaining group closest to the camera center
+    # is most likely the nozzle.
+    if len(circle_groups) > 1:
         center = image.camera_pose.image_center
         largest_circles = [group[0] for group in circle_groups]
         distances = [(center - Vec2D(x, y)).squared_magnitude() for x, y, _ in largest_circles]
         sorted_indexes = sorted(enumerate(distances), key=lambda v: v[1])
         circles = circle_groups[sorted_indexes[0][0]]
 
-    # Step 5: Choose the nozzle position as the smallest remaining circle, as, at this point, it should be the smallest
-    # circle in a series of concentric circles.
+    # At this point there is only one group left.
+    circles = circle_groups[0]
 
     if not circles:
         # TODO: It might be nice to include the unfiltered circles for debugging purposes.

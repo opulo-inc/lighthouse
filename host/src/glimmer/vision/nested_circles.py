@@ -12,6 +12,7 @@ from .annotation import Annotator
 from .circles import (
     filter_circles_remove_similar_keep_smallest,
     group_nested_circles,
+    sort_circles_largest_first,
 )
 from .contours import find_contours
 from .features import canny_edge
@@ -101,6 +102,7 @@ def find_nested_circles(
     # Step 3: Construct circles from contours
 
     circles = [contour.min_enclosing_circle() for contour in contours]
+    circles = sort_circles_largest_first(circles)
 
     if create_annotations:
         ann = Annotator(annotator_src)

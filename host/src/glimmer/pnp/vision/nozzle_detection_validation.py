@@ -177,6 +177,8 @@ def try_one(input_: Input) -> Result:
         **input_.kw,
     )
 
+    # actual.create_timeline_chart().save(img.name)
+
     return Result(
         input=input_,
         image=img,
