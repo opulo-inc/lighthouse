@@ -17,6 +17,7 @@ from glimmer.vision.drawing import Drawing
 from glimmer.vision.image import VisionImage
 
 _M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg"))
+_DATUM_BOARD_IMG = SkiaSVGImage.load(resources.resources_path("datum.svg"))
 
 
 class Visualizer:
@@ -127,88 +128,19 @@ class _TopScene:
         drawing.draw_grid(bbox.start, spacing=50, extents=bbox, stroke_color=self.config.colors.grid, thickness=0.5)
 
     def _draw_datum_board(self, drawing: Drawing, position: Vec2DLike):
-        cfg = self.config
-        silk = cfg.colors.white_silkscreen
-        mask_copper = cfg.colors.black_soldermask
-        mask_no_copper = cfg.colors.black_soldermask_no_copper
-        enig = cfg.colors.enig
-
         ctx = drawing.context
+        img = _DATUM_BOARD_IMG
+
+        # NOTE: The datum board position is based on the location of the homing fiducial (10mm from the top), so we
+        # adjust for that here.
+        w, _ = img.intrinsic_width, img.intrinsic_height
+        dx = -w / 2
+        dy = -10
+
         ctx.save()
         ctx.translate(*position)
-
-        # Board shape
-        drawing.draw_polygon(
-            [
-                (20, 10),
-                (40, -10),
-                (40, -20),
-                (35, -25),
-                (25, -25),
-                (15, -15),
-                (-15, -15),
-                (-25, -25),
-                (-35, -25),
-                (-40, -20),
-                (-40, -10),
-                (-20, 10),
-            ],
-            fill_color=mask_copper,
-        )
-
-        # Central circles
-        drawing.draw_circle(0, 0, 2.4, stroke_color=silk, thickness=0.339)
-        drawing.draw_circle(0, 0, 4, stroke_color=silk, thickness=0.150)
-
-        # Central orientation markers
-        thickness_h = 0.339 / 2
-        drawing.draw_rect(((1.6, -thickness_h), (2.8, thickness_h)), fill_color=silk)
-        drawing.draw_rect(((-thickness_h, -1.6), (thickness_h, -2.8)), fill_color=silk)
-        drawing.draw_rect(((-2.8, -thickness_h), (0, thickness_h)), fill_color=silk)
-        drawing.draw_rect(((-thickness_h, 0), (thickness_h, 2.8)), fill_color=silk)
-
-        # Grid lines
-        lines = [
-            ((-10, 5), (10, 5)),
-            ((-10, 0), (-4, 0)),
-            ((4, 0), (10, 0)),
-            ((-10, -5), (10, -5)),
-            ((-10, -10), (10, -10)),
-            ((-10, 5), (-10, -10)),
-            ((-5, 5), (-5, -10)),
-            ((0, 5), (0, 4)),
-            ((0, -4), (0, -10)),
-            ((5, 5), (5, -10)),
-            ((10, 5), (10, -10)),
-        ]
-        for line in lines:
-            drawing.draw_polyline(line, stroke_color=silk, thickness=0.150)
-
-        fiducials = [
-            # Central (homing) fiducial
-            (0, 0, 0.5, 1.0),
-            # Corners
-            (-10, 5, 0.5, 1.5),
-            (10, 5, 0.5, 1.5),
-            (-10, -10, 0.5, 1.5),
-            (10, -10, 0.5, 1.5),
-            # Two small fiducials on the "wings"
-            (-35, -20, 0.5, 1.5),
-            (35, -20, 0.5, 1.5),
-        ]
-
-        for fiducial in fiducials:
-            self._draw_fiducial(
-                drawing,
-                *fiducial,
-                copper_color=enig,
-                mask_color=mask_no_copper,
-            )
-
-        # Reference circles on the "wings"
-        drawing.draw_circle(22.5, -7.5, 2.5, fill_color=silk)
-        drawing.draw_circle(-22.5, -7.5, 2.5, fill_color=enig)
-
+        ctx.scale(1, -1)
+        ctx.draw_image(img, dx=dx, dy=dy)
         ctx.restore()
 
     def _draw_fiducial(self, drawing: Drawing, x, y, radius, clearance, *, copper_color, mask_color):
