@@ -48,7 +48,7 @@ def path(name: str, *, anchor: Anchor | None = None) -> Path:
 
 
 def package_path(child: str | None = None, *, anchor: Anchor | None = None) -> Path:
-    """Returns the path tot he current module/package's directory."""
+    """Returns the path to the current module/package's directory."""
     root = resolve_anchor(anchor)
     return _maybe_join(root, child)
 
