@@ -7,19 +7,19 @@ from glimmer.common.testing import assert_images
 from glimmer.vision.image import VisionImage
 
 from ._test_helpers import load_fiducial_image
-from .concentric_circles import find_concentric_circles
+from .nested_circles import find_nested_circles
 
 
 def test_find_concentric_circles_no_result():
     img = VisionImage.load(resources.path("images/red-4x4.png"))
-    result = find_concentric_circles(img)
+    result = find_nested_circles(img)
     assert result is None
 
 
 def test_find_concentric_circles_simple():
     img = load_fiducial_image()
 
-    result = find_concentric_circles(image=img, create_annotations=True)
+    result = find_nested_circles(image=img, create_annotations=True)
 
     assert result is not None
 
@@ -35,7 +35,7 @@ def test_find_concentric_circles_simple():
 def test_find_concentric_circles_multiple_groups():
     img = VisionImage.load(resources.path("v3/top-camera/misc/plated-through-hole.webp"))
 
-    result = find_concentric_circles(
+    result = find_nested_circles(
         image=img,
         min_radius=10,
         create_annotations=True,

@@ -4,7 +4,6 @@
 
 from .annotation import Annotator, ColorOrAuto
 from .circles import find_circles_with_known_diameter
-from .concentric_circles import find_concentric_circles
 from .drawing import Drawing
 from .filters import (
     adjust_gamma,
@@ -17,6 +16,7 @@ from .filters import (
 )
 from .image import VisionImage
 from .image_grid_chart import ImageGridChart
+from .nested_circles import find_nested_circles
 from .timeline import Annotation, Checkpoint, Timeline
 
 __all__ = [
@@ -32,7 +32,7 @@ __all__ = [
     "blur_gaussian",
     "blur_median",
     "find_circles_with_known_diameter",
-    "find_concentric_circles",
+    "find_nested_circles",
     "rescale_intensity",
     "threshold_binary",
     "threshold_otsu",

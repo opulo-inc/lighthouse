@@ -11,19 +11,19 @@ from glimmer.common.geometry import TupleXYR
 from .annotation import Annotator
 from .circles import (
     filter_circles_remove_similar_keep_smallest,
-    group_circles_by_overlap,
+    group_nested_circles,
 )
 from .contours import find_contours
 from .features import canny_edge
 from .filters import blur_gaussian
 from .image import VisionImage
 
-# TODO: find_concentric_circles should return a dataclass with additional information, and it should absorb the
-# annotation code within find_concentric_circles.
-ConcentricCircleGroups = list[list[TupleXYR]]
+# TODO: find_nested_circles should return a dataclass with additional information, and it should absorb the
+# annotation code within find_nested_circles.
+NestedCircleGroups = list[list[TupleXYR]]
 
 
-def find_concentric_circles(
+def find_nested_circles(
     image: VisionImage,
     *,
     min_radius: float = 1,
@@ -33,9 +33,10 @@ def find_concentric_circles(
     canny_high_threshold: int = 200,
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
+    grouping_radial_tolerance_factor: float = 1.01,
     create_annotations: bool = True,
-) -> ConcentricCircleGroups | None:
-    """Find concentric circles within an image.
+) -> NestedCircleGroups | None:
+    """Find nested circles within an image.
 
     Parameters:
     - `blur_ksize` controls the amount of gaussian blur applied before detecting contours. This can reduce the number of
@@ -51,9 +52,11 @@ def find_concentric_circles(
       a massive impact on accuracy, but it can make performance slightly better by reducing the number of circles to be
       processed. Above `10` or so, accuracy begins to suffer.
     - `circle_filter_radius_tolerance` likewise controls how similar circles are combined, with similar impact.
+    - `grouping_radial_tolerance_factor` values above 1 allow nearly-nested circles to be grouped together, values below
+      1 will require circles to be nested with some margin to be grouped together.
 
     Returns:
-        A list of circle groups. Each group is a list of concentric circles ordered largest to smallest.
+        A list of circle groups. Each group is a list of nested circles ordered largest to smallest.
     """
     image.timeline.start()
 
@@ -121,7 +124,10 @@ def find_concentric_circles(
 
     # Step 5: Group circles
 
-    circle_groups = group_circles_by_overlap(circles)
+    circle_groups = group_nested_circles(
+        circles,
+        radial_tolerance_factor=grouping_radial_tolerance_factor,
+    )
 
     if create_annotations:
         ann = Annotator(annotator_src)
