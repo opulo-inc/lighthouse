@@ -32,7 +32,6 @@ class InstancePassthroughMeta(type):
     @override
     def __call__(cls, *args, **kwargs):
         instance_args = InstancePassthroughMeta._arg_map[cls]
-        print("meta.__call__", cls, args, kwargs, instance_args)
 
         if instance_args is None and args:
             a0 = args[0]
