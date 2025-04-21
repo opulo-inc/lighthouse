@@ -2,205 +2,37 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""
-Lumen motherboard simulator used for testing and such.
-"""
+"""Lumen simulator used for testing and such."""
+
+from __future__ import annotations
 
 import os
 import selectors
 import time
 from collections.abc import ByteString
 from copy import copy
-from dataclasses import dataclass, field
-from typing import Literal
 
 from glimmer.common import logging
-from glimmer.common.geometry import Angle, BBox3D, CameraPose, ImageSize, Matrix3, TupleXY, TupleXYR, Vec2D
 from glimmer.machineio import gcode
 
 from .photon_simulator import PhotonSimulator
-
-type LightRGBA = tuple[int, int, int, int]
-
-
-@dataclass
-class LumenSimulatorState:
-    # GCode-level state
-    x_axis: float = 0
-    y_axis: float = 0
-    z_axis: float = 0
-    a_axis: float = 0
-    b_axis: float = 0
-
-    x_limits: TupleXY = (0, 433)  # Marlin: X_MIN_POS, X_MAX_POS
-    y_limits: TupleXY = (0, 487)  # Marlin: Y_MIN_POS, Y_MAX_POS
-    z_limits: TupleXY = (0, 63)  # Marlin: Z_MIN_POS, Z_MAX_POS
-
-    position_mode: Literal["absolute"] | Literal["relative"] = "absolute"
-    position_auto_report_interval: float = 0
-    steppers_enabled: bool = True
-    acceleration: float = 1000
-    retract_acceleration: float = 3000
-    travel_acceleration: float = 3000
-
-    i2c_addr: int = 0
-    i2c_buf: bytearray = field(default_factory=bytearray)
-    i2c_count: int = 0
-    i2c_mux: int = 0x0
-    next_i2c_reply: bytes | None = None
-    keepalive: float = 2
-
-    # Peripheral state
-    top_leds: LightRGBA = (0, 0, 0, 0)
-    bottom_leds: LightRGBA = (0, 0, 0, 0)
-    left_pump: bool = False
-    right_pump: bool = False
-    left_valve: bool = False
-    right_valve: bool = False
-    left_pressure: int = 0
-    right_pressure: int = 0
-
-    # Nozzle/part config & state, mostly used by the visualizer.
-    # offset from top camera to nozzle, same as NozzleSettings.offset
-    left_offset: TupleXY = (-23, -70)
-    right_offset: TupleXY = (23, -70)
-    left_runout_circle: TupleXYR = (0, 0, 0)
-    right_runout_circle: TupleXYR = (0, 0, 0)
-    left_runout_phase: float = 0
-    right_runout_phase: float = 0
-    left_part: str | None = None
-    right_part: str | None = None
-    left_pick_offset: TupleXY = (0, 0)
-    right_pick_offset: TupleXY = (0, 0)
-    left_pick_rotation: float = 0
-    right_pick_rotation: float = 0
-
-    # Camera config & state, mostly used by the visualizer.
-    bottom_camera_position: TupleXY = (200, 150)
-    bottom_camera_image_size: ImageSize = (1280, 720)
-    bottom_camera_pixels_per_mm: float = 31
-    top_camera_image_size: ImageSize = (1280, 720)
-    top_camera_pixels_per_mm: float = 77
-
-    # Other config, mostly used by the visualizer.
-    datum_board_position: TupleXY = (200, 200)
-    nozzle_mark_circle: TupleXYR | None = None
-
-    def limits_bbox(self) -> BBox3D:
-        x0, x1 = self.x_limits
-        y0, y1 = self.y_limits
-        z0, z1 = self.z_limits
-        return BBox3D((x0, y0, z0), (x1, y1, z1))
-
-    def xy(self) -> Vec2D:
-        return Vec2D(self.x_axis, self.y_axis)
-
-    def left_position(self) -> Vec2D:
-        return self.xy() + self.left_offset
-
-    def left_rotation(self) -> Angle:
-        return Angle(degrees=self.a_axis)
-
-    def right_position(self) -> Vec2D:
-        return self.xy() + self.right_offset
-
-    def right_rotation(self) -> Angle:
-        return Angle(degrees=self.b_axis)
-
-    def safe_z(self) -> float:
-        return sum(self.z_limits) / 2
-
-    def left_runout(self) -> Vec2D:
-        return self._calculate_runout(
-            circle=self.left_runout_circle,
-            phase=self.left_runout_phase,
-            rotation=self.left_rotation(),
-        )
-
-    def right_runout(self):
-        return self._calculate_runout(
-            circle=self.left_runout_circle,
-            phase=self.left_runout_phase,
-            rotation=self.right_rotation(),
-        )
-
-    def _calculate_runout(self, *, circle: TupleXYR, phase: float, rotation: Angle):
-        # nozzle runout causes the tip of the nozzle to appear displaced from the nozzle's position. this is
-        # represented by a circle and a phase- for example, runout=(0, 0, 1) and phase=0 would cause the tip to appear
-        # (+1, +0) from the nozzle position when the nozzle is at 0 deg rotation. Changing the phase to 90
-        x, y, r = circle
-        center = Vec2D(x, y)
-        total_rotation = rotation.degrees + phase
-
-        runout = center + Vec2D(r, 0).rotate(Angle(degrees=total_rotation))
-        return runout
-
-    def left_part_transform(self) -> Matrix3:
-        return self._calculate_part_transform(
-            nozzle_position=self.left_position(),
-            nozzle_runout=self.left_runout(),
-            nozzle_rotation=self.a_axis,
-            pick_offset=Vec2D(*self.left_pick_offset),
-            pick_rotation=self.left_pick_rotation,
-        )
-
-    def right_part_transform(self) -> Matrix3:
-        return self._calculate_part_transform(
-            nozzle_position=self.right_position(),
-            nozzle_runout=self.right_runout(),
-            nozzle_rotation=self.b_axis,
-            pick_offset=Vec2D(*self.right_pick_offset),
-            pick_rotation=self.right_pick_rotation,
-        )
-
-    def _calculate_part_transform(
-        self,
-        *,
-        nozzle_position: Vec2D,
-        nozzle_runout: Vec2D,
-        nozzle_rotation: float,
-        pick_offset: Vec2D,
-        pick_rotation: float,
-    ) -> Matrix3:
-        return (
-            Matrix3.create_identity()
-            .translate(nozzle_position + nozzle_runout)
-            .rotate(nozzle_rotation)
-            .rotate(pick_rotation)
-            .translate(-pick_offset)
-        )
-
-    def top_camera_pose(self):
-        return CameraPose.create_from_known_properties(
-            position=(self.x_axis, self.y_axis),
-            image_size=self.top_camera_image_size,
-            pixels_per_mm=self.top_camera_pixels_per_mm,
-            flip_y=True,
-        )
-
-    def bottom_camera_pose(self):
-        return CameraPose.create_from_known_properties(
-            position=self.bottom_camera_position,
-            image_size=self.bottom_camera_image_size,
-            pixels_per_mm=self.bottom_camera_pixels_per_mm,
-            flip_y=True,
-        )
+from .state import SimulatorState
 
 
 class LumenSimulator:
     def __init__(self, *, fd: int):
         super().__init__()
         self.fd = fd
-        self.state = LumenSimulatorState()
+        self.state = SimulatorState()
         self.stop = False
         self.photon = PhotonSimulator()
         self.record = False
-        self.history: list[LumenSimulatorState] = [copy(self.state)]
+        self.history: list[SimulatorState] = [copy(self.state)]
         self._gcode_log = logging.bind(prefix="gcode")
         self._last_report_time = 0
 
     def reset(self):
-        self.state = LumenSimulatorState()
+        self.state = SimulatorState()
         self.history = [copy(self.state)]
         self.photon.reset()
 

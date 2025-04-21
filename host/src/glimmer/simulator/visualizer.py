@@ -10,11 +10,11 @@ from typing import ClassVar
 from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Canvas, Color
 from glimmer.common.canvas2d.skia import SkiaSVGImage
-from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, Vec2D, Vec2DLike
-from glimmer.common.geometry.circle import TupleXYR
-from glimmer.simulator.lumen_simulator import LumenSimulatorState
+from glimmer.common.geometry import Angle, BBox2D, CameraPose, Matrix3, TupleXYR, Vec2D, Vec2DLike
 from glimmer.vision.drawing import Drawing
 from glimmer.vision.image import VisionImage
+
+from .state import NozzleState, SimulatorState
 
 _M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg"))
 _DATUM_BOARD_IMG = SkiaSVGImage.load(resources.resources_path("datum.svg"))
@@ -36,7 +36,7 @@ class Visualizer:
         ctx.set_transform(*matrix.to_affine())
         return Drawing(ctx)
 
-    def render_overview(self, state: LumenSimulatorState):
+    def render_overview(self, state: SimulatorState):
         bb = state.limits_bbox().xy
         overview_camera = CameraPose.create_from_known_properties(
             position=bb.center,
@@ -49,23 +49,23 @@ class Visualizer:
         self._top_scene.draw(drawing, state, draw_cameras=True, draw_nozzles=True)
         return drawing.context.canvas
 
-    def render_top_camera(self, state: LumenSimulatorState):
-        pose = state.top_camera_pose()
+    def render_top_camera(self, state: SimulatorState):
+        pose = state.top_camera.pose()
         drawing = self._create_canvas(pose)
         self._top_scene.draw(drawing, state)
         return drawing.context.canvas
 
-    def render_bottom_camera(self, state: LumenSimulatorState):
-        pose = state.bottom_camera_pose()
+    def render_bottom_camera(self, state: SimulatorState):
+        pose = state.bottom_camera.pose()
         drawing = self._create_canvas(pose)
         self._bottom_scene.draw(drawing, state)
         return drawing.context.canvas
 
-    def capture_top_image(self, state: LumenSimulatorState):
-        return VisionImage(self.render_top_camera(state), camera_pose=state.top_camera_pose())
+    def capture_top_image(self, state: SimulatorState):
+        return VisionImage(self.render_top_camera(state), camera_pose=state.top_camera.pose())
 
-    def capture_bottom_image(self, state: LumenSimulatorState):
-        return VisionImage(self.render_bottom_camera(state), camera_pose=state.bottom_camera_pose())
+    def capture_bottom_image(self, state: SimulatorState):
+        return VisionImage(self.render_bottom_camera(state), camera_pose=state.bottom_camera.pose())
 
 
 @dataclass
@@ -91,12 +91,10 @@ class _TopScene:
         super().__init__()
         self.config = config
 
-    def draw(
-        self, drawing: Drawing, state: LumenSimulatorState, *, draw_cameras: bool = False, draw_nozzles: bool = False
-    ):
+    def draw(self, drawing: Drawing, state: SimulatorState, *, draw_cameras: bool = False, draw_nozzles: bool = False):
         self._draw_workspace(drawing, bbox=state.limits_bbox().xy)
         self._draw_datum_board(drawing, position=state.datum_board_position)
-        self._draw_bottom_camera(drawing, position=state.bottom_camera_position)
+        self._draw_bottom_camera(drawing, position=state.bottom_camera.position())
 
         if state.nozzle_mark_circle is not None:
             self._draw_nozzle_mark(drawing, state.nozzle_mark_circle)
@@ -104,22 +102,18 @@ class _TopScene:
         if draw_nozzles:
             self._draw_nozzle(
                 drawing,
-                position=state.left_position(),
-                rotation=state.a_axis,
-                runout=state.left_runout(),
+                state.left_nozzle,
                 color="#f00",
             )
             self._draw_nozzle(
                 drawing,
-                position=state.right_position(),
-                rotation=state.b_axis,
-                runout=state.right_runout(),
+                state.right_nozzle,
                 color="#0f0",
             )
 
         if draw_cameras:
-            self._draw_camera_frame(drawing, camera=state.top_camera_pose())
-            self._draw_camera_frame(drawing, camera=state.bottom_camera_pose())
+            self._draw_camera_frame(drawing, camera=state.top_camera.pose())
+            self._draw_camera_frame(drawing, camera=state.bottom_camera.pose())
 
     def _draw_workspace(self, drawing: Drawing, bbox: BBox2D):
         drawing.draw_rect(
@@ -153,9 +147,14 @@ class _TopScene:
         drawing.draw_circle(*position, radius=6, fill_color="#333")
         drawing.draw_circle(*position, radius=4, fill_color="#666")
 
-    def _draw_nozzle(self, drawing: Drawing, position: Vec2D, rotation: float, runout: Vec2D, color: Color):
-        direction = Angle(degrees=rotation)
-        drawing.draw_reticle(*position, radius=10, direction=direction, stroke_color=color, thickness=2)
+    def _draw_nozzle(self, drawing: Drawing, nozzle_state: NozzleState, color: Color):
+        drawing.draw_reticle(
+            *nozzle_state.tip_position(),
+            radius=10,
+            direction=nozzle_state.rotation(),
+            stroke_color=color,
+            thickness=2,
+        )
 
     def _draw_nozzle_mark(self, drawing: Drawing, circle: TupleXYR):
         drawing.draw_rect(BBox2D.create_center_and_size(circle[:2], (10, 10)), fill_color="#f2ff5e")
@@ -174,20 +173,21 @@ class _BottomScene:
         super().__init__()
         self.config = config
         self.left_nozzle = Nozzle()
+        self.right_nozzle = Nozzle()
 
-    def draw(self, drawing: Drawing, state: LumenSimulatorState):
-        self._draw_grid(drawing, state.bottom_camera_position)
+    def draw(self, drawing: Drawing, state: SimulatorState):
+        self._draw_grid(drawing, state.bottom_camera.position())
 
-        self.left_nozzle.camera_position = state.bottom_camera_position
-        self.left_nozzle.position = state.left_position()
-        self.left_nozzle.rotation = state.left_rotation()
-        self.left_nozzle.runout_at_tip = state.left_runout()
-        self.left_nozzle.runout_circle = state.left_runout_circle
-        self.left_nozzle.runout_phase = state.left_runout_phase
+        self.left_nozzle.state = state.left_nozzle
+        self.left_nozzle.camera_position = state.bottom_camera.position()
         self.left_nozzle.draw_bottom(drawing)
+        self.right_nozzle.state = state.right_nozzle
+        self.right_nozzle.camera_position = state.bottom_camera.position()
+        self.right_nozzle.draw_bottom(drawing)
 
-        if state.left_part == "sot-223":
-            transform = state.left_part_transform()
+        # TODO: Move this
+        if state.left_nozzle.part == "sot-223":
+            transform = state.left_nozzle.part_transform()
             self._draw_sot_233(
                 drawing,
                 transform,
@@ -196,16 +196,16 @@ class _BottomScene:
         if self.config.show_debug_markers:
             self._draw_debug_markers(drawing, state)
 
-    def _draw_debug_markers(self, drawing: Drawing, state: LumenSimulatorState):
+    def _draw_debug_markers(self, drawing: Drawing, state: SimulatorState):
         colors = iter(colormaps.qualitative_light())
 
         # Nozzle
-        position = state.left_position()
-        runout_circle = state.left_runout_circle
+        position = state.left_nozzle.position()
+        runout_circle = state.left_nozzle.runout_circle
         runout_center = position + runout_circle[:2]
 
         # Part
-        part_transform = state.left_part_transform()
+        part_transform = state.left_nozzle.part_transform()
         part_center = part_transform.map_origin()
         part_direction = part_transform.map_vector((1, 0))
         part_orbit_radius = (part_center - runout_center).magnitude()
@@ -226,7 +226,7 @@ class _BottomScene:
         )
 
         # Crosshairs
-        drawing.draw_crosshairs(*state.bottom_camera_position, radius=100, stroke_color="#f00", thickness=0.02)
+        drawing.draw_crosshairs(*state.bottom_camera.position(), radius=100, stroke_color="#f00", thickness=0.02)
 
     def _draw_grid(self, drawing: Drawing, center: Vec2DLike):
         drawing.draw_grid(center, spacing=5, stroke_color="#fff2", thickness=0.1)
@@ -283,16 +283,13 @@ class Nozzle:
         (0.44, 0, "#000000"),
     ]
     focal_length: float = 50
-    runout_at_tip: Vec2DLike = (0, 0)
+
+    state: NozzleState = field(default_factory=NozzleState)
     camera_position: Vec2DLike = (0, 0)
-    position: Vec2DLike = (0, 0)
-    rotation: Angle | float = 0
-    runout_circle: TupleXYR = (0, 0, 0)
-    runout_phase: Angle | float = 0
 
     def draw_bottom(self, drawing: Drawing):
         ctx = drawing.context
-        relative_position = Vec2D.create(self.position) - Vec2D.create(self.camera_position)
+        relative_position = self.state.position() - Vec2D.create(self.camera_position)
 
         ctx.save()
         ctx.translate(*self.camera_position)
@@ -327,7 +324,7 @@ class Nozzle:
         for d, z, c in self._nozzle_parts:
             m3 = self._matrix_for_z(z)
             r = m3.map_radius(d / 2)
-            runout = m3.map_vector(self.runout_at_tip)
+            runout = m3.map_vector(self.state.runout())
             xy = relative_position + runout
 
             x_, y_ = m3.map_point(xy)
@@ -343,12 +340,12 @@ class Nozzle:
         colors = iter(colormaps.qualitative_light())
 
         # Nozzle
-        position = Vec2D.create(self.position)
-        rotation = Angle(degrees=self.rotation)
-        tip_position = Vec2D.create(self.position) + Vec2D.create(self.runout_at_tip)
-        runout_circle = self.runout_circle
+        position = self.state.position()
+        rotation = self.state.rotation()
+        tip_position = self.state.tip_position()
+        runout_circle = self.state.runout_circle
         runout_center = position + runout_circle[:2]
-        runout_phase = self.runout_phase
+        runout_phase = self.state.runout_phase
         runout_phase_start = Angle(degrees=runout_phase).direction().scale(runout_circle[2])
 
         # Nozzle position
@@ -397,14 +394,17 @@ class Nozzle:
 
 if __name__ == "__main__":
     v = Visualizer(Config(show_debug_markers=True))
-    state = LumenSimulatorState(
+    state = SimulatorState(
         a_axis=20,
         b_axis=-20,
-        left_part="sot-223",
-        left_pick_offset=(0, 0),
-        left_pick_rotation=0,
     )
+    state.left_nozzle.part = "sot-223"
+    state.left_nozzle.pick_offset = (0, 0)
+    state.left_nozzle.pick_rotation = 0
+
     state.x_axis, state.y_axis = state.datum_board_position
-    v.render_overview(state).to_image().save("overview.png")
     v.render_top_camera(state).to_image().save("top_camera.png")
+    v.render_overview(state).to_image().save("overview.png")
+
+    state.x_axis, state.y_axis = state.bottom_camera.position() - state.left_nozzle.offset
     v.render_bottom_camera(state).to_image().save("bottom_camera.png")

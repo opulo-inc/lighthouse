@@ -10,15 +10,17 @@ from typing import cast
 
 import numpy as np
 
-from glimmer.common.geometry.vec2d import Vec2D
-from glimmer.simulator.lumen_simulator import LumenSimulatorState
+from glimmer.common.geometry import Vec2D
 from glimmer.vision.image import VisionImage
 
+from .lumen_simulator import SimulatorState
 from .visualizer import Config, Visualizer
 
 
 def main():
     v = Visualizer(Config(show_debug_markers=False))
+    state = SimulatorState()
+    nozzle_state = state.left_nozzle
 
     win = "window"
 
@@ -36,17 +38,14 @@ def main():
         show_debug_markers = cv2.getTrackbarPos("show_debug_markers", win) > 0
         show_part = cv2.getTrackbarPos("show_part", win) > 0
 
-        state = LumenSimulatorState(
-            a_axis=a,
-            left_part="sot-223" if show_part else None,
-            left_runout_circle=(runout_x, runout_y, runout_r),
-            left_runout_phase=runout_phase,
-            left_pick_offset=(pick_x, pick_y),
-            left_pick_rotation=pick_a,
-        )
-        state.x_axis, state.y_axis = (
-            Vec2D.create(state.bottom_camera_position) - Vec2D.create(state.left_offset) + Vec2D(x, y)
-        )
+        state.a_axis = a
+        nozzle_state.part = "sot-223" if show_part else None
+        nozzle_state.runout_circle = (runout_x, runout_y, runout_r)
+        nozzle_state.runout_phase = runout_phase
+        nozzle_state.pick_offset = (pick_x, pick_y)
+        nozzle_state.pick_rotation = pick_a
+
+        state.x_axis, state.y_axis = Vec2D.create(state.bottom_camera.position()) - nozzle_state.offset + Vec2D(x, y)
         v.config.show_debug_markers = show_debug_markers
 
         render = v.render_bottom_camera(state)

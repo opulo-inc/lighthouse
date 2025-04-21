@@ -3,12 +3,18 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .dotrun import get_running_instance
-from .lumen_simulator import LumenSimulator, LumenSimulatorState
+from .lumen_simulator import LumenSimulator
 from .photon_simulator import PhotonSimulator
+from .state import CameraState, LightRGBA, NozzleState, SimulatorState
+from .visualizer import Visualizer
 
 __all__ = [
+    "CameraState",
+    "LightRGBA",
     "LumenSimulator",
-    "LumenSimulatorState",
+    "NozzleState",
     "PhotonSimulator",
+    "SimulatorState",
+    "Visualizer",
     "get_running_instance",
 ]
