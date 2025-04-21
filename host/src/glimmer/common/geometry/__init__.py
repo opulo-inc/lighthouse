@@ -2,11 +2,11 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .angle import Angle
+from .angle import Angle, AngleOrDegrees
 from .bbox2 import BBox2
 from .bbox3 import BBox3
 from .camera_pose import CameraPose, CameraPosedValue, HasCameraPose, ImageSize, SupportsCameraPoseTransform
-from .circle import Circle, TupleXYR
+from .circle import Circle, CircleLike, TupleXYR
 from .matrix3 import Matrix3
 from .obbox2 import OBBox2
 from .spatial_transform import SpatiallyMappedValue, SpatialTransform
@@ -15,11 +15,13 @@ from .vec3 import Vec3
 
 __all__ = [
     "Angle",
+    "AngleOrDegrees",
     "BBox2",
     "BBox3",
     "CameraPose",
     "CameraPosedValue",
     "Circle",
+    "CircleLike",
     "HasCameraPose",
     "ImageSize",
     "Matrix3",

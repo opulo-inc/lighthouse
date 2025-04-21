@@ -52,7 +52,7 @@ from functools import cached_property
 from typing import Protocol
 
 from glimmer.common import colormaps, logging
-from glimmer.common.geometry import Angle, Matrix3, OBBox2, Vec2, Vec2Like
+from glimmer.common.geometry import Angle, AngleOrDegrees, Matrix3, OBBox2, Vec2, Vec2Like
 from glimmer.vision import Annotator, ImageGridChart, VisionImage
 
 from .vision.part_detection import PartDetectionFn, PartDetectionResult
@@ -96,10 +96,10 @@ class PartAligner:
 
     def align(
         self,
-        target_rotation: Angle | float = 0,
+        target_rotation: AngleOrDegrees = 0,
         *,
         iterations: int = 3,
-        angular_tolerance: Angle | float = 0.1,
+        angular_tolerance: AngleOrDegrees = 0.1,
         linear_tolerance: float = 0.01,
     ) -> PartAlignmentResult:
         """Iteratively align the part.
@@ -108,11 +108,8 @@ class PartAligner:
         """
         self.results = []
 
-        if not isinstance(target_rotation, Angle):
-            target_rotation = Angle(degrees=target_rotation)
-
-        if not isinstance(angular_tolerance, Angle):
-            angular_tolerance = Angle(degrees=angular_tolerance)
+        target_rotation = Angle(degrees=target_rotation)
+        angular_tolerance = Angle(degrees=angular_tolerance)
 
         self._log.info(f"starting alignment, target={target_rotation::sh}")
 
@@ -152,18 +149,14 @@ class PartAligner:
     def align_once(
         self,
         *,
-        target_rotation: Angle | float,
+        target_rotation: AngleOrDegrees,
         nozzle_position: Vec2Like,  # NOTE: camera space!
-        nozzle_rotation: Angle | float,
+        nozzle_rotation: AngleOrDegrees,
     ) -> PartAlignmentResult:
         """Perform a single alignment and measurement step."""
 
-        if not isinstance(target_rotation, Angle):
-            target_rotation = Angle(degrees=target_rotation)
-
-        if not isinstance(nozzle_rotation, Angle):
-            nozzle_rotation = Angle(degrees=nozzle_rotation)
-
+        target_rotation = Angle(degrees=target_rotation)
+        nozzle_rotation = Angle(degrees=nozzle_rotation)
         nozzle_position = Vec2(nozzle_position)
 
         # Move the nozzle, take a picture.
@@ -247,9 +240,8 @@ class PartAlignmentResult:
     def label_motion(self) -> str:
         return f"Δθ={self.delta_rotation::sh} Δp={self.delta_position::sh}"
 
-    def is_below_tolerance(self, linear_tolerance: float, angular_tolerance: Angle | float) -> bool:
-        if isinstance(angular_tolerance, Angle):
-            angular_tolerance = angular_tolerance.degrees
+    def is_below_tolerance(self, linear_tolerance: float, angular_tolerance: AngleOrDegrees) -> bool:
+        angular_tolerance = Angle(degrees=angular_tolerance).degrees
 
         return (
             abs(self.delta_rotation.degrees) < angular_tolerance and self.delta_position.magnitude() < linear_tolerance

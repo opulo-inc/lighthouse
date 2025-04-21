@@ -27,7 +27,7 @@ import numpy as np
 import pydantic
 import pydantic_core
 
-from .angle import Angle
+from .angle import Angle, AngleOrDegrees
 from .bbox2 import BBox2
 from .scalar import format_scalars
 from .string_formatting import (
@@ -214,7 +214,7 @@ class Matrix3:
     @classmethod
     def create_rotation(
         cls,
-        angle: Angle | float,
+        angle: AngleOrDegrees,
         pivot: Vec2Like | None = None,
     ) -> Matrix3:
         """Creates a new matrix that rotates by `angle` with an optional pivot point.
@@ -237,8 +237,7 @@ class Matrix3:
             |  0      0     1    |
         ```
         """
-        if not isinstance(angle, Angle):
-            angle = Angle(degrees=angle)
+        angle = Angle(degrees=angle)
 
         px, py = Vec2(pivot or (0, 0))
 
@@ -499,7 +498,7 @@ class Matrix3:
 
     def rotate(
         self,
-        angle: Angle | float,
+        angle: AngleOrDegrees,
         pivot: Vec2Like | None = None,
     ) -> Matrix3:
         """Shortcut to `self @ rotate(angle, pivot)`."""

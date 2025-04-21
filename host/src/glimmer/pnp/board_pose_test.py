@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.geometry import Angle, CameraPose, Vec2
+from glimmer.common.geometry import CameraPose, Vec2
 
 from .board_pose import BoardPose
 
@@ -29,7 +29,7 @@ def test_create_from_position_and_rotation():
 
     pose = BoardPose.create_from_position_and_rotation(
         position=Vec2(0, 0),
-        rotation=Angle(degrees=90),
+        rotation=90,
     )
 
     assert pose.board_to_world(Vec2(2, 1)).is_close((-1, 2))
@@ -38,7 +38,7 @@ def test_create_from_position_and_rotation():
     # Rotation and translation, translation should apply *first* then rotation.
     pose = BoardPose.create_from_position_and_rotation(
         position=Vec2(100, 100),
-        rotation=Angle(degrees=90),
+        rotation=90,
     )
 
     # Origin should just be translated by 100, 100

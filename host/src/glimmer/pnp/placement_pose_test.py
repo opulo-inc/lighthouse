@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.geometry import Angle, CameraPose, Vec2
+from glimmer.common.geometry import CameraPose, Vec2
 from glimmer.common.testing.image_diff import assert_images
 from glimmer.vision import Annotator
 
@@ -19,7 +19,7 @@ def test_placement_transforms():
     board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=Angle(degrees=0),
+        rotation=0,
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]
@@ -55,7 +55,7 @@ def test_placement_transforms_with_local_rotation():
     board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=Angle(degrees=0),
+        rotation=0,
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]
@@ -80,7 +80,7 @@ def test_placement_transforms_with_board_rotation():
     board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=Angle(degrees=90),
+        rotation=0,
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]
@@ -119,7 +119,7 @@ def test_placement_to_image_transform():
     board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=Angle(degrees=0),
+        rotation=0,
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]

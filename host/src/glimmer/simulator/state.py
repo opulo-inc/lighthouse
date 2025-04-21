@@ -13,7 +13,18 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from glimmer.cameraio.types import CameraControlValues
-from glimmer.common.geometry import Angle, BBox3, CameraPose, ImageSize, Matrix3, TupleXY, TupleXYR, Vec2, Vec2Like
+from glimmer.common.geometry import (
+    Angle,
+    AngleOrDegrees,
+    BBox3,
+    CameraPose,
+    ImageSize,
+    Matrix3,
+    TupleXY,
+    TupleXYR,
+    Vec2,
+    Vec2Like,
+)
 
 type LightRGBA = tuple[int, int, int, int]
 
@@ -97,7 +108,7 @@ class NozzleState:
     runout_phase: float = 0
     part: str | None = None
     pick_offset: Vec2Like = (0, 0)
-    pick_rotation: Angle | float = 0
+    pick_rotation: AngleOrDegrees = 0
 
     @classmethod
     def create_left(cls, xy: Callable[..., Vec2], rotation: Callable[..., float], **kwargs):

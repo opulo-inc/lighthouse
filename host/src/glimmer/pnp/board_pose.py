@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from glimmer.common.geometry import Angle, CameraPose, HasCameraPose, Matrix3, SpatialTransform, Vec2, Vec2Like
+from glimmer.common.geometry.angle import AngleOrDegrees
 from glimmer.common.geometry.homography import estimate_affine_2d
 
 
@@ -36,15 +37,16 @@ class BoardPose:
     """The matrices describing transformations from world to board space."""
 
     @classmethod
-    def create_from_position_and_rotation(cls, *, position: Vec2Like, rotation: Angle | None = None):
+    def create_from_position_and_rotation(cls, *, position: Vec2Like, rotation: AngleOrDegrees = 0):
         """Creates a board pose from basic world position and rotation.
 
         Rotation is **counter-clockwise**, matching KiCAD, and pivots around the board place origin, which is typically
         at one of the board's corners, usually bottom or top left.
         """
+        rotation = Angle(degrees=rotation)
         return cls(
             world=SpatialTransform(
-                forward=Matrix3.create_rotation(-(rotation or 0)) @ Matrix3.create_translation(position).inverse(),
+                forward=Matrix3.create_rotation(-rotation.degrees) @ Matrix3.create_translation(position).inverse(),
             )
         )
 

@@ -167,13 +167,13 @@ def test_part_aligner_align_once_no_op():
 
     host.captures = [VisionImage.create(1, 1, camera_pose=CAMERA_POSE)]
     host.detect_results = [
-        create_part_detection_result(OBBox2((0, 0), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
     ]
 
     result = aligner.align_once(
-        target_rotation=Angle(degrees=0),
+        target_rotation=0,
         nozzle_position=Vec2(0, 0),
-        nozzle_rotation=Angle(degrees=0),
+        nozzle_rotation=0,
     )
 
     assert result.delta_position == (0, 0)
@@ -190,9 +190,9 @@ def test_part_aligner_align_once_detection_failure():
 
     with pytest.raises(PartDetectionError):
         aligner.align_once(
-            target_rotation=Angle(degrees=0),
+            target_rotation=0,
             nozzle_position=Vec2(0, 0),
-            nozzle_rotation=Angle(degrees=0),
+            nozzle_rotation=0,
         )
 
     assert host.moves == [(0, 0, 0)]
@@ -204,10 +204,10 @@ def test_part_aligner_align_no_op():
 
     host.captures = [IMAGE]
     host.detect_results = [
-        create_part_detection_result(OBBox2((0, 0), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
     ]
 
-    result = aligner.align(target_rotation=Angle(degrees=0))
+    result = aligner.align(target_rotation=0)
 
     assert result.delta_position == (0, 0)
     assert result.delta_rotation.degrees == 0
@@ -223,12 +223,12 @@ def test_part_aligner_align_two_step():
     host.captures = [IMAGE, IMAGE]
     host.detect_results = [
         # First result slightly off center
-        create_part_detection_result(OBBox2((1, 2), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((1, 2), (5, 10), 0)),
         # Second result perfectly aligned
-        create_part_detection_result(OBBox2((0, 0), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
     ]
 
-    result = aligner.align(target_rotation=Angle(degrees=0))
+    result = aligner.align(target_rotation=0)
 
     # The final delta position should be (0, 0), as the second iteration will have moved the part to the center.
     assert result.delta_position == (0, 0)
@@ -251,14 +251,14 @@ def test_part_aligner_align_exhaust():
     host.captures = [IMAGE, IMAGE, IMAGE]
     host.detect_results = [
         # First result slightly off center
-        create_part_detection_result(OBBox2((1, 2), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((1, 2), (5, 10), 0)),
         # Second result still off center
-        create_part_detection_result(OBBox2((-3, -4), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((-3, -4), (5, 10), 0)),
         # Third result still off center
-        create_part_detection_result(OBBox2((5, 6), (5, 10), Angle(degrees=0))),
+        create_part_detection_result(OBBox2((5, 6), (5, 10), 0)),
     ]
 
-    result = aligner.align(target_rotation=Angle(degrees=0))
+    result = aligner.align(target_rotation=0)
 
     # The final delta position should be (-5, -6), as it should contain any remaining displacement from the last
     # measurement, which had the part offset by (5, 6).
@@ -284,6 +284,6 @@ def test_part_aligner_align_detection_failure():
     host.detect_results = [PartDetectionError(image=IMAGE)]
 
     with pytest.raises(PartDetectionError):
-        aligner.align(target_rotation=Angle(degrees=0))
+        aligner.align(target_rotation=0)
 
     assert host.moves == [(0, 0, 0)]

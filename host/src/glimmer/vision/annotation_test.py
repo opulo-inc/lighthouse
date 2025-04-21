@@ -69,13 +69,13 @@ def test_draw_rotated_rect_marker():
 
     ann1 = Annotator(coins)
     ann1.darken(0.8)
-    ann1.draw_rotated_rect_marker(OBBox2((100, 100), (20, 10), Angle(degrees=0)), label="rect 0", space="world")
-    ann1.draw_rotated_rect_marker(OBBox2((100, 100), (20, 10), Angle(degrees=45)), label="rect 1", space="world")
+    ann1.draw_rotated_rect_marker(OBBox2((100, 100), (20, 10), 0), label="rect 0", space="world")
+    ann1.draw_rotated_rect_marker(OBBox2((100, 100), (20, 10), 45), label="rect 1", space="world")
 
     ann2 = Annotator(coins)
     ann2.darken(0.8)
-    ann2.draw_rotated_rect_marker(OBBox2((0, 0), (20, 10), Angle(degrees=0)), label="rect 0", space="camera")
-    ann2.draw_rotated_rect_marker(OBBox2((0, 0), (20, 10), Angle(degrees=45)), label="rect 1", space="camera")
+    ann2.draw_rotated_rect_marker(OBBox2((0, 0), (20, 10), 0), label="rect 0", space="camera")
+    ann2.draw_rotated_rect_marker(OBBox2((0, 0), (20, 10), 45), label="rect 1", space="camera")
 
     assert_images(ann1, ann2)
     assert_images("auto", ann1)
@@ -100,9 +100,9 @@ def test_draw_rotated_rect_marker_transformed():
     for n, angle in enumerate(np.linspace(-360, +360, num=36)):
         x = 80 + (120 * (n % 6))
         y = 100 + (90 * floor(n / 6))
-        obb_image_space = OBBox2((x, y), (80, 40), Angle(degrees=angle))
+        obb_image_space = OBBox2((x, y), (80, 40), angle)
         obb_camera_space_transformed = obb_image_space.transform(mat)
-        obb_camera_space_reprojected = OBBox2(mat.map_point(x, y), mat.map_vector((80, 40)), Angle(degrees=angle))
+        obb_camera_space_reprojected = OBBox2(mat.map_point(x, y), mat.map_vector((80, 40)), angle)
         ann1.draw_rotated_rect_marker(
             obb_image_space, label=f"{obb_image_space.rotation.degrees:.0f} deg", space="image"
         )

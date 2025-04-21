@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Self, SupportsFloat, overload
 
 import numpy as np
 
+from glimmer.common.geometry.angle import AngleOrDegrees
+
 from ._vecbase import VecBase
 
 if TYPE_CHECKING:
@@ -73,7 +75,10 @@ class Vec2(VecBase, dimensions=2):
 
         return Angle(radians=atan2(self.y, self.x))
 
-    def rotate(self, angle: Angle) -> Vec2:
+    def rotate(self, angle: AngleOrDegrees) -> Vec2:
+        from .angle import Angle
+
+        angle = Angle(degrees=angle)
         x0, y0 = self
         sin, cos = angle.sincos()
         x = x0 * cos - y0 * sin

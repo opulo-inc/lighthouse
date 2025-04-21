@@ -12,6 +12,7 @@ from glimmer.common import logging
 from glimmer.common.canvas2d.color import ensure_color4f, rgba_4f_to_u8_tuple
 from glimmer.common.canvas2d.types import Color
 from glimmer.common.geometry import Angle, Vec2, Vec3
+from glimmer.common.geometry.angle import AngleOrDegrees
 from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
@@ -267,11 +268,10 @@ class PickAndPlace:
         dst = self.state().nozzles[nozzle].position.z + z
         return self.move_nozzle_z(nozzle, dst)
 
-    def rotate_nozzle(self, nozzle: str, rotation: Angle | float) -> Angle:
+    def rotate_nozzle(self, nozzle: str, rotation: AngleOrDegrees) -> Angle:
         self._check(homed=True, nozzle=nozzle)
 
-        if not isinstance(rotation, Angle):
-            rotation = Angle(degrees=rotation)
+        rotation = Angle(degrees=rotation)
 
         nozzle_axis = f"r_{nozzle}"
         self.motion.move(axes={nozzle_axis: rotation.degrees})
@@ -283,9 +283,9 @@ class PickAndPlace:
 
         return nozzles[nozzle].rotation
 
-    def rotate_nozzle_relative(self, nozzle: str, degrees: float) -> Angle:
+    def rotate_nozzle_relative(self, nozzle: str, degrees: AngleOrDegrees) -> Angle:
         self._check(nozzle=nozzle)
-        dst = self.state().nozzles[nozzle].rotation.degrees + degrees
+        dst = self.state().nozzles[nozzle].rotation.degrees + Angle(degrees=degrees).degrees
         return self.rotate_nozzle(nozzle, dst)
 
     def move_nozzle_to_bottom_camera(self, nozzle: str):
@@ -669,7 +669,7 @@ class PickAndPlace:
 
         self.clear_part(nozzle)
 
-    def place_part(self, nozzle: str, x: float, y: float, z: float, rotation: Angle | float = 0) -> None:
+    def place_part(self, nozzle: str, x: float, y: float, z: float, rotation: AngleOrDegrees = 0) -> None:
         self._check(nozzle=nozzle)
 
         if not self.state().nozzles[nozzle].has_part:

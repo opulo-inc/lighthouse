@@ -26,6 +26,7 @@ from glimmer.common.canvas2d import (
 from glimmer.common.canvas2d.color import ensure_color4f
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.geometry import Angle, BBox2, Matrix3, OBBox2, Vec2, Vec2Like
+from glimmer.common.geometry.angle import AngleOrDegrees
 
 
 class Drawing(ImageEncodingWithToImageMixin):
@@ -274,8 +275,8 @@ class Drawing(ImageEncodingWithToImageMixin):
 
         direction = (end - start).normalize()
         arm = direction.scale(arm_length)
-        left_arm = end + arm.rotate(Angle(degrees=-135))
-        right_arm = end + arm.rotate(Angle(degrees=135))
+        left_arm = end + arm.rotate(-135)
+        right_arm = end + arm.rotate(135)
 
         ctx.move_to(*start)
         ctx.line_to(*end)
@@ -301,15 +302,17 @@ class Drawing(ImageEncodingWithToImageMixin):
         x: float,
         y: float,
         radius: float,
-        direction: Vec2Like | Angle,
+        direction: Vec2Like | AngleOrDegrees,
         *,
         feature_size: float = 5,
         **kw: Unpack[DrawingKw],
     ):
         position = Vec2(x, y)
 
-        if not isinstance(direction, Angle):
+        if not isinstance(direction, Angle | float):
             direction = Vec2(direction).angle()
+        else:
+            direction = Angle(degrees=direction)
 
         # TODO: Use angle.direction?
         m_r = Matrix3.create_rotation(direction)

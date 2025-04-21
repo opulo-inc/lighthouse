@@ -2,7 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.geometry import Angle
 from glimmer.common.testing.image_diff import assert_images
 from glimmer.vision import Annotator
 
@@ -44,7 +43,7 @@ def test_world_bbox():
     posed_placements = BoardPosedPlacements(
         board_pose=BoardPose.create_from_position_and_rotation(
             position=(100, 100),
-            rotation=Angle(degrees=90),
+            rotation=90,
         ),
         placements=load_reference_placements(),
     )
@@ -105,7 +104,7 @@ def test_create_visualization():
     posed_placements = BoardPosedPlacements(
         board_pose=BoardPose.create_from_position_and_rotation(
             position=(100, 100),
-            rotation=Angle(degrees=120),
+            rotation=120,
         ),
         placements=load_reference_placements(),
     )

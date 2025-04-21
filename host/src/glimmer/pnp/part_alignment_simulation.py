@@ -14,6 +14,7 @@ import numpy as np
 
 from glimmer.common import logging
 from glimmer.common.geometry import Angle, TupleXYR, Vec2, Vec2Like
+from glimmer.common.geometry.angle import AngleOrDegrees
 from glimmer.simulator import SimulatorState, Visualizer
 from glimmer.vision import VisionImage
 
@@ -43,11 +44,11 @@ class SimulatedRobot:
 def simulate_once(
     *,
     part: str,
-    target_rotation: Angle | float,
+    target_rotation: AngleOrDegrees,
     detector: PartDetector,
     initial_state: SimulatorState | None = None,
     pick_offset: Vec2Like = (0, 0),
-    pick_rotation: Angle | float = 0,
+    pick_rotation: AngleOrDegrees = 0,
     nozzle_runout: tuple[TupleXYR, float] = ((0, 0, 0), 0),
     save_as: Path | str | None = None,
 ):

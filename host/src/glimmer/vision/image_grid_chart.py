@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from math import ceil
 from typing import Any, override
@@ -12,7 +13,7 @@ from typing import Any, override
 from glimmer.common.canvas2d import Canvas, Color, IImageBitmap, ImageBitmap, SupportsImageData, TextMetrics
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.canvas2d.skia import measure_text
-from glimmer.common.geometry import Angle, Vec2, Vec2Like
+from glimmer.common.geometry import Vec2, Vec2Like
 
 
 class ImageGridChart(ImageEncodingWithToImageMixin):
@@ -204,7 +205,7 @@ class ImageGridChart(ImageEncodingWithToImageMixin):
         lx, ly = self.row_label_xy(row)
         ctx.save()
         ctx.translate(lx, ly)
-        ctx.rotate(Angle(degrees=-45).radians)
+        ctx.rotate(math.radians(-45))
         self.draw_label(0, 0, label, color=color)
         ctx.restore()
 

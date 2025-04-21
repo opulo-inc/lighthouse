@@ -62,13 +62,13 @@ def test_draw_rect():
 
 def test_draw_rotated_rect_options():
     drawing = create_drawing()
-    obb = OBBox2((50, 50), (40, 20), Angle(degrees=45))
+    obb = OBBox2((50, 50), (40, 20), 45)
     drawing.draw_rotated_rect(obb, **STROKE_ONLY)
     drawing.draw_rotated_rect(obb.replace(center=(150, 50)), **FILL_ONLY)
     drawing.draw_rotated_rect(obb.replace(center=(50, 150)), **STROKE_AND_FILL)
     drawing.draw_rotated_rect(obb.replace(center=(150, 150)), **STROKE_FILL_AND_OUTLINE)
 
-    obb = OBBox2((5, 5), (2, 0.5), Angle(degrees=45))
+    obb = OBBox2((5, 5), (2, 0.5), 45)
     drawing.draw_rotated_rect(obb, **STROKE_ONLY | SCALE_10)
 
     check_drawing(drawing)
@@ -77,7 +77,7 @@ def test_draw_rotated_rect_options():
 def test_draw_rotated_rect_rotations():
     steps = 36
     drawing = create_drawing(50 * steps, 300)
-    obb = OBBox2((50, 50), (30, 15), Angle(degrees=0))
+    obb = OBBox2((50, 50), (30, 15), 0)
     kw = DrawingKw(stroke_color="#0f0", thickness=2)
 
     for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
@@ -345,11 +345,11 @@ def test_draw_reticle_rotations():
 
     kw = DrawingKw(stroke_color="#f00", thickness=2)
     for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
-        drawing.draw_reticle(25 + 50 * step, 50, radius=10, direction=Angle(degrees=deg), **kw)
+        drawing.draw_reticle(25 + 50 * step, 50, radius=10, direction=deg, **kw)
 
     kw = DrawingKw(stroke_color="#0f0", thickness=2, transform=Matrix3.create_scale(1, -1).translate(0, -100))
     for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
-        drawing.draw_reticle(25 + 50 * step, 50, radius=10, direction=Angle(degrees=deg), **kw)
+        drawing.draw_reticle(25 + 50 * step, 50, radius=10, direction=deg, **kw)
 
     check_drawing(drawing)
 
@@ -360,17 +360,17 @@ def test_draw_reticle_transformed():
         100,
         100,
         30,
-        Angle(degrees=45),
+        45,
         stroke_color="#f00",
         thickness=2,
     )
 
-    m0 = Matrix3.create_rotation(Angle(degrees=45), (100, 100)) @ Matrix3.create_scale(10, -10)
+    m0 = Matrix3.create_rotation(45, (100, 100)) @ Matrix3.create_scale(10, -10)
     drawing.draw_reticle(
         10,
         -10,
         3,
-        Angle(degrees=45),
+        45,
         transform=m0,
         stroke_color="#0f0",
         thickness=2,

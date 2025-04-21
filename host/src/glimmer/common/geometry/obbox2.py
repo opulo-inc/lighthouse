@@ -10,7 +10,7 @@ from typing import Literal, override
 import numpy as np
 
 from . import _opencv, _shapely
-from .angle import Angle
+from .angle import Angle, AngleOrDegrees
 from .bbox2 import BBox2
 from .matrix3 import Matrix3
 from .scalar import format_scalars
@@ -32,11 +32,11 @@ class OBBox2:
     _size: Vec2
     _rotation: Angle
 
-    def __init__(self, center: Vec2Like, size: Vec2Like, rotation: Angle):
+    def __init__(self, center: Vec2Like, size: Vec2Like, rotation: AngleOrDegrees):
         super().__init__()
         self._center = Vec2(center)
         self._size = Vec2(size)
-        self._rotation = rotation
+        self._rotation = Angle(degrees=rotation)
 
     #
     # Creation methods
@@ -45,7 +45,7 @@ class OBBox2:
     @classmethod
     def create_empty(cls) -> OBBox2:
         """Creates an empty OBB"""
-        return cls((0, 0), (0, 0), Angle(degrees=0))
+        return cls((0, 0), (0, 0), 0)
 
     @classmethod
     def create_from_points(
