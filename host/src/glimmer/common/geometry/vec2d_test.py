@@ -13,6 +13,12 @@ from .angle import Angle
 from .vec2d import Vec2D
 
 
+def test_metaclass():
+    v = Vec2D(1, 2)
+    assert Vec2D(v) is v, "should not create a new instance"
+    assert Vec2D(2, 3) is not v, "should create a new instance"
+
+
 def test_construct():
     v = Vec2D(1, 2)
     assert v.x == 1
@@ -24,20 +30,21 @@ def test_construct():
 
 
 def test_create():
-    assert Vec2D.create((1, 2)) == (1, 2)
-    assert Vec2D.create([1, 2]) == (1, 2)
-    assert Vec2D.create(1, 2) == (1, 2)
-    assert Vec2D.create(Vec2D(1, 2)) == (1, 2)
+    assert Vec2D((1, 2)) == (1, 2)
+    assert Vec2D([1, 2]) == (1, 2)
+    assert Vec2D(1, 2) == (1, 2)
+    assert Vec2D(Vec2D(1, 2)) == (1, 2)
 
     # Degenerate cases
 
-    assert Vec2D.create((1, 2), 3) == (1, 2)
+    # NOTE: This is not currently treated as an error, but maybe it should be?
+    assert Vec2D((1, 2), 3) == (1, 2)
 
     with pytest.raises(ValueError, match="expects"):
-        Vec2D.create(1)
+        Vec2D(1)
 
     with pytest.raises(ValueError, match="expects"):
-        Vec2D.create([1, 2, 3])
+        Vec2D([1, 2, 3])
 
 
 @pytest.mark.parametrize(

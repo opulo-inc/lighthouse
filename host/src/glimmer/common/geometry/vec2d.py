@@ -27,42 +27,34 @@ class Vec2D(VecBase, dimensions=2):
     """
 
     @overload
-    @classmethod
-    def create(cls, x: Vec2DLike) -> Vec2D: ...
+    def __init__(self, x: Vec2DLike): ...
     @overload
-    @classmethod
-    def create(cls, x: SupportsFloat, y: SupportsFloat) -> Vec2D: ...
-
+    def __init__(self, x: SupportsFloat, y: SupportsFloat): ...
     @overload
-    @classmethod
-    def create(cls, x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None) -> Vec2D: ...
+    def __init__(self, x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None): ...
 
-    # Note: this overload is included so that callers can re-use the same signature without needing to do any type
-    # testing.
-
-    @classmethod
-    def create(cls, x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None) -> Vec2D:
+    def __init__(self, x: Vec2DLike | SupportsFloat, y: SupportsFloat | None = None):
         """Creates a Vec2D from the given arguments:
 
         - If both `x` and `y` are `float`, returns `Vec2D(x, y)`.
-        - If `x` is a `Vec2D`, returns `x` as-is.
         - If `x` is a `tuple[float, float]` or a sequence of `float`s of length `2`, returns `Vec2D(*x)`
+        - If `x` is a `Vec2D`, returns `x`. (See note)
         - Otherwise raises a `ValueError`.
 
+        NOTE: The case of `isinstance(x, Vec2D)` is handled by the metaclass, which avoids unnecessarily creating a
+        new `Vec2D` instance.
         """
         match x:
-            case Vec2D():
-                return x
             case SupportsFloat() if y is not None:
-                return Vec2D(x, y)
-            case tuple():
-                return Vec2D(*x)
-            case Sequence() if len(x) == 2:
-                return Vec2D(*x)
+                super().__init__(x, y)
+            case tuple() | Sequence() | Vec2D():
+                # NOTE: The metaclass will always handle the Vec2D() case, but it's included here for completeness.
+                super().__init__(*x)
             case np.ndarray():
-                return Vec2D(*x.flat)
+                super().__init__(*x.flat)
             case _:
-                msg = f"Vec2D.create() expects either two floats, a tuple or sequence of two floats, or a Vec2D, received {x=!r} {y=!r}"
+                clsname = self.__class__.__name__
+                msg = f"{clsname}() expects either two floats, a tuple or sequence of two floats, or a {clsname}, received {x=!r} {y=!r}"
                 raise ValueError(msg)
 
     @property
