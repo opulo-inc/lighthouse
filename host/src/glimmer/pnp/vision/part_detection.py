@@ -20,8 +20,6 @@ from glimmer.vision import (
     Annotation,
     Annotator,
     VisionImage,
-    filters,
-    morphology,
 )
 from glimmer.vision.contours import Contour, find_contours
 from glimmer.vision.features import (
@@ -31,6 +29,8 @@ from glimmer.vision.features import (
     corners_subpix,
 )
 from glimmer.vision.image_grid_chart import ImageGridChart
+
+from .image_processing import preprocess_image
 
 type _ContoursArray = Sequence[Contour]
 type _PointsArray = Float64x2Array
@@ -201,7 +201,7 @@ def detect_part(
     """
     image.timeline.start()
 
-    _preprocess_image(
+    preprocess_image(
         image,
         crop_size=math.ceil((part_radius * 2 * crop_size_factor) + crop_padding),
         threshold_distribution=1.0 - (light_sensitivity * 0.1),
@@ -241,43 +241,6 @@ def detect_part(
     )
 
     return result
-
-
-def _preprocess_image(
-    image: VisionImage,
-    *,
-    crop_size: int | None = 700,
-    threshold_distribution: float | None = 0.99,
-    morph_opening: bool = True,
-    morph_shape: Literal["rect", "circle"] = "circle",
-    morph_size: int = 3,
-    morph_iterations: int = 3,
-    create_checkpoints: bool = False,
-):
-    image.timeline.start()
-    image.to_grayscale()
-
-    if crop_size:
-        image.crop_centered(crop_size, crop_size)
-
-    if create_checkpoints:
-        image.timeline.add(label="grayscale + crop")
-
-    if threshold_distribution is not None:
-        filters.threshold_distribution(image, p=threshold_distribution)
-        if create_checkpoints:
-            image.timeline.add(label="threshold")
-
-    if morph_opening and morph_iterations > 0 and morph_size > 0:
-        # NOTE: Morphological opening should be *idempotent*! OpenCV is so BROKEN.
-        # See: https://www.crisluengo.net/archives/1140/
-        shape_fn = morphology.rect if morph_shape == "rect" else morphology.ellipse
-        shape = shape_fn(size=morph_size)
-        morphology.opening(image, footprint=shape, iterations=morph_iterations)
-        if create_checkpoints:
-            image.timeline.add(label="opening")
-
-    return image
 
 
 def _contours_method(
