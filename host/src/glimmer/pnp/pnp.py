@@ -435,7 +435,12 @@ class PickAndPlace:
             self.home()
 
         try:
-            result = self.seek_fiducial(expected_position=rough_position, uncalibrated_move=True, iterations=iterations)
+            result = self.seek_fiducial(
+                expected_position=rough_position,
+                uncalibrated_move=True,
+                iterations=iterations,
+                save_timelines=True,
+            )
 
         except DetectionError as err:
             self._log.error(f"unable to calibrate xy, failed to find homing fiducial: {err.message}")

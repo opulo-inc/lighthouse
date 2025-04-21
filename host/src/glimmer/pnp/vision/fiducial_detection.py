@@ -77,7 +77,7 @@ def detect_fiducials(
         blur_ksize=19,
         min_radius=min_radius_px,
         max_radius=max_radius_px,
-        canny_high_threshold=220,
+        canny_high_threshold=200,
     )
 
     if not groups:
