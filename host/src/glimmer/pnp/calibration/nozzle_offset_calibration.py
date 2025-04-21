@@ -121,7 +121,7 @@ class NozzleOffsetCalibrator:
 def _main():
     """Leash-based program to test out this calibration"""
     from glimmer.leash import Lumen
-    from glimmer.pnp.pnp_calibration_robots import NozzleOffsetCalibrationRobot
+    from glimmer.pnp._pnp_robots import NozzleOffsetCalibrationRobot
 
     lumen = Lumen()
     pnp = lumen.pnp

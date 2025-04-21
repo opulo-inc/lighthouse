@@ -213,7 +213,7 @@ def _generate_diamond_pattern(size: float = 1):
 def _main():
     """Leash-based program to test out this calibration"""
     from glimmer.leash import Lumen
-    from glimmer.pnp.pnp_calibration_robots import BottomCameraCalibrationRobot
+    from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
 
     lumen = Lumen()
     pnp = lumen.pnp

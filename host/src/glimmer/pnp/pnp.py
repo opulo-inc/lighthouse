@@ -20,6 +20,7 @@ from glimmer.machineio import IMotionController, MotionControllerState
 from glimmer.vision import Annotator, VisionImage
 
 from . import fiducial_seeker
+from ._pnp_robots import NozzleOffsetCalibrationRobot
 from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
 from .errors import (
     DetectionError,
@@ -33,7 +34,6 @@ from .errors import (
     PickAndPlaceError,
 )
 from .part_alignment import PartAligner, PartAlignmentResult
-from .pnp_calibration_robots import NozzleOffsetCalibrationRobot
 from .types import PickAndPlaceSettings, PickAndPlaceState
 from .vision.fiducial_detection import FiducialDetectionFn, FiducialDetector
 from .vision.nozzle_detection import NozzleDetector

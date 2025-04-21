@@ -460,7 +460,7 @@ class BacklashResults:
 
 def _main():
     from glimmer.leash import Lumen
-    from glimmer.pnp.pnp_calibration_robots import BacklashMeasurerRobot
+    from glimmer.pnp._pnp_robots import BacklashMeasurerRobot
 
     lumen = Lumen()
     pnp = lumen.pnp
