@@ -106,11 +106,18 @@ class Circle:
         r_2 = self.r**2
         return dist_2 <= r_2
 
-    def contains_circle(self, other: Circle) -> bool:
+    def contains_circle(self, other: Circle | TupleXYR) -> bool:
         """True if this circle completely contains the given circle."""
-        dist_2 = (self.xy - other.xy).squared_magnitude()
+        if isinstance(other, Circle):
+            xy = other.xy
+            r = other.r
+        else:
+            xy = Vec2D.create(other[0], other[1])
+            r = other[2]
+
+        dist_2 = (self.xy - xy).squared_magnitude()
         r1_2 = self.r**2
-        r2_2 = other.r**2
+        r2_2 = r**2
 
         return r1_2 > dist_2 + r2_2
 
