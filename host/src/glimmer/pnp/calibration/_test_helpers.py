@@ -4,24 +4,24 @@
 
 from dataclasses import dataclass, field
 
-from glimmer.common.geometry import Vec2D
-from glimmer.simulator.lumen_simulator import LumenSimulatorState
-from glimmer.simulator.visualizer import Visualizer
+from glimmer.common.geometry import Vec2D, Vec2DLike
+from glimmer.simulator import SimulatorState, Visualizer
+from glimmer.vision import VisionImage
 
 
 @dataclass(kw_only=True, slots=True)
 class BaseSimulatedNozzleRobot:
     """Base class for using the simulator to test nozzle-centric calibrators."""
 
-    state_: LumenSimulatorState = field(default_factory=LumenSimulatorState)
+    state_: SimulatorState = field(default_factory=SimulatorState)
     visualizer_: Visualizer = field(default_factory=Visualizer)
-    nozzle_offset_: Vec2D | None = None
+    nozzle_offset_: Vec2DLike | None = None
 
     def head_position(self) -> Vec2D:
         return self.state_.xy()
 
     def nozzle_offset(self) -> Vec2D:
-        return self.nozzle_offset_ if self.nozzle_offset_ is not None else Vec2D.create(self.state_.left_offset)
+        return Vec2D.create(self.nozzle_offset_ if self.nozzle_offset_ is not None else self.state_.left_nozzle.offset)
 
     def move_camera(self, x: float, y: float) -> None:
         self.state_.x_axis = x
@@ -45,3 +45,12 @@ class BaseSimulatedNozzleRobot:
 
     def save_nozzle_offset(self, offset: Vec2D) -> None:
         self.nozzle_offset_ = offset
+
+    def bottom_camera_position(self) -> Vec2D:
+        return self.state_.bottom_camera.position()
+
+    def capture_bottom_image(self) -> VisionImage:
+        return self.visualizer_.capture_bottom_image(self.state_)
+
+    def capture_top_image(self) -> VisionImage:
+        return self.visualizer_.capture_top_image(self.state_)

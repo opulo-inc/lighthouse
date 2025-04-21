@@ -10,22 +10,18 @@ from typing import override
 
 import pytest
 
-from glimmer.cameraio.cameraio import CameraIOState, CameraName, ICameraIO
-from glimmer.cameraio.errors import SnapshotError
-from glimmer.cameraio.types import CameraControls, CameraControlValues
-from glimmer.common.canvas2d.types import IImageBitmap
+from glimmer.cameraio import CameraControls, CameraControlValues, CameraIOState, CameraName, ICameraIO, SnapshotError
+from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import Vec2D
-from glimmer.machineio.lumen_motion_controller import LumenMotionController
-from glimmer.machineio.marlin_i2cio import MarlinI2CIO
-from glimmer.machineio.serial_gcodeio import SerialGCodeIO
-from glimmer.pnp.pnp import PickAndPlace
-from glimmer.pnp.types import PickAndPlaceSettings
-from glimmer.simulator.lumen_simulator import LumenSimulator, LumenSimulatorState
-from glimmer.simulator.visualizer import Visualizer
+from glimmer.machineio import LumenMotionController, MarlinI2CIO, SerialGCodeIO
+from glimmer.simulator import LumenSimulator, SimulatorState, Visualizer
+
+from .pnp import PickAndPlace
+from .types import PickAndPlaceSettings
 
 
 class CameraIOStub(ICameraIO):
-    def __init__(self, simulator_state: Callable[..., LumenSimulatorState], visualizer: Visualizer):
+    def __init__(self, simulator_state: Callable[..., SimulatorState], visualizer: Visualizer):
         super().__init__()
         self.simulator_state_ = simulator_state
         self.visualizer_ = visualizer
@@ -53,18 +49,29 @@ class CameraIOStub(ICameraIO):
 @pytest.fixture
 def pnp(simulator: LumenSimulator, simulator_gcodeio: SerialGCodeIO, simulator_i2cio: MarlinI2CIO) -> PickAndPlace:
     simulator.reset()
+    state = simulator.state
     visualizer = Visualizer()
     motion = LumenMotionController(gcodeio=simulator_gcodeio, i2cio=simulator_i2cio)
     cameraio = CameraIOStub(lambda: simulator.state, visualizer=visualizer)
     settings = PickAndPlaceSettings(
         homing_fiducial_position=Vec2D.create(simulator.state.datum_board_position),
     )
+
+    settings.homing_fiducial_position = Vec2D.create(state.datum_board_position)
+
     settings.bottom_camera.settle_time = 0
-    settings.bottom_camera.position = Vec2D.create(simulator.state.bottom_camera_position)
-    settings.bottom_camera.pixels_per_mm = simulator.state.bottom_camera_pixels_per_mm
+    settings.bottom_camera.position = state.bottom_camera.position()
+    settings.bottom_camera.pixels_per_mm = state.bottom_camera.pixels_per_mm
+    settings.bottom_camera.flip_y = state.bottom_camera.flip_y
+    settings.bottom_camera.image_size = state.bottom_camera.image_size
+
     settings.top_camera.settle_time = 0
-    settings.top_camera.pixels_per_mm = simulator.state.top_camera_pixels_per_mm
-    settings.nozzles["left"].offset = Vec2D.create(simulator.state.left_offset)
+    settings.top_camera.pixels_per_mm = state.top_camera.pixels_per_mm
+    settings.top_camera.flip_y = state.top_camera.flip_y
+    settings.top_camera.image_size = state.top_camera.image_size
+
+    settings.nozzles["left"].offset = Vec2D.create(state.left_nozzle.offset)
+    settings.nozzles["right"].offset = Vec2D.create(state.right_nozzle.offset)
 
     pnp = PickAndPlace(
         motion=motion,
@@ -103,7 +110,7 @@ def test_calibrate_nozzle_offset(homed_pnp: PickAndPlace, simulator: LumenSimula
 
     pnp.calibrate_nozzle_offset("left", save_timelines=True)
 
-    assert pnp.settings.nozzles["left"].offset.is_close(simulator.state.left_offset, rel=1e-3)
+    assert pnp.settings.nozzles["left"].offset.is_close(simulator.state.left_nozzle.offset, rel=1e-3)
 
 
 # TODO: Test pick and place part?

@@ -11,7 +11,7 @@ import pytest
 from glimmer.common.geometry import TupleXY, Vec2D
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection_validation
-from glimmer.simulator.lumen_simulator import LumenSimulatorState
+from glimmer.simulator import SimulatorState
 from glimmer.vision import VisionImage
 
 from ._test_helpers import BaseSimulatedNozzleRobot
@@ -97,11 +97,11 @@ class SimulatedRobot(BaseSimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
 
     @override
     def camera_position(self) -> Vec2D:
-        return Vec2D.create(self.camera_position_ or self.state_.bottom_camera_position)
+        return Vec2D.create(self.camera_position_ or self.state_.bottom_camera.position())
 
     @override
     def capture_image(self) -> VisionImage:
-        return self.visualizer_.capture_bottom_image(self.state_)
+        return self.capture_bottom_image()
 
     @override
     def save_camera_settings(self, settings: CameraSettings) -> None:
@@ -111,6 +111,7 @@ class SimulatedRobot(BaseSimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
 @pytest.mark.slow
 def test_against_simulation():
     robot = SimulatedRobot()
+    real_camera_position = robot.state_.bottom_camera.position()
 
     cal = BottomCameraCalibrator(
         robot=robot,
@@ -125,7 +126,7 @@ def test_against_simulation():
     cal.step_1_seek_nozzle_to_camera_center()
 
     assert cal.measured_camera_position is not None
-    assert cal.measured_camera_position.is_close(robot.state_.bottom_camera_position, 1e-3)
+    assert cal.measured_camera_position.is_close(real_camera_position, 1e-3)
 
     # Step 2 - take and measure calibration images at different nozzle positions and calculate a camera matrix.
     # Since the simulator isn't introducing any additional weirdness, this should end up being quite close to the
@@ -135,8 +136,8 @@ def test_against_simulation():
 
     calculated = cal.calculated_pose
     assert calculated is not None
-    assert calculated.position.is_close(robot.state_.bottom_camera_position, 1e-3)
-    assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera_pixels_per_mm, rel=1e-3)
+    assert calculated.position.is_close(real_camera_position, 1e-3)
+    assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera.pixels_per_mm, rel=1e-3)
 
     # # Step 3 - apply the results to the pnp config.
     cal.step_3_apply_results()
@@ -147,8 +148,9 @@ def test_against_simulation():
 @pytest.mark.slow
 def test_against_simulation_off_center():
     # Like the previous test, but doesn't start with a 100% correct estimate of the bottom camera's position.
-    state = LumenSimulatorState()
-    robot = SimulatedRobot(state_=state, camera_position_=Vec2D.create(state.bottom_camera_position) + Vec2D(1, 2))
+    state = SimulatorState()
+    real_camera_position = state.bottom_camera.position()
+    robot = SimulatedRobot(state_=state, camera_position_=real_camera_position + Vec2D(1, 2))
 
     cal = BottomCameraCalibrator(
         robot=robot,
@@ -161,13 +163,13 @@ def test_against_simulation_off_center():
     assert cal.measured_camera_position is not None
     # Even though the starting position is incorrect, it should still end up close to the correct position after
     # iterative visual seeking.
-    assert cal.measured_camera_position.is_close(robot.state_.bottom_camera_position, 1e-3)
+    assert cal.measured_camera_position.is_close(real_camera_position, 1e-3)
 
     cal.step_2_measure_camera_transform()
     calculated = cal.calculated_pose
     assert calculated is not None
-    assert calculated.position.is_close(robot.state_.bottom_camera_position, 1e-3)
-    assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera_pixels_per_mm, rel=1e-3)
+    assert calculated.position.is_close(real_camera_position, 1e-3)
+    assert calculated.pixels_per_mm == pytest.approx(state.bottom_camera.pixels_per_mm, rel=1e-3)
 
 
 @pytest.mark.slow
@@ -175,9 +177,9 @@ def test_against_simulation_with_nozzle_positonal_error():
     # Tests the case of the nozzle having some positional error - for example, when manually calibrating the nozzle
     # offset some amount of positional error will be introduced. This error will stack and affect the camera position
     # results.
-    state = LumenSimulatorState()
+    state = SimulatorState()
     error = (0.5, -0.25)
-    robot = SimulatedRobot(nozzle_offset_=Vec2D.create(state.left_offset) + error)
+    robot = SimulatedRobot(nozzle_offset_=Vec2D.create(state.left_nozzle.offset) + error)
 
     cal = BottomCameraCalibrator(
         robot=robot,
@@ -198,7 +200,7 @@ def test_against_simulation_with_nozzle_positonal_error():
     assert calculated is not None
     assert cal.measured_camera_position.is_close(robot.camera_position() + error, 1e-3)
     # pixels per mm should be the same as without positional error, since it shouldn't affect relative distances.
-    assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera_pixels_per_mm, rel=1e-3)
+    assert calculated.pixels_per_mm == pytest.approx(state.bottom_camera.pixels_per_mm, rel=1e-3)
 
 
 @pytest.mark.slow
@@ -210,8 +212,8 @@ def test_against_simulation_with_nozzle_runout():
     # calibration in this circumstance.
 
     robot = SimulatedRobot()
-    robot.state_.left_runout_circle = (0, 0, 1)
-    robot.state_.left_runout_phase = 45
+    robot.state_.left_nozzle.runout_circle = (0, 0, 1)
+    robot.state_.left_nozzle.runout_phase = 45
 
     cal = BottomCameraCalibrator(
         robot=robot,
@@ -232,4 +234,4 @@ def test_against_simulation_with_nozzle_runout():
     calculated = cal.calculated_pose
     assert calculated is not None
     # pixels per mm should be the same as without positional error, since it shouldn't affect relative distances.
-    assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera_pixels_per_mm, rel=1e-3)
+    assert calculated.pixels_per_mm == pytest.approx(robot.state_.bottom_camera.pixels_per_mm, rel=1e-3)

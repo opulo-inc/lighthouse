@@ -11,7 +11,6 @@ from typing import cast
 import cv2
 import numpy as np
 
-from glimmer.simulator import LumenSimulatorState
 from glimmer.vision import VisionImage
 
 from .part_alignment_simulation import simulate_once
@@ -31,23 +30,16 @@ def _main():
         pick_y = cast(float, np.interp(cv2.getTrackbarPos("pick_y", win), [0, 100], [-5, 5]))
         pick_a = cast(float, np.interp(cv2.getTrackbarPos("pick_a", win), [0, 100], [-360, 360]))
 
-        state = LumenSimulatorState(
-            a_axis=0,
-            left_part="sot-223",
-            left_runout_circle=(runout_x, runout_y, runout_r),
-            left_runout_phase=runout_phase,
-            left_pick_offset=(pick_x, pick_y),
-            left_pick_rotation=pick_a,
-        )
-        state.x_axis, state.y_axis = state.bottom_camera_position
-
         detector = PartDetector(
             part_radius=200,
             light_sensitivity=0.1,
         )
 
         aligner = simulate_once(
-            initial_state=state,
+            part="sot-223",
+            pick_offset=(pick_x, pick_y),
+            pick_rotation=pick_a,
+            nozzle_runout=((runout_x, runout_y, runout_r), runout_phase),
             target_rotation=target_rotation,
             detector=detector,
         )

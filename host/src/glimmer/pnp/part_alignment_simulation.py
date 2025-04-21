@@ -7,34 +7,31 @@
 from __future__ import annotations
 
 import argparse
-import copy
 import time
 from pathlib import Path
 
 import numpy as np
 
 from glimmer.common import logging
-from glimmer.common.geometry import Angle, Vec2D
-from glimmer.simulator import LumenSimulatorState
-from glimmer.simulator.visualizer import Visualizer
+from glimmer.common.geometry import Angle, TupleXYR, Vec2D, Vec2DLike
+from glimmer.simulator import SimulatorState, Visualizer
 from glimmer.vision import VisionImage
 
 from .part_alignment import PartAligner
 from .vision.part_detection import PartDetector
 
 
-class SimulatedHost:
-    def __init__(self, state: LumenSimulatorState, visualizer: Visualizer | None = None):
+class SimulatedRobot:
+    def __init__(self, state: SimulatorState, visualizer: Visualizer | None = None):
         super().__init__()
         self.state = state
         self.visualizer = visualizer or Visualizer()
 
-    @property
     def bottom_camera_position(self) -> Vec2D:
-        return Vec2D.create(self.state.bottom_camera_position)
+        return self.state.bottom_camera.position()
 
     def move(self, x: float, y: float, a: float):
-        xy = self.bottom_camera_position + Vec2D(x, y) - self.state.left_offset
+        xy = self.bottom_camera_position() - self.state.left_nozzle.offset + Vec2D(x, y)
         self.state.x_axis = xy.x
         self.state.y_axis = xy.y
         self.state.a_axis = a
@@ -45,15 +42,26 @@ class SimulatedHost:
 
 def simulate_once(
     *,
-    initial_state: LumenSimulatorState,
+    part: str,
     target_rotation: Angle | float,
     detector: PartDetector,
+    initial_state: SimulatorState | None = None,
+    pick_offset: Vec2DLike = (0, 0),
+    pick_rotation: Angle | float = 0,
+    nozzle_runout: tuple[TupleXYR, float] = ((0, 0, 0), 0),
     save_as: Path | str | None = None,
 ):
-    if not isinstance(target_rotation, Angle):
-        target_rotation = Angle(degrees=target_rotation)
+    target_rotation = Angle(degrees=target_rotation)
 
-    host = SimulatedHost(initial_state)
+    if initial_state is None:
+        initial_state = SimulatorState()
+
+    initial_state.left_nozzle.part = part
+    initial_state.left_nozzle.pick_offset = pick_offset
+    initial_state.left_nozzle.pick_rotation = pick_rotation
+    initial_state.left_nozzle.runout_circle, initial_state.left_nozzle.runout_phase = nozzle_runout
+
+    host = SimulatedRobot(initial_state)
 
     aligner = PartAligner(
         move_fn=host.move,
@@ -86,14 +94,6 @@ def _main():
 
     args = parser.parse_args()
 
-    initial_state = LumenSimulatorState(
-        left_part=args.part,
-        left_pick_rotation=args.pick_rotation,
-        left_pick_offset=tuple(args.pick_offset),
-        left_runout_circle=tuple(args.runout_circle),
-        left_runout_phase=args.runout_phase,
-    )
-
     detector = PartDetector(
         part_radius=args.part_radius,
         light_sensitivity=args.light_sensitivity,
@@ -101,9 +101,12 @@ def _main():
 
     if not args.pick_rotation_sweep:
         simulate_once(
-            initial_state=initial_state,
+            part=args.part,
             target_rotation=args.target_rotation,
             detector=detector,
+            pick_rotation=args.pick_rotation,
+            pick_offset=tuple(args.pick_offset),
+            nozzle_runout=(tuple(args.runout_circle), args.runout_phase),
             save_as=args.out,
         )
 
@@ -115,9 +118,12 @@ def _main():
     logging.info(f"sweeping from {sweep_start} to {sweep_end}, saving to {args.out}...")
     for pick_rotation in np.linspace(-sweep_start, sweep_end, num=20):
         simulate_once(
-            initial_state=copy.replace(initial_state, left_pick_rotation=pick_rotation),
+            part=args.part,
             target_rotation=args.target_rotation,
             detector=detector,
+            pick_rotation=pick_rotation,
+            pick_offset=tuple(args.pick_offset),
+            nozzle_runout=(tuple(args.runout_circle), args.runout_phase),
             save_as=args.out,
         )
         time.sleep(0.1)

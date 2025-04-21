@@ -7,7 +7,7 @@ import itertools
 import pytest
 
 from glimmer.common.geometry import Angle, Vec2DLike
-from glimmer.simulator.lumen_simulator import LumenSimulatorState
+from glimmer.simulator import SimulatorState
 
 from .part_alignment import PartAlignmentResult
 from .part_alignment_simulation import simulate_once
@@ -16,7 +16,7 @@ from .vision.part_detection import PartDetector
 SAVE_IMAGES = False
 
 if SAVE_IMAGES:
-    _save_as_counter = (f"frames/{n:04n}.png" for n in itertools.count())
+    _save_as_counter = (f"{n:04n}.png" for n in itertools.count())
 else:
     _save_as_counter = (None for _ in itertools.count())
 
@@ -40,11 +40,8 @@ def assert_result_motion(
 def test_no_op():
     # Tests the case where the part is already perfectly posed.
     aligner = simulate_once(
+        part="sot-223",
         target_rotation=0,
-        initial_state=LumenSimulatorState(
-            left_part="sot-223",
-            left_pick_rotation=0,
-        ),
         detector=PartDetector(
             part_radius=200,
             light_sensitivity=0.1,
@@ -62,11 +59,8 @@ def test_no_op_rotated():
 
     for n in range(-360, 360, 10):
         aligner = simulate_once(
+            part="sot-223",
             target_rotation=n,
-            initial_state=LumenSimulatorState(
-                left_part="sot-223",
-                left_pick_rotation=0,
-            ),
             detector=PartDetector(
                 part_radius=200,
                 light_sensitivity=0.1,
@@ -86,11 +80,9 @@ def test_angular_error():
     for n in range(0, 360, 10):
         for m in (-40, +40):
             aligner = simulate_once(
+                part="sot-223",
+                pick_rotation=m,
                 target_rotation=n,
-                initial_state=LumenSimulatorState(
-                    left_part="sot-223",
-                    left_pick_rotation=m,
-                ),
                 detector=PartDetector(
                     part_radius=200,
                     light_sensitivity=0.1,
@@ -115,12 +107,9 @@ def test_positional_error():
             positional_error = Angle(degrees=j).direction().scale(3)
 
             aligner = simulate_once(
+                part="sot-223",
+                pick_offset=positional_error,
                 target_rotation=n,
-                initial_state=LumenSimulatorState(
-                    left_part="sot-223",
-                    left_pick_rotation=0,
-                    left_pick_offset=tuple[float, float](positional_error),
-                ),
                 detector=PartDetector(
                     part_radius=200,
                     light_sensitivity=0.1,
@@ -138,16 +127,17 @@ def test_positional_error():
 def test_combined_error():
     # Like `test_solve_alignment_combined_error` with the part having both positional and angular error.
 
+    initial_state = SimulatorState()
+    initial_state.left_nozzle.part = "sot-223"
+
     for target_rotation in range(0, 360, 20):
         for angular_error in (-25, +25):
             for positional_error in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 aligner = simulate_once(
+                    part="sot-223",
+                    pick_offset=positional_error,
+                    pick_rotation=angular_error,
                     target_rotation=target_rotation,
-                    initial_state=LumenSimulatorState(
-                        left_part="sot-223",
-                        left_pick_rotation=angular_error,
-                        left_pick_offset=positional_error,
-                    ),
                     detector=PartDetector(
                         part_radius=200,
                         light_sensitivity=0.1,
@@ -166,12 +156,9 @@ def test_runout_error():
 
     for target_rotation in range(0, 360, 20):
         aligner = simulate_once(
+            part="sot-223",
+            nozzle_runout=((-1, 1, 4), 42),
             target_rotation=target_rotation,
-            initial_state=LumenSimulatorState(
-                left_part="sot-223",
-                left_runout_circle=(-1, 1, 4),
-                left_runout_phase=42,  # chosen at random
-            ),
             detector=PartDetector(
                 part_radius=200,
                 light_sensitivity=0.1,
@@ -192,14 +179,11 @@ def test_runout_and_pick_error():
         for angular_error in (-25, +25):
             for positional_error in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 aligner = simulate_once(
+                    part="sot-223",
+                    pick_offset=positional_error,
+                    pick_rotation=angular_error,
+                    nozzle_runout=((-1, 1, 4), 42),
                     target_rotation=target_rotation,
-                    initial_state=LumenSimulatorState(
-                        left_part="sot-223",
-                        left_pick_rotation=angular_error,
-                        left_pick_offset=positional_error,
-                        left_runout_circle=(-1, 1, 4),
-                        left_runout_phase=94,  # chosen at random
-                    ),
                     detector=PartDetector(
                         part_radius=200,
                         light_sensitivity=0.1,

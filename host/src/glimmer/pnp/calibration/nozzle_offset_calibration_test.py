@@ -8,7 +8,7 @@ from typing import override
 import pytest
 
 from glimmer.common.geometry import Vec2D
-from glimmer.simulator.lumen_simulator import LumenSimulatorState
+from glimmer.simulator.lumen_simulator import SimulatorState
 from glimmer.vision import VisionImage
 
 from ._test_helpers import BaseSimulatedNozzleRobot
@@ -19,20 +19,20 @@ from .nozzle_offset_calibration import NozzleOffsetCalibrator
 class SimulatedRobot(BaseSimulatedNozzleRobot, NozzleOffsetCalibrator.IRobot):
     @override
     def camera_position(self) -> Vec2D:
-        return Vec2D.create(self.state_.bottom_camera_position)
+        return self.bottom_camera_position()
 
     @override
     def capture_image(self) -> VisionImage:
-        return self.visualizer_.capture_bottom_image(self.state_)
+        return self.capture_bottom_image()
 
 
 @pytest.mark.slow
 def test_against_simulation():
     # Tests against the simulator using the easiest case - the nozzle offset is already accurate.
-    state = LumenSimulatorState()
+    state = SimulatorState()
     robot = SimulatedRobot(
         state_=state,
-        nozzle_offset_=Vec2D.create(state.left_offset),
+        nozzle_offset_=state.left_nozzle.offset,
     )
 
     cal = NozzleOffsetCalibrator(
@@ -42,9 +42,9 @@ def test_against_simulation():
 
     # Step 1 - seek camera center
     cal.step_1_seek_nozzle_to_camera_center()
-    assert state.left_position().is_close(state.bottom_camera_position, 1e-3)
+    assert state.left_nozzle.position().is_close(state.bottom_camera.position(), 1e-3)
     assert cal.measured_nozzle_offset is not None
-    assert cal.measured_nozzle_offset.is_close(state.left_offset, 1e-3)
+    assert cal.measured_nozzle_offset.is_close(state.left_nozzle.offset, 1e-3)
 
     # Step 2 - save results
     cal.step_2_apply_results()
@@ -54,11 +54,11 @@ def test_against_simulation():
 @pytest.mark.slow
 def test_against_simulation_with_offset():
     # Tests against the simulator with there being some error in the starting offset.
-    state = LumenSimulatorState()
+    state = SimulatorState()
     offset_error = Vec2D(1, -1)
-    assumed_offset = Vec2D.create(state.left_offset) + offset_error
+    assumed_offset = Vec2D.create(state.left_nozzle.offset) + offset_error
 
-    state = LumenSimulatorState()
+    state = SimulatorState()
     robot = SimulatedRobot(
         state_=state,
         nozzle_offset_=assumed_offset,
@@ -71,9 +71,9 @@ def test_against_simulation_with_offset():
 
     # Step 1 - seek camera center
     cal.step_1_seek_nozzle_to_camera_center()
-    assert state.left_position().is_close(state.bottom_camera_position, 1e-3)
+    assert state.left_nozzle.position().is_close(state.bottom_camera.position(), 1e-3)
     assert cal.measured_nozzle_offset is not None
-    assert cal.measured_nozzle_offset.is_close(state.left_offset, 1e-3)
+    assert cal.measured_nozzle_offset.is_close(state.left_nozzle.offset, 1e-3)
 
     # Step 2 - save results
     cal.step_2_apply_results()
