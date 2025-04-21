@@ -10,7 +10,7 @@ import contextlib
 from collections.abc import Generator, Iterable
 from dataclasses import dataclass
 from types import EllipsisType
-from typing import TypedDict, Unpack, override
+from typing import SupportsFloat, TypedDict, Unpack, override
 
 import numpy as np
 
@@ -309,7 +309,7 @@ class Drawing(ImageEncodingWithToImageMixin):
     ):
         position = Vec2(x, y)
 
-        if not isinstance(direction, Angle | float):
+        if not isinstance(direction, Angle | SupportsFloat):
             direction = Vec2(direction).angle()
         else:
             direction = Angle(degrees=direction)
