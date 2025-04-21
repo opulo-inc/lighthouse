@@ -42,10 +42,10 @@ class Angle:
     _kind: _AngleKind
 
     @overload
-    def __init__(self, *, radians: float): ...
+    def __init__(self, *, radians: float | Angle): ...
     @overload
-    def __init__(self, *, degrees: float): ...
-    def __init__(self, *, radians: float | None = None, degrees: float | None = None):
+    def __init__(self, *, degrees: float | Angle): ...
+    def __init__(self, *, radians: float | Angle | None = None, degrees: float | Angle | None = None):
         super().__init__()
         if radians is not None and degrees is not None:
             msg = "Angle() takes either radians or degrees, not both"
@@ -53,10 +53,10 @@ class Angle:
 
         if radians is not None:
             self._kind = _AngleKind.radians
-            self._value = radians
+            self._value = radians.radians if isinstance(radians, Angle) else radians
         elif degrees is not None:
             self._kind = _AngleKind.degrees
-            self._value = degrees
+            self._value = degrees.degrees if isinstance(degrees, Angle) else degrees
         else:
             self._kind = _AngleKind.degrees
             self._value = 0
