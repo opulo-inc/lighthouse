@@ -32,13 +32,14 @@ class StateHelper:
         state = model_replace(self.state(), **kwargs)
         self.set(state)
 
-    def update_homed(self, axes: Iterable[str]):
+    def update_homed(self, axes: Iterable[str], *, homed: bool = True, clear_positions: bool = True):
         state = self.state()
         for name in axes:
             axis = state.axes[name]
-            axis.homed = True
-            axis.position = 0
-            axis.reported_position = 0
+            axis.homed = homed
+            if clear_positions:
+                axis.position = 0
+                axis.reported_position = 0
         self.set(state)
 
     def update_positions(self, axes: dict[str, float]):

@@ -236,6 +236,22 @@ class LumenMotionController(IMotionController):
         # Update reported_position for all axes
         self.read_position()
 
+    @override
+    def set_homed(self, axes: list[str]) -> None:
+        axes_set = set(axes)
+        for axis in self._virtual_axes:
+            axis.apply_home(axes_set)
+
+        self._state_helper.update_homed(axes_set, homed=True, clear_positions=False)
+
+    @override
+    def clear_homed(self, axes: list[str]) -> None:
+        axes_set = set(axes)
+        for axis in self._virtual_axes:
+            axis.apply_home(axes_set)
+
+        self._state_helper.update_homed(axes_set, homed=False, clear_positions=False)
+
     def _move(self, axes: dict[str, float]) -> None:
         for axis in self._virtual_axes:
             axis.apply_move(axes)
