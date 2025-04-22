@@ -14,7 +14,7 @@ from glimmer.common import logging
 
 from .dotrun import set_running_instance
 from .lumen_simulator import LumenSimulator
-from .visualizer import Config, Visualizer
+from .visualizer import Visualizer
 
 
 def _main():
@@ -24,7 +24,7 @@ def _main():
     set_running_instance(client_fn)
 
     simulator = LumenSimulator(fd=server_fd)
-    visualizer = Visualizer(config=Config())
+    visualizer = Visualizer()
     mjpeg_streams = MJPEGMultiStream(starting_port=9200)
 
     mjpeg_streams.add("overview")

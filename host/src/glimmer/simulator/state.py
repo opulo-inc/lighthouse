@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from glimmer.cameraio.types import CameraControlValues
+from glimmer.common.canvas2d.types import Color
 from glimmer.common.geometry import (
     Angle,
     AngleOrDegrees,
@@ -66,15 +67,18 @@ class SimulatorState:
     left_pressure: int = 0
     right_pressure: int = 0
 
-    # Nozzle/part config & state, mostly used by the visualizer.
+    # Nozzle/part config & state
     left_nozzle: NozzleState = field(init=False)
     right_nozzle: NozzleState = field(init=False)
 
-    # Camera config & state, mostly used by the visualizer.
+    # Camera config & state
     top_camera: CameraState = field(init=False)
     bottom_camera: CameraState = field(init=False)
 
-    # Other config, mostly used by the visualizer.
+    # Visualizer config & state
+    visualizer: VisualizerState = field(default_factory=lambda: VisualizerState())
+
+    # Other config & state
     datum_board_position: TupleXY = (200, 200)
     nozzle_mark_circle: TupleXYR | None = None
 
@@ -187,3 +191,12 @@ class CameraState:
             pixels_per_mm=self.pixels_per_mm,
             flip_y=self.flip_y,
         )
+
+
+@dataclass(kw_only=True)
+class VisualizerState:
+    overview_render_size: ImageSize = (2000, 2000)
+    debug_color: Color = "#f0f"
+    workspace_color: Color = "#111"
+    grid_color: Color = "#fff7"
+    show_debug_markers: bool = False

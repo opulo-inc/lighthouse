@@ -21,11 +21,10 @@ _DATUM_BOARD_IMG = SkiaSVGImage.load(resources.resources_path("datum.svg"))
 
 
 class Visualizer:
-    def __init__(self, config: Config | None = None):
+    def __init__(self):
         super().__init__()
-        self.config = config or Config()
-        self._top_scene = _TopScene(self.config)
-        self._bottom_scene = _BottomScene(self.config)
+        self._top_scene = _TopScene()
+        self._bottom_scene = _BottomScene()
 
     def _create_canvas(self, pose: CameraPose):
         w, h = pose.image_size
@@ -38,10 +37,12 @@ class Visualizer:
 
     def render_overview(self, state: SimulatorState):
         bb = state.limits_bbox().xy
+        size = state.visualizer.overview_render_size
+        ppmm = max(size) / max(bb.size)
         overview_camera = CameraPose.create_from_known_properties(
             position=bb.center,
-            image_size=self.config.workspace_render_size,
-            pixels_per_mm=max(self.config.workspace_render_size) / max(bb.size),
+            image_size=size,
+            pixels_per_mm=ppmm,
             flip_y=True,
         )
 
@@ -68,27 +69,12 @@ class Visualizer:
         return VisionImage(self.render_bottom_camera(state), camera_pose=state.bottom_camera.pose())
 
 
-@dataclass
-class Colors:
-    debug: Color = "#f0f"
-    workspace: Color = "#111"
-    grid: Color = "#fff7"
-
-
-@dataclass
-class Config:
-    workspace_render_size: tuple[int, int] = (2000, 2000)
-    colors: Colors = field(default_factory=Colors)
-    show_debug_markers: bool = False
-
-
 class _TopScene:
-    def __init__(self, config: Config):
+    def __init__(self):
         super().__init__()
-        self.config = config
 
     def draw(self, drawing: Drawing, state: SimulatorState, *, draw_cameras: bool = False, draw_nozzles: bool = False):
-        self._draw_workspace(drawing, bbox=state.limits_bbox().xy)
+        self._draw_workspace(drawing, state)
         self._draw_datum_board(drawing, position=state.datum_board_position)
         self._draw_bottom_camera(drawing, position=state.bottom_camera.position())
 
@@ -108,14 +94,15 @@ class _TopScene:
             )
 
         if draw_cameras:
-            self._draw_camera_frame(drawing, camera=state.top_camera.pose())
-            self._draw_camera_frame(drawing, camera=state.bottom_camera.pose())
+            self._draw_camera_frame(drawing, camera=state.top_camera.pose(), color=state.visualizer.debug_color)
+            self._draw_camera_frame(drawing, camera=state.bottom_camera.pose(), color=state.visualizer.debug_color)
 
-    def _draw_workspace(self, drawing: Drawing, bbox: BBox2):
-        drawing.draw_rect(
-            bbox, fill_color=self.config.colors.workspace, stroke_color=self.config.colors.grid, thickness=0.5
-        )
-        drawing.draw_grid(bbox.start, spacing=50, extents=bbox, stroke_color=self.config.colors.grid, thickness=0.5)
+    def _draw_workspace(self, drawing: Drawing, state: SimulatorState):
+        bbox = state.limits_bbox().xy
+        workspace_color = state.visualizer.workspace_color
+        grid_color = state.visualizer.grid_color
+        drawing.draw_rect(bbox, fill_color=workspace_color, stroke_color=grid_color, thickness=0.5)
+        drawing.draw_grid(bbox.start, spacing=50, extents=bbox, stroke_color=grid_color, thickness=0.5)
 
     def _draw_datum_board(self, drawing: Drawing, position: Vec2Like):
         ctx = drawing.context
@@ -156,18 +143,16 @@ class _TopScene:
         drawing.draw_rect(BBox2.create_center_and_size(circle[:2], (10, 10)), fill_color="#f2ff5e")
         drawing.draw_circle(*circle, fill_color="#333")
 
-    def _draw_camera_frame(self, drawing: Drawing, camera: CameraPose):
+    def _draw_camera_frame(self, drawing: Drawing, camera: CameraPose, color: Color = "#0f0"):
         bb = BBox2(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))
         thickness = 1
-        color = self.config.colors.debug
         drawing.draw_rect(bb, stroke_color=color, thickness=thickness)
         drawing.draw_crosshairs(*bb.center, radius=min(bb.size) * 0.25, stroke_color=color, thickness=thickness)
 
 
 class _BottomScene:
-    def __init__(self, config: Config):
+    def __init__(self):
         super().__init__()
-        self.config = config
         self.left_nozzle = Nozzle()
         self.right_nozzle = Nozzle()
 
@@ -189,7 +174,7 @@ class _BottomScene:
                 transform,
             )
 
-        if self.config.show_debug_markers:
+        if state.visualizer.show_debug_markers:
             self._draw_debug_markers(drawing, state)
 
     def _draw_debug_markers(self, drawing: Drawing, state: SimulatorState):
@@ -389,11 +374,11 @@ class Nozzle:
 
 
 if __name__ == "__main__":
-    v = Visualizer(Config(show_debug_markers=True))
-    state = SimulatorState(
-        a_axis=20,
-        b_axis=-20,
-    )
+    v = Visualizer()
+    state = SimulatorState()
+    state.visualizer.show_debug_markers = True
+    state.a_axis = 20
+    state.b_axis = -20
     state.left_nozzle.part = "sot-223"
     state.left_nozzle.pick_offset = (0, 0)
     state.left_nozzle.pick_rotation = 0
