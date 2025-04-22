@@ -73,10 +73,6 @@ class Colors:
     debug: Color = "#f0f"
     workspace: Color = "#111"
     grid: Color = "#fff7"
-    enig: Color = "#ff0"
-    black_soldermask: Color = (0.3, 0.3, 0.3, 1)
-    black_soldermask_no_copper: Color = (0.2, 0.2, 0.2, 1)
-    white_silkscreen: Color = "#fff"
 
 
 @dataclass
