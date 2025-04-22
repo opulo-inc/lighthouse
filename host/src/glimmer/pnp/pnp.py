@@ -14,6 +14,7 @@ from glimmer.common.canvas2d.types import Color
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.geometry.angle import AngleOrDegrees
 from glimmer.common.geometry.camera_pose import CameraPose
+from glimmer.common.geometry.vec2 import Vec2Like
 from glimmer.common.pydantic import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
@@ -154,6 +155,14 @@ class PickAndPlace:
             xy_calibrated=False,
             xy_offset=Vec2(0, 0),
         )
+
+    def set_homed(self) -> None:
+        self.motion.set_homed(["x", "y", "z"])
+        self._update_state()
+
+    def clear_homed(self) -> None:
+        self.motion.clear_homed(["x", "y", "z"])
+        self._update_state()
 
     def move_xy_uncalibrated(
         self,
@@ -461,6 +470,13 @@ class PickAndPlace:
         )
 
         return result
+
+    def set_xy_calibrated(self, *, offset: Vec2Like | None = None) -> None:
+        offset = Vec2(offset if offset is not None else self.state().xy_offset)
+        self._update_state(xy_calibrated=True)
+
+    def clear_xy_calibrated(self) -> None:
+        self._update_state(xy_calibrated=False)
 
     def calibrate_nozzle_offset(self, nozzle: str, *, save_timelines: bool = False):
         """Calibrates the given nozzle using the bottom camera.

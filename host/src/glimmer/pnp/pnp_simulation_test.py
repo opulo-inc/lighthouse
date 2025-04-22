@@ -83,8 +83,8 @@ def pnp(simulator: LumenSimulator, simulator_gcodeio: SerialGCodeIO, simulator_i
 
 @pytest.fixture
 def homed_pnp(pnp: PickAndPlace) -> PickAndPlace:
-    pnp.home()
-    pnp._update_state(xy_calibrated=True)
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
     return pnp
 
 
