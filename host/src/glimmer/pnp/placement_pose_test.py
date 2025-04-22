@@ -80,7 +80,7 @@ def test_placement_transforms_with_board_rotation():
     board_world_position = Vec2(50, 100)
     board_pose = BoardPose.create_from_position_and_rotation(
         position=board_world_position,
-        rotation=0,
+        rotation=90,
     )
     placements = load_reference_placements()
     fid1_placement = placements["FID1"]
@@ -96,7 +96,7 @@ def test_placement_transforms_with_board_rotation():
         "board -> local should translate by the known placement board position and be unaffected by board rotation"
     )
 
-    # This is where board rotation comes into play. Note that board rotation is counterclockwise.
+    # This is where board rotation comes into play. Note that board rotation is counterclockwise and y points down.
     assert fid1_pose.board.forward.map_point(board_world_position + Vec2(1, 1)) == (1, -1), (
         "world -> board should rotate points counterclockwise"
     )

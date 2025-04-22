@@ -43,10 +43,10 @@ class BoardPose:
         Rotation is **counter-clockwise**, matching KiCAD, and pivots around the board place origin, which is typically
         at one of the board's corners, usually bottom or top left.
         """
-        rotation = Angle(degrees=rotation)
+        rotation = -Angle(degrees=rotation)
         return cls(
             world=SpatialTransform(
-                forward=Matrix3.create_rotation(-rotation.degrees) @ Matrix3.create_translation(position).inverse(),
+                forward=Matrix3.create_rotation(rotation) @ Matrix3.create_translation(position).inverse(),
             )
         )
 
