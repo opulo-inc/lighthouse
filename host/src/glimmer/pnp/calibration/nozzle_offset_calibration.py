@@ -32,6 +32,10 @@ class IRobot(Protocol):
         """Moves the **nozzle**, assuming that safe z will be automatically applied."""
         ...
 
+    def rotate(self, a: float) -> None:
+        """Rotates the nozzle."""
+        ...
+
     def move_nozzle_to_homing_fiducial(self) -> None:
         """Moves the nozzle to the homing fiducial."""
         ...
@@ -67,7 +71,14 @@ class NozzleOffsetCalibrator:
 
         self._log = logging.bind(prefix="nozzle-offset-calibration")
 
-    def step_1_seek_nozzle_to_camera_center(self):
+    def step_1_clear_rotational_motion(self):
+        # Move the nozzle through its whole range of motion (-180° to 180°) to work out any issues with the pneumatic
+        # lines causing step skipping, then reset its rotation to 0°.
+        self.robot.rotate(180)
+        self.robot.rotate(180)
+        self.robot.rotate(0)
+
+    def step_2_seek_nozzle_to_camera_center(self):
         seeker = create_nozzle_seeker(
             move_fn=self.robot.move,
             capture_image_fn=self.robot.capture_image,
@@ -104,7 +115,7 @@ class NozzleOffsetCalibrator:
 
         return result.tip
 
-    def step_2_apply_results(self):
+    def step_3_apply_results(self):
         if self.measured_nozzle_position is None or self.measured_nozzle_offset is None:
             msg = "nozzle not measured"
             raise NotCalibratedError(msg)
@@ -113,7 +124,7 @@ class NozzleOffsetCalibrator:
 
         self._log.success("applied nozzle offset")
 
-    def step_3_move_nozzle_to_homing_fiducial(self):
+    def step_4_move_nozzle_to_homing_fiducial(self):
         self.robot.move_nozzle_to_homing_fiducial()
         self._log.success("moved nozzle over homing fiducial")
 
@@ -133,8 +144,9 @@ def _main():
 
         pnp.calibrate_xy()
 
-        cal.step_1_seek_nozzle_to_camera_center()
-        cal.step_2_apply_results()
+        cal.step_1_clear_rotational_motion()
+        cal.step_2_seek_nozzle_to_camera_center()
+        cal.step_3_apply_results()
 
         print("done!")
 

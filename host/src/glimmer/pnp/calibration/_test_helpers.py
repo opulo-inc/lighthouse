@@ -34,6 +34,9 @@ class BaseSimulatedNozzleRobot:
         self.state_.y_axis = xy.y
         self.state_.z_axis = self.state_.safe_z()
 
+    def rotate(self, a: float) -> None:
+        self.state_.a_axis = a
+
     def move_z(self, z: float) -> None:
         self.state_.z_axis = z
 

@@ -480,8 +480,9 @@ class PickAndPlace:
         )
 
         try:
-            calibrator.step_1_seek_nozzle_to_camera_center()
-            calibrator.step_2_apply_results()
+            calibrator.step_1_clear_rotational_motion()
+            calibrator.step_2_seek_nozzle_to_camera_center()
+            calibrator.step_3_apply_results()
         except DetectionError as err:
             self._log.error(f"unable to calibrate nozzle offset, failed to find nozzle tip: {err.message}")
             raise

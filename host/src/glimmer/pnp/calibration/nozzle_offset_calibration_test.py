@@ -41,13 +41,13 @@ def test_against_simulation():
     )
 
     # Step 1 - seek camera center
-    cal.step_1_seek_nozzle_to_camera_center()
+    cal.step_2_seek_nozzle_to_camera_center()
     assert state.left_nozzle.position().is_close(state.bottom_camera.position(), 1e-3)
     assert cal.measured_nozzle_offset is not None
     assert cal.measured_nozzle_offset.is_close(state.left_nozzle.offset, 1e-3)
 
     # Step 2 - save results
-    cal.step_2_apply_results()
+    cal.step_3_apply_results()
     assert robot.nozzle_offset_ == cal.measured_nozzle_offset
 
 
@@ -70,11 +70,11 @@ def test_against_simulation_with_offset():
     )
 
     # Step 1 - seek camera center
-    cal.step_1_seek_nozzle_to_camera_center()
+    cal.step_2_seek_nozzle_to_camera_center()
     assert state.left_nozzle.position().is_close(state.bottom_camera.position(), 1e-3)
     assert cal.measured_nozzle_offset is not None
     assert cal.measured_nozzle_offset.is_close(state.left_nozzle.offset, 1e-3)
 
     # Step 2 - save results
-    cal.step_2_apply_results()
+    cal.step_3_apply_results()
     assert robot.nozzle_offset_ == cal.measured_nozzle_offset
