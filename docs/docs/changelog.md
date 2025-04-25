@@ -4,6 +4,79 @@
 
 ## Pre-release sprints
 
+### April 25th, 2025
+
+This sprint focused heavily on **testing** and code gardening with a specific focus on the things in `glimmer.pnp`. Tests for calibration and detection have been expanded and improved through significantly more use of the simulator, which has also seen several improvements. Capping it off is the beginnings of `pnp_simulation_test` which uses the full
+`PickAndPlace` class against the simulator to test complex actions like visually homing and calibrating nozzle offsets, with goal of eventually simulating full pick, align, and place cycles.
+
+Pick and Place:
+
+-   Started on `pnp_simulation_test`, using the full simulator stack to test `PickAndPlace`'s visual homing and nozzle offset calibration routines.
+-   Added `PickAndPlace.calibrate_nozzle_offset()` along with simulation tests.
+-   Added `PickAndPlace.place_posed_part()` and various smaller helper methods.
+-   Added `PickAndPlace.head_position()`, `nozzle_position()`, and `nozzle_rotation()`.
+-   Added `PickAndPlace.set_homed()`, `clear_homed()`, `set_xy_calibrated()`, and `clear_xy_calibrated()` for manually setting/clearing those flags.
+-   Added `save_timelines` option for `PickAndPlace.calibrate_xy()`.
+-   Updated `part_alignment_simulation` to account for the simulated nozzle now having an offset.
+-   Decoupled `BoardPoseMeasurer` from the `PickAndPlace` interface, allowing it to instead take a `seeker` argument.
+-   Added tests for `nozzle_offset_calibration`.
+-   Cleaned up some common interfaces and removed some redundant code in `pnp/calibration`.
+-   Pulled some common simulated robot bits into `pnp.calibration._test_helpers`.
+-   Expanded `bottom_camera_calibration_test` to include tests against the simulator.
+-   Added another test for `bottom_camera_calibration` that specifically checks the case of starting with a poor estimate of the camera's true position.
+-   Added tests for `nozzle_mark_offset_calibration`, expanded the simulator to support basic simulation of the nozzle mark process.
+-   Updated `nozzle_offset_calibration` to move the nozzle through its entire rotational range before calibrating the offset.
+-   Pulled common nozzle seeking logic from `bottom_camera_calibration` and `nozzle_offset_calibration` into `nozzle_seeker`.
+-   Added `fiducial_seeker` to match `nozzle_seeker` and wired up `PickAndPlace` to use that.
+-   Added `NozzleDetectorFn` and `NozzleDetector` to match similar `PartDetector`, `FiducialDetector`, etc.
+-   Re-worked how detection failures are handled, switching back to exceptions.
+-   Pulled `_preprocess_image` from `part_detection` into `image_processing`.
+-   Updated `part_detection` to use `image_processing.preprocess_image`.
+-   Updated `fiducial_detection` to use `image_processing.preprocess_image` and `find_nested_circles()`.
+-   Updated `nozzle_detection` to use `preprocess_image`, improving overall detection accuracy to >98% for all nozzles expect n75 (which still sits at 93%).
+
+Simulator:
+
+-   Re-worked the visualizer's nozzle tip drawing to be more accurate by properly applying perspective.
+-   Added pre-drawn datum board, ftp board, m3 bolt head, and nozzle tip SVGs to `simulator/resources`.
+-   Updated the visualizer to use the datum board svg instead of manually rendering each element.
+-   Re-worked the simulator's state, pulled it into `simulator/state.py`, renamed it from `LumenSimulatorState` to just `SimulatorState`, pulled out `NozzleState` and `CameraState`.
+-   Added default left and right nozzle offsets for the simulator's visualizer.
+-   Updated `nozzle_runout_gui` to allow showing/hiding the part and debug markers.
+-   Removed `visualizer.Config`, rolled its fields into `SimulatorState`.
+
+Machine:
+
+-   Added `IMotionController.set_homed()` and `clear_homed()` for manually setting/clearing the homed flag for axes.
+
+Photon:
+
+-   Changed `PhotonIO.initialize()` to allow initializing a feeder using just the address by leaving the `uuid` unspecified.
+
+Geometry:
+
+-   Replaced `Vec2D.create()` with a more capable `Vec2D.__init__()` along with a special metaclass to avoid unnecessarily creating instances when using `Vec2D(existing_vec2d)`.
+-   Updated `Angle`'s constructor to allow passing in an existing `Angle` instance for convenience.
+-   Added explicit `AngleOrDegrees` type, replaced instances of `Angle | float` with `AngleOrDegrees`.
+-   Changed `Circle.contains_circle()` to accept `TupleXYR` in addition to a `Circle` instance.
+-   Exposed `CircleLike` type alias.
+-   Updated `Matrix3` to allow setting perspective elements and updated `map_*()` methods to properly apply perspective if set.
+-   Dropped the `D` prefix from geometry classes, `Vec2D` -> `Vec2`, etc.
+
+Vision:
+
+-   Renamed `group_circles_by_overlap` to `group_nested_circles` and fixed a bug where it only checked the largest circle in the group for nesting.
+
+Canvas:
+
+-   Added `SkiaSVGImage`, which allows us to load SVGs and draw them directly to Canvases.
+-   Renamed `concentric_circles` to `nested_circles`, since that more accurately describes the functionality.
+
+Other:
+
+-   Added `pyinstrument` to development dependencies.
+
+
 ### April 11th, 2025
 
 This sprint focused on landing **part alignment**. It brings `PartAligner` along with a sizeable suite of tests including a set simulation-based tests that cover a large variety of situations. While not perfect or exhaustive, these tests show that the part alignment strategy appears to work quite well. I also did some initial testing on a real machine with live parts and the iterative alignment process appears to work well for a variety of different parts from QFP-48 down to 0402. As always, working on higher-level functionality lead to various improvements in underlying code, with `VisionImage`'s timeline seeing a significant upgrade.
