@@ -153,8 +153,8 @@ class _TopScene:
 class _BottomScene:
     def __init__(self):
         super().__init__()
-        self.left_nozzle = Nozzle()
-        self.right_nozzle = Nozzle()
+        self.left_nozzle = _NozzleDrawer()
+        self.right_nozzle = _NozzleDrawer()
 
     def draw(self, drawing: Drawing, state: SimulatorState):
         self._draw_grid(drawing, state.bottom_camera.position())
@@ -248,7 +248,7 @@ class _BottomScene:
 
 
 @dataclass(kw_only=True)
-class Nozzle:
+class _NozzleDrawer:
     _nozzle_parts: ClassVar[list[tuple[float, float, str]]] = [
         # diameter, z, color
         (10.8, 12.5, "#AFBBEB"),
