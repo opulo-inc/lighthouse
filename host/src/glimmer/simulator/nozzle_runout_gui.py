@@ -11,9 +11,10 @@ from typing import cast
 import numpy as np
 
 from glimmer.common.geometry import Vec2
-from glimmer.vision.image import VisionImage
+from glimmer.vision import VisionImage
 
 from .lumen_simulator import SimulatorState
+from .state import Part
 from .visualizer import Visualizer
 
 
@@ -21,6 +22,7 @@ def main():
     visualizer = Visualizer()
     state = SimulatorState()
     nozzle_state = state.left_nozzle
+    all_parts = [None, *Part.all_parts()]
 
     win = "window"
 
@@ -36,10 +38,10 @@ def main():
         pick_y = cast(float, np.interp(cv2.getTrackbarPos("pick_y", win), [0, 100], [-5, 5]))
         pick_a = cast(float, np.interp(cv2.getTrackbarPos("pick_a", win), [0, 100], [-360, 360]))
         show_debug_markers = cv2.getTrackbarPos("show_debug_markers", win) > 0
-        show_part = cv2.getTrackbarPos("show_part", win) > 0
+        show_part = cv2.getTrackbarPos("show_part", win)
 
         state.a_axis = a
-        nozzle_state.part = "sot-223" if show_part else None
+        nozzle_state.set_part(all_parts[show_part])
         nozzle_state.runout_circle = (runout_x, runout_y, runout_r)
         nozzle_state.runout_phase = runout_phase
         nozzle_state.pick_offset = (pick_x, pick_y)
@@ -48,9 +50,10 @@ def main():
         state.x_axis, state.y_axis = state.bottom_camera.position() - nozzle_state.offset + Vec2(x, y)
         state.visualizer.show_debug_markers = show_debug_markers
 
-        render = visualizer.render_bottom_camera(state)
+        render = VisionImage(visualizer.render_bottom_camera(state))
 
-        cv2.imshow(win, VisionImage(render).mat)
+        render.to_colorspace("BGRA")
+        cv2.imshow(win, render.mat)
 
     import cv2
 
@@ -66,7 +69,7 @@ def main():
     cv2.createTrackbar("pick_y", win, 50, 100, update)
     cv2.createTrackbar("pick_a", win, 50, 100, update)
     cv2.createTrackbar("show_debug_markers", win, 0, 1, update)
-    cv2.createTrackbar("show_part", win, 0, 1, update)
+    cv2.createTrackbar("show_part", win, 0, len(all_parts) - 1, update)
 
     update()
 
