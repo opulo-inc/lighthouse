@@ -1,0 +1,6 @@
+width = 2.0
+height = 1.27
+thickness = 0.8
+anchor = [0.0, 0.0]
+name = "D_0805_2012Metric"
+pixels_per_mm = 100

@@ -1,0 +1,6 @@
+width = 4.5
+height = 2.15
+thickness = 0.96
+anchor = [0.0, 0.0]
+name = "D_2010_5025Metric"
+pixels_per_mm = 100

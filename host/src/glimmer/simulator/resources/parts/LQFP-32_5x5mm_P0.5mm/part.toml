@@ -1,0 +1,6 @@
+width = 7.0
+height = 7.0
+thickness = 1.5
+anchor = [0.0, 0.0]
+name = "LQFP-32_5x5mm_P0.5mm"
+pixels_per_mm = 100

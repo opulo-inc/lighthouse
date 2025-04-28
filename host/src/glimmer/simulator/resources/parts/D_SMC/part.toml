@@ -1,0 +1,6 @@
+width = 8.0
+height = 5.9
+thickness = 2.31
+anchor = [0.0, 0.0]
+name = "D_SMC"
+pixels_per_mm = 100

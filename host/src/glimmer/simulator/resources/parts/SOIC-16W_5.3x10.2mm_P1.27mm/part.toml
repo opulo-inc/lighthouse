@@ -1,0 +1,6 @@
+width = 7.1
+height = 10.2
+thickness = 1.6
+anchor = [0.0, 0.0]
+name = "SOIC-16W_5.3x10.2mm_P1.27mm"
+pixels_per_mm = 100

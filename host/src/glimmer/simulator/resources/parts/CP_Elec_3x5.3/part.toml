@@ -1,0 +1,6 @@
+width = 3.8
+height = 3.3
+thickness = 5.3
+anchor = [0.0, 0.0]
+name = "CP_Elec_3x5.3"
+pixels_per_mm = 100

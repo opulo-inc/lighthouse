@@ -1,0 +1,6 @@
+width = 2.8
+height = 2.9
+thickness = 1.2
+anchor = [0.0, 0.0]
+name = "SOT-23-8"
+pixels_per_mm = 100

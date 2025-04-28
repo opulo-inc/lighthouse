@@ -1,0 +1,6 @@
+width = 6.0
+height = 3.5
+thickness = 1.13
+anchor = [0.0, 0.0]
+name = "Crystal_SMD_0603-2Pin_6.0x3.5mm"
+pixels_per_mm = 100

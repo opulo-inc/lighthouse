@@ -1,0 +1,6 @@
+width = 2.5
+height = 1.25
+thickness = 1.1
+anchor = [0.0, 0.0]
+name = "D_SOD-323"
+pixels_per_mm = 100

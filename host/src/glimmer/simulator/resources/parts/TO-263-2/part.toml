@@ -1,0 +1,6 @@
+width = 15.0
+height = 10.0
+thickness = 4.42
+anchor = [0.0, 0.0]
+name = "TO-263-2"
+pixels_per_mm = 100

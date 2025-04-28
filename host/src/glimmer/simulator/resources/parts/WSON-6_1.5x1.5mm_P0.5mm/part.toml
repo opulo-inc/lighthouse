@@ -1,0 +1,6 @@
+width = 1.5
+height = 1.48
+thickness = 0.77
+anchor = [0.0, 0.0]
+name = "WSON-6_1.5x1.5mm_P0.5mm"
+pixels_per_mm = 100

@@ -1,0 +1,6 @@
+width = 3.2
+height = 2.5
+thickness = 0.55
+anchor = [0.0, 0.0]
+name = "R_1210_3225Metric"
+pixels_per_mm = 100

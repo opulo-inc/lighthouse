@@ -1,0 +1,6 @@
+width = 8.0
+height = 4.95
+thickness = 1.05
+anchor = [0.0, 0.0]
+name = "D_3220_8050Metric"
+pixels_per_mm = 100

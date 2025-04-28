@@ -1,0 +1,6 @@
+width = 3.2
+height = 2.7
+thickness = 1.11
+anchor = [0.0, 0.0]
+name = "LED_RGB_1210"
+pixels_per_mm = 100

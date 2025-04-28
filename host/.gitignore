@@ -27,7 +27,6 @@ dmypy.json
 env/
 htmlcov/
 lib64/
-parts/
 pip-delete-this-directory.txt
 pip-log.txt
 sdist/

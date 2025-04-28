@@ -1,0 +1,6 @@
+width = 5.3
+height = 3.55
+thickness = 2.15
+anchor = [0.0, 0.0]
+name = "D_SMB"
+pixels_per_mm = 100

@@ -1,0 +1,6 @@
+width = 6.35
+height = 5.05
+thickness = 1.1
+anchor = [0.0, 0.0]
+name = "SSOP-8_3.9x5.05mm_P1.27mm"
+pixels_per_mm = 100

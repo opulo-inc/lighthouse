@@ -1,0 +1,6 @@
+width = 5.4
+height = 5.0
+thickness = 1.6
+anchor = [0.0, 0.0]
+name = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+pixels_per_mm = 100

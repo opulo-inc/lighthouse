@@ -1,0 +1,6 @@
+width = 5.0
+height = 2.7
+thickness = 2.22
+anchor = [0.0, 0.0]
+name = "D_SMA"
+pixels_per_mm = 100

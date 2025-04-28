@@ -1,0 +1,6 @@
+width = 3.5
+height = 1.6
+thickness = 1.1
+anchor = [0.0, 0.0]
+name = "D_SOD-123F"
+pixels_per_mm = 100

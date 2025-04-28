@@ -1,0 +1,6 @@
+width = 7.0
+height = 6.5
+thickness = 1.7
+anchor = [0.0, 0.0]
+name = "SOT-223"
+pixels_per_mm = 100

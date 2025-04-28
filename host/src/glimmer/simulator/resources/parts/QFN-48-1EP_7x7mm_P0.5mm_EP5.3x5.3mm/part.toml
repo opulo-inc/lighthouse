@@ -1,0 +1,6 @@
+width = 7.0
+height = 7.0
+thickness = 1.1
+anchor = [0.0, 0.0]
+name = "QFN-48-1EP_7x7mm_P0.5mm_EP5.3x5.3mm"
+pixels_per_mm = 100

@@ -1,0 +1,6 @@
+width = 3.3
+height = 3.296
+thickness = 0.87
+anchor = [0.0, 0.0]
+name = "LFPAK33"
+pixels_per_mm = 100

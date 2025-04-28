@@ -1,0 +1,6 @@
+width = 5.4
+height = 5.0
+thickness = 1.6
+anchor = [0.0, 0.0]
+name = "LED_RGB_5050-6"
+pixels_per_mm = 100

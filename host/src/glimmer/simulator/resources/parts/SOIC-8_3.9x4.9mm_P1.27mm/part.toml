@@ -1,0 +1,6 @@
+width = 6.0
+height = 4.9
+thickness = 1.75
+anchor = [0.0, 0.0]
+name = "SOIC-8_3.9x4.9mm_P1.27mm"
+pixels_per_mm = 100

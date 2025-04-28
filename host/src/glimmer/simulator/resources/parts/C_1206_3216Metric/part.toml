@@ -1,0 +1,6 @@
+width = 3.2
+height = 1.6
+thickness = 1.6
+anchor = [0.0, 0.0]
+name = "C_1206_3216Metric"
+pixels_per_mm = 100
