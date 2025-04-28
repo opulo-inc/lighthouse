@@ -1,0 +1,4 @@
+thickness = 1.6
+origin = [40, 10]
+name = "datum"
+image = "datum.svg"

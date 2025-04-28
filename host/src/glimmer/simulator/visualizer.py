@@ -14,7 +14,7 @@ from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2, Vec2Like
 from glimmer.vision import Drawing, VisionImage
 
-from .state import NozzleState, Part, SimulatorState
+from .state import Board, BoardState, NozzleState, Part, SimulatorState
 
 _M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg"))
 
@@ -111,6 +111,17 @@ class _Node:
         return self.draw_top_debug(drawing)
 
 
+type StateFnOrValue[T] = Callable[[SimulatorState], T] | T
+
+
+def _reify[T](fn_or_value: StateFnOrValue[T], state: SimulatorState) -> T:
+    match fn_or_value:
+        case Callable():
+            return fn_or_value(state)
+        case _:
+            return fn_or_value
+
+
 @dataclass(kw_only=True)
 class _ContainerNode(_Node):
     children: list[_Node] = field(default_factory=list)
@@ -187,17 +198,25 @@ class _ContainerNode(_Node):
 class _SimulatorScene(_ContainerNode):
     def __post_init__(self):
         workspace = _WorkspaceNode()
-        datum_board = _DatumBoardNode()
+        datum_board = _BoardNode(
+            board_state=lambda s: BoardState(
+                board=Board.load("datum"),
+                position=s.datum_board_position,
+                rotation=0,
+            ),
+        )
+        boards = _WorkspaceBoardsNode()
         bottom_camera = _BottomCameraNode()
         top_camera_frame = _CameraFrameNode(camera_pose=lambda s: s.top_camera.pose())
         nozzle_mark = _NozzleMarkNode()
         bottom_camera_frame = _CameraFrameNode(camera_pose=lambda s: s.bottom_camera.pose())
-        left_nozzle: _NozzleNode = _NozzleNode(get_nozzle_state=lambda s: s.left_nozzle, color="#f00")
-        right_nozzle: _NozzleNode = _NozzleNode(get_nozzle_state=lambda s: s.right_nozzle, color="#0f0")
+        left_nozzle: _NozzleNode = _NozzleNode(nozzle_state=lambda s: s.left_nozzle, color="#f00")
+        right_nozzle: _NozzleNode = _NozzleNode(nozzle_state=lambda s: s.right_nozzle, color="#0f0")
 
         self.children = [
             workspace,
             datum_board,
+            boards,
             nozzle_mark,
             bottom_camera,
             top_camera_frame,
@@ -220,28 +239,37 @@ class _WorkspaceNode(_Node):
 
 
 @dataclass(kw_only=True)
-class _DatumBoardNode(_Node):
-    _DATUM_BOARD_IMG: ClassVar[SkiaSVGImage] = SkiaSVGImage.load(resources.resources_path("datum.svg"))
-
-    def position(self) -> Vec2Like:
-        return self.state.datum_board_position
+class _BoardNode(_Node):
+    board_state: StateFnOrValue[BoardState]
 
     @override
     def draw_top(self, drawing: Drawing):
+        board_state = _reify(self.board_state, self.state)
+
+        if not board_state.board:
+            return
+
+        img = board_state.board.image
+        dx, dy = board_state.board.origin
+        position = board_state.position
+        rotation = Angle(degrees=board_state.rotation)
+
         ctx = drawing.context
-        img = self._DATUM_BOARD_IMG
-
-        # NOTE: The datum board position is based on the location of the homing fiducial (10mm from the top), so we
-        # adjust for that here.
-        w, _ = img.intrinsic_width, img.intrinsic_height
-        dx = -w / 2
-        dy = -10
-
         ctx.save()
-        ctx.translate(*self.position())
+        ctx.translate(*position)
+        ctx.rotate(rotation.radians)
         ctx.scale(1, -1)
-        ctx.draw_image(img, dx=dx, dy=dy)
+        ctx.draw_image(img, dx=-dx, dy=-dy)
         ctx.restore()
+
+
+@dataclass(kw_only=True)
+class _WorkspaceBoardsNode(_Node):
+    @override
+    def draw_top(self, drawing: Drawing):
+        for board_state in self.state.boards:
+            node = _BoardNode(board_state=board_state)
+            node.draw_top(drawing)
 
 
 @dataclass(kw_only=True)
@@ -285,12 +313,12 @@ class _BottomCameraNode(_Node):
 
 @dataclass(kw_only=True)
 class _CameraFrameNode(_Node):
-    camera_pose: Callable[[SimulatorState], CameraPose]
+    camera_pose: StateFnOrValue[CameraPose]
     color: Color = "#0f0"
 
     @override
     def draw_overview(self, drawing: Drawing):
-        camera = self.camera_pose(self.state)
+        camera = _reify(self.camera_pose, self.state)
         color = self.color
 
         bb = BBox2(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))
@@ -316,30 +344,33 @@ class _NozzleNode(_ContainerNode):
         (0.44, 0, "#000000"),
     ]
 
-    get_nozzle_state: Callable[[SimulatorState], NozzleState]
+    nozzle_state: StateFnOrValue[NozzleState]
     focal_length: float = 50
     color: Color = "#0ff"
     part: _PartNode = field(init=False)
 
     def __post_init__(self):
         self.part = _PartNode(
-            get_part=lambda _: self.get_part(),
-            get_transform=lambda _: self.get_part_transform(),
+            part=lambda _: self.get_part(),
+            transform=lambda _: self.get_part_transform(),
         )
         self.children = [self.part]
+
+    def get_nozzle_state(self) -> NozzleState:
+        return _reify(self.nozzle_state, self.state)
 
     def get_camera_position(self) -> Vec2:
         return self.state.bottom_camera.position()
 
     def get_part(self) -> Part | None:
-        return self.get_nozzle_state(self.state).part
+        return self.get_nozzle_state().part
 
     def get_part_transform(self) -> Matrix3:
-        return self.get_nozzle_state(self.state).part_transform()
+        return self.get_nozzle_state().part_transform()
 
     @override
     def draw_overview_self(self, drawing: Drawing):
-        state = self.get_nozzle_state(self.state)
+        state = self.get_nozzle_state()
         drawing.draw_reticle(
             *state.tip_position(),
             radius=10,
@@ -350,7 +381,7 @@ class _NozzleNode(_ContainerNode):
 
     @override
     def draw_bottom_self(self, drawing: Drawing):
-        state = self.get_nozzle_state(self.state)
+        state = self.get_nozzle_state()
         camera_position = self.get_camera_position()
         ctx = drawing.context
         relative_position = state.position() - camera_position
@@ -402,7 +433,7 @@ class _NozzleNode(_ContainerNode):
 
     @override
     def draw_bottom_debug_self(self, drawing: Drawing):
-        state = self.get_nozzle_state(self.state)
+        state = self.get_nozzle_state()
         colors = iter(colormaps.qualitative_light())
 
         position = state.position()
@@ -469,13 +500,13 @@ class _NozzleNode(_ContainerNode):
 
 @dataclass(kw_only=True)
 class _PartNode(_Node):
-    get_part: Callable[[SimulatorState], Part | None]
-    get_transform: Callable[[SimulatorState], Matrix3]
+    part: StateFnOrValue[Part | None]
+    transform: StateFnOrValue[Matrix3]
 
     @override
     def draw_bottom(self, drawing: Drawing):
-        transform = self.get_transform(self.state)
-        part = self.get_part(self.state)
+        transform = _reify(self.transform, self.state)
+        part = _reify(self.part, self.state)
         if not part:
             return
 
@@ -491,8 +522,8 @@ class _PartNode(_Node):
 
     @override
     def draw_bottom_debug(self, drawing: Drawing):
-        transform = self.get_transform(self.state)
-        part = self.get_part(self.state)
+        transform = _reify(self.transform, self.state)
+        part = _reify(self.part, self.state)
         if not part:
             return
 
@@ -525,6 +556,13 @@ def main():
     state.a_axis = 20
     state.b_axis = -20
     state.left_nozzle.set_part("SOT-223", pick_offset=(0, 0), pick_rotation=0)
+    state.boards.append(
+        BoardState(
+            board=Board.load("ftp"),
+            position=(250, 200),
+            rotation=5,
+        )
+    )
 
     state.x_axis, state.y_axis = state.datum_board_position
     v.render_top_camera(state).to_image().save("top_camera.png")

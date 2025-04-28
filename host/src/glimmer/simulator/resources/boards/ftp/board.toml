@@ -1,0 +1,4 @@
+thickness = 1.6
+origin = [0, 0]
+name = "ftp"
+image = "ftp.svg"

@@ -17,6 +17,7 @@ from typing import Literal
 from glimmer.cameraio import CameraControlValues
 from glimmer.common import resources
 from glimmer.common.canvas2d import Color, ImageBitmap
+from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import (
     Angle,
     AngleOrDegrees,
@@ -86,6 +87,9 @@ class SimulatorState:
     # Other config & state
     datum_board_position: TupleXY = (200, 200)
     nozzle_mark_circle: TupleXYR | None = None
+
+    # Boards
+    boards: list[BoardState] = field(default_factory=list)
 
     def __post_init__(self):
         self.left_nozzle = NozzleState.create_left(self.xy, lambda: self.a_axis)
@@ -181,12 +185,60 @@ class NozzleState:
 
 
 @dataclass(kw_only=True)
+class Board:
+    name: str = ""
+    width: float = 0
+    height: float = 0
+    origin: Vec2Like = (0, 0)
+    thickness: float = 1.6
+    image: SkiaSVGImage
+
+    @classmethod
+    @functools.lru_cache
+    def load(cls, name: str) -> Board:
+        root = resources.path(f"boards/{name}")
+        info = resources.read_toml(root / "board.toml")
+        image_path = root / info["image"]
+        image = SkiaSVGImage.load(image_path)
+
+        width = info.get("width", image.intrinsic_width)
+        height = info.get("height", image.intrinsic_height)
+
+        assert width > 0
+        assert height > 0
+
+        board = cls(
+            name=info["name"],
+            width=width,
+            height=height,
+            image=image,
+            thickness=info.get("thickness", 1.6),
+            origin=tuple(info.get("origin", (0, 0))),
+        )
+        return board
+
+    def bbox2(self):
+        return BBox2.create_center_and_size(self.origin, (self.width, self.height))
+
+    def bbox3(self):
+        bb2 = self.bbox2()
+        return BBox3(Vec3(*bb2.start, 0), Vec3(*bb2.end, self.thickness))
+
+
+@dataclass(kw_only=True)
+class BoardState:
+    board: Board
+    position: Vec2Like
+    rotation: AngleOrDegrees
+
+
+@dataclass(kw_only=True)
 class Part:
+    name: str = ""
     width: float = 0
     height: float = 0
     thickness: float = 0
     anchor: Vec2Like = (0, 0)
-    name: str = ""
     pixels_per_mm: float = 0
 
     _top_image_path: Path
