@@ -106,6 +106,8 @@ def test_startup_and_visual_home(pnp: PickAndPlace, simulator: LumenSimulator):
 
 def test_calibrate_nozzle_offset(homed_pnp: PickAndPlace, simulator: LumenSimulator):
     pnp = homed_pnp
+    # pnp's default settings have the nozzle offset set to match the simulator, so this adds a small amount of error
+    # to simulate real conditions.
     pnp.settings.nozzles["left"].offset += Vec2(4, 4)
 
     pnp.calibrate_nozzle_offset("left", save_timelines=True)
