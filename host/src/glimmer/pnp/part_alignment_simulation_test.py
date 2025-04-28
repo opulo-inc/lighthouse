@@ -13,10 +13,10 @@ from .part_alignment import PartAlignmentResult
 from .part_alignment_simulation import simulate_once
 from .vision.part_detection import PartDetector
 
-SAVE_IMAGES = False
+SAVE_IMAGES = True
 # NOTE: This is far lower than the normal sensitivity because simulator images are intentionally relatively low
 # contrast.
-DEFAULT_LIGHT_SENSITIVITY = 0.05
+DEFAULT_LIGHT_SENSITIVITY = 0.01
 
 if SAVE_IMAGES:
     _save_as_counter = (f"{n:04n}.png" for n in itertools.count())
@@ -173,11 +173,9 @@ def test_runout_error():
         assert_result_motion(aligner.result, (0, 0), 0)
 
 
-@pytest.mark.slow
 def test_runout_and_pick_error():
     # Tests performance against nozzle runout error and part pick error. This is essentially a combination of
     # `test_runout_error` and `test_combined_error`.
-
     for target_rotation in range(0, 360, 20):
         for angular_error in (-25, +25):
             for positional_error in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -196,3 +194,72 @@ def test_runout_and_pick_error():
 
                 # Treat this as a black-box and just assert that the final result should be aligned.
                 assert_result_motion(aligner.result, (0, 0), 0)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    "part",
+    [
+        "C_0603_1608Metric",
+        "C_0805_2012Metric",
+        "C_1206_3216Metric",
+        "C_1210_3225Metric",
+        "CP_Elec_3x5.3",
+        "Crystal_SMD_0603-2Pin_6.0x3.5mm",
+        "Crystal_SMD_0603-4Pin_6.0x3.5mm",
+        "R_0603_1608Metric",
+        "R_0805_2012Metric",
+        "R_1206_3216Metric",
+        "R_1210_3225Metric",
+        "D_0805_2012Metric",
+        "D_1206_3216Metric",
+        "D_SMA",
+        "D_SMB",
+        "D_SMC",
+        "L_0603_1608Metric",
+        "L_0805_2012Metric",
+        "L_1206_3216Metric",
+        "L_1210_3225Metric",
+        "LED_0603_1608Metric",
+        "LED_0805_2012Metric",
+        "LED_1206_3216Metric",
+        "LED_1210_3225Metric",
+        "LED_RGB_1210",
+        "LED_RGB_5050-6",
+        "LFPAK33",
+        "LFPAK56",
+        "LQFP-32_5x5mm_P0.5mm",
+        "LQFP-48_7x7mm_P0.5mm",
+        "QFN-12-1EP_3x3mm_P0.5mm_EP1.65x1.65mm",
+        "SOT-223",
+        "SOT-23",
+        "SOT-23-5",
+        "SOT-23-6",
+        "SOT-23-8",
+        "SSOP-8_3.9x5.05mm_P1.27mm",
+        "TQFP-32_7x7mm_P0.8mm",
+        "TSSOP-16_4.4x5mm_P0.65mm",
+    ],
+)
+def test_against_different_parts(part):
+    # Tests various simulated parts with a set amount of errors.
+    positional_error = (1, 0)
+    target_rotation = 45
+    angular_error = 11.5
+    nozzle_runout = ((-1, 1, 4), 42)
+
+    aligner = simulate_once(
+        part=part,
+        pick_offset=positional_error,
+        pick_rotation=angular_error,
+        nozzle_runout=nozzle_runout,
+        target_rotation=target_rotation,
+        detector=PartDetector(
+            part_radius=200,
+            light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
+        ),
+        save_as=f"{part}.png" if SAVE_IMAGES else None,
+    )
+
+    # Treat this as a black-box and just assert that the final result should be aligned.
+    assert_result_motion(aligner.result, (0, 0), 0)
