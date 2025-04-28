@@ -76,6 +76,22 @@ class OpenCVBitmapImage(BaseImageBitmap):
             quality=quality,
         )
 
+    def to_colorspace(self, dst: Colorspace):
+        self.mat, self.colorspace = mat_convert_colorspace(self.mat, self.colorspace, dst)
+        return self
+
+    def to_grayscale(self):
+        return self.to_colorspace("GRAY")
+
+    def to_bgr(self):
+        return self.to_colorspace("BGR")
+
+    def to_rgb(self):
+        return self.to_colorspace("RGB")
+
+    def to_rgba(self):
+        return self.to_colorspace("RGBA")
+
 
 def mat_guess_colorspace(mat: MatLike) -> Colorspace:
     channels = mat.shape[-1]

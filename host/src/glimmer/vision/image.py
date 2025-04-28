@@ -117,22 +117,6 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
         mat, colorspace = _opencv_image.mat_load(filename_or_bytes)
         return cls(mat, colorspace=colorspace, name=name, camera_pose=camera_pose)
 
-    def to_colorspace(self, dst: Colorspace):
-        self.mat, self.colorspace = _opencv_image.mat_convert_colorspace(self.mat, self.colorspace, dst)
-        return self
-
-    def to_grayscale(self):
-        return self.to_colorspace("GRAY")
-
-    def to_bgr(self):
-        return self.to_colorspace("BGR")
-
-    def to_rgb(self):
-        return self.to_colorspace("RGB")
-
-    def to_rgba(self):
-        return self.to_colorspace("RGBA")
-
     def crop_corners(self, x0: int, y0: int, x1: int, y1: int) -> Self:
         h, w = self.mat.shape[:2]
 
