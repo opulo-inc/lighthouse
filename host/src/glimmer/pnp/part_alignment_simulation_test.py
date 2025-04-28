@@ -14,6 +14,9 @@ from .part_alignment_simulation import simulate_once
 from .vision.part_detection import PartDetector
 
 SAVE_IMAGES = False
+# NOTE: This is far lower than the normal sensitivity because simulator images are intentionally relatively low
+# contrast.
+DEFAULT_LIGHT_SENSITIVITY = 0.05
 
 if SAVE_IMAGES:
     _save_as_counter = (f"{n:04n}.png" for n in itertools.count())
@@ -40,11 +43,11 @@ def assert_result_motion(
 def test_no_op():
     # Tests the case where the part is already perfectly posed.
     aligner = simulate_once(
-        part="sot-223",
+        part="SOT-223",
         target_rotation=0,
         detector=PartDetector(
             part_radius=200,
-            light_sensitivity=0.1,
+            light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
         ),
         save_as=next(_save_as_counter),
     )
@@ -59,11 +62,11 @@ def test_no_op_rotated():
 
     for n in range(-360, 360, 10):
         aligner = simulate_once(
-            part="sot-223",
+            part="SOT-223",
             target_rotation=n,
             detector=PartDetector(
                 part_radius=200,
-                light_sensitivity=0.1,
+                light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
             ),
             save_as=next(_save_as_counter),
         )
@@ -80,12 +83,12 @@ def test_angular_error():
     for n in range(0, 360, 10):
         for m in (-40, +40):
             aligner = simulate_once(
-                part="sot-223",
+                part="SOT-223",
                 pick_rotation=m,
                 target_rotation=n,
                 detector=PartDetector(
                     part_radius=200,
-                    light_sensitivity=0.1,
+                    light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                 ),
                 save_as=next(_save_as_counter),
             )
@@ -107,12 +110,12 @@ def test_positional_error():
             positional_error = Angle(degrees=j).direction().scale(3)
 
             aligner = simulate_once(
-                part="sot-223",
+                part="SOT-223",
                 pick_offset=positional_error,
                 target_rotation=n,
                 detector=PartDetector(
                     part_radius=200,
-                    light_sensitivity=0.1,
+                    light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                 ),
                 save_as=next(_save_as_counter),
             )
@@ -128,19 +131,19 @@ def test_combined_error():
     # Like `test_solve_alignment_combined_error` with the part having both positional and angular error.
 
     initial_state = SimulatorState()
-    initial_state.left_nozzle.part = "sot-223"
+    initial_state.left_nozzle.set_part("SOT-223")
 
     for target_rotation in range(0, 360, 20):
         for angular_error in (-25, +25):
             for positional_error in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 aligner = simulate_once(
-                    part="sot-223",
+                    part="SOT-223",
                     pick_offset=positional_error,
                     pick_rotation=angular_error,
                     target_rotation=target_rotation,
                     detector=PartDetector(
                         part_radius=200,
-                        light_sensitivity=0.1,
+                        light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                     ),
                     save_as=next(_save_as_counter),
                 )
@@ -156,12 +159,12 @@ def test_runout_error():
 
     for target_rotation in range(0, 360, 20):
         aligner = simulate_once(
-            part="sot-223",
+            part="SOT-223",
             nozzle_runout=((-1, 1, 4), 42),
             target_rotation=target_rotation,
             detector=PartDetector(
                 part_radius=200,
-                light_sensitivity=0.1,
+                light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
             ),
             save_as=next(_save_as_counter),
         )
@@ -179,14 +182,14 @@ def test_runout_and_pick_error():
         for angular_error in (-25, +25):
             for positional_error in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 aligner = simulate_once(
-                    part="sot-223",
+                    part="SOT-223",
                     pick_offset=positional_error,
                     pick_rotation=angular_error,
                     nozzle_runout=((-1, 1, 4), 42),
                     target_rotation=target_rotation,
                     detector=PartDetector(
                         part_radius=200,
-                        light_sensitivity=0.1,
+                        light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                     ),
                     save_as=next(_save_as_counter),
                 )

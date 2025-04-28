@@ -11,14 +11,16 @@ from typing import cast
 import cv2
 import numpy as np
 
+from glimmer.simulator.state import Part
 from glimmer.vision import VisionImage
 
 from .part_alignment_simulation import simulate_once
-from .vision.part_detection import PartDetector
+from .vision.part_detection import PartDetectionError, PartDetector
 
 
 def _main():
     win = "window"
+    all_parts = [*Part.all_parts()]
 
     def update(*args, **kwargs):
         target_rotation = cast(float, np.interp(cv2.getTrackbarPos("target", win), [0, 100], [-180, 180]))
@@ -29,24 +31,29 @@ def _main():
         pick_x = cast(float, np.interp(cv2.getTrackbarPos("pick_x", win), [0, 100], [-5, 5]))
         pick_y = cast(float, np.interp(cv2.getTrackbarPos("pick_y", win), [0, 100], [-5, 5]))
         pick_a = cast(float, np.interp(cv2.getTrackbarPos("pick_a", win), [0, 100], [-360, 360]))
+        sensitivity = cast(float, np.interp(cv2.getTrackbarPos("sensitivity", win), [0, 1000], [0.0, 1.0]))
+        show_part = cv2.getTrackbarPos("show_part", win)
 
         detector = PartDetector(
             part_radius=200,
-            light_sensitivity=0.1,
+            light_sensitivity=sensitivity,
         )
 
-        aligner = simulate_once(
-            part="sot-223",
-            pick_offset=(pick_x, pick_y),
-            pick_rotation=pick_a,
-            nozzle_runout=((runout_x, runout_y, runout_r), runout_phase),
-            target_rotation=target_rotation,
-            detector=detector,
-        )
+        try:
+            aligner = simulate_once(
+                part=all_parts[show_part],
+                pick_offset=(pick_x, pick_y),
+                pick_rotation=pick_a,
+                nozzle_runout=((runout_x, runout_y, runout_r), runout_phase),
+                target_rotation=target_rotation,
+                detector=detector,
+            )
+        except PartDetectionError:
+            return
 
         chart = aligner.chart_results()
 
-        cv2.imshow(win, VisionImage(chart.canvas).mat)
+        cv2.imshow(win, VisionImage(chart.canvas).to_colorspace("BGRA").mat)
 
     update()
 
@@ -59,6 +66,8 @@ def _main():
     cv2.createTrackbar("pick_x", win, 50, 100, lambda _: update())
     cv2.createTrackbar("pick_y", win, 50, 100, lambda _: update())
     cv2.createTrackbar("pick_a", win, 50, 100, lambda _: update())
+    cv2.createTrackbar("sensitivity", win, 10, 1000, lambda _: update())
+    cv2.createTrackbar("show_part", win, 0, len(all_parts) - 1, update)
 
     update()
 

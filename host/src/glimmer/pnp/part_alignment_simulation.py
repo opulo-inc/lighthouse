@@ -43,7 +43,7 @@ class SimulatedRobot:
 
 def simulate_once(
     *,
-    part: str,
+    part: str | None,
     target_rotation: AngleOrDegrees,
     detector: PartDetector,
     initial_state: SimulatorState | None = None,
@@ -57,9 +57,7 @@ def simulate_once(
     if initial_state is None:
         initial_state = SimulatorState()
 
-    initial_state.left_nozzle.part = part
-    initial_state.left_nozzle.pick_offset = pick_offset
-    initial_state.left_nozzle.pick_rotation = pick_rotation
+    initial_state.left_nozzle.set_part(part, pick_offset=pick_offset, pick_rotation=pick_rotation)
     initial_state.left_nozzle.runout_circle, initial_state.left_nozzle.runout_phase = nozzle_runout
 
     host = SimulatedRobot(initial_state)
@@ -83,7 +81,7 @@ def simulate_once(
 def _main():
     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--target-rotation", type=float, default=0)
-    parser.add_argument("--part", type=str, default="sot-223")
+    parser.add_argument("--part", type=str, default="SOT-223")
     parser.add_argument("--pick-offset", type=float, nargs=2, default=(0, 0))
     parser.add_argument("--pick-rotation", type=float, default=0)
     parser.add_argument("--pick-rotation-sweep", nargs=2, type=float, default=None)
