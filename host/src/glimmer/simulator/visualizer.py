@@ -14,7 +14,7 @@ from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, TupleXYR,
 from glimmer.vision.drawing import Drawing
 from glimmer.vision.image import VisionImage
 
-from .state import NozzleState, SimulatorState
+from .state import NozzleState, Part, SimulatorState
 
 _M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg"))
 _DATUM_BOARD_IMG = SkiaSVGImage.load(resources.resources_path("datum.svg"))
@@ -166,85 +166,23 @@ class _BottomScene:
         self.right_nozzle.camera_position = state.bottom_camera.position()
         self.right_nozzle.draw_bottom(drawing)
 
-        # TODO: Move this
-        if state.left_nozzle.part == "sot-223":
-            transform = state.left_nozzle.part_transform()
-            self._draw_sot_233(
-                drawing,
-                transform,
-            )
-
         if state.visualizer.show_debug_markers:
             self._draw_debug_markers(drawing, state)
 
     def _draw_debug_markers(self, drawing: Drawing, state: SimulatorState):
-        colors = iter(colormaps.qualitative_light())
-
-        # Nozzle
-        position = state.left_nozzle.position()
-        runout_circle = state.left_nozzle.runout_circle
-        runout_center = position + runout_circle[:2]
-
-        # Part
-        part_transform = state.left_nozzle.part_transform()
-        part_center = part_transform.map_origin()
-        part_direction = part_transform.map_vector((1, 0))
-        part_orbit_radius = (part_center - runout_center).magnitude()
-
-        drawing.draw_circle(
-            *runout_center,
-            radius=part_orbit_radius,
-            stroke_color=next(colors),
-            thickness=0.1,
-        )
-        drawing.draw_reticle(
-            *part_center,
-            radius=1.2,
-            direction=part_direction,
-            feature_size=0.3,
-            stroke_color=next(colors),
-            thickness=0.1,
-        )
-
         # Crosshairs
-        drawing.draw_crosshairs(*state.bottom_camera.position(), radius=100, stroke_color="#f00", thickness=0.02)
+        drawing.draw_crosshairs(
+            *state.bottom_camera.position(),
+            radius=100,
+            stroke_color=colormaps.nth(colormaps.qualitative_light(), 0),
+            thickness=0.02,
+        )
+
+        self.left_nozzle.draw_bottom_debug(drawing)
+        self.right_nozzle.draw_bottom_debug(drawing)
 
     def _draw_grid(self, drawing: Drawing, center: Vec2Like):
         drawing.draw_grid(center, spacing=5, stroke_color="#fff2", thickness=0.1)
-
-    def _draw_sot_233(self, drawing: Drawing, transform: Matrix3):
-        # NOTE: I put in the coordinates below 90 degrees off, lol, this corrects that.
-        transform = transform @ Matrix3.create_rotation(-90)
-
-        body_color = "#000a"
-        pin_color = "#fff"
-        b_w = 6.5
-        b_h = 3.6
-        p_w = 0.8
-        p_h = 1.75
-        p_sp = 2.3
-        p4_w = 3
-        p4_h = 1.75
-
-        drawing.context.save()
-        t0 = Matrix3.create_from_affine(*drawing.context.get_transform())
-        drawing.context.set_transform(*(t0 @ transform).to_affine())
-
-        drawing.draw_rect(
-            BBox2.create_center_and_size((0, 0), (b_w, b_h)),
-            fill_color=body_color,
-        )
-        drawing.draw_rect(
-            BBox2.create_center_and_size((0, b_h / 2 + p4_h / 2), (p4_w, p4_h)),
-            fill_color=pin_color,
-        )
-        for p in (-1, 0, 1):
-            drawing.draw_rect(
-                BBox2.create_center_and_size((p * p_sp, -(b_h / 2 + p_h / 2)), (p_w, p_h)),
-                fill_color=pin_color,
-            )
-
-        drawing.context.restore()
 
 
 @dataclass(kw_only=True)
@@ -263,10 +201,11 @@ class _NozzleDrawer:
         (1, 0, "#AFB0E2"),
         (0.44, 0, "#000000"),
     ]
-    focal_length: float = 50
 
     state: NozzleState = field(default_factory=NozzleState)
     camera_position: Vec2Like = (0, 0)
+    focal_length: float = 50
+    part: _PartDrawer = field(default_factory=lambda: _PartDrawer())
 
     def draw_bottom(self, drawing: Drawing):
         ctx = drawing.context
@@ -317,10 +256,14 @@ class _NozzleDrawer:
 
         ctx.restore()
 
+        # Part
+        self.part.part = self.state.part
+        self.part.transform = self.state.part_transform()
+        self.part.draw_bottom(drawing)
+
     def draw_bottom_debug(self, drawing: Drawing):
         colors = iter(colormaps.qualitative_light())
 
-        # Nozzle
         position = self.state.position()
         rotation = self.state.rotation()
         tip_position = self.state.tip_position()
@@ -328,6 +271,8 @@ class _NozzleDrawer:
         runout_center = position + runout_circle[:2]
         runout_phase = self.state.runout_phase
         runout_phase_start = Angle(degrees=runout_phase).direction().scale(runout_circle[2])
+        part_center = self.part.transform.map_origin()
+        part_orbit_radius = (part_center - runout_center).magnitude()
 
         # Nozzle position
         c = next(colors)
@@ -369,8 +314,65 @@ class _NozzleDrawer:
             feature_size=0.2,
         )
 
+        # Part orbit
+        drawing.draw_circle(
+            *runout_center,
+            radius=part_orbit_radius,
+            stroke_color=next(colors),
+            thickness=0.1,
+        )
+
+        # Part
+        self.part.draw_bottom_debug(drawing)
+
     def _matrix_for_z(self, z):
         return Matrix3([1, 0, 0, 0, 1, 0, 0, 0, (self.focal_length + z) / self.focal_length])
+
+
+@dataclass(kw_only=True)
+class _PartDrawer:
+    part: Part | None = None
+    transform: Matrix3 = field(default_factory=Matrix3.create_identity)
+
+    def draw_bottom(self, drawing: Drawing):
+        if not self.part:
+            return
+
+        drawing.context.save()
+        drawing.context.transform(*self.transform.to_affine())
+
+        bb = self.part.bbox2()
+
+        image = self.part.bottom_image
+        drawing.context.draw_image(image, dx=bb.x1, dy=bb.y1, dwidth=bb.w, dheight=bb.h)
+
+        drawing.context.restore()
+
+    def draw_bottom_debug(self, drawing: Drawing):
+        if not self.part:
+            return
+
+        color = colormaps.nth(colormaps.qualitative_light(), 10)
+        transform = self.transform
+        center = transform.map_origin()
+        direction = transform.map_vector((1, 0))
+
+        # Reticle showing part center and orientation
+        drawing.draw_reticle(
+            *center,
+            radius=1.2,
+            direction=direction,
+            feature_size=0.3,
+            stroke_color=color,
+            thickness=0.1,
+        )
+
+        # outline showing part size
+        bb = self.part.bbox2()
+        drawing.context.save()
+        drawing.context.transform(*self.transform.to_affine())
+        drawing.draw_rect(bb, stroke_color=color, thickness=0.1)
+        drawing.context.restore()
 
 
 if __name__ == "__main__":
@@ -379,9 +381,7 @@ if __name__ == "__main__":
     state.visualizer.show_debug_markers = True
     state.a_axis = 20
     state.b_axis = -20
-    state.left_nozzle.part = "sot-223"
-    state.left_nozzle.pick_offset = (0, 0)
-    state.left_nozzle.pick_rotation = 0
+    state.left_nozzle.set_part("SOT-223", pick_offset=(0, 0), pick_rotation=0)
 
     state.x_axis, state.y_axis = state.datum_board_position
     v.render_top_camera(state).to_image().save("top_camera.png")

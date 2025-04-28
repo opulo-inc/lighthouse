@@ -8,15 +8,19 @@ State management for the simulator and visualizer.
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal
 
-from glimmer.cameraio.types import CameraControlValues
-from glimmer.common.canvas2d.types import Color
+from glimmer.cameraio import CameraControlValues
+from glimmer.common import resources
+from glimmer.common.canvas2d import Color, ImageBitmap
 from glimmer.common.geometry import (
     Angle,
     AngleOrDegrees,
+    BBox2,
     BBox3,
     CameraPose,
     ImageSize,
@@ -25,6 +29,7 @@ from glimmer.common.geometry import (
     TupleXYR,
     Vec2,
     Vec2Like,
+    Vec3,
 )
 
 type LightRGBA = tuple[int, int, int, int]
@@ -110,9 +115,9 @@ class NozzleState:
     offset: Vec2Like = (0, 0)
     runout_circle: TupleXYR = (0, 0, 0)
     runout_phase: float = 0
-    part: str | None = None
     pick_offset: Vec2Like = (0, 0)
     pick_rotation: AngleOrDegrees = 0
+    part: Part | None = None
 
     @classmethod
     def create_left(cls, xy: Callable[..., Vec2], rotation: Callable[..., float], **kwargs):
@@ -149,6 +154,73 @@ class NozzleState:
             .rotate(Angle(degrees=self.pick_rotation))
             .translate(-Vec2(self.pick_offset))
         )
+
+    def set_part(
+        self,
+        part: str | Part | None,
+        *,
+        pick_offset: Vec2Like | None = None,
+        pick_rotation: AngleOrDegrees | None = None,
+    ):
+        if isinstance(part, str):
+            part = Part.load(part)
+        self.part = part
+
+        if pick_offset is not None:
+            self.pick_offset = pick_offset
+        if pick_rotation is not None:
+            self.pick_rotation = pick_rotation
+
+
+@dataclass(kw_only=True)
+class Part:
+    width: float = 0
+    height: float = 0
+    thickness: float = 0
+    anchor: Vec2Like = (0, 0)
+    name: str = ""
+    pixels_per_mm: float = 0
+
+    _top_image_path: Path
+    _bottom_image_path: Path
+
+    @classmethod
+    @functools.lru_cache
+    def load(cls, name: str) -> Part:
+        root = resources.path(f"parts/{name}")
+        info = resources.read_toml(root / "part.toml")
+        part = cls(
+            name=info["name"],
+            width=info["width"],
+            height=info["height"],
+            thickness=info["thickness"],
+            anchor=tuple(info["anchor"]),
+            pixels_per_mm=info["pixels_per_mm"],
+            _top_image_path=root / "top.png",
+            _bottom_image_path=root / "bottom.png",
+        )
+        return part
+
+    @classmethod
+    @functools.cache
+    def all_parts(cls) -> list[str]:
+        tomls = resources.path("parts").glob("**/part.toml")
+        return sorted([info.parent.name for info in tomls])
+
+    @functools.cached_property
+    def top_image(self) -> ImageBitmap:
+        return resources.read_image(self._top_image_path)
+
+    @functools.cached_property
+    def bottom_image(self) -> ImageBitmap:
+        return resources.read_image(self._bottom_image_path)
+
+    def bbox2(self):
+        return BBox2.create_center_and_size(self.anchor, (self.width, self.height))
+
+    def bbox3(self):
+        bb2 = self.bbox2()
+        return BBox3(Vec3(*bb2.start, 0), Vec3(*bb2.end, self.thickness))
 
 
 @dataclass(kw_only=True)
