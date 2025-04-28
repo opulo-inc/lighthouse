@@ -105,6 +105,14 @@ class SimulatorState:
     def safe_z(self) -> float:
         return sum(self.z_limits) / 2
 
+    def set_left_nozzle_position(self, xy: Vec2Like):
+        xy = Vec2(xy) - self.left_nozzle.offset
+        self.x_axis, self.y_axis = xy
+
+    def set_right_nozzle_position(self, xy: Vec2Like):
+        xy = Vec2(xy) - self.right_nozzle.offset
+        self.x_axis, self.y_axis = xy
+
 
 @dataclass(kw_only=True)
 class NozzleState:
