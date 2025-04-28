@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal, Protocol, cast, override
 
 import numpy as np
@@ -70,8 +70,8 @@ class _ResultCommon:
     # small (1 to 10kB), which is nothing compared to the size of a 720p image (~3MB). We could eagerly "bake" them into
     # an annotation, but that consumes CPU time which is precious on the Raspberry Pi.
     image: VisionImage
-    contours: _ContoursArray | None = None
-    corners: _PointsArray | None = None
+    contours: _ContoursArray | None = field(default=None, repr=False)
+    corners: _PointsArray | None = field(default=None, repr=False)
 
     def create_annotations(self) -> tuple[Annotation, ...]:
         return (self.create_keypoints_annotation(),)
@@ -101,6 +101,9 @@ class _ResultCommon:
     def create_timeline_chart(self) -> ImageGridChart:
         self.create_annotations()
         return self.image.timeline.create_chart()
+
+    def save_timeline_chart(self, path: canvas2d.FSPathLike):
+        return self.create_timeline_chart().save(path)
 
 
 @dataclass(kw_only=True)
@@ -150,9 +153,9 @@ class PartDetectionError(DetectionError):
         super().__init__("could not detect part", image=image)
 
     @override
-    def save_timeline_chart(self, path: canvas2d.FSPathLike):
+    def create_timeline_chart(self) -> ImageGridChart:
         self.result.create_annotations()
-        super().save_timeline_chart(path)
+        return super().create_timeline_chart()
 
 
 def detect_part(

@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from glimmer.common import canvas2d
-from glimmer.vision.image import VisionImage
+from glimmer.vision import ImageGridChart, VisionImage
 
 
 class PickAndPlaceError(Exception):
@@ -76,6 +76,8 @@ class DetectionError(PickAndPlaceError):
         self.image = image
         super().__init__(msg, *args)
 
+    def create_timeline_chart(self) -> ImageGridChart:
+        return self.image.timeline.create_chart()
+
     def save_timeline_chart(self, path: canvas2d.FSPathLike):
-        # TODO: Automatically save??
-        self.image.timeline.save_chart(path)
+        return self.create_timeline_chart().save(path)
