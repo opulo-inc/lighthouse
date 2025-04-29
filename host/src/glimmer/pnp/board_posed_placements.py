@@ -2,9 +2,11 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
+
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from glimmer.common import canvas2d, colormaps
 from glimmer.common.canvas2d import Color
@@ -14,7 +16,6 @@ from glimmer.vision import Annotator, VisionImage
 from .board_pose import BoardPose
 from .placement_info import PlacementInfo
 from .placement_pose import PlacementPose
-from .pnp import PickAndPlace
 
 
 class BoardPosedPlacements:
@@ -109,7 +110,7 @@ class BoardPosedPlacements:
     def capture_placement(
         self,
         *,
-        pnp: PickAndPlace,
+        robot: ICapturePlacementRobot,
         placement: PlacementPose | PlacementInfo | str,
         create_annotations: bool = True,
         save_as: canvas2d.FSPathLike | None = None,
@@ -119,9 +120,8 @@ class BoardPosedPlacements:
         placement = self.get_placement(placement)
         position = placement.world_position()
 
-        pnp.move_xy(*position, safe_z=True)
-
-        img = pnp.capture_image("top")
+        robot.move(*position)
+        img = robot.capture_image()
 
         if save_as or create_annotations:
             ann = Annotator(img)
@@ -142,7 +142,7 @@ class BoardPosedPlacements:
     def capture_placements(
         self,
         *,
-        pnp: PickAndPlace,
+        robot: ICapturePlacementRobot,
         placements: Iterable[PlacementPose | PlacementInfo | str] | None = None,
         create_annotations: bool = True,
         save_as: canvas2d.FSPathLike | None = None,
@@ -159,7 +159,7 @@ class BoardPosedPlacements:
         for n, placement_ in enumerate(placements):
             placement = self.get_placement(placement_)
             ss = self.capture_placement(
-                pnp=pnp,
+                robot=robot,
                 placement=placement,
                 create_annotations=create_annotations,
                 save_as=save_as.with_stem(f"{save_as.stem}-{placement.info.reference}")
@@ -170,3 +170,8 @@ class BoardPosedPlacements:
             results[placement.info.reference] = (placement, ss)
 
         return results
+
+
+class ICapturePlacementRobot(Protocol):
+    def move(self, x: float, y: float) -> None: ...
+    def capture_image(self) -> VisionImage: ...
