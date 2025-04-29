@@ -12,6 +12,7 @@ from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Canvas, Color
 from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2, Vec2Like
+from glimmer.common.geometry.camera_pose import ImageSize
 from glimmer.vision import Drawing, VisionImage
 
 from .state import Board, BoardState, NozzleState, Part, SimulatorState
@@ -33,15 +34,19 @@ class Visualizer:
         ctx.set_transform(*matrix.to_affine())
         return Drawing(ctx)
 
-    def render_overview(self, state: SimulatorState):
-        bb = state.limits_bbox().xy
-        size = state.visualizer.overview_render_size
-        ppmm = max(size) / max(bb.size)
-        overview_camera = CameraPose.create_from_known_properties(
+    def _create_camera_pose_from_bb(self, bb: BBox2, render_size: ImageSize) -> CameraPose:
+        ppmm = max(render_size) / max(bb.size)
+        return CameraPose.create_from_known_properties(
             position=bb.center,
-            image_size=size,
+            image_size=render_size,
             pixels_per_mm=ppmm,
             flip_y=True,
+        )
+
+    def render_overview(self, state: SimulatorState):
+        overview_camera = self._create_camera_pose_from_bb(
+            state.limits_bbox().xy,
+            state.visualizer.overview_render_size,
         )
 
         drawing = self._create_canvas(overview_camera)
@@ -83,6 +88,26 @@ class Visualizer:
 
     def capture_bottom_image(self, state: SimulatorState):
         return VisionImage(self.render_bottom_camera(state), camera_pose=state.bottom_camera.pose())
+
+    def capture_board_view(
+        self,
+        state: SimulatorState,
+        board: BoardState | int = 0,
+        render_size: ImageSize = (1024, 1024),
+        padding: float = 5,
+    ):
+        if isinstance(board, int):
+            board = state.boards[board]
+
+        obb = board.posed_obbox2d()
+        bb = obb.bbox2d.grow(padding, padding)
+        board_camera = self._create_camera_pose_from_bb(bb, render_size=render_size)
+        drawing = self._create_canvas(board_camera)
+
+        self._scene.update(state)
+        self._scene.draw_top(drawing)
+
+        return VisionImage(drawing.context.canvas, camera_pose=board_camera)
 
 
 @dataclass(kw_only=True)
@@ -245,31 +270,59 @@ class _BoardNode(_Node):
     @override
     def draw_top(self, drawing: Drawing):
         board_state = _reify(self.board_state, self.state)
-
         if not board_state.board:
             return
 
         img = board_state.board.image
-        dx, dy = board_state.board.origin
-        position = board_state.position
-        rotation = Angle(degrees=board_state.rotation)
+
+        bb = board_state.posed_obbox2d()
+
+        w, h = board_state.board.size()
+        w2, h2 = w / 2, h / 2
 
         ctx = drawing.context
         ctx.save()
-        ctx.translate(*position)
-        ctx.rotate(rotation.radians)
+        ctx.translate(*bb.center)
+        ctx.rotate(bb.rotation.radians)
+
         ctx.scale(1, -1)
-        ctx.draw_image(img, dx=-dx, dy=-dy)
+        ctx.draw_image(img, dx=-w2, dy=-h2, dwidth=w, dheight=h)
+
         ctx.restore()
+
+    @override
+    def draw_overview_debug(self, drawing: Drawing):
+        board_state = _reify(self.board_state, self.state)
+        if not board_state.board:
+            return
+
+        self.draw_top_debug(drawing)
+
+        bb = board_state.posed_obbox2d()
+        drawing.draw_rotated_rect(bb, stroke_color="#f0f", thickness=0.5)
+        drawing.draw_circle(*board_state.position, radius=3, stroke_color="#f0f", thickness=1)
 
 
 @dataclass(kw_only=True)
 class _WorkspaceBoardsNode(_Node):
+    def _board_nodes(self):
+        for board_state in self.state.boards:
+            yield _BoardNode(board_state=board_state)
+
     @override
     def draw_top(self, drawing: Drawing):
-        for board_state in self.state.boards:
-            node = _BoardNode(board_state=board_state)
+        for node in self._board_nodes():
             node.draw_top(drawing)
+
+    @override
+    def draw_overview(self, drawing: Drawing):
+        for node in self._board_nodes():
+            node.draw_overview(drawing)
+
+    @override
+    def draw_overview_debug(self, drawing: Drawing):
+        for node in self._board_nodes():
+            node.draw_overview_debug(drawing)
 
 
 @dataclass(kw_only=True)

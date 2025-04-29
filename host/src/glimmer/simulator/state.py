@@ -26,12 +26,14 @@ from glimmer.common.geometry import (
     CameraPose,
     ImageSize,
     Matrix3,
+    OBBox2,
     TupleXY,
     TupleXYR,
     Vec2,
     Vec2Like,
     Vec3,
 )
+from glimmer.pnp.board_pose import BoardPose
 
 type LightRGBA = tuple[int, int, int, int]
 
@@ -189,6 +191,7 @@ class Board:
     name: str = ""
     width: float = 0
     height: float = 0
+    # NOTE: origin is from the bottom-left of the board.
     origin: Vec2Like = (0, 0)
     thickness: float = 1.6
     image: SkiaSVGImage
@@ -217,6 +220,9 @@ class Board:
         )
         return board
 
+    def size(self):
+        return self.width, self.height
+
     def bbox2(self):
         return BBox2.create_center_and_size(self.origin, (self.width, self.height))
 
@@ -230,6 +236,18 @@ class BoardState:
     board: Board
     position: Vec2Like
     rotation: AngleOrDegrees
+
+    def pose(self):
+        return BoardPose.create_from_position_and_rotation(position=self.position, rotation=self.rotation)
+
+    def posed_obbox2d(self):
+        origin = Vec2(self.board.origin)
+        size = Vec2(self.board.size())
+        center = size.scale(0.5) - origin
+        bb = OBBox2(center, size, 0)
+        pose = self.pose()
+        bb = bb.transform(pose.world.reverse)
+        return bb
 
 
 @dataclass(kw_only=True)
