@@ -5,8 +5,16 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from glimmer.common.geometry import Angle, CameraPose, HasCameraPose, Matrix3, SpatialTransform, Vec2, Vec2Like
-from glimmer.common.geometry.angle import AngleOrDegrees
+from glimmer.common.geometry import (
+    Angle,
+    AngleOrDegrees,
+    CameraPose,
+    HasCameraPose,
+    Matrix3,
+    SpatialTransform,
+    Vec2,
+    Vec2Like,
+)
 from glimmer.common.geometry.homography import estimate_affine_2d
 
 
