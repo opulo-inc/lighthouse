@@ -10,6 +10,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol, Self
 
+from glimmer.common.geometry.bbox2 import BBox2
+
 from .homography import estimate_affine_2d
 from .matrix3 import Matrix3
 from .spatial_transform import SpatialTransform
@@ -200,6 +202,22 @@ class CameraPose:
             camera=SpatialTransform(forward=camera),
             world=SpatialTransform(forward=world_inv, reverse=world),
             image_size=image_size,
+        )
+
+    @classmethod
+    def create_from_bbox2_and_image_size(
+        cls,
+        bb: BBox2,
+        *,
+        image_size: ImageSize,
+        flip_y: bool = True,
+    ):
+        ppmm = max(image_size) / max(bb.size)
+        return CameraPose.create_from_known_properties(
+            position=bb.center,
+            image_size=image_size,
+            pixels_per_mm=ppmm,
+            flip_y=flip_y,
         )
 
     @classmethod
