@@ -12,12 +12,12 @@ from glimmer.common.geometry import Vec2
 
 @dataclass(slots=True, kw_only=True)
 class PlacementInfo:
-    reference: str
-    value: str
-    package: str
+    reference: str = ""
+    value: str = ""
+    package: str = ""
     position: Vec2
-    rotation: float
-    side: Literal["top", "bottom"]
+    rotation: float = 0
+    side: Literal["top", "bottom"] = "top"
 
 
 def load_placement_file(path: Path) -> dict[str, PlacementInfo]:
