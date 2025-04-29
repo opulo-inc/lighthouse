@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from glimmer.common.geometry import CameraPose, Vec2
+from glimmer.common.geometry import Angle, CameraPose, Vec2
 from glimmer.common.testing.image_diff import assert_images
 from glimmer.vision import Annotator
 
@@ -26,6 +26,7 @@ def test_placement_transforms():
     fid1_pose = PlacementPose(fid1_placement, board_pose=board_pose)
     placement_board_position = fid1_placement.position
     placement_world_position = board_world_position + placement_board_position
+    placement_world_rotation = board_pose.rotation + Angle(degrees=fid1_placement.rotation)
 
     # Check the basics: does the basic, non-computed pose properties match up with our known values?
     assert fid1_placement.position == fid1_pose.position == placement_board_position, (
@@ -44,6 +45,9 @@ def test_placement_transforms():
     )
     assert fid1_pose.world_to_local(placement_world_position) == (0, 0), (
         "world position should transform to local origin"
+    )
+    assert fid1_pose.world_rotation() == placement_world_rotation, (
+        "calculated world rotation should match expected rotation"
     )
 
 
@@ -72,6 +76,9 @@ def test_placement_transforms_with_local_rotation():
     )
     assert fid1_pose.local_to_world((1, 0)).is_close(board_world_position + placement_board_position + Vec2(0, 1)), (
         "local directional vector should rotate counterclockwise when transformed to world space"
+    )
+    assert fid1_pose.world_rotation().degrees == fid1_placement.rotation, (
+        "world rotation should be the same as local rotation since the board has 0 rotation"
     )
 
 
@@ -112,6 +119,34 @@ def test_placement_transforms_with_board_rotation():
     )
     assert fid1_pose.local_to_world((1, 0)).is_close(placement_world_position + Vec2(0, 1)), (
         "local directional vector should rotate counterclockwise when transformed to world space"
+    )
+
+
+def test_placement_transforms_with_combined_rotation():
+    # Test transforms with the placement and board rotated.
+    board_world_position = Vec2(50, 100)
+    board_pose = BoardPose.create_from_position_and_rotation(
+        position=board_world_position,
+        rotation=90,
+    )
+    placements = load_reference_placements()
+    fid1_placement = placements["FID1"]
+    fid1_placement.rotation = 45
+
+    fid1_pose = PlacementPose(fid1_placement, board_pose=board_pose)
+    placement_board_position = fid1_placement.position
+
+    # Check basics
+    assert fid1_pose.board.forward.map_point(board_world_position) == (0, 0), (
+        "world -> board should produce the same origin regardless of combined rotation"
+    )
+    assert fid1_pose.board_to_local(placement_board_position) == (0, 0), (
+        "board -> local should translate by the known placement board position and be unaffected by combined rotation"
+    )
+
+    # Check combined world space rotation for the part
+    assert fid1_pose.world_rotation().degrees == (90 + 45) == board_pose.rotation.degrees + fid1_placement.rotation, (
+        "combined rotation should be the sum of the placement rotation and board rotation"
     )
 
 

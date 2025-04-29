@@ -118,8 +118,11 @@ class PlacementPose:
         """Maps a point from local to board space."""
         return self.local.reverse.map_point(v)
 
-    def world_position(self):
+    def world_position(self) -> Vec2:
         return self.board_local.reverse.map_origin()
+
+    def world_rotation(self) -> Angle:
+        return self.board_local.reverse.map_direction(Angle(degrees=0))
 
     def placement_to_image_transform(self, camera_pose: HasCameraPose | CameraPose) -> SpatialTransform:
         camera_pose = CameraPose.ensure_camera_pose(camera_pose)
