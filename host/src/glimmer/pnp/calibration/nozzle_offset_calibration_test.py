@@ -11,12 +11,12 @@ from glimmer.common.geometry import Vec2
 from glimmer.simulator.lumen_simulator import SimulatorState
 from glimmer.vision import VisionImage
 
-from ._test_helpers import BaseSimulatedNozzleRobot
 from .nozzle_offset_calibration import NozzleOffsetCalibrator
+from .simulated_robots import SimulatedNozzleRobot
 
 
 @dataclass(kw_only=True, slots=True)
-class SimulatedRobot(BaseSimulatedNozzleRobot, NozzleOffsetCalibrator.IRobot):
+class SimulatedRobot(SimulatedNozzleRobot, NozzleOffsetCalibrator.IRobot):
     @override
     def camera_position(self) -> Vec2:
         return self.bottom_camera_position()

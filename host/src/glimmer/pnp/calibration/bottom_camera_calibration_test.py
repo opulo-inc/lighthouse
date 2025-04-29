@@ -14,8 +14,8 @@ from glimmer.pnp.vision import nozzle_detection_validation
 from glimmer.simulator import SimulatorState
 from glimmer.vision import VisionImage
 
-from ._test_helpers import BaseSimulatedNozzleRobot
 from .bottom_camera_calibration import BottomCameraCalibrator
+from .simulated_robots import SimulatedNozzleRobot
 
 
 @dataclass(kw_only=True, slots=True)
@@ -91,17 +91,13 @@ def test_against_known_dataset():
 
 
 @dataclass(kw_only=True, slots=True)
-class SimulatedRobot(BaseSimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
+class SimulatedRobot(SimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
     saved_settings_: CameraSettings | None = None
     camera_position_: Vec2 | None = None
 
     @override
     def camera_position(self) -> Vec2:
         return Vec2(self.camera_position_ or self.state_.bottom_camera.position())
-
-    @override
-    def capture_image(self) -> VisionImage:
-        return self.capture_bottom_image()
 
     @override
     def save_camera_settings(self, settings: CameraSettings) -> None:

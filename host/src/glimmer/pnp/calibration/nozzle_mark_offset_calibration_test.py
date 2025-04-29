@@ -11,12 +11,12 @@ from glimmer.common.geometry import Vec2, Vec3
 from glimmer.simulator import SimulatorState
 from glimmer.vision import VisionImage
 
-from ._test_helpers import BaseSimulatedNozzleRobot
 from .nozzle_mark_offset_calibration import NozzleMarkOffsetCalibrator
+from .simulated_robots import SimulatedNozzleRobot
 
 
 @dataclass(kw_only=True, slots=True)
-class SimulatedRobot(BaseSimulatedNozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
+class SimulatedRobot(SimulatedNozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
     def set_mark_(self):
         x, y = self.state_.left_nozzle.position()
         self.state_.nozzle_mark_circle = (x, y, 0.5)
