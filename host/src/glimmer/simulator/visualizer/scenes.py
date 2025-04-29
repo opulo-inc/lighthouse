@@ -26,20 +26,20 @@ class SimulatorScene(ContainerNode):
     def __post_init__(self):
         workspace = WorkspaceNode()
         datum_board = BoardNode(
-            board_state=lambda s: BoardState(
+            board_state=lambda n: BoardState(
                 board=Board.load("datum"),
-                position=s.datum_board_position,
+                position=n.state.datum_board_position,
                 rotation=0,
             ),
         )
         boards = WorkspaceBoardsNode()
         parts = WorkspacePartsNode()
         bottom_camera = BottomCameraNode()
-        top_camera_frame = CameraFrameNode(camera_pose=lambda s: s.top_camera.pose())
+        top_camera_frame = CameraFrameNode(camera_pose=lambda n: n.state.top_camera.pose())
         nozzle_mark = NozzleMarkNode()
-        bottom_camera_frame = CameraFrameNode(camera_pose=lambda s: s.bottom_camera.pose())
-        left_nozzle = NozzleNode(nozzle_state=lambda s: s.left_nozzle, color="#f00")
-        right_nozzle = NozzleNode(nozzle_state=lambda s: s.right_nozzle, color="#0f0")
+        bottom_camera_frame = CameraFrameNode(camera_pose=lambda n: n.state.bottom_camera.pose())
+        left_nozzle = NozzleNode(nozzle_state=lambda n: n.state.left_nozzle, color="#f00")
+        right_nozzle = NozzleNode(nozzle_state=lambda n: n.state.right_nozzle, color="#0f0")
 
         self.children = [
             workspace,

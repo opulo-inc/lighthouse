@@ -20,15 +20,7 @@ from .helpers import draw_image_upright
 _M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg", "glimmer.simulator"))
 
 
-type StateFnOrValue[T] = Callable[[SimulatorState], T] | T
-
-
-def reify_state[T](fn_or_value: StateFnOrValue[T], state: SimulatorState) -> T:
-    match fn_or_value:
-        case Callable():
-            return fn_or_value(state)
-        case _:
-            return fn_or_value
+type ValueOrFn[T, S = Node] = Callable[[S], T] | T
 
 
 @dataclass(kw_only=True)
@@ -38,8 +30,12 @@ class Node:
     def is_debug_enabled(self) -> bool:
         return self.state.visualizer.show_debug_markers
 
-    def reify[T](self, state_fn: StateFnOrValue[T]) -> T:
-        return reify_state(state_fn, self.state)
+    def reify[T, S](self: S, fn_or_value: ValueOrFn[T, S]) -> T:
+        match fn_or_value:
+            case Callable():
+                return fn_or_value(self)
+            case _:
+                return fn_or_value
 
     def update(self, state: SimulatorState):
         self.state = state
@@ -126,7 +122,7 @@ class WorkspacePartsNode(Node):
 class BoardNode(Node):
     """Displays a single board"""
 
-    board_state: StateFnOrValue[BoardState]
+    board_state: ValueOrFn[BoardState]
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
@@ -198,7 +194,7 @@ class BottomCameraNode(Node):
 class CameraFrameNode(Node):
     """Draws a box representing the camera's viewport in the overview."""
 
-    camera_pose: StateFnOrValue[CameraPose]
+    camera_pose: ValueOrFn[CameraPose]
     color: Color = "#0f0"
 
     @override
@@ -234,7 +230,7 @@ class NozzleNode(ContainerNode):
         (0.44, 0, "#000000"),
     ]
 
-    nozzle_state: StateFnOrValue[NozzleState]
+    nozzle_state: ValueOrFn[NozzleState]
     focal_length: float = 50
     color: Color = "#0ff"
     part: PartNode = field(init=False)
@@ -361,7 +357,7 @@ class NozzleNode(ContainerNode):
 class PartNode(Node):
     """Displays a part using the appropriate image and dimensions for top/bottom views."""
 
-    part_state: StateFnOrValue[PartState]
+    part_state: ValueOrFn[PartState]
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
