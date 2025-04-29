@@ -48,6 +48,10 @@ class OBBox2:
         return cls((0, 0), (0, 0), 0)
 
     @classmethod
+    def create_from_bbox2(cls, bb: BBox2):
+        return cls(bb.center, bb.size, 0)
+
+    @classmethod
     def create_from_points(
         cls,
         points: Sequence[Vec2Like] | np.ndarray,
