@@ -90,8 +90,9 @@ class SimulatorState:
     datum_board_position: TupleXY = (200, 200)
     nozzle_mark_circle: TupleXYR | None = None
 
-    # Boards
+    # Boards & parts
     boards: list[BoardState] = field(default_factory=list)
+    parts: list[PartState] = field(default_factory=list)
 
     def __post_init__(self):
         self.left_nozzle = NozzleState.create_left(self.xy, lambda: self.a_axis)
@@ -240,7 +241,7 @@ class BoardState:
     def pose(self):
         return BoardPose.create_from_position_and_rotation(position=self.position, rotation=self.rotation)
 
-    def posed_obbox2d(self):
+    def posed_obb(self):
         origin = Vec2(self.board.origin)
         size = Vec2(self.board.size())
         center = size.scale(0.5) - origin
@@ -299,6 +300,28 @@ class Part:
     def bbox3(self):
         bb2 = self.bbox2()
         return BBox3(Vec3(*bb2.start, 0), Vec3(*bb2.end, self.thickness))
+
+
+@dataclass(kw_only=True)
+class PartState:
+    part: Part | None
+    position: Vec2Like = (0, 0)
+    rotation: AngleOrDegrees = 0
+    pose_: Matrix3 | None = None
+
+    def pose(self) -> Matrix3:
+        if self.pose_ is not None:
+            return self.pose_
+        return Matrix3.create_translation(self.position) @ Matrix3.create_rotation(self.rotation)
+
+    def posed_obb(self):
+        if self.part is None:
+            return OBBox2.create_empty()
+
+        pose = self.pose()
+        bb = self.part.bbox2()
+        obb = OBBox2.create_from_bbox2(bb)
+        return obb.transform(pose)
 
 
 @dataclass(kw_only=True)

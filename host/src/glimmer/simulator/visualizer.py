@@ -9,13 +9,12 @@ from dataclasses import dataclass, field
 from typing import ClassVar, final, override
 
 from glimmer.common import colormaps, resources
-from glimmer.common.canvas2d import Canvas, Color
+from glimmer.common.canvas2d import Canvas, CanvasRenderingContext2D, Color, IImageBitmap
 from glimmer.common.canvas2d.skia import SkiaSVGImage
-from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2, Vec2Like
-from glimmer.common.geometry.camera_pose import ImageSize
+from glimmer.common.geometry import Angle, BBox2, CameraPose, ImageSize, Matrix3, OBBox2, Vec2, Vec2Like
 from glimmer.vision import Drawing, VisionImage
 
-from .state import Board, BoardState, NozzleState, Part, SimulatorState
+from .state import Board, BoardState, NozzleState, Part, PartState, SimulatorState
 
 _M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg"))
 
@@ -99,7 +98,7 @@ class Visualizer:
         if isinstance(board, int):
             board = state.boards[board]
 
-        obb = board.posed_obbox2d()
+        obb = board.posed_obb()
         bb = obb.bbox2d.grow(padding, padding)
         board_camera = self._create_camera_pose_from_bb(bb, render_size=render_size)
         drawing = self._create_canvas(board_camera)
@@ -145,6 +144,22 @@ def _reify[T](fn_or_value: StateFnOrValue[T], state: SimulatorState) -> T:
             return fn_or_value(state)
         case _:
             return fn_or_value
+
+
+def _draw_image_helper(img: IImageBitmap | SkiaSVGImage, ctx: CanvasRenderingContext2D, dst: OBBox2):
+    """A helper for drawing images the right-way up even when the Y-axis is inverted."""
+    m3 = Matrix3.create_from_affine(*ctx.get_transform())
+
+    dst_ = dst.transform(m3)
+    w, h = dst_.size
+    w2, h2 = w / 2, h / 2
+
+    ctx.save()
+    ctx.reset_transform()
+    ctx.translate(*dst_.center)
+    ctx.rotate(dst_.rotation.radians)
+    ctx.draw_image(img, dx=-w2, dy=-h2, dwidth=w, dheight=h)
+    ctx.restore()
 
 
 @dataclass(kw_only=True)
@@ -231,6 +246,7 @@ class _SimulatorScene(_ContainerNode):
             ),
         )
         boards = _WorkspaceBoardsNode()
+        parts = _WorkspacePartsNode()
         bottom_camera = _BottomCameraNode()
         top_camera_frame = _CameraFrameNode(camera_pose=lambda s: s.top_camera.pose())
         nozzle_mark = _NozzleMarkNode()
@@ -242,6 +258,7 @@ class _SimulatorScene(_ContainerNode):
             workspace,
             datum_board,
             boards,
+            parts,
             nozzle_mark,
             bottom_camera,
             top_camera_frame,
@@ -274,21 +291,8 @@ class _BoardNode(_Node):
             return
 
         img = board_state.board.image
-
-        bb = board_state.posed_obbox2d()
-
-        w, h = board_state.board.size()
-        w2, h2 = w / 2, h / 2
-
-        ctx = drawing.context
-        ctx.save()
-        ctx.translate(*bb.center)
-        ctx.rotate(bb.rotation.radians)
-
-        ctx.scale(1, -1)
-        ctx.draw_image(img, dx=-w2, dy=-h2, dwidth=w, dheight=h)
-
-        ctx.restore()
+        bb = board_state.posed_obb()
+        _draw_image_helper(img, drawing.context, dst=bb)
 
     @override
     def draw_overview_debug(self, drawing: Drawing):
@@ -298,7 +302,7 @@ class _BoardNode(_Node):
 
         self.draw_top_debug(drawing)
 
-        bb = board_state.posed_obbox2d()
+        bb = board_state.posed_obb()
         drawing.draw_rotated_rect(bb, stroke_color="#f0f", thickness=0.5)
         drawing.draw_circle(*board_state.position, radius=3, stroke_color="#f0f", thickness=1)
 
@@ -322,6 +326,28 @@ class _WorkspaceBoardsNode(_Node):
     @override
     def draw_overview_debug(self, drawing: Drawing):
         for node in self._board_nodes():
+            node.draw_overview_debug(drawing)
+
+
+@dataclass(kw_only=True)
+class _WorkspacePartsNode(_Node):
+    def _part_nodes(self):
+        for part_state in self.state.parts:
+            yield _PartNode(part_state=part_state)
+
+    @override
+    def draw_top(self, drawing: Drawing):
+        for node in self._part_nodes():
+            node.draw_top(drawing)
+
+    @override
+    def draw_overview(self, drawing: Drawing):
+        for node in self._part_nodes():
+            node.draw_overview(drawing)
+
+    @override
+    def draw_overview_debug(self, drawing: Drawing):
+        for node in self._part_nodes():
             node.draw_overview_debug(drawing)
 
 
@@ -403,10 +429,7 @@ class _NozzleNode(_ContainerNode):
     part: _PartNode = field(init=False)
 
     def __post_init__(self):
-        self.part = _PartNode(
-            part=lambda _: self.get_part(),
-            transform=lambda _: self.get_part_transform(),
-        )
+        self.part = _PartNode(part_state=lambda _: self.get_part_state())
         self.children = [self.part]
 
     def get_nozzle_state(self) -> NozzleState:
@@ -414,6 +437,9 @@ class _NozzleNode(_ContainerNode):
 
     def get_camera_position(self) -> Vec2:
         return self.state.bottom_camera.position()
+
+    def get_part_state(self) -> PartState:
+        return PartState(part=self.get_part(), pose_=self.get_part_transform())
 
     def get_part(self) -> Part | None:
         return self.get_nozzle_state().part
@@ -553,36 +579,42 @@ class _NozzleNode(_ContainerNode):
 
 @dataclass(kw_only=True)
 class _PartNode(_Node):
-    part: StateFnOrValue[Part | None]
-    transform: StateFnOrValue[Matrix3]
+    part_state: StateFnOrValue[PartState]
+
+    @override
+    def draw_top(self, drawing: Drawing):
+        part_state = _reify(self.part_state, self.state)
+        part = part_state.part
+        if not part:
+            return
+
+        image = part.top_image
+        bb = part_state.posed_obb()
+        _draw_image_helper(image, drawing.context, dst=bb)
 
     @override
     def draw_bottom(self, drawing: Drawing):
-        transform = _reify(self.transform, self.state)
-        part = _reify(self.part, self.state)
+        part_state = _reify(self.part_state, self.state)
+        part = part_state.part
         if not part:
             return
 
-        drawing.context.save()
-        drawing.context.transform(*transform.to_affine())
-
-        bb = part.bbox2()
-
         image = part.bottom_image
-        drawing.context.draw_image(image, dx=bb.x1, dy=bb.y1, dwidth=bb.w, dheight=bb.h)
-
-        drawing.context.restore()
+        bb = part_state.posed_obb()
+        _draw_image_helper(image, drawing.context, dst=bb)
 
     @override
     def draw_bottom_debug(self, drawing: Drawing):
-        transform = _reify(self.transform, self.state)
-        part = _reify(self.part, self.state)
+        part_state = _reify(self.part_state, self.state)
+        part = part_state.part
         if not part:
             return
 
+        pose = part_state.pose()
+
         color = colormaps.nth(colormaps.qualitative_light(), 10)
-        center = transform.map_origin()
-        direction = transform.map_vector((1, 0))
+        center = pose.map_origin()
+        direction = pose.map_vector((1, 0))
 
         # Reticle showing part center and orientation
         drawing.draw_reticle(
@@ -597,7 +629,7 @@ class _PartNode(_Node):
         # outline showing part size
         bb = part.bbox2()
         drawing.context.save()
-        drawing.context.transform(*transform.to_affine())
+        drawing.context.transform(*pose.to_affine())
         drawing.draw_rect(bb, stroke_color=color, thickness=0.1)
         drawing.context.restore()
 
@@ -605,10 +637,10 @@ class _PartNode(_Node):
 def main():
     v = Visualizer()
     state = SimulatorState()
-    state.visualizer.show_debug_markers = True
+    # state.visualizer.show_debug_markers = True
     state.a_axis = 20
     state.b_axis = -20
-    state.left_nozzle.set_part("SOT-223", pick_offset=(0, 0), pick_rotation=0)
+    state.left_nozzle.set_part("QFN-16-1EP_3x3mm_P0.5mm_EP1.8x1.8mm", pick_offset=(0, 0), pick_rotation=0)
     state.boards.append(
         BoardState(
             board=Board.load("ftp"),
@@ -616,6 +648,15 @@ def main():
             rotation=5,
         )
     )
+    state.parts.append(
+        PartState(
+            # part=Part.load("LQFP-32_5x5mm_P0.5mm"),
+            part=Part.load("QFN-16-1EP_3x3mm_P0.5mm_EP1.8x1.8mm"),
+            position=state.datum_board_position,
+            rotation=20,
+        )
+    )
+    state.top_camera.pixels_per_mm = 30
 
     state.x_axis, state.y_axis = state.datum_board_position
     v.render_top_camera(state).to_image().save("top_camera.png")
