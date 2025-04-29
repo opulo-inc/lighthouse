@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -39,8 +39,21 @@ class BoardPosedPlacements:
 
         self.placements = {p.reference: PlacementPose(p, board_pose=self.board_pose) for p in placements}
 
+    def __getitem__(self, key: PlacementPose | PlacementInfo | str) -> PlacementPose:
+        return self.get_placement(key)
+
+    def __iter__(self) -> Iterator[PlacementPose]:
+        return iter(self.placements.values())
+
+    def get_placement(self, placement: PlacementPose | PlacementInfo | str) -> PlacementPose:
+        if isinstance(placement, PlacementPose):
+            placement = placement.info.reference
+        if isinstance(placement, PlacementInfo):
+            placement = placement.reference
+        return self.placements[placement]
+
     def bbox(self, *, include_origin: bool = True) -> BBox2:
-        local_points = [p.position for p in self.placements.values()]
+        local_points = [p.position for p in self]
         if include_origin:
             local_points.append(Vec2(0, 0))
 
@@ -51,15 +64,8 @@ class BoardPosedPlacements:
             *(self.board_pose.board_to_world(p) for p in self.bbox(include_origin=include_origin).corners)
         )
 
-    def get_placement(self, placement: PlacementPose | PlacementInfo | str) -> PlacementPose:
-        if isinstance(placement, PlacementPose):
-            placement = placement.info.reference
-        if isinstance(placement, PlacementInfo):
-            placement = placement.reference
-        return self.placements[placement]
-
     def draw_placements(self, *, annotator: Annotator, **kwargs):
-        for placement in self.placements.values():
+        for placement in self:
             placement.draw(annotator=annotator, **kwargs)
 
     def draw_pose_and_bbox(self, *, annotator: Annotator, color: Color | None = None):
@@ -154,7 +160,7 @@ class BoardPosedPlacements:
             save_as = Path(save_as)
 
         if placements is None:
-            placements = self.placements.values()
+            placements = self
 
         for n, placement_ in enumerate(placements):
             placement = self.get_placement(placement_)
