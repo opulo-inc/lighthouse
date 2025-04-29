@@ -11,8 +11,8 @@ from typing import ClassVar, final, override
 from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Color
 from glimmer.common.canvas2d.skia import SkiaSVGImage
-from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2, Vec2Like
-from glimmer.simulator.state import BoardState, NozzleState, Part, PartState, SimulatorState
+from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2Like
+from glimmer.simulator.state import BoardState, NozzleState, PartState, SimulatorState
 from glimmer.vision import Drawing
 
 from .helpers import draw_image_upright
@@ -35,26 +35,17 @@ def reify_state[T](fn_or_value: StateFnOrValue[T], state: SimulatorState) -> T:
 class Node:
     state: SimulatorState = field(init=False, default_factory=SimulatorState)
 
+    def is_debug_enabled(self) -> bool:
+        return self.state.visualizer.show_debug_markers
+
+    def reify[T](self, state_fn: StateFnOrValue[T]) -> T:
+        return reify_state(state_fn, self.state)
+
     def update(self, state: SimulatorState):
         self.state = state
 
-    def draw_bottom(self, drawing: Drawing):
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
         pass
-
-    def draw_bottom_debug(self, drawing: Drawing):
-        pass
-
-    def draw_top(self, drawing: Drawing):
-        pass
-
-    def draw_top_debug(self, drawing: Drawing):
-        pass
-
-    def draw_overview(self, drawing: Drawing):
-        return self.draw_top(drawing)
-
-    def draw_overview_debug(self, drawing: Drawing):
-        return self.draw_top_debug(drawing)
 
 
 @dataclass(kw_only=True)
@@ -65,68 +56,22 @@ class ContainerNode(Node):
     @override
     def update(self, state: SimulatorState):
         self.state = state
+        self.update_self(state)
         for child in self.children:
             child.update(state)
 
-    def draw_bottom_self(self, drawing: Drawing):
+    def update_self(self, state: SimulatorState):
         pass
 
-    def draw_bottom_debug_self(self, drawing: Drawing):
+    @final
+    @override
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        self.draw_self(drawing=drawing, view=view)
+        for child in self.children:
+            child.draw(drawing=drawing, view=view)
+
+    def draw_self(self, *, drawing: Drawing, view: str, **kwargs):
         pass
-
-    def draw_top_self(self, drawing: Drawing):
-        pass
-
-    def draw_top_debug_self(self, drawing: Drawing):
-        pass
-
-    def draw_overview_self(self, drawing: Drawing):
-        return self.draw_top_self(drawing)
-
-    def draw_overview_debug_self(self, drawing: Drawing):
-        return self.draw_top_debug_self(drawing)
-
-    @final
-    @override
-    def draw_bottom(self, drawing: Drawing):
-        self.draw_bottom_self(drawing)
-        for child in self.children:
-            child.draw_bottom(drawing)
-
-    @final
-    @override
-    def draw_bottom_debug(self, drawing: Drawing):
-        self.draw_bottom_debug_self(drawing)
-        for child in self.children:
-            child.draw_bottom_debug(drawing)
-
-    @final
-    @override
-    def draw_top(self, drawing: Drawing):
-        self.draw_top_self(drawing)
-        for child in self.children:
-            child.draw_top(drawing)
-
-    @final
-    @override
-    def draw_top_debug(self, drawing: Drawing):
-        self.draw_top_debug_self(drawing)
-        for child in self.children:
-            child.draw_top_debug(drawing)
-
-    @final
-    @override
-    def draw_overview(self, drawing: Drawing):
-        self.draw_overview_self(drawing)
-        for child in self.children:
-            child.draw_overview(drawing)
-
-    @final
-    @override
-    def draw_overview_debug(self, drawing: Drawing):
-        self.draw_overview_debug_self(drawing)
-        for child in self.children:
-            child.draw_overview_debug(drawing)
 
 
 @dataclass(kw_only=True)
@@ -134,7 +79,10 @@ class WorkspaceNode(Node):
     """Shows the workspace of the machine as a grid."""
 
     @override
-    def draw_top(self, drawing: Drawing):
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        if view not in ("top", "overview"):
+            return
+
         state = self.state
         bbox = state.limits_bbox().xy
         workspace_color = state.visualizer.workspace_color
@@ -152,19 +100,9 @@ class WorkspaceBoardsNode(Node):
             yield BoardNode(board_state=board_state)
 
     @override
-    def draw_top(self, drawing: Drawing):
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
         for node in self._board_nodes():
-            node.draw_top(drawing)
-
-    @override
-    def draw_overview(self, drawing: Drawing):
-        for node in self._board_nodes():
-            node.draw_overview(drawing)
-
-    @override
-    def draw_overview_debug(self, drawing: Drawing):
-        for node in self._board_nodes():
-            node.draw_overview_debug(drawing)
+            node.draw(drawing=drawing, view=view)
 
 
 @dataclass(kw_only=True)
@@ -179,19 +117,9 @@ class WorkspacePartsNode(Node):
             yield PartNode(part_state=part_state)
 
     @override
-    def draw_top(self, drawing: Drawing):
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
         for node in self._part_nodes():
-            node.draw_top(drawing)
-
-    @override
-    def draw_overview(self, drawing: Drawing):
-        for node in self._part_nodes():
-            node.draw_overview(drawing)
-
-    @override
-    def draw_overview_debug(self, drawing: Drawing):
-        for node in self._part_nodes():
-            node.draw_overview_debug(drawing)
+            node.draw(drawing=drawing, view=view)
 
 
 @dataclass(kw_only=True)
@@ -201,26 +129,21 @@ class BoardNode(Node):
     board_state: StateFnOrValue[BoardState]
 
     @override
-    def draw_top(self, drawing: Drawing):
-        board_state = reify_state(self.board_state, self.state)
-        if not board_state.board:
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        if view not in ("top", "overview"):
+            return
+
+        if not (board_state := self.reify(self.board_state)).board:
             return
 
         img = board_state.board.image
         bb = board_state.posed_obb()
         draw_image_upright(img, drawing.context, dst=bb)
 
-    @override
-    def draw_overview_debug(self, drawing: Drawing):
-        board_state = reify_state(self.board_state, self.state)
-        if not board_state.board:
-            return
-
-        self.draw_top_debug(drawing)
-
-        bb = board_state.posed_obb()
-        drawing.draw_rotated_rect(bb, stroke_color="#f0f", thickness=0.5)
-        drawing.draw_circle(*board_state.position, radius=3, stroke_color="#f0f", thickness=1)
+        if self.is_debug_enabled():
+            bb = board_state.posed_obb()
+            drawing.draw_rotated_rect(bb, stroke_color="#f0f", thickness=0.5)
+            drawing.draw_circle(*board_state.position, radius=3, stroke_color="#f0f", thickness=1)
 
 
 @dataclass(kw_only=True)
@@ -228,9 +151,11 @@ class NozzleMarkNode(Node):
     """Displays a simple nozzle mark, like the one used by `nozzle_mark_offset_calibration`."""
 
     @override
-    def draw_top(self, drawing: Drawing):
-        circle = self.state.nozzle_mark_circle
-        if not circle:
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        if view not in ("top", "overview"):
+            return
+
+        if not (circle := self.state.nozzle_mark_circle):
             return
 
         drawing.draw_rect(BBox2.create_center_and_size(circle[:2], (10, 10)), fill_color="#f2ff5e")
@@ -246,25 +171,27 @@ class BottomCameraNode(Node):
         return self.state.bottom_camera.position()
 
     @override
-    def draw_top(self, drawing: Drawing):
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
         pos = self.position()
-        drawing.draw_circle(*pos, radius=22, fill_color="#fff")
-        drawing.draw_circle(*pos, radius=10, fill_color="#000")
-        drawing.draw_circle(*pos, radius=6, fill_color="#333")
-        drawing.draw_circle(*pos, radius=4, fill_color="#666")
 
-    @override
-    def draw_bottom(self, drawing: Drawing):
-        drawing.draw_grid(self.position(), spacing=5, stroke_color="#fff2", thickness=0.1)
+        match view:
+            case "top" | "overview":
+                drawing.draw_circle(*pos, radius=22, fill_color="#fff")
+                drawing.draw_circle(*pos, radius=10, fill_color="#000")
+                drawing.draw_circle(*pos, radius=6, fill_color="#333")
+                drawing.draw_circle(*pos, radius=4, fill_color="#666")
+            case "bottom":
+                drawing.draw_grid(pos, spacing=5, stroke_color="#fff2", thickness=0.1)
 
-    @override
-    def draw_bottom_debug(self, drawing: Drawing):
-        drawing.draw_crosshairs(
-            *self.position(),
-            radius=100,
-            stroke_color=colormaps.nth(colormaps.qualitative_light(), 0),
-            thickness=0.02,
-        )
+                if self.is_debug_enabled():
+                    drawing.draw_crosshairs(
+                        *pos,
+                        radius=100,
+                        stroke_color=colormaps.nth(colormaps.qualitative_light(), 0),
+                        thickness=0.02,
+                    )
+            case _:
+                pass
 
 
 @dataclass(kw_only=True)
@@ -275,8 +202,11 @@ class CameraFrameNode(Node):
     color: Color = "#0f0"
 
     @override
-    def draw_overview(self, drawing: Drawing):
-        camera = reify_state(self.camera_pose, self.state)
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        if view != "overview":
+            return
+
+        camera = self.reify(self.camera_pose)
         color = self.color
 
         bb = BBox2(*camera.world_camera.reverse.map_points(((0, 0), camera.image_size)))
@@ -313,89 +243,16 @@ class NozzleNode(ContainerNode):
         self.part = PartNode(part_state=lambda _: self.get_part_state())
         self.children = [self.part]
 
-    def get_nozzle_state(self) -> NozzleState:
-        return reify_state(self.nozzle_state, self.state)
-
-    def get_camera_position(self) -> Vec2:
-        return self.state.bottom_camera.position()
-
     def get_part_state(self) -> PartState:
-        return PartState(part=self.get_part(), pose_=self.get_part_transform())
-
-    def get_part(self) -> Part | None:
-        return self.get_nozzle_state().part
-
-    def get_part_transform(self) -> Matrix3:
-        return self.get_nozzle_state().part_pose()
+        state = self.reify(self.nozzle_state)
+        part = state.part
+        pose = state.part_pose()
+        return PartState(part=part, pose_=pose)
 
     @override
-    def draw_overview_self(self, drawing: Drawing):
-        state = self.get_nozzle_state()
-        drawing.draw_reticle(
-            *state.tip_position(),
-            radius=10,
-            direction=state.rotation(),
-            stroke_color=self.color,
-            thickness=2,
-        )
-
-    @override
-    def draw_bottom_self(self, drawing: Drawing):
-        state = self.get_nozzle_state()
-        camera_position = self.get_camera_position()
-        ctx = drawing.context
-        relative_position = state.position() - camera_position
-
-        ctx.save()
-        ctx.translate(*camera_position)
-
-        # Z-gantry body
-        mz23 = self._matrix_for_z(23)
-        x, y = mz23.map_point(*relative_position)
-        sw, sh = mz23.map_vector((38, 33))
-
-        ctx.save()
-        ctx.translate(x, y)
-        ctx.begin_path()
-        ctx.fill_style = "#2D3F50"
-        ctx.fill_rect(-sw / 2, -sh / 2, sw, sh)
-
-        # Body bolt heads
-        sw2, sh2 = mz23.map_vector((23 / 2, 23 / 2))
-        bw, bh = mz23.map_vector((_M3_BOLT_HEAD_IMG.intrinsic_width, _M3_BOLT_HEAD_IMG.intrinsic_height))
-        bw2, bh2 = bw / 2, bh / 2
-        bolt_positions = [
-            (-sw2 - bw2, -sh2 - bh2),
-            (-sw2 - bw2, sh2 - bh2),
-            (sw2 - bw2, sh2 - bh2),
-            (sw2 - bw2, -sh2 - bh2),
-        ]
-        for x, y in bolt_positions:
-            ctx.draw_image(_M3_BOLT_HEAD_IMG, dx=x, dy=y, dwidth=bw, dheight=bh)
-
-        ctx.restore()
-
-        # Nozzle tip circles
-        for d, z, c in self._NOZZLE_CIRCLES:
-            m3 = self._matrix_for_z(z)
-            r = m3.map_radius(d / 2)
-            runout = m3.map_vector(state.runout())
-            xy = relative_position + runout
-
-            x_, y_ = m3.map_point(xy)
-
-            ctx.begin_path()
-            ctx.circle(x_, y_, r)
-            ctx.fill_style = c
-            ctx.fill()
-
-        ctx.restore()
-
-    @override
-    def draw_bottom_debug_self(self, drawing: Drawing):
-        state = self.get_nozzle_state()
+    def draw_self(self, *, drawing: Drawing, view: str, **kwargs):
+        state = self.reify(self.nozzle_state)
         colors = iter(colormaps.qualitative_light())
-
         position = state.position()
         rotation = state.rotation()
         tip_position = state.tip_position()
@@ -403,56 +260,98 @@ class NozzleNode(ContainerNode):
         runout_center = position + runout_circle[:2]
         runout_phase = state.runout_phase
         runout_phase_start = Angle(degrees=runout_phase).direction().scale(runout_circle[2])
-        part_center = self.get_part_transform().map_origin()
+        part_state = self.get_part_state()
+        part_center = part_state.pose().map_origin()
         part_orbit_radius = (part_center - runout_center).magnitude()
+        camera_position = self.state.bottom_camera.position()
+        relative_position = state.position() - camera_position
+        ctx = drawing.context
 
-        # Nozzle position
-        c = next(colors)
-        drawing.draw_crosshairs(
-            *position,
-            radius=0.2,
-            stroke_color=c,
-            thickness=0.1,
-        )
+        match view:
+            # Just draw a simple reticle for the overview
+            case "top" | "overview":
+                drawing.draw_reticle(
+                    *state.tip_position(),
+                    radius=10,
+                    direction=state.rotation(),
+                    stroke_color=self.color,
+                    thickness=1,
+                )
 
-        # Runout orbit
-        c = next(colors)
-        drawing.draw_circle(
-            *runout_center,
-            radius=0.05,
-            stroke_color=c,
-            thickness=0.1,
-        )
-        drawing.draw_circle(
-            *runout_center,
-            radius=runout_circle[2],
-            stroke_color=c,
-            thickness=0.1,
-        )
-        drawing.draw_circle(
-            *runout_center + runout_phase_start,
-            radius=0.2,
-            stroke_color=c,
-            thickness=0.1,
-        )
+            case "bottom":
+                ctx.save()
+                ctx.translate(*camera_position)
 
-        # Tip position
-        drawing.draw_reticle(
-            *tip_position,
-            radius=1,
-            direction=rotation,
-            stroke_color=next(colors),
-            thickness=0.1,
-            feature_size=0.2,
-        )
+                # Z-gantry body
+                mz23 = self._matrix_for_z(23)
+                x, y = mz23.map_point(*relative_position)
+                sw, sh = mz23.map_vector((38, 33))
 
-        # Part orbit
-        drawing.draw_circle(
-            *runout_center,
-            radius=part_orbit_radius,
-            stroke_color=next(colors),
-            thickness=0.1,
-        )
+                ctx.save()
+                ctx.translate(x, y)
+                ctx.begin_path()
+                ctx.fill_style = "#2D3F50"
+                ctx.fill_rect(-sw / 2, -sh / 2, sw, sh)
+
+                # Body bolt heads
+                sw2, sh2 = mz23.map_vector((23 / 2, 23 / 2))
+                bw, bh = mz23.map_vector((_M3_BOLT_HEAD_IMG.intrinsic_width, _M3_BOLT_HEAD_IMG.intrinsic_height))
+                bw2, bh2 = bw / 2, bh / 2
+                bolt_positions = [
+                    (-sw2 - bw2, -sh2 - bh2),
+                    (-sw2 - bw2, sh2 - bh2),
+                    (sw2 - bw2, sh2 - bh2),
+                    (sw2 - bw2, -sh2 - bh2),
+                ]
+                for x, y in bolt_positions:
+                    ctx.draw_image(_M3_BOLT_HEAD_IMG, dx=x, dy=y, dwidth=bw, dheight=bh)
+
+                ctx.restore()
+
+                # Nozzle tip circles
+                for d, z, c in self._NOZZLE_CIRCLES:
+                    m3 = self._matrix_for_z(z)
+                    r = m3.map_radius(d / 2)
+                    runout = m3.map_vector(state.runout())
+                    xy = relative_position + runout
+
+                    x_, y_ = m3.map_point(xy)
+
+                    ctx.begin_path()
+                    ctx.circle(x_, y_, r)
+                    ctx.fill_style = c
+                    ctx.fill()
+
+                ctx.restore()
+
+                if self.is_debug_enabled():
+                    # Nozzle position
+                    c = next(colors)
+                    drawing.draw_crosshairs(*position, radius=0.2, stroke_color=c, thickness=0.1)
+
+                    # Runout orbit
+                    c = next(colors)
+                    drawing.draw_circle(*runout_center, radius=0.05, stroke_color=c, thickness=0.1)
+                    drawing.draw_circle(*runout_center, radius=runout_circle[2], stroke_color=c, thickness=0.1)
+                    drawing.draw_circle(*runout_center + runout_phase_start, radius=0.2, stroke_color=c, thickness=0.1)
+
+                    # Part orbit
+                    drawing.draw_circle(
+                        *runout_center, radius=part_orbit_radius, stroke_color=next(colors), thickness=0.1
+                    )
+
+                    # Tip position
+                    drawing.draw_reticle(
+                        *tip_position,
+                        radius=1,
+                        direction=rotation,
+                        stroke_color=next(colors),
+                        thickness=0.1,
+                        feature_size=0.2,
+                    )
+
+            case _:
+                pass
 
     def _matrix_for_z(self, z):
         return Matrix3([1, 0, 0, 0, 1, 0, 0, 0, (self.focal_length + z) / self.focal_length])
@@ -465,53 +364,43 @@ class PartNode(Node):
     part_state: StateFnOrValue[PartState]
 
     @override
-    def draw_top(self, drawing: Drawing):
-        part_state = reify_state(self.part_state, self.state)
-        part = part_state.part
-        if not part:
+    def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        if not (part_state := self.reify(self.part_state)):
             return
-
-        image = part.top_image
-        bb = part_state.posed_obb()
-        draw_image_upright(image, drawing.context, dst=bb)
-
-    @override
-    def draw_bottom(self, drawing: Drawing):
-        part_state = reify_state(self.part_state, self.state)
-        part = part_state.part
-        if not part:
-            return
-
-        image = part.bottom_image
-        bb = part_state.posed_obb()
-        draw_image_upright(image, drawing.context, dst=bb)
-
-    @override
-    def draw_bottom_debug(self, drawing: Drawing):
-        part_state = reify_state(self.part_state, self.state)
-        part = part_state.part
-        if not part:
+        if not (part := part_state.part):
             return
 
         pose = part_state.pose()
-
-        color = colormaps.nth(colormaps.qualitative_light(), 10)
         center = pose.map_origin()
         direction = pose.map_vector((1, 0))
+        bb = part_state.posed_obb()
 
-        # Reticle showing part center and orientation
-        drawing.draw_reticle(
-            *center,
-            radius=1.2,
-            direction=direction,
-            feature_size=0.3,
-            stroke_color=color,
-            thickness=0.1,
-        )
+        match view:
+            case "top" | "overview":
+                image = part.top_image
+            case "bottom":
+                image = part.bottom_image
+            case _:
+                return
 
-        # outline showing part size
-        bb = part.bbox2()
-        drawing.context.save()
-        drawing.context.transform(*pose.to_affine())
-        drawing.draw_rect(bb, stroke_color=color, thickness=0.1)
-        drawing.context.restore()
+        draw_image_upright(image, drawing.context, dst=bb)
+
+        if self.is_debug_enabled():
+            color = colormaps.nth(colormaps.qualitative_light(), 10)
+
+            # Reticle showing part center and orientation
+            drawing.draw_reticle(
+                *center,
+                radius=1.2,
+                direction=direction,
+                feature_size=0.3,
+                stroke_color=color,
+                thickness=0.1,
+            )
+
+            # outline showing part size
+            bb = part.bbox2()
+            drawing.context.save()
+            drawing.context.transform(*pose.to_affine())
+            drawing.draw_rect(bb, stroke_color=color, thickness=0.1)
+            drawing.context.restore()

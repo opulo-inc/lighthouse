@@ -4,95 +4,87 @@
 
 from __future__ import annotations
 
-from glimmer.common.canvas2d import Canvas
+from dataclasses import dataclass, field
+from typing import Literal
+
 from glimmer.common.geometry import CameraPose, ImageSize
 from glimmer.pnp._test_helpers import load_reference_placements
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.simulator.state import Board, BoardState, SimulatorState
-from glimmer.vision import Drawing, VisionImage
+from glimmer.simulator.visualizer.helpers import create_drawing_from_camera
+from glimmer.vision import VisionImage
 
 from .scenes import SimulatorScene
 
+type ViewName = Literal["top", "bottom", "overview"]
 
+
+@dataclass(kw_only=True)
 class Visualizer:
-    def __init__(self):
-        super().__init__()
-        self.scene = SimulatorScene()
+    scene: SimulatorScene = field(default_factory=SimulatorScene)
+    state: SimulatorState = field(default_factory=SimulatorState)
 
-    def _create_canvas(self, pose: CameraPose):
-        w, h = pose.image_size
-        matrix = pose.world_camera.forward
-        canvas = Canvas(w, h)
-        ctx = canvas.get_context()
-        ctx.fill_rect(0, 0, w, h)
-        ctx.set_transform(*matrix.to_affine())
-        return Drawing(ctx)
+    def render_top(self, *, state: SimulatorState | None = None) -> VisionImage:
+        return self.render(state=state, view="top")
 
-    def render_overview(self, state: SimulatorState):
-        overview_camera = CameraPose.create_from_bbox2_and_image_size(
-            state.limits_bbox().xy,
-            image_size=state.visualizer.overview_render_size,
-        )
+    def render_bottom(self, *, state: SimulatorState | None = None) -> VisionImage:
+        return self.render(state=state, view="bottom")
 
-        drawing = self._create_canvas(overview_camera)
+    def render_overview(self, *, state: SimulatorState | None = None) -> VisionImage:
+        return self.render(state=state, view="overview")
 
-        self.scene.update(state)
-        self.scene.draw_overview(drawing)
-
-        if state.visualizer.show_debug_markers:
-            self.scene.draw_overview_debug(drawing)
-
-        return drawing.context.canvas
-
-    def render_top_camera(self, state: SimulatorState):
-        pose = state.top_camera.pose()
-        drawing = self._create_canvas(pose)
-
-        self.scene.update(state)
-        self.scene.draw_top(drawing)
-
-        if state.visualizer.show_debug_markers:
-            self.scene.draw_top_debug(drawing)
-
-        return drawing.context.canvas
-
-    def render_bottom_camera(self, state: SimulatorState):
-        pose = state.bottom_camera.pose()
-        drawing = self._create_canvas(pose)
-
-        self.scene.update(state)
-        self.scene.draw_bottom(drawing)
-
-        if state.visualizer.show_debug_markers:
-            self.scene.draw_bottom_debug(drawing)
-
-        return drawing.context.canvas
-
-    def capture_top_image(self, state: SimulatorState):
-        return VisionImage(self.render_top_camera(state), camera_pose=state.top_camera.pose())
-
-    def capture_bottom_image(self, state: SimulatorState):
-        return VisionImage(self.render_bottom_camera(state), camera_pose=state.bottom_camera.pose())
-
-    def capture_board_view(
+    def render_board(
         self,
-        state: SimulatorState,
+        *,
+        state: SimulatorState | None = None,
         board: BoardState | int = 0,
         render_size: ImageSize = (1024, 1024),
         padding: float = 5,
-    ):
+    ) -> VisionImage:
+        state = state or self.state
+
         if isinstance(board, int):
             board = state.boards[board]
 
         obb = board.posed_obb()
         bb = obb.bbox2d.grow(padding, padding)
         board_camera = CameraPose.create_from_bbox2_and_image_size(bb, image_size=render_size)
-        drawing = self._create_canvas(board_camera)
 
-        self.scene.update(state)
-        self.scene.draw_top(drawing)
+        return self.render(state=state, view="overview", camera_pose=board_camera)
 
-        return VisionImage(drawing.context.canvas, camera_pose=board_camera)
+    def render(
+        self,
+        *,
+        view: ViewName,
+        state: SimulatorState | None = None,
+        camera_pose: CameraPose | None = None,
+    ) -> VisionImage:
+        state = state or self.state
+        self.update(state)
+
+        camera = camera_pose or self._create_camera_for_view(view)
+        drawing = create_drawing_from_camera(camera)
+
+        self.scene.draw(drawing=drawing, view="overview")
+
+        image = VisionImage(drawing, name=f"simulator-{view}", camera_pose=camera)
+        return image
+
+    def update(self, state: SimulatorState):
+        self.state = state
+        self.scene.update(self.state)
+
+    def _create_camera_for_view(self, view: ViewName) -> CameraPose:
+        match view:
+            case "overview":
+                return CameraPose.create_from_bbox2_and_image_size(
+                    self.state.limits_bbox().xy,
+                    image_size=self.state.visualizer.overview_render_size,
+                )
+            case "top":
+                return self.state.top_camera.pose()
+            case "bottom":
+                return self.state.bottom_camera.pose()
 
 
 def main():
@@ -124,14 +116,14 @@ def main():
     # v.render_overview(state).to_image().save("overview.png")
 
     state.set_left_nozzle_position(state.bottom_camera.position())
-    v.render_bottom_camera(state).to_image().save("bottom_camera.png")
+    v.render_bottom(state=state).save("bottom_camera.png")
 
     state.set_left_nozzle_position(state.datum_board_position)
     state.drop_part(state.left_nozzle)
 
     state.set_xy(state.datum_board_position)
-    v.render_top_camera(state).to_image().save("top_camera.png")
-    v.render_overview(state).to_image().save("overview.png")
+    v.render_top(state=state).save("top_camera.png")
+    v.render(state=state, view="overview").save("overview.png")
 
     ###
 
@@ -146,7 +138,7 @@ def main():
         state.a_axis = placement.world_rotation().degrees
         state.drop_part(state.left_nozzle)
 
-    v.capture_board_view(state, render_size=(2048, 2048)).save("board.png")
+    v.render_board(state=state, render_size=(2048, 2048)).save("board.png")
 
 
 if __name__ == "__main__":
