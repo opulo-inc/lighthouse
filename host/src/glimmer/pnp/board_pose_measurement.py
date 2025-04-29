@@ -3,33 +3,37 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-# TODO: At some point we should allow using non-fiducial markers to do calibration, like plated through holes.
-
 from glimmer.common import itertools_ext
-from glimmer.common.geometry import Vec2
+from glimmer.common.geometry import Vec2, Vec2Like
 
 from .board_pose import BoardPose
 from .visual_seeker import VisualSeeker
 
 
 class BoardPoseMeasurer:
-    """A basic helper for triangulating a board by measuring marker points on a PCB and creating a `BoardPose`."""
+    """A basic helper for triangulating a board by measuring marker points on a PCB and creating a `BoardPose`.
+
+    This is largely a wrapper over `BoardPose.create_from_corresponding_points()` and `VisualSeeker`.
+    """
 
     def __init__(self):
         super().__init__()
         self.measurements: dict[str, tuple[Vec2, Vec2]] = {}
 
+    # TODO: At some point we should make it easier to use non-fiducial markers to do calibration, like plated through
+    # holes. This can currently be done the "long way" by measuring them elsewhere and then using `add_measurement()`.
+
     def measure_fiducial(
-        self, *, ref: str, seeker: VisualSeeker, board_position: Vec2, approx_world_position: Vec2
+        self, *, ref: str, seeker: VisualSeeker, board_position: Vec2Like, approx_world_position: Vec2Like
     ) -> None | Vec2:
         result = seeker.seek(starting_position=approx_world_position)
         self.add_measurement(ref, board_position=board_position, world_position=result.next_measurement_position)
         return result.next_measurement_position
 
-    def add_measurement(self, ref: str, *, board_position: Vec2, world_position: Vec2):
-        self.measurements[ref] = (board_position, world_position)
+    def add_measurement(self, ref: str, *, board_position: Vec2Like, world_position: Vec2Like):
+        self.measurements[ref] = (Vec2(board_position), Vec2(world_position))
 
-    def estimate_board_pose(self):
+    def estimate_board_pose(self) -> BoardPose:
         board_points, world_points = itertools_ext.transpose(self.measurements.values())
         return BoardPose.create_from_corresponding_points(
             board_points=board_points,
