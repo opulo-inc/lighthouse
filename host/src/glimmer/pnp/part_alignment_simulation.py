@@ -38,7 +38,7 @@ class SimulatedRobot:
         self.state.a_axis = a
 
     def capture_image(self) -> VisionImage:
-        return self.visualizer.capture_bottom_image(self.state)
+        return self.visualizer.render_bottom(state=self.state)
 
 
 def simulate_once(

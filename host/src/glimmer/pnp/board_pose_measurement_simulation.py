@@ -49,7 +49,7 @@ def simulate_once(
     initial_state.boards.append(BoardState(board=board, position=board_position, rotation=board_rotation))
 
     robot = SimulatedRobot(state_=initial_state)
-    robot.visualizer_.capture_board_view(robot.state_).save("board-view.png")
+    robot.visualizer_.render_board(state=robot.state_).save("board-view.png")
 
     seeker = robot.create_fiducial_seeker(save_timelines=save_fiducial_timelines)
 
@@ -71,7 +71,7 @@ def simulate_once(
     )
 
     if save_as:
-        board_view = robot.visualizer_.capture_board_view(robot.state_)
+        board_view = robot.visualizer_.render_board(state=robot.state_)
         ann = Annotator(board_view)
         for placement in posed:
             placement.draw(annotator=ann, label="ref")

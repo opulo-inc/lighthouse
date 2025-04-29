@@ -33,7 +33,7 @@ def simulate_once(
     state.left_nozzle.runout_circle, state.left_nozzle.runout_phase = nozzle_runout
 
     visualizer = Visualizer()
-    image = visualizer.capture_bottom_image(state)
+    image = visualizer.render_bottom(state=state)
 
     try:
         result = detector(image)

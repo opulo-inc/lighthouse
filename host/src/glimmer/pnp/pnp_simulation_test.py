@@ -39,9 +39,9 @@ class CameraIOStub(ICameraIO):
     def take_snapshot(self, camera: CameraName) -> IImageBitmap:
         match camera:
             case "top":
-                return self.visualizer_.capture_top_image(self.simulator_state_())
+                return self.visualizer_.render_top(state=self.simulator_state_())
             case "bottom":
-                return self.visualizer_.capture_bottom_image(self.simulator_state_())
+                return self.visualizer_.render_bottom(state=self.simulator_state_())
             case _:
                 raise SnapshotError()
 

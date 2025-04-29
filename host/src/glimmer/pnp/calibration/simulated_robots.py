@@ -43,13 +43,13 @@ class BasicSimulatedRobot:
         return Vec2(self.state_.datum_board_position)
 
     def capture_top_image(self) -> VisionImage:
-        return self.visualizer_.capture_top_image(self.state_)
+        return self.visualizer_.render_top(state=self.state_)
 
     def capture_bottom_image(self) -> VisionImage:
-        return self.visualizer_.capture_top_image(self.state_)
+        return self.visualizer_.render_top(state=self.state_)
 
     def render_overview(self) -> IImageBitmap:
-        return self.visualizer_.render_overview(self.state_).to_image()
+        return self.visualizer_.render_overview(state=self.state_)
 
 
 @dataclass(kw_only=True, slots=True)
