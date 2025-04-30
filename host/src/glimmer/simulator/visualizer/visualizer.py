@@ -33,17 +33,19 @@ class Visualizer:
     ) -> IImageBitmap:
         top = self.render_top(state=state)
         bottom = self.render_bottom(state=state)
+        profile = self.render_profile(state=state)
         board = self.render_board(state=state)
         overview = self.render_overview(state=state)
 
         w, h = image_size
 
-        chart = ImageGridChart(columns=1, rows=4, cell_size=(w, h / 4), cell_have_labels=True)
+        chart = ImageGridChart(columns=1, rows=5, cell_size=(w, h / 5), cell_have_labels=True)
 
         chart.draw_cell(0, 0, image=top, label="top")
         chart.draw_cell(0, 1, image=bottom, label="bottom")
-        chart.draw_cell(0, 2, image=board, label="board")
-        chart.draw_cell(0, 3, image=overview, label="overview")
+        chart.draw_cell(0, 2, image=profile, label="profile")
+        chart.draw_cell(0, 3, image=board, label="board")
+        chart.draw_cell(0, 4, image=overview, label="overview")
 
         return chart.to_image()
 
@@ -55,6 +57,9 @@ class Visualizer:
 
     def render_overview(self, *, state: SimulatorState | None = None) -> VisionImage:
         return self.render(state=state, view="overview")
+
+    def render_profile(self, *, state: SimulatorState | None = None) -> VisionImage:
+        return self.render(state=state, view="profile")
 
     def render_board(
         self,

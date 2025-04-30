@@ -163,7 +163,7 @@ def render_profile_example():
     v.state.left_nozzle.set_part("SOT-223")
     v.state.a_axis = 20
 
-    rendered = v.render(view="profile")
+    rendered = v.render_profile()
 
     save_as = Path("profile.png")
     rendered.save(save_as)
