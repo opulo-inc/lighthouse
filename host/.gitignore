@@ -46,3 +46,7 @@ output*.png
 /*.png
 /*.webp
 /*.jpg
+# ignore python files not in a subdirectory
+/*.py
+# ignore scratch files in this directory
+/*scratch*
