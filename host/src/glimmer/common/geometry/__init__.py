@@ -11,7 +11,7 @@ from .matrix3 import Matrix3
 from .obbox2 import OBBox2
 from .spatial_transform import SpatiallyMappedValue, SpatialTransform
 from .vec2 import TupleXY, Vec2, Vec2Like
-from .vec3 import Vec3
+from .vec3 import TupleXYZ, Vec3, Vec3Like
 
 __all__ = [
     "Angle",
@@ -31,7 +31,9 @@ __all__ = [
     "SupportsCameraPoseTransform",
     "TupleXY",
     "TupleXYR",
+    "TupleXYZ",
     "Vec2",
     "Vec2Like",
     "Vec3",
+    "Vec3Like",
 ]

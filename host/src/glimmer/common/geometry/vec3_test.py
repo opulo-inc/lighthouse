@@ -2,12 +2,19 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import pytest
 from pydantic import TypeAdapter
 
 from .vec2 import Vec2
 from .vec3 import Vec3
 
 # NOTE: there's not that many tests for Vec3 since it has limited functionality and all of it is provided by VecBase.
+
+
+def test_metaclass():
+    v = Vec3(1, 2, 3)
+    assert Vec3(v) is v, "should not create a new instance"
+    assert Vec3(2, 3, 4) is not v, "should create a new instance"
 
 
 def test_basics():
@@ -20,8 +27,30 @@ def test_basics():
     assert list(v) == [1, 2, 3]
 
 
+def test_create():
+    assert Vec3((1, 2, 3)) == (1, 2, 3)
+    assert Vec3([1, 2, 3]) == (1, 2, 3)
+    assert Vec3(1, 2, 3) == (1, 2, 3)
+    assert Vec3(Vec3(1, 2, 3)) == (1, 2, 3)
+
+    assert Vec3((1, 2), 3) == (1, 2, 3)
+    assert Vec3([1, 2], 3) == (1, 2, 3)
+    assert Vec3(Vec2(1, 2), 3) == (1, 2, 3)
+
+    # Degenerate cases
+
+    with pytest.raises(ValueError, match="expects"):
+        Vec3([1, 2])
+    with pytest.raises(ValueError, match="expects"):
+        Vec3((1, 20))
+
+
 def test_ops_with_vec2():
     v = Vec3(1, 2, 3)
+
+    assert v.xy == (1, 2)
+    assert v.yz == (2, 3)
+    assert v.xz == (1, 3)
 
     assert v + Vec2(1, 2) == Vec3(2, 4, 3)
     assert v - Vec2(1, 2) == Vec3(0, 0, 3)
