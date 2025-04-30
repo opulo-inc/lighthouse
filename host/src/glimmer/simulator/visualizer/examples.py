@@ -148,6 +148,28 @@ def render_board_with_parts_example():
     print(f"saved to {save_as}")
 
 
+def render_profile_example():
+    v = Visualizer()
+    v.state.set_left_nozzle_position(v.state.datum_board_position)
+    v.state.z_axis = v.state.safe_z() - 20
+    v.state.parts.append(
+        PartState(
+            part=Part.load("TQFP-64_7x7mm_P0.4mm"),
+            position=v.state.datum_board_position,
+            z=v.state.workplane_z + 1.1,
+            rotation=45,
+        )
+    )
+    v.state.left_nozzle.set_part("SOT-223")
+    v.state.a_axis = 20
+
+    rendered = v.render(view="profile")
+
+    save_as = Path("profile.png")
+    rendered.save(save_as)
+    print(f"saved to {save_as}")
+
+
 def main():
     render_datum_board_example()
     render_overview_example()
@@ -157,6 +179,7 @@ def main():
     render_board_example()
     render_multiview_example()
     render_board_with_parts_example()
+    render_profile_example()
 
 
 if __name__ == "__main__":

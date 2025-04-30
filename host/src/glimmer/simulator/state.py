@@ -87,6 +87,7 @@ class SimulatorState:
     visualizer: VisualizerState = field(default_factory=lambda: VisualizerState())
 
     # Other config & state
+    workplane_z: float = 5  # The Z-height where the nozzle just touches the top of the datum board.
     datum_board_position: TupleXY = (200, 200)
     nozzle_mark_circle: TupleXYR | None = None
 
@@ -95,8 +96,8 @@ class SimulatorState:
     parts: list[PartState] = field(default_factory=list)
 
     def __post_init__(self):
-        self.left_nozzle = NozzleState.create_left(self.xy, lambda: self.a_axis)
-        self.right_nozzle = NozzleState.create_right(self.xy, lambda: self.b_axis)
+        self.left_nozzle = NozzleState.create_left(self.left_xyz, lambda: self.a_axis)
+        self.right_nozzle = NozzleState.create_right(self.right_xyz, lambda: self.b_axis)
         self.top_camera = CameraState.create_top(self.xy)
         self.bottom_camera = CameraState.create_bottom()
 
@@ -108,6 +109,17 @@ class SimulatorState:
 
     def xy(self) -> Vec2:
         return Vec2(self.x_axis, self.y_axis)
+
+    def xyz(self) -> Vec3:
+        return Vec3(self.x_axis, self.y_axis, self.z_axis)
+
+    def left_xyz(self) -> Vec3:
+        return self.xyz()
+
+    def right_xyz(self) -> Vec3:
+        x, y, z = self.xyz()
+        _, z_max = self.z_limits
+        return Vec3(x, y, z_max - z)
 
     def safe_z(self) -> float:
         return sum(self.z_limits) / 2
@@ -136,7 +148,7 @@ class SimulatorState:
 
 @dataclass(kw_only=True)
 class NozzleState:
-    _xy: Callable[..., Vec2] = Vec2.zero
+    _xyz: Callable[..., Vec3] = Vec3.zero
     _rotation: Callable[..., float] = lambda: 0
 
     # offset from top camera to nozzle, same as NozzleSettings.offset
@@ -148,15 +160,21 @@ class NozzleState:
     part: Part | None = None
 
     @classmethod
-    def create_left(cls, xy: Callable[..., Vec2], rotation: Callable[..., float], **kwargs):
-        return cls(_xy=xy, _rotation=rotation, offset=(-23, -70), **kwargs)
+    def create_left(cls, xyz: Callable[..., Vec3], rotation: Callable[..., float], **kwargs):
+        return cls(_xyz=xyz, _rotation=rotation, offset=(-23, -70), **kwargs)
 
     @classmethod
-    def create_right(cls, xy: Callable[..., Vec2], rotation: Callable[..., float], **kwargs):
-        return cls(_xy=xy, _rotation=rotation, offset=(23, -70), **kwargs)
+    def create_right(cls, xyz: Callable[..., Vec3], rotation: Callable[..., float], **kwargs):
+        return cls(_xyz=xyz, _rotation=rotation, offset=(23, -70), **kwargs)
+
+    def xyz(self):
+        xyz = self._xyz()
+        offset = Vec2(self.offset)
+        xy_ = xyz.xy + offset
+        return Vec3(xy_, xyz.z)
 
     def position(self) -> Vec2:
-        return self._xy() + Vec2(self.offset)
+        return self.xyz().xy
 
     def rotation(self) -> Angle:
         return Angle(degrees=self._rotation())
@@ -242,7 +260,7 @@ class Board:
 
     def bbox3(self):
         bb2 = self.bbox2()
-        return BBox3(Vec3(*bb2.start, 0), Vec3(*bb2.end, self.thickness))
+        return BBox3(Vec3(bb2.start.x, bb2.start.y, 0), Vec3(bb2.end.x, bb2.end.y, self.thickness))
 
 
 @dataclass(kw_only=True)
@@ -312,7 +330,7 @@ class Part:
 
     def bbox3(self):
         bb2 = self.bbox2()
-        return BBox3(Vec3(*bb2.start, 0), Vec3(*bb2.end, self.thickness))
+        return BBox3(Vec3(bb2.start, 0), Vec3(bb2.end, self.thickness))
 
 
 @dataclass(kw_only=True)
@@ -321,11 +339,18 @@ class PartState:
     position: Vec2Like = (0, 0)
     rotation: AngleOrDegrees = 0
     pose_: Matrix3 | None = None
+    z: float = 0
+
+    def xy(self) -> Vec2:
+        return Vec2(self.position)
+
+    def xyz(self) -> Vec3:
+        return Vec3(self.xy(), self.z)
 
     def pose(self) -> Matrix3:
         if self.pose_ is not None:
             return self.pose_
-        return Matrix3.create_translation(self.position) @ Matrix3.create_rotation(self.rotation)
+        return Matrix3.create_translation(self.xy()) @ Matrix3.create_rotation(self.rotation)
 
     def posed_obb(self):
         if self.part is None:
@@ -381,6 +406,7 @@ class CameraState:
 
 @dataclass(kw_only=True)
 class VisualizerState:
+    # TODO: Move overview_render_size to Visualizer
     overview_render_size: ImageSize = (2000, 2000)
     debug_color: Color = "#f0f"
     workspace_color: Color = "#111"

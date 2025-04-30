@@ -11,11 +11,11 @@ from typing import ClassVar, final, override
 from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Color
 from glimmer.common.canvas2d.skia import SkiaSVGImage
-from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2Like
+from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2, Vec2Like
 from glimmer.simulator.state import BoardState, NozzleState, PartState, SimulatorState
 from glimmer.vision import Drawing
 
-from .helpers import draw_image_upright
+from .helpers import draw_image_upright, is_visible_in_profile
 
 _M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg", "glimmer.simulator"))
 
@@ -25,7 +25,7 @@ type ValueOrFn[T, S = Node] = Callable[[S], T] | T
 
 @dataclass(kw_only=True)
 class Node:
-    state: SimulatorState = field(init=False, default_factory=SimulatorState)
+    state: SimulatorState = field(default_factory=SimulatorState)
 
     def is_debug_enabled(self) -> bool:
         return self.state.visualizer.show_debug_markers
@@ -76,15 +76,28 @@ class WorkspaceNode(Node):
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
-        if view not in ("top", "overview"):
-            return
-
         state = self.state
-        bbox = state.limits_bbox().xy
         workspace_color = state.visualizer.workspace_color
         grid_color = state.visualizer.grid_color
-        drawing.draw_rect(bbox, fill_color=workspace_color, stroke_color=grid_color, thickness=0.5)
-        drawing.draw_grid(bbox.start, spacing=50, extents=bbox, stroke_color=grid_color, thickness=0.5)
+        workplane_z = state.workplane_z
+        bbox3 = state.limits_bbox()
+        bbxy = bbox3.xy
+        bbxz = bbox3.xz
+
+        match view:
+            case "top" | "overview":
+                drawing.draw_rect(bbxy, fill_color=workspace_color, stroke_color=grid_color, thickness=0.5)
+                drawing.draw_grid(bbxy.start, spacing=50, extents=bbxy, stroke_color=grid_color, thickness=0.5)
+
+            case "profile":
+                drawing.draw_rect(bbxz, fill_color=workspace_color, stroke_color=grid_color, thickness=0.5)
+                drawing.draw_grid(bbxz.start, spacing=5, extents=bbxz, stroke_color=grid_color, thickness=0.5)
+                drawing.draw_polyline(
+                    [(bbxz.start.x, workplane_z), (bbxz.end.x, workplane_z)], stroke_color="#f00", thickness=0.5
+                )
+
+            case _:
+                pass
 
 
 @dataclass(kw_only=True)
@@ -93,7 +106,7 @@ class WorkspaceBoardsNode(Node):
 
     def _board_nodes(self):
         for board_state in self.state.boards:
-            yield BoardNode(board_state=board_state)
+            yield BoardNode(state=self.state, board_state=board_state)
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
@@ -110,7 +123,7 @@ class WorkspacePartsNode(Node):
 
     def _part_nodes(self):
         for part_state in self.state.parts:
-            yield PartNode(part_state=part_state)
+            yield PartNode(state=self.state, part_state=part_state)
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
@@ -126,20 +139,33 @@ class BoardNode(Node):
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
-        if view not in ("top", "overview"):
-            return
-
         if not (board_state := self.reify(self.board_state)).board:
             return
 
-        img = board_state.board.image
-        bb = board_state.posed_obb()
-        draw_image_upright(img, drawing.context, dst=bb)
+        board = board_state.board
+        obb = board_state.posed_obb()
+        img = board.image
 
-        if self.is_debug_enabled():
-            bb = board_state.posed_obb()
-            drawing.draw_rotated_rect(bb, stroke_color="#f0f", thickness=0.5)
-            drawing.draw_circle(*board_state.position, radius=3, stroke_color="#f0f", thickness=1)
+        match view:
+            case "top" | "overview":
+                draw_image_upright(img, drawing.context, dst=obb)
+
+                if self.is_debug_enabled():
+                    drawing.draw_rotated_rect(obb, stroke_color="#f0f", thickness=0.5)
+                    drawing.draw_circle(*board_state.position, radius=3, stroke_color="#f0f", thickness=1)
+
+            case "profile":
+                bb = obb.bbox2d
+                if not is_visible_in_profile(self.state, bb):
+                    return
+
+                z = self.state.workplane_z
+                bb = BBox2((bb.start.x, z), (bb.end.x, z - board.thickness))
+
+                drawing.draw_rect(bb, fill_color="#3f3")
+
+            case _:
+                pass
 
 
 @dataclass(kw_only=True)
@@ -236,14 +262,15 @@ class NozzleNode(ContainerNode):
     part: PartNode = field(init=False)
 
     def __post_init__(self):
-        self.part = PartNode(part_state=lambda _: self.get_part_state())
+        self.part = PartNode(state=self.state, part_state=lambda _: self.get_part_state())
         self.children = [self.part]
 
     def get_part_state(self) -> PartState:
         state = self.reify(self.nozzle_state)
         part = state.part
         pose = state.part_pose()
-        return PartState(part=part, pose_=pose)
+        z = state.xyz().z
+        return PartState(part=part, pose_=pose, z=z)
 
     @override
     def draw_self(self, *, drawing: Drawing, view: str, **kwargs):
@@ -346,6 +373,21 @@ class NozzleNode(ContainerNode):
                         feature_size=0.2,
                     )
 
+            case "profile":
+                x, y, z = state.xyz()
+
+                # Nozzle tip circles
+                # TODO: Show runout?
+                for c_d, c_z, c_color in self._NOZZLE_CIRCLES:
+                    drawing.draw_circle(position.x, z + c_z, radius=c_d / 2, fill_color=c_color)
+                    pass
+
+                position = Vec2(position.x, z)
+                drawing.draw_circle(*position, radius=1, fill_color="#f00")
+
+                tip_position = Vec2(tip_position.x, z)
+                drawing.draw_circle(*tip_position, radius=0.5, fill_color="#ff0")
+
             case _:
                 pass
 
@@ -366,37 +408,55 @@ class PartNode(Node):
         if not (part := part_state.part):
             return
 
+        z = part_state.xyz().z
+        thickness = part.thickness
         pose = part_state.pose()
         center = pose.map_origin()
         direction = pose.map_vector((1, 0))
-        bb = part_state.posed_obb()
+        bb = part.bbox2()
+        obb = part_state.posed_obb()
 
         match view:
             case "top" | "overview":
                 image = part.top_image
+                draw_image_upright(image, drawing.context, dst=obb)
+                self._draw_debug_markers(drawing, pose, center, direction, bb)
+
             case "bottom":
                 image = part.bottom_image
+                draw_image_upright(image, drawing.context, dst=obb)
+                self._draw_debug_markers(drawing, pose, center, direction, bb)
+
+            case "profile":
+                bb = obb.bbox2d
+
+                if not is_visible_in_profile(self.state, bb):
+                    return
+
+                bb = BBox2((bb.start.x, z), (bb.end.x, z - thickness))
+                drawing.draw_rect(bb, fill_color="#ff3")
+
             case _:
                 return
 
-        draw_image_upright(image, drawing.context, dst=bb)
+    def _draw_debug_markers(self, drawing, pose, center, direction, bb):
+        if not self.is_debug_enabled():
+            return
 
-        if self.is_debug_enabled():
-            color = colormaps.nth(colormaps.qualitative_light(), 10)
+        color = colormaps.nth(colormaps.qualitative_light(), 10)
 
-            # Reticle showing part center and orientation
-            drawing.draw_reticle(
-                *center,
-                radius=1.2,
-                direction=direction,
-                feature_size=0.3,
-                stroke_color=color,
-                thickness=0.1,
-            )
+        # Reticle showing part center and orientation
+        drawing.draw_reticle(
+            *center,
+            radius=1.2,
+            direction=direction,
+            feature_size=0.3,
+            stroke_color=color,
+            thickness=0.1,
+        )
 
-            # outline showing part size
-            bb = part.bbox2()
-            drawing.context.save()
-            drawing.context.transform(*pose.to_affine())
-            drawing.draw_rect(bb, stroke_color=color, thickness=0.1)
-            drawing.context.restore()
+        # outline showing part size
+        drawing.context.save()
+        drawing.context.transform(*pose.to_affine())
+        drawing.draw_rect(bb, stroke_color=color, thickness=0.1)
+        drawing.context.restore()

@@ -16,7 +16,7 @@ from glimmer.vision.image_grid_chart import ImageGridChart
 
 from .scenes import SimulatorScene
 
-type ViewName = Literal["top", "bottom", "overview"]
+type ViewName = Literal["top", "bottom", "overview", "profile"]
 
 
 @dataclass(kw_only=True)
@@ -107,3 +107,8 @@ class Visualizer:
                 return self.state.top_camera.pose()
             case "bottom":
                 return self.state.bottom_camera.pose()
+            case "profile":
+                return CameraPose.create_from_bbox2_and_image_size(
+                    self.state.limits_bbox().xz,
+                    image_size=(2000, 400),
+                )
