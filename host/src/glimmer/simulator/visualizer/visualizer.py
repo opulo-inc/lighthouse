@@ -9,9 +9,7 @@ from typing import Literal
 
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import CameraPose, ImageSize
-from glimmer.pnp._test_helpers import load_reference_placements
-from glimmer.pnp.board_posed_placements import BoardPosedPlacements
-from glimmer.simulator.state import Board, BoardState, SimulatorState
+from glimmer.simulator.state import BoardState, SimulatorState
 from glimmer.simulator.visualizer.helpers import create_drawing_from_camera
 from glimmer.vision import VisionImage
 from glimmer.vision.image_grid_chart import ImageGridChart
@@ -129,63 +127,3 @@ class Visualizer:
                 return self.state.top_camera.pose()
             case "bottom":
                 return self.state.bottom_camera.pose()
-
-
-def main():
-    v = Visualizer()
-    state = SimulatorState()
-    # state.visualizer.show_debug_markers = True
-    state.a_axis = 20
-    state.b_axis = -20
-    state.left_nozzle.set_part("QFN-16-1EP_3x3mm_P0.5mm_EP1.8x1.8mm", pick_offset=(0, 0), pick_rotation=0)
-    state.boards.append(
-        BoardState(
-            board=Board.load("ftp"),
-            position=(250, 200),
-            rotation=15,
-        )
-    )
-    # state.parts.append(
-    #     PartState(
-    #         # part=Part.load("LQFP-32_5x5mm_P0.5mm"),
-    #         part=Part.load("QFN-16-1EP_3x3mm_P0.5mm_EP1.8x1.8mm"),
-    #         position=state.datum_board_position,
-    #         rotation=20,
-    #     )
-    # )
-    state.top_camera.pixels_per_mm = 30
-
-    # state.x_axis, state.y_axis = state.datum_board_position
-    # v.render_top_camera(state).to_image().save("top_camera.png")
-    # v.render_overview(state).to_image().save("overview.png")
-
-    state.set_left_nozzle_position(state.bottom_camera.position())
-    v.render_bottom(state=state).save("bottom_camera.png")
-
-    state.set_left_nozzle_position(state.datum_board_position)
-    state.drop_part(state.left_nozzle)
-
-    state.set_xy(state.datum_board_position)
-    v.render_top(state=state).save("top_camera.png")
-    v.render(state=state, view="overview").save("overview.png")
-
-    ###
-
-    placements = load_reference_placements()
-    board_pose = state.boards[0].pose()
-    posed_placements = BoardPosedPlacements(board_pose=board_pose, placements=placements)
-
-    for placement in posed_placements:
-        state.left_nozzle.set_part(part="D_0603_1608Metric")
-        state.set_left_nozzle_position(placement.world_position())
-        # state.a_axis = board_pose.rotation.degrees + placement.rotation.degrees
-        state.a_axis = placement.world_rotation().degrees
-        state.drop_part(state.left_nozzle)
-
-    v.render_board(state=state, render_size=(2048, 2048)).save("board.png")
-
-    v.render_multiview(state=state).save("multiview.png")
-
-
-if __name__ == "__main__":
-    main()

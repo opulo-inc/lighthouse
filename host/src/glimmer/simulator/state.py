@@ -112,6 +112,9 @@ class SimulatorState:
     def safe_z(self) -> float:
         return sum(self.z_limits) / 2
 
+    def set_xy(self, xy: Vec2Like):
+        self.x_axis, self.y_axis = xy
+
     def set_left_nozzle_position(self, xy: Vec2Like):
         xy = Vec2(xy) - self.left_nozzle.offset
         self.x_axis, self.y_axis = xy
@@ -119,6 +122,16 @@ class SimulatorState:
     def set_right_nozzle_position(self, xy: Vec2Like):
         xy = Vec2(xy) - self.right_nozzle.offset
         self.x_axis, self.y_axis = xy
+
+    def drop_part(self, nozzle: NozzleState):
+        # TODO: WIP. Needs to also handle Z.
+        if not nozzle.part:
+            return
+
+        pose = nozzle.part_pose()
+        part_state = PartState(part=nozzle.part, pose_=pose)
+
+        self.parts.append(part_state)
 
 
 @dataclass(kw_only=True)
@@ -161,7 +174,7 @@ class NozzleState:
         runout = center + Vec2(r, 0).rotate(Angle(degrees=total_rotation))
         return runout
 
-    def part_transform(self):
+    def part_pose(self):
         return (
             Matrix3.create_identity()
             .translate(self.tip_position())
