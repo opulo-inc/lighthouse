@@ -11,7 +11,6 @@ from typing import cast
 import numpy as np
 
 from glimmer.common.geometry import Vec2
-from glimmer.vision import VisionImage
 
 from .lumen_simulator import SimulatorState
 from .state import Part
@@ -50,7 +49,7 @@ def main():
         state.x_axis, state.y_axis = state.bottom_camera.position() - nozzle_state.offset + Vec2(x, y)
         state.visualizer.show_debug_markers = show_debug_markers
 
-        render = VisionImage(visualizer.render_bottom_camera(state))
+        render = visualizer.render_bottom(state=state)
 
         render.to_colorspace("BGRA")
         cv2.imshow(win, render.mat)
