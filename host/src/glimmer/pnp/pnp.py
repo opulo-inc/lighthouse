@@ -86,7 +86,7 @@ class PickAndPlace:
             adjusted = state.head_position + nozzle.offset
             z = motion_position[f"z_{name}"]
             rotation = motion_position[f"r_{name}"]
-            state.nozzles[name].position = Vec3(*adjusted, z)
+            state.nozzles[name].position = Vec3(adjusted, z)
             state.nozzles[name].rotation = Angle(degrees=rotation)
 
         # If not connected, clear any previous calibration

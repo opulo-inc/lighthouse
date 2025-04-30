@@ -126,7 +126,7 @@ class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
 class NozzleMarkOffsetCalibrationRobot(NozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
     @override
     def default_nozzle_mark_position(self) -> Vec3:
-        return Vec3(*self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z)
+        return Vec3(self.pnp.settings.homing_fiducial_position, self.pnp.settings.workplane_z)
 
     @override
     def capture_image(self) -> VisionImage:
