@@ -4,13 +4,21 @@
 
 from ._bboxbase import BBoxBase
 from .bbox2 import BBox2
-from .vec3 import Vec3
+from .vec3 import Vec3, Vec3Like
 
 
-class BBox3(BBoxBase, vectype=Vec3):
+class BBox3(BBoxBase[Vec3, Vec3Like], vectype=Vec3):
     @property
     def xy(self) -> BBox2:
         return BBox2(self.start.xy, self.end.xy)
+
+    @property
+    def xz(self) -> BBox2:
+        return BBox2(self.start.xz, self.end.xz)
+
+    @property
+    def yz(self) -> BBox2:
+        return BBox2(self.start.yz, self.end.yz)
 
     @property
     def w(self) -> float:

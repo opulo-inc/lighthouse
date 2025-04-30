@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .matrix3 import Matrix3
 
 
-class BBox2(BBoxBase, vectype=Vec2):
+class BBox2(BBoxBase[Vec2, Vec2Like], vectype=Vec2):
     @classmethod
     def create_center_and_size(cls, center: Vec2Like, size: Vec2Like):
         center = Vec2(center)

@@ -7,7 +7,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections.abc import Sequence
-from typing import Any, ClassVar, Self, override
+from typing import Any, ClassVar, Self, cast, override
 
 import numpy as np
 import pydantic
@@ -22,7 +22,7 @@ from .string_formatting import (
 )
 
 
-class BBoxBase[VecT: VecBase]:
+class BBoxBase[VecT: VecBase, VecLikeT = VecT]:
     __slots__ = (
         "_end",
         "_start",
@@ -35,13 +35,15 @@ class BBoxBase[VecT: VecBase]:
         super().__init_subclass__(**kwargs)
         cls._vectype = vectype
 
-    def __init__(self, start: VecT, end: VecT):
+    def __init__(self, start: VecT | VecLikeT, end: VecT | VecLikeT):
         super().__init__()
-        self._start, self._end = _start_end_from_points(self._vectype, (start, end))
+        # Casting to avoid unnecessarily converting VecLike.
+        start_, end_ = cast(tuple[tuple[float, ...], ...], (start, end))
+        self._start, self._end = _start_end_from_points(self._vectype, (start_, end_))
 
     @classmethod
-    def __v(cls, *elements: float) -> VecT:
-        return cls._vectype(*elements)
+    def __v(cls, v: VecT | VecLikeT | tuple[float, ...]) -> VecT:
+        return cls._vectype(v)
 
     @classmethod
     def dimensions(cls):
@@ -56,14 +58,17 @@ class BBoxBase[VecT: VecBase]:
         return cls(cls._vectype.zero(), cls._vectype.zero())
 
     @classmethod
-    def create_from_points(cls, *points: VecT):
+    def create_from_points(cls, *points: VecT | VecLikeT):
         if len(points) < 2:
             return cls.create_empty()
 
         if len(points) == 2:
             return cls(*points)
 
-        return cls(*_start_end_from_points(cls._vectype, points))
+        # Casting to avoid unnecessarily converting VecLike.
+        points_ = cast(Sequence[tuple[float, ...]], points)
+
+        return cls(*_start_end_from_points(cls._vectype, points_))
 
     @classmethod
     def create_combined(cls, *boxes: Self):
@@ -84,7 +89,7 @@ class BBoxBase[VecT: VecBase]:
 
     @property
     def center(self) -> VecT:
-        return self.__v(*np.mean([[*self.start], [*self.end]], axis=0))
+        return self.__v(np.mean([[*self.start], [*self.end]], axis=0))
 
     @property
     def size(self) -> VecT:
@@ -110,8 +115,8 @@ class BBoxBase[VecT: VecBase]:
             msg = f"{self.__class__.__name__}.grow() takes {self.dimensions()} arguments"
             raise TypeError(msg)
 
-        start = self._start - self.__v(*offsets)
-        end = self._end + self.__v(*offsets)
+        start = self._start - self.__v(offsets)
+        end = self._end + self.__v(offsets)
 
         return self.__class__(start, end)
 
@@ -119,16 +124,20 @@ class BBoxBase[VecT: VecBase]:
     # Comparison
     #
 
-    def contains(self, other: Self | VecT) -> bool:
-        if isinstance(other, VecBase):
-            return self.contains_point(other=other)
-        return self.contains_bbox(other)
+    def contains(self, other: Self | VecT | VecLikeT) -> bool:
+        if isinstance(other, self.__class__):
+            return self.contains_bbox(other)
+        # casting because type narrowing doesn't quite work right for the isinstance check above
+        other_ = cast(VecT | VecLikeT, other)
+        return self.contains_point(other=other_)
 
     def contains_bbox(self, other: Self) -> bool:
         return self.contains_point(other.start) and self.contains_point(other.end)
 
-    def contains_point(self, other: VecT) -> bool:
-        for v, low, high in zip(other, self._start, self._end, strict=True):
+    def contains_point(self, other: VecT | VecLikeT) -> bool:
+        other_ = self.__v(other)
+
+        for v, low, high in zip(other_, self._start, self._end, strict=True):
             if v < low:
                 return False
             if v > high:
@@ -178,7 +187,7 @@ class BBoxBase[VecT: VecBase]:
     def __iter__(self):
         return iter((self._start, self._end))
 
-    def __contains__(self, other: VecT):
+    def __contains__(self, other: VecLikeT):
         return self.contains_point(other)
 
     #
@@ -243,7 +252,9 @@ class BBoxBase[VecT: VecBase]:
         return schema
 
 
-def _start_end_from_points[VecT: VecBase](vec_t: type[VecT], points: Sequence[VecT]) -> tuple[VecT, VecT]:
+def _start_end_from_points[VecT: VecBase](
+    vec_t: type[VecT], points: Sequence[VecT] | Sequence[tuple[float, ...]]
+) -> tuple[VecT, VecT]:
     points_ = np.array(points, dtype=float)
 
     start = np.min(points_, axis=0)
