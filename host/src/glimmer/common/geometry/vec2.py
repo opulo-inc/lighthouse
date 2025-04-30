@@ -55,6 +55,9 @@ class Vec2(VecBase, dimensions=2):
             case np.ndarray():
                 super().__init__(*x.flat)
             case _:
+                # NOTE: Always call superclass __init__ before raising exceptions to prevent errors if __repr__/__str__
+                # is called while printing the backtrace.
+                super().__init__(0, 0)
                 clsname = self.__class__.__name__
                 msg = f"{clsname}() expects either two floats, a tuple or sequence of two floats, or a {clsname}, received {x=!r} {y=!r}"
                 raise ValueError(msg)

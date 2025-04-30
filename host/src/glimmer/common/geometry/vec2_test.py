@@ -6,7 +6,6 @@ from typing import Any
 
 import pydantic
 import pytest
-import rich.pretty
 from pydantic import TypeAdapter
 
 from .angle import Angle
@@ -136,9 +135,6 @@ def test_repr():
 
     repr_ = repr(a)
     assert repr_ == "Vec2(10, 42)"
-
-    rrepr = rich.pretty.pretty_repr(a)
-    assert rrepr == "Vec2(10.0, 42.0)"
 
 
 def test_str_format():

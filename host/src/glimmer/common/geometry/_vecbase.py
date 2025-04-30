@@ -28,6 +28,9 @@ class VecBase(metaclass=InstancePassthroughMeta):
 
     def __init__(self, *elements: SupportsFloat):
         super().__init__()
+        # NOTE: Always initialize _elements before raising exceptions to prevent errors if __repr__/__str__
+        # is called while printing the backtrace.
+        self._elements = (0,) * self.dimensions
 
         if len(elements) != self.dimensions:
             msg = f"{self.__class__.__name__} expects {self.dimensions} values"
@@ -144,9 +147,6 @@ class VecBase(metaclass=InstancePassthroughMeta):
     @override
     def __repr__(self) -> str:
         return self.__format__(":l")
-
-    def __rich_repr__(self):
-        yield from self
 
     #
     # Pydantic
