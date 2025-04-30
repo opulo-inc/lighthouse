@@ -195,7 +195,7 @@ class CameraFrameNode(Node):
     """Draws a box representing the camera's viewport in the overview."""
 
     camera_pose: ValueOrFn[CameraPose]
-    color: Color = "#0f0"
+    color: Color = "#0ff"
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
