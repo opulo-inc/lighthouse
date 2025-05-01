@@ -80,7 +80,7 @@ class WorkspaceNode(Node):
         workspace_color = state.visualizer.workspace_color
         grid_color = state.visualizer.grid_color
         workplane_z = state.workplane_z
-        bbox3 = state.limits_bbox()
+        bbox3 = state.limits()
         bbxy = bbox3.xy
         bbxz = bbox3.xz
 

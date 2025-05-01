@@ -105,7 +105,7 @@ class Visualizer:
         match view:
             case "overview":
                 return CameraPose.create_from_bbox2_and_image_size(
-                    self.state.limits_bbox().xy,
+                    self.state.limits().xy,
                     image_size=self.state.visualizer.overview_render_size,
                 )
             case "top":
@@ -114,6 +114,6 @@ class Visualizer:
                 return self.state.bottom_camera.pose()
             case "profile":
                 return CameraPose.create_from_bbox2_and_image_size(
-                    self.state.limits_bbox().xz,
+                    self.state.limits().xz,
                     image_size=(2000, 400),
                 )

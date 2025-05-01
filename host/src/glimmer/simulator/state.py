@@ -12,7 +12,7 @@ import functools
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Literal, overload
 
 from glimmer.cameraio import CameraControlValues
 from glimmer.common import resources
@@ -32,6 +32,7 @@ from glimmer.common.geometry import (
     Vec2,
     Vec2Like,
     Vec3,
+    Vec3Like,
 )
 from glimmer.pnp.board_pose import BoardPose
 
@@ -88,52 +89,179 @@ class SimulatorState:
 
     # Other config & state
     workplane_z: float = 5  # The Z-height where the nozzle just touches the top of the datum board.
-    datum_board_position: TupleXY = (200, 200)
+    focal_z: float = 31.5
     nozzle_mark_circle: TupleXYR | None = None
 
     # Boards & parts
     boards: list[BoardState] = field(default_factory=list)
     parts: list[PartState] = field(default_factory=list)
+    datum_board: BoardState = field(init=False)
 
     def __post_init__(self):
-        self.left_nozzle = NozzleState.create_left(self.left_xyz, lambda: self.a_axis)
-        self.right_nozzle = NozzleState.create_right(self.right_xyz, lambda: self.b_axis)
+        self.left_nozzle = NozzleState.create_left(self.left_xyz, lambda: self.left_r().degrees)  # TODO: Switch to xyzr
+        self.right_nozzle = NozzleState.create_right(self.right_xyz, lambda: self.left_r().degrees)
         self.top_camera = CameraState.create_top(self.xy)
         self.bottom_camera = CameraState.create_bottom()
+        self.datum_board = BoardState.create_datum()
 
-    def limits_bbox(self) -> BBox3:
+    def limits(self) -> BBox3:
         x0, x1 = self.x_limits
         y0, y1 = self.y_limits
         z0, z1 = self.z_limits
         return BBox3((x0, y0, z0), (x1, y1, z1))
 
-    def xy(self) -> Vec2:
-        return Vec2(self.x_axis, self.y_axis)
-
     def xyz(self) -> Vec3:
         return Vec3(self.x_axis, self.y_axis, self.z_axis)
 
-    def left_xyz(self) -> Vec3:
-        return self.xyz()
+    def move_xyz(self, xyz: Vec3Like):
+        self.x_axis, self.y_axis, self.z_axis = xyz
 
-    def right_xyz(self) -> Vec3:
-        x, y, z = self.xyz()
-        _, z_max = self.z_limits
-        return Vec3(x, y, z_max - z)
+    def xy(self) -> Vec2:
+        return Vec2(self.x_axis, self.y_axis)
+
+    def move_xy(self, xy: Vec2Like):
+        self.x_axis, self.y_axis = xy
 
     def safe_z(self) -> float:
         return sum(self.z_limits) / 2
 
-    def set_xy(self, xy: Vec2Like):
-        self.x_axis, self.y_axis = xy
+    def move_safe_z(self):
+        self.move_xyz(Vec3(self.xy(), self.safe_z()))
 
-    def set_left_nozzle_position(self, xy: Vec2Like):
-        xy = Vec2(xy) - self.left_nozzle.offset
-        self.x_axis, self.y_axis = xy
+    def left_xyz(self) -> Vec3:
+        return self.xyz() + Vec3(self.left_nozzle.offset, 0)
 
-    def set_right_nozzle_position(self, xy: Vec2Like):
-        xy = Vec2(xy) - self.right_nozzle.offset
-        self.x_axis, self.y_axis = xy
+    def right_xyz(self) -> Vec3:
+        _, z_max = self.z_limits
+        _, _, z = self.xyz()
+        return self.xyz() + Vec2(self.right_nozzle.offset, z_max - z)
+
+    def left_r(self) -> Angle:
+        return Angle(degrees=self.a_axis)
+
+    def right_r(self) -> Angle:
+        return Angle(degrees=self.b_axis)
+
+    def left_xy(self) -> Vec2:
+        return self.left_xyz().xy
+
+    def right_xy(self) -> Vec2:
+        return self.right_xyz().xy
+
+    def move_left_xyzr(self, xyz: Vec3Like, r: AngleOrDegrees):
+        self.move_xyz(Vec3(xyz) - Vec3(self.left_nozzle.offset, 0))
+        self.a_axis = Angle(degrees=r).degrees
+
+    def move_right_xyzr(self, xyz: Vec3Like, r: AngleOrDegrees):
+        _, z_max = self.z_limits
+        xyz = Vec3(xyz)
+        xy = xyz.xy - self.right_nozzle.offset
+        z = z_max - xyz.z
+        self.move_xyz(Vec3(xy, z))
+        self.b_axis = Angle(degrees=r).degrees
+
+    def move_left_xyz(self, xyz: Vec3Like):
+        return self.move_left_xyzr(xyz, self.left_r())
+
+    def move_right_xyz(self, xyz: Vec3Like):
+        return self.move_left_xyzr(xyz, self.right_r())
+
+    def move_left_xy(self, xy: Vec2Like):
+        self.move_left_xyz(Vec3(xy, self.left_xyz().z))
+
+    def move_right_xy(self, xy: Vec2Like):
+        self.move_right_xyz(Vec3(xy, self.right_xyz().z))
+
+    def move_left_z(self, z: float):
+        xyz = self.left_xyz()
+        self.move_left_xyz(Vec3(xyz.xy, z))
+
+    def move_right_z(self, z: float):
+        xyz = self.right_xyz()
+        self.move_right_xyz(Vec3(xyz.xy, z))
+
+    def move_left_r(self, r: AngleOrDegrees):
+        self.move_left_xyzr(self.left_xyz(), r)
+
+    def move_right_r(self, r: AngleOrDegrees):
+        self.move_left_xyzr(self.left_xyz(), r)
+
+    def move_left_to_camera(self):
+        self.move_left_xyz(self.bottom_camera_xyz())
+
+    def move_right_to_camera(self):
+        self.move_right_xyz(self.bottom_camera_xyz())
+
+    def bottom_camera_xyz(self) -> Vec3:
+        return Vec3(self.bottom_camera.position(), self.focal_z)
+
+    def datum_xy(self) -> Vec2:
+        return Vec2(self.datum_board.position)
+
+    def move_to_datum(self):
+        self.move_xy(self.datum_xy())
+
+    def move_left_to_datum(self):
+        self.move_left_xyz(Vec3(self.datum_xy(), self.safe_z()))
+
+    def move_right_to_datum(self):
+        self.move_right_xyz(Vec3(self.datum_xy(), self.safe_z()))
+
+    @overload
+    def add_board(self, board: BoardState, /): ...
+    @overload
+    def add_board(self, info: BoardInfo | str, /, position: Vec2Like, rotation: AngleOrDegrees = 0): ...
+
+    def add_board(
+        self,
+        board_or_info: BoardState | BoardInfo | str,
+        /,
+        position: Vec2Like = (0, 0),
+        rotation: AngleOrDegrees = 0,
+    ) -> BoardState:
+        if not isinstance(board_or_info, BoardState):
+            board = BoardState.create(board_or_info, position=position, rotation=rotation)
+        else:
+            board = board_or_info
+
+        self.boards.append(board)
+        return board
+
+    @overload
+    def add_part(self, part: PartState, /): ...
+    @overload
+    def add_part(
+        self,
+        info: PartInfo | str,
+        /,
+        position: Vec2Like,
+        rotation: AngleOrDegrees = 0,
+        z_top: float | None = None,
+        z_bottom: float | None = None,
+    ): ...
+
+    def add_part(
+        self,
+        part_or_info: PartState | PartInfo | str,
+        /,
+        position: Vec2Like = (0, 0),
+        rotation: AngleOrDegrees = 0,
+        z_top: float | None = None,
+        z_bottom: float | None = None,
+    ) -> PartState:
+        if not isinstance(part_or_info, PartState):
+            part = PartState.create(
+                part_or_info,
+                position=position,
+                rotation=rotation,
+                z_top=z_top,
+                z_bottom=z_bottom or (self.workplane_z if z_top is None else None),
+            )
+        else:
+            part = part_or_info
+
+        self.parts.append(part)
+        return part
 
     def grab_part(self, nozzle: NozzleState):
         if nozzle.part is not None:
@@ -141,7 +269,7 @@ class SimulatorState:
 
         xyz = nozzle.xyz()
 
-        for part in self.parts:
+        for n, part in enumerate(self.parts):
             posed = part.posed_bb3()
             if posed.contains_point(xyz):
                 obb = part.posed_obb()
@@ -153,8 +281,8 @@ class SimulatorState:
                     pick_offset=offset,
                     pick_rotation=rotation,
                 )
-                print(nozzle.pick_offset)
-                self.parts.remove(part)
+                self.parts.pop(n)
+
                 return True
 
         return False
@@ -173,7 +301,7 @@ class SimulatorState:
             bbxy = posed_bb.xy
             target_z = 0
             # see if the part is over a board. NOTE: this is approximate
-            for board in (*self.boards, self.datum_board()):
+            for board in (*self.boards, self.datum_board):
                 bb = board.posed_obb().bbox2
                 if bb.grow(*bbxy.size).contains_bbox(bb):
                     target_z = self.workplane_z
@@ -187,13 +315,6 @@ class SimulatorState:
         nozzle.set_part(None)
 
         return True
-
-    def datum_board(self) -> BoardState:
-        return BoardState(
-            info=BoardInfo.load("datum"),
-            position=self.datum_board_position,
-            rotation=0,
-        )
 
 
 @dataclass(kw_only=True)
@@ -219,9 +340,7 @@ class NozzleState:
 
     def xyz(self):
         xyz = self._xyz()
-        offset = Vec2(self.offset)
-        xy_ = xyz.xy + offset
-        return Vec3(xy_, xyz.z)
+        return xyz
 
     def position(self) -> Vec2:
         return self.xyz().xy
@@ -325,6 +444,25 @@ class BoardState:
     position: Vec2Like
     rotation: AngleOrDegrees
 
+    @classmethod
+    def create(cls, info: BoardInfo | str, position: Vec2Like, rotation: AngleOrDegrees = 0):
+        if isinstance(info, str):
+            info = BoardInfo.load(info)
+
+        return cls(
+            info=info,
+            position=position,
+            rotation=rotation,
+        )
+
+    @classmethod
+    def create_datum(cls, position: Vec2Like = (200, 200)):
+        return cls.create(
+            info="datum",
+            position=position,
+            rotation=0,
+        )
+
     def pose(self) -> BoardPose:
         return BoardPose.create_from_position_and_rotation(position=self.position, rotation=self.rotation)
 
@@ -396,6 +534,30 @@ class PartState:
     rotation: AngleOrDegrees = 0
     pose_: Matrix3 | None = None
     z: float = 0
+
+    @classmethod
+    def create(
+        cls,
+        info: PartInfo | str,
+        position: Vec2Like,
+        rotation: AngleOrDegrees = 0,
+        z_top: float | None = None,
+        z_bottom: float | None = None,
+    ):
+        if isinstance(info, str):
+            info = PartInfo.load(info)
+
+        if z_bottom is not None:
+            z = z_bottom + info.thickness
+        else:
+            z = z_top or 0
+
+        return cls(
+            info=info,
+            position=position,
+            rotation=rotation,
+            z=z,
+        )
 
     def xy(self) -> Vec2:
         return Vec2(self.position)

@@ -23,9 +23,7 @@ from .nodes import (
 class SimulatorScene(ContainerNode):
     def __post_init__(self):
         workspace = WorkspaceNode()
-        datum_board = BoardNode(
-            board_state=lambda n: n.state.datum_board(),
-        )
+        datum_board = BoardNode(board_state=lambda n: n.state.datum_board)
         boards = WorkspaceBoardsNode()
         parts = WorkspacePartsNode()
         bottom_camera = BottomCameraNode()
