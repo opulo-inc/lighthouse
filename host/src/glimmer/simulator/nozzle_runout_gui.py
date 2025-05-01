@@ -13,7 +13,7 @@ import numpy as np
 from glimmer.common.geometry import Vec2
 
 from .lumen_simulator import SimulatorState
-from .state import Part
+from .state import PartInfo
 from .visualizer import Visualizer
 
 
@@ -21,7 +21,7 @@ def main():
     visualizer = Visualizer()
     state = SimulatorState()
     nozzle_state = state.left_nozzle
-    all_parts = [None, *Part.all_parts()]
+    all_parts = [None, *PartInfo.list()]
 
     win = "window"
 

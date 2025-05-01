@@ -135,15 +135,65 @@ class SimulatorState:
         xy = Vec2(xy) - self.right_nozzle.offset
         self.x_axis, self.y_axis = xy
 
-    def drop_part(self, nozzle: NozzleState):
-        # TODO: WIP. Needs to also handle Z.
-        if not nozzle.part:
-            return
+    def grab_part(self, nozzle: NozzleState):
+        if nozzle.part is not None:
+            return False
 
+        xyz = nozzle.xyz()
+
+        for part in self.parts:
+            posed = part.posed_bb3()
+            if posed.contains_point(xyz):
+                obb = part.posed_obb()
+                offset = xyz.xy - obb.center
+                rotation = obb.rotation
+
+                nozzle.set_part(
+                    part.info,
+                    pick_offset=offset,
+                    pick_rotation=rotation,
+                )
+                print(nozzle.pick_offset)
+                self.parts.remove(part)
+                return True
+
+        return False
+
+    def drop_part(self, nozzle: NozzleState, *, gravity: bool = True):
+        part_state = nozzle.get_part_state()
+        if (info := part_state.info) is None:
+            return False
+
+        pose = part_state.pose()
+        posed_bb = part_state.posed_bb3()
         pose = nozzle.part_pose()
-        part_state = PartState(part=nozzle.part, pose_=pose)
+        z = nozzle.xyz().z
+
+        if gravity:
+            bbxy = posed_bb.xy
+            target_z = 0
+            # see if the part is over a board. NOTE: this is approximate
+            for board in (*self.boards, self.datum_board()):
+                bb = board.posed_obb().bbox2
+                if bb.grow(*bbxy.size).contains_bbox(bb):
+                    target_z = self.workplane_z
+                    break
+
+            z = target_z + info.thickness
+
+        part_state = PartState(info=info, pose_=pose, z=z)
 
         self.parts.append(part_state)
+        nozzle.set_part(None)
+
+        return True
+
+    def datum_board(self) -> BoardState:
+        return BoardState(
+            info=BoardInfo.load("datum"),
+            position=self.datum_board_position,
+            rotation=0,
+        )
 
 
 @dataclass(kw_only=True)
@@ -157,7 +207,7 @@ class NozzleState:
     runout_phase: float = 0
     pick_offset: Vec2Like = (0, 0)
     pick_rotation: AngleOrDegrees = 0
-    part: Part | None = None
+    part: PartInfo | None = None
 
     @classmethod
     def create_left(cls, xyz: Callable[..., Vec3], rotation: Callable[..., float], **kwargs):
@@ -197,19 +247,19 @@ class NozzleState:
             Matrix3.create_identity()
             .translate(self.tip_position())
             .rotate(self.rotation())
-            .rotate(Angle(degrees=self.pick_rotation))
             .translate(-Vec2(self.pick_offset))
+            .rotate(Angle(degrees=self.pick_rotation))
         )
 
     def set_part(
         self,
-        part: str | Part | None,
+        part: str | PartInfo | None,
         *,
         pick_offset: Vec2Like | None = None,
         pick_rotation: AngleOrDegrees | None = None,
     ):
         if isinstance(part, str):
-            part = Part.load(part)
+            part = PartInfo.load(part)
         self.part = part
 
         if pick_offset is not None:
@@ -217,9 +267,15 @@ class NozzleState:
         if pick_rotation is not None:
             self.pick_rotation = pick_rotation
 
+    def get_part_state(self) -> PartState:
+        part = self.part
+        pose = self.part_pose()
+        z = self.xyz().z
+        return PartState(info=part, pose_=pose, z=z)
+
 
 @dataclass(kw_only=True)
-class Board:
+class BoardInfo:
     name: str = ""
     width: float = 0
     height: float = 0
@@ -230,7 +286,7 @@ class Board:
 
     @classmethod
     @functools.lru_cache
-    def load(cls, name: str) -> Board:
+    def load(cls, name: str) -> BoardInfo:
         root = resources.path(f"boards/{name}")
         info = resources.read_toml(root / "board.toml")
         image_path = root / info["image"]
@@ -265,16 +321,16 @@ class Board:
 
 @dataclass(kw_only=True)
 class BoardState:
-    board: Board
+    info: BoardInfo
     position: Vec2Like
     rotation: AngleOrDegrees
 
-    def pose(self):
+    def pose(self) -> BoardPose:
         return BoardPose.create_from_position_and_rotation(position=self.position, rotation=self.rotation)
 
-    def posed_obb(self):
-        origin = Vec2(self.board.origin)
-        size = Vec2(self.board.size())
+    def posed_obb(self) -> OBBox2:
+        origin = Vec2(self.info.origin)
+        size = Vec2(self.info.size())
         center = size.scale(0.5) - origin
         bb = OBBox2(center, size, 0)
         pose = self.pose()
@@ -283,7 +339,7 @@ class BoardState:
 
 
 @dataclass(kw_only=True)
-class Part:
+class PartInfo:
     name: str = ""
     width: float = 0
     height: float = 0
@@ -296,7 +352,7 @@ class Part:
 
     @classmethod
     @functools.lru_cache
-    def load(cls, name: str) -> Part:
+    def load(cls, name: str) -> PartInfo:
         root = resources.path(f"parts/{name}")
         info = resources.read_toml(root / "part.toml")
         part = cls(
@@ -313,7 +369,7 @@ class Part:
 
     @classmethod
     @functools.cache
-    def all_parts(cls) -> list[str]:
+    def list(cls) -> list[str]:
         tomls = resources.path("parts").glob("**/part.toml")
         return sorted([info.parent.name for info in tomls])
 
@@ -335,7 +391,7 @@ class Part:
 
 @dataclass(kw_only=True)
 class PartState:
-    part: Part | None
+    info: PartInfo | None
     position: Vec2Like = (0, 0)
     rotation: AngleOrDegrees = 0
     pose_: Matrix3 | None = None
@@ -352,14 +408,29 @@ class PartState:
             return self.pose_
         return Matrix3.create_translation(self.xy()) @ Matrix3.create_rotation(self.rotation)
 
-    def posed_obb(self):
-        if self.part is None:
+    def posed_obb(self) -> OBBox2:
+        if self.info is None:
             return OBBox2.create_empty()
 
         pose = self.pose()
-        bb = self.part.bbox2()
+        bb = self.info.bbox2()
         obb = OBBox2.create_from_bbox2(bb)
         return obb.transform(pose)
+
+    def posed_bb3(self) -> BBox3:
+        if self.info is None:
+            return BBox3.create_empty()
+
+        # NOTE: This isn't a "perfect" bounding box because we don't have an OBBox3 class, so this just approximates
+        # it using the bounding BBox2 of the posed OBBox2.
+        posed_obb: OBBox2 = self.posed_obb()
+
+        z = self.z
+        thickness = self.info.thickness
+
+        bb2 = posed_obb.bbox2
+        bb3 = BBox3(Vec3(bb2.start, z), Vec3(bb2.end, z - thickness))
+        return bb3
 
 
 @dataclass(kw_only=True)

@@ -11,7 +11,7 @@ from typing import cast
 import cv2
 import numpy as np
 
-from glimmer.simulator.state import Part
+from glimmer.simulator.state import PartInfo
 from glimmer.vision import VisionImage
 
 from .part_alignment_simulation import simulate_once
@@ -20,7 +20,7 @@ from .vision.part_detection import PartDetectionError, PartDetector
 
 def _main():
     win = "window"
-    all_parts = [*Part.all_parts()]
+    all_parts = [*PartInfo.list()]
 
     def update(*args, **kwargs):
         target_rotation = cast(float, np.interp(cv2.getTrackbarPos("target", win), [0, 100], [-180, 180]))

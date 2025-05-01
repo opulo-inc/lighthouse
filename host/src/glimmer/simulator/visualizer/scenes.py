@@ -6,8 +6,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from glimmer.simulator.state import Board, BoardState
-
 from .nodes import (
     BoardNode,
     BottomCameraNode,
@@ -26,11 +24,7 @@ class SimulatorScene(ContainerNode):
     def __post_init__(self):
         workspace = WorkspaceNode()
         datum_board = BoardNode(
-            board_state=lambda n: BoardState(
-                board=Board.load("datum"),
-                position=n.state.datum_board_position,
-                rotation=0,
-            ),
+            board_state=lambda n: n.state.datum_board(),
         )
         boards = WorkspaceBoardsNode()
         parts = WorkspacePartsNode()

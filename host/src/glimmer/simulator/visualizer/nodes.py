@@ -139,10 +139,10 @@ class BoardNode(Node):
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
-        if not (board_state := self.reify(self.board_state)).board:
+        if not (board_state := self.reify(self.board_state)).info:
             return
 
-        board = board_state.board
+        board = board_state.info
         obb = board_state.posed_obb()
         img = board.image
 
@@ -155,7 +155,7 @@ class BoardNode(Node):
                     drawing.draw_circle(*board_state.position, radius=3, stroke_color="#f0f", thickness=1)
 
             case "profile":
-                bb = obb.bbox2d
+                bb = obb.bbox2
                 if not is_visible_in_profile(self.state, bb):
                     return
 
@@ -262,15 +262,8 @@ class NozzleNode(ContainerNode):
     part: PartNode = field(init=False)
 
     def __post_init__(self):
-        self.part = PartNode(state=self.state, part_state=lambda _: self.get_part_state())
+        self.part = PartNode(state=self.state, part_state=lambda _: self.reify(self.nozzle_state).get_part_state())
         self.children = [self.part]
-
-    def get_part_state(self) -> PartState:
-        state = self.reify(self.nozzle_state)
-        part = state.part
-        pose = state.part_pose()
-        z = state.xyz().z
-        return PartState(part=part, pose_=pose, z=z)
 
     @override
     def draw_self(self, *, drawing: Drawing, view: str, **kwargs):
@@ -283,7 +276,7 @@ class NozzleNode(ContainerNode):
         runout_center = position + runout_circle[:2]
         runout_phase = state.runout_phase
         runout_phase_start = Angle(degrees=runout_phase).direction().scale(runout_circle[2])
-        part_state = self.get_part_state()
+        part_state = self.part.reify(self.part.part_state)
         part_center = part_state.pose().map_origin()
         part_orbit_radius = (part_center - runout_center).magnitude()
         camera_position = self.state.bottom_camera.position()
@@ -405,16 +398,15 @@ class PartNode(Node):
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
         if not (part_state := self.reify(self.part_state)):
             return
-        if not (part := part_state.part):
+        if not (part := part_state.info):
             return
 
-        z = part_state.xyz().z
-        thickness = part.thickness
         pose = part_state.pose()
         center = pose.map_origin()
         direction = pose.map_vector((1, 0))
         bb = part.bbox2()
         obb = part_state.posed_obb()
+        posed_bb3 = part_state.posed_bb3()
 
         match view:
             case "top" | "overview":
@@ -428,13 +420,10 @@ class PartNode(Node):
                 self._draw_debug_markers(drawing, pose, center, direction, bb)
 
             case "profile":
-                bb = obb.bbox2d
-
-                if not is_visible_in_profile(self.state, bb):
+                if not is_visible_in_profile(self.state, posed_bb3.xy):
                     return
 
-                bb = BBox2((bb.start.x, z), (bb.end.x, z - thickness))
-                drawing.draw_rect(bb, fill_color="#ff3")
+                drawing.draw_rect(posed_bb3.xz, fill_color="#ff3")
 
             case _:
                 return

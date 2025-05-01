@@ -18,7 +18,7 @@ from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.calibration.simulated_robots import SimulatedCameraRobot
 from glimmer.pnp.placement_info import PlacementInfo
 from glimmer.simulator import SimulatorState
-from glimmer.simulator.state import Board, BoardState
+from glimmer.simulator.state import BoardInfo, BoardState
 from glimmer.vision.annotation import Annotator
 
 from .board_pose_measurement import BoardPoseMeasurer
@@ -31,7 +31,7 @@ class SimulatedRobot(SimulatedCameraRobot):
 
 def simulate_once(
     *,
-    board: Board | str,
+    board: BoardInfo | str,
     placements: dict[str, PlacementInfo],
     fiducial_world_positions: dict[str, Vec2Like],
     board_position: Vec2Like = (0, 0),
@@ -44,9 +44,9 @@ def simulate_once(
         initial_state = SimulatorState()
 
     if isinstance(board, str):
-        board = Board.load(board)
+        board = BoardInfo.load(board)
 
-    initial_state.boards.append(BoardState(board=board, position=board_position, rotation=board_rotation))
+    initial_state.boards.append(BoardState(info=board, position=board_position, rotation=board_rotation))
 
     robot = SimulatedRobot(state_=initial_state)
     robot.visualizer_.render_board(state=robot.state_).save("board-view.png")
