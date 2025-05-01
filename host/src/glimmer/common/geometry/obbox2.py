@@ -163,7 +163,7 @@ class OBBox2:
         return (self.top_left, self.top_right, self.bottom_right, self.bottom_left)
 
     @property
-    def bbox2d(self) -> BBox2:
+    def bbox2(self) -> BBox2:
         return BBox2.create_from_points(*self.corners)
 
     @property

@@ -555,7 +555,7 @@ class Annotator(ImageEncodingWithToImageMixin):
 
         rect1 = rect.transform(matrix)
 
-        bb = rect1.bbox2d
+        bb = rect1.bbox2
         size = rect1.size
         center = rect1.center
         direction = rect.rotation.direction()

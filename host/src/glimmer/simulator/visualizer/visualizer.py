@@ -78,7 +78,7 @@ class Visualizer:
                 return VisionImage.create_empty(name="no board")
 
         obb = board.posed_obb()
-        bb = obb.bbox2d.grow(padding, padding)
+        bb = obb.bbox2.grow(padding, padding)
         board_camera = CameraPose.create_from_bbox2_and_image_size(bb, image_size=render_size)
 
         return self.render(state=state, view="overview", camera_pose=board_camera)

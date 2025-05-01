@@ -114,12 +114,12 @@ def test_corners():
 
 def test_bbox2d():
     obb = OBBox2((42, 52), (10, 20), Angle(degrees=0))
-    abb = obb.bbox2d
+    abb = obb.bbox2
     assert abb.start == (42 - 5, 52 - 10)
     assert abb.end == (42 + 5, 52 + 10)
 
     obb = OBBox2((42, 52), (10, 20), Angle(degrees=90))
-    abb = obb.bbox2d
+    abb = obb.bbox2
     assert abb.start == (42 - 10, 52 - 5)
     assert abb.end == (42 + 10, 52 + 5)
 
