@@ -41,7 +41,7 @@ class BaseSimulatedRobot:
         return self.lumen_.bottom_camera_xyz().xy
 
     def move_camera(self, x: float, y: float) -> None:
-        self.lumen_.move_xyz(Vec3(x, y, self.lumen_.safe_z()))
+        self.lumen_.move_xyz(Vec3(x, y, self.lumen_.safe_z))
 
     def move_safe_z(self) -> None:
         self.lumen_.move_safe_z()

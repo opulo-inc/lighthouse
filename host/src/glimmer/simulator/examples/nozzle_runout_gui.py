@@ -18,7 +18,7 @@ def main():
     simulator = Simulator()
     visualizer = simulator.visualizer
     model = simulator.lumen
-    nozzle_model = model.left_nozzle
+    nozzle = model.left_nozzle
     all_parts = [None, *PartInfo.list()]
 
     win = "window"
@@ -37,14 +37,16 @@ def main():
         show_debug_markers = cv2.getTrackbarPos("show_debug_markers", win) > 0
         show_part = cv2.getTrackbarPos("show_part", win)
 
-        nozzle_model.set_part(all_parts[show_part])
-        nozzle_model.runout_circle = (runout_x, runout_y, runout_r)
-        nozzle_model.runout_phase = runout_phase
-        nozzle_model.pick_offset = (pick_x, pick_y)
-        nozzle_model.pick_rotation = pick_a
+        part = all_parts[show_part]
+        if part is None:
+            nozzle.clear_part()
+        else:
+            nozzle.attach_part(part, offset=(pick_x, pick_y), rotation=pick_a)
+        nozzle.runout_circle = (runout_x, runout_y, runout_r)
+        nozzle.runout_phase = runout_phase
 
-        nozzle_model.move_r(a)
-        nozzle_model.move_xy(model.bottom_camera_xyz().xy + Vec2(x, y))
+        nozzle.move_r(a)
+        nozzle.move_xy(model.bottom_camera_xyz().xy + Vec2(x, y))
         model.visualizer.show_debug_markers = show_debug_markers
 
         render = visualizer.render_bottom()

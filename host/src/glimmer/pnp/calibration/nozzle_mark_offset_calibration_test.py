@@ -42,7 +42,7 @@ def test_against_simulation():
 
     # Step 1 - move over mark position
     cal.step_1_move_nozzle_above_mark_position()
-    assert robot.nozzle_.xyz() == Vec3(100, 100, robot.lumen_.safe_z())
+    assert robot.nozzle_.xyz() == Vec3(100, 100, robot.lumen_.safe_z)
 
     # Step 2 - make and measure mark
     robot.set_mark_()
@@ -69,7 +69,7 @@ def test_against_simulation_with_offset():
 
     # Step 1 - move over mark position
     cal.step_1_move_nozzle_above_mark_position()
-    assert robot.nozzle_.xyz() == Vec3(99, 101, robot.lumen_.safe_z())
+    assert robot.nozzle_.xyz() == Vec3(99, 101, robot.lumen_.safe_z)
 
     # Step 2 - make and measure mark
     robot.set_mark_()

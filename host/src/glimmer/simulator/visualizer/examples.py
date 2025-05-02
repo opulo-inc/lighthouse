@@ -62,7 +62,7 @@ def render_nozzle_with_part_example():
 
     m.move_left_to_camera()
     m.move_left_r(20)
-    m.left_nozzle.set_part("TQFP-64_7x7mm_P0.4mm")
+    m.left_nozzle.attach_part("TQFP-64_7x7mm_P0.4mm")
 
     rendered = v.render_bottom()
 
@@ -149,14 +149,14 @@ def render_profile_example():
     v, m = sim.visualizer, sim.lumen
 
     m.move_left_to_datum()
-    m.z_axis = m.safe_z() - 20
+    m.z_axis = m.safe_z - 20
     m.add_part(
         "TQFP-64_7x7mm_P0.4mm",
         position=m.datum_xy(),
         rotation=45,
     )
 
-    m.left_nozzle.set_part("SOT-223")
+    m.left_nozzle.attach_part("SOT-223")
     m.move_left_r(20)
 
     rendered = v.render_profile()

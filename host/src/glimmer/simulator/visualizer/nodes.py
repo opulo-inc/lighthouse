@@ -123,7 +123,7 @@ class WorkspacePartsNode(Node):
 
     def _part_nodes(self):
         for part_state in self.state.parts:
-            yield PartNode(state=self.state, part_state=part_state)
+            yield PartNode(state=self.state, part=part_state)
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
@@ -262,7 +262,7 @@ class NozzleNode(ContainerNode):
     part: PartNode = field(init=False)
 
     def __post_init__(self):
-        self.part = PartNode(state=self.state, part_state=lambda _: self.reify(self.nozzle_state).get_part_state())
+        self.part = PartNode(state=self.state, part=lambda _: self.reify(self.nozzle_state).part())
         self.children = [self.part]
 
     @override
@@ -276,8 +276,8 @@ class NozzleNode(ContainerNode):
         runout_center = position + runout_circle[:2]
         runout_phase = state.runout_phase
         runout_phase_start = Angle(degrees=runout_phase).direction().scale(runout_circle[2])
-        part_state = self.part.reify(self.part.part_state)
-        part_center = part_state.pose().map_origin()
+        part = state.part()
+        part_center = part.xy() if part else Vec2(0, 0)
         part_orbit_radius = (part_center - runout_center).magnitude()
         camera_position = self.state.bottom_camera.xy()
         relative_position = state.xy() - camera_position
@@ -392,30 +392,30 @@ class NozzleNode(ContainerNode):
 class PartNode(Node):
     """Displays a part using the appropriate image and dimensions for top/bottom views."""
 
-    part_state: ValueOrFn[PartModel]
+    part: ValueOrFn[PartModel | None]
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
-        if not (part_state := self.reify(self.part_state)):
-            return
-        if not (part := part_state.info):
+        if not (part := self.reify(self.part)):
             return
 
-        pose = part_state.pose()
+        info = part.info
+
+        pose = part.pose()
         center = pose.map_origin()
         direction = pose.map_vector((1, 0))
-        bb = part.bbox2()
-        obb = part_state.posed_obb()
-        posed_bb3 = part_state.posed_bb3()
+        bb = info.bbox2()
+        obb = part.posed_obb()
+        posed_bb3 = part.posed_bb3()
 
         match view:
             case "top" | "overview":
-                image = part.top_image
+                image = info.top_image
                 draw_image_upright(image, drawing.context, dst=obb)
                 self._draw_debug_markers(drawing, pose, center, direction, bb)
 
             case "bottom":
-                image = part.bottom_image
+                image = info.bottom_image
                 draw_image_upright(image, drawing.context, dst=obb)
                 self._draw_debug_markers(drawing, pose, center, direction, bb)
 
