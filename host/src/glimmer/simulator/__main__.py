@@ -2,58 +2,33 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""
-Lumen motherboard simulator used for testing and such.
-"""
-
-import os
-import pty
-
-from glimmer.cameraio.mjpeg import MJPEGMultiStream
 from glimmer.common import logging
 
 from .dotrun import set_running_instance
-from .lumen_simulator import LumenSimulator
-from .visualizer import Visualizer
+from .shells.mjpeg_stream_shell import MJPEGStreamShell
+from .shells.virtual_serial_shell import VirtualSerialShell
+from .simulator import Simulator
 
 
 def _main():
-    server_fd, client_fd = pty.openpty()
-    client_fn = os.ttyname(client_fd)
-
-    set_running_instance(client_fn)
-
-    simulator = LumenSimulator(fd=server_fd)
-    visualizer = Visualizer()
-    mjpeg_streams = MJPEGMultiStream(starting_port=9200)
-
-    mjpeg_streams.add("overview")
-    mjpeg_streams.add("top")
-
-    logging.success(f"Simulator listening on {client_fn}")
-
-    mjpeg_streams.start()
+    simulator = Simulator()
 
     try:
-        for did_change in simulator.run_generator():
-            if did_change:
-                visualizer.update(simulator.state)
-                overview = visualizer.render_overview()
-                mjpeg_streams.send_frame("overview", overview.encode("jpg"), copy=True)
+        with VirtualSerialShell.create(simulator=simulator, read_timeout=1) as shell:
+            set_running_instance(shell.port.client_tty)
+            logging.success(f"Simulator listening on {shell.port.client_tty}")
 
-                top = visualizer.render_top()
-                mjpeg_streams.send_frame("top", top.encode("jpg"), copy=True)
-
-                top = visualizer.render_top()
-                mjpeg_streams.send_frame("bottom", top.encode("jpg"), copy=True)
-
-                logging.info("visualizer updated")
+            with MJPEGStreamShell.create(simulator=simulator) as mjpeg_shell:
+                while True:
+                    did_change = shell.process_once()
+                    if did_change:
+                        mjpeg_shell.update()
 
     except KeyboardInterrupt:
         logging.info("Interrupted, shutting down.")
 
-    os.close(server_fd)
-    mjpeg_streams.stop()
+    finally:
+        pass
 
 
 if __name__ == "__main__":

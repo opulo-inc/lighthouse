@@ -6,6 +6,8 @@
 Photon feeder simulator
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 from glimmer.common import logging
@@ -18,29 +20,8 @@ SIMULATED_FEEDER_UUID_PREFIX = [0xFE, 0xED, 0xFA, 0xCE, 0x00, 0x00, 0x00, 0x00, 
 UNPROGRAMMED_FLOOR_FEEDER_UUID = bytes([0x0D, 0xDB, 0xA1, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0xA7])
 
 
-@dataclass
-class PhotonFeederState:
-    addr: int
-    present: bool = True
-    initialized: bool = False
-    protocol_version: int = 1
-    feeding: bool = False
-    distance_fed: int = 0
-    _uuid = None
-
-    @property
-    def uuid(self) -> bytes:
-        if self._uuid is not None:
-            return self._uuid
-        return bytes([*SIMULATED_FEEDER_UUID_PREFIX, self.addr])
-
-    @uuid.setter
-    def uuid(self, val: bytes):
-        self._uuid = val
-
-
-class PhotonSimulator:
-    feeders: list[PhotonFeederState]
+class PhotonModel:
+    feeders: list[FeederModel]
     allow_floor_programming: bool
 
     def __init__(self):
@@ -54,7 +35,21 @@ class PhotonSimulator:
         # Note: there are 51 total feeders in this array, but the zeroth feeder isn't
         # accessible via rs485 since address 0 is reserved by the host. It's easier to
         # just make an array of 51 items than constantly adjust the address. :)
-        self.feeders[:] = [PhotonFeederState(n) for n in range(51)]
+        self.feeders[:] = [FeederModel(n) for n in range(51)]
+
+    def remove_feeder(self, addr: int):
+        self.feeders[addr].present = False
+
+    def remove_all_feeders(self):
+        for feeder in self.feeders:
+            feeder.present = False
+
+    def add_feeder(self, addr: int):
+        self.feeders[addr].present = True
+
+    def add_all_feeders(self):
+        for feeder in self.feeders:
+            feeder.present = True
 
     def start_floor_programming(self):
         # Simulate the process of programming feeder floor addresses. In this
@@ -217,3 +212,24 @@ class PhotonSimulator:
             return resp.pack()
 
         return None
+
+
+@dataclass
+class FeederModel:
+    addr: int
+    present: bool = True
+    initialized: bool = False
+    protocol_version: int = 1
+    feeding: bool = False
+    distance_fed: int = 0
+    _uuid = None
+
+    @property
+    def uuid(self) -> bytes:
+        if self._uuid is not None:
+            return self._uuid
+        return bytes([*SIMULATED_FEEDER_UUID_PREFIX, self.addr])
+
+    @uuid.setter
+    def uuid(self, val: bytes):
+        self._uuid = val

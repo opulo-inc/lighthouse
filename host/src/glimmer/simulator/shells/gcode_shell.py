@@ -1,0 +1,468 @@
+# Copyright (c) 2024 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Literal
+
+from loglady import Logger
+
+from glimmer.common import logging
+from glimmer.machineio import gcode
+from glimmer.simulator.models import LumenModel, PhotonModel
+from glimmer.simulator.simulator import Simulator
+
+
+@dataclass(kw_only=True)
+class GCodeShell:
+    """This shell lets us use GCode to control the simulator.
+
+    On its own it can execute lines of GCode using `execute()`. To wire it up to a serial port see `GCodeSerialShell`
+    and `VirtualSerialShell`.
+    """
+
+    simulator: Simulator
+    position_mode: Literal["absolute", "relative"] = "absolute"
+    position_auto_report_interval: float = 0
+    steppers_enabled: bool = True
+    acceleration: float = 1000
+    retract_acceleration: float = 3000
+    travel_acceleration: float = 3000
+    last_report_time = 0
+    gcode_history: list[gcode.Command] = field(default_factory=list)
+    keepalive: float = 2
+    i2c_mux: int = 0
+
+    _replies: list[str] = field(init=False, default_factory=list)
+    _i2c: _MarlinI2CModel = field(init=False, default_factory=lambda: _MarlinI2CModel())
+    _log: Logger = field(init=False, default_factory=lambda: logging.bind(prefix="gcode"))
+
+    @property
+    def lumen(self) -> LumenModel:
+        return self.simulator.lumen
+
+    @property
+    def photon(self) -> PhotonModel:
+        return self.lumen.photon
+
+    def _writeln(self, line: str):
+        __tracebackhide__ = True
+        self._log.debug(line, icon="🡲")
+        self._replies.append(f"{line}\n")
+
+    def _reply(self, resp: str = "", *, ok: bool = False):
+        __tracebackhide__ = True
+        if resp:
+            self._writeln(f"{resp}")
+        if ok:
+            self._writeln("ok")
+
+    def _get_replies(self):
+        replies = self._replies.copy()
+        self._replies.clear()
+        return replies
+
+    def execute(self, line: str) -> list[str]:
+        self._dispatch_line(line)
+        return self._get_replies()
+
+    def tick(self):
+        current_time = time.monotonic()
+        if self.position_auto_report_interval != 0:  # noqa: SIM102
+            if current_time - self.last_report_time > self.position_auto_report_interval:
+                self.cmd_report_position(ok=False)
+                self.last_report_time = current_time
+        return self._get_replies()
+
+    def _dispatch_line(self, line: str):
+        self._log.info(f"{line}", icon="🡰")
+
+        try:
+            cmd = gcode.parse(line)
+        except ValueError as err:
+            self._log.error("Invalid gcode.", err=err)
+            self._reply(f'Unknown command: "{line}"', ok=True)
+            return
+
+        if cmd is None or not cmd.cmd:
+            self._reply(ok=True)
+            return
+
+        match cmd.cmd:
+            case "M115":
+                self.cmd_firmware_info(cmd)
+            case "G0" | "G1":
+                self.cmd_linear_move(cmd)
+            case "G21":
+                # Millimeter units
+                self._reply(ok=True)
+            case "G28":
+                self.cmd_auto_home(cmd)
+            case "G90":
+                self.cmd_absolute_positioning(cmd)
+            case "G91":
+                self.cmd_relative_positioning(cmd)
+            case "M17":
+                self.cmd_enable_steppers(cmd)
+            case "M18":
+                self.cmd_disable_steppers(cmd)
+            case "M85":
+                # Inactivity timeout
+                self._reply(ok=True)
+            case "M106":
+                self.cmd_enable_fans(cmd)
+            case "M107":
+                self.cmd_disable_fans(cmd)
+            case "M113":
+                self.cmd_host_keepalive(cmd)
+            case "M114":
+                self.cmd_report_position(cmd)
+            case "M115":
+                self.cmd_firmware_info(cmd)
+            case "M122":
+                self.cmd_tmc_info(cmd)
+            case "M150":
+                self.cmd_set_leds(cmd)
+            case "M154":
+                self.cmd_position_auto_report(cmd)
+            case "M204":
+                self.cmd_set_acceleration(cmd)
+            case "M260":
+                self.cmd_i2c_send(cmd)
+            case "M261":
+                self.cmd_i2c_request(cmd)
+            case "M400":
+                # Finish moves.
+                self._reply(ok=True)
+            case "M485":
+                self.cmd_rs485(cmd)
+            case "SIMULATE_ERROR":
+                self._reply("error:This is a simulated error")
+            case "SIMULATE_BUSY":
+                for n in range(3):
+                    time.sleep(self.keepalive)
+                    self._reply(f"busy: waiting {self.keepalive:.2f}s {n + 1}/3")
+                self._reply(ok=True)
+            case "SIMULATE_PRESSURE":
+                which = cmd.string("which")
+                value = cmd.int("value")
+                if which == "left":
+                    self.lumen.left_pressure = value
+                    self._log.success(f"Set left pressure to {value}")
+                else:
+                    self.lumen.right_pressure = value
+                    self._log.success(f"Set right pressure to {value}")
+                self._reply(ok=True)
+            case "REMOVE_FEEDER":
+                which = cmd.int("which")
+                self.photon.remove_feeder(which)
+                self._log.success(f"Removed feeder {which}")
+                self._reply(ok=True)
+            case "REMOVE_ALL_FEEDERS":
+                self.photon.remove_all_feeders()
+                self._log.success("Removed all feeders")
+                self._reply(ok=True)
+            case "ADD_FEEDER":
+                which = cmd.int("which")
+                self.photon.add_feeder(which)
+                self._log.success(f"Added feeder {which}")
+                self._reply(ok=True)
+            case "ADD_ALL_FEEDERS":
+                self.photon.add_all_feeders()
+                self._log.success("Added all feeders")
+                self._reply(ok=True)
+            case "START_FEEDER_FLOOR_PROGRAMMING":
+                self.photon.start_floor_programming()
+                self._reply(ok=True)
+                self._log.success("Started floor programming")
+            case "STOP_FEEDER_FLOOR_PROGRAMMING":
+                self.photon.stop_floor_programming()
+                self._reply(ok=True)
+                self._log.success("Stopped floor programming")
+            case _:
+                self._log.warning("Unknown command.")
+                self._reply(f'Unknown command: "{line}"', ok=True)
+
+        self.gcode_history.append(cmd)
+
+    def cmd_linear_move(self, cmd: gcode.Command):
+        s = self.lumen
+        x, y, z, a, b = s.xyzab()
+        if self.position_mode == "absolute":
+            x = cmd.float("X", x)
+            y = cmd.float("Y", y)
+            z = cmd.float("Z", z)
+            a = cmd.float("A", a)
+            b = cmd.float("B", b)
+        else:
+            x += cmd.float("X", 0)
+            y += cmd.float("Y", 0)
+            z += cmd.float("Z", 0)
+            a += cmd.float("A", 0)
+            b += cmd.float("B", 0)
+
+        self.lumen.move_xyzab((x, y, z, a, b))
+
+        self._log.success(f"Moved axes to X:{x:0.2f} Y:{y:0.2f} Z:{z:0.2f} A:{a:0.2f} B:{b:0.2f}")
+        self._reply(ok=True)
+
+    def cmd_auto_home(self, cmd: gcode.Command):
+        s = self.lumen
+
+        if "X" in cmd:
+            s.move_home_x()
+        if "Y" in cmd:
+            s.move_home_y()
+        if "Z" in cmd:
+            s.move_home_z()
+        if "A" in cmd:
+            s.move_home_a()
+        if "B" in cmd:
+            s.move_home_b()
+
+        if not cmd.params:
+            s.move_home()
+
+        x, y, z, a, b = s.xyzab()
+        self._log.success(f"Homed, axes now at X:{x:0.2f} Y:{y:0.2f} Z:{z:0.2f} A:{a:0.2f} B:{b:0.2f}")
+        self._reply(ok=True)
+
+    def cmd_absolute_positioning(self, cmd: gcode.Command):
+        self.position_mode = "absolute"
+        self._reply(ok=True)
+
+    def cmd_relative_positioning(self, cmd: gcode.Command):
+        self.position_mode = "relative"
+        self._reply(ok=True)
+
+    def cmd_report_position(self, cmd: gcode.Command | None = None, *, ok: bool = True):
+        s = self.lumen
+        x, y, z, a, b = s.xyzab()
+        self._reply(f"X:{x:0.3f} Y:{y:0.3f} Z:{z:0.3f} A:{a:0.2f} B:{b:0.2f}", ok=ok)
+
+    def cmd_position_auto_report(self, cmd: gcode.Command):
+        self.position_auto_report_interval = cmd.float("S", 0)
+        self._reply(ok=True)
+
+    def cmd_set_acceleration(self, cmd: gcode.Command):
+        self.acceleration = cmd.float("P", self.acceleration)
+        self.retract_acceleration = cmd.float("R", self.acceleration)
+        self.travel_acceleration = cmd.float("T", self.acceleration)
+
+        self._reply(
+            f"M204 P{self.acceleration:0.2f} R{self.retract_acceleration:0.2f} T:{self.travel_acceleration:0.2f}",
+            ok=True,
+        )
+
+    def cmd_disable_steppers(self, cmd: gcode.Command):
+        self.steppers_enabled = False
+        self._log.success("Steppers disabled")
+        self._reply(ok=True)
+
+    def cmd_enable_steppers(self, cmd: gcode.Command):
+        self.steppers_enabled = True
+        self._log.success("Steppers enabled")
+        self._reply(ok=True)
+
+    def cmd_enable_fans(self, cmd: gcode.Command):
+        s = self.lumen
+        which = cmd.int("P", 0)
+
+        match which:
+            case 0:
+                s.enable_left_pump()
+                self._log.success("Turned on left pump")
+            case 1:
+                s.enable_left_valve()
+                self._log.success("Turned on left valve")
+            case 2:
+                s.enable_right_pump()
+                self._log.success("Turned on right pump")
+            case 3:
+                s.enable_right_valve()
+                self._log.success("Turned on right valve")
+            case _:
+                pass
+
+        self._reply(ok=True)
+
+    def cmd_disable_fans(self, cmd: gcode.Command):
+        s = self.lumen
+        which = cmd.int("P", 0)
+
+        match which:
+            case 0:
+                s.disable_left_pump()
+                self._log.success("Turned off left pump")
+            case 1:
+                s.disable_left_valve()
+                self._log.success("Turned off left valve")
+            case 2:
+                s.disable_right_pump()
+                self._log.success("Turned off right pump")
+            case 3:
+                s.disable_right_valve()
+                self._log.success("Turned off right valve")
+            case _:
+                pass
+
+        self._reply(ok=True)
+
+    def cmd_firmware_info(self, cmd: gcode.Command):
+        self._reply("FIRMWARE_NAME:Marlin 1.1.0 (Github) PROTOCOL_VERSION:1.0 MACHINE_TYPE:RepRap", ok=True)
+
+    def cmd_tmc_info(self, cmd: gcode.Command):
+        self._reply("This is where TMC info would be.", ok=True)
+
+    def cmd_host_keepalive(self, cmd: gcode.Command):
+        self.keepalive = cmd.float("s", self.keepalive)
+        self._reply(ok=True)
+
+    def cmd_set_leds(self, cmd: gcode.Command):
+        r = cmd.int("R", 0)
+        g = cmd.int("U", 0)
+        b = cmd.int("B", 0)
+        p = cmd.int("P", 0)
+        s = cmd.int("S", 0)
+
+        rgba = (r, g, b, p)
+
+        if s == 0:
+            self.lumen.set_bottom_light(rgba)
+        else:
+            self.lumen.set_top_light(rgba)
+
+        self._log.success(f"Set LEDs to #{r:02x}{g:02x}{b:02x} / {p:02x}")
+        self._reply(ok=True)
+
+    def cmd_i2c_send(self, cmd: gcode.Command):
+        # https://marlinfw.org/docs/gcode/M260.html
+
+        if "R" in cmd:
+            self._i2c.clear()
+
+        if "A" in cmd:
+            self._i2c.set_addr(cmd.int("A"))
+
+        if "B" in cmd:
+            self._i2c.add_byte(cmd.int("B"))
+
+        if "S" in cmd:
+            self._log.success(f"I2C send to {self._i2c.format_packet()}")
+            self._i2c.dispatch_packet(self.handle_i2c_packet)
+
+        self._reply(ok=True)
+
+    def handle_i2c_packet(self, addr: int, data: bytearray) -> bytes | None:
+        s = self.lumen
+        match addr:
+            # i2c MUX
+            case 0x70:
+                self.i2c_mux = data[0]
+                self._log.success(f"Set I2C mux to 0x{self.i2c_mux:02x}")
+
+            # pressure sensor
+            case 0x6D:
+                which = "left" if self.i2c_mux == 1 else "right"
+                pressure = s.left_pressure if which == "left" else s.right_pressure
+
+                reg = data[0]
+                match reg:
+                    # Command register
+                    case 0x30:
+                        cmd = data[1]
+                        if cmd != 0b1010:
+                            self._log.warning(f"Invalid command for pressure sensor: 0x{cmd:02x}")
+                        else:
+                            self._log.info(f"Pressure sensor conversion started for {which}")
+                    # Value registers
+                    case 0x06:
+                        resp = (pressure >> 16) & 0xFF
+                        return bytes([resp])
+                    case 0x07:
+                        resp = (pressure >> 8) & 0xFF
+                        return bytes([resp])
+                    case 0x08:
+                        resp = (pressure) & 0xFF
+                        return bytes([resp])
+                    case _:
+                        self._log.warning(f"Invalid register for pressure sensor 0x{reg:02x}")
+            case _:
+                self._log.warning(f"No I2C device at address 0x{addr:02x}")
+
+        return None
+
+    def cmd_i2c_request(self, cmd: gcode.Command):
+        # https://marlinfw.org/docs/gcode/M261.html
+        # https://github.com/MarlinFirmware/Marlin/blob/9e879a5b1f801e7572e7948be38a6dad16ad35d8/Marlin/src/gcode/feature/i2c/M260_M261.cpp
+        # https://github.com/MarlinFirmware/Marlin/blob/9e879a5b1f801e7572e7948be38a6dad16ad35d8/Marlin/src/feature/twibus.cpp#L100
+        # Note that Marlin doesn't show an error if i2c fails, it just says "ok".
+
+        addr = cmd.int("A")
+        count = cmd.int("B")
+        style = cmd.int("S", 0)
+
+        if style != 1:
+            self._log.warning(f"Ignoring unsupported I2C output style {style}")
+
+        reply = self._i2c.read_packet()
+
+        if reply is None:
+            self._log.error("There's no I2C data!")
+            self._reply(ok=True)
+            return
+
+        if len(reply) != count:
+            self._log.error(f"I2C reply isn't the expected length, expected {count}, have {len(reply)}")
+            self._reply(ok=True)
+            return
+
+        self._log.success(f"I2C read from 0x{addr:0x}: {len(reply)} bytes")
+
+        self._reply(f"echo:i2c-reply: from:{addr} bytes:{len(reply)} data:{reply.hex(' ')}", ok=True)
+
+    def cmd_rs485(self, cmd: gcode.Command):
+        # See: https://github.com/MarlinFirmware/Marlin/pull/25680#issuecomment-2102867388 for possible responses
+        if not cmd.message:
+            return self._reply("Error:No packet", ok=True)
+
+        reply = self.lumen.photon.dispatch(bytes.fromhex(cmd.message))
+
+        if reply:
+            return self._reply(f"rs485-reply: {reply.hex()}", ok=True)
+
+        return self._reply("rs485-reply: TIMEOUT", ok=True)
+
+
+@dataclass(kw_only=True)
+class _MarlinI2CModel:
+    addr: int = 0
+    buf: bytearray = field(default_factory=bytearray)
+    count: int = 0
+    mux: int = 0x0
+    reply: bytes | None = None
+
+    def set_addr(self, addr: int):
+        self.addr = addr
+
+    def clear(self):
+        self.buf.clear()
+
+    def add_byte(self, b: int):
+        self.buf.append(b)
+
+    def format_packet(self) -> str:
+        return f"0x{self.addr:02x}: {self.buf.hex(' ')}"
+
+    def dispatch_packet(self, packet_handler: Callable[[int, bytearray], bytes | None]):
+        addr, buf = self.addr, self.buf.copy()
+        self.clear()
+        self.reply = packet_handler(addr, buf)
+
+    def read_packet(self) -> bytes | None:
+        # NOTE: Currently doesn't do anything fancy in terms of validating the address or count.
+        return self.reply

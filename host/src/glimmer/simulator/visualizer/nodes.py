@@ -12,7 +12,7 @@ from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Color
 from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2, Vec2Like
-from glimmer.simulator.state import BoardState, NozzleState, PartState, SimulatorState
+from glimmer.simulator.models import BoardModel, LumenModel, NozzleModel, PartModel
 from glimmer.vision import Drawing
 
 from .helpers import draw_image_upright, is_visible_in_profile
@@ -25,7 +25,7 @@ type ValueOrFn[T, S = Node] = Callable[[S], T] | T
 
 @dataclass(kw_only=True)
 class Node:
-    state: SimulatorState = field(default_factory=SimulatorState)
+    state: LumenModel = field(default_factory=LumenModel)
 
     def is_debug_enabled(self) -> bool:
         return self.state.visualizer.show_debug_markers
@@ -37,7 +37,7 @@ class Node:
             case _:
                 return fn_or_value
 
-    def update(self, state: SimulatorState):
+    def update(self, state: LumenModel):
         self.state = state
 
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
@@ -50,13 +50,13 @@ class ContainerNode(Node):
 
     @final
     @override
-    def update(self, state: SimulatorState):
+    def update(self, state: LumenModel):
         self.state = state
         self.update_self(state)
         for child in self.children:
             child.update(state)
 
-    def update_self(self, state: SimulatorState):
+    def update_self(self, state: LumenModel):
         pass
 
     @final
@@ -135,7 +135,7 @@ class WorkspacePartsNode(Node):
 class BoardNode(Node):
     """Displays a single board"""
 
-    board_state: ValueOrFn[BoardState]
+    board_state: ValueOrFn[BoardModel]
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
@@ -190,7 +190,7 @@ class BottomCameraNode(Node):
     the bottom view it draws a background grid."""
 
     def position(self) -> Vec2Like:
-        return self.state.bottom_camera.position()
+        return self.state.bottom_camera.xy()
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
@@ -256,7 +256,7 @@ class NozzleNode(ContainerNode):
         (0.44, 0, "#000000"),
     ]
 
-    nozzle_state: ValueOrFn[NozzleState]
+    nozzle_state: ValueOrFn[NozzleModel]
     focal_length: float = 50
     color: Color = "#0ff"
     part: PartNode = field(init=False)
@@ -269,9 +269,9 @@ class NozzleNode(ContainerNode):
     def draw_self(self, *, drawing: Drawing, view: str, **kwargs):
         state = self.reify(self.nozzle_state)
         colors = iter(colormaps.qualitative_light())
-        position = state.position()
-        rotation = state.rotation()
-        tip_position = state.tip_position()
+        position = state.xy()
+        rotation = state.r()
+        tip_position = state.tip_xy()
         runout_circle = state.runout_circle
         runout_center = position + runout_circle[:2]
         runout_phase = state.runout_phase
@@ -279,17 +279,17 @@ class NozzleNode(ContainerNode):
         part_state = self.part.reify(self.part.part_state)
         part_center = part_state.pose().map_origin()
         part_orbit_radius = (part_center - runout_center).magnitude()
-        camera_position = self.state.bottom_camera.position()
-        relative_position = state.position() - camera_position
+        camera_position = self.state.bottom_camera.xy()
+        relative_position = state.xy() - camera_position
         ctx = drawing.context
 
         match view:
             # Just draw a simple reticle for the overview
             case "top" | "overview":
                 drawing.draw_reticle(
-                    *state.tip_position(),
+                    *state.tip_xy(),
                     radius=10,
-                    direction=state.rotation(),
+                    direction=state.r(),
                     stroke_color=self.color,
                     thickness=1,
                 )
@@ -328,7 +328,7 @@ class NozzleNode(ContainerNode):
                 for d, z, c in self._NOZZLE_CIRCLES:
                     m3 = self._matrix_for_z(z)
                     r = m3.map_radius(d / 2)
-                    runout = m3.map_vector(state.runout())
+                    runout = m3.map_vector(state.runout_at_tip())
                     xy = relative_position + runout
 
                     x_, y_ = m3.map_point(xy)
@@ -392,7 +392,7 @@ class NozzleNode(ContainerNode):
 class PartNode(Node):
     """Displays a part using the appropriate image and dimensions for top/bottom views."""
 
-    part_state: ValueOrFn[PartState]
+    part_state: ValueOrFn[PartModel]
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):

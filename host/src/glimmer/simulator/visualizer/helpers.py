@@ -7,7 +7,7 @@ from __future__ import annotations
 from glimmer.common.canvas2d import Canvas, CanvasRenderingContext2D, IImageBitmap
 from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import BBox2, CameraPose, Matrix3, OBBox2
-from glimmer.simulator.state import SimulatorState
+from glimmer.simulator.models import LumenModel
 from glimmer.vision import Drawing
 
 
@@ -41,9 +41,9 @@ def create_canvas_from_camera(camera_pose: CameraPose) -> CanvasRenderingContext
     return ctx
 
 
-def is_visible_in_profile(state: SimulatorState, bb: BBox2) -> bool:
+def is_visible_in_profile(state: LumenModel, bb: BBox2) -> bool:
     """Returns True if the given bbox should show up in profile view. The profile view is a slice of the xz plane at
     the nozzle's y position. This checks if any nozzle's y position is within the bbox.
     """
-    nozzle_positions = (state.left_nozzle.position(), state.right_nozzle.position())
+    nozzle_positions = (state.left_nozzle.xy(), state.right_nozzle.xy())
     return any(bb.start.y <= p.y <= bb.end.y for p in nozzle_positions)

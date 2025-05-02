@@ -9,7 +9,7 @@ from typing import Literal
 
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import CameraPose, ImageSize
-from glimmer.simulator.state import BoardState, SimulatorState
+from glimmer.simulator.models import BoardModel, LumenModel
 from glimmer.simulator.visualizer.helpers import create_drawing_from_camera
 from glimmer.vision import VisionImage
 from glimmer.vision.image_grid_chart import ImageGridChart
@@ -21,15 +21,15 @@ type ViewName = Literal["top", "bottom", "overview", "profile"]
 
 @dataclass(kw_only=True)
 class Visualizer:
+    model: LumenModel
     scene: SimulatorScene = field(default_factory=SimulatorScene)
-    state: SimulatorState = field(default_factory=SimulatorState)
 
-    def update(self, state: SimulatorState):
-        self.state = state
-        self.scene.update(self.state)
+    def update(self, model: LumenModel):
+        self.model = model
+        self.scene.update(self.model)
 
     def render_multiview(
-        self, *, state: SimulatorState | None = None, image_size: ImageSize = (1024, 720 * 3 + 1024)
+        self, *, state: LumenModel | None = None, image_size: ImageSize = (1024, 720 * 3 + 1024)
     ) -> IImageBitmap:
         top = self.render_top(state=state)
         bottom = self.render_bottom(state=state)
@@ -49,27 +49,27 @@ class Visualizer:
 
         return chart.to_image()
 
-    def render_top(self, *, state: SimulatorState | None = None) -> VisionImage:
+    def render_top(self, *, state: LumenModel | None = None) -> VisionImage:
         return self.render(state=state, view="top")
 
-    def render_bottom(self, *, state: SimulatorState | None = None) -> VisionImage:
+    def render_bottom(self, *, state: LumenModel | None = None) -> VisionImage:
         return self.render(state=state, view="bottom")
 
-    def render_overview(self, *, state: SimulatorState | None = None) -> VisionImage:
+    def render_overview(self, *, state: LumenModel | None = None) -> VisionImage:
         return self.render(state=state, view="overview")
 
-    def render_profile(self, *, state: SimulatorState | None = None) -> VisionImage:
+    def render_profile(self, *, state: LumenModel | None = None) -> VisionImage:
         return self.render(state=state, view="profile")
 
     def render_board(
         self,
         *,
-        state: SimulatorState | None = None,
-        board: BoardState | int = 0,
+        state: LumenModel | None = None,
+        board: BoardModel | int = 0,
         render_size: ImageSize = (1024, 1024),
         padding: float = 5,
     ) -> VisionImage:
-        state = state or self.state
+        state = state or self.model
 
         if isinstance(board, int):
             if state.boards:
@@ -87,10 +87,10 @@ class Visualizer:
         self,
         *,
         view: ViewName,
-        state: SimulatorState | None = None,
+        state: LumenModel | None = None,
         camera_pose: CameraPose | None = None,
     ) -> VisionImage:
-        state = state or self.state
+        state = state or self.model
         self.update(state)
 
         camera = camera_pose or self._create_camera_for_view(view)
@@ -105,15 +105,15 @@ class Visualizer:
         match view:
             case "overview":
                 return CameraPose.create_from_bbox2_and_image_size(
-                    self.state.limits().xy,
-                    image_size=self.state.visualizer.overview_render_size,
+                    self.model.limits().xy,
+                    image_size=self.model.visualizer.overview_render_size,
                 )
             case "top":
-                return self.state.top_camera.pose()
+                return self.model.top_camera.pose()
             case "bottom":
-                return self.state.bottom_camera.pose()
+                return self.model.bottom_camera.pose()
             case "profile":
                 return CameraPose.create_from_bbox2_and_image_size(
-                    self.state.limits().xz,
+                    self.model.limits().xz,
                     image_size=(2000, 400),
                 )

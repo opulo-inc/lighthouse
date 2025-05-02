@@ -11,16 +11,14 @@ from typing import cast
 import numpy as np
 
 from glimmer.common.geometry import Vec2
-
-from .lumen_simulator import SimulatorState
-from .state import PartInfo
-from .visualizer import Visualizer
+from glimmer.simulator import PartInfo, Simulator
 
 
 def main():
-    visualizer = Visualizer()
-    state = SimulatorState()
-    nozzle_state = state.left_nozzle
+    simulator = Simulator()
+    visualizer = simulator.visualizer
+    model = simulator.lumen
+    nozzle_model = model.left_nozzle
     all_parts = [None, *PartInfo.list()]
 
     win = "window"
@@ -39,18 +37,17 @@ def main():
         show_debug_markers = cv2.getTrackbarPos("show_debug_markers", win) > 0
         show_part = cv2.getTrackbarPos("show_part", win)
 
-        state.a_axis = a
-        nozzle_state.set_part(all_parts[show_part])
-        nozzle_state.runout_circle = (runout_x, runout_y, runout_r)
-        nozzle_state.runout_phase = runout_phase
-        nozzle_state.pick_offset = (pick_x, pick_y)
-        nozzle_state.pick_rotation = pick_a
+        nozzle_model.set_part(all_parts[show_part])
+        nozzle_model.runout_circle = (runout_x, runout_y, runout_r)
+        nozzle_model.runout_phase = runout_phase
+        nozzle_model.pick_offset = (pick_x, pick_y)
+        nozzle_model.pick_rotation = pick_a
 
-        state.x_axis, state.y_axis = state.bottom_camera.position() - nozzle_state.offset + Vec2(x, y)
-        state.visualizer.show_debug_markers = show_debug_markers
+        nozzle_model.move_r(a)
+        nozzle_model.move_xy(model.bottom_camera_xyz().xy + Vec2(x, y))
+        model.visualizer.show_debug_markers = show_debug_markers
 
-        render = visualizer.render_bottom(state=state)
-
+        render = visualizer.render_bottom()
         render.to_colorspace("BGRA")
         cv2.imshow(win, render.mat)
 

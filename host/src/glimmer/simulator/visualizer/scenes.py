@@ -36,10 +36,10 @@ class SimulatorScene(ContainerNode):
         self.children = [
             workspace,
             datum_board,
+            bottom_camera,
             boards,
             parts,
             nozzle_mark,
-            bottom_camera,
             top_camera_frame,
             bottom_camera_frame,
             left_nozzle,
