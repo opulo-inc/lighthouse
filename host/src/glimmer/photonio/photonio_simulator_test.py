@@ -7,41 +7,42 @@
 
 import pytest
 
-from glimmer.machineio import IGCodeIO, MarlinRS485IO
-from glimmer.simulator.lumen_simulator import LumenSimulator
-from glimmer.simulator.photon_simulator import PhotonFeederState
+from glimmer.machineio import MarlinRS485IO
+from glimmer.simulator import PhotonFeederModel, VirtualSerialSimulatorFixture, VirtualSerialSimulatorGCodeIOFixture
 
 from . import PhotonFeederError, PhotonIO, PhotonNoReplyError
 
 
 @pytest.fixture
-def photon(simulator: LumenSimulator, simulator_gcodeio: IGCodeIO):
-    simulator.reset()
-
-    rs485 = MarlinRS485IO(simulator_gcodeio)
+def photonio(
+    virtual_serial_simulator: VirtualSerialSimulatorFixture,
+    virtual_serial_simulator_gcodeio: VirtualSerialSimulatorGCodeIOFixture,
+) -> PhotonIO:
+    virtual_serial_simulator.reset()
+    rs485 = MarlinRS485IO(virtual_serial_simulator_gcodeio)
     return PhotonIO(rs485)
 
 
 @pytest.fixture
-def feeders(simulator: LumenSimulator) -> list[PhotonFeederState]:
-    return simulator.photon.feeders
+def simulated_feeders(virtual_serial_simulator: VirtualSerialSimulatorFixture) -> list[PhotonFeederModel]:
+    return virtual_serial_simulator.lumen.photon.feeders
 
 
-def test_get_feeder_uuid(photon: PhotonIO, feeders: list[PhotonFeederState]):
-    uuid = photon.get_uuid(1)
+def test_get_feeder_uuid(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+    uuid = photonio.get_uuid(1)
     assert uuid is not None
     assert uuid.endswith("01")
 
-    feeders[2].present = False
-    uuid = photon.get_uuid(2)
+    simulated_feeders[2].present = False
+    uuid = photonio.get_uuid(2)
     assert uuid is None
 
 
-def test_scan(photon: PhotonIO, feeders: list[PhotonFeederState]):
+def test_scan(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
     for n in range(0, 51, 2):
-        feeders[n].present = False
+        simulated_feeders[n].present = False
 
-    found = photon.scan()
+    found = photonio.scan()
 
     for n in range(1, 51, 2):
         assert n in found
@@ -49,75 +50,79 @@ def test_scan(photon: PhotonIO, feeders: list[PhotonFeederState]):
     assert found[1].endswith("01")
 
 
-def test_get_protocol_version(photon: PhotonIO, feeders: list[PhotonFeederState]):
-    version = photon.get_protocol_version(1)
+def test_get_protocol_version(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+    version = photonio.get_protocol_version(1)
     assert version == 1
 
-    feeders[2].present = False
-    version = photon.get_protocol_version(2)
+    simulated_feeders[2].present = False
+    version = photonio.get_protocol_version(2)
     assert version is None
 
 
-def test_initialize(photon: PhotonIO, feeders: list[PhotonFeederState]):
-    uuid = photon.get_uuid(1)
+def test_initialize(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+    uuid = photonio.get_uuid(1)
     assert uuid is not None
-    photon.initialize(1, uuid)
-    assert feeders[1].initialized
+    photonio.initialize(1, uuid)
+    assert simulated_feeders[1].initialized
 
-    feeders[2].present = False
+    simulated_feeders[2].present = False
     with pytest.raises(PhotonNoReplyError):
-        photon.initialize(2, uuid)
+        photonio.initialize(2, uuid)
 
 
-def test_move(photon: PhotonIO, feeders: list[PhotonFeederState]):
-    uuid = photon.get_uuid(1)
+def test_move(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+    uuid = photonio.get_uuid(1)
     assert uuid is not None
-    photon.initialize(1, uuid)
+    photonio.initialize(1, uuid)
 
-    result = photon.feed(1, 100)
+    result = photonio.feed(1, 100)
 
     # Simulator always replies with 64 as the expected feed time
     assert result == 64
-    assert feeders[1].feeding
-    assert feeders[1].distance_fed == 100
+    assert simulated_feeders[1].feeding
+    assert simulated_feeders[1].distance_fed == 100
 
-    done = photon.feed_status(1)
+    done = photonio.feed_status(1)
     assert done
-    assert not feeders[1].feeding
+    assert not simulated_feeders[1].feeding
 
-    result = photon.feed(1, -200)
-    done = photon.feed_status(1)
+    result = photonio.feed(1, -200)
+    done = photonio.feed_status(1)
     assert done
-    assert feeders[1].distance_fed == -100
+    assert simulated_feeders[1].distance_fed == -100
 
 
-def test_move_error(photon: PhotonIO, feeders: list[PhotonFeederState]):
+def test_move_error(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
     # Uninitialized feeder
     with pytest.raises(PhotonFeederError, match="UNINITIALIZED_FEEDER"):
-        _ = photon.feed(1, 100)
+        _ = photonio.feed(1, 100)
 
     # Feeding in progress
-    feeders[1].initialized = True
-    feeders[1].feeding = True
+    simulated_feeders[1].initialized = True
+    simulated_feeders[1].feeding = True
     with pytest.raises(PhotonFeederError, match="FEEDING"):
-        _ = photon.feed(1, 100)
+        _ = photonio.feed(1, 100)
 
 
-def test_program_floor(photon: PhotonIO, simulator: LumenSimulator, feeders: list[PhotonFeederState]):
+def test_program_floor(
+    virtual_serial_simulator: VirtualSerialSimulatorFixture,
+    photonio: PhotonIO,
+    simulated_feeders: list[PhotonFeederModel],
+):
     # Default state simulates a fully bootstraped machine, so there should be *no* uninitialized feeders hanging out.
-    target_uuid = photon.find_uninitialized()
+    target_uuid = photonio.find_uninitialized()
     assert target_uuid is None
 
     # Same as sending START_FEEDER_FLOOR_PROGRAMMING to the simulator
-    simulator.photon.start_floor_programming()
+    virtual_serial_simulator.lumen.photon.start_floor_programming()
 
-    assert not feeders[42].present
+    assert not simulated_feeders[42].present
 
-    target_uuid = photon.find_uninitialized()
+    target_uuid = photonio.find_uninitialized()
     assert target_uuid is not None
     assert target_uuid.startswith("0ddba11")
 
-    photon.program_floor_address(target_uuid, 42)
+    photonio.program_floor_address(target_uuid, 42)
 
-    assert feeders[42].present
-    assert feeders[42].uuid.hex() == target_uuid
+    assert simulated_feeders[42].present
+    assert simulated_feeders[42].uuid.hex() == target_uuid
