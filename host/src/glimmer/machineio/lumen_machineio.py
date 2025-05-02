@@ -9,7 +9,6 @@ from typing import override
 
 import pydantic
 
-from glimmer import simulator
 from glimmer.common import logging
 from glimmer.machineio.gcodeio import GCodeIOError
 from glimmer.photonio.photonio import PhotonIO
@@ -81,6 +80,8 @@ class LumenMachineIO(IMachineIO):
     def _find_serial_port(self) -> str | None:
         """Attempts to find the Lumen motherboard's serial port, also automatically detects a running simulator's port
         as well."""
+        from glimmer import simulator
+
         # Check if the simulator is running.
         if port := simulator.get_running_instance():
             self._log.success(f"found simulator serial port at {port}")
