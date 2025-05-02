@@ -45,6 +45,7 @@ class LumenModel:
     x_limits: TupleXY = (0, 433)  # Marlin: X_MIN_POS, X_MAX_POS
     y_limits: TupleXY = (0, 487)  # Marlin: Y_MIN_POS, Y_MAX_POS
     z_limits: TupleXY = (0, 63)  # Marlin: Z_MIN_POS, Z_MAX_POS
+    axis_limits_enabled: bool = True
     xyzab_home: TupleXYZAB = (0, 0, 0, 0, 0)
     workplane_z: float = 5  # The Z-height where the nozzle just touches the top of the datum board.
     focal_z: float = 31.5
@@ -74,12 +75,15 @@ class LumenModel:
     nozzle_mark_circle: TupleXYR | None = None
 
     # Boards & parts
-    boards: list[BoardModel] = field(default_factory=list)
-    parts: list[PartModel] = field(default_factory=list)
+    boards: list[BoardModel] = field(init=False, default_factory=list)
+    parts: list[PartModel] = field(init=False, default_factory=list)
     datum_board: BoardModel = field(init=False)
 
     # Feeders
     photon: PhotonModel = field(init=False)
+
+    # History
+    movement_history: list[TupleXYZAB] = field(init=False, default_factory=list)
 
     # Initialization
     def __post_init__(self):
@@ -120,7 +124,15 @@ class LumenModel:
 
     # Axis movement
 
-    def apply_limits(self):
+    def _push_movement_history(self):
+        self.movement_history.append(self.xyzab())
+
+    def clear_movement_history(self):
+        self.movement_history.clear()
+
+    def apply_axis_limits(self):
+        if not self.axis_limits_enabled:
+            return
         xyz = Vec3(self.x_axis, self.y_axis, self.z_axis)
         xyz = self.limits().constrain_point(xyz)
         self.x_axis, self.y_axis, self.z_axis = xyz
@@ -130,46 +142,55 @@ class LumenModel:
 
     def move_home_x(self):
         self.x_axis = self.xyzab_home[0]
+        self._push_movement_history()
 
     def move_home_y(self):
         self.y_axis = self.xyzab_home[1]
+        self._push_movement_history()
 
     def move_home_z(self):
         self.z_axis = self.xyzab_home[2]
+        self._push_movement_history()
 
     def move_home_a(self):
         self.a_axis = self.xyzab_home[3]
+        self._push_movement_history()
 
     def move_home_b(self):
         self.a_axis = self.xyzab_home[4]
+        self._push_movement_history()
 
     def xyzab(self) -> TupleXYZAB:
         return self.x_axis, self.y_axis, self.z_axis, self.a_axis, self.b_axis
 
     def move_xyzab(self, xyzab: TupleXYZAB):
         self.x_axis, self.y_axis, self.z_axis, self.a_axis, self.b_axis = xyzab
-        self.apply_limits()
+        self.apply_axis_limits()
+        self._push_movement_history()
 
     def xyz(self) -> Vec3:
         return Vec3(self.x_axis, self.y_axis, self.z_axis)
 
     def move_xyz(self, xyz: Vec3Like):
         self.x_axis, self.y_axis, self.z_axis = xyz
-        self.apply_limits()
+        self.apply_axis_limits()
+        self._push_movement_history()
 
     def xy(self) -> Vec2:
         return Vec2(self.x_axis, self.y_axis)
 
     def move_xy(self, xy: Vec2Like):
         self.x_axis, self.y_axis = xy
-        self.apply_limits()
+        self.apply_axis_limits()
+        self._push_movement_history()
 
     def z(self) -> float:
         return self.z_axis
 
     def move_z(self, z: float):
         self.z_axis = z
-        self.apply_limits()
+        self.apply_axis_limits()
+        self._push_movement_history()
 
     def safe_z(self) -> float:
         return sum(self.z_limits) / 2
@@ -182,14 +203,16 @@ class LumenModel:
 
     def move_a(self, a: AngleOrDegrees):
         self.a_axis = Angle(degrees=a).degrees
-        self.apply_limits()
+        self.apply_axis_limits()
+        self._push_movement_history()
 
     def b(self) -> Angle:
         return Angle(degrees=self.b_axis)
 
     def move_b(self, b: AngleOrDegrees):
         self.b_axis = Angle(degrees=b).degrees
-        self.apply_limits()
+        self.apply_axis_limits()
+        self._push_movement_history()
 
     def move_to_datum(self):
         self.move_xy(self.datum_xy())
