@@ -77,11 +77,15 @@ class SimulatedNozzleRobot(BaseSimulatedRobot):
     nozzle_model_: NozzleModel
 
     @classmethod
-    def create_left(cls, simulator: Simulator, **kwargs):
+    def create_left(cls, simulator: Simulator | None = None, **kwargs):
+        if simulator is None:
+            simulator = Simulator()
         return cls(simulator_=simulator, nozzle_model_=simulator.lumen.left_nozzle, **kwargs)
 
     @classmethod
-    def create_right(cls, simulator: Simulator, **kwargs):
+    def create_right(cls, simulator: Simulator | None = None, **kwargs):
+        if simulator is None:
+            simulator = Simulator()
         return cls(simulator_=simulator, nozzle_model_=simulator.lumen.right_nozzle, **kwargs)
 
     def move(self, x: float, y: float) -> None:
