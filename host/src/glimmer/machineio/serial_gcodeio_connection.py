@@ -213,7 +213,7 @@ class SerialGCodeIOConnection:
         # from Marlin, check the reply timeout and error if it's passed.
         if self._current_promise is not None:
             if self._reply_timeout.expired:
-                msg = "reply not received within timeout"
+                msg = f"reply not received within timeout {self._reply_timeout}"
                 raise FatalError(msg)
 
             # If the timeout hasn't expired, then bail out- we only send one
