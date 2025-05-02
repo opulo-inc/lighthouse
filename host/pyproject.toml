@@ -213,6 +213,7 @@ builtins-allowed-modules = ["print", "types", "contextvars", "logging"]
 # Tests have relaxed rules.
 "*_test.py" = [
     "E731", # lambda-assignment
+    "E741", # ambiguous-variable-name
 ]
 
 

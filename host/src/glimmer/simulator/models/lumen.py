@@ -48,6 +48,7 @@ class LumenModel:
     axis_limits_enabled: bool = True
     xyzab_home: TupleXYZAB = (0, 0, 0, 0, 0)
     workplane_z: float = 5  # The Z-height where the nozzle just touches the top of the datum board.
+    safe_z: float = 31.5
     focal_z: float = 31.5
 
     # Peripherals
@@ -192,11 +193,8 @@ class LumenModel:
         self.apply_axis_limits()
         self._push_movement_history()
 
-    def safe_z(self) -> float:
-        return sum(self.z_limits) / 2
-
     def move_safe_z(self):
-        self.move_z(self.safe_z())
+        self.move_z(self.safe_z)
 
     def a(self) -> Angle:
         return Angle(degrees=self.a_axis)
@@ -332,9 +330,9 @@ class LumenModel:
     # Boards & parts
 
     @overload
-    def add_board(self, board: BoardModel, /): ...
+    def add_board(self, board: BoardModel, /) -> BoardModel: ...
     @overload
-    def add_board(self, info: BoardInfo | str, /, position: Vec2Like, rotation: AngleOrDegrees = 0): ...
+    def add_board(self, info: BoardInfo | str, /, position: Vec2Like, rotation: AngleOrDegrees = 0) -> BoardModel: ...
 
     def add_board(
         self,
@@ -352,7 +350,7 @@ class LumenModel:
         return board
 
     @overload
-    def add_part(self, part: PartModel, /): ...
+    def add_part(self, part: PartModel, /) -> PartModel: ...
     @overload
     def add_part(
         self,
@@ -362,7 +360,7 @@ class LumenModel:
         rotation: AngleOrDegrees = 0,
         z_top: float | None = None,
         z_bottom: float | None = None,
-    ): ...
+    ) -> PartModel: ...
 
     def add_part(
         self,
@@ -389,58 +387,45 @@ class LumenModel:
 
     # Grabbing and dropping parts
 
-    def grab_part(self, nozzle: NozzleModel):
-        if nozzle.part is not None:
-            return False
+    def grab_part(self, nozzle: NozzleModel) -> PartModel | None:
+        if nozzle.part() is not None:
+            return None
 
         xyz = nozzle.xyz()
 
         for n, part in enumerate(self.parts):
             posed = part.posed_bb3()
             if posed.contains_point(xyz):
-                obb = part.posed_obb()
-                offset = xyz.xy - obb.center
-                rotation = obb.rotation
-
-                nozzle.set_part(
-                    part.info,
-                    pick_offset=offset,
-                    pick_rotation=rotation,
-                )
+                nozzle.attach_part(part)
                 self.parts.pop(n)
 
-                return True
+                return part
 
-        return False
+        return None
 
-    def drop_part(self, nozzle: NozzleModel, *, gravity: bool = True):
-        part_state = nozzle.get_part_state()
-        if (info := part_state.info) is None:
-            return False
+    def drop_part(self, nozzle: NozzleModel, *, gravity: bool = True) -> PartModel | None:
+        if (part := nozzle.detach_part()) is None:
+            return None
 
-        pose = part_state.pose()
-        posed_bb = part_state.posed_bb3()
-        pose = nozzle.part_pose()
-        z = nozzle.xyz().z
+        self.parts.append(part)
 
-        if gravity:
-            bbxy = posed_bb.xy
-            target_z = 0
-            # see if the part is over a board. NOTE: this is approximate
-            for board in (*self.boards, self.datum_board):
-                bb = board.posed_obb().bbox2
-                if bb.grow(*bbxy.size).contains_bbox(bb):
-                    target_z = self.workplane_z
-                    break
+        if not gravity:
+            return part
 
-            z = target_z + info.thickness
+        pose = part.pose()
+        bbxy = part.posed_bb3().xy
+        thickness = part.thickness()
+        z = 0
 
-        part_state = PartModel(info=info, pose_=pose, z=z)
+        # see if the part is over a board. NOTE: this is *very* approximate
+        for board in (*self.boards, self.datum_board):
+            bb = board.posed_obb().bbox2
+            if bb.grow(*bbxy.size).contains_bbox(bb):
+                z = self.workplane_z
 
-        self.parts.append(part_state)
-        nozzle.set_part(None)
+        part.set_pose(pose, z=z + thickness)
 
-        return True
+        return part
 
 
 @dataclass(kw_only=True)
@@ -455,11 +440,9 @@ class NozzleModel:
     offset: Vec2Like = (0, 0)
     runout_circle: TupleXYR = (0, 0, 0)
     runout_phase: float = 0
-    pick_offset: Vec2Like = (0, 0)
-    pick_rotation: AngleOrDegrees = 0
 
-    # TODO: This should be a PartModel
-    part: PartInfo | None = None
+    _part: PartModel | None = None
+    _relative_part_pose: Matrix3 = field(init=False, default_factory=Matrix3.create_identity)
 
     @classmethod
     def create_left(cls, parent: LumenModel, **kwargs):
@@ -531,7 +514,7 @@ class NozzleModel:
         self._move_z(z)
 
     def safe_z(self) -> float:
-        return self._parent.safe_z()
+        return self._parent.safe_z
 
     def move_safe_z(self):
         self._parent.move_safe_z()
@@ -561,36 +544,61 @@ class NozzleModel:
         runout = center + Vec2(r, 0).rotate(Angle(degrees=total_rotation))
         return runout
 
-    def part_pose(self):
-        return (
-            Matrix3.create_identity()
-            .translate(self.tip_xy())
-            .rotate(self.r())
-            .translate(-Vec2(self.pick_offset))
-            .rotate(Angle(degrees=self.pick_rotation))
-        )
+    def tip_pose(self) -> Matrix3:
+        return Matrix3.create_translation(self.tip_xy()) @ Matrix3.create_rotation(self.r())
 
-    def set_part(
-        self,
-        part: str | PartInfo | None,
-        *,
-        pick_offset: Vec2Like | None = None,
-        pick_rotation: AngleOrDegrees | None = None,
-    ):
-        if isinstance(part, str):
-            part = PartInfo.load(part)
-        self.part = part
+    def part_pose(self) -> Matrix3:
+        return self.tip_pose() @ self._relative_part_pose
 
-        if pick_offset is not None:
-            self.pick_offset = pick_offset
-        if pick_rotation is not None:
-            self.pick_rotation = pick_rotation
+    def part(self) -> PartModel | None:
+        return self._part
 
-    def get_part_state(self) -> PartModel:
-        part = self.part
-        pose = self.part_pose()
-        z = self.xyz().z
-        return PartModel(info=part, pose_=pose, z=z)
+    @overload
+    def attach_part(self, part: PartModel, /) -> PartModel: ...
+    @overload
+    def attach_part(
+        self, info: PartInfo | str, /, *, offset: Vec2Like = (0, 0), rotation: AngleOrDegrees = 0
+    ) -> PartModel: ...
+    def attach_part(
+        self, part_or_info: PartModel | PartInfo | str, /, *, offset: Vec2Like = (0, 0), rotation: AngleOrDegrees = 0
+    ) -> PartModel:
+        if isinstance(part_or_info, PartModel):
+            part = part_or_info
+        else:
+            part = PartModel.create(
+                part_or_info,
+                position=self.xy() + offset,
+                rotation=self.r() + Angle(degrees=rotation),
+                z_top=self.z(),
+            )
+
+        pose = self.tip_pose()
+        pose_inv = pose.inverse()
+        part_pose = part.pose()
+
+        relative = pose_inv @ part_pose
+        self._relative_part_pose = relative
+
+        part.set_pose(self.part_pose, z=self.z)
+
+        self._part = part
+        return self._part
+
+    def detach_part(self) -> PartModel | None:
+        if (part := self._part) is None:
+            return None
+
+        self._part = None
+
+        # this changes the part's pose from a dynamic one (which calls self.part_pose) to a static one.
+        current_pose = part.pose()
+        current_z = part.z()
+        part.set_pose(current_pose, z=current_z)
+
+        return part
+
+    def clear_part(self):
+        self._part = None
 
 
 @dataclass(kw_only=True)
