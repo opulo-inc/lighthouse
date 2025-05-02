@@ -69,7 +69,7 @@ class LumenModel:
     bottom_camera: CameraModel = field(init=False)
 
     # Visualizer
-    visualizer: VisualizerState = field(default_factory=lambda: VisualizerState())
+    visualizer: VisualizerState = field(init=False, default_factory=lambda: VisualizerState())
 
     # Nozzle mark (like the one made by the nozzle offset calibrator)
     nozzle_mark_circle: TupleXYR | None = None
