@@ -9,8 +9,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from rich import print
+
 from glimmer.common.geometry import AngleOrDegrees, TupleXYR, Vec2Like
-from glimmer.simulator import SimulatorState, Visualizer
+from glimmer.simulator import Simulator
 
 from .part_detection import PartDetectionError, PartDetector
 
@@ -22,18 +24,18 @@ def simulate_once(
     pick_offset: Vec2Like = (0, 0),
     pick_rotation: AngleOrDegrees = 0,
     nozzle_runout: tuple[TupleXYR, float] = ((0, 0, 0), 0),
+    simulator: Simulator | None = None,
     save_as: Path | str | None = None,
-    state: SimulatorState | None = None,
 ):
-    if state is None:
-        state = SimulatorState()
+    if simulator is None:
+        simulator = Simulator()
 
-    state.set_left_nozzle_position(state.bottom_camera.position())
-    state.left_nozzle.set_part(part, pick_offset=pick_offset, pick_rotation=pick_rotation)
-    state.left_nozzle.runout_circle, state.left_nozzle.runout_phase = nozzle_runout
+    left_nozzle = simulator.lumen.left_nozzle
+    left_nozzle.move_to_camera()
+    left_nozzle.set_part(part, pick_offset=pick_offset, pick_rotation=pick_rotation)
+    left_nozzle.runout_circle, left_nozzle.runout_phase = nozzle_runout
 
-    visualizer = Visualizer()
-    image = visualizer.render_bottom(state=state)
+    image = simulator.visualizer.render_bottom()
 
     try:
         result = detector(image)
