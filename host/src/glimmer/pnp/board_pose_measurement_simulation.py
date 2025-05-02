@@ -11,17 +11,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from glimmer.common import logging
-from glimmer.common.geometry import Vec2Like
-from glimmer.common.geometry.angle import AngleOrDegrees
-from glimmer.pnp._test_helpers import load_reference_placements
-from glimmer.pnp.board_posed_placements import BoardPosedPlacements
-from glimmer.pnp.calibration.simulated_robots import SimulatedCameraRobot
-from glimmer.pnp.placement_info import PlacementInfo
-from glimmer.simulator import SimulatorState
-from glimmer.simulator.state import BoardInfo, BoardState
+from glimmer.common.geometry import AngleOrDegrees, Vec2Like
+from glimmer.simulator import BoardInfo, Simulator
 from glimmer.vision.annotation import Annotator
 
+from ._test_helpers import load_reference_placements
 from .board_pose_measurement import BoardPoseMeasurer
+from .board_posed_placements import BoardPosedPlacements
+from .calibration.simulated_robots import SimulatedCameraRobot
+from .placement_info import PlacementInfo
 
 
 @dataclass(kw_only=True)
@@ -36,20 +34,18 @@ def simulate_once(
     fiducial_world_positions: dict[str, Vec2Like],
     board_position: Vec2Like = (0, 0),
     board_rotation: AngleOrDegrees = 0,
-    initial_state: SimulatorState | None = None,
+    simulator: Simulator | None = None,
     save_as: Path | str | None = None,
     save_fiducial_timelines: bool = False,
 ):
-    if initial_state is None:
-        initial_state = SimulatorState()
+    if simulator is None:
+        simulator = Simulator()
 
     if isinstance(board, str):
         board = BoardInfo.load(board)
 
-    initial_state.boards.append(BoardState(info=board, position=board_position, rotation=board_rotation))
-
-    robot = SimulatedRobot(state_=initial_state)
-    robot.visualizer_.render_board(state=robot.state_).save("board-view.png")
+    simulator.lumen.add_board(board, position=board_position, rotation=board_rotation)
+    robot = SimulatedRobot(simulator_=simulator)
 
     seeker = robot.create_fiducial_seeker(save_timelines=save_fiducial_timelines)
 
@@ -71,7 +67,7 @@ def simulate_once(
     )
 
     if save_as:
-        board_view = robot.visualizer_.render_board(state=robot.state_)
+        board_view = simulator.visualizer.render_board()
         ann = Annotator(board_view)
         for placement in posed:
             placement.draw(annotator=ann, label="ref")

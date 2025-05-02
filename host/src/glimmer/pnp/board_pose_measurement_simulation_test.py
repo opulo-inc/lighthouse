@@ -99,13 +99,16 @@ def test_90_deg_rotation():
 
     placements = load_reference_placements()
 
-    fid1_pos = placements["FID1"].position.rotate(90)
-    fid2_pos = placements["FID2"].position.rotate(90)
-    fid3_pos = placements["FID3"].position.rotate(90)
+    # NOTE: The simulator doesn't let us move outside of the workspace, so we offset everything here by x=100
+    offset = Vec2(100, 0)
+
+    fid1_pos = placements["FID1"].position.rotate(90) + offset
+    fid2_pos = placements["FID2"].position.rotate(90) + offset
+    fid3_pos = placements["FID3"].position.rotate(90) + offset
 
     posed = simulate_once(
         board="ftp",
-        board_position=(0, 0),
+        board_position=offset,
         board_rotation=90,
         placements=placements,
         fiducial_world_positions={
@@ -116,7 +119,7 @@ def test_90_deg_rotation():
         save_as="board-pose-90-deg-rotation.png" if SAVE_IMAGES else None,
     )
 
-    assert posed.board_pose.position.is_close((0, 0), rel=1e-2, abs=1e-2)
+    assert posed.board_pose.position.is_close(offset, rel=1e-2, abs=1e-2)
     assert posed.board_pose.rotation.degrees == pytest.approx(90, rel=1e-1, abs=1e-1)
 
     assert posed["FID1"].world_position().is_close(fid1_pos, rel=1e-2)
@@ -131,13 +134,16 @@ def test_90_plus_deg_rotation():
 
     placements = load_reference_placements()
 
-    fid1_pos = placements["FID1"].position.rotate(90)
-    fid2_pos = placements["FID2"].position.rotate(90)
-    fid3_pos = placements["FID3"].position.rotate(90)
+    # NOTE: The simulator doesn't let us move outside of the workspace, so we offset everything here by x=100
+    offset = Vec2(100, 0)
+
+    fid1_pos = placements["FID1"].position.rotate(90) + offset
+    fid2_pos = placements["FID2"].position.rotate(90) + offset
+    fid3_pos = placements["FID3"].position.rotate(90) + offset
 
     posed = simulate_once(
         board="ftp",
-        board_position=(0, 0),
+        board_position=offset,
         board_rotation=93,
         placements=placements,
         fiducial_world_positions={
@@ -148,7 +154,7 @@ def test_90_plus_deg_rotation():
         save_as="board-pose-90-plus-deg-rotation.png" if SAVE_IMAGES else None,
     )
 
-    assert posed.board_pose.position.is_close((0, 0), rel=1e-2, abs=1e-2)
+    assert posed.board_pose.position.is_close(offset, rel=1e-2, abs=1e-2)
     assert posed.board_pose.rotation.degrees == pytest.approx(93, rel=1e-1, abs=1e-1)
 
 
@@ -159,14 +165,18 @@ def test_arbitrary_rotation():
 
     placements = load_reference_placements()
 
+    # NOTE: The simulator doesn't let us move outside of the workspace, so we offset everything here to give it some
+    # space
+    offset = Vec2(100, 300)
+
     for n, deg in enumerate(np.linspace(-180, 180, num=20)):
-        fid1_pos = placements["FID1"].position.rotate(deg)
-        fid2_pos = placements["FID2"].position.rotate(deg)
-        fid3_pos = placements["FID3"].position.rotate(deg)
+        fid1_pos = placements["FID1"].position.rotate(deg) + offset
+        fid2_pos = placements["FID2"].position.rotate(deg) + offset
+        fid3_pos = placements["FID3"].position.rotate(deg) + offset
 
         posed = simulate_once(
             board="ftp",
-            board_position=(0, 0),
+            board_position=offset,
             board_rotation=deg,
             placements=placements,
             fiducial_world_positions={
@@ -180,7 +190,7 @@ def test_arbitrary_rotation():
         position = posed.board_pose.position
         rotation = posed.board_pose.rotation
 
-        assert position.is_close((0, 0), rel=1e1, abs=1e1)
+        assert position.is_close(offset, rel=1e1, abs=1e1)
 
         # -180° is a special case, since it's equivalent to 180°.
         if deg == -180 and rotation.degrees > 0:
