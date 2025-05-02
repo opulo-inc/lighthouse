@@ -5,7 +5,8 @@
 """Extensions for dataclasses"""
 
 import dataclasses
-from dataclasses import Field
+from collections.abc import Sequence
+from dataclasses import MISSING, Field, fields
 from typing import Any, ClassVar, Protocol
 
 
@@ -22,3 +23,24 @@ def shallow_asdict(obj: DataclassInstance) -> dict[str, Any]:
     methods.
     """
     return {field.name: getattr(obj, field.name) for field in dataclasses.fields(obj)}
+
+
+def reset_fields(obj: DataclassInstance, *, exclude: Sequence[str] | None = None):
+    exclude_set = set(exclude or ())
+
+    for field in fields(obj):
+        if field.name in exclude_set:
+            continue
+
+        if not field.init:
+            continue
+
+        if field.default_factory is not MISSING:
+            default = field.default_factory()
+        else:
+            default = field.default
+
+        if default is MISSING:
+            continue
+
+        setattr(obj, field.name, field.default)
