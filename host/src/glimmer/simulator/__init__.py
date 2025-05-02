@@ -17,6 +17,7 @@ from .models import (
     NozzleModel,
     PartInfo,
     PartModel,
+    PhotonFeederModel,
     PhotonModel,
     TupleRGBA8,
 )
@@ -48,6 +49,7 @@ __all__ = [
     "NozzleModel",
     "PartInfo",
     "PartModel",
+    "PhotonFeederModel",
     "PhotonModel",
     "SimulatedCameraRobot",
     "SimulatedNozzleRobot",

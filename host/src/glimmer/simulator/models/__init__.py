@@ -5,7 +5,7 @@
 from .board import BoardInfo, BoardModel
 from .lumen import CameraModel, LumenModel, NozzleModel
 from .part import PartInfo, PartModel
-from .photon import PhotonModel
+from .photon import PhotonFeederModel, PhotonModel
 from .types import TupleRGBA8, TupleXYZAB
 
 __all__ = [
@@ -16,6 +16,7 @@ __all__ = [
     "NozzleModel",
     "PartInfo",
     "PartModel",
+    "PhotonFeederModel",
     "PhotonModel",
     "TupleRGBA8",
     "TupleXYZAB",

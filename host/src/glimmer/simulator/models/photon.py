@@ -21,7 +21,7 @@ UNPROGRAMMED_FLOOR_FEEDER_UUID = bytes([0x0D, 0xDB, 0xA1, 0x10, 0x00, 0x00, 0x00
 
 
 class PhotonModel:
-    feeders: list[FeederModel]
+    feeders: list[PhotonFeederModel]
     allow_floor_programming: bool
 
     def __init__(self):
@@ -35,7 +35,7 @@ class PhotonModel:
         # Note: there are 51 total feeders in this array, but the zeroth feeder isn't
         # accessible via rs485 since address 0 is reserved by the host. It's easier to
         # just make an array of 51 items than constantly adjust the address. :)
-        self.feeders[:] = [FeederModel(n) for n in range(51)]
+        self.feeders[:] = [PhotonFeederModel(n) for n in range(51)]
 
     def remove_feeder(self, addr: int):
         self.feeders[addr].present = False
@@ -215,7 +215,7 @@ class PhotonModel:
 
 
 @dataclass
-class FeederModel:
+class PhotonFeederModel:
     addr: int
     present: bool = True
     initialized: bool = False
