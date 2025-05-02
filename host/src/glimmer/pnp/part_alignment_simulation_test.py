@@ -7,16 +7,15 @@ import itertools
 import pytest
 
 from glimmer.common.geometry import Angle, Vec2Like
-from glimmer.simulator import SimulatorState
 
 from .part_alignment import PartAlignmentResult
 from .part_alignment_simulation import simulate_once
 from .vision.part_detection import PartDetector
 
-SAVE_IMAGES = True
+SAVE_IMAGES = False
 # NOTE: This is far lower than the normal sensitivity because simulator images are intentionally relatively low
 # contrast.
-DEFAULT_LIGHT_SENSITIVITY = 0.01
+DEFAULT_LIGHT_SENSITIVITY = 0.005
 
 if SAVE_IMAGES:
     _save_as_counter = (f"{n:04n}.png" for n in itertools.count())
@@ -30,13 +29,17 @@ def assert_result_motion(
     delta_rotation: float = 0,
     delta_position_magnitude: float | None = None,
 ):
-    if delta_position is not None:
-        assert result.delta_position.is_close(delta_position, rel=1e-1, abs=1e-1)
+    try:
+        if delta_position is not None:
+            assert result.delta_position.is_close(delta_position, rel=1e-1, abs=1e-1)
 
-    if delta_position_magnitude is not None:
-        assert result.delta_position.magnitude() == pytest.approx(delta_position_magnitude, rel=1e-1, abs=1e-1)
+        if delta_position_magnitude is not None:
+            assert result.delta_position.magnitude() == pytest.approx(delta_position_magnitude, rel=1e-1, abs=1e-1)
 
-    assert result.delta_rotation.degrees == pytest.approx(delta_rotation, rel=1e-1, abs=1)
+        assert result.delta_rotation.degrees == pytest.approx(delta_rotation, rel=1e-1, abs=1)
+    except AssertionError:
+        result.create_annotations().save("failed.png")
+        raise
 
 
 @pytest.mark.slow
@@ -129,9 +132,6 @@ def test_positional_error():
 @pytest.mark.slow
 def test_combined_error():
     # Like `test_solve_alignment_combined_error` with the part having both positional and angular error.
-
-    initial_state = SimulatorState()
-    initial_state.left_nozzle.set_part("SOT-223")
 
     for target_rotation in range(0, 360, 20):
         for angular_error in (-25, +25):

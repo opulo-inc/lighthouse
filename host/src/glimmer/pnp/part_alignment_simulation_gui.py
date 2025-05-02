@@ -11,7 +11,7 @@ from typing import cast
 import cv2
 import numpy as np
 
-from glimmer.simulator.state import PartInfo
+from glimmer.simulator import PartInfo
 from glimmer.vision import VisionImage
 
 from .part_alignment_simulation import simulate_once

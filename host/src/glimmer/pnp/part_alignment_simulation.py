@@ -8,37 +8,27 @@ from __future__ import annotations
 
 import argparse
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from glimmer.common import logging
-from glimmer.common.geometry import Angle, TupleXYR, Vec2, Vec2Like
-from glimmer.common.geometry.angle import AngleOrDegrees
-from glimmer.simulator import SimulatorState, Visualizer
-from glimmer.vision import VisionImage
+from glimmer.common.geometry import Angle, AngleOrDegrees, TupleXYR, Vec2Like
+from glimmer.common.geometry.vec2 import Vec2
+from glimmer.simulator import Simulator
 
+from .calibration.simulated_robots import SimulatedNozzleRobot
 from .part_alignment import PartAligner
-from .vision.part_detection import PartDetector
+from .vision.part_detection import PartDetectionError, PartDetector
 
 
-class SimulatedRobot:
-    def __init__(self, state: SimulatorState, visualizer: Visualizer | None = None):
-        super().__init__()
-        self.state = state
-        self.visualizer = visualizer or Visualizer()
-
-    def bottom_camera_position(self) -> Vec2:
-        return self.state.bottom_camera.position()
-
-    def move(self, x: float, y: float, a: float):
-        xy = self.bottom_camera_position() - self.state.left_nozzle.offset + Vec2(x, y)
-        self.state.x_axis = xy.x
-        self.state.y_axis = xy.y
-        self.state.a_axis = a
-
-    def capture_image(self) -> VisionImage:
-        return self.visualizer.render_bottom(state=self.state)
+@dataclass(kw_only=True)
+class SimulatedRobot(SimulatedNozzleRobot):
+    def move_xya(self, x: float, y: float, a: float):
+        xy = self.bottom_camera_position() + Vec2(x, y)
+        self.move(*xy)
+        self.rotate(a)
 
 
 def simulate_once(
@@ -46,34 +36,39 @@ def simulate_once(
     part: str | None,
     target_rotation: AngleOrDegrees,
     detector: PartDetector,
-    initial_state: SimulatorState | None = None,
     pick_offset: Vec2Like = (0, 0),
     pick_rotation: AngleOrDegrees = 0,
     nozzle_runout: tuple[TupleXYR, float] = ((0, 0, 0), 0),
+    simulator: Simulator | None = None,
     save_as: Path | str | None = None,
 ):
     target_rotation = Angle(degrees=target_rotation)
 
-    if initial_state is None:
-        initial_state = SimulatorState()
+    if simulator is None:
+        simulator = Simulator()
 
-    initial_state.left_nozzle.set_part(part, pick_offset=pick_offset, pick_rotation=pick_rotation)
-    initial_state.left_nozzle.runout_circle, initial_state.left_nozzle.runout_phase = nozzle_runout
-
-    host = SimulatedRobot(initial_state)
+    left_nozzle = simulator.lumen.left_nozzle
+    left_nozzle.set_part(part, pick_offset=pick_offset, pick_rotation=pick_rotation)
+    left_nozzle.runout_circle, left_nozzle.runout_phase = nozzle_runout
+    robot = SimulatedRobot(simulator_=simulator, nozzle_model_=left_nozzle)
 
     aligner = PartAligner(
-        move_fn=host.move,
-        capture_image_fn=host.capture_image,
+        move_fn=robot.move_xya,
+        capture_image_fn=robot.capture_image,
         detect_fn=detector,
     )
 
-    aligner.align(
-        target_rotation=target_rotation,
-    )
+    try:
+        aligner.align(
+            target_rotation=target_rotation,
+        )
 
-    if save_as:
-        aligner.chart_results().save(save_as)
+        if save_as:
+            aligner.chart_results().save(save_as)
+    except PartDetectionError as err:
+        if save_as:
+            err.save_timeline_chart(save_as)
+        raise
 
     return aligner
 
