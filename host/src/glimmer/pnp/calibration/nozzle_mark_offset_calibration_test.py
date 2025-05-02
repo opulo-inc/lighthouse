@@ -8,7 +8,6 @@ from typing import override
 import pytest
 
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.simulator import SimulatorState
 from glimmer.vision import VisionImage
 
 from .nozzle_mark_offset_calibration import NozzleMarkOffsetCalibrator
@@ -18,8 +17,8 @@ from .simulated_robots import SimulatedNozzleRobot
 @dataclass(kw_only=True, slots=True)
 class SimulatedRobot(SimulatedNozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
     def set_mark_(self):
-        x, y = self.state_.left_nozzle.position()
-        self.state_.nozzle_mark_circle = (x, y, 0.5)
+        x, y = self.nozzle_.xy()
+        self.lumen_.nozzle_mark_circle = (x, y, 0.5)
 
     @override
     def default_nozzle_mark_position(self) -> Vec3:
@@ -33,11 +32,8 @@ class SimulatedRobot(SimulatedNozzleRobot, NozzleMarkOffsetCalibrator.IRobot):
 @pytest.mark.slow
 def test_against_simulation():
     # Tests against the simulator using the easiest case - the nozzle offset is already accurate.
-    state = SimulatorState()
-    robot = SimulatedRobot(
-        state_=state,
-        nozzle_offset_=state.left_nozzle.offset,
-    )
+    robot = SimulatedRobot.create_left()
+    robot.nozzle_offset_ = robot.nozzle_.offset
 
     cal = NozzleMarkOffsetCalibrator(
         robot=robot,
@@ -46,15 +42,14 @@ def test_against_simulation():
 
     # Step 1 - move over mark position
     cal.step_1_move_nozzle_above_mark_position()
-    assert state.left_nozzle.position() == Vec2(100, 100)
-    assert state.z_axis == state.safe_z()
+    assert robot.nozzle_.xyz() == Vec3(100, 100, robot.lumen_.safe_z())
 
     # Step 2 - make and measure mark
     robot.set_mark_()
     cal.step_2_make_and_measure_mark()
 
     assert cal.measured_nozzle_offset is not None
-    assert cal.measured_nozzle_offset.is_close(state.left_nozzle.offset, 1e-3)
+    assert cal.measured_nozzle_offset.is_close(robot.nozzle_.offset, 1e-3)
 
     # Step 3 - save results
     cal.step_3_apply_results()
@@ -64,13 +59,8 @@ def test_against_simulation():
 @pytest.mark.slow
 def test_against_simulation_with_offset():
     # Tests against the simulator with there being some error in the starting offset.
-    state = SimulatorState()
-    offset_error = Vec2(1, -1)
-    assumed_offset = Vec2(state.left_nozzle.offset) + offset_error
-    robot = SimulatedRobot(
-        state_=state,
-        nozzle_offset_=assumed_offset,
-    )
+    robot = SimulatedRobot.create_left()
+    robot.nozzle_offset_ = Vec2(robot.nozzle_.offset) + Vec2(1, -1)
 
     cal = NozzleMarkOffsetCalibrator(
         robot=robot,
@@ -79,15 +69,14 @@ def test_against_simulation_with_offset():
 
     # Step 1 - move over mark position
     cal.step_1_move_nozzle_above_mark_position()
-    assert state.left_nozzle.position() == Vec2(99, 101)
-    assert state.z_axis == state.safe_z()
+    assert robot.nozzle_.xyz() == Vec3(99, 101, robot.lumen_.safe_z())
 
     # Step 2 - make and measure mark
     robot.set_mark_()
     cal.step_2_make_and_measure_mark()
 
     assert cal.measured_nozzle_offset is not None
-    assert cal.measured_nozzle_offset.is_close(state.left_nozzle.offset, 1e-3)
+    assert cal.measured_nozzle_offset.is_close(robot.nozzle_.offset, 1e-3)
 
     # Step 3 - save results
     cal.step_3_apply_results()
