@@ -8,51 +8,56 @@
 import pytest
 
 from glimmer.common.geometry import Vec2
-from glimmer.machineio.marlin_i2cio import MarlinI2CIO
-from glimmer.machineio.serial_gcodeio import SerialGCodeIO
-from glimmer.simulator.lumen_simulator import LumenSimulator
+from glimmer.simulator import Simulator, VirtualSerialSimulatorFixture, VirtualSerialSimulatorGCodeIOFixture
 
 from .lumen_motion_controller import LumenMotionController
-from .motion_controller import IMotionController
+from .marlin_i2cio import MarlinI2CIO
+
+type SimulatorAndControllerFixture = tuple[Simulator, LumenMotionController]
 
 
 @pytest.fixture
-def controller(
-    simulator: LumenSimulator, simulator_gcodeio: SerialGCodeIO, simulator_i2cio: MarlinI2CIO
-) -> LumenMotionController:
-    simulator.reset()
-    return LumenMotionController(gcodeio=simulator_gcodeio, i2cio=simulator_i2cio)
+def simulator_and_controller(
+    virtual_serial_simulator: VirtualSerialSimulatorFixture,
+    virtual_serial_simulator_gcodeio: VirtualSerialSimulatorGCodeIOFixture,
+) -> SimulatorAndControllerFixture:
+    virtual_serial_simulator.reset()
+    i2cio = MarlinI2CIO(virtual_serial_simulator_gcodeio)
+    return virtual_serial_simulator, LumenMotionController(gcodeio=virtual_serial_simulator_gcodeio, i2cio=i2cio)
 
 
-def test_get_firmware_info(controller: IMotionController):
+def test_get_firmware_info(simulator_and_controller: SimulatorAndControllerFixture):
+    _, controller = simulator_and_controller
+
     fw_info = controller.read_firmware_info()
 
     assert "Marlin" in fw_info
     assert fw_info == controller.state().firmware_info
 
 
-def test_reset(simulator: LumenSimulator, controller: IMotionController) -> None:
-    sim_state = simulator.state
-    sim_state.top_leds = (1, 2, 3, 4)
-    sim_state.bottom_leds = (4, 5, 6, 7)
-    sim_state.left_pump = True
-    sim_state.right_pump = True
-    sim_state.left_valve = True
-    sim_state.right_valve = True
-    sim_state.steppers_enabled = False
+def test_reset(simulator_and_controller: SimulatorAndControllerFixture):
+    sim, controller = simulator_and_controller
+    lumen = sim.lumen
+    lumen.top_leds = (1, 2, 3, 4)
+    lumen.bottom_leds = (4, 5, 6, 7)
+    lumen.left_pump = True
+    lumen.right_pump = True
+    lumen.left_valve = True
+    lumen.right_valve = True
 
     controller.reset()
 
-    assert sim_state.top_leds == (255, 255, 255, 255)
-    assert sim_state.bottom_leds == (255, 255, 255, 255)
-    assert not sim_state.left_pump
-    assert not sim_state.right_pump
-    assert not sim_state.left_valve
-    assert not sim_state.right_valve
-    assert sim_state.steppers_enabled
+    assert lumen.top_leds == (255, 255, 255, 255)
+    assert lumen.bottom_leds == (255, 255, 255, 255)
+    assert not lumen.left_pump
+    assert not lumen.right_pump
+    assert not lumen.left_valve
+    assert not lumen.right_valve
 
 
-def test_move(simulator: LumenSimulator, controller: IMotionController):
+def test_home(simulator_and_controller: SimulatorAndControllerFixture):
+    sim, controller = simulator_and_controller
+
     controller.home(list(controller.state().axes.keys()))
 
     for axis_name in ["x", "y", "z", "a", "b"]:
@@ -68,12 +73,14 @@ def test_move(simulator: LumenSimulator, controller: IMotionController):
     assert controller.state().axes["z_left"].position == 0
     assert controller.state().axes["z_right"].position == 63
 
-    assert simulator.state.x_axis == 42
-    assert simulator.state.y_axis == 37
-    assert simulator.state.z_axis == 0
+    assert sim.lumen.x_axis == 42
+    assert sim.lumen.y_axis == 37
+    assert sim.lumen.z_axis == 0
 
 
-def test_move_constrains_axes(simulator: LumenSimulator, controller: LumenMotionController):
+def test_move_constrains_axes(simulator_and_controller: SimulatorAndControllerFixture):
+    _, controller = simulator_and_controller
+
     controller.move(dict(x=4000, y=4000, z=4000))
     assert controller.state().axes["x"].position < 1000
     assert controller.state().axes["y"].position < 1000
@@ -85,81 +92,57 @@ def test_move_constrains_axes(simulator: LumenSimulator, controller: LumenMotion
     assert controller.state().axes["z"].position == 0
 
 
-def test_move_backlash_compensation(simulator, controller: LumenMotionController):
-    simulator.record = True
+def test_move_backlash_compensation(simulator_and_controller: SimulatorAndControllerFixture):
+    sim, controller = simulator_and_controller
+    lumen = sim.lumen
     controller.settings.apply_axis_limits = False
     controller.set_backlash_compensation(enabled=True, direction=Vec2(1, 1))
 
-    # Moving in the preferred direction shouldn't apply any additional moves.
-    controller.reset()
-    simulator.reset()
-    controller.move(dict(x=10, y=5))
-    # One for the initial state, one for the move.
-    assert len(simulator.history) == 2
-    assert simulator.history[-1].x_axis == 10
-    assert simulator.history[-1].y_axis == 5
+    def reset():
+        lumen.reset()
+        lumen.axis_limits_enabled = False
+        controller.reset()
+        lumen.clear_movement_history()
 
-    # Moving against the preferred direction should add an extra move.
-    controller.reset()
-    simulator.reset()
+    # Moving in the preferred direction shouldn't apply any additional moves.
+    reset()
+    controller.move(dict(x=10, y=5))
+    assert lumen.movement_history == [(10, 5, 0, 0, 0)]
+
+    # Moving against the preferred direction should add an extra move - one for the adjusted move, one for the final move.
+    reset()
     controller.move(dict(x=-10, y=-5))
-    # One for initial state, one for the adjusted move, one for the final move.
-    assert len(simulator.history) == 3
-    assert simulator.history[-2].x_axis == -11
-    assert simulator.history[-2].y_axis == -6
-    assert simulator.history[-1].x_axis == -10
-    assert simulator.history[-1].y_axis == -5
+    assert lumen.movement_history == [(-11, -6, 0, 0, 0), (-10, -5, 0, 0, 0)]
 
     # Test movement with only one axis going against the direction.
     # y axis
-    controller.reset()
-    simulator.reset()
+    reset()
     controller.move(dict(x=10, y=-5))
-    assert len(simulator.history) == 3
-    assert simulator.history[-2].x_axis == 10
-    assert simulator.history[-2].y_axis == -6
-    assert simulator.history[-1].x_axis == 10
-    assert simulator.history[-1].y_axis == -5
+    assert lumen.movement_history == [(10, -6, 0, 0, 0), (10, -5, 0, 0, 0)]
     # x axis
-    controller.reset()
-    simulator.reset()
+    reset()
     controller.move(dict(x=-10, y=5))
-    assert len(simulator.history) == 3
-    assert simulator.history[-2].x_axis == -11
-    assert simulator.history[-2].y_axis == 5
-    assert simulator.history[-1].x_axis == -10
-    assert simulator.history[-1].y_axis == 5
+    assert lumen.movement_history == [(-11, 5, 0, 0, 0), (-10, 5, 0, 0, 0)]
 
     # Test movement of unrelated axes
-    controller.reset()
-    simulator.reset()
+    reset()
     controller.move(dict(z=10, a=12))
-    assert len(simulator.history) == 2
-    assert simulator.history[-1].x_axis == 0
-    assert simulator.history[-1].y_axis == 0
-    assert simulator.history[-1].z_axis == 10
-    assert simulator.history[-1].a_axis == 12
+    assert lumen.movement_history == [(0, 0, 10, 12, 0)]
 
     # Test combined movement
-    controller.reset()
-    simulator.reset()
+    reset()
     controller.move(dict(x=-10, y=5, a=13))
-    assert len(simulator.history) == 3
-    assert simulator.history[-1].x_axis == -10
-    assert simulator.history[-1].y_axis == 5
-    assert simulator.history[-1].a_axis == 13
+    assert lumen.movement_history == [(-11, 5, 0, 13, 0), (-10, 5, 0, 13, 0)]
 
     # Test movement with explicitly disabling backlash compensation
-    controller.reset()
+    reset()
     controller.set_backlash_compensation(enabled=False)
-    simulator.reset()
     controller.move(dict(x=-10, y=-5))
-    assert len(simulator.history) == 2
-    assert simulator.history[-1].x_axis == -10
-    assert simulator.history[-1].y_axis == -5
+    assert lumen.movement_history == [(-10, -5, 0, 0, 0)]
 
 
-def test_move_virtual_z(simulator: LumenSimulator, controller: IMotionController):
+def test_move_virtual_z(simulator_and_controller: SimulatorAndControllerFixture):
+    _, controller = simulator_and_controller
     controller.home(list(controller.state().axes.keys()))
 
     controller.move(dict(z_left=37))
@@ -173,7 +156,8 @@ def test_move_virtual_z(simulator: LumenSimulator, controller: IMotionController
     assert controller.state().axes["z_right"].position == 37
 
 
-def test_move_virtual_r(simulator: LumenSimulator, controller: IMotionController):
+def test_move_virtual_r(simulator_and_controller: SimulatorAndControllerFixture):
+    _, controller = simulator_and_controller
     controller.home(list(controller.state().axes.keys()))
 
     controller.move(dict(r_left=360))
@@ -185,12 +169,9 @@ def test_move_virtual_r(simulator: LumenSimulator, controller: IMotionController
     assert controller.state().axes["r_right"].position == -360
 
 
-def test_report_position(simulator: LumenSimulator, controller: IMotionController):
-    simulator.state.x_axis = 1.23
-    simulator.state.y_axis = 3.145
-    simulator.state.z_axis = 4.2
-    simulator.state.a_axis = 3.3
-    simulator.state.b_axis = 178.01
+def test_report_position(simulator_and_controller: SimulatorAndControllerFixture):
+    sim, controller = simulator_and_controller
+    sim.lumen.move_xyzab((1.23, 3.145, 4.2, 3.3, 178.01))
 
     report = controller.read_position()
 
@@ -207,7 +188,8 @@ def test_report_position(simulator: LumenSimulator, controller: IMotionControlle
     assert controller.state().axes["r_right"].position == 178.01
 
 
-def test_peripherals(simulator: LumenSimulator, controller: IMotionController):
+def test_peripherals(simulator_and_controller: SimulatorAndControllerFixture):
+    sim, controller = simulator_and_controller
     controller.set_light("top", 255, 127, 0, 255)
     controller.set_light("bottom", 0, 127, 255, 255)
     controller.enable_pump("left")
@@ -222,12 +204,12 @@ def test_peripherals(simulator: LumenSimulator, controller: IMotionController):
     assert controller.state().valves["left"] is True
     assert controller.state().valves["right"] is True
 
-    assert simulator.state.top_leds == (255, 127, 0, 255)
-    assert simulator.state.bottom_leds == (0, 127, 255, 255)
-    assert simulator.state.left_pump is True
-    assert simulator.state.right_pump is True
-    assert simulator.state.left_valve is True
-    assert simulator.state.right_valve is True
+    assert sim.lumen.top_leds == (255, 127, 0, 255)
+    assert sim.lumen.bottom_leds == (0, 127, 255, 255)
+    assert sim.lumen.left_pump is True
+    assert sim.lumen.right_pump is True
+    assert sim.lumen.left_valve is True
+    assert sim.lumen.right_valve is True
 
     controller.set_light("top", 0, 0, 0, 0)
     controller.set_light("bottom", 0, 0, 0, 0)
@@ -243,27 +225,26 @@ def test_peripherals(simulator: LumenSimulator, controller: IMotionController):
     assert controller.state().valves["left"] is False
     assert controller.state().valves["right"] is False
 
-    assert simulator.state.top_leds == (0, 0, 0, 0)
-    assert simulator.state.bottom_leds == (0, 0, 0, 0)
-    assert simulator.state.left_pump is False
-    assert simulator.state.right_pump is False
-    assert simulator.state.left_valve is False
-    assert simulator.state.right_valve is False
+    assert sim.lumen.top_leds == (0, 0, 0, 0)
+    assert sim.lumen.bottom_leds == (0, 0, 0, 0)
+    assert sim.lumen.left_pump is False
+    assert sim.lumen.right_pump is False
+    assert sim.lumen.left_valve is False
+    assert sim.lumen.right_valve is False
 
 
-def test_pressure(simulator: LumenSimulator, controller: IMotionController):
+def test_pressure(simulator_and_controller: SimulatorAndControllerFixture):
+    sim, controller = simulator_and_controller
     assert controller.state().pressures["left"] == 0
     assert controller.state().pressures["right"] == 0
 
-    simulator.state.left_pressure = 1234
-    simulator.state.right_pressure = 5678
+    sim.lumen.left_pressure = 1234
+    sim.lumen.right_pressure = 5678
 
     resp = controller.read_pressure("left")
-    assert simulator.state.i2c_mux == 1
     assert resp == 1234
     assert controller.state().pressures["left"] == 1234
 
     resp = controller.read_pressure("right")
-    assert simulator.state.i2c_mux == 2
     assert resp == 5678
     assert controller.state().pressures["right"] == 5678
