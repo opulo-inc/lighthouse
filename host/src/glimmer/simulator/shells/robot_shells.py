@@ -74,33 +74,33 @@ class SimulatedCameraRobot(BaseSimulatedRobot):
 class SimulatedNozzleRobot(BaseSimulatedRobot):
     """Basic simulated robot that moves a nozzle around."""
 
-    nozzle_model_: NozzleModel
+    nozzle_: NozzleModel
 
     @classmethod
     def create_left(cls, simulator: Simulator | None = None, **kwargs):
         if simulator is None:
             simulator = Simulator()
-        return cls(simulator_=simulator, nozzle_model_=simulator.lumen.left_nozzle, **kwargs)
+        return cls(simulator_=simulator, nozzle_=simulator.lumen.left_nozzle, **kwargs)
 
     @classmethod
     def create_right(cls, simulator: Simulator | None = None, **kwargs):
         if simulator is None:
             simulator = Simulator()
-        return cls(simulator_=simulator, nozzle_model_=simulator.lumen.right_nozzle, **kwargs)
+        return cls(simulator_=simulator, nozzle_=simulator.lumen.right_nozzle, **kwargs)
 
     def move(self, x: float, y: float) -> None:
-        self.nozzle_model_.move_safe_z()
-        self.nozzle_model_.move_xy((x, y))
+        self.nozzle_.move_safe_z()
+        self.nozzle_.move_xy((x, y))
 
     def move_relative(self, x: float, y: float) -> None:
-        xy = self.nozzle_model_.xy()
+        xy = self.nozzle_.xy()
         self.move(*(xy + Vec2(x, y)))
 
     def move_z(self, z: float) -> None:
-        self.nozzle_model_.move_z(z)
+        self.nozzle_.move_z(z)
 
     def rotate(self, a: float) -> None:
-        self.nozzle_model_.move_r(a)
+        self.nozzle_.move_r(a)
 
     def move_nozzle_to_homing_fiducial(self) -> None:
         self.move(*self.lumen_.datum_xy())

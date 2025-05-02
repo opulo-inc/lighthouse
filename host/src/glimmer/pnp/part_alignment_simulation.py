@@ -50,7 +50,7 @@ def simulate_once(
     left_nozzle = simulator.lumen.left_nozzle
     left_nozzle.set_part(part, pick_offset=pick_offset, pick_rotation=pick_rotation)
     left_nozzle.runout_circle, left_nozzle.runout_phase = nozzle_runout
-    robot = SimulatedRobot(simulator_=simulator, nozzle_model_=left_nozzle)
+    robot = SimulatedRobot(simulator_=simulator, nozzle_=left_nozzle)
 
     aligner = PartAligner(
         move_fn=robot.move_xya,

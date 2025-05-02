@@ -40,7 +40,7 @@ class SimulatedNozzleRobot(simulator.SimulatedNozzleRobot):
     nozzle_offset_: Vec2Like | None = None
 
     def nozzle_offset(self) -> Vec2:
-        return Vec2(self.nozzle_offset_ or self.nozzle_model_.offset)
+        return Vec2(self.nozzle_offset_ or self.nozzle_.offset)
 
     @override
     def move(self, x: float, y: float) -> None:
