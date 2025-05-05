@@ -241,7 +241,8 @@ class CameraFrameNode(Node):
 class NozzleNode(ContainerNode):
     """Draws the nozzle and handles any attached parts."""
 
-    _NOZZLE_CIRCLES: ClassVar[list[tuple[float, float, str]]] = [
+    _GANTRY_BODY_COLOR: ClassVar[Color] = "#303C51"
+    _NOZZLE_CIRCLES: ClassVar[list[tuple[float, float, Color]]] = [
         # diameter, z, color
         (10.8, 12.5, "#AFBBEB"),
         (10.8, 11.4, "#95A1D1"),
@@ -306,7 +307,7 @@ class NozzleNode(ContainerNode):
                 ctx.save()
                 ctx.translate(x, y)
                 ctx.begin_path()
-                ctx.fill_style = "#2D3F50"
+                ctx.fill_style = self._GANTRY_BODY_COLOR
                 ctx.fill_rect(-sw / 2, -sh / 2, sw, sh)
 
                 # Body bolt heads
