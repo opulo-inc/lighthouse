@@ -214,10 +214,10 @@ class OBBox2:
         e12 = c1 - c2
         size = (e01.magnitude(), e12.magnitude())
 
-        direction0 = Vec2(1, 0).rotate(self.rotation)
-        direction = matrix.map_point(self.center + direction0) - center
+        direction = matrix.map_point(self.center + self.rotation.direction()) - center
+        rotation = direction.angle()
 
-        return OBBox2(center=center, size=size, rotation=direction.angle())
+        return OBBox2(center=center, size=size, rotation=rotation)
 
     def normalize(self) -> OBBox2:
         obb = self
