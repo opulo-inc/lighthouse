@@ -263,7 +263,11 @@ class NozzleNode(ContainerNode):
     part: PartNode = field(init=False)
 
     def __post_init__(self):
-        self.part = PartNode(state=self.state, part=lambda _: self.reify(self.nozzle_state).part())
+        self.part = PartNode(
+            state=self.state,
+            part=lambda _: self.reify(self.nozzle_state).part(),
+            show_in_bottom_view=True,
+        )
         self.children = [self.part]
 
     @override
@@ -394,9 +398,13 @@ class PartNode(Node):
     """Displays a part using the appropriate image and dimensions for top/bottom views."""
 
     part: ValueOrFn[PartModel | None]
+    show_in_bottom_view: bool = False
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
+        if view == "bottom" and not self.show_in_bottom_view:
+            return
+
         if not (part := self.reify(self.part)):
             return
 
@@ -407,7 +415,6 @@ class PartNode(Node):
         direction = pose.map_vector((1, 0))
         bb = info.bbox2()
         obb = part.posed_obb()
-        posed_bb3 = part.posed_bb3()
 
         match view:
             case "top" | "overview":
@@ -421,6 +428,7 @@ class PartNode(Node):
                 self._draw_debug_markers(drawing, pose, center, direction, bb)
 
             case "profile":
+                posed_bb3 = part.posed_bb3()
                 if not is_visible_in_profile(self.state, posed_bb3.xy):
                     return
 
