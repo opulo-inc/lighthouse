@@ -689,7 +689,7 @@ class PickAndPlace:
     def place_part(self, nozzle: str, x: float, y: float, z: float, rotation: AngleOrDegrees = 0) -> None:
         self._check(nozzle=nozzle)
 
-        if not self.state().nozzles[nozzle].has_part:
+        if not self.has_part(nozzle):
             raise NozzleDoesntHavePartError(nozzle)
 
         self.move_nozzle_xy(nozzle, x, y, safe_z=True)

@@ -284,6 +284,10 @@ class PartAlignmentResult:
         p_2 = self.obb_2.center
         return p_1, p_2
 
+    def create_timeline_chart(self) -> ImageGridChart:
+        self.create_annotations()
+        return self.image.timeline.create_chart()
+
     def _make_annotator(self) -> Annotator:
         ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
