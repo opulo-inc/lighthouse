@@ -41,12 +41,13 @@ def test_add_part():
 
 def test_grab_part():
     l = LumenModel()
+    n = l.left_nozzle
     part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
 
-    l.move_left_xyz(part.xyz())
-    l.enable_left_vacuum()
+    n.move_xyz(part.xyz())
+    n.enable_vacuum()
 
-    grabbed_part = l.left_nozzle.part()
+    grabbed_part = n.part()
     assert grabbed_part is not None, "nozzle should have a part"
     assert grabbed_part is part, "grabbed part should be the same instance"
     assert len(l.parts) == 0, "part should have been removed from the workspace"
@@ -54,25 +55,26 @@ def test_grab_part():
 
 def test_grab_part_miss():
     l = LumenModel()
+    n = l.left_nozzle
     # Disable automatically grabbing for these tests.
     l.vacuum_drop_enabled = False
 
     part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
 
-    l.move_left_xyz(part.xyz() + Vec3(0, 0, 0))
-    assert l.left_nozzle.grab_part() == "vacuum_is_off", "should have missed the part (no vacuum)"
+    n.move_xyz(part.xyz() + Vec3(0, 0, 0))
+    assert n.grab_part() == "vacuum_is_off", "should have missed the part (no vacuum)"
 
-    l.move_left_xyz(part.xyz() + Vec3(0, 0, 10))
-    l.enable_left_vacuum()
-    assert l.left_nozzle.grab_part() == "no_part_found", "should have missed the part (z too high)"
+    n.move_xyz(part.xyz() + Vec3(0, 0, 10))
+    n.enable_vacuum()
+    assert n.grab_part() == "no_part_found", "should have missed the part (z too high)"
 
-    l.move_left_xyz(part.xyz() + Vec3(20, 20, 0))
-    l.enable_left_vacuum()
-    assert l.left_nozzle.grab_part() == "no_part_found", "should have missed the part (x/y too far)"
+    n.move_xyz(part.xyz() + Vec3(20, 20, 0))
+    n.enable_vacuum()
+    assert n.grab_part() == "no_part_found", "should have missed the part (x/y too far)"
 
-    l.left_nozzle.attach_part("LQFP-32_5x5mm_P0.5mm")
-    l.move_left_xyz(part.xyz())
-    assert l.left_nozzle.grab_part() == "already_has_part", "should not grab the part, the nozzle already has one"
+    n.attach_part("LQFP-32_5x5mm_P0.5mm")
+    n.move_xyz(part.xyz())
+    assert n.grab_part() == "already_has_part", "should not grab the part, the nozzle already has one"
 
 
 @pytest.mark.parametrize(
@@ -101,14 +103,15 @@ def test_grab_part_miss():
 )
 def test_grabbed_part_transformation(dx: float, dy: float, dr: float):
     l = LumenModel()
+    n = l.left_nozzle
     start_xy = Vec2(100, 100)
     start_r = 45
     part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=start_xy, rotation=start_r)
 
-    l.move_left_xyzr(part.xyz() + Vec2(dx, dy), dr)
-    l.enable_left_vacuum()
+    n.move_xyzr(part.xyz() + Vec2(dx, dy), dr)
+    n.enable_vacuum()
 
-    grabbed_part = l.left_nozzle.part()
+    grabbed_part = n.part()
     assert grabbed_part is not None, "nozzle should have a part"
 
     assert grabbed_part.xy() == pytest.approx(start_xy), "should retain world-space coordinates"
@@ -116,14 +119,14 @@ def test_grabbed_part_transformation(dx: float, dy: float, dr: float):
 
     # Check pose after moving the nozzle
     xy_offset = Vec2(10, 10)
-    l.move_left_xy(l.left_xy() + xy_offset)
-    grabbed_part = l.left_nozzle.part()
+    n.move_xy(n.xy() + xy_offset)
+    grabbed_part = n.part()
     assert grabbed_part is not None, "nozzle should still have a part"
     assert grabbed_part.xy() == pytest.approx(start_xy + xy_offset), "should move in world space with the nozzle"
 
     # Check pose after rotating the nozzle
     r_offset = 45
-    l.move_left_r(l.left_r().degrees + r_offset)
+    n.move_r(n.r().degrees + r_offset)
     grabbed_part = l.left_nozzle.part()
     assert grabbed_part is not None, "nozzle should still have a part"
     assert grabbed_part.r().degrees == pytest.approx(start_r + r_offset), "should rotate in world space with the nozzle"
@@ -150,7 +153,7 @@ def test_drop_part():
     assert dropped_part.xy() == l.datum_xy(), "part should not be affected by nozzle movement anymore"
     assert dropped_part.r().degrees == pytest.approx(45), "part should not be affected by nozzle rotation anymore"
 
-    assert l.drop_part(n) == "no_part", "shouldn't drop a part if none is attached"
+    assert n.drop_part() == "no_part", "shouldn't drop a part if none is attached"
 
 
 def test_drop_part_with_offset():

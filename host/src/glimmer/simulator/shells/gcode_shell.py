@@ -39,7 +39,7 @@ class GCodeShell:
 
     _replies: list[str] = field(init=False, default_factory=list)
     _i2c: _MarlinI2CModel = field(init=False, default_factory=lambda: _MarlinI2CModel())
-    _log: Logger = field(init=False, default_factory=lambda: logging.bind(prefix="gcode"))
+    _log: Logger = field(init=False, default_factory=lambda: logging.bind(prefix="simulator.gcode"))
 
     @property
     def lumen(self) -> LumenModel:
@@ -151,10 +151,10 @@ class GCodeShell:
                 which = cmd.string("which")
                 value = cmd.int("value")
                 if which == "left":
-                    self.lumen.left_pressure = value
+                    self.lumen.left_nozzle.set_pressure(value)
                     self._log.success(f"Set left pressure to {value}")
                 else:
-                    self.lumen.right_pressure = value
+                    self.lumen.right_nozzle.set_pressure(value)
                     self._log.success(f"Set right pressure to {value}")
                 self._reply(ok=True)
             case "REMOVE_FEEDER":
@@ -274,16 +274,16 @@ class GCodeShell:
 
         match which:
             case 0:
-                s.enable_left_pump()
+                s.left_nozzle.enable_pump()
                 self._log.success("Turned on left pump")
             case 1:
-                s.enable_left_valve()
+                s.left_nozzle.enable_valve()
                 self._log.success("Turned on left valve")
             case 2:
-                s.enable_right_pump()
+                s.right_nozzle.enable_pump()
                 self._log.success("Turned on right pump")
             case 3:
-                s.enable_right_valve()
+                s.right_nozzle.enable_valve()
                 self._log.success("Turned on right valve")
             case _:
                 pass
@@ -296,16 +296,16 @@ class GCodeShell:
 
         match which:
             case 0:
-                s.disable_left_pump()
+                s.left_nozzle.disable_pump()
                 self._log.success("Turned off left pump")
             case 1:
-                s.disable_left_valve()
+                s.left_nozzle.disable_valve()
                 self._log.success("Turned off left valve")
             case 2:
-                s.disable_right_pump()
+                s.right_nozzle.disable_pump()
                 self._log.success("Turned off right pump")
             case 3:
-                s.disable_right_valve()
+                s.right_nozzle.disable_valve()
                 self._log.success("Turned off right valve")
             case _:
                 pass
@@ -368,7 +368,8 @@ class GCodeShell:
             # pressure sensor
             case 0x6D:
                 which = "left" if self.i2c_mux == 1 else "right"
-                pressure = s.left_pressure if which == "left" else s.right_pressure
+                nozzle = s.left_nozzle if which == "left" else s.right_nozzle
+                pressure = nozzle.pressure()
 
                 reg = data[0]
                 match reg:

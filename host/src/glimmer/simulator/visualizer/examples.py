@@ -46,8 +46,9 @@ def render_overview_example():
 def render_nozzle_example():
     sim = Simulator()
     v, m = sim.visualizer, sim.lumen
+    n = m.left_nozzle
 
-    m.move_left_to_camera()
+    n.move_to_camera()
 
     rendered = v.render_bottom()
 
@@ -59,10 +60,11 @@ def render_nozzle_example():
 def render_nozzle_with_part_example():
     sim = Simulator()
     v, m = sim.visualizer, sim.lumen
+    n = m.left_nozzle
 
-    m.move_left_to_camera()
-    m.move_left_r(20)
-    m.left_nozzle.attach_part("TQFP-64_7x7mm_P0.4mm")
+    n.move_to_camera()
+    n.move_r(20)
+    n.attach_part("TQFP-64_7x7mm_P0.4mm")
 
     rendered = v.render_bottom()
 
@@ -107,9 +109,10 @@ def render_part_top_example():
 def render_multiview_example():
     sim = Simulator()
     v, m = sim.visualizer, sim.lumen
+    n = m.left_nozzle
 
-    m.move_left_to_camera()
     m.add_board("ftp", (220, 210), 15)
+    n.move_to_camera()
 
     rendered = v.render_multiview()
 
@@ -148,16 +151,17 @@ def render_profile_example():
     sim = Simulator()
     v, m = sim.visualizer, sim.lumen
 
-    m.move_left_to_datum()
-    m.z_axis = m.safe_z - 20
     m.add_part(
         "TQFP-64_7x7mm_P0.4mm",
         position=m.datum_xy(),
         rotation=45,
     )
 
-    m.left_nozzle.attach_part("SOT-223")
-    m.move_left_r(20)
+    n = sim.lumen.left_nozzle
+    n.attach_part("SOT-223")
+    n.move_to_datum()
+    n.move_z(n.safe_z() - 20)
+    n.move_r(20)
 
     rendered = v.render_profile()
 
@@ -169,6 +173,7 @@ def render_profile_example():
 def render_grab_and_drop_example():
     sim = Simulator()
     v, m = sim.visualizer, sim.lumen
+    n = m.left_nozzle
 
     m.top_camera.pixels_per_mm = 50
     m.move_to_datum()
@@ -177,23 +182,23 @@ def render_grab_and_drop_example():
 
     frame_0 = v.render_top()
 
-    m.move_left_to_datum()
-    assert m.grab_part(m.left_nozzle) is False
+    n.move_to_datum()
+    assert n.grab_part() is False
 
     frame_1 = v.render_profile()
 
-    m.move_left_xyzr(Vec3(m.datum_xy(), m.workplane_z + 1), 0)
+    n.move_xyzr(Vec3(m.datum_xy(), m.workplane_z + 1), 0)
 
     frame_2 = v.render_profile()
 
-    assert m.grab_part(m.left_nozzle) is True
+    assert n.grab_part() is True
 
     m.move_safe_z()
     frame_3 = v.render_profile()
 
-    m.move_left_xyzr(Vec3(m.datum_xy(), m.workplane_z + 3), -45)
-    m.drop_part(m.left_nozzle)
-    m.move_safe_z()
+    n.move_xyzr(Vec3(m.datum_xy(), m.workplane_z + 3), -45)
+    n.drop_part()
+    n.move_safe_z()
 
     frame_4 = v.render_profile()
 
@@ -213,93 +218,6 @@ def render_grab_and_drop_example():
     print(f"saved to {save_as}")
 
 
-def render_grab_and_drop_offsets_example():
-    # TODO: This should eventually just be a test case
-    frames = {}
-
-    sim = Simulator()
-    v, m = sim.visualizer, sim.lumen
-
-    m.top_camera.pixels_per_mm = 25
-
-    m.move_to_datum()
-    m.move_safe_z()
-
-    part_positions = [m.datum_xy() - Vec2(5 * 7 / 2, 5) + Vec2(n * 5, 0) for n in range(8)]
-    part_rotations = [n * 45 for n in range(8)]
-    parts_xyr = list(zip(part_positions, part_rotations, strict=True))
-    for xy, r in parts_xyr:
-        m.add_part("SOT-23", xy, r)
-
-    frames["initial"] = v.render_top()
-
-    # pick up every part dead center and rotate it.
-    for xy, r in parts_xyr:
-        m.move_left_xyzr(Vec3(xy, m.workplane_z + 1), 0)
-
-        if not m.grab_part(m.left_nozzle):
-            print(f"could not grab {xy=!r}")
-            v.render_profile().save("failed.png")
-
-        m.move_left_r(-r)
-        m.drop_part(m.left_nozzle)
-
-    m.move_to_datum()
-
-    frames["grab, rotate to 0, drop"] = v.render_top()
-
-    # pick up every part dead center and rotate it *back*.
-    for xy, r in parts_xyr:
-        m.move_left_xyzr(Vec3(xy, m.workplane_z + 1), 0)
-
-        if not m.grab_part(m.left_nozzle):
-            print(f"could not grab {xy=!r}")
-            v.render_profile().save("failed.png")
-
-        m.move_left_r(r)
-        m.drop_part(m.left_nozzle)
-
-    m.move_to_datum()
-
-    frames["grab, rotate back, drop"] = v.render_top()
-
-    # pick up every part off center and drop it.
-    for xy, _ in parts_xyr:
-        m.move_left_xyzr(Vec3(xy + Vec2(1, 0), m.workplane_z + 1), 0)
-
-        if not m.grab_part(m.left_nozzle):
-            print(f"could not grab {xy=!r}")
-            v.render_profile().save("failed.png")
-
-        m.drop_part(m.left_nozzle)
-
-    m.move_to_datum()
-
-    frames["grab off center, drop"] = v.render_top()
-
-    # pick up every part off center, rotate it, and drop it.
-    for xy, r in parts_xyr:
-        m.move_left_xyzr(Vec3(xy + Vec2(1, 0), m.workplane_z + 1), 0)
-
-        if not m.grab_part(m.left_nozzle):
-            v.render_profile().save("failed.png")
-
-        m.move_left_r(-r)
-        m.drop_part(m.left_nozzle)
-
-    m.move_to_datum()
-
-    frames["grab off center, rotate to 0, drop"] = v.render_top()
-
-    chart = ImageGridChart(columns=1, rows=len(frames), cell_size=(1024, 768), cell_have_labels=True)
-    for n, (label, frame) in enumerate(frames.items()):
-        chart.draw_cell(0, n, image=frame, label=label)
-
-    save_as = Path("grab-and-drop-offsets.png")
-    chart.draw().save(save_as)
-    print(f"saved to {save_as}")
-
-
 def main():
     render_datum_board_example()
     render_overview_example()
@@ -311,7 +229,6 @@ def main():
     render_board_with_parts_example()
     render_profile_example()
     render_grab_and_drop_example()
-    render_grab_and_drop_offsets_example()
 
 
 if __name__ == "__main__":

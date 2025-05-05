@@ -54,12 +54,6 @@ class LumenModel:
     # Peripherals
     top_leds: TupleRGBA8 = (0, 0, 0, 0)
     bottom_leds: TupleRGBA8 = (0, 0, 0, 0)
-    left_pump: bool = False
-    right_pump: bool = False
-    left_valve: bool = False
-    right_valve: bool = False
-    left_pressure: int = 0
-    right_pressure: int = 0
 
     # Nozzles
     left_nozzle: NozzleModel = field(init=False)
@@ -220,133 +214,7 @@ class LumenModel:
     def move_to_datum(self):
         self.move_xy(self.datum_xy())
 
-    # Nozzle shortcuts
-
-    def left_xyzr(self) -> tuple[Vec3, Angle]:
-        return self.left_nozzle.xyzr()
-
-    def right_xyzr(self) -> tuple[Vec3, Angle]:
-        return self.right_nozzle.xyzr()
-
-    def left_xyz(self) -> Vec3:
-        return self.left_nozzle.xyz()
-
-    def right_xyz(self) -> Vec3:
-        return self.right_nozzle.xyz()
-
-    def left_r(self) -> Angle:
-        return self.left_nozzle.r()
-
-    def right_r(self) -> Angle:
-        return self.right_nozzle.r()
-
-    def left_xy(self) -> Vec2:
-        return self.left_nozzle.xy()
-
-    def right_xy(self) -> Vec2:
-        return self.right_nozzle.xy()
-
-    def move_left_xyzr(self, xyz: Vec3Like, r: AngleOrDegrees):
-        return self.left_nozzle.move_xyzr(xyz, r)
-
-    def move_right_xyzr(self, xyz: Vec3Like, r: AngleOrDegrees):
-        return self.right_nozzle.move_xyzr(xyz, r)
-
-    def move_left_xyz(self, xyz: Vec3Like):
-        return self.left_nozzle.move_xyz(xyz)
-
-    def move_right_xyz(self, xyz: Vec3Like):
-        return self.right_nozzle.move_xyz(xyz)
-
-    def move_left_xy(self, xy: Vec2Like):
-        return self.left_nozzle.move_xy(xy)
-
-    def move_right_xy(self, xy: Vec2Like):
-        return self.right_nozzle.move_xy(xy)
-
-    def move_left_z(self, z: float):
-        return self.left_nozzle.move_z(z)
-
-    def move_right_z(self, z: float):
-        return self.right_nozzle.move_z(z)
-
-    def move_left_r(self, r: AngleOrDegrees):
-        return self.left_nozzle.move_r(r)
-
-    def move_right_r(self, r: AngleOrDegrees):
-        return self.right_nozzle.move_r(r)
-
-    def move_left_to_camera(self):
-        return self.left_nozzle.move_to_camera()
-
-    def move_right_to_camera(self):
-        return self.right_nozzle.move_to_camera()
-
-    def move_left_to_datum(self):
-        return self.left_nozzle.move_to_datum()
-
-    def move_right_to_datum(self):
-        return self.right_nozzle.move_to_datum()
-
-    # Pumps, valves, and lights
-
-    def enable_left_pump(self):
-        self.left_pump = True
-        self._apply_vacuum_grab_and_drop(self.left_nozzle)
-
-    def disable_left_pump(self):
-        self.left_pump = False
-        self._apply_vacuum_grab_and_drop(self.left_nozzle)
-
-    def enable_right_pump(self):
-        self.right_pump = True
-        self._apply_vacuum_grab_and_drop(self.right_nozzle)
-
-    def disable_right_pump(self):
-        self.right_pump = False
-        self._apply_vacuum_grab_and_drop(self.right_nozzle)
-
-    def enable_left_valve(self):
-        self.left_valve = True
-        self._apply_vacuum_grab_and_drop(self.left_nozzle)
-
-    def disable_left_valve(self):
-        self.left_valve = False
-        self._apply_vacuum_grab_and_drop(self.left_nozzle)
-
-    def enable_right_valve(self):
-        self.right_valve = True
-        self._apply_vacuum_grab_and_drop(self.right_nozzle)
-
-    def disable_right_valve(self):
-        self.right_valve = False
-        self._apply_vacuum_grab_and_drop(self.right_nozzle)
-
-    def enable_left_vacuum(self):
-        self.enable_left_pump()
-        self.enable_left_valve()
-        self._apply_vacuum_grab_and_drop(self.left_nozzle)
-
-    def enable_right_vacuum(self):
-        self.enable_right_pump()
-        self.enable_right_valve()
-        self._apply_vacuum_grab_and_drop(self.right_nozzle)
-
-    def disable_left_vacuum(self):
-        self.disable_left_pump()
-        self.disable_left_valve()
-        self._apply_vacuum_grab_and_drop(self.left_nozzle)
-
-    def disable_right_vacuum(self):
-        self.disable_right_pump()
-        self.disable_right_valve()
-        self._apply_vacuum_grab_and_drop(self.right_nozzle)
-
-    def left_vacuum_enabled(self):
-        return self.left_pump and self.left_valve
-
-    def right_vacuum_enabled(self):
-        return self.right_pump and self.right_valve
+    # Lights
 
     def set_top_light(self, rgba: TupleRGBA8):
         self.top_leds = rgba
@@ -424,96 +292,6 @@ class LumenModel:
         self.parts.append(part)
         return part
 
-    # Grabbing and dropping parts
-
-    def _apply_vacuum_grab_and_drop(self, nozzle: NozzleModel):
-        if not self.vacuum_grab_enabled:
-            return
-
-        if nozzle.vacuum_enabled():
-            nozzle.grab_part()
-        else:
-            nozzle.drop_part()
-
-    def grab_part(
-        self,
-        nozzle: NozzleModel,
-        *,
-        check_vacuum: bool = True,
-        check_already_has_part: bool = True,
-        use_vacuum_tolerance: bool | float = True,
-    ) -> PartModel | Literal["already_has_part", "vacuum_is_off", "no_part_found"]:
-        """Attempts to 'grab' a part using the given nozzle. This succeeds if:
-
-        1. The nozzle's associated vacuum pump is on.
-        2. The nozzle's associated valve is on.
-        3. The nozzle close enough to the part.
-
-        If all checks pass, the part will be attached to the nozzle and removed from the workspace.
-        """
-        if check_already_has_part and nozzle.part() is not None:
-            return "already_has_part"
-
-        if check_vacuum and not nozzle.vacuum_enabled():
-            return "vacuum_is_off"
-
-        match use_vacuum_tolerance:
-            case True:
-                vacuum_tolerance = self.vacuum_grab_tolerance
-            case False:
-                vacuum_tolerance = 0
-            case float() | int():
-                vacuum_tolerance = use_vacuum_tolerance
-
-        xyz = nozzle.xyz()
-
-        for n, part in enumerate(self.parts):
-            posed = part.posed_bb3().grow(vacuum_tolerance, vacuum_tolerance, vacuum_tolerance)
-            if posed.contains_point(xyz):
-                nozzle.attach_part(part)
-                self.parts.pop(n)
-
-                return part
-
-        return "no_part_found"
-
-    def drop_part(
-        self, nozzle: NozzleModel, *, check_vacuum: bool = True, gravity: bool = True
-    ) -> PartModel | Literal["no_part", "vacuum_is_on"]:
-        """Attempts to 'drop' a part from the given nozzle. This succeeds if:
-
-        1. The nozzle has a part attached.
-        2. The nozzle's associated valve is off. (the state of the pump does not matter)
-
-        If all checks pass, the part will be detached from the nozzle, added to the workspace, and moved so it contacts
-        the top of any board below it.
-        """
-        if check_vacuum and nozzle.vacuum_enabled():
-            return "vacuum_is_on"
-
-        if (part := nozzle.detach_part()) is None:
-            return "no_part"
-
-        self.parts.append(part)
-
-        if not gravity:
-            return part
-
-        pose = part.pose()
-        bbxy = part.posed_bb3().xy
-        thickness = part.thickness()
-        z = 0
-
-        # see if the part is over a board. NOTE: this is *very* approximate
-        for board in (*self.boards, self.datum_board):
-            bb = board.posed_obb().bbox2
-            if bb.grow(*bbxy.size).contains_bbox(bb):
-                z = self.workplane_z
-
-        part.set_pose(pose, z=z + thickness)
-
-        return part
-
 
 @dataclass(kw_only=True)
 class NozzleModel:
@@ -522,14 +300,15 @@ class NozzleModel:
     _move_r: Callable[[Angle], None]
     _z: Callable[[], float]
     _move_z: Callable[[float], None]
-    _vacuum_enabled: Callable[[], bool]
-    _enable_vacuum: Callable[[], None]
-    _disable_vacuum: Callable[[], None]
 
     # offset from top camera to nozzle, same as pnp's `NozzleSettings.offset`
     offset: Vec2Like = (0, 0)
     runout_circle: TupleXYR = (0, 0, 0)
     runout_phase: float = 0
+
+    _pump_enabled: bool = False
+    _valve_enabled: bool = False
+    _pressure: int = 0
 
     _part: PartModel | None = None
     _relative_part_pose: Matrix3 = field(init=False, default_factory=Matrix3.create_identity)
@@ -542,9 +321,6 @@ class NozzleModel:
             _move_r=parent.move_a,
             _z=parent.z,
             _move_z=parent.move_z,
-            _vacuum_enabled=parent.left_vacuum_enabled,
-            _enable_vacuum=parent.enable_left_vacuum,
-            _disable_vacuum=parent.disable_left_vacuum,
             offset=(-23, -70),
             **kwargs,
         )
@@ -567,9 +343,6 @@ class NozzleModel:
             _move_r=parent.move_b,
             _z=z,
             _move_z=move_z,
-            _vacuum_enabled=parent.right_vacuum_enabled,
-            _enable_vacuum=parent.enable_right_vacuum,
-            _disable_vacuum=parent.disable_right_vacuum,
             offset=(23, -70),
             **kwargs,
         )
@@ -577,14 +350,31 @@ class NozzleModel:
     def reset(self):
         reset_fields(self, exclude=("offset",))
 
-    def enable_vacuum(self):
-        self._enable_vacuum()
+    # Properties and introspection
 
-    def disable_vacuum(self):
-        self._disable_vacuum()
+    def tip_xy(self) -> Vec2:
+        return self.xy() + self.runout_at_tip()
 
-    def vacuum_enabled(self) -> bool:
-        return self._vacuum_enabled()
+    def runout_at_tip(self):
+        # nozzle runout causes the tip of the nozzle to appear displaced from the nozzle's position. this is
+        # represented by a circle and a phase- for example, runout=(0, 0, 1) and phase=0 would cause the tip to appear
+        # (+1, +0) from the nozzle position when the nozzle is at 0 deg rotation. Changing the phase to 90
+        x, y, r = self.runout_circle
+        center = Vec2(x, y)
+        total_rotation = self.r().degrees + self.runout_phase
+        runout = center + Vec2(r, 0).rotate(Angle(degrees=total_rotation))
+        return runout
+
+    def tip_pose(self) -> Matrix3:
+        return Matrix3.create_translation(self.tip_xy()) @ Matrix3.create_rotation(self.r())
+
+    def part_pose(self) -> Matrix3:
+        return self.tip_pose() @ self._relative_part_pose
+
+    def part(self) -> PartModel | None:
+        return self._part
+
+    # Movement
 
     def xyzr(self) -> tuple[Vec3, Angle]:
         xy = self._parent.xy() + Vec2(self.offset)
@@ -636,27 +426,59 @@ class NozzleModel:
     def move_to_camera(self):
         self.move_xyz(self._parent.bottom_camera_xyz())
 
-    def tip_xy(self) -> Vec2:
-        return self.xy() + self.runout_at_tip()
+    # Vacuum
 
-    def runout_at_tip(self):
-        # nozzle runout causes the tip of the nozzle to appear displaced from the nozzle's position. this is
-        # represented by a circle and a phase- for example, runout=(0, 0, 1) and phase=0 would cause the tip to appear
-        # (+1, +0) from the nozzle position when the nozzle is at 0 deg rotation. Changing the phase to 90
-        x, y, r = self.runout_circle
-        center = Vec2(x, y)
-        total_rotation = self.r().degrees + self.runout_phase
-        runout = center + Vec2(r, 0).rotate(Angle(degrees=total_rotation))
-        return runout
+    def vacuum_enabled(self) -> bool:
+        return self._valve_enabled and self._pump_enabled
 
-    def tip_pose(self) -> Matrix3:
-        return Matrix3.create_translation(self.tip_xy()) @ Matrix3.create_rotation(self.r())
+    def enable_vacuum(self):
+        self._valve_enabled = True
+        self._pump_enabled = True
+        self._apply_vacuum_grab_and_drop()
 
-    def part_pose(self) -> Matrix3:
-        return self.tip_pose() @ self._relative_part_pose
+    def disable_vacuum(self):
+        self._valve_enabled = False
+        self._pump_enabled = False
+        self._apply_vacuum_grab_and_drop()
 
-    def part(self) -> PartModel | None:
-        return self._part
+    def pump_enabled(self) -> bool:
+        return self._pump_enabled
+
+    def enable_pump(self):
+        self._pump_enabled = True
+        self._apply_vacuum_grab_and_drop()
+
+    def disable_pump(self):
+        self._pump_enabled = False
+        self._apply_vacuum_grab_and_drop()
+
+    def valve_enabled(self) -> bool:
+        return self._valve_enabled
+
+    def enable_valve(self):
+        self._valve_enabled = True
+        self._apply_vacuum_grab_and_drop()
+
+    def disable_valve(self):
+        self._valve_enabled = False
+        self._apply_vacuum_grab_and_drop()
+
+    def pressure(self) -> int:
+        return self._pressure
+
+    def set_pressure(self, pressure: int):
+        self._pressure = pressure
+
+    # Part grab/drop
+
+    def _apply_vacuum_grab_and_drop(self):
+        if not self._parent.vacuum_grab_enabled:
+            return
+
+        if self.vacuum_enabled():
+            self.grab_part()
+        else:
+            self.drop_part()
 
     def grab_part(
         self,
@@ -665,17 +487,76 @@ class NozzleModel:
         check_already_has_part: bool = True,
         use_vacuum_tolerance: bool | float = True,
     ) -> PartModel | Literal["already_has_part", "vacuum_is_off", "no_part_found"]:
-        return self._parent.grab_part(
-            self,
-            check_vacuum=check_vacuum,
-            check_already_has_part=check_already_has_part,
-            use_vacuum_tolerance=use_vacuum_tolerance,
-        )
+        """Attempts to 'grab' a part using this nozzle. This succeeds if:
+
+        1. The nozzle's associated vacuum pump is on.
+        2. The nozzle's associated valve is on.
+        3. The nozzle close enough to the part.
+
+        If all checks pass, the part will be attached to the nozzle and removed from the workspace.
+        """
+        if check_already_has_part and self.part() is not None:
+            return "already_has_part"
+
+        if check_vacuum and not self.vacuum_enabled():
+            return "vacuum_is_off"
+
+        match use_vacuum_tolerance:
+            case True:
+                vacuum_tolerance = self._parent.vacuum_grab_tolerance
+            case False:
+                vacuum_tolerance = 0
+            case float() | int():
+                vacuum_tolerance = use_vacuum_tolerance
+
+        xyz = self.xyz()
+
+        for n, part in enumerate(self._parent.parts):
+            posed = part.posed_bb3().grow(vacuum_tolerance, vacuum_tolerance, vacuum_tolerance)
+            if posed.contains_point(xyz):
+                self.attach_part(part)
+                self._parent.parts.pop(n)
+
+                return part
+
+        return "no_part_found"
 
     def drop_part(
         self, *, check_vacuum: bool = True, gravity: bool = True
     ) -> PartModel | Literal["no_part", "vacuum_is_on"]:
-        return self._parent.drop_part(self, check_vacuum=check_vacuum, gravity=gravity)
+        """Attempts to 'drop' this nozzle's part. This succeeds if:
+
+        1. The nozzle has a part attached.
+        2. The nozzle's associated valve is off. (the state of the pump does not matter)
+
+        If all checks pass, the part will be detached from the nozzle, added to the workspace, and moved so it contacts
+        the top of any board below it.
+        """
+        if check_vacuum and self.vacuum_enabled():
+            return "vacuum_is_on"
+
+        if (part := self.detach_part()) is None:
+            return "no_part"
+
+        self._parent.parts.append(part)
+
+        if not gravity:
+            return part
+
+        pose = part.pose()
+        bbxy = part.posed_bb3().xy
+        thickness = part.thickness()
+        z = 0
+
+        # see if the part is over a board. NOTE: this is *very* approximate
+        for board in (*self._parent.boards, self._parent.datum_board):
+            bb = board.posed_obb().bbox2
+            if bb.grow(*bbxy.size).contains_bbox(bb):
+                z = self._parent.workplane_z
+
+        part.set_pose(pose, z=z + thickness)
+
+        return part
 
     @overload
     def attach_part(self, part: PartModel, /) -> PartModel: ...
@@ -686,6 +567,11 @@ class NozzleModel:
     def attach_part(
         self, part_or_info: PartModel | PartInfo | str, /, *, offset: Vec2Like = (0, 0), rotation: AngleOrDegrees = 0
     ) -> PartModel:
+        """Attaches a part to this nozzle, effectively making it move and rotate with this nozzle.
+
+        This can be used directly to set the nozzle's current part, but can also be invoked through `grab_part()` and
+        automatically through the vacuum grab/drop logic.
+        """
         if isinstance(part_or_info, PartModel):
             part = part_or_info
         else:
@@ -709,6 +595,10 @@ class NozzleModel:
         return self._part
 
     def detach_part(self) -> PartModel | None:
+        """Detaches the current part from the nozzle, allow it to be positioned independently of the nozzle.
+
+        This can be used directly to remove the nozzle's current part, but can also be invoked through `drop_part()`
+        and automatically through the vacuum grab/drop logic."""
         if (part := self._part) is None:
             return None
 

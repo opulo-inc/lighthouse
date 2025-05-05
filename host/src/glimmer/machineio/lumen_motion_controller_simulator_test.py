@@ -40,19 +40,19 @@ def test_reset(simulator_and_controller: SimulatorAndControllerFixture):
     lumen = sim.lumen
     lumen.top_leds = (1, 2, 3, 4)
     lumen.bottom_leds = (4, 5, 6, 7)
-    lumen.left_pump = True
-    lumen.right_pump = True
-    lumen.left_valve = True
-    lumen.right_valve = True
+    lumen.left_nozzle.enable_vacuum()
+    lumen.right_nozzle.enable_vacuum()
 
     controller.reset()
 
     assert lumen.top_leds == (255, 255, 255, 255)
     assert lumen.bottom_leds == (255, 255, 255, 255)
-    assert not lumen.left_pump
-    assert not lumen.right_pump
-    assert not lumen.left_valve
-    assert not lumen.right_valve
+    assert not lumen.left_nozzle.vacuum_enabled()
+    assert not lumen.left_nozzle.pump_enabled()
+    assert not lumen.left_nozzle.valve_enabled()
+    assert not lumen.right_nozzle.vacuum_enabled()
+    assert not lumen.right_nozzle.pump_enabled()
+    assert not lumen.right_nozzle.valve_enabled()
 
 
 def test_home(simulator_and_controller: SimulatorAndControllerFixture):
@@ -206,10 +206,8 @@ def test_peripherals(simulator_and_controller: SimulatorAndControllerFixture):
 
     assert sim.lumen.top_leds == (255, 127, 0, 255)
     assert sim.lumen.bottom_leds == (0, 127, 255, 255)
-    assert sim.lumen.left_pump is True
-    assert sim.lumen.right_pump is True
-    assert sim.lumen.left_valve is True
-    assert sim.lumen.right_valve is True
+    assert sim.lumen.left_nozzle.vacuum_enabled() is True
+    assert sim.lumen.right_nozzle.vacuum_enabled() is True
 
     controller.set_light("top", 0, 0, 0, 0)
     controller.set_light("bottom", 0, 0, 0, 0)
@@ -227,10 +225,8 @@ def test_peripherals(simulator_and_controller: SimulatorAndControllerFixture):
 
     assert sim.lumen.top_leds == (0, 0, 0, 0)
     assert sim.lumen.bottom_leds == (0, 0, 0, 0)
-    assert sim.lumen.left_pump is False
-    assert sim.lumen.right_pump is False
-    assert sim.lumen.left_valve is False
-    assert sim.lumen.right_valve is False
+    assert sim.lumen.left_nozzle.vacuum_enabled() is False
+    assert sim.lumen.right_nozzle.vacuum_enabled() is False
 
 
 def test_pressure(simulator_and_controller: SimulatorAndControllerFixture):
@@ -238,8 +234,8 @@ def test_pressure(simulator_and_controller: SimulatorAndControllerFixture):
     assert controller.state().pressures["left"] == 0
     assert controller.state().pressures["right"] == 0
 
-    sim.lumen.left_pressure = 1234
-    sim.lumen.right_pressure = 5678
+    sim.lumen.left_nozzle.set_pressure(1234)
+    sim.lumen.right_nozzle.set_pressure(5678)
 
     resp = controller.read_pressure("left")
     assert resp == 1234
