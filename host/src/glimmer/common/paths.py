@@ -2,13 +2,50 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
 
 import os
 import re
 import unicodedata
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import override
+
+from ulid import ULID
 
 type PathLikeOrStr = os.PathLike[str] | str
+
+
+@dataclass(frozen=True)
+class UniquePath(os.PathLike[str]):
+    """A simple wrapper over a `Path` that adds a unique identifier to the front."""
+
+    naked_path: Path
+    ulid: ULID = field(default_factory=ULID)
+
+    # How much of the ULID to use when creating the path. For saving files it's rarely needed to use all 26 characters,
+    # as the 10 character timestamp is generally more than enough. We use 12 by default just to be safe.
+    ulid_length: int = 12
+
+    @classmethod
+    def create(cls, path: PathLikeOrStr | UniquePath, *, ulid: ULID | None = None):
+        if isinstance(path, cls):
+            return path
+        return cls(naked_path=Path(path), ulid=ulid if ulid is not None else ULID())
+
+    @property
+    def path(self) -> Path:
+        naked = self.naked_path
+        ulid_part = str(self.ulid)[: self.ulid_length]
+        return naked.with_stem(f"{ulid_part}-{naked.stem}")
+
+    @override
+    def __fspath__(self) -> str:
+        return str(self)
+
+    @override
+    def __str__(self) -> str:
+        return str(self.path)
 
 
 def sanitize_filename(value: str, max_len: int | None = 200) -> str:
