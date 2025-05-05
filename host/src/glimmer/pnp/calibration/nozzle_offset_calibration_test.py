@@ -21,13 +21,13 @@ class SimulatedRobot(SimulatedNozzleRobot, NozzleOffsetCalibrator.IRobot):
 
 
 @pytest.mark.slow
-def test_against_simulation():
+def test_against_simulation(save_debug_images):
     # Tests against the simulator using the easiest case - the nozzle offset is already accurate.
     robot = SimulatedRobot.create_left()
 
     cal = NozzleOffsetCalibrator(
         robot=robot,
-        save_vision_timelines=False,
+        save_vision_timelines=save_debug_images,
     )
 
     # Step 1 - seek camera center
@@ -42,14 +42,14 @@ def test_against_simulation():
 
 
 @pytest.mark.slow
-def test_against_simulation_with_offset():
+def test_against_simulation_with_offset(save_debug_images):
     # Tests against the simulator with there being some error in the starting offset.
     robot = SimulatedRobot.create_left()
     robot.nozzle_offset_ = Vec2(robot.nozzle_.offset) + Vec2(1, -1)
 
     cal = NozzleOffsetCalibrator(
         robot=robot,
-        save_vision_timelines=False,
+        save_vision_timelines=save_debug_images,
     )
 
     # Step 1 - seek camera center

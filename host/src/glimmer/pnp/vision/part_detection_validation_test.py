@@ -19,7 +19,7 @@ EXPECTED_SCORES = {
     "ground_truth_name",
     DATASET.keys(),
 )
-def test_detect_part_against_ground_truth(record_property, ground_truth_name: str):
+def test_detect_part_against_ground_truth(record_property, ground_truth_name: str, save_debug_images):
     ground_truth = DATASET[ground_truth_name]
 
     input_ = Input(
@@ -27,7 +27,7 @@ def test_detect_part_against_ground_truth(record_property, ground_truth_name: st
         kw=dict(),
     )
 
-    result = try_one(input_, save_timeline=False)
+    result = try_one(input_, save_timeline=save_debug_images)
 
     record_property("score", result.score())
 

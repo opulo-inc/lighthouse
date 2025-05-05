@@ -11,11 +11,9 @@ from glimmer.common.geometry.vec2 import Vec2
 from ._test_helpers import load_reference_placements
 from .board_pose_measurement_simulation import simulate_once
 
-SAVE_IMAGES = False
-
 
 @pytest.mark.slow
-def test_no_op():
+def test_no_op(save_debug_image_name):
     # Tests the case where the board is placed at the world origin, so board-space and world-space should be identical,
     # and the pose should show no translation or rotation.
     placements = load_reference_placements()
@@ -30,7 +28,7 @@ def test_no_op():
             "FID2": placements["FID2"].position,
             "FID3": placements["FID3"].position,
         },
-        save_as="board-pose-no-op.png" if SAVE_IMAGES else None,
+        save_as=save_debug_image_name,
     )
 
     assert posed.board_pose.position.is_close((0, 0), rel=1e-2, abs=1e-2)
@@ -41,7 +39,7 @@ def test_no_op():
 
 
 @pytest.mark.slow
-def test_slight_rotation():
+def test_slight_rotation(save_debug_image_name):
     # Tests the case where the board is at the world origin but slightly rotated. Note that since the FTP's origin is
     # at the bottom left, rotation will cause the placements further away to be displaced far more than those closer.
 
@@ -57,7 +55,7 @@ def test_slight_rotation():
             "FID2": placements["FID2"].position,
             "FID3": placements["FID3"].position,
         },
-        save_as="board-pose-slight-rotation.png" if SAVE_IMAGES else None,
+        save_as=save_debug_image_name,
     )
 
     assert posed.board_pose.position.is_close((0, 0), rel=1e-2, abs=1e-2)
@@ -68,7 +66,7 @@ def test_slight_rotation():
 
 
 @pytest.mark.slow
-def test_slight_translation():
+def test_slight_translation(save_debug_image_name):
     # Tests the case where the board is at the world origin but slightly translated.
     placements = load_reference_placements()
 
@@ -82,7 +80,7 @@ def test_slight_translation():
             "FID2": placements["FID2"].position,
             "FID3": placements["FID3"].position,
         },
-        save_as="board-pose-slight-translation.png" if SAVE_IMAGES else None,
+        save_as=save_debug_image_name,
     )
 
     assert posed.board_pose.position.is_close((1, 1), rel=1e-2, abs=1e-2)
@@ -94,7 +92,7 @@ def test_slight_translation():
 
 
 @pytest.mark.slow
-def test_90_deg_rotation():
+def test_90_deg_rotation(save_debug_image_name):
     # Like test_slight_rotation, but tests a 90° rotation! See also test_create_from_corresponding_points_rotated
 
     placements = load_reference_placements()
@@ -116,7 +114,7 @@ def test_90_deg_rotation():
             "FID2": fid2_pos,
             "FID3": fid3_pos,
         },
-        save_as="board-pose-90-deg-rotation.png" if SAVE_IMAGES else None,
+        save_as=save_debug_image_name,
     )
 
     assert posed.board_pose.position.is_close(offset, rel=1e-2, abs=1e-2)
@@ -128,7 +126,7 @@ def test_90_deg_rotation():
 
 
 @pytest.mark.slow
-def test_90_plus_deg_rotation():
+def test_90_plus_deg_rotation(save_debug_image_name):
     # Like test_90_deg_rotation, but tests with it just over 90° while still using the same rough fiducial positions
     # as 90° degrees.
 
@@ -151,7 +149,7 @@ def test_90_plus_deg_rotation():
             "FID2": fid2_pos,
             "FID3": fid3_pos,
         },
-        save_as="board-pose-90-plus-deg-rotation.png" if SAVE_IMAGES else None,
+        save_as=save_debug_image_name,
     )
 
     assert posed.board_pose.position.is_close(offset, rel=1e-2, abs=1e-2)
@@ -159,7 +157,7 @@ def test_90_plus_deg_rotation():
 
 
 @pytest.mark.slow
-def test_arbitrary_rotation():
+def test_arbitrary_rotation(save_debug_images):
     # Similar to the other rotation tests but this tests against a range of board rotations. In each case, we have
     # "perfect" world space coordinates for the fiducials.
 
@@ -184,7 +182,7 @@ def test_arbitrary_rotation():
                 "FID2": fid2_pos,
                 "FID3": fid3_pos,
             },
-            save_as=f"board-pose-arbitrary-rotation-{n:03d}.png" if SAVE_IMAGES else None,
+            save_as=f"test_arbitrary_rotation-{n:03d}.png" if save_debug_images else None,
         )
 
         position = posed.board_pose.position

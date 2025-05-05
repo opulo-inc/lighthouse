@@ -42,7 +42,7 @@ class RobotStub(BottomCameraCalibrator.IRobot):
         self.saved_settings_ = settings
 
 
-def test_against_known_dataset():
+def test_against_known_dataset(save_debug_images):
     dataset = nozzle_detection_validation.load_dataset(["n045"])["n045"]
     central_gt = list(dataset.values())[6]
     central_gt_camera = central_gt.image.camera_pose
@@ -54,7 +54,7 @@ def test_against_known_dataset():
         robot=robot,
         seek_iterations=1,
         pattern_size=4,  # NOTE: Reference dataset is taken with a 4 mm pattern size.
-        save_vision_timelines=False,
+        save_vision_timelines=save_debug_images,
     )
 
     # Step 1 - seek bottom camera by moving the nozzle to its center.
@@ -111,13 +111,13 @@ class SimulatedRobot(SimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
 
 
 @pytest.mark.slow
-def test_against_simulation():
+def test_against_simulation(save_debug_images):
     robot = SimulatedRobot.create_left()
 
     cal = BottomCameraCalibrator(
         robot=robot,
         seek_iterations=1,
-        save_vision_timelines=False,
+        save_vision_timelines=save_debug_images,
     )
 
     # Step 1 - seek bottom camera by moving the nozzle to its center.
@@ -147,7 +147,7 @@ def test_against_simulation():
 
 
 @pytest.mark.slow
-def test_against_simulation_off_center():
+def test_against_simulation_off_center(save_debug_images):
     # Like the previous test, but doesn't start with a 100% correct estimate of the bottom camera's position.
     simulator = Simulator()
     robot = SimulatedRobot.create_left(
@@ -158,7 +158,7 @@ def test_against_simulation_off_center():
     cal = BottomCameraCalibrator(
         robot=robot,
         seek_iterations=1,
-        save_vision_timelines=False,
+        save_vision_timelines=save_debug_images,
     )
 
     cal.step_1_seek_nozzle_to_camera_center()
@@ -176,7 +176,7 @@ def test_against_simulation_off_center():
 
 
 @pytest.mark.slow
-def test_against_simulation_with_nozzle_positonal_error():
+def test_against_simulation_with_nozzle_positonal_error(save_debug_images):
     # Tests the case of the nozzle having some positional error - for example, when manually calibrating the nozzle
     # offset some amount of positional error will be introduced. This error will stack and affect the camera position
     # results.
@@ -190,7 +190,7 @@ def test_against_simulation_with_nozzle_positonal_error():
     cal = BottomCameraCalibrator(
         robot=robot,
         seek_iterations=2,
-        save_vision_timelines=False,
+        save_vision_timelines=save_debug_images,
     )
 
     cal.step_1_seek_nozzle_to_camera_center()
@@ -210,7 +210,7 @@ def test_against_simulation_with_nozzle_positonal_error():
 
 
 @pytest.mark.slow
-def test_against_simulation_with_nozzle_runout():
+def test_against_simulation_with_nozzle_runout(save_debug_images):
     # Tests the case of the nozzle having runout. This is a bit of an odd case since the way we're currently handling
     # camera calibration involves first doing a manual nozzle offset calibration followed immediately by the camera
     # position calibration, with _no rotation_ in between. This should mean that any runout doesn't matter, as the
@@ -224,7 +224,7 @@ def test_against_simulation_with_nozzle_runout():
     cal = BottomCameraCalibrator(
         robot=robot,
         seek_iterations=2,
-        save_vision_timelines=False,
+        save_vision_timelines=save_debug_images,
     )
 
     cal.step_1_seek_nozzle_to_camera_center()

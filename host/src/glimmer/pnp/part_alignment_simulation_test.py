@@ -2,8 +2,6 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-import itertools
-
 import pytest
 
 from glimmer.common.geometry import Angle, Vec2Like
@@ -12,15 +10,9 @@ from .part_alignment import PartAlignmentResult
 from .part_alignment_simulation import simulate_once
 from .vision.part_detection import PartDetector
 
-SAVE_IMAGES = False
 # NOTE: This is far lower than the normal sensitivity because simulator images are intentionally relatively low
 # contrast.
 DEFAULT_LIGHT_SENSITIVITY = 0.005
-
-if SAVE_IMAGES:
-    _save_as_counter = (f"{n:04n}.png" for n in itertools.count())
-else:
-    _save_as_counter = (None for _ in itertools.count())
 
 
 def assert_result_motion(
@@ -29,21 +21,17 @@ def assert_result_motion(
     delta_rotation: float = 0,
     delta_position_magnitude: float | None = None,
 ):
-    try:
-        if delta_position is not None:
-            assert result.delta_position.is_close(delta_position, rel=1e-1, abs=1e-1)
+    if delta_position is not None:
+        assert result.delta_position.is_close(delta_position, rel=1e-1, abs=1e-1)
 
-        if delta_position_magnitude is not None:
-            assert result.delta_position.magnitude() == pytest.approx(delta_position_magnitude, rel=1e-1, abs=1e-1)
+    if delta_position_magnitude is not None:
+        assert result.delta_position.magnitude() == pytest.approx(delta_position_magnitude, rel=1e-1, abs=1e-1)
 
-        assert result.delta_rotation.degrees == pytest.approx(delta_rotation, rel=1e-1, abs=1)
-    except AssertionError:
-        result.create_annotations().save("failed.png")
-        raise
+    assert result.delta_rotation.degrees == pytest.approx(delta_rotation, rel=1e-1, abs=1)
 
 
 @pytest.mark.slow
-def test_no_op():
+def test_no_op(save_debug_image_name):
     # Tests the case where the part is already perfectly posed.
     aligner = simulate_once(
         part="SOT-223",
@@ -52,14 +40,14 @@ def test_no_op():
             part_radius=200,
             light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
         ),
-        save_as=next(_save_as_counter),
+        save_as=save_debug_image_name,
     )
 
     assert_result_motion(aligner.result, (0, 0), 0)
 
 
 @pytest.mark.slow
-def test_no_op_rotated():
+def test_no_op_rotated(save_debug_image_name):
     # Tests the case where the part is already perfectly posed, but instead of only checking at 0°, it checks from
     # -360° to +360°.
 
@@ -71,14 +59,14 @@ def test_no_op_rotated():
                 part_radius=200,
                 light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
             ),
-            save_as=next(_save_as_counter),
+            save_as=save_debug_image_name,
         )
 
         assert_result_motion(aligner.result, (0, 0), 0)
 
 
 @pytest.mark.slow
-def test_angular_error():
+def test_angular_error(save_debug_image_name):
     # like `test_solve_alignment_angular_error`, this tests the part having only angular pick error.
     #
     # This case runs through 360° and checks `solve_alignment()` with angular error of -40° and +40°.
@@ -93,7 +81,7 @@ def test_angular_error():
                     part_radius=200,
                     light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                 ),
-                save_as=next(_save_as_counter),
+                save_as=save_debug_image_name,
             )
 
             # First result should rotate.
@@ -103,7 +91,7 @@ def test_angular_error():
 
 
 @pytest.mark.slow
-def test_positional_error():
+def test_positional_error(save_debug_image_name):
     # Like `test_solve_alignment_positional_error` with the part having *only* positional error and no angular error.
     #
     # This case runs through 360° and tests positional errors in four different directions.
@@ -120,7 +108,7 @@ def test_positional_error():
                     part_radius=200,
                     light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                 ),
-                save_as=next(_save_as_counter),
+                save_as=save_debug_image_name,
             )
 
             # First result should translate.
@@ -130,7 +118,7 @@ def test_positional_error():
 
 
 @pytest.mark.slow
-def test_combined_error():
+def test_combined_error(save_debug_image_name):
     # Like `test_solve_alignment_combined_error` with the part having both positional and angular error.
 
     for target_rotation in range(0, 360, 20):
@@ -145,7 +133,7 @@ def test_combined_error():
                         part_radius=200,
                         light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                     ),
-                    save_as=next(_save_as_counter),
+                    save_as=save_debug_image_name,
                 )
 
                 # It's difficult to check the intermediate results without re-creating much of the internal logic,
@@ -154,7 +142,7 @@ def test_combined_error():
 
 
 @pytest.mark.slow
-def test_runout_error():
+def test_runout_error(save_debug_image_name):
     # Tests performance against nozzle runout error with *no* pick error.
 
     for target_rotation in range(0, 360, 20):
@@ -166,14 +154,14 @@ def test_runout_error():
                 part_radius=200,
                 light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
             ),
-            save_as=next(_save_as_counter),
+            save_as=save_debug_image_name,
         )
 
         # Treat this as a black-box and just assert that the final result should be aligned.
         assert_result_motion(aligner.result, (0, 0), 0)
 
 
-def test_runout_and_pick_error():
+def test_runout_and_pick_error(save_debug_image_name):
     # Tests performance against nozzle runout error and part pick error. This is essentially a combination of
     # `test_runout_error` and `test_combined_error`.
     for target_rotation in range(0, 360, 20):
@@ -189,7 +177,7 @@ def test_runout_and_pick_error():
                         part_radius=200,
                         light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                     ),
-                    save_as=next(_save_as_counter),
+                    save_as=save_debug_image_name,
                 )
 
                 # Treat this as a black-box and just assert that the final result should be aligned.
@@ -241,7 +229,7 @@ def test_runout_and_pick_error():
         "TSSOP-16_4.4x5mm_P0.65mm",
     ],
 )
-def test_against_different_parts(part):
+def test_against_different_parts(part, save_debug_images):
     # Tests various simulated parts with a set amount of errors.
     positional_error = (1, 0)
     target_rotation = 45
@@ -258,7 +246,7 @@ def test_against_different_parts(part):
             part_radius=200,
             light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
         ),
-        save_as=f"{part}.png" if SAVE_IMAGES else None,
+        save_as=f"{part}.png" if save_debug_images else None,
     )
 
     # Treat this as a black-box and just assert that the final result should be aligned.
