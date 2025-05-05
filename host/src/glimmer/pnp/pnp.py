@@ -356,11 +356,11 @@ class PickAndPlace:
             settle_time = config.settle_time
 
         now = time.monotonic()
-        settle_time = settle_time - (self._last_move_time - now)
+        remaining = (self._last_move_time + settle_time) - now
 
-        if settle_time > 0:
-            self._log.info(f"waiting {settle_time}s for camera to settle...")
-            time.sleep(settle_time)
+        if remaining > 0:
+            self._log.info(f"waiting {remaining:0.2f}s for camera to settle...")
+            time.sleep(remaining)
 
         image = VisionImage(
             self.cameraio.take_snapshot(camera),
