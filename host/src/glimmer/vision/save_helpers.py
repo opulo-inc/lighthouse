@@ -1,0 +1,21 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+
+from pathlib import Path
+
+from ulid import ULID
+
+from glimmer.common import canvas2d, logging
+from glimmer.common.paths import UniquePath
+
+
+def make_image_filename(path: canvas2d.FSPathLike | UniquePath, *, unique: bool | ULID = True) -> Path | UniquePath:
+    if unique:
+        return UniquePath.create(path)
+    return Path(path)
+
+
+def log_image_save(path):
+    logging.info(f"image saved to {path}", prefix="vision")

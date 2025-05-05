@@ -33,7 +33,7 @@ def test_basics(tmp_path):
     assert len(img.timeline) == 5
 
     # Save the timeline and check that it saves everything.
-    img.timeline.save_items(tmp_path / "red.png")
+    img.timeline.save_items(tmp_path / "red.png", unique=False)
 
     assert (tmp_path / "red-00-annotation-without-checkpoint.png").exists()
     assert (tmp_path / "red-01-first.png").exists()

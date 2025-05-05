@@ -7,19 +7,19 @@ from __future__ import annotations
 import weakref
 from collections.abc import Generator, Mapping
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, overload, override
 
 import numpy as np
 from cv2.typing import MatLike
+from ulid import ULID
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.geometry import CameraPose
-from glimmer.common.paths import sanitize_path_name
 
 from . import _opencv_image
 from .image_grid_chart import ImageGridChart
+from .save_helpers import log_image_save, make_image_filename
 
 type _TimelineItem = Checkpoint | Annotation
 type _TimelineKey = str | int
@@ -198,16 +198,22 @@ class Timeline:
     # Saving / rendering
     #
 
-    def save_items(self, filename: canvas2d.FSPathLike):
+    def save_items(self, filename: canvas2d.FSPathLike, *, unique: bool = True):
         """Saves each item in the timeline as a separate image."""
-        for item in self:
-            item.save(filename, with_label=True)
+        # use the same ULID for all items so they're saved together.
+        if unique is True:
+            ulid = ULID()
+        else:
+            ulid = False
 
-    def save_chart(self, filename: canvas2d.FSPathLike) -> canvas2d.SupportsImageData:
+        for item in self:
+            item.save(filename, unique=ulid)
+
+    def save_chart(self, filename: canvas2d.FSPathLike, *, unique: bool = True) -> canvas2d.SupportsImageData:
         """Saves the entire timeline as a single image chart."""
         chart = self.create_chart()
-        chart.save(filename)
-        return chart.canvas
+        chart.save(filename, unique=unique)
+        return chart
 
     def create_chart(self) -> ImageGridChart:
         images = list(self)
@@ -280,17 +286,16 @@ class _BaseTimelineItem(ImageEncodingWithToImageMixin):
     height: int
 
     @override
-    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None, *, with_label: bool = False):
-        filename = Path(filename)
-        if with_label:
-            filename = sanitize_path_name(filename.with_stem(f"{filename.stem}-{self.num_key_label()}"))
+    def save(
+        self,
+        filename: canvas2d.FSPathLike,
+        quality: float | None = None,
+        *,
+        unique: bool | ULID = True,
+    ):
+        filename = make_image_filename(filename, unique=unique)
         super().save(filename=filename, quality=quality)
-
-    def num_key_label(self):
-        num = f"{self.num:02d}"
-        key = f"{self.key}" if self.key != self.num else None
-        label = self.label
-        return "-".join(v for v in (num, key, label) if v is not None)
+        log_image_save(filename)
 
 
 @dataclass(frozen=True, kw_only=True)

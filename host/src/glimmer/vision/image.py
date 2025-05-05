@@ -25,6 +25,7 @@ from glimmer.common.canvas2d.internals import create_blank_image_data
 from glimmer.common.geometry import BBox2, CameraPose
 
 from . import _opencv_image
+from .save_helpers import log_image_save, make_image_filename
 from .timeline import Timeline
 
 type Colorspace = _opencv_image.Colorspace
@@ -74,7 +75,7 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
 
     @override
     def __copy__(self) -> Self:
-        # NOTE: Does not include the timeline
+        # NOTE: Generates a new ulid and does not include the timeline
         return self.__class__(
             self.mat.copy(),
             colorspace=self.colorspace,
@@ -101,6 +102,8 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
         # Okay, not technically empty but empty enough.
         return cls(create_blank_image_data(1, 1), camera_pose=camera_pose, name=name)
 
+    # Load / save
+
     @override
     @classmethod
     def load(
@@ -116,6 +119,14 @@ class VisionImage(_opencv_image.OpenCVBitmapImage, canvas2d.IImageBitmapCreator)
 
         mat, colorspace = _opencv_image.mat_load(filename_or_bytes)
         return cls(mat, colorspace=colorspace, name=name, camera_pose=camera_pose)
+
+    @override
+    def save(self, filename: canvas2d.FSPathLike, quality: float | None = None, *, unique: bool = True):
+        filename = make_image_filename(filename, unique=unique)
+        super().save(filename=filename, quality=quality)
+        log_image_save(filename)
+
+    # Cropping
 
     def crop_corners(self, x0: int, y0: int, x1: int, y1: int) -> Self:
         h, w = self.mat.shape[:2]
