@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import overload
+from typing import Literal, overload
 
 from glimmer.cameraio import CameraControlValues
 from glimmer.common.canvas2d import Color
@@ -79,6 +79,11 @@ class LumenModel:
     boards: list[BoardModel] = field(init=False, default_factory=list)
     parts: list[PartModel] = field(init=False, default_factory=list)
     datum_board: BoardModel = field(init=False)
+
+    # Vacuum grab/drop simulation
+    vacuum_grab_enabled: bool = True  # if true, changing the pump/valve/vacuum state will attempt to grab parts.
+    vacuum_grab_tolerance: float = 0.3  # mm
+    vacuum_drop_enabled: bool = True  # if true, changing the pump/valve/vacuum state will attempt to drop parts.
 
     # Feeders
     photon: PhotonModel = field(init=False)
@@ -287,27 +292,61 @@ class LumenModel:
 
     def enable_left_pump(self):
         self.left_pump = True
+        self._apply_vacuum_grab_and_drop(self.left_nozzle)
 
     def disable_left_pump(self):
         self.left_pump = False
+        self._apply_vacuum_grab_and_drop(self.left_nozzle)
 
     def enable_right_pump(self):
         self.right_pump = True
+        self._apply_vacuum_grab_and_drop(self.right_nozzle)
 
     def disable_right_pump(self):
         self.right_pump = False
+        self._apply_vacuum_grab_and_drop(self.right_nozzle)
 
     def enable_left_valve(self):
         self.left_valve = True
+        self._apply_vacuum_grab_and_drop(self.left_nozzle)
 
     def disable_left_valve(self):
         self.left_valve = False
+        self._apply_vacuum_grab_and_drop(self.left_nozzle)
 
     def enable_right_valve(self):
         self.right_valve = True
+        self._apply_vacuum_grab_and_drop(self.right_nozzle)
 
     def disable_right_valve(self):
         self.right_valve = False
+        self._apply_vacuum_grab_and_drop(self.right_nozzle)
+
+    def enable_left_vacuum(self):
+        self.enable_left_pump()
+        self.enable_left_valve()
+        self._apply_vacuum_grab_and_drop(self.left_nozzle)
+
+    def enable_right_vacuum(self):
+        self.enable_right_pump()
+        self.enable_right_valve()
+        self._apply_vacuum_grab_and_drop(self.right_nozzle)
+
+    def disable_left_vacuum(self):
+        self.disable_left_pump()
+        self.disable_left_valve()
+        self._apply_vacuum_grab_and_drop(self.left_nozzle)
+
+    def disable_right_vacuum(self):
+        self.disable_right_pump()
+        self.disable_right_valve()
+        self._apply_vacuum_grab_and_drop(self.right_nozzle)
+
+    def left_vacuum_enabled(self):
+        return self.left_pump and self.left_valve
+
+    def right_vacuum_enabled(self):
+        return self.right_pump and self.right_valve
 
     def set_top_light(self, rgba: TupleRGBA8):
         self.top_leds = rgba
@@ -387,25 +426,73 @@ class LumenModel:
 
     # Grabbing and dropping parts
 
-    def grab_part(self, nozzle: NozzleModel) -> PartModel | None:
-        if nozzle.part() is not None:
-            return None
+    def _apply_vacuum_grab_and_drop(self, nozzle: NozzleModel):
+        if not self.vacuum_grab_enabled:
+            return
+
+        if nozzle.vacuum_enabled():
+            nozzle.grab_part()
+        else:
+            nozzle.drop_part()
+
+    def grab_part(
+        self,
+        nozzle: NozzleModel,
+        *,
+        check_vacuum: bool = True,
+        check_already_has_part: bool = True,
+        use_vacuum_tolerance: bool | float = True,
+    ) -> PartModel | Literal["already_has_part", "vacuum_is_off", "no_part_found"]:
+        """Attempts to 'grab' a part using the given nozzle. This succeeds if:
+
+        1. The nozzle's associated vacuum pump is on.
+        2. The nozzle's associated valve is on.
+        3. The nozzle close enough to the part.
+
+        If all checks pass, the part will be attached to the nozzle and removed from the workspace.
+        """
+        if check_already_has_part and nozzle.part() is not None:
+            return "already_has_part"
+
+        if check_vacuum and not nozzle.vacuum_enabled():
+            return "vacuum_is_off"
+
+        match use_vacuum_tolerance:
+            case True:
+                vacuum_tolerance = self.vacuum_grab_tolerance
+            case False:
+                vacuum_tolerance = 0
+            case float() | int():
+                vacuum_tolerance = use_vacuum_tolerance
 
         xyz = nozzle.xyz()
 
         for n, part in enumerate(self.parts):
-            posed = part.posed_bb3()
+            posed = part.posed_bb3().grow(vacuum_tolerance, vacuum_tolerance, vacuum_tolerance)
             if posed.contains_point(xyz):
                 nozzle.attach_part(part)
                 self.parts.pop(n)
 
                 return part
 
-        return None
+        return "no_part_found"
 
-    def drop_part(self, nozzle: NozzleModel, *, gravity: bool = True) -> PartModel | None:
+    def drop_part(
+        self, nozzle: NozzleModel, *, check_vacuum: bool = True, gravity: bool = True
+    ) -> PartModel | Literal["no_part", "vacuum_is_on"]:
+        """Attempts to 'drop' a part from the given nozzle. This succeeds if:
+
+        1. The nozzle has a part attached.
+        2. The nozzle's associated valve is off. (the state of the pump does not matter)
+
+        If all checks pass, the part will be detached from the nozzle, added to the workspace, and moved so it contacts
+        the top of any board below it.
+        """
+        if check_vacuum and nozzle.vacuum_enabled():
+            return "vacuum_is_on"
+
         if (part := nozzle.detach_part()) is None:
-            return None
+            return "no_part"
 
         self.parts.append(part)
 
@@ -435,6 +522,9 @@ class NozzleModel:
     _move_r: Callable[[Angle], None]
     _z: Callable[[], float]
     _move_z: Callable[[float], None]
+    _vacuum_enabled: Callable[[], bool]
+    _enable_vacuum: Callable[[], None]
+    _disable_vacuum: Callable[[], None]
 
     # offset from top camera to nozzle, same as pnp's `NozzleSettings.offset`
     offset: Vec2Like = (0, 0)
@@ -452,6 +542,9 @@ class NozzleModel:
             _move_r=parent.move_a,
             _z=parent.z,
             _move_z=parent.move_z,
+            _vacuum_enabled=parent.left_vacuum_enabled,
+            _enable_vacuum=parent.enable_left_vacuum,
+            _disable_vacuum=parent.disable_left_vacuum,
             offset=(-23, -70),
             **kwargs,
         )
@@ -474,12 +567,24 @@ class NozzleModel:
             _move_r=parent.move_b,
             _z=z,
             _move_z=move_z,
+            _vacuum_enabled=parent.right_vacuum_enabled,
+            _enable_vacuum=parent.enable_right_vacuum,
+            _disable_vacuum=parent.disable_right_vacuum,
             offset=(23, -70),
             **kwargs,
         )
 
     def reset(self):
         reset_fields(self, exclude=("offset",))
+
+    def enable_vacuum(self):
+        self._enable_vacuum()
+
+    def disable_vacuum(self):
+        self._disable_vacuum()
+
+    def vacuum_enabled(self) -> bool:
+        return self._vacuum_enabled()
 
     def xyzr(self) -> tuple[Vec3, Angle]:
         xy = self._parent.xy() + Vec2(self.offset)
@@ -552,6 +657,25 @@ class NozzleModel:
 
     def part(self) -> PartModel | None:
         return self._part
+
+    def grab_part(
+        self,
+        *,
+        check_vacuum: bool = True,
+        check_already_has_part: bool = True,
+        use_vacuum_tolerance: bool | float = True,
+    ) -> PartModel | Literal["already_has_part", "vacuum_is_off", "no_part_found"]:
+        return self._parent.grab_part(
+            self,
+            check_vacuum=check_vacuum,
+            check_already_has_part=check_already_has_part,
+            use_vacuum_tolerance=use_vacuum_tolerance,
+        )
+
+    def drop_part(
+        self, *, check_vacuum: bool = True, gravity: bool = True
+    ) -> PartModel | Literal["no_part", "vacuum_is_on"]:
+        return self._parent.drop_part(self, check_vacuum=check_vacuum, gravity=gravity)
 
     @overload
     def attach_part(self, part: PartModel, /) -> PartModel: ...
