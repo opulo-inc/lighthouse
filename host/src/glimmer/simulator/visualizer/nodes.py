@@ -251,16 +251,16 @@ class NozzleNode(ContainerNode):
     _GANTRY_BODY_COLOR: ClassVar[Color] = "#303C51"
     _NOZZLE_CIRCLES: ClassVar[list[tuple[float, float, Color]]] = [
         # diameter, z, color
-        (10.8, 12.5, "#AFBBEB"),
-        (10.8, 11.4, "#95A1D1"),
-        (6.4, 11.4, "#9BA4DC"),
-        (6.4, 6.2, "#545B84"),
-        (3.2, 5.8, "#404968"),
-        (5.2, 3.7, "#8FA2D4"),
-        (2.6, 3.7, "#4B516C"),
-        (1.6, 1, "#6E759B"),
-        (1, 1, "#7E84C0"),
-        (1, 0, "#AFB0E2"),
+        (10.8, 12.5, r"oklch(70% 17% 274deg)"),
+        (10.8, 11.4, r"oklch(62% 18% 274deg)"),
+        (6.4, 11.4, r"oklch(63% 20% 277deg)"),
+        (6.4, 6.2, r"oklch(38% 17% 276deg)"),
+        (3.2, 5.8, r"oklch(31% 13% 271deg)"),
+        (5.2, 3.7, r"oklch(62% 19% 268deg)"),
+        (2.6, 3.7, r"oklch(34% 11% 275deg)"),
+        (1.6, 1, r"oklch(47% 15% 276deg)"),
+        (1, 1, r"oklch(53% 23% 279deg)"),
+        (1, 0, r"oklch(67% 18% 284deg)"),
         (0.44, 0, "#000000"),
     ]
 
