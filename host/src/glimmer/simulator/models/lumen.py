@@ -66,8 +66,8 @@ class LumenModel:
     nozzle_mark_circle: TupleXYR | None = None
 
     # Boards & parts
-    boards: list[BoardModel] = field(init=False, default_factory=list)
-    parts: list[PartModel] = field(init=False, default_factory=list)
+    boards: list[BoardModel] = field(default_factory=list)
+    parts: list[PartModel] = field(default_factory=list)
     datum_board: BoardModel = field(init=False)
 
     # Vacuum grab/drop simulation
@@ -79,7 +79,7 @@ class LumenModel:
     photon: PhotonModel = field(init=False)
 
     # History
-    movement_history: list[TupleXYZAB] = field(init=False, default_factory=list)
+    movement_history: list[TupleXYZAB] = field(default_factory=list)
 
     # Initialization
     def __post_init__(self):
