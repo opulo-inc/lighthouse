@@ -245,3 +245,31 @@ def histogram(image: VisionImage, *, bins: int = 256) -> npt.NDArray[np.float32]
         ranges=[0, 256],
     )
     return hist.flatten().astype(np.float32)
+
+
+def add_camera_noise(
+    image: VisionImage, shot_noise: float = 0.02, gaussian_noise: float = 0.02, speckle_noise=0.02, seed=9873
+):
+    # Extremely simple approximations here.
+    # For further reading:
+    # - https://kmdouglass.github.io/posts/modeling-noise-for-image-simulations/
+    # - https://scikit-image.org/docs/stable/api/skimage.util.html#skimage.util.random_noise
+
+    rng = np.random.default_rng(seed)
+    image.to_rgb()
+
+    rgb_f = image.mat.astype("float") / 255.0
+
+    shot_noise_ = rng.poisson(rgb_f)
+    rgb_f += shot_noise_ * shot_noise
+
+    gaussian_noise_ = rng.normal(0.0, gaussian_noise, rgb_f.shape)
+    rgb_f += gaussian_noise_
+
+    speckle_noise_ = rng.normal(0.0, speckle_noise, rgb_f.shape)
+    rgb_f = rgb_f + rgb_f * speckle_noise_
+
+    rgb = np.clip(rgb_f * 255, 0, 255).astype(np.uint8)
+
+    image.mat = rgb
+    return image
