@@ -35,14 +35,14 @@ def test_basics(tmp_path):
     # Save the timeline and check that it saves everything.
     img.timeline.save_items(tmp_path / "red.png", unique=False)
 
-    assert (tmp_path / "red-00-annotation-without-checkpoint.png").exists()
-    assert (tmp_path / "red-01-first.png").exists()
-    assert (tmp_path / "red-02-second.png").exists()
-    assert (tmp_path / "red-03-annotation-for-second-checkpoint.png").exists()
+    assert (tmp_path / "red-00.png").exists()
+    assert (tmp_path / "red-01.png").exists()
+    assert (tmp_path / "red-02.png").exists()
+    assert (tmp_path / "red-03.png").exists()
     assert (tmp_path / "red-04.png").exists()
 
     # Save the timeline as a single chart.
-    chart = img.timeline.save_chart(tmp_path / "chart.png")
+    chart = img.timeline.save_chart(tmp_path / "chart.png", unique=False)
 
     assert_images("auto", chart)
 

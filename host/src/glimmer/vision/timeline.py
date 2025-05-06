@@ -293,7 +293,7 @@ class _BaseTimelineItem(ImageEncodingWithToImageMixin):
         *,
         unique: bool | ULID = True,
     ):
-        filename = make_image_filename(filename, unique=unique)
+        filename = make_image_filename(filename, unique=unique, number=self.num)
         super().save(filename=filename, quality=quality)
         log_image_save(filename)
 
