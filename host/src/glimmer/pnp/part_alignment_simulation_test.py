@@ -183,7 +183,7 @@ def test_runout_and_pick_error(save_debug_image_name):
                     part="SOT-223",
                     pick_offset=positional_error,
                     pick_rotation=angular_error,
-                    nozzle_runout=((-1, 1, 4), 42),
+                    nozzle_runout=((-0.25, 0.5, 3), 42),
                     target_rotation=target_rotation,
                     detector=PartDetector(
                         part_diameter_mm=7,
