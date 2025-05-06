@@ -5,10 +5,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from rich import print
-
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.pnp._test_helpers import load_reference_placements
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
@@ -25,9 +21,7 @@ def render_datum_board_example():
 
     rendered = v.render_top()
 
-    save_as = Path("datum-board.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("datum-board.png", unique=False)
 
 
 def render_overview_example():
@@ -35,12 +29,12 @@ def render_overview_example():
     v, m = sim.visualizer, sim.lumen
 
     m.move_to_datum()
+    m.move_a(20)
+    m.move_b(-20)
 
     rendered = v.render_overview()
 
-    save_as = Path("overview.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("overview.png", unique=False)
 
 
 def render_nozzle_example():
@@ -52,9 +46,7 @@ def render_nozzle_example():
 
     rendered = v.render_bottom()
 
-    save_as = Path("nozzle.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("nozzle.png", unique=False)
 
 
 def render_nozzle_with_part_example():
@@ -68,9 +60,7 @@ def render_nozzle_with_part_example():
 
     rendered = v.render_bottom()
 
-    save_as = Path("nozzle-with-part.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("nozzle-with-part.png", unique=False)
 
 
 def render_board_example():
@@ -82,9 +72,7 @@ def render_board_example():
 
     rendered = v.render_board()
 
-    save_as = Path("board.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("board.png", unique=False)
 
 
 def render_part_top_example():
@@ -102,9 +90,7 @@ def render_part_top_example():
 
     rendered = v.render_top()
 
-    save_as = Path("part-top.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("part-top.png", unique=False)
 
 
 def render_multiview_example():
@@ -117,9 +103,7 @@ def render_multiview_example():
 
     rendered = v.render_multiview()
 
-    save_as = Path("multiview.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("multiview.png")
 
 
 def render_board_with_parts_example():
@@ -143,9 +127,7 @@ def render_board_with_parts_example():
 
     rendered = v.render_board()
 
-    save_as = Path("board-with-parts.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("board-with-parts.png", unique=False)
 
 
 def render_profile_example():
@@ -166,9 +148,7 @@ def render_profile_example():
 
     rendered = v.render_profile()
 
-    save_as = Path("profile.png")
-    rendered.save(save_as)
-    print(f"saved to {save_as}")
+    rendered.save("profile.png", unique=False)
 
 
 def render_grab_and_drop_example():
@@ -184,7 +164,6 @@ def render_grab_and_drop_example():
     frame_0 = v.render_top()
 
     n.move_to_datum()
-    assert n.grab_part() is False
 
     frame_1 = v.render_profile()
 
@@ -192,13 +171,14 @@ def render_grab_and_drop_example():
 
     frame_2 = v.render_profile()
 
-    assert n.grab_part() is True
+    n.enable_vacuum()
 
     m.move_safe_z()
     frame_3 = v.render_profile()
 
     n.move_xyzr(Vec3(m.datum_xy(), m.workplane_z + 3), -45)
-    n.drop_part()
+
+    n.disable_vacuum()
     n.move_safe_z()
 
     frame_4 = v.render_profile()
@@ -214,9 +194,7 @@ def render_grab_and_drop_example():
     chart.draw_cell(0, 4, image=frame_4, label="part dropped (profile)")
     chart.draw_cell(0, 5, image=frame_5, label="part dropped (top)")
 
-    save_as = Path("grab-and-drop.png")
-    chart.draw().save(save_as)
-    print(f"saved to {save_as}")
+    chart.draw().save("grab-and-drop.png")
 
 
 def main():
