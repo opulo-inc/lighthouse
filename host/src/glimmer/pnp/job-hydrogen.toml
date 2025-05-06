@@ -2,43 +2,49 @@
 
 [[parts]]
 name = "R-0603-51R"
-light_sensitivity = 0.05
+light_sensitivity = 0.1
+size = [1.6, 0.8]
+thickness = 0.8
+
+[[parts]]
+name = "R-0603-1K5"
+light_sensitivity = 0.1
 size = [1.6, 0.8]
 thickness = 0.8
 
 [[parts]]
 name = "C-0805-10u"
-light_sensitivity = 0.05
+light_sensitivity = 0.1
 size = [2.0, 1.25]
 thickness = 1.25
 
 [[parts]]
 name = "C-0603-100n"
-light_sensitivity = 0.05
+light_sensitivity = 0.1
 size = [1.6, 0.8]
 thickness = 0.8
 
 [[parts]]
 name = "FB-0603"
-light_sensitivity = 0.05
+light_sensitivity = 0.1
 size = [1.6, 0.8]
 thickness = 0.8
 
 [[parts]]
 name = "D-SOD-123-30V"
-light_sensitivity = 0.04
+light_sensitivity = 0.05
 size = [3.8, 1.6]
 thickness = 1.25
 
 [[parts]]
 name = "OPA4991"
-light_sensitivity = 0.04
+light_sensitivity = 0.5
 size = [6.4, 5.0]
 thickness = 1.0
 
 [[parts]]
 name = "LM358PWR"
-light_sensitivity = 0.04
+light_sensitivity = 0.5
 size = [6.4, 3.0]
 thickness = 1.1
 
@@ -92,6 +98,13 @@ part = "LM358PWR"
 type = "virtual"
 virtual_feeder_xy = [130, 100]
 virtual_feeder_part = "TSSOP-8_4.4x3mm_P0.65mm"
+
+[[feeders]]
+name = "feeder:R-0603-1K5"
+part = "R-0603-1K5"
+type = "virtual"
+virtual_feeder_xy = [135, 100]
+virtual_feeder_part = "R_0603_1608Metric"
 
 # BOARDS AND PLACEMENTS
 

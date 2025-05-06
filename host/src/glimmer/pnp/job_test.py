@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from typing import Protocol, SupportsFloat, override
 
 import pytest
-from rich import print
 
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2, Vec2Like, Vec3
@@ -178,10 +177,10 @@ class Part:
     size: Vec2Like | float
     light_sensitivity: float = 0.1
 
-    def radius(self):
+    def diameter(self):
         if isinstance(self.size, SupportsFloat):
-            return self.size / 2
-        return max(self.size) / 2
+            return self.size
+        return max(self.size)
 
 
 def test_rough_impl_sketch(pnp: PickAndPlace, lumen: LumenModel, simulator: Simulator):
@@ -276,8 +275,7 @@ def test_rough_impl_sketch(pnp: PickAndPlace, lumen: LumenModel, simulator: Simu
         pose = placement_poses[reference]
         target_rotation = pose.world_rotation()
         detector = PartDetector(
-            # TODO: make PartDetector's part_radius use mm instead of pixels.
-            part_radius=part.radius() * pnp.settings.bottom_camera.pixels_per_mm * 1.1,
+            part_diameter_mm=part.diameter(),
             light_sensitivity=part.light_sensitivity,
         )
 
