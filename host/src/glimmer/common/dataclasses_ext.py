@@ -43,4 +43,4 @@ def reset_fields(obj: DataclassInstance, *, exclude: Sequence[str] | None = None
         if default is MISSING:
             continue
 
-        setattr(obj, field.name, field.default)
+        setattr(obj, field.name, default)
