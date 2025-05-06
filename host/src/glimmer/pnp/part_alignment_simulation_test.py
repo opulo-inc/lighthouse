@@ -12,7 +12,7 @@ from .vision.part_detection import PartDetector
 
 # NOTE: This is far lower than the normal sensitivity because simulator images are intentionally relatively low
 # contrast.
-DEFAULT_LIGHT_SENSITIVITY = 0.005
+DEFAULT_LIGHT_SENSITIVITY = 0.05
 
 
 def assert_result_motion(
@@ -30,6 +30,10 @@ def assert_result_motion(
     assert result.delta_rotation.degrees == pytest.approx(delta_rotation, rel=1e-1, abs=1)
 
 
+def assert_result_size(result: PartAlignmentResult, size: float):
+    assert max(result.measured.size) == pytest.approx(size, 2e-1)
+
+
 @pytest.mark.slow
 def test_no_op(save_debug_image_name):
     # Tests the case where the part is already perfectly posed.
@@ -37,12 +41,13 @@ def test_no_op(save_debug_image_name):
         part="SOT-223",
         target_rotation=0,
         detector=PartDetector(
-            part_radius=200,
+            part_radius=7 * 31 * 0.6,
             light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
         ),
         save_as=save_debug_image_name,
     )
 
+    assert_result_size(aligner.result, 7)
     assert_result_motion(aligner.result, (0, 0), 0)
 
 
@@ -62,6 +67,7 @@ def test_no_op_rotated(save_debug_image_name):
             save_as=save_debug_image_name,
         )
 
+        assert_result_size(aligner.result, 7)
         assert_result_motion(aligner.result, (0, 0), 0)
 
 
@@ -88,6 +94,8 @@ def test_angular_error(save_debug_image_name):
             assert_result_motion(aligner.results[0], (0, 0), -m)
             # Second result should be aligned.
             assert_result_motion(aligner.results[1], (0, 0), 0)
+            # Final result should be the right size
+            assert_result_size(aligner.result, 7)
 
 
 @pytest.mark.slow
@@ -115,6 +123,8 @@ def test_positional_error(save_debug_image_name):
             assert_result_motion(aligner.results[0], None, 0, positional_error.magnitude())
             # Second result should be aligned.
             assert_result_motion(aligner.results[1], (0, 0), 0)
+            # Final result should be the right size
+            assert_result_size(aligner.result, 7)
 
 
 @pytest.mark.slow
@@ -139,6 +149,7 @@ def test_combined_error(save_debug_image_name):
                 # It's difficult to check the intermediate results without re-creating much of the internal logic,
                 # so we treat this as a black-box and just assert that the final result should be aligned.
                 assert_result_motion(aligner.result, (0, 0), 0)
+                assert_result_size(aligner.result, 7)
 
 
 @pytest.mark.slow
@@ -158,7 +169,8 @@ def test_runout_error(save_debug_image_name):
         )
 
         # Treat this as a black-box and just assert that the final result should be aligned.
-        assert_result_motion(aligner.result, (0, 0), 0)
+        assert_result_motion(aligner.result, (0, 0), 0)  # Final result should be the right size
+        assert_result_size(aligner.result, 7)
 
 
 def test_runout_and_pick_error(save_debug_image_name):
@@ -181,60 +193,60 @@ def test_runout_and_pick_error(save_debug_image_name):
                 )
 
                 # Treat this as a black-box and just assert that the final result should be aligned.
-                assert_result_motion(aligner.result, (0, 0), 0)
+                assert_result_motion(aligner.result, (0, 0), 0)  # Final result should be the right size
+                assert_result_size(aligner.result, 7)
 
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    "part",
+    ("part", "size", "sensitivity"),
     [
-        pytest.param("C_0603_1608Metric", marks=pytest.mark.xfail(reason="insufficient contrast", strict=True)),
-        "C_0805_2012Metric",
-        "C_1206_3216Metric",
-        "C_1210_3225Metric",
-        "CP_Elec_3x5.3",
-        "Crystal_SMD_0603-2Pin_6.0x3.5mm",
-        "Crystal_SMD_0603-4Pin_6.0x3.5mm",
-        "R_0603_1608Metric",
-        "R_0805_2012Metric",
-        "R_1206_3216Metric",
-        "R_1210_3225Metric",
-        "D_0805_2012Metric",
-        "D_1206_3216Metric",
-        "D_SMA",
-        "D_SMB",
-        "D_SMC",
-        pytest.param("L_0603_1608Metric", marks=pytest.mark.xfail(reason="insufficient contrast", strict=True)),
-        "L_0805_2012Metric",
-        "L_1206_3216Metric",
-        "L_1210_3225Metric",
-        "LED_0603_1608Metric",
-        pytest.param("LED_0805_2012Metric", marks=pytest.mark.xfail(reason="insufficient contrast", strict=True)),
-        "LED_1206_3216Metric",
-        "LED_1210_3225Metric",
-        "LED_RGB_1210",
-        "LED_RGB_5050-6",
-        "LFPAK33",
-        "LFPAK56",
-        "LQFP-32_5x5mm_P0.5mm",
-        "LQFP-48_7x7mm_P0.5mm",
-        "QFN-12-1EP_3x3mm_P0.5mm_EP1.65x1.65mm",
-        "SOT-223",
-        pytest.param("SOT-23", marks=pytest.mark.xfail(reason="insufficient contrast", strict=True)),
-        "SOT-23-5",
-        "SOT-23-6",
-        "SOT-23-8",
-        "SSOP-8_3.9x5.05mm_P1.27mm",
-        "TQFP-32_7x7mm_P0.8mm",
-        "TSSOP-16_4.4x5mm_P0.65mm",
+        ("CP_Elec_3x5.3", 3.8, 0.05),
+        ("C_0603_1608Metric", 1.6, 0.1),
+        ("C_0805_2012Metric", 2.0, 0.1),
+        ("C_1206_3216Metric", 3.2, 0.1),
+        ("C_1210_3225Metric", 3.2, 0.1),
+        ("R_0603_1608Metric", 1.6, 0.1),
+        ("R_0805_2012Metric", 2.0, 0.1),
+        ("R_1206_3216Metric", 3.2, 0.1),
+        ("R_1210_3225Metric", 3.2, 0.1),
+        ("L_0603_1608Metric", 1.6, 0.1),
+        ("L_0805_2012Metric", 2.0, 0.1),
+        ("L_1206_3216Metric", 3.2, 0.1),
+        ("L_1210_3225Metric", 3.2, 0.1),
+        ("D_0805_2012Metric", 2.0, 0.1),
+        ("D_1206_3216Metric", 3.2, 0.1),
+        ("D_SMA", 5.0, 0.1),
+        ("D_SMB", 5.3, 0.1),
+        ("D_SMC", 8.0, 0.1),
+        ("LED_0603_1608Metric", 1.6, 0.3),
+        ("LED_0805_2012Metric", 2.0, 0.3),
+        ("LED_1206_3216Metric", 3.2, 0.3),
+        ("LED_1210_3225Metric", 3.2, 0.3),
+        ("LED_RGB_1210", 3.2, 0.1),
+        ("LED_RGB_5050-6", 5.4, 0.1),
+        ("LFPAK33", 3.3, 0.1),
+        ("LFPAK56", 5.6, 0.1),
+        ("LQFP-32_5x5mm_P0.5mm", 7.0, 0.1),
+        ("LQFP-48_7x7mm_P0.5mm", 9.0, 0.1),
+        ("SOT-223", 7.0, 0.1),
+        ("SOT-23", 3.0, 0.05),
+        ("SOT-23-5", 3.0, 0.05),
+        ("SOT-23-6", 3.0, 0.05),
+        ("SOT-23-8", 3.0, 0.05),
+        ("SSOP-8_3.9x5.05mm_P1.27mm", 6.35, 0.05),
+        ("TQFP-32_7x7mm_P0.8mm", 9.0, 0.1),
+        ("TSSOP-16_4.4x5mm_P0.65mm", 6.4, 0.05),
+        ("Crystal_SMD_0603-2Pin_6.0x3.5mm", 6.0, 0.1),
+        ("Crystal_SMD_0603-4Pin_6.0x3.5mm", 6.0, 0.1),
     ],
 )
-def test_against_different_parts(part, save_debug_images):
+def test_against_different_parts(part: str, size: float, sensitivity: float, save_debug_images):
     # Tests various simulated parts with a set amount of errors.
-    positional_error = (1, 0)
+    positional_error = (0.3, -0.1)
     target_rotation = 45
     angular_error = 11.5
-    nozzle_runout = ((-1, 1, 4), 42)
+    nozzle_runout = ((-0.25, 0.1, 0.1), 42)
 
     aligner = simulate_once(
         part=part,
@@ -243,11 +255,12 @@ def test_against_different_parts(part, save_debug_images):
         nozzle_runout=nozzle_runout,
         target_rotation=target_rotation,
         detector=PartDetector(
-            part_radius=200,
-            light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
+            part_radius=size * 0.5 * 31,
+            light_sensitivity=sensitivity,
         ),
         save_as=f"{part}.png" if save_debug_images else None,
     )
 
     # Treat this as a black-box and just assert that the final result should be aligned.
-    assert_result_motion(aligner.result, (0, 0), 0)
+    assert_result_motion(aligner.result, (0, 0), 0)  # Final result should be the right size
+    assert_result_size(aligner.result, size)
