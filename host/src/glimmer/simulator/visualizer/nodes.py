@@ -266,7 +266,7 @@ class NozzleNode(ContainerNode):
 
     nozzle_state: ValueOrFn[NozzleModel]
     focal_length: float = 50
-    color: Color = "#0ff"
+    color: Color = "#0ffa"
     part: PartNode = field(init=False)
 
     def __post_init__(self):
@@ -299,11 +299,13 @@ class NozzleNode(ContainerNode):
             # Just draw a simple reticle for the overview
             case "top" | "overview":
                 drawing.draw_reticle(
-                    *state.tip_xy(),
-                    radius=10,
-                    direction=state.r(),
+                    *tip_position,
+                    radius=3,
+                    direction=rotation,
                     stroke_color=self.color,
-                    thickness=1,
+                    thickness=0.25,
+                    outline_color="#000e",
+                    outline_thickness=0.01,
                 )
 
             case "bottom":
