@@ -1,0 +1,6 @@
+width = 6.4
+height = 3.0
+thickness = 1.1
+anchor = [0.0, 0.0]
+name = "TSSOP-8_4.4x3mm_P0.65mm"
+pixels_per_mm = 100
