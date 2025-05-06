@@ -17,7 +17,7 @@ class Simulator:
 
     def __post_init__(self):
         self.lumen = LumenModel()
-        self.visualizer = Visualizer(model=self.lumen)
+        self.visualizer = Visualizer(lumen=self.lumen)
 
     def reset(self):
         self.lumen.reset()

@@ -64,7 +64,7 @@ def render_nozzle_with_part_example():
 
     n.move_to_camera()
     n.move_r(20)
-    n.attach_part("TQFP-64_7x7mm_P0.4mm")
+    n.attach_part("R_0603_1608Metric")
 
     rendered = v.render_bottom()
 
@@ -76,8 +76,9 @@ def render_nozzle_with_part_example():
 def render_board_example():
     sim = Simulator()
     v, m = sim.visualizer, sim.lumen
+    v.context.debug_markers_enabled = True
 
-    m.add_board("ftp", position=(250, 200), rotation=15)
+    m.add_board("hydrogen", position=(250, 200), rotation=0)
 
     rendered = v.render_board()
 

@@ -47,7 +47,7 @@ def main():
 
         nozzle.move_r(a)
         nozzle.move_xy(model.bottom_camera_xyz().xy + Vec2(x, y))
-        model.visualizer.show_debug_markers = show_debug_markers
+        visualizer.context.debug_markers_enabled = show_debug_markers
 
         render = visualizer.render_bottom()
         render.to_colorspace("BGRA")

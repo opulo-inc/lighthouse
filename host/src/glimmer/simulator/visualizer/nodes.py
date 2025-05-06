@@ -24,11 +24,17 @@ type ValueOrFn[T, S = Node] = Callable[[S], T] | T
 
 
 @dataclass(kw_only=True)
+class Context:
+    debug_markers_enabled: bool = False
+    debug_color: Color = "#f0f"
+    workspace_color: Color = "#111"
+    grid_color: Color = "#fff7"
+
+
+@dataclass(kw_only=True)
 class Node:
     state: LumenModel = field(default_factory=LumenModel)
-
-    def is_debug_enabled(self) -> bool:
-        return self.state.visualizer.show_debug_markers
+    context: Context = field(default_factory=Context)
 
     def reify[T, S](self: S, fn_or_value: ValueOrFn[T, S]) -> T:
         match fn_or_value:
@@ -37,8 +43,9 @@ class Node:
             case _:
                 return fn_or_value
 
-    def update(self, state: LumenModel):
+    def update(self, state: LumenModel, context: Context):
         self.state = state
+        self.context = context
 
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
         pass
@@ -50,13 +57,13 @@ class ContainerNode(Node):
 
     @final
     @override
-    def update(self, state: LumenModel):
-        self.state = state
-        self.update_self(state)
+    def update(self, state: LumenModel, context: Context):
+        super().update(state=state, context=context)
+        self.update_self(state=state, context=context)
         for child in self.children:
-            child.update(state)
+            child.update(state=state, context=context)
 
-    def update_self(self, state: LumenModel):
+    def update_self(self, state: LumenModel, context: Context):
         pass
 
     @final
@@ -77,8 +84,8 @@ class WorkspaceNode(Node):
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
         state = self.state
-        workspace_color = state.visualizer.workspace_color
-        grid_color = state.visualizer.grid_color
+        workspace_color = self.context.workspace_color
+        grid_color = self.context.grid_color
         workplane_z = state.workplane_z
         bbox3 = state.limits()
         bbxy = bbox3.xy
@@ -150,7 +157,7 @@ class BoardNode(Node):
             case "top" | "overview":
                 draw_image_upright(img, drawing.context, dst=obb)
 
-                if self.is_debug_enabled():
+                if self.context.debug_markers_enabled:
                     drawing.draw_rotated_rect(obb, stroke_color="#f0f", thickness=0.5)
                     drawing.draw_circle(*board_state.position, radius=1, stroke_color="#f0f", thickness=0.25)
 
@@ -205,7 +212,7 @@ class BottomCameraNode(Node):
             case "bottom":
                 drawing.draw_grid(pos, spacing=5, stroke_color="#fff2", thickness=0.1)
 
-                if self.is_debug_enabled():
+                if self.context.debug_markers_enabled:
                     drawing.draw_crosshairs(
                         *pos,
                         radius=100,
@@ -345,7 +352,7 @@ class NozzleNode(ContainerNode):
 
                 ctx.restore()
 
-                if self.is_debug_enabled():
+                if self.context.debug_markers_enabled:
                     # Nozzle position
                     c = next(colors)
                     drawing.draw_crosshairs(*position, radius=0.2, stroke_color=c, thickness=0.1)
@@ -438,7 +445,7 @@ class PartNode(Node):
                 return
 
     def _draw_debug_markers(self, drawing, pose, center, direction, bb):
-        if not self.is_debug_enabled():
+        if not self.context.debug_markers_enabled:
             return
 
         color = colormaps.nth(colormaps.qualitative_light(), 10)

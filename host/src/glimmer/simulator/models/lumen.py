@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 from typing import Literal, overload
 
 from glimmer.cameraio import CameraControlValues
-from glimmer.common.canvas2d import Color
 from glimmer.common.dataclasses_ext import reset_fields
 from glimmer.common.geometry import (
     Angle,
@@ -62,9 +61,6 @@ class LumenModel:
     # Cameras
     top_camera: CameraModel = field(init=False)
     bottom_camera: CameraModel = field(init=False)
-
-    # Visualizer
-    visualizer: VisualizerState = field(init=False, default_factory=lambda: VisualizerState())
 
     # Nozzle mark (like the one made by the nozzle offset calibrator)
     nozzle_mark_circle: TupleXYR | None = None
@@ -655,13 +651,3 @@ class CameraModel:
             pixels_per_mm=self.pixels_per_mm,
             flip_y=self.flip_y,
         )
-
-
-@dataclass(kw_only=True)
-class VisualizerState:
-    # TODO: Move all this into Visualizer itself
-    overview_render_size: ImageSize = (2000, 2000)
-    debug_color: Color = "#f0f"
-    workspace_color: Color = "#111"
-    grid_color: Color = "#fff7"
-    show_debug_markers: bool = False

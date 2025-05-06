@@ -10,10 +10,11 @@ from typing import Literal
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import CameraPose, ImageSize
 from glimmer.simulator.models import BoardModel, LumenModel
-from glimmer.simulator.visualizer.helpers import create_drawing_from_camera
 from glimmer.vision import VisionImage
 from glimmer.vision.image_grid_chart import ImageGridChart
 
+from .helpers import create_drawing_from_camera
+from .nodes import Context
 from .scenes import SimulatorScene
 
 type ViewName = Literal["top", "bottom", "overview", "profile"]
@@ -21,21 +22,22 @@ type ViewName = Literal["top", "bottom", "overview", "profile"]
 
 @dataclass(kw_only=True)
 class Visualizer:
-    model: LumenModel
+    lumen: LumenModel
+    context: Context = field(default_factory=Context)
     scene: SimulatorScene = field(default_factory=SimulatorScene)
 
-    def update(self, model: LumenModel):
-        self.model = model
-        self.scene.update(self.model)
+    overview_render_size: ImageSize = (2000, 2000)
 
-    def render_multiview(
-        self, *, state: LumenModel | None = None, image_size: ImageSize = (1024, 720 * 3 + 1024)
-    ) -> IImageBitmap:
-        top = self.render_top(state=state)
-        bottom = self.render_bottom(state=state)
-        profile = self.render_profile(state=state)
-        board = self.render_board(state=state)
-        overview = self.render_overview(state=state)
+    def update(self, lumen: LumenModel | None = None):
+        self.lumen = lumen or self.lumen
+        self.scene.update(self.lumen, self.context)
+
+    def render_multiview(self, image_size: ImageSize = (1024, 720 * 3 + 1024)) -> IImageBitmap:
+        top = self.render_top()
+        bottom = self.render_bottom()
+        profile = self.render_profile()
+        board = self.render_board()
+        overview = self.render_overview()
 
         w, h = image_size
 
@@ -49,31 +51,28 @@ class Visualizer:
 
         return chart.to_image()
 
-    def render_top(self, *, state: LumenModel | None = None) -> VisionImage:
-        return self.render(state=state, view="top")
+    def render_top(self) -> VisionImage:
+        return self.render(view="top")
 
-    def render_bottom(self, *, state: LumenModel | None = None) -> VisionImage:
-        return self.render(state=state, view="bottom")
+    def render_bottom(self) -> VisionImage:
+        return self.render(view="bottom")
 
-    def render_overview(self, *, state: LumenModel | None = None) -> VisionImage:
-        return self.render(state=state, view="overview")
+    def render_overview(self) -> VisionImage:
+        return self.render(view="overview")
 
-    def render_profile(self, *, state: LumenModel | None = None) -> VisionImage:
-        return self.render(state=state, view="profile")
+    def render_profile(self) -> VisionImage:
+        return self.render(view="profile")
 
     def render_board(
         self,
         *,
-        state: LumenModel | None = None,
         board: BoardModel | int = 0,
         render_size: ImageSize = (1024, 1024),
         padding: float = 5,
     ) -> VisionImage:
-        state = state or self.model
-
         if isinstance(board, int):
-            if state.boards:
-                board = state.boards[board]
+            if self.lumen.boards:
+                board = self.lumen.boards[board]
             else:
                 return VisionImage.create_empty(name="no board")
 
@@ -81,17 +80,15 @@ class Visualizer:
         bb = obb.bbox2.grow(padding, padding)
         board_camera = CameraPose.create_from_bbox2_and_image_size(bb, image_size=render_size)
 
-        return self.render(state=state, view="overview", camera_pose=board_camera)
+        return self.render(view="overview", camera_pose=board_camera)
 
     def render(
         self,
         *,
         view: ViewName,
-        state: LumenModel | None = None,
         camera_pose: CameraPose | None = None,
     ) -> VisionImage:
-        state = state or self.model
-        self.update(state)
+        self.update(self.lumen)
 
         camera = camera_pose or self._create_camera_for_view(view)
         drawing = create_drawing_from_camera(camera)
@@ -105,15 +102,15 @@ class Visualizer:
         match view:
             case "overview":
                 return CameraPose.create_from_bbox2_and_image_size(
-                    self.model.limits().xy,
-                    image_size=self.model.visualizer.overview_render_size,
+                    self.lumen.limits().xy,
+                    image_size=self.overview_render_size,
                 )
             case "top":
-                return self.model.top_camera.pose()
+                return self.lumen.top_camera.pose()
             case "bottom":
-                return self.model.bottom_camera.pose()
+                return self.lumen.bottom_camera.pose()
             case "profile":
                 return CameraPose.create_from_bbox2_and_image_size(
-                    self.model.limits().xz,
+                    self.lumen.limits().xz,
                     image_size=(2000, 400),
                 )
