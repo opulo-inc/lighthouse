@@ -41,7 +41,7 @@ def test_no_op(save_debug_image_name):
         part="SOT-223",
         target_rotation=0,
         detector=PartDetector(
-            part_radius=7 * 31 * 0.6,
+            part_diameter_mm=7,
             light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
         ),
         save_as=save_debug_image_name,
@@ -61,7 +61,7 @@ def test_no_op_rotated(save_debug_image_name):
             part="SOT-223",
             target_rotation=n,
             detector=PartDetector(
-                part_radius=200,
+                part_diameter_mm=7,
                 light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
             ),
             save_as=save_debug_image_name,
@@ -84,7 +84,7 @@ def test_angular_error(save_debug_image_name):
                 pick_rotation=m,
                 target_rotation=n,
                 detector=PartDetector(
-                    part_radius=200,
+                    part_diameter_mm=7,
                     light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                 ),
                 save_as=save_debug_image_name,
@@ -113,7 +113,7 @@ def test_positional_error(save_debug_image_name):
                 pick_offset=positional_error,
                 target_rotation=n,
                 detector=PartDetector(
-                    part_radius=200,
+                    part_diameter_mm=7,
                     light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                 ),
                 save_as=save_debug_image_name,
@@ -140,7 +140,7 @@ def test_combined_error(save_debug_image_name):
                     pick_rotation=angular_error,
                     target_rotation=target_rotation,
                     detector=PartDetector(
-                        part_radius=200,
+                        part_diameter_mm=7,
                         light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                     ),
                     save_as=save_debug_image_name,
@@ -162,7 +162,7 @@ def test_runout_error(save_debug_image_name):
             nozzle_runout=((-1, 1, 4), 42),
             target_rotation=target_rotation,
             detector=PartDetector(
-                part_radius=200,
+                part_diameter_mm=7,
                 light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
             ),
             save_as=save_debug_image_name,
@@ -186,7 +186,7 @@ def test_runout_and_pick_error(save_debug_image_name):
                     nozzle_runout=((-1, 1, 4), 42),
                     target_rotation=target_rotation,
                     detector=PartDetector(
-                        part_radius=200,
+                        part_diameter_mm=7,
                         light_sensitivity=DEFAULT_LIGHT_SENSITIVITY,
                     ),
                     save_as=save_debug_image_name,
@@ -255,7 +255,7 @@ def test_against_different_parts(part: str, size: float, sensitivity: float, sav
         nozzle_runout=nozzle_runout,
         target_rotation=target_rotation,
         detector=PartDetector(
-            part_radius=size * 0.5 * 31,
+            part_diameter_mm=size,
             light_sensitivity=sensitivity,
         ),
         save_as=f"{part}.png" if save_debug_images else None,

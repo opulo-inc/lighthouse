@@ -39,7 +39,7 @@ def _main():
         simulator.lumen.bottom_camera.gamma = gamma
 
         detector = PartDetector(
-            part_radius=200,
+            part_diameter_mm=100,
             light_sensitivity=sensitivity,
         )
 

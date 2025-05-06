@@ -47,7 +47,7 @@ def load_dataset(which: str = "parts") -> dict[str, GroundTruth]:
 class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2]]):
     size_mm: Vec2 = field(default_factory=Vec2.zero)
     size_name: str = ""
-    part_radius: float
+    part_diameter_px: float
 
     @classmethod
     def from_tomldata(cls, *, root: Path, camera_pose: CameraPose, data: Any):
@@ -74,7 +74,7 @@ class GroundTruth(SimpleGroundTruth[CameraPosedValue[OBBox2]]):
         return cls(
             image=img,
             expected=posed_obb,
-            part_radius=max(obb.size) / 2,
+            part_diameter_px=max(obb.size),
             size_mm=Vec2(data.get("size_mm", (0, 0))),
             size_name=data.get("size_name", ""),
         )
@@ -202,7 +202,7 @@ class Result(IResult):
         if actual is not None:
             ann.draw_rotated_rect_marker(actual, space="camera", color=score_color(self), fill_alpha=0, thickness=2)
 
-        part_radius = self.input.ground_truth.part_radius * 2
+        part_radius = self.input.ground_truth.part_diameter_px / 2
         cx, cy = self.image.width / 2, self.image.height / 2
         ann.drawing.draw_circle(cx, cy, part_radius, stroke_color=ann.styles.crosshair_color, thickness=2)
 
@@ -250,9 +250,11 @@ def try_one(input_: Input, *, save_timeline: bool = True) -> Result:
     if input_.mangle_kw:
         img = mangle_image(img, **input_.mangle_kw)
 
+    diameter_mm = img.camera_pose.px_to_mm(input_.ground_truth.part_diameter_px)
+
     result = detect_part(
         img,
-        part_radius=input_.ground_truth.part_radius,
+        part_diameter_mm=diameter_mm,
         **input_.kw,
     )
 

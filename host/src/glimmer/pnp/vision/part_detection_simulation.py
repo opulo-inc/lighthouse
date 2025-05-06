@@ -59,14 +59,14 @@ def _main():
     parser.add_argument("--pick-rotation", type=float, default=0)
     parser.add_argument("--runout-circle", type=float, nargs=3, default=(0, 0, 0))
     parser.add_argument("--runout-phase", type=float, default=0)
-    parser.add_argument("--part-radius", type=float, default=200)
+    parser.add_argument("--part-diameter", type=float, default=100)
     parser.add_argument("--light-sensitivity", type=float, default=0.5)
     parser.add_argument("--out", "-o", type=Path, default=Path("results.png"))
 
     args = parser.parse_args()
 
     detector = PartDetector(
-        part_radius=args.part_radius,
+        part_diameter_mm=args.part_diameter,
         light_sensitivity=args.light_sensitivity,
         create_detailed_checkpoints=True,
     )

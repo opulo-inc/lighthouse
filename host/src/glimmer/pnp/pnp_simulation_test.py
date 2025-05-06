@@ -135,7 +135,7 @@ def test_align_part_simple(lumen: LumenModel, homed_pnp: PickAndPlace, save_debu
     lumen.left_nozzle.attach_part("SOT-223")
     pnp.set_has_part("left")
 
-    detector = PartDetector(part_radius=200, light_sensitivity=0.01)
+    detector = PartDetector(part_diameter_mm=200, light_sensitivity=0.01)
     result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
 
     if save_debug_image_name:
@@ -161,7 +161,7 @@ def test_align_part_with_offsets(lumen: LumenModel, homed_pnp: PickAndPlace, sav
     lumen.left_nozzle.attach_part("SOT-223", offset=(1, -1), rotation=-15)
     pnp.set_has_part("left")
 
-    detector = PartDetector(part_radius=200, light_sensitivity=0.01)
+    detector = PartDetector(part_diameter_mm=200, light_sensitivity=0.01)
     result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
 
     if save_debug_image_name:
@@ -196,7 +196,7 @@ def test_pick_align_place_simple(lumen: LumenModel, homed_pnp: PickAndPlace, sav
     assert lumen.left_nozzle.part() is not None
 
     # Align
-    detector = PartDetector(part_radius=200, light_sensitivity=0.01)
+    detector = PartDetector(part_diameter_mm=200, light_sensitivity=0.01)
     result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
 
     if save_debug_image_name:
@@ -226,7 +226,7 @@ def test_pick_align_place_with_offsets(lumen: LumenModel, homed_pnp: PickAndPlac
     pnp.pick_part("left", *pick_xyz)
 
     # Align
-    detector = PartDetector(part_radius=200, light_sensitivity=0.01)
+    detector = PartDetector(part_diameter_mm=200, light_sensitivity=0.01)
     result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
 
     if save_debug_image_name:

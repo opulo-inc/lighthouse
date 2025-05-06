@@ -44,7 +44,7 @@ class PartDetectionFn(Protocol):
 class PartDetector(PartDetectionFn):
     """Wrapper for `detect_part()` that gathers parameters ahead of time. Essentially a fancy `functools.partial()`."""
 
-    part_radius: float
+    part_diameter_mm: float
     light_sensitivity: float = 0.5
 
     # Advanced parameters
@@ -56,7 +56,7 @@ class PartDetector(PartDetectionFn):
     strategy: Literal["contour", "corner"] = "contour"
     crop_padding: int = 15
     crop_size_factor: float = 3
-    part_radius_factor: float = 2
+    part_diameter_factor: float = 2
     create_detailed_checkpoints: bool = False
 
     @override
@@ -161,7 +161,7 @@ class PartDetectionError(DetectionError):
 def detect_part(
     image: VisionImage,
     *,
-    part_radius: float,
+    part_diameter_mm: float,
     light_sensitivity: float = 0.5,
     speckle_filter_size: int = 3,
     speckle_filter_iterations: int = 3,
@@ -171,15 +171,15 @@ def detect_part(
     strategy: Literal["contour", "corner"] = "contour",
     crop_padding: int = 15,
     crop_size_factor: float = 3,
-    part_radius_factor: float = 2,
+    part_diameter_factor: float = 2,
     create_detailed_checkpoints: bool = False,
 ) -> PartDetectionResult:
     """Detects a part's pose in the given image.
 
     This approach has some explicit goals:
 
-    1. Work with minimal information about the part. It only requires `part_radius` to *help* refine the results,
-       `part_radius` can be set to the image size if completely unknown.
+    1. Work with minimal information about the part. It only requires `part_diameter_mm` to *help* refine the results,
+       `part_diameter_mm` can be set to the image size if completely unknown.
     2. Work across varying lighting / exposure conditions. Tuning the `light_sensitivity` parameter per-machine or
        per-part can help accuracy if too many false positive features are detected.
     3. Work well in the prescene of small, bright regions that aren't on the part, for example, the nozzle tip peeking
@@ -189,7 +189,7 @@ def detect_part(
     This is a multi-step process:
 
     1. Preprocessing
-       a. Center crop the image based on the `part_radius` plus some padding.
+       a. Center crop the image based on the `part_diameter_mm` plus some padding.
        b. Apply a distribution threshold to gather the brightest pixels based on `light_sensitivity`.
        c. Apply morphological opening based on `speckle_filter_size` and `speckle_filter_iterations` to remove noisy
           and small regions.
@@ -197,16 +197,18 @@ def detect_part(
        a. For the contour method, canny edge is used.
        b. For the corner method, shi-tomasi corner detection is used.
     3. Feature filtering
-       a. Features are filtered based on `part_radius`.
+       a. Features are filtered based on `part_diameter_mm`.
     4. Pose estimation
        a. A minimum envelope (enclosing rotated rectangle) is obtained from the detected and filtered features.
 
     """
     image.timeline.start()
 
+    part_diameter_px = image.camera_pose.mm_to_px(part_diameter_mm)
+
     preprocess_image(
         image,
-        crop_size=math.ceil((part_radius * 2 * crop_size_factor) + crop_padding),
+        crop_size=math.ceil((part_diameter_px * crop_size_factor) + crop_padding),
         threshold_distribution=1.0 - (light_sensitivity * 0.1),
         morph_opening=speckle_filter_iterations > 0,
         morph_iterations=speckle_filter_iterations,
@@ -218,7 +220,7 @@ def detect_part(
     # NOTE: We're currently filtering on the maximum distance from the center of the image, but this could cause issues
     # when the nozzle picks up a part *very* off center. If this becomes an issue, we could look into more sophisticated
     # filtering like finding the centroid of all contours/corners and filering from there.
-    max_dist = part_radius * part_radius_factor
+    max_dist = part_diameter_px * part_diameter_factor / 2
 
     if strategy == "contour":
         obb, contours = _contours_method(
