@@ -10,7 +10,7 @@ from typing import Literal
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import CameraPose, ImageSize
 from glimmer.simulator.models import BoardModel, LumenModel
-from glimmer.vision import VisionImage
+from glimmer.vision import VisionImage, filters
 from glimmer.vision.image_grid_chart import ImageGridChart
 
 from .helpers import create_drawing_from_camera
@@ -96,6 +96,9 @@ class Visualizer:
         self.scene.draw(drawing=drawing, view=view)
 
         image = VisionImage(drawing, name=f"simulator-{view}", camera_pose=camera)
+
+        self._apply_filters_for_view(image, view)
+
         return image
 
     def _create_camera_for_view(self, view: ViewName) -> CameraPose:
@@ -114,3 +117,24 @@ class Visualizer:
                     self.lumen.limits().xz,
                     image_size=(2000, 400),
                 )
+
+    def _apply_filters_for_view(self, image: VisionImage, view: ViewName):
+        match view:
+            case "overview" | "profile":
+                return
+            case "top":
+                camera = self.lumen.top_camera
+            case "bottom":
+                camera = self.lumen.bottom_camera
+
+        if camera.gamma is not False:
+            filters.adjust_gamma(image, gamma=camera.gamma)
+
+        shot_noise, gaussian_noise, speckle_noise = camera.shot_noise, camera.gaussian_noise, camera.speckle_noise
+        if any((shot_noise, gaussian_noise, speckle_noise)):
+            filters.add_camera_noise(
+                image,
+                shot_noise=shot_noise or 0,
+                gaussian_noise=gaussian_noise or 0,
+                speckle_noise=speckle_noise or 0,
+            )

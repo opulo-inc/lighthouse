@@ -621,6 +621,12 @@ class CameraModel:
     settle_time: float = 0
     controls: CameraControlValues = field(default_factory=CameraControlValues)
 
+    # optional filters that help approximate the "real" camera.
+    gamma: float | Literal[False] = False
+    shot_noise: float | Literal[False] = False
+    gaussian_noise: float | Literal[False] = False
+    speckle_noise: float | Literal[False] = False
+
     @classmethod
     def create_top(cls, xy: Callable[..., Vec2], **kwargs) -> CameraModel:
         return cls(
@@ -639,6 +645,12 @@ class CameraModel:
             image_size=(1280, 720),
             pixels_per_mm=31,
             flip_y=True,
+            # NOTE: This is an empirical value that works well enough for simulating the bottom camera, we could
+            # get fancier and change this with the camera control's exposure.
+            gamma=1.5,
+            shot_noise=0.02,
+            gaussian_noise=0.01,
+            speckle_noise=0.02,
         )
 
     def xy(self) -> Vec2:

@@ -17,8 +17,8 @@ from glimmer.simulator import PartInfo, Simulator
 def main():
     simulator = Simulator()
     visualizer = simulator.visualizer
-    model = simulator.lumen
-    nozzle = model.left_nozzle
+    lumen = simulator.lumen
+    nozzle = lumen.left_nozzle
     all_parts = [None, *PartInfo.list()]
 
     win = "window"
@@ -34,8 +34,11 @@ def main():
         pick_x = cast(float, np.interp(cv2.getTrackbarPos("pick_x", win), [0, 100], [-5, 5]))
         pick_y = cast(float, np.interp(cv2.getTrackbarPos("pick_y", win), [0, 100], [-5, 5]))
         pick_a = cast(float, np.interp(cv2.getTrackbarPos("pick_a", win), [0, 100], [-360, 360]))
-        show_debug_markers = cv2.getTrackbarPos("show_debug_markers", win) > 0
         show_part = cv2.getTrackbarPos("show_part", win)
+        show_debug_markers = cv2.getTrackbarPos("show_debug_markers", win) > 0
+        gamma = cast(float, np.interp(cv2.getTrackbarPos("gamma", win), [0, 100], [0.5, 2.0]))
+
+        lumen.bottom_camera.gamma = gamma
 
         part = all_parts[show_part]
         if part is None:
@@ -46,7 +49,7 @@ def main():
         nozzle.runout_phase = runout_phase
 
         nozzle.move_r(a)
-        nozzle.move_xy(model.bottom_camera_xyz().xy + Vec2(x, y))
+        nozzle.move_xy(lumen.bottom_camera_xyz().xy + Vec2(x, y))
         visualizer.context.debug_markers_enabled = show_debug_markers
 
         render = visualizer.render_bottom()
@@ -66,8 +69,9 @@ def main():
     cv2.createTrackbar("pick_x", win, 50, 100, update)
     cv2.createTrackbar("pick_y", win, 50, 100, update)
     cv2.createTrackbar("pick_a", win, 50, 100, update)
-    cv2.createTrackbar("show_debug_markers", win, 0, 1, update)
     cv2.createTrackbar("show_part", win, 0, len(all_parts) - 1, update)
+    cv2.createTrackbar("show_debug_markers", win, 0, 1, update)
+    cv2.createTrackbar("gamma", win, 50, 100, update)
 
     update()
 
