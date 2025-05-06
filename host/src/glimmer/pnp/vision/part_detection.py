@@ -217,6 +217,8 @@ def detect_part(
         create_checkpoints=create_detailed_checkpoints,
     )
 
+    image.timeline.add_checkpoint(label="preprocessed")
+
     # NOTE: We're currently filtering on the maximum distance from the center of the image, but this could cause issues
     # when the nozzle picks up a part *very* off center. If this becomes an issue, we could look into more sophisticated
     # filtering like finding the centroid of all contours/corners and filering from there.
