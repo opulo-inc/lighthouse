@@ -647,10 +647,10 @@ class CameraModel:
             flip_y=True,
             # NOTE: This is an empirical value that works well enough for simulating the bottom camera, we could
             # get fancier and change this with the camera control's exposure.
-            gamma=1.5,
-            shot_noise=0.02,
-            gaussian_noise=0.01,
-            speckle_noise=0.02,
+            gamma=1.8,
+            # shot_noise=0.05,
+            # gaussian_noise=0.01,
+            # speckle_noise=0.02,
         )
 
     def xy(self) -> Vec2:
