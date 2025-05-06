@@ -152,7 +152,7 @@ class BoardNode(Node):
 
                 if self.is_debug_enabled():
                     drawing.draw_rotated_rect(obb, stroke_color="#f0f", thickness=0.5)
-                    drawing.draw_circle(*board_state.position, radius=3, stroke_color="#f0f", thickness=1)
+                    drawing.draw_circle(*board_state.position, radius=1, stroke_color="#f0f", thickness=0.25)
 
             case "profile":
                 bb = obb.bbox2

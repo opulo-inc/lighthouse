@@ -9,15 +9,7 @@ from dataclasses import dataclass
 
 from glimmer.common import resources
 from glimmer.common.canvas2d.skia import SkiaSVGImage
-from glimmer.common.geometry import (
-    AngleOrDegrees,
-    BBox2,
-    BBox3,
-    OBBox2,
-    Vec2,
-    Vec2Like,
-    Vec3,
-)
+from glimmer.common.geometry import AngleOrDegrees, OBBox2, Vec2, Vec2Like
 from glimmer.pnp.board_pose import BoardPose
 
 type TupleRGBA8 = tuple[int, int, int, int]
@@ -62,13 +54,6 @@ class BoardInfo:
 
     def size(self):
         return self.width, self.height
-
-    def bbox2(self):
-        return BBox2.create_center_and_size(self.origin, (self.width, self.height))
-
-    def bbox3(self):
-        bb2 = self.bbox2()
-        return BBox3(Vec3(bb2.start.x, bb2.start.y, 0), Vec3(bb2.end.x, bb2.end.y, self.thickness))
 
 
 @dataclass(kw_only=True)
