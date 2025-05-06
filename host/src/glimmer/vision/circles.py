@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 
 from glimmer.common.geometry import Circle, TupleXYR, Vec2
+from glimmer.common.geometry.vec2 import Vec2Like
 
 from .filters import blur_gaussian
 from .image import VisionImage
@@ -203,3 +204,8 @@ def group_nested_circles(circles: Sequence[TupleXYR], radial_tolerance_factor: f
 
 def sort_circles_largest_first(circles: Sequence[TupleXYR]) -> list[TupleXYR]:
     return sorted(circles, key=lambda c: c[2], reverse=True)
+
+
+def sort_circles_by_distance_from_point_closest_first(circles: Sequence[TupleXYR], point: Vec2Like) -> list[TupleXYR]:
+    point = Vec2(point)
+    return sorted(circles, key=lambda c: (Vec2(c[:2]) - point).squared_magnitude())
