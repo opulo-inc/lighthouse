@@ -24,4 +24,4 @@ def save_debug_images(request) -> bool:
 def save_debug_image_name(save_debug_images, request) -> str | None:
     if not save_debug_images:
         return None
-    return f"{request.context.function.__name__}.png"
+    return f"{request.function.__name__}.png"
