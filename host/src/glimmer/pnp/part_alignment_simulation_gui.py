@@ -11,7 +11,7 @@ from typing import cast
 import cv2
 import numpy as np
 
-from glimmer.simulator import PartInfo
+from glimmer.simulator import PartInfo, Simulator
 from glimmer.vision import VisionImage
 
 from .part_alignment_simulation import simulate_once
@@ -21,6 +21,7 @@ from .vision.part_detection import PartDetectionError, PartDetector
 def _main():
     win = "window"
     all_parts = [*PartInfo.list()]
+    simulator = Simulator()
 
     def update(*args, **kwargs):
         target_rotation = cast(float, np.interp(cv2.getTrackbarPos("target", win), [0, 100], [-180, 180]))
@@ -33,6 +34,9 @@ def _main():
         pick_a = cast(float, np.interp(cv2.getTrackbarPos("pick_a", win), [0, 100], [-360, 360]))
         sensitivity = cast(float, np.interp(cv2.getTrackbarPos("sensitivity", win), [0, 1000], [0.0, 1.0]))
         show_part = cv2.getTrackbarPos("show_part", win)
+        gamma = cast(float, np.interp(cv2.getTrackbarPos("gamma", win), [0, 100], [0.5, 2.0]))
+
+        simulator.lumen.bottom_camera.gamma = gamma
 
         detector = PartDetector(
             part_radius=200,
@@ -47,6 +51,7 @@ def _main():
                 nozzle_runout=((runout_x, runout_y, runout_r), runout_phase),
                 target_rotation=target_rotation,
                 detector=detector,
+                simulator=simulator,
             )
         except PartDetectionError:
             return
@@ -68,6 +73,7 @@ def _main():
     cv2.createTrackbar("pick_a", win, 50, 100, lambda _: update())
     cv2.createTrackbar("sensitivity", win, 10, 1000, lambda _: update())
     cv2.createTrackbar("show_part", win, 0, len(all_parts) - 1, update)
+    cv2.createTrackbar("gamma", win, 50, 100, update)
 
     update()
 
