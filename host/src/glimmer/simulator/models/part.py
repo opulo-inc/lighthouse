@@ -59,7 +59,7 @@ class PartInfo:
     @classmethod
     @functools.cache
     def list(cls) -> list[str]:
-        tomls = resources.path("parts").glob("**/part.toml")
+        tomls = _RESOURCES_ROOT.glob("parts/**/part.toml")
         return sorted([info.parent.name for info in tomls])
 
     @functools.cached_property
