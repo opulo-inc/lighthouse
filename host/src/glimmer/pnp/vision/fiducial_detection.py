@@ -11,6 +11,7 @@ from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle
 from glimmer.pnp.errors import DetectionError
 from glimmer.vision import Annotation, Annotator, VisionImage, find_nested_circles
+from glimmer.vision.circles import sort_circles_by_distance_from_point_closest_first
 from glimmer.vision.image_grid_chart import ImageGridChart
 
 from .image_processing import preprocess_image
@@ -94,10 +95,13 @@ def detect_fiducials(
     # Grab the smallest circle in each group
     smallest_circles = [group[-1] for group in groups]
 
+    # Sort fiducials by which are closest to the image center
+    sorted_circles = sort_circles_by_distance_from_point_closest_first(smallest_circles, image.camera_pose.image_center)
+
     # Apply the camera pose to transform image space circles into the world and camera space fiducials.
     fiducials = [
         CameraPosedValue[Circle].create_from_image_space(Circle(c), camera_pose=image.camera_pose)
-        for c in smallest_circles
+        for c in sorted_circles
     ]
 
     return FiducialDetectionResult(image=image, fiducials=fiducials)
