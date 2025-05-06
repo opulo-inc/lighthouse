@@ -1,0 +1,700 @@
+# PARTS
+
+[[parts]]
+name = "LED_1"
+light_sensitivity = 0.05
+size = [1.6, 0.8]
+thickness = 0.8
+
+[[parts]]
+name = "R_1"
+light_sensitivity = 0.05
+size = [1.6, 0.8]
+thickness = 0.45
+
+# FEEDERS
+
+[[feeders]]
+name = "feeder_led1"
+part = "LED_1"
+type = "virtual"
+virtual_feeder_xy = [100, 100]
+virtual_feeder_part = "LED_0603_1608Metric"
+
+[[feeders]]
+name = "feeder_r1"
+part = "R_1"
+type = "virtual"
+virtual_feeder_xy = [110, 100]
+virtual_feeder_part = "R_0603_1608Metric"
+
+# BOARDS AND PLACEMENTS
+
+[[boards]]
+name = "ftp"
+rough_position = [300, 200]
+rough_rotation = 0
+
+[[boards.placements]]
+reference = "D1"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [37.5000, 47.5000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D2"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [44.5000, 44.5000]
+rotation = 45.0000
+
+[[boards.placements]]
+reference = "D3"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [47.5000, 37.5000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D4"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [44.5000, 30.5000]
+rotation = 135.0000
+
+[[boards.placements]]
+reference = "D5"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [37.5000, 27.5000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D6"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [30.5000, 30.5000]
+rotation = 135.0000
+
+[[boards.placements]]
+reference = "D7"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [27.5000, 37.5000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D8"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [30.5000, 44.5000]
+rotation = 45.0000
+
+[[boards.placements]]
+reference = "D9"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [21.7500, 45.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D10"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [21.7500, 40.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D11"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [21.7500, 35.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D12"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [21.7500, 30.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D13"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [10.7500, 45.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D14"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [10.7500, 40.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D15"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [10.7500, 35.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D16"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [10.7500, 30.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "D17"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [11.2500, 22.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D18"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [18.7500, 22.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D19"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [26.2500, 22.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D20"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [33.7500, 22.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D21"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [41.2500, 22.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D22"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [48.7500, 22.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D23"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [56.2500, 22.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D24"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [63.7500, 22.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D25"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [53.2500, 30.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D26"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [53.2500, 35.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D27"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [53.2500, 40.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D28"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [53.2500, 45.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D29"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [64.2500, 30.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D30"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [64.2500, 35.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D31"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [64.2500, 40.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D32"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [64.2500, 45.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "D33"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [63.7500, 53.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D34"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [56.2500, 53.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D35"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [48.7500, 53.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D36"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [41.2500, 53.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D37"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [33.7500, 53.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D38"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [26.2500, 53.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D39"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [18.7500, 53.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "D40"
+value = "LED_Small"
+package = "LED_0603_1608Metric"
+part = "LED_1"
+position = [11.2500, 53.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "FID1"
+value = "Fiducial"
+package = "Fiducial_1mm_Mask3mm"
+position = [62.5000, 5.0000]
+rotation = 0.0000
+is_fiducial = true
+
+[[boards.placements]]
+reference = "FID2"
+value = "Fiducial"
+package = "Fiducial_1mm_Mask3mm"
+position = [12.5000, 70.0000]
+rotation = 0.0000
+is_fiducial = true
+
+[[boards.placements]]
+reference = "FID3"
+value = "Fiducial"
+package = "Fiducial_1mm_Mask3mm"
+position = [62.5000, 70.0000]
+rotation = 0.0000
+is_fiducial = true
+
+[[boards.placements]]
+reference = "R1"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [37.5000, 42.5000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R2"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [41.0000, 41.0000]
+rotation = 45.0000
+
+[[boards.placements]]
+reference = "R3"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [42.5000, 37.5000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R4"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [41.0000, 34.0000]
+rotation = 45.0000
+
+[[boards.placements]]
+reference = "R5"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [37.5000, 32.5000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R6"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [34.0000, 34.0000]
+rotation = 135.0000
+
+[[boards.placements]]
+reference = "R7"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [32.5000, 37.5000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R8"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [34.0000, 41.0000]
+rotation = 135.0000
+
+[[boards.placements]]
+reference = "R9"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [16.7500, 45.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R10"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [16.7625, 40.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R11"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [16.7500, 35.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R12"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [16.7500, 30.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R13"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [5.7500, 45.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R14"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [5.7500, 40.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R15"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [5.7500, 35.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R16"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [5.7500, 30.0000]
+rotation = 0.0000
+
+[[boards.placements]]
+reference = "R17"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [11.2500, 17.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R18"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [18.7500, 17.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R19"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [26.2500, 17.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R20"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [33.7500, 17.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R21"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [41.2500, 17.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R22"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [48.7500, 17.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R23"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [56.2500, 17.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R24"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [63.7500, 17.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R25"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [58.2500, 30.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R26"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [58.2500, 35.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R27"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [58.2500, 40.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R28"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [58.2500, 45.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R29"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [69.2500, 30.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R30"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [69.2500, 35.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R31"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [69.2500, 40.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R32"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [69.2500, 45.0000]
+rotation = 180.0000
+
+[[boards.placements]]
+reference = "R33"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [63.7500, 58.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R34"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [56.2500, 58.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R35"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [48.7500, 58.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R36"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [41.2500, 58.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R37"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [33.7500, 58.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R38"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [26.2500, 58.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R39"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [18.7500, 58.0000]
+rotation = 90.0000
+
+[[boards.placements]]
+reference = "R40"
+value = "R_Small"
+package = "R_0603_1608Metric"
+part = "R_1"
+position = [11.2500, 58.0000]
+rotation = 90.0000
