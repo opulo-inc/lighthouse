@@ -1,0 +1,5 @@
+thickness = 1.6
+# NOTE: Affinity export sets the size to 71 23 instead of 70.1, 22.5
+origin = [70.1, 23]
+name = "hydrogen"
+image = "hydrogen.svg"
