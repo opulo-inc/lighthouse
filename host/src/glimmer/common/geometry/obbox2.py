@@ -235,6 +235,9 @@ class OBBox2:
             return obb.swap_dimensions()
         return obb
 
+    def grow(self, x: float, y: float) -> OBBox2:
+        return self.replace(size=self.size + Vec2(x, y))
+
     #
     # Comparison
     #
@@ -275,6 +278,14 @@ class OBBox2:
             return 0
 
         return float(intersection_area / union_area)
+
+    def contains_point(self, other: Vec2Like, *, tolerance: float = 1e-6) -> bool:
+        x, y = (self.center - Vec2(other)).rotate(-self.rotation)
+        w2, h2 = self.width / 2, self.height / 2
+        w2 += tolerance
+        h2 += tolerance
+
+        return bool(-w2 <= x <= w2 and -h2 <= y <= h2)
 
     #
     # Python object methods

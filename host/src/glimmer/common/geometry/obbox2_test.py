@@ -283,6 +283,72 @@ def test_intersection_over_union():
     assert a.intersection_over_union(c) == 0
 
 
+def test_contains_point():
+    bb = OBBox2((0, 0), (10, 5), 0)
+    assert bb.contains_point((0, 0))
+    assert bb.contains_point((5, 2.5))
+    assert bb.contains_point((-5, 2.5))
+    assert bb.contains_point((5, -2.5))
+    assert bb.contains_point((-5, -2.5))
+    assert not bb.contains_point((5.1, 2.6))
+    assert not bb.contains_point((-5.1, 2.6))
+    assert not bb.contains_point((5.1, -2.6))
+    assert not bb.contains_point((-5.1, -2.6))
+
+    # Translated
+    bb = OBBox2((5, 10), (10, 5), 0)
+    assert bb.contains_point((5, 10))
+    assert bb.contains_point((5 + 5, 10 + 2.5))
+    assert bb.contains_point((5 - 5, 10 - 2.5))
+    assert bb.contains_point((5 + 5, 10 - 2.5))
+    assert bb.contains_point((5 - 5, 10 + 2.5))
+    assert not bb.contains_point((5 + 5.1, 10 + 2.6))
+    assert not bb.contains_point((5 - 5.1, 10 - 2.6))
+    assert not bb.contains_point((5 + 5.1, 10 - 2.6))
+    assert not bb.contains_point((5 - 5.1, 10 + 2.6))
+
+    # Translated & rotated
+    bb = OBBox2((5, 10), (10, 5), 90)
+    assert bb.contains_point((5, 10))
+    assert bb.contains_point((5 + 2.5, 10 + 5))
+    assert bb.contains_point((5 - 2.5, 10 - 5))
+    assert bb.contains_point((5 + 2.5, 10 - 5))
+    assert bb.contains_point((5 - 2.5, 10 + 5))
+    assert not bb.contains_point((5 + 2.6, 10 + 5.1))
+    assert not bb.contains_point((5 - 2.6, 10 - 5.1))
+    assert not bb.contains_point((5 + 2.6, 10 - 5.1))
+    assert not bb.contains_point((5 - 2.6, 10 + 5.1))
+
+    # Corner invariant - corners should always be inside the obb
+    for deg in np.linspace(-360, 360, num=20):
+        bb = OBBox2((42, 96), (20, 10), rotation=deg)
+        for corner in bb.corners:
+            assert bb.contains_point(corner)
+            beyond_corner = bb.center + (bb.center - corner).scale(1.001)
+            assert not bb.contains_point(beyond_corner)
+
+    # Edge invariant - points on each edge should be inside the obb
+    for deg in np.linspace(-360, 360, num=20):
+        bb = OBBox2((42, 96), (20, 10), rotation=deg)
+        right_edge = bb.center + Vec2(bb.width / 2, 0).rotate(deg)
+        left_edge = bb.center + Vec2(-bb.width / 2, 0).rotate(deg)
+        top_edge = bb.center + Vec2(0, bb.height / 2).rotate(deg)
+        bottom_edge = bb.center + Vec2(0, -bb.height / 2).rotate(deg)
+
+        for edge in (right_edge, left_edge, top_edge, bottom_edge):
+            assert bb.contains_point(edge)
+            beyond_edge = bb.center + (bb.center - edge).scale(1.001)
+            assert not bb.contains_point(beyond_edge)
+
+
+def test_grow():
+    bb0 = OBBox2((0, 0), (10, 20), 0)
+    bb1 = bb0.grow(5, 10)
+    assert bb1.size == (15, 30)
+    bb2 = bb0.grow(-5, -10)
+    assert bb2.size == (5, 10)
+
+
 def test_transform():
     matrix_tr = Matrix3.create_translation(Vec2(10, 20)) @ Matrix3.create_rotation(Angle(degrees=90))
     bb0 = OBBox2((0, 0), (10, 20), Angle(degrees=0))
