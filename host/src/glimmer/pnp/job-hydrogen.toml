@@ -48,64 +48,6 @@ light_sensitivity = 0.5
 size = [6.4, 3.0]
 thickness = 1.1
 
-# FEEDERS
-
-[[feeders]]
-name = "feeder:R-0603-51R"
-part = "R-0603-51R"
-type = "virtual"
-virtual_feeder_xy = [100, 100]
-virtual_feeder_part = "R_0603_1608Metric"
-
-[[feeders]]
-name = "feeder:OPA4991"
-part = "OPA4991"
-type = "virtual"
-virtual_feeder_xy = [105, 100]
-virtual_feeder_part = "TSSOP-14_4.4x5mm_P0.65mm"
-
-[[feeders]]
-name = "feeder:C-0805-10u"
-part = "C-0805-10u"
-type = "virtual"
-virtual_feeder_xy = [110, 100]
-virtual_feeder_part = "C_0805_2012Metric"
-
-[[feeders]]
-name = "feeder:C-0603-100n"
-part = "C-0603-100n"
-type = "virtual"
-virtual_feeder_xy = [115, 100]
-virtual_feeder_part = "C_0603_1608Metric"
-
-[[feeders]]
-name = "feeder:FB-0603"
-part = "FB-0603"
-type = "virtual"
-virtual_feeder_xy = [120, 100]
-virtual_feeder_part = "L_0603_1608Metric"
-
-[[feeders]]
-name = "feeder:D-SOD-123-30V"
-part = "D-SOD-123-30V"
-type = "virtual"
-virtual_feeder_xy = [125, 100]
-virtual_feeder_part = "D_SOD-123"
-
-[[feeders]]
-name = "feeder:LM358PWR"
-part = "LM358PWR"
-type = "virtual"
-virtual_feeder_xy = [130, 100]
-virtual_feeder_part = "TSSOP-8_4.4x3mm_P0.65mm"
-
-[[feeders]]
-name = "feeder:R-0603-1K5"
-part = "R-0603-1K5"
-type = "virtual"
-virtual_feeder_xy = [135, 100]
-virtual_feeder_part = "R_0603_1608Metric"
-
 # BOARDS AND PLACEMENTS
 
 [[boards]]

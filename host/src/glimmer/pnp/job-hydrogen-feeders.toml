@@ -1,0 +1,31 @@
+[[feeders]]
+job_part = "R-0603-51R"
+simulator_part = "R_0603_1608Metric"
+
+[[feeders]]
+job_part = "OPA4991"
+simulator_part = "TSSOP-14_4.4x5mm_P0.65mm"
+
+[[feeders]]
+job_part = "C-0805-10u"
+simulator_part = "C_0805_2012Metric"
+
+[[feeders]]
+job_part = "C-0603-100n"
+simulator_part = "C_0603_1608Metric"
+
+[[feeders]]
+job_part = "FB-0603"
+simulator_part = "L_0603_1608Metric"
+
+[[feeders]]
+job_part = "D-SOD-123-30V"
+simulator_part = "D_SOD-123"
+
+[[feeders]]
+job_part = "LM358PWR"
+simulator_part = "TSSOP-8_4.4x3mm_P0.65mm"
+
+[[feeders]]
+job_part = "R-0603-1K5"
+simulator_part = "R_0603_1608Metric"
