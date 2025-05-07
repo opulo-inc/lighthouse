@@ -135,7 +135,7 @@ class PlacementPose:
         annotator: Annotator,
         color: ColorOrAuto = "auto",
         radius: float = 1,
-        label: Literal["ref", "position", "full"] | None = "full",
+        label: Literal["ref", "position", "full"] | str | None = "full",
     ):
         p2i = self.placement_to_image_transform(
             camera_pose=annotator.camera_pose,
@@ -149,7 +149,7 @@ class PlacementPose:
             case "full":
                 label_txt = f"{self.info.reference}\n{self.info.value}\n{self.position.x:0.2f}, {self.position.y:0.2f}, {self.rotation.degrees:0.1f}°"
             case _:
-                label_txt = ""
+                label_txt = label
 
         annotator.draw_reticle_marker(
             space=p2i.forward,
