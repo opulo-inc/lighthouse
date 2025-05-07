@@ -91,11 +91,13 @@ def test_empty():
 def test_grow():
     bb = BBox2(Vec2(-1, -1), Vec2(1, 1))
 
-    bb2 = bb.grow(1, 1)
-    assert bb2 == BBox2(Vec2(-2, -2), Vec2(2, 2))
+    bb2 = bb.grow(1, 2)
+    assert bb2.center == bb.center, "should maintain center"
+    assert bb2.size == bb.size + Vec2(1, 2), "should grow by the given units"
 
-    bb3 = bb.grow(1, 2)
-    assert bb3 == BBox2(Vec2(-2, -3), Vec2(2, 3))
+    bb2 = bb.grow(-1, -2)
+    assert bb2.center == bb.center, "should maintain center"
+    assert bb2.size == bb.size + Vec2(-1, -2), "should shrink by the given units"
 
 
 def test_contains_point():

@@ -74,13 +74,15 @@ def test_props():
 
 
 def test_grow():
-    bb = BBox3(Vec3(-1, -1, -1), Vec3(1, 1, 1))
+    bb = BBox3(Vec3(-1, -2, -3), Vec3(1, 2, 3))
 
-    bb2 = bb.grow(1, 1, 1)
-    assert bb2 == BBox3(Vec3(-2, -2, -2), Vec3(2, 2, 2))
+    bb2 = bb.grow(1, 2, 3)
+    assert bb2.center == bb.center, "should maintain center"
+    assert bb2.size == bb.size + Vec3(1, 2, 3), "should grow by the given units"
 
-    bb3 = bb.grow(1, 2, 3)
-    assert bb3 == BBox3(Vec3(-2, -3, -4), Vec3(2, 3, 4))
+    bb2 = bb.grow(-1, -2, -3)
+    assert bb2.center == bb.center, "should maintain center"
+    assert bb2.size == bb.size + Vec3(-1, -2, -3), "should shrink by the given units"
 
 
 def test_contains_point():

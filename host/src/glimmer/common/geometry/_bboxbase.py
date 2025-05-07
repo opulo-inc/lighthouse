@@ -110,13 +110,16 @@ class BBoxBase[VecT: VecBase, VecLikeT = VecT]:
     # Operations
     #
 
-    def grow(self, *offsets: float) -> Self:
-        if len(offsets) != self.dimensions():
+    def grow(self, *dims: float) -> Self:
+        """Returns a new bounding box that is larger (or smaller) than this one by the given dimensions, such that
+        `bb.grow(1, 2, ...).size == bb.size + (1, 2, ...)`. The center of the box is maintained."""
+        if len(dims) != self.dimensions():
             msg = f"{self.__class__.__name__}.grow() takes {self.dimensions()} arguments"
             raise TypeError(msg)
 
-        start = self._start - self.__v(offsets)
-        end = self._end + self.__v(offsets)
+        offset_v = self.__v(dims).scale(0.5)
+        start = self._start - offset_v
+        end = self._end + offset_v
 
         return self.__class__(start, end)
 
