@@ -1,7 +1,7 @@
 [board]
 name = "hydrogen"
 position = [300, 200]
-rotation = 3
+rotation = 0
 
 [[feeders]]
 job_part = "R-0603-51R"

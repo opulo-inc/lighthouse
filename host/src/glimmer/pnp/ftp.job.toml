@@ -2,13 +2,13 @@
 
 [[parts]]
 name = "LED_1"
-light_sensitivity = 0.05
+light_sensitivity = 0.35
 size = [1.6, 0.8]
 thickness = 0.8
 
 [[parts]]
 name = "R_1"
-light_sensitivity = 0.05
+light_sensitivity = 0.4
 size = [1.6, 0.8]
 thickness = 0.45
 
@@ -33,7 +33,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [44.5000, 44.5000]
-rotation = 45.0000
+rotation = -45.0000
 
 [[boards.placements]]
 reference = "D3"
@@ -41,7 +41,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [47.5000, 37.5000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D4"
@@ -49,7 +49,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [44.5000, 30.5000]
-rotation = 135.0000
+rotation = -135.0000
 
 [[boards.placements]]
 reference = "D5"
@@ -153,7 +153,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [11.2500, 22.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D18"
@@ -161,7 +161,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [18.7500, 22.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D19"
@@ -169,7 +169,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [26.2500, 22.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D20"
@@ -177,7 +177,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [33.7500, 22.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D21"
@@ -185,7 +185,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [41.2500, 22.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D22"
@@ -193,7 +193,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [48.7500, 22.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D23"
@@ -201,7 +201,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [56.2500, 22.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D24"
@@ -209,7 +209,7 @@ value = "LED_Small"
 package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [63.7500, 22.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "D25"
@@ -393,7 +393,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [41.0000, 34.0000]
-rotation = 45.0000
+rotation = -45.0000
 
 [[boards.placements]]
 reference = "R5"
@@ -401,7 +401,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [37.5000, 32.5000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "R6"
@@ -409,7 +409,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [34.0000, 34.0000]
-rotation = 135.0000
+rotation = -135.0000
 
 [[boards.placements]]
 reference = "R7"
@@ -625,7 +625,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [63.7500, 58.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "R34"
@@ -633,7 +633,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [56.2500, 58.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "R35"
@@ -641,7 +641,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [48.7500, 58.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "R36"
@@ -649,7 +649,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [41.2500, 58.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "R37"
@@ -657,7 +657,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [33.7500, 58.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "R38"
@@ -665,7 +665,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [26.2500, 58.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "R39"
@@ -673,7 +673,7 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [18.7500, 58.0000]
-rotation = 90.0000
+rotation = -90.0000
 
 [[boards.placements]]
 reference = "R40"
@@ -681,4 +681,4 @@ value = "R_Small"
 package = "R_0603_1608Metric"
 part = "R_1"
 position = [11.2500, 58.0000]
-rotation = 90.0000
+rotation = -90.0000
