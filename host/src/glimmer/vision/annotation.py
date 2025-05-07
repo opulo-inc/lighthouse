@@ -39,6 +39,7 @@ from glimmer.common.geometry import (
     Vec2,
     Vec2Like,
 )
+from glimmer.common.geometry.angle import AngleOrDegrees
 
 from .drawing import Drawing, DrawingKw
 from .image import VisionImage
@@ -359,17 +360,20 @@ class Annotator(ImageEncodingWithToImageMixin):
         radius: float | EllipsisType = ...,
         space: CoordinateSpaceOrMatrix = None,
         color: ColorOrAuto | EllipsisType = ...,
-        thickness: float | EllipsisType = ...,
+        direction: Vec2Like | AngleOrDegrees | None = None,
+        **kw: Unpack[DrawingKw],
     ):
         radius = radius if radius is not ... else max(self.canvas.width, self.canvas.height)
+        if color is ...:
+            color = self.styles.crosshair_color
+        if color == "auto":
+            color = self.next_qualitative_color()
 
-        kw = DrawingKw(
-            thickness=self.styles.crosshair_thickness if thickness is ... else thickness,
-            stroke_color=self.styles.crosshair_color if color is ... else color,
-        )
+        kw.setdefault("thickness", self.styles.crosshair_thickness)
+        kw.setdefault("stroke_color", color)
         kw = self._process_drawing_kw(kw, space=space)
 
-        self.drawing.draw_crosshairs(x, y, radius, **kw)
+        self.drawing.draw_crosshairs(x, y, radius, direction=direction, **kw)
 
     def draw_grid(
         self,

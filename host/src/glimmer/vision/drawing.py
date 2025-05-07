@@ -204,11 +204,28 @@ class Drawing(ImageEncodingWithToImageMixin):
         x: float,
         y: float,
         radius: float,
+        direction: Vec2Like | AngleOrDegrees | None = None,
         **kw: Unpack[DrawingKw],
     ):
+        c = Vec2(x, y)
+
+        match direction:
+            case None:
+                direction = Vec2(1, 0)
+            case Angle() | SupportsFloat():
+                direction = Angle(degrees=direction).direction()
+            case _:
+                direction = Vec2(direction)
+
+        d = direction.scale(radius)
+        d_n = d.normal()
+
+        s0, e0 = c + d, c - d
+        s1, e1 = c + d_n, c - d_n
+
         with self.draw_context(kw) as (ctx, _):
-            ctx.line_segment(x - radius, y, x + radius, y)
-            ctx.line_segment(x, y - radius, x, y + radius)
+            ctx.line_segment(s0.x, s0.y, e0.x, e0.y)
+            ctx.line_segment(s1.x, s1.y, e1.x, e1.y)
 
     def draw_grid(
         self,
