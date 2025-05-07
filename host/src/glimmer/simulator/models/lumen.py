@@ -24,6 +24,8 @@ from glimmer.common.geometry import (
     Vec3,
     Vec3Like,
 )
+from glimmer.common.geometry.bbox2 import BBox2
+from glimmer.common.geometry.obbox2 import OBBox2
 
 from .board import BoardInfo, BoardModel
 from .part import PartInfo, PartModel
@@ -288,6 +290,56 @@ class LumenModel:
         self.parts.append(part)
         return part
 
+    def remove_part(self, part: PartModel | int):
+        if isinstance(part, int):
+            self.parts.pop(part)
+        else:
+            self.parts.remove(part)
+
+    def find_part_by_xy(self, xy: Vec2, *, tolerance: float = 1e-6) -> PartModel | None:
+        for part in self.parts:
+            posed = part.posed_obb()
+            if posed.contains_point(xy, tolerance=tolerance):
+                return part
+        return None
+
+    def find_part_by_xyz(self, xyz: Vec3, *, tolerance: float = 1e-6) -> PartModel | None:
+        for part in self.parts:
+            posed = part.posed_bb3().grow(tolerance, tolerance, tolerance)
+            if posed.contains_point(xyz):
+                return part
+        return None
+
+    def find_board_by_xy(
+        self, xy: Vec2, *, tolerance: float = 1e-6, include_datum_board: bool = True
+    ) -> BoardModel | None:
+        # NOTE: this is *very* approximate
+        boards = self.boards
+        if include_datum_board:
+            boards = [*self.boards, self.datum_board]
+
+        for board in boards:
+            posed = board.posed_obb()
+            if posed.contains_point(xy, tolerance=tolerance):
+                return board
+
+        return None
+
+    def find_board_by_obb2(self, bb: BBox2 | OBBox2, *, include_datum_board: bool = True) -> BoardModel | None:
+        boards = self.boards
+        if include_datum_board:
+            boards = [*self.boards, self.datum_board]
+
+        if isinstance(bb, BBox2):
+            bb = OBBox2.create_from_bbox2(bb)
+
+        for board in boards:
+            posed = board.posed_obb()
+            if posed.intersection_area(bb) > 0:
+                return board
+
+        return None
+
 
 @dataclass(kw_only=True)
 class NozzleModel:
@@ -501,21 +553,19 @@ class NozzleModel:
             case True:
                 vacuum_tolerance = self._parent.vacuum_grab_tolerance
             case False:
-                vacuum_tolerance = 0
+                vacuum_tolerance = 1e-6
             case float() | int():
                 vacuum_tolerance = use_vacuum_tolerance
 
-        xyz = self.xyz()
+        part = self._parent.find_part_by_xyz(self.xyz(), tolerance=vacuum_tolerance)
 
-        for n, part in enumerate(self._parent.parts):
-            posed = part.posed_bb3().grow(vacuum_tolerance, vacuum_tolerance, vacuum_tolerance)
-            if posed.contains_point(xyz):
-                self.attach_part(part)
-                self._parent.parts.pop(n)
+        if part is None:
+            return "no_part_found"
 
-                return part
+        self.attach_part(part)
+        self._parent.remove_part(part)
 
-        return "no_part_found"
+        return part
 
     def drop_part(
         self, *, check_vacuum: bool = True, gravity: bool = True
@@ -540,15 +590,15 @@ class NozzleModel:
             return part
 
         pose = part.pose()
-        bbxy = part.posed_bb3().xy
+        obb = part.posed_obb()
         thickness = part.thickness()
-        z = 0
 
-        # see if the part is over a board. NOTE: this is *very* approximate
-        for board in (*self._parent.boards, self._parent.datum_board):
-            bb = board.posed_obb().bbox2
-            if bb.grow(*bbxy.size).contains_bbox(bb):
-                z = self._parent.workplane_z
+        board = self._parent.find_board_by_obb2(obb)
+
+        if board:
+            z = self._parent.workplane_z
+        else:
+            z = 0
 
         part.set_pose(pose, z=z + thickness)
 
