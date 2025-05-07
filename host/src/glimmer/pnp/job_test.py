@@ -99,28 +99,38 @@ class VirtualFeederService(IFeederService):
         return self.feeders_by_part[part].feed()
 
 
-def test_simulated_job(pnp: PickAndPlace, lumen: LumenModel, simulator: Simulator):
-    job_name = "hydrogen"
-
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    "job_name",
+    [
+        "ftp",
+        "hydrogen",
+    ],
+)
+def test_simulated_job(job_name: str, pnp: PickAndPlace, lumen: LumenModel, simulator: Simulator):
     # Load test configuration
-    job_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
-    feeders_data: list[dict[str, str]] = resources.read_toml(f"{job_name}.job.feeders.toml").get("feeders", [])
+    job_config: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
+    test_config: dict[str, Any] = resources.read_toml(f"{job_name}.job.test.toml")
 
     # Load job
-    job = Job.create_from_tomldata(job_data)
+    job = Job.create_from_tomldata(job_config)
 
     # Setup feeders
     feeder_service = VirtualFeederService()
-    for n, feeder_data in enumerate(feeders_data):
-        feeder_service.feeders_by_part[feeder_data["job_part"]] = VirtualFeeder(
+    for n, feeder_config in enumerate(test_config.get("feeders", [])):
+        feeder_service.feeders_by_part[feeder_config["job_part"]] = VirtualFeeder(
             lumen=lumen,
-            part=feeder_data["simulator_part"],
+            part=feeder_config["simulator_part"],
             pick_xy=(50 + 10 * n, 50),
         )
 
     # Setup simulator
-    # lumen.add_board("ftp", position=(250, 200))
-    lumen.add_board("hydrogen", position=(300, 200), rotation=3)
+    board_config = test_config["board"]
+    lumen.add_board(
+        board_config["name"], position=board_config.get("position", (0, 0)), rotation=board_config.get("rotation", 0)
+    )
+
+    # Capture initial state
     simulator.visualizer.render_overview().save("start.png")
 
     # Run job

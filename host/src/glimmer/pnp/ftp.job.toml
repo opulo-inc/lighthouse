@@ -12,22 +12,6 @@ light_sensitivity = 0.05
 size = [1.6, 0.8]
 thickness = 0.45
 
-# FEEDERS
-
-[[feeders]]
-name = "feeder_led1"
-part = "LED_1"
-type = "virtual"
-virtual_feeder_xy = [100, 100]
-virtual_feeder_part = "LED_0603_1608Metric"
-
-[[feeders]]
-name = "feeder_r1"
-part = "R_1"
-type = "virtual"
-virtual_feeder_xy = [110, 100]
-virtual_feeder_part = "R_0603_1608Metric"
-
 # BOARDS AND PLACEMENTS
 
 [[boards]]

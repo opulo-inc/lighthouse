@@ -1,3 +1,8 @@
+[board]
+name = "hydrogen"
+position = [300, 200]
+rotation = 3
+
 [[feeders]]
 job_part = "R-0603-51R"
 simulator_part = "R_0603_1608Metric"

@@ -1,0 +1,12 @@
+[board]
+name = "ftp"
+position = [300, 200]
+rotation = 0
+
+[[feeders]]
+job_part = "LED_1"
+simulator_part = "LED_0603_1608Metric"
+
+[[feeders]]
+job_part = "R_1"
+simulator_part = "R_0603_1608Metric"
