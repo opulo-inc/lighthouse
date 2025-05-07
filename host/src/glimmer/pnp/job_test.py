@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol, override
+from typing import Any, Protocol, override
 
 import pytest
 
@@ -99,19 +99,17 @@ class VirtualFeederService(IFeederService):
         return self.feeders_by_part[part].feed()
 
 
-def test_rough_impl_sketch(pnp: PickAndPlace, lumen: LumenModel, simulator: Simulator):
-    # Setup simulator
-    # lumen.add_board("ftp", position=(250, 200))
-    lumen.add_board("hydrogen", position=(300, 200), rotation=3)
-    simulator.visualizer.render_overview().save("start.png")
+def test_simulated_job(pnp: PickAndPlace, lumen: LumenModel, simulator: Simulator):
+    job_name = "hydrogen"
+
+    # Load test configuration
+    job_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
+    feeders_data: list[dict[str, str]] = resources.read_toml(f"{job_name}.job.feeders.toml").get("feeders", [])
 
     # Load job
-    # job = Job.create_from_tomldata(resources.read_toml("job-ftp.toml"))
-    job_data = resources.read_toml("job-hydrogen.toml")
     job = Job.create_from_tomldata(job_data)
 
     # Setup feeders
-    feeders_data: list[dict[str, str]] = resources.read_toml("job-hydrogen-feeders.toml").get("feeders", [])
     feeder_service = VirtualFeederService()
     for n, feeder_data in enumerate(feeders_data):
         feeder_service.feeders_by_part[feeder_data["job_part"]] = VirtualFeeder(
@@ -119,6 +117,11 @@ def test_rough_impl_sketch(pnp: PickAndPlace, lumen: LumenModel, simulator: Simu
             part=feeder_data["simulator_part"],
             pick_xy=(50 + 10 * n, 50),
         )
+
+    # Setup simulator
+    # lumen.add_board("ftp", position=(250, 200))
+    lumen.add_board("hydrogen", position=(300, 200), rotation=3)
+    simulator.visualizer.render_overview().save("start.png")
 
     # Run job
     _ = run_job(job, pnp, feeder_service)
