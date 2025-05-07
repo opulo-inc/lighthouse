@@ -72,6 +72,7 @@ class _ResultCommon:
     image: VisionImage
     contours: _ContoursArray | None = field(default=None, repr=False)
     corners: _PointsArray | None = field(default=None, repr=False)
+    max_distance_from_center: float = 0
 
     def create_annotations(self) -> tuple[Annotation, ...]:
         return (self.create_keypoints_annotation(),)
@@ -96,6 +97,14 @@ class _ResultCommon:
             for x, y in self.corners:
                 ann.draw_circle(x, y, 2, fill_color="auto")
 
+        ann.draw_circle(
+            *ann.camera_pose.image_center,
+            radius=self.max_distance_from_center,
+            stroke_color="#f0f",
+            thickness=3,
+            space="image",
+        )
+
         return self.image.timeline.add(annotation=ann, key=key, label=f"{count} keypoints")
 
     def create_timeline_chart(self) -> ImageGridChart:
@@ -111,21 +120,27 @@ class PartDetectionResult(_ResultCommon):
     obb: CameraPosedValue[OBBox2]
 
     @classmethod
-    def create(cls, *, image: VisionImage, obb: OBBox2, contours=None, corners=None):
+    def create(
+        cls, *, image: VisionImage, obb: OBBox2, contours=None, corners=None, max_distance_from_center: float = 0
+    ):
         return cls(
             image=image,
             obb=CameraPosedValue.create_from_image_space(obb, camera_pose=image.camera_pose),
             contours=contours,
             corners=corners,
+            max_distance_from_center=max_distance_from_center,
         )
 
     @classmethod
-    def create_from_camera_space(cls, *, image: VisionImage, obb: OBBox2, contours=None, corners=None):
+    def create_from_camera_space(
+        cls, *, image: VisionImage, obb: OBBox2, contours=None, corners=None, max_distance_from_center: float = 0
+    ):
         return cls(
             image=image,
             obb=CameraPosedValue.create_from_camera_space(obb, camera_pose=image.camera_pose),
             contours=contours,
             corners=corners,
+            max_distance_from_center=max_distance_from_center,
         )
 
     @override
@@ -148,8 +163,16 @@ class PartDetectionResult(_ResultCommon):
 
 
 class PartDetectionError(DetectionError):
-    def __init__(self, image: VisionImage, contours: _ContoursArray | None = None, corners: _PointsArray | None = None):
-        self.result = _ResultCommon(image=image, contours=contours, corners=corners)
+    def __init__(
+        self,
+        image: VisionImage,
+        contours: _ContoursArray | None = None,
+        corners: _PointsArray | None = None,
+        max_distance_from_center: float = 0,
+    ):
+        self.result = _ResultCommon(
+            image=image, contours=contours, corners=corners, max_distance_from_center=max_distance_from_center
+        )
         super().__init__("could not detect part", image=image)
 
     @override
@@ -238,13 +261,19 @@ def detect_part(
         contours = None
 
     if obb is None:
-        raise PartDetectionError(image=image, contours=contours, corners=corners)
+        raise PartDetectionError(
+            image=image,
+            contours=contours,
+            corners=corners,
+            max_distance_from_center=max_dist,
+        )
 
     result = PartDetectionResult.create(
         image=image,
         obb=obb,
         contours=contours,
         corners=corners,
+        max_distance_from_center=max_dist,
     )
 
     return result

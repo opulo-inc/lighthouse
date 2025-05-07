@@ -296,6 +296,7 @@ class PartAlignmentResult:
         return ann
 
     def create_annotations(self):
+        self.detected.create_keypoints_annotation()
         return self.create_result_annotation()
 
     def create_result_annotation(self):
