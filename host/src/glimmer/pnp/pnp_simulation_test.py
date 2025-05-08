@@ -10,59 +10,21 @@ import pytest
 
 from glimmer.common.geometry import Vec2
 from glimmer.common.geometry.vec3 import TupleXYZ
-from glimmer.machineio import LumenMotionController, MarlinI2CIO
-from glimmer.pnp.vision.part_detection import PartDetector
-from glimmer.simulator import CameraIOShell, LumenModel, Simulator
+from glimmer.pnp.pnp_simulation import create_simulated_pnp
+from glimmer.simulator import LumenModel, Simulator
 
 from .pnp import PickAndPlace
-from .types import PickAndPlaceSettings
+from .vision.part_detection import PartDetector
 
 
 @pytest.fixture
-def simulator(virtual_serial_simulator) -> Simulator:
-    return virtual_serial_simulator
+def lumen(virtual_serial_simulator: Simulator) -> LumenModel:
+    return virtual_serial_simulator.lumen
 
 
 @pytest.fixture
-def lumen(simulator: Simulator) -> LumenModel:
-    return simulator.lumen
-
-
-@pytest.fixture
-def pnp(simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
-    lumen = simulator.lumen
-    gcodeio = virtual_serial_simulator_gcodeio
-
-    simulator.reset()
-
-    motion = LumenMotionController(
-        gcodeio=gcodeio,
-        i2cio=MarlinI2CIO(gcodeio),
-    )
-    cameraio = CameraIOShell(simulator_=simulator)
-
-    settings = PickAndPlaceSettings()
-    settings.homing_fiducial_position = lumen.datum_xy()
-    settings.bottom_camera.settle_time = 0
-    settings.bottom_camera.position = lumen.bottom_camera.xy()
-    settings.bottom_camera.pixels_per_mm = lumen.bottom_camera.pixels_per_mm
-    settings.bottom_camera.flip_y = lumen.bottom_camera.flip_y
-    settings.bottom_camera.image_size = lumen.bottom_camera.image_size
-
-    settings.top_camera.settle_time = 0
-    settings.top_camera.pixels_per_mm = lumen.top_camera.pixels_per_mm
-    settings.top_camera.flip_y = lumen.top_camera.flip_y
-    settings.top_camera.image_size = lumen.top_camera.image_size
-
-    settings.nozzles["left"].offset = Vec2(lumen.left_nozzle.offset)
-    settings.nozzles["right"].offset = Vec2(lumen.right_nozzle.offset)
-
-    pnp = PickAndPlace(
-        motion=motion,
-        cameraio=cameraio,
-        settings=settings,
-    )
-    return pnp
+def pnp(virtual_serial_simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
+    return create_simulated_pnp(simulator=virtual_serial_simulator, gcodeio=virtual_serial_simulator_gcodeio)
 
 
 @pytest.fixture
