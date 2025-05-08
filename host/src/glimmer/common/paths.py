@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
+from copy import replace
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import override
@@ -38,6 +39,13 @@ class UniquePath(os.PathLike[str]):
         naked = self.naked_path
         ulid_part = str(self.ulid)[: self.ulid_length]
         return naked.with_stem(f"{ulid_part}-{naked.stem}")
+
+    @property
+    def stem(self) -> str:
+        return self.naked_path.stem
+
+    def with_stem(self, stem):
+        return replace(self, naked_path=self.naked_path.with_stem(stem))
 
     @override
     def __fspath__(self) -> str:

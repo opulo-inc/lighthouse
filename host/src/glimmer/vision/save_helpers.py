@@ -14,7 +14,8 @@ from glimmer.common.paths import UniquePath
 def make_image_filename(
     path: canvas2d.FSPathLike | UniquePath, *, unique: bool | ULID = True, number: int | None = None
 ) -> Path | UniquePath:
-    path = Path(path)
+    if not isinstance(path, UniquePath):
+        path = Path(path)
 
     if number is not None:
         path = path.with_stem(f"{path.stem}-{number:02d}")
@@ -22,7 +23,7 @@ def make_image_filename(
     if unique:
         return UniquePath.create(path)
 
-    return Path(path)
+    return path
 
 
 def log_image_save(path):
