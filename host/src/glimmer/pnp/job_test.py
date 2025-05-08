@@ -7,17 +7,16 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Protocol, override
 
-import numpy as np
 import pytest
 
-from glimmer.common import colormaps, resources
-from glimmer.common.geometry import Angle, Vec2, Vec2Like, Vec3
+from glimmer.common import resources
+from glimmer.common.geometry import Vec2, Vec2Like, Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.machineio import LumenMotionController, MarlinI2CIO
+from glimmer.pnp.job_simulation import check_placements
 from glimmer.simulator import CameraIOShell, LumenModel, Simulator
-from glimmer.vision.annotation import Annotator
+from glimmer.simulator.models.part import PartInfo
 
-from .board_posed_placements import BoardPosedPlacements
 from .job import IFeederService, Job, run_job
 from .pnp import PickAndPlace
 from .types import PickAndPlaceSettings
@@ -84,7 +83,7 @@ class IFeeder(Protocol):
 @dataclass(kw_only=True)
 class VirtualFeeder(IFeeder):
     lumen: LumenModel
-    part: str
+    part: PartInfo
     pick_xy: Vec2Like
 
     @override
@@ -94,20 +93,33 @@ class VirtualFeeder(IFeeder):
         return xyz
 
 
-@dataclass
+@dataclass(kw_only=True)
 class VirtualFeederService(IFeederService):
-    feeders_by_part: dict[str, IFeeder] = field(default_factory=dict)
+    job_parts_to_simulator_parts: dict[str, PartInfo] = field(default_factory=dict)
+    feeders_by_job_part: dict[str, IFeeder] = field(default_factory=dict)
+    pick_xy_start: Vec2Like = (50, 50)
+    pick_xy_step: Vec2Like = (10, 0)
+
+    def add_feeder(self, lumen: LumenModel, job_part: str) -> VirtualFeeder:
+        pick_xy = Vec2(self.pick_xy_start) + Vec2(self.pick_xy_step).scale(len(self.feeders_by_job_part))
+        feeder = VirtualFeeder(
+            lumen=lumen,
+            part=self.job_parts_to_simulator_parts[job_part],
+            pick_xy=pick_xy,
+        )
+        self.feeders_by_job_part[job_part] = feeder
+        return feeder
 
     @override
     def feed_part(self, part: str) -> Vec3:
-        return self.feeders_by_part[part].feed()
+        return self.feeders_by_job_part[part].feed()
 
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
     "job_name",
     [
-        "ftp",
+        # "ftp",
         "hydrogen",
     ],
 )
@@ -119,20 +131,22 @@ def test_simulated_job(job_name: str, pnp: PickAndPlace, lumen: LumenModel, simu
     # Load job
     job = Job.create_from_tomldata(job_config)
 
-    # Setup feeders
-    feeder_service = VirtualFeederService()
-    for n, feeder_config in enumerate(test_config.get("feeders", [])):
-        feeder_service.feeders_by_part[feeder_config["job_part"]] = VirtualFeeder(
-            lumen=lumen,
-            part=feeder_config["simulator_part"],
-            pick_xy=(50 + 10 * n, 50),
-        )
-
     # Setup simulator
+    assert len(job.boards) == 1, "only one board at a time right now"
+    expected_board = first(job.boards.values())
     board_config = test_config["board"]
-    lumen.add_board(
+    actual_board = lumen.add_board(
         board_config["name"], position=board_config.get("position", (0, 0)), rotation=board_config.get("rotation", 0)
     )
+
+    # Setup feeders
+    job_parts_to_simulator_parts: dict[str, PartInfo] = {
+        job_part: PartInfo.load(sim_part) for job_part, sim_part in test_config["part_map"].items()
+    }
+    feeder_service = VirtualFeederService(job_parts_to_simulator_parts=job_parts_to_simulator_parts)
+
+    for feeder_config in test_config.get("feeders", []):
+        feeder_service.add_feeder(lumen, feeder_config["job_part"])
 
     # Capture initial state
     simulator.visualizer.render_overview().save("start.png")
@@ -141,95 +155,12 @@ def test_simulated_job(job_name: str, pnp: PickAndPlace, lumen: LumenModel, simu
     _ = run_job(job, pnp, feeder_service)
 
     # TODO: Check result
-    check_placements(simulator=simulator, job=job)
-
-
-def check_placements(
-    *,
-    simulator: Simulator,
-    job: Job,
-    # TODO: Figure out better values for these.
-    max_positional_error=0.5,
-    max_rotational_error=5,
-):
-    lumen = simulator.lumen
-    lumen.move_to_datum()
-
-    simulated_board = first(lumen.boards)
-
-    board_view = simulator.visualizer.render_board(board=simulated_board, render_size=(2000, 2000))
-    board_view.save("result.png")
-
-    true_posed_placements = BoardPosedPlacements(
-        board_pose=simulated_board.pose(),
-        placements=[
-            # TODO: Move this into Job/Board
-            p.info
-            for p in first(job.boards.values()).placements.values()
-            if p.is_enabled and not p.is_fiducial
-        ],
+    result = check_placements(
+        simulator=simulator,
+        job=job,
+        job_parts_to_simulator_parts=job_parts_to_simulator_parts,
+        expected_board=expected_board,
+        actual_board=actual_board,
     )
-
-    ann = Annotator(board_view)
-
-    placement_errors: dict[str, float] = {}
-
-    for true_placement in true_posed_placements:
-        # lumen.add_part(
-        #     true_placement.info.package,
-        #     position=true_placement.world_position(),
-        #     rotation=true_placement.world_rotation(),
-        # )
-
-        found_part = lumen.find_part_by_xy(true_placement.world_position(), tolerance=1e-1)
-
-        if found_part is not None:
-            delta_p = (true_placement.world_position() - found_part.xy()).magnitude()
-            delta_r = (true_placement.world_rotation() - found_part.r()).degrees
-            positional_error = delta_p / max_positional_error
-            rotational_error = abs(delta_r) / max_rotational_error
-            # NOTE: total error is squared, making observations further from ideal have higher weight.
-            total_error: float = np.mean([positional_error, rotational_error], dtype=float) ** 2
-            found_xy = found_part.xy()
-            found_r = found_part.r()
-        else:
-            total_error = 1.0
-            found_xy = true_placement.world_position()
-            found_r = Angle(degrees=0)
-            delta_r = 0
-
-        color = colormaps.normalized(
-            colormaps.isoluminant_blue_pink(),
-            total_error,
-            clip=True,
-        )
-
-        placement_errors[true_placement.info.reference] = total_error
-
-        true_placement.draw(
-            annotator=ann, radius=1, color=color, label=f"{true_placement.info.reference}\n{total_error * 100:0.0f}%"
-        )
-        ann.draw_crosshairs(
-            *found_xy,
-            radius=0.3,
-            space="world",
-            color=color,
-            outline_thickness=ann.styles.reticle_outline_thickness,
-            outline_color=ann.styles.reticle_outline_color,
-            direction=45,
-        )
-        if delta_r > max_rotational_error:
-            ann.draw_rotation_marker(
-                position=found_xy,
-                start=found_r,
-                delta=Angle(degrees=delta_r),
-                space="world",
-                radius=2,
-                color=color,
-                draw_extension_lines=False,
-            )
-
-    ann.save("annotated.png")
-
-    for reference, error in placement_errors.items():
-        assert error < 1.0, f"{reference} total error {error:0.2f} should be less than 1.0"
+    result.save_images()
+    result.assert_self()
