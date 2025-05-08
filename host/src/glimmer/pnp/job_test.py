@@ -43,7 +43,7 @@ def get_parts_and_placements(board: Board) -> list[tuple[str, PlacementInfo]]:
 
 
 @pytest.mark.slow
-def test_simulated_job_with_no_visual_alignment(pnp: PickAndPlace, simulator: Simulator, save_debug_images):
+def test_simulated_job_with_no_visuals(pnp: PickAndPlace, simulator: Simulator, save_debug_images):
     job_name = "ftp"
 
     # Load job
@@ -60,9 +60,14 @@ def test_simulated_job_with_no_visual_alignment(pnp: PickAndPlace, simulator: Si
     # Get the board we're testing.
     board = first(job.boards.values())
 
-    # Disable visual alignment on all parts
+    # Disable all visual features
+    job.use_visual_home = False
+    job.use_visual_nozzle_calibration = False
+    for board in job.boards.values():
+        board.use_visual_positioning = False
+
     for part in job.parts.values():
-        part.visual_align_enabled = False
+        part.use_visual_align = False
 
     # Run job
     _ = run_job(job=job, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
