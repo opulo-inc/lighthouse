@@ -13,8 +13,9 @@ from glimmer.common.itertools_ext import first
 from glimmer.common.testing import OnFailFixture
 from glimmer.simulator import Simulator
 
-from .job import Job, run_job
+from .job import Board, Job, run_job
 from .job_simulation import JobSimulation
+from .placement_info import PlacementInfo
 from .pnp import PickAndPlace
 from .pnp_simulation import create_pnp_with_simulator
 
@@ -30,6 +31,53 @@ def pnp(simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
     pnp.set_homed()
     pnp.set_xy_calibrated()
     return pnp
+
+
+def get_parts_and_placements(board: Board) -> list[tuple[str, PlacementInfo]]:
+    return [
+        (p.part, p.info)
+        for p in board.placeable_placements().values()
+        if p.part
+        is not None  # NOTE: This part isn't strictly required, but the type checker doesn't know part can't be None.
+    ]
+
+
+@pytest.mark.slow
+def test_simulated_job_with_no_visual_alignment(pnp: PickAndPlace, simulator: Simulator, save_debug_images):
+    job_name = "ftp"
+
+    # Load job
+    job_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
+    job = Job.create_from_tomldata(job_data)
+
+    # Load test config
+    config_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.test.toml")
+    job_sim = JobSimulation.create_from_tomldata(simulator=simulator, tomldata=config_data)
+
+    # Setup simulator
+    job_sim.setup_simulator()
+
+    # Get the board we're testing.
+    board = first(job.boards.values())
+
+    # Disable visual alignment on all parts
+    for part in job.parts.values():
+        part.visual_align_enabled = False
+
+    # Run job
+    _ = run_job(job=job, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
+
+    # Check result
+    parts_and_placements = get_parts_and_placements(board)
+    result = job_sim.check_board_placements(
+        board=board.name,
+        parts_and_placements=parts_and_placements,
+    )
+
+    # onfail(result.save_images)
+    result.save_images()
+
+    result.assert_self()
 
 
 @pytest.mark.slow
@@ -62,13 +110,7 @@ def test_simulated_job(
     _ = run_job(job=job, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
 
     # Check result
-    parts_and_placements = [
-        (p.part, p.info)
-        for p in board.placeable_placements().values()
-        if p.part
-        is not None  # NOTE: This part isn't strictly required, but the type checker doesn't know part can't be None.
-    ]
-
+    parts_and_placements = get_parts_and_placements(board)
     result = job_sim.check_board_placements(
         board=board.name,
         parts_and_placements=parts_and_placements,

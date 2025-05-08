@@ -544,18 +544,6 @@ class PickAndPlace:
         self._check(nozzle=nozzle)
         return self.state().nozzles[nozzle].has_part_pose
 
-    def capture_part_pose(self, *, nozzle: str):
-        """Stores the current part pose from nozzle position and rotation.
-
-        This is called by `align_part()`, it's rarely necessary to call it manually.
-        """
-        nozzles = self.state().nozzles
-        nozzle_ = nozzles[nozzle]
-        nozzle_.part_offset = self.bottom_camera_position() - self.head_position()
-        nozzle_.part_rotation = nozzle_.rotation
-        nozzle_.has_part_pose = True
-        self._update_state(nozzles=nozzles)
-
     def clear_part_pose(self, *, nozzle: str):
         """Clears any part pose state on the nozzle.
 
@@ -566,6 +554,33 @@ class PickAndPlace:
         nozzle_.part_rotation = Angle(degrees=0)
         nozzle_.has_part_pose = False
         self._update_state(nozzles=nozzles)
+
+    def set_part_pose(self, *, nozzle: str, offset: Vec2Like, rotation: AngleOrDegrees):
+        """Sets the current part pose given the overall offset and rotation.
+
+        This is called by `align_part()` and `capture_part_pose()`, it's rarely necessary to call it manually.
+        """
+        nozzles = self.state().nozzles
+        nozzle_ = nozzles[nozzle]
+        nozzle_.part_offset = Vec2(offset)
+        nozzle_.part_rotation = Angle(degrees=rotation)
+        nozzle_.has_part_pose = True
+        self._update_state(nozzles=nozzles)
+
+    def capture_aligned_part_pose(self, *, nozzle: str):
+        """Stores the current part pose based on the part's pose relative to the bottom camera.
+
+        This is called by `align_part()`, it's rarely necessary to call it manually.
+        """
+        offset = self.bottom_camera_position() - self.head_position()
+        rotation = self.nozzle_rotation(nozzle)
+        self.set_part_pose(nozzle=nozzle, offset=offset, rotation=rotation)
+
+    def capture_unaligned_part_pose(self, *, nozzle: str):
+        """Stores the current part pose based solely on the nozzle's position and rotation."""
+        offset = self.nozzle_position(nozzle).xy - self.head_position()
+        rotation = self.nozzle_rotation(nozzle)
+        self.set_part_pose(nozzle=nozzle, offset=offset, rotation=rotation)
 
     def align_part(
         self,
@@ -589,7 +604,7 @@ class PickAndPlace:
             linear_tolerance=linear_tolerance,
         )
 
-        self.capture_part_pose(nozzle=nozzle)
+        self.capture_aligned_part_pose(nozzle=nozzle)
 
         return result
 

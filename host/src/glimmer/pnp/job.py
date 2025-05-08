@@ -95,7 +95,8 @@ class Part:
     name: str
     thickness: float
     size: Vec2Like | float
-    light_sensitivity: float = 0.1
+    light_sensitivity: float = 0.5
+    visual_align_enabled: bool = True
 
     def diameter(self):
         if isinstance(self.size, SupportsFloat):
@@ -147,9 +148,8 @@ def run_job(*, job: Job, pnp: PickAndPlace, feeders: IFeederService, save_timeli
     placement_poses = BoardPosedPlacements(board_pose=board_pose, placements=placement_infos)
 
     # Feed, pick, align, and place items
-    for reference, placement in board_info.placements.items():
-        if not placement.is_enabled or placement.part is None:
-            continue
+    for reference, placement in board_info.placeable_placements().items():
+        assert placement.part is not None, "placeable_placements() should never return a placement with an unset part"
 
         part = job.parts.get(placement.part)
         # TODO: Have Job validate this.
@@ -169,27 +169,31 @@ def run_job(*, job: Job, pnp: PickAndPlace, feeders: IFeederService, save_timeli
         pnp.pick_part("left", pick_xyz.x, pick_xyz.y, pick_xyz.z)
 
         # Align
-        # TODO: allow skipping visual alignment
-        detector = PartDetector(
-            part_diameter_mm=part.diameter(),
-            light_sensitivity=part.light_sensitivity,
-        )
+        if part.visual_align_enabled:
+            detector = PartDetector(
+                part_diameter_mm=part.diameter(),
+                light_sensitivity=part.light_sensitivity,
+            )
 
-        # TODO: Check result/errors
-        result = pnp.align_part(
-            nozzle="left",
-            detector=detector,
-            target_rotation=target_rotation,
-        )
-        if save_timelines:
-            result.create_timeline_chart().save(f"{reference}.png")
+            # TODO: Check result/errors
+            result = pnp.align_part(
+                nozzle="left",
+                detector=detector,
+                target_rotation=target_rotation,
+            )
+            if save_timelines:
+                result.create_timeline_chart().save(f"{reference}.png")
+
+        else:
+            pnp.rotate_nozzle(nozzle="left", rotation=target_rotation)
+            pnp.capture_unaligned_part_pose(nozzle="left")
 
         # Place
         pnp.place_posed_part(
-            "left",
-            target_position.x,
-            target_position.y,
-            pnp.settings.workplane_z,
+            nozzle="left",
+            x=target_position.x,
+            y=target_position.y,
+            z=pnp.settings.workplane_z,
         )
 
     # Park the machine
