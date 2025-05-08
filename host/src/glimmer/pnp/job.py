@@ -103,7 +103,7 @@ class Part:
         return max(self.size)
 
 
-def run_job(job: Job, pnp: PickAndPlace, feeder_service: IFeederService):
+def run_job(*, job: Job, pnp: PickAndPlace, feeders: IFeederService, save_timelines: bool = False):
     # Initialize motion
     # TODO: Make this an option?
     # pnp.calibrate_xy()
@@ -131,7 +131,7 @@ def run_job(job: Job, pnp: PickAndPlace, feeder_service: IFeederService):
     for ref, rough_pose in rough_fiducial_positions.items():
         # TODO: pull diameter and light sensitivity from job
         detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
-        seeker = pnp.create_fiducial_seeker(detection_fn=detector, save_timelines=True)
+        seeker = pnp.create_fiducial_seeker(detection_fn=detector, save_timelines=save_timelines)
 
         # TODO: Handle errors here
         measurer.measure_fiducial(
@@ -163,7 +163,7 @@ def run_job(job: Job, pnp: PickAndPlace, feeder_service: IFeederService):
 
         # Feed
         # TODO: Check for errors
-        pick_xyz = feeder_service.feed_part(part.name)
+        pick_xyz = feeders.feed_part(part.name)
 
         # Pick
         pnp.pick_part("left", pick_xyz.x, pick_xyz.y, pick_xyz.z)
@@ -181,7 +181,8 @@ def run_job(job: Job, pnp: PickAndPlace, feeder_service: IFeederService):
             detector=detector,
             target_rotation=target_rotation,
         )
-        result.create_timeline_chart().save(f"{reference}.png")
+        if save_timelines:
+            result.create_timeline_chart().save(f"{reference}.png")
 
         # Place
         pnp.place_posed_part(

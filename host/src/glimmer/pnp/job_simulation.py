@@ -27,6 +27,7 @@ import glimmer.simulator as sim
 from glimmer.common import colormaps
 from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like, Vec3
 from glimmer.common.numpy_ext import Float64Array1D
+from glimmer.common.paths import PathLikeOrStr
 from glimmer.vision import Annotation, Annotator, VisionImage
 
 from .board_posed_placements import BoardPosedPlacements
@@ -236,9 +237,9 @@ class CheckPlacementsResult:
 
         return self.board_view.timeline.add_annotation(ann, key=key)
 
-    def save_images(self):
-        self.board_view.save("board.png")
-        self.create_annotations().save("result.png")
+    def save_images(self, name: PathLikeOrStr = "result.png"):
+        self.board_view.save(name)
+        self.create_annotations().save(name)
 
 
 @dataclass

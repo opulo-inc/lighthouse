@@ -37,10 +37,12 @@ def pnp(simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
     "job_name",
     [
         "ftp",
-        # "hydrogen",
+        pytest.param("hydrogen", marks=pytest.mark.xfail(reason="diodes are all goofed up")),
     ],
 )
-def test_simulated_job(job_name: str, pnp: PickAndPlace, simulator: Simulator, onfail: OnFailFixture):
+def test_simulated_job(
+    job_name: str, pnp: PickAndPlace, simulator: Simulator, onfail: OnFailFixture, *, save_debug_images: bool
+):
     # Load job
     job_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
     job = Job.create_from_tomldata(job_data)
@@ -57,7 +59,7 @@ def test_simulated_job(job_name: str, pnp: PickAndPlace, simulator: Simulator, o
     board = first(job.boards.values())
 
     # Run job
-    _ = run_job(job, pnp, job_sim.feeders)
+    _ = run_job(job=job, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
 
     # Check result
     parts_and_placements = [
@@ -72,6 +74,7 @@ def test_simulated_job(job_name: str, pnp: PickAndPlace, simulator: Simulator, o
         parts_and_placements=parts_and_placements,
     )
 
-    onfail(result.save_images)
+    # onfail(result.save_images)
+    result.save_images()
 
     result.assert_self()
