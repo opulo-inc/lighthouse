@@ -11,6 +11,7 @@ import pytest
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import first
+from glimmer.common.testing import OnFailFixture
 from glimmer.machineio import LumenMotionController, MarlinI2CIO
 from glimmer.pnp.job_simulation import JobSimulation
 from glimmer.simulator import CameraIOShell, LumenModel, Simulator
@@ -82,7 +83,9 @@ def pnp(simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
         # "hydrogen",
     ],
 )
-def test_simulated_job(job_name: str, pnp: PickAndPlace, lumen: LumenModel, simulator: Simulator):
+def test_simulated_job(
+    job_name: str, pnp: PickAndPlace, lumen: LumenModel, simulator: Simulator, onfail: OnFailFixture
+):
     # Load job
     job_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
     job = Job.create_from_tomldata(job_data)
@@ -97,9 +100,6 @@ def test_simulated_job(job_name: str, pnp: PickAndPlace, lumen: LumenModel, simu
 
     # Get the board we're testing.
     board = first(job.boards.values())
-
-    # Capture initial state
-    job_sim.render_board(board.name).save("start.png")
 
     # Run job
     _ = run_job(job, pnp, job_sim.feeders)
@@ -116,5 +116,7 @@ def test_simulated_job(job_name: str, pnp: PickAndPlace, lumen: LumenModel, simu
         board=board.name,
         parts_and_placements=parts_and_placements,
     )
-    result.save_images()
+
+    onfail(result.save_images)
+
     result.assert_self()

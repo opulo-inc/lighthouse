@@ -4,6 +4,8 @@
 
 import pytest
 
+from glimmer.common.testing import OnFailFixture
+
 from .part_detection_validation import Input, load_dataset, try_one
 
 DATASET = load_dataset()
@@ -19,7 +21,9 @@ EXPECTED_SCORES = {
     "ground_truth_name",
     DATASET.keys(),
 )
-def test_detect_part_against_ground_truth(record_property, ground_truth_name: str, save_debug_images):
+def test_detect_part_against_ground_truth(
+    record_property, ground_truth_name: str, save_debug_images, onfail: OnFailFixture
+):
     ground_truth = DATASET[ground_truth_name]
 
     input_ = Input(
@@ -33,8 +37,6 @@ def test_detect_part_against_ground_truth(record_property, ground_truth_name: st
 
     passing_score = EXPECTED_SCORES.get(ground_truth_name, result.passing_score)
 
-    try:
-        assert result.score() >= passing_score
-    except AssertionError:
-        result.draw().save(ground_truth_name)
-        raise
+    onfail(lambda: result.draw().save(ground_truth_name))
+
+    assert result.score() >= passing_score
