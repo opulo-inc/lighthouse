@@ -12,7 +12,7 @@ from .pnp import PickAndPlace
 from .types import PickAndPlaceSettings
 
 
-def create_simulated_pnp(simulator: Simulator, gcodeio: IGCodeIO) -> PickAndPlace:
+def create_pnp_with_simulator(simulator: Simulator, gcodeio: IGCodeIO) -> PickAndPlace:
     simulator.reset()
     motion = LumenMotionController(
         gcodeio=gcodeio,

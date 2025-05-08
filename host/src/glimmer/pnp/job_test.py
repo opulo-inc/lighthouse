@@ -16,7 +16,7 @@ from glimmer.simulator import Simulator
 from .job import Job, run_job
 from .job_simulation import JobSimulation
 from .pnp import PickAndPlace
-from .pnp_simulation import create_simulated_pnp
+from .pnp_simulation import create_pnp_with_simulator
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def simulator(virtual_serial_simulator) -> Simulator:
 
 @pytest.fixture
 def pnp(simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
-    pnp = create_simulated_pnp(simulator=simulator, gcodeio=virtual_serial_simulator_gcodeio)
+    pnp = create_pnp_with_simulator(simulator=simulator, gcodeio=virtual_serial_simulator_gcodeio)
     pnp.set_homed()
     pnp.set_xy_calibrated()
     return pnp

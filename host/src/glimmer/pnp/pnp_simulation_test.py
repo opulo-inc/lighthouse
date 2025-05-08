@@ -9,11 +9,10 @@
 import pytest
 
 import glimmer.simulator as sim
-from glimmer.common.geometry import Vec2
-from glimmer.common.geometry.vec3 import TupleXYZ
-from glimmer.pnp.pnp_simulation import create_simulated_pnp
+from glimmer.common.geometry import TupleXYZ, Vec2
 
 from .pnp import PickAndPlace
+from .pnp_simulation import create_pnp_with_simulator
 from .vision.part_detection import PartDetector
 
 
@@ -24,7 +23,7 @@ def lumen(virtual_serial_simulator: sim.Simulator) -> sim.Lumen:
 
 @pytest.fixture
 def pnp(virtual_serial_simulator: sim.Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
-    return create_simulated_pnp(simulator=virtual_serial_simulator, gcodeio=virtual_serial_simulator_gcodeio)
+    return create_pnp_with_simulator(simulator=virtual_serial_simulator, gcodeio=virtual_serial_simulator_gcodeio)
 
 
 @pytest.fixture
