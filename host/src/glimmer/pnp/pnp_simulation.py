@@ -33,6 +33,8 @@ def create_settings_from_simulator(simulator: Simulator) -> PickAndPlaceSettings
     settings = PickAndPlaceSettings()
     settings.homing_fiducial_position = lumen.datum_xy()
     settings.bottom_camera.settle_time = 0
+    settings.pick_dwell_time = 0
+    settings.place_dwell_time = 0
     settings.bottom_camera.position = lumen.bottom_camera.xy()
     settings.bottom_camera.pixels_per_mm = lumen.bottom_camera.pixels_per_mm
     settings.bottom_camera.flip_y = lumen.bottom_camera.flip_y
