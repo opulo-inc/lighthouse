@@ -8,22 +8,22 @@
 
 import pytest
 
+import glimmer.simulator as sim
 from glimmer.common.geometry import Vec2
 from glimmer.common.geometry.vec3 import TupleXYZ
 from glimmer.pnp.pnp_simulation import create_simulated_pnp
-from glimmer.simulator import LumenModel, Simulator
 
 from .pnp import PickAndPlace
 from .vision.part_detection import PartDetector
 
 
 @pytest.fixture
-def lumen(virtual_serial_simulator: Simulator) -> LumenModel:
+def lumen(virtual_serial_simulator: sim.Simulator) -> sim.Lumen:
     return virtual_serial_simulator.lumen
 
 
 @pytest.fixture
-def pnp(virtual_serial_simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
+def pnp(virtual_serial_simulator: sim.Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
     return create_simulated_pnp(simulator=virtual_serial_simulator, gcodeio=virtual_serial_simulator_gcodeio)
 
 
@@ -34,7 +34,7 @@ def homed_pnp(pnp: PickAndPlace) -> PickAndPlace:
     return pnp
 
 
-def test_startup_and_visual_home(lumen: LumenModel, pnp: PickAndPlace):
+def test_startup_and_visual_home(lumen: sim.Lumen, pnp: PickAndPlace):
     pnp.settings.homing_fiducial_position = Vec2(199, 201)
 
     assert not pnp.is_homed()
@@ -50,7 +50,7 @@ def test_startup_and_visual_home(lumen: LumenModel, pnp: PickAndPlace):
     assert lumen.xy().is_close(lumen.datum_xy(), rel=1e-3)
 
 
-def test_calibrate_nozzle_offset(lumen: LumenModel, homed_pnp: PickAndPlace, save_debug_images):
+def test_calibrate_nozzle_offset(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug_images):
     pnp = homed_pnp
     # pnp's default settings have the nozzle offset set to match the simulator, so this adds a small amount of error
     # to simulate real conditions.
@@ -61,7 +61,7 @@ def test_calibrate_nozzle_offset(lumen: LumenModel, homed_pnp: PickAndPlace, sav
     assert pnp.settings.nozzles["left"].offset.is_close(lumen.left_nozzle.offset, rel=1e-3)
 
 
-def test_pick_part(lumen: LumenModel, homed_pnp: PickAndPlace):
+def test_pick_part(lumen: sim.Lumen, homed_pnp: PickAndPlace):
     pnp = homed_pnp
 
     lumen.add_part("SOT-223", position=lumen.datum_xy())
@@ -73,7 +73,7 @@ def test_pick_part(lumen: LumenModel, homed_pnp: PickAndPlace):
     assert lumen.left_nozzle.part() is not None
 
 
-def test_place_part(lumen: LumenModel, homed_pnp: PickAndPlace):
+def test_place_part(lumen: sim.Lumen, homed_pnp: PickAndPlace):
     pnp = homed_pnp
 
     lumen.left_nozzle.attach_part("SOT-223")
@@ -91,7 +91,7 @@ def test_place_part(lumen: LumenModel, homed_pnp: PickAndPlace):
     assert part.xy() == lumen.datum_xy()
 
 
-def test_align_part_simple(lumen: LumenModel, homed_pnp: PickAndPlace, save_debug_image_name):
+def test_align_part_simple(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug_image_name):
     pnp = homed_pnp
 
     lumen.left_nozzle.attach_part("SOT-223")
@@ -117,7 +117,7 @@ def test_align_part_simple(lumen: LumenModel, homed_pnp: PickAndPlace, save_debu
     assert sim_part.r().degrees == pytest.approx(45, 1e-1)
 
 
-def test_align_part_with_offsets(lumen: LumenModel, homed_pnp: PickAndPlace, save_debug_image_name):
+def test_align_part_with_offsets(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug_image_name):
     pnp = homed_pnp
 
     lumen.left_nozzle.attach_part("SOT-223", offset=(1, -1), rotation=-15)
@@ -144,7 +144,7 @@ def test_align_part_with_offsets(lumen: LumenModel, homed_pnp: PickAndPlace, sav
     assert sim_part.r().degrees == pytest.approx(45, 1e-1)
 
 
-def test_pick_align_place_simple(lumen: LumenModel, homed_pnp: PickAndPlace, save_debug_image_name):
+def test_pick_align_place_simple(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug_image_name):
     pnp = homed_pnp
     pick_xyz: TupleXYZ = (lumen.datum_xy().x, lumen.datum_xy().y, pnp.settings.workplane_z + 1)
     place_xyz = pick_xyz
@@ -177,7 +177,7 @@ def test_pick_align_place_simple(lumen: LumenModel, homed_pnp: PickAndPlace, sav
     assert part.r().degrees == pytest.approx(45, 1e-1), "part should be rotated 45 degrees"
 
 
-def test_pick_align_place_with_offsets(lumen: LumenModel, homed_pnp: PickAndPlace, save_debug_image_name):
+def test_pick_align_place_with_offsets(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug_image_name):
     # Same as "test_pick_align_place_simple" but with offsets added to the part.
     pnp = homed_pnp
     pick_xyz: TupleXYZ = (lumen.datum_xy().x, lumen.datum_xy().y, pnp.settings.workplane_z + 1)

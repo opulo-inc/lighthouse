@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.simulator.models import LumenModel, NozzleModel
+from glimmer.simulator.models import Lumen, Nozzle
 from glimmer.simulator.simulator import Simulator
 from glimmer.simulator.visualizer import Visualizer
 from glimmer.vision import VisionImage
@@ -21,7 +21,7 @@ class BaseSimulatedRobot:
     is_xy_calibrated_: bool = True
 
     @property
-    def lumen_(self) -> LumenModel:
+    def lumen_(self) -> Lumen:
         return self.simulator_.lumen
 
     @property
@@ -74,7 +74,7 @@ class SimulatedCameraRobot(BaseSimulatedRobot):
 class SimulatedNozzleRobot(BaseSimulatedRobot):
     """Basic simulated robot that moves a nozzle around."""
 
-    nozzle_: NozzleModel
+    nozzle_: Nozzle
 
     @classmethod
     def create_left(cls, simulator: Simulator | None = None, **kwargs):

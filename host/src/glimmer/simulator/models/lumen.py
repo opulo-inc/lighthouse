@@ -4,19 +4,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Literal, overload
+from typing import overload
 
-from glimmer.cameraio import CameraControlValues
 from glimmer.common.dataclasses_ext import reset_fields
 from glimmer.common.geometry import (
     Angle,
     AngleOrDegrees,
     BBox3,
-    CameraPose,
-    ImageSize,
-    Matrix3,
     TupleXY,
     TupleXYR,
     Vec2,
@@ -27,14 +22,18 @@ from glimmer.common.geometry import (
 from glimmer.common.geometry.bbox2 import BBox2
 from glimmer.common.geometry.obbox2 import OBBox2
 
-from .board import BoardInfo, BoardModel
-from .part import PartInfo, PartModel
-from .photon import PhotonModel
+from .board import Board, BoardInfo
+from .camera import Camera
+from .nozzle import Nozzle
+from .part import Part, PartInfo
+from .photon import Photon
 from .types import TupleRGBA8, TupleXYZAB
 
 
 @dataclass
-class LumenModel:
+class Lumen:
+    """A simulated model of the physical LumenPnP machine."""
+
     # Axes
     x_axis: float = 0
     y_axis: float = 0
@@ -57,20 +56,20 @@ class LumenModel:
     bottom_leds: TupleRGBA8 = (0, 0, 0, 0)
 
     # Nozzles
-    left_nozzle: NozzleModel = field(init=False)
-    right_nozzle: NozzleModel = field(init=False)
+    left_nozzle: Nozzle = field(init=False)
+    right_nozzle: Nozzle = field(init=False)
 
     # Cameras
-    top_camera: CameraModel = field(init=False)
-    bottom_camera: CameraModel = field(init=False)
+    top_camera: Camera = field(init=False)
+    bottom_camera: Camera = field(init=False)
 
     # Nozzle mark (like the one made by the nozzle offset calibrator)
     nozzle_mark_circle: TupleXYR | None = None
 
     # Boards & parts
-    boards: list[BoardModel] = field(default_factory=list)
-    parts: list[PartModel] = field(default_factory=list)
-    datum_board: BoardModel = field(init=False)
+    boards: list[Board] = field(default_factory=list)
+    parts: list[Part] = field(default_factory=list)
+    datum_board: Board = field(init=False)
 
     # Vacuum grab/drop simulation
     vacuum_grab_enabled: bool = True  # if true, changing the pump/valve/vacuum state will attempt to grab parts.
@@ -78,19 +77,19 @@ class LumenModel:
     vacuum_drop_enabled: bool = True  # if true, changing the pump/valve/vacuum state will attempt to drop parts.
 
     # Feeders
-    photon: PhotonModel = field(init=False)
+    photon: Photon = field(init=False)
 
     # History
     movement_history: list[TupleXYZAB] = field(default_factory=list)
 
     # Initialization
     def __post_init__(self):
-        self.left_nozzle = NozzleModel.create_left(self)
-        self.right_nozzle = NozzleModel.create_right(self)
-        self.top_camera = CameraModel.create_top(self.xy)
-        self.bottom_camera = CameraModel.create_bottom()
-        self.datum_board = BoardModel.create_datum()
-        self.photon = PhotonModel()
+        self.left_nozzle = Nozzle.create_left(self)
+        self.right_nozzle = Nozzle.create_right(self)
+        self.top_camera = Camera.create_top(self.xy)
+        self.bottom_camera = Camera.create_bottom()
+        self.datum_board = Board.create_datum()
+        self.photon = Photon()
 
     def reset(self):
         reset_fields(self)
@@ -102,9 +101,9 @@ class LumenModel:
             m.reset()
         # NOTE: Is is possible that something is keeping references to the replaced instances here, in which case,
         # they'll fall out of sync. We could implement reset() on these, but it doesn't seem worth it yet.
-        self.top_camera = CameraModel.create_top(self.xy)
-        self.bottom_camera = CameraModel.create_bottom()
-        self.datum_board = BoardModel.create_datum()
+        self.top_camera = Camera.create_top(self.xy)
+        self.bottom_camera = Camera.create_bottom()
+        self.datum_board = Board.create_datum()
 
     # Property shortcuts
 
@@ -235,19 +234,19 @@ class LumenModel:
     # Boards & parts
 
     @overload
-    def add_board(self, board: BoardModel, /) -> BoardModel: ...
+    def add_board(self, board: Board, /) -> Board: ...
     @overload
-    def add_board(self, info: BoardInfo | str, /, position: Vec2Like, rotation: AngleOrDegrees = 0) -> BoardModel: ...
+    def add_board(self, info: BoardInfo | str, /, position: Vec2Like, rotation: AngleOrDegrees = 0) -> Board: ...
 
     def add_board(
         self,
-        board_or_info: BoardModel | BoardInfo | str,
+        board_or_info: Board | BoardInfo | str,
         /,
         position: Vec2Like = (0, 0),
         rotation: AngleOrDegrees = 0,
-    ) -> BoardModel:
-        if not isinstance(board_or_info, BoardModel):
-            board = BoardModel.create(board_or_info, position=position, rotation=rotation)
+    ) -> Board:
+        if not isinstance(board_or_info, Board):
+            board = Board.create(board_or_info, position=position, rotation=rotation)
         else:
             board = board_or_info
 
@@ -255,7 +254,7 @@ class LumenModel:
         return board
 
     @overload
-    def add_part(self, part: PartModel, /) -> PartModel: ...
+    def add_part(self, part: Part, /) -> Part: ...
     @overload
     def add_part(
         self,
@@ -265,19 +264,19 @@ class LumenModel:
         rotation: AngleOrDegrees = 0,
         z_top: float | None = None,
         z_bottom: float | None = None,
-    ) -> PartModel: ...
+    ) -> Part: ...
 
     def add_part(
         self,
-        part_or_info: PartModel | PartInfo | str,
+        part_or_info: Part | PartInfo | str,
         /,
         position: Vec2Like = (0, 0),
         rotation: AngleOrDegrees = 0,
         z_top: float | None = None,
         z_bottom: float | None = None,
-    ) -> PartModel:
-        if not isinstance(part_or_info, PartModel):
-            part = PartModel.create(
+    ) -> Part:
+        if not isinstance(part_or_info, Part):
+            part = Part.create(
                 part_or_info,
                 position=position,
                 rotation=rotation,
@@ -290,29 +289,27 @@ class LumenModel:
         self.parts.append(part)
         return part
 
-    def remove_part(self, part: PartModel | int):
+    def remove_part(self, part: Part | int):
         if isinstance(part, int):
             self.parts.pop(part)
         else:
             self.parts.remove(part)
 
-    def find_part_by_xy(self, xy: Vec2, *, tolerance: float = 1e-6) -> PartModel | None:
+    def find_part_by_xy(self, xy: Vec2, *, tolerance: float = 1e-6) -> Part | None:
         for part in self.parts:
             posed = part.posed_obb()
             if posed.contains_point(xy, tolerance=tolerance):
                 return part
         return None
 
-    def find_part_by_xyz(self, xyz: Vec3, *, tolerance: float = 1e-6) -> PartModel | None:
+    def find_part_by_xyz(self, xyz: Vec3, *, tolerance: float = 1e-6) -> Part | None:
         for part in self.parts:
             posed = part.posed_bb3().grow(tolerance, tolerance, tolerance)
             if posed.contains_point(xyz):
                 return part
         return None
 
-    def find_board_by_xy(
-        self, xy: Vec2, *, tolerance: float = 1e-6, include_datum_board: bool = True
-    ) -> BoardModel | None:
+    def find_board_by_xy(self, xy: Vec2, *, tolerance: float = 1e-6, include_datum_board: bool = True) -> Board | None:
         # NOTE: this is *very* approximate
         boards = self.boards
         if include_datum_board:
@@ -325,7 +322,7 @@ class LumenModel:
 
         return None
 
-    def find_board_by_obb2(self, bb: BBox2 | OBBox2, *, include_datum_board: bool = True) -> BoardModel | None:
+    def find_board_by_obb2(self, bb: BBox2 | OBBox2, *, include_datum_board: bool = True) -> Board | None:
         boards = self.boards
         if include_datum_board:
             boards = [*self.boards, self.datum_board]
@@ -339,377 +336,3 @@ class LumenModel:
                 return board
 
         return None
-
-
-@dataclass(kw_only=True)
-class NozzleModel:
-    _parent: LumenModel
-    _r: Callable[[], Angle]
-    _move_r: Callable[[Angle], None]
-    _z: Callable[[], float]
-    _move_z: Callable[[float], None]
-
-    # offset from top camera to nozzle, same as pnp's `NozzleSettings.offset`
-    offset: Vec2Like = (0, 0)
-    runout_circle: TupleXYR = (0, 0, 0)
-    runout_phase: float = 0
-
-    _pump_enabled: bool = False
-    _valve_enabled: bool = False
-    _pressure: int = 0
-
-    _part: PartModel | None = None
-    _relative_part_pose: Matrix3 = field(init=False, default_factory=Matrix3.create_identity)
-
-    @classmethod
-    def create_left(cls, parent: LumenModel, **kwargs):
-        return cls(
-            _parent=parent,
-            _r=parent.a,
-            _move_r=parent.move_a,
-            _z=parent.z,
-            _move_z=parent.move_z,
-            offset=(-23, -70),
-            **kwargs,
-        )
-
-    @classmethod
-    def create_right(cls, parent: LumenModel, **kwargs):
-        def z():
-            _, z_max = parent.z_limits
-            z = parent.z()
-            return z_max - z
-
-        def move_z(z: float):
-            _, z_max = parent.z_limits
-            z = parent.z()
-            parent.move_z(z_max - z)
-
-        return cls(
-            _parent=parent,
-            _r=parent.b,
-            _move_r=parent.move_b,
-            _z=z,
-            _move_z=move_z,
-            offset=(23, -70),
-            **kwargs,
-        )
-
-    def reset(self):
-        reset_fields(self, exclude=("offset",))
-
-    # Properties and introspection
-
-    def tip_xy(self) -> Vec2:
-        return self.xy() + self.runout_at_tip()
-
-    def runout_at_tip(self):
-        # nozzle runout causes the tip of the nozzle to appear displaced from the nozzle's position. this is
-        # represented by a circle and a phase- for example, runout=(0, 0, 1) and phase=0 would cause the tip to appear
-        # (+1, +0) from the nozzle position when the nozzle is at 0 deg rotation. Changing the phase to 90
-        x, y, r = self.runout_circle
-        center = Vec2(x, y)
-        total_rotation = self.r().degrees + self.runout_phase
-        runout = center + Vec2(r, 0).rotate(Angle(degrees=total_rotation))
-        return runout
-
-    def tip_pose(self) -> Matrix3:
-        return Matrix3.create_translation(self.tip_xy()) @ Matrix3.create_rotation(self.r())
-
-    def part_pose(self) -> Matrix3:
-        return self.tip_pose() @ self._relative_part_pose
-
-    def part(self) -> PartModel | None:
-        return self._part
-
-    # Movement
-
-    def xyzr(self) -> tuple[Vec3, Angle]:
-        xy = self._parent.xy() + Vec2(self.offset)
-        z = self._z()
-        r = self._r()
-        return Vec3(xy, z), r
-
-    def move_xyzr(self, xyz: Vec3Like, r: AngleOrDegrees):
-        xyz = Vec3(xyz)
-        xy = xyz.xy - Vec2(self.offset)
-        self._move_z(xyz.z)
-        self._parent.move_xy(xy)
-        self._move_r(Angle(degrees=r))
-
-    def xyz(self):
-        xyz, _ = self.xyzr()
-        return xyz
-
-    def move_xyz(self, xyz: Vec3Like):
-        self.move_xyzr(xyz, self.r())
-
-    def xy(self) -> Vec2:
-        return self.xyz().xy
-
-    def move_xy(self, xy: Vec2Like):
-        self.move_xyz(Vec3(xy, self.z()))
-
-    def z(self) -> float:
-        return self._z()
-
-    def move_z(self, z: float):
-        self._move_z(z)
-
-    def safe_z(self) -> float:
-        return self._parent.safe_z
-
-    def move_safe_z(self):
-        self._parent.move_safe_z()
-
-    def r(self) -> Angle:
-        return self._r()
-
-    def move_r(self, r: AngleOrDegrees):
-        self._move_r(Angle(degrees=r))
-
-    def move_to_datum(self):
-        self.move_xyz(Vec3(self._parent.datum_xy(), self.safe_z()))
-
-    def move_to_camera(self):
-        self.move_xyz(self._parent.bottom_camera_xyz())
-
-    # Vacuum
-
-    def vacuum_enabled(self) -> bool:
-        return self._valve_enabled and self._pump_enabled
-
-    def enable_vacuum(self):
-        self._valve_enabled = True
-        self._pump_enabled = True
-        self._apply_vacuum_grab_and_drop()
-
-    def disable_vacuum(self):
-        self._valve_enabled = False
-        self._pump_enabled = False
-        self._apply_vacuum_grab_and_drop()
-
-    def pump_enabled(self) -> bool:
-        return self._pump_enabled
-
-    def enable_pump(self):
-        self._pump_enabled = True
-        self._apply_vacuum_grab_and_drop()
-
-    def disable_pump(self):
-        self._pump_enabled = False
-        self._apply_vacuum_grab_and_drop()
-
-    def valve_enabled(self) -> bool:
-        return self._valve_enabled
-
-    def enable_valve(self):
-        self._valve_enabled = True
-        self._apply_vacuum_grab_and_drop()
-
-    def disable_valve(self):
-        self._valve_enabled = False
-        self._apply_vacuum_grab_and_drop()
-
-    def pressure(self) -> int:
-        return self._pressure
-
-    def set_pressure(self, pressure: int):
-        self._pressure = pressure
-
-    # Part grab/drop
-
-    def _apply_vacuum_grab_and_drop(self):
-        if not self._parent.vacuum_grab_enabled:
-            return
-
-        if self.vacuum_enabled():
-            self.grab_part()
-        else:
-            self.drop_part()
-
-    def grab_part(
-        self,
-        *,
-        check_vacuum: bool = True,
-        check_already_has_part: bool = True,
-        use_vacuum_tolerance: bool | float = True,
-    ) -> PartModel | Literal["already_has_part", "vacuum_is_off", "no_part_found"]:
-        """Attempts to 'grab' a part using this nozzle. This succeeds if:
-
-        1. The nozzle's associated vacuum pump is on.
-        2. The nozzle's associated valve is on.
-        3. The nozzle close enough to the part.
-
-        If all checks pass, the part will be attached to the nozzle and removed from the workspace.
-        """
-        if check_already_has_part and self.part() is not None:
-            return "already_has_part"
-
-        if check_vacuum and not self.vacuum_enabled():
-            return "vacuum_is_off"
-
-        match use_vacuum_tolerance:
-            case True:
-                vacuum_tolerance = self._parent.vacuum_grab_tolerance
-            case False:
-                vacuum_tolerance = 1e-6
-            case float() | int():
-                vacuum_tolerance = use_vacuum_tolerance
-
-        part = self._parent.find_part_by_xyz(self.xyz(), tolerance=vacuum_tolerance)
-
-        if part is None:
-            return "no_part_found"
-
-        self.attach_part(part)
-        self._parent.remove_part(part)
-
-        return part
-
-    def drop_part(
-        self, *, check_vacuum: bool = True, gravity: bool = True
-    ) -> PartModel | Literal["no_part", "vacuum_is_on"]:
-        """Attempts to 'drop' this nozzle's part. This succeeds if:
-
-        1. The nozzle has a part attached.
-        2. The nozzle's associated valve is off. (the state of the pump does not matter)
-
-        If all checks pass, the part will be detached from the nozzle, added to the workspace, and moved so it contacts
-        the top of any board below it.
-        """
-        if check_vacuum and self.vacuum_enabled():
-            return "vacuum_is_on"
-
-        if (part := self.detach_part()) is None:
-            return "no_part"
-
-        self._parent.parts.append(part)
-
-        if not gravity:
-            return part
-
-        pose = part.pose()
-        obb = part.posed_obb()
-        thickness = part.thickness()
-
-        board = self._parent.find_board_by_obb2(obb)
-
-        if board:
-            z = self._parent.workplane_z
-        else:
-            z = 0
-
-        part.set_pose(pose, z=z + thickness)
-
-        return part
-
-    @overload
-    def attach_part(self, part: PartModel, /) -> PartModel: ...
-    @overload
-    def attach_part(
-        self, info: PartInfo | str, /, *, offset: Vec2Like = (0, 0), rotation: AngleOrDegrees = 0
-    ) -> PartModel: ...
-    def attach_part(
-        self, part_or_info: PartModel | PartInfo | str, /, *, offset: Vec2Like = (0, 0), rotation: AngleOrDegrees = 0
-    ) -> PartModel:
-        """Attaches a part to this nozzle, effectively making it move and rotate with this nozzle.
-
-        This can be used directly to set the nozzle's current part, but can also be invoked through `grab_part()` and
-        automatically through the vacuum grab/drop logic.
-        """
-        if isinstance(part_or_info, PartModel):
-            part = part_or_info
-        else:
-            part = PartModel.create(
-                part_or_info,
-                position=self.xy() + offset,
-                rotation=self.r() + Angle(degrees=rotation),
-                z_top=self.z(),
-            )
-
-        pose = self.tip_pose()
-        pose_inv = pose.inverse()
-        part_pose = part.pose()
-
-        relative = pose_inv @ part_pose
-        self._relative_part_pose = relative
-
-        part.set_pose(self.part_pose, z=self.z)
-
-        self._part = part
-        return self._part
-
-    def detach_part(self) -> PartModel | None:
-        """Detaches the current part from the nozzle, allow it to be positioned independently of the nozzle.
-
-        This can be used directly to remove the nozzle's current part, but can also be invoked through `drop_part()`
-        and automatically through the vacuum grab/drop logic."""
-        if (part := self._part) is None:
-            return None
-
-        self._part = None
-
-        # this changes the part's pose from a dynamic one (which calls self.part_pose) to a static one.
-        current_pose = part.pose()
-        current_z = part.z()
-        part.set_pose(current_pose, z=current_z)
-
-        return part
-
-    def clear_part(self):
-        self._part = None
-
-
-@dataclass(kw_only=True)
-class CameraModel:
-    _xy: Callable[..., Vec2] = Vec2.zero
-
-    image_size: ImageSize = (1280, 720)
-    pixels_per_mm: float = 100
-    flip_y: bool = True
-    settle_time: float = 0
-    controls: CameraControlValues = field(default_factory=CameraControlValues)
-
-    # optional filters that help approximate the "real" camera.
-    gamma: float | Literal[False] = False
-    shot_noise: float | Literal[False] = False
-    gaussian_noise: float | Literal[False] = False
-    speckle_noise: float | Literal[False] = False
-
-    @classmethod
-    def create_top(cls, xy: Callable[..., Vec2], **kwargs) -> CameraModel:
-        return cls(
-            **kwargs,
-            _xy=xy,
-            image_size=(1280, 720),
-            pixels_per_mm=77,
-            flip_y=True,
-        )
-
-    @classmethod
-    def create_bottom(cls, **kwargs) -> CameraModel:
-        return cls(
-            **kwargs,
-            _xy=lambda: Vec2(200, 150),
-            image_size=(1280, 720),
-            pixels_per_mm=31,
-            flip_y=True,
-            # NOTE: This is an empirical value that works well enough for simulating the bottom camera, we could
-            # get fancier and change this with the camera control's exposure.
-            gamma=1.8,
-            # shot_noise=0.05,
-            # gaussian_noise=0.01,
-            # speckle_noise=0.02,
-        )
-
-    def xy(self) -> Vec2:
-        return self._xy()
-
-    def pose(self) -> CameraPose:
-        return CameraPose.create_from_known_properties(
-            position=self.xy(),
-            image_size=self.image_size,
-            pixels_per_mm=self.pixels_per_mm,
-            flip_y=self.flip_y,
-        )

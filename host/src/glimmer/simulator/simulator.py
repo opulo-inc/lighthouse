@@ -6,17 +6,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .models import LumenModel
+from .models import Lumen
 from .visualizer import Visualizer
 
 
 @dataclass
 class Simulator:
-    lumen: LumenModel = field(init=False)
+    lumen: Lumen = field(init=False)
     visualizer: Visualizer = field(init=False)
 
     def __post_init__(self):
-        self.lumen = LumenModel()
+        self.lumen = Lumen()
         self.visualizer = Visualizer(lumen=self.lumen)
 
     def reset(self):

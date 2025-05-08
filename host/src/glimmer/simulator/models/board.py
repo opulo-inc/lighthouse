@@ -4,60 +4,18 @@
 
 from __future__ import annotations
 
-import functools
 from dataclasses import dataclass
 
-from glimmer.common import resources
-from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import AngleOrDegrees, OBBox2, Vec2, Vec2Like
 from glimmer.pnp.board_pose import BoardPose
 
-type TupleRGBA8 = tuple[int, int, int, int]
-type TupleXYZAB = tuple[float, float, float, float, float]
-
-_RESOURCES_ROOT = resources.package_path("resources", anchor="glimmer.simulator")
+from .board_info import BoardInfo
 
 
 @dataclass(kw_only=True)
-class BoardInfo:
-    name: str = ""
-    width: float = 0
-    height: float = 0
-    # NOTE: origin is from the bottom-left of the board.
-    origin: Vec2Like = (0, 0)
-    thickness: float = 1.6
-    image: SkiaSVGImage
+class Board:
+    """An instance of a board."""
 
-    @classmethod
-    @functools.lru_cache
-    def load(cls, name: str) -> BoardInfo:
-        root = _RESOURCES_ROOT / f"boards/{name}"
-        info = resources.read_toml(root / "board.toml")
-        image_path = root / info["image"]
-        image = SkiaSVGImage.load(image_path)
-
-        width = info.get("width", image.intrinsic_width)
-        height = info.get("height", image.intrinsic_height)
-
-        assert width > 0
-        assert height > 0
-
-        board = cls(
-            name=info["name"],
-            width=width,
-            height=height,
-            image=image,
-            thickness=info.get("thickness", 1.6),
-            origin=tuple(info.get("origin", (0, 0))),
-        )
-        return board
-
-    def size(self):
-        return self.width, self.height
-
-
-@dataclass(kw_only=True)
-class BoardModel:
     info: BoardInfo
     position: Vec2Like
     rotation: AngleOrDegrees = 0

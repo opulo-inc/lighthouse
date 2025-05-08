@@ -7,16 +7,16 @@
 
 import pytest
 
+import glimmer.simulator as sim
 from glimmer.machineio import MarlinRS485IO
-from glimmer.simulator import PhotonFeederModel, VirtualSerialSimulatorFixture, VirtualSerialSimulatorGCodeIOFixture
 
 from . import PhotonFeederError, PhotonIO, PhotonNoReplyError
 
 
 @pytest.fixture
 def photonio(
-    virtual_serial_simulator: VirtualSerialSimulatorFixture,
-    virtual_serial_simulator_gcodeio: VirtualSerialSimulatorGCodeIOFixture,
+    virtual_serial_simulator: sim.VirtualSerialSimulatorFixture,
+    virtual_serial_simulator_gcodeio: sim.VirtualSerialSimulatorGCodeIOFixture,
 ) -> PhotonIO:
     virtual_serial_simulator.reset()
     rs485 = MarlinRS485IO(virtual_serial_simulator_gcodeio)
@@ -24,11 +24,11 @@ def photonio(
 
 
 @pytest.fixture
-def simulated_feeders(virtual_serial_simulator: VirtualSerialSimulatorFixture) -> list[PhotonFeederModel]:
+def simulated_feeders(virtual_serial_simulator: sim.VirtualSerialSimulatorFixture) -> list[sim.PhotonFeeder]:
     return virtual_serial_simulator.lumen.photon.feeders
 
 
-def test_get_feeder_uuid(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+def test_get_feeder_uuid(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     uuid = photonio.get_uuid(1)
     assert uuid is not None
     assert uuid.endswith("01")
@@ -38,7 +38,7 @@ def test_get_feeder_uuid(photonio: PhotonIO, simulated_feeders: list[PhotonFeede
     assert uuid is None
 
 
-def test_scan(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+def test_scan(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     for n in range(0, 51, 2):
         simulated_feeders[n].present = False
 
@@ -50,7 +50,7 @@ def test_scan(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
     assert found[1].endswith("01")
 
 
-def test_get_protocol_version(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+def test_get_protocol_version(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     version = photonio.get_protocol_version(1)
     assert version == 1
 
@@ -59,7 +59,7 @@ def test_get_protocol_version(photonio: PhotonIO, simulated_feeders: list[Photon
     assert version is None
 
 
-def test_initialize(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+def test_initialize(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     uuid = photonio.get_uuid(1)
     assert uuid is not None
     photonio.initialize(1, uuid)
@@ -70,7 +70,7 @@ def test_initialize(photonio: PhotonIO, simulated_feeders: list[PhotonFeederMode
         photonio.initialize(2, uuid)
 
 
-def test_move(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+def test_move(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     uuid = photonio.get_uuid(1)
     assert uuid is not None
     photonio.initialize(1, uuid)
@@ -92,7 +92,7 @@ def test_move(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
     assert simulated_feeders[1].distance_fed == -100
 
 
-def test_move_error(photonio: PhotonIO, simulated_feeders: list[PhotonFeederModel]):
+def test_move_error(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     # Uninitialized feeder
     with pytest.raises(PhotonFeederError, match="UNINITIALIZED_FEEDER"):
         _ = photonio.feed(1, 100)
@@ -105,9 +105,9 @@ def test_move_error(photonio: PhotonIO, simulated_feeders: list[PhotonFeederMode
 
 
 def test_program_floor(
-    virtual_serial_simulator: VirtualSerialSimulatorFixture,
+    virtual_serial_simulator: sim.VirtualSerialSimulatorFixture,
     photonio: PhotonIO,
-    simulated_feeders: list[PhotonFeederModel],
+    simulated_feeders: list[sim.PhotonFeeder],
 ):
     # Default state simulates a fully bootstraped machine, so there should be *no* uninitialized feeders hanging out.
     target_uuid = photonio.find_uninitialized()

@@ -9,7 +9,7 @@ from typing import Literal
 
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import CameraPose, ImageSize
-from glimmer.simulator.models import BoardModel, LumenModel
+from glimmer.simulator.models import Board, Lumen
 from glimmer.vision import VisionImage, filters
 from glimmer.vision.image_grid_chart import ImageGridChart
 
@@ -22,13 +22,13 @@ type ViewName = Literal["top", "bottom", "overview", "profile"]
 
 @dataclass(kw_only=True)
 class Visualizer:
-    lumen: LumenModel
+    lumen: Lumen
     context: Context = field(default_factory=Context)
     scene: SimulatorScene = field(default_factory=SimulatorScene)
 
     overview_render_size: ImageSize = (2000, 2000)
 
-    def update(self, lumen: LumenModel | None = None):
+    def update(self, lumen: Lumen | None = None):
         self.lumen = lumen or self.lumen
         self.scene.update(self.lumen, self.context)
 
@@ -66,7 +66,7 @@ class Visualizer:
     def render_board(
         self,
         *,
-        board: BoardModel | int = 0,
+        board: Board | int = 0,
         render_size: ImageSize = (1024, 1024),
         padding: float = 5,
     ) -> VisionImage:

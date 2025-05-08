@@ -4,18 +4,13 @@
 
 from __future__ import annotations
 
-import functools
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import overload
 
-from glimmer.common import resources
-from glimmer.common.canvas2d import ImageBitmap
 from glimmer.common.geometry import (
     Angle,
     AngleOrDegrees,
-    BBox2,
     BBox3,
     Matrix3,
     OBBox2,
@@ -24,62 +19,13 @@ from glimmer.common.geometry import (
     Vec3,
 )
 
-_RESOURCES_ROOT = resources.package_path("resources", anchor="glimmer.simulator")
+from .part_info import PartInfo
 
 
 @dataclass(kw_only=True)
-class PartInfo:
-    name: str = ""
-    width: float = 0
-    height: float = 0
-    thickness: float = 0
-    anchor: Vec2Like = (0, 0)
-    pixels_per_mm: float = 0
+class Part:
+    """An instance of a part."""
 
-    _top_image_path: Path
-    _bottom_image_path: Path
-
-    @classmethod
-    @functools.lru_cache
-    def load(cls, name: str) -> PartInfo:
-        root = _RESOURCES_ROOT / f"parts/{name}"
-        info = resources.read_toml(root / "part.toml")
-        part = cls(
-            name=info["name"],
-            width=info["width"],
-            height=info["height"],
-            thickness=info["thickness"],
-            anchor=tuple(info["anchor"]),
-            pixels_per_mm=info["pixels_per_mm"],
-            _top_image_path=root / "top.png",
-            _bottom_image_path=root / "bottom.png",
-        )
-        return part
-
-    @classmethod
-    @functools.cache
-    def list(cls) -> list[str]:
-        tomls = _RESOURCES_ROOT.glob("parts/**/part.toml")
-        return sorted([info.parent.name for info in tomls])
-
-    @functools.cached_property
-    def top_image(self) -> ImageBitmap:
-        return resources.read_image(self._top_image_path)
-
-    @functools.cached_property
-    def bottom_image(self) -> ImageBitmap:
-        return resources.read_image(self._bottom_image_path)
-
-    def bbox2(self):
-        return BBox2.create_center_and_size(self.anchor, (self.width, self.height))
-
-    def bbox3(self):
-        bb2 = self.bbox2()
-        return BBox3(Vec3(bb2.start, 0), Vec3(bb2.end, self.thickness))
-
-
-@dataclass(kw_only=True)
-class PartModel:
     info: PartInfo
 
     _z: float | Callable[..., float] = 0
@@ -94,7 +40,7 @@ class PartModel:
         rotation: AngleOrDegrees = 0,
         z_top: float | None = None,
         z_bottom: float | None = None,
-    ) -> PartModel:
+    ) -> Part:
         if isinstance(info, str):
             info = PartInfo.load(info)
 

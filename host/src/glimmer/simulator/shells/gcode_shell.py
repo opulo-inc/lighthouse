@@ -13,7 +13,7 @@ from loglady import Logger
 
 from glimmer.common import logging
 from glimmer.machineio import gcode
-from glimmer.simulator.models import LumenModel, PhotonModel
+from glimmer.simulator.models import Lumen, Photon
 from glimmer.simulator.simulator import Simulator
 
 
@@ -38,15 +38,15 @@ class GCodeShell:
     i2c_mux: int = 0
 
     _replies: list[str] = field(init=False, default_factory=list)
-    _i2c: _MarlinI2CModel = field(init=False, default_factory=lambda: _MarlinI2CModel())
+    _i2c: _MarlinI2C = field(init=False, default_factory=lambda: _MarlinI2C())
     _log: Logger = field(init=False, default_factory=lambda: logging.bind(prefix="simulator.gcode"))
 
     @property
-    def lumen(self) -> LumenModel:
+    def lumen(self) -> Lumen:
         return self.simulator.lumen
 
     @property
-    def photon(self) -> PhotonModel:
+    def photon(self) -> Photon:
         return self.lumen.photon
 
     def _writeln(self, line: str):
@@ -440,7 +440,7 @@ class GCodeShell:
 
 
 @dataclass(kw_only=True)
-class _MarlinI2CModel:
+class _MarlinI2C:
     addr: int = 0
     buf: bytearray = field(default_factory=bytearray)
     count: int = 0

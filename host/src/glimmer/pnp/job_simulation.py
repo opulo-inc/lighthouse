@@ -23,10 +23,10 @@ from typing import Any, cast, override
 
 import numpy as np
 
+import glimmer.simulator as sim
 from glimmer.common import colormaps
 from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like, Vec3
 from glimmer.common.numpy_ext import Float64Array1D
-from glimmer.simulator import BoardModel, LumenModel, PartInfo, PartModel, Simulator
 from glimmer.vision import Annotation, Annotator, VisionImage
 
 from .board_posed_placements import BoardPosedPlacements
@@ -34,17 +34,21 @@ from .job import IFeederService  # TODO: Move IFeederService elsewhere, don't im
 from .placement_info import PlacementInfo
 from .placement_pose import PlacementPose
 
+type JobPartName = str
+type JobBoardName = str
+
 
 @dataclass(kw_only=True)
 class JobSimulation:
-    simulator: Simulator
+    simulator: sim.Simulator
 
     feeder_configs: list[FeederConfig] = field(default_factory=list)
     board_configs: list[BoardConfig] = field(default_factory=list)
 
-    parts: dict[str, PartInfo] = field(default_factory=dict)
+    parts: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
     """mapping of job parts to simulated parts"""
-    boards: dict[str, BoardModel] = field(default_factory=dict)
+
+    boards: dict[JobBoardName, sim.Board] = field(default_factory=dict)
     """mapping of simulated boards by job name"""
 
     feeders: SimulatedFeederService = field(default_factory=lambda: SimulatedFeederService())
@@ -53,9 +57,9 @@ class JobSimulation:
     max_rotational_error: float = 5
 
     @classmethod
-    def create_from_tomldata(cls, *, simulator: Simulator, tomldata: dict[str, Any]):
-        parts: dict[str, PartInfo] = {
-            job_part: PartInfo.load(sim_part) for job_part, sim_part in tomldata["parts"].items()
+    def create_from_tomldata(cls, *, simulator: sim.Simulator, tomldata: dict[str, Any]):
+        parts: dict[JobPartName, sim.PartInfo] = {
+            job_part: sim.PartInfo.load(sim_part) for job_part, sim_part in tomldata["parts"].items()
         }
         feeder_configs = [FeederConfig(**data) for data in tomldata.get("feeders", [])]
         board_configs = [BoardConfig(**data) for data in tomldata.get("boards", [])]
@@ -83,7 +87,7 @@ class JobSimulation:
         for config in self.feeder_configs:
             self.feeders.add_feeder(self.simulator.lumen, config.job_part)
 
-    def render_board(self, board: BoardModel | str, render_size: ImageSize = (2000, 2000)) -> VisionImage:
+    def render_board(self, board: sim.Board | JobBoardName, render_size: ImageSize = (2000, 2000)) -> VisionImage:
         simulator = self.simulator
         lumen = self.simulator.lumen
 
@@ -102,16 +106,16 @@ class JobSimulation:
 
     def check_board_placements(
         self,
-        board: BoardModel | str,
-        parts_and_placements: Sequence[tuple[PartInfo | str, PlacementInfo]],
+        board: sim.Board | JobBoardName,
+        parts_and_placements: Sequence[tuple[sim.PartInfo | JobPartName, PlacementInfo]],
     ) -> CheckPlacementsResult:
-        lumen: LumenModel = self.simulator.lumen
+        lumen: sim.Lumen = self.simulator.lumen
 
         if isinstance(board, str):
             board = self.boards[board]
 
         parts_and_placements_ = [
-            (part if isinstance(part, PartInfo) else self.parts[part], placement)
+            (part if isinstance(part, sim.PartInfo) else self.parts[part], placement)
             for part, placement in parts_and_placements
         ]
 
@@ -154,12 +158,12 @@ class JobSimulation:
 
 @dataclass(kw_only=True)
 class FeederConfig:
-    job_part: str
+    job_part: JobPartName
 
 
 @dataclass(kw_only=True)
 class BoardConfig:
-    job_name: str
+    job_name: JobBoardName
     simulator_name: str
     position: Vec2Like = (0, 0)
     rotation: AngleOrDegrees = 0
@@ -167,15 +171,15 @@ class BoardConfig:
 
 @dataclass(kw_only=True)
 class SimulatedFeederService(IFeederService):
-    parts: dict[str, PartInfo] = field(default_factory=dict)
+    parts: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
     """mapping of job parts to simulated parts"""
-    feeders: dict[str, SimpleSimulatedFeeder] = field(default_factory=dict)
+    feeders: dict[JobPartName, SimpleSimulatedFeeder] = field(default_factory=dict)
     """mapping of job parts to feeders"""
 
     pick_xy_start: Vec2Like = (50, 50)
     pick_xy_step: Vec2Like = (10, 0)
 
-    def add_feeder(self, lumen: LumenModel, job_part: str) -> SimpleSimulatedFeeder:
+    def add_feeder(self, lumen: sim.Lumen, job_part: JobPartName) -> SimpleSimulatedFeeder:
         pick_xy = Vec2(self.pick_xy_start) + Vec2(self.pick_xy_step).scale(len(self.feeders))
         feeder = SimpleSimulatedFeeder(
             lumen=lumen,
@@ -192,8 +196,8 @@ class SimulatedFeederService(IFeederService):
 
 @dataclass(kw_only=True)
 class SimpleSimulatedFeeder:
-    lumen: LumenModel
-    part: PartInfo
+    lumen: sim.Lumen
+    part: sim.PartInfo
     pick_xy: Vec2Like
 
     def feed(self) -> Vec3:
@@ -204,7 +208,7 @@ class SimpleSimulatedFeeder:
 
 @dataclass
 class CheckPlacementsResult:
-    actual_board: BoardModel
+    actual_board: sim.Board
     items: dict[str, CheckPlacementsResultItem]
     board_view: VisionImage
     max_positional_error: float
@@ -240,8 +244,8 @@ class CheckPlacementsResult:
 @dataclass
 class CheckPlacementsResultItem:
     placement: PlacementInfo
-    expected_part: PartInfo
-    actual_part: PartModel | None
+    expected_part: sim.PartInfo
+    actual_part: sim.Part | None
     expected_pose: PlacementPose
     max_positional_error: float
     max_rotational_error: float

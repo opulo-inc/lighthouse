@@ -8,12 +8,12 @@ import pytest
 
 from glimmer.common.geometry import Vec2, Vec3
 
-from .lumen import LumenModel
-from .part import PartModel
+from .lumen import Lumen
+from .part import Part
 
 
 def test_move_limits():
-    l = LumenModel()
+    l = Lumen()
 
     l.move_xyz((-10, -10, -10))
     assert l.xyz() == (0, 0, 0)
@@ -29,7 +29,7 @@ def test_move_limits():
 
 
 def test_add_part():
-    l = LumenModel()
+    l = Lumen()
     part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
 
     assert part.xy() == (100, 100)
@@ -40,7 +40,7 @@ def test_add_part():
 
 
 def test_grab_part():
-    l = LumenModel()
+    l = Lumen()
     n = l.left_nozzle
     part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
 
@@ -54,7 +54,7 @@ def test_grab_part():
 
 
 def test_grab_part_miss():
-    l = LumenModel()
+    l = Lumen()
     n = l.left_nozzle
     # Disable automatically grabbing for these tests.
     l.vacuum_drop_enabled = False
@@ -102,7 +102,7 @@ def test_grab_part_miss():
     ],
 )
 def test_grabbed_part_transformation(dx: float, dy: float, dr: float):
-    l = LumenModel()
+    l = Lumen()
     n = l.left_nozzle
     start_xy = Vec2(100, 100)
     start_r = 45
@@ -133,7 +133,7 @@ def test_grabbed_part_transformation(dx: float, dy: float, dr: float):
 
 
 def test_drop_part():
-    l = LumenModel()
+    l = Lumen()
     n = l.left_nozzle
     n.attach_part("LQFP-32_5x5mm_P0.5mm", rotation=45)
 
@@ -157,7 +157,7 @@ def test_drop_part():
 
 
 def test_drop_part_with_offset():
-    l = LumenModel()
+    l = Lumen()
     n = l.left_nozzle
     n.attach_part("LQFP-32_5x5mm_P0.5mm", rotation=45, offset=(1, 1))
 
@@ -169,7 +169,7 @@ def test_drop_part_with_offset():
 
     dropped_part = l.parts[0]
 
-    assert isinstance(dropped_part, PartModel), "should return the dropped part"
+    assert isinstance(dropped_part, Part), "should return the dropped part"
     assert dropped_part.xy() == l.datum_xy() + Vec2(1, 1), "should be positioned on the datum board with offset"
     assert dropped_part.r().degrees == pytest.approx(45), "should retain rotation"
 
@@ -199,7 +199,7 @@ def test_drop_part_with_offset():
     ],
 )
 def test_grab_and_drop_no_change(offset_x: float, offset_y: float, start_r: float):
-    l = LumenModel()
+    l = Lumen()
     n = l.left_nozzle
     start_xy = l.datum_xy() + Vec2(offset_x, offset_y)
     part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=start_xy, rotation=start_r)
@@ -242,7 +242,7 @@ def test_grab_and_drop_no_change(offset_x: float, offset_y: float, start_r: floa
     ],
 )
 def test_grab_and_drop_rotate_to_zero(offset_x: float, offset_y: float, start_r: float):
-    l = LumenModel()
+    l = Lumen()
     n = l.left_nozzle
     offset_xy = Vec2(offset_x, offset_y)
     start_xy = l.datum_xy() + offset_xy

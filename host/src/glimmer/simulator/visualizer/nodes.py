@@ -12,7 +12,7 @@ from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Color
 from glimmer.common.canvas2d.skia import SkiaSVGImage
 from glimmer.common.geometry import Angle, BBox2, CameraPose, Matrix3, Vec2, Vec2Like
-from glimmer.simulator.models import BoardModel, LumenModel, NozzleModel, PartModel
+from glimmer.simulator.models import Board, Lumen, Nozzle, Part
 from glimmer.vision import Drawing
 
 from .helpers import draw_image_upright, is_visible_in_profile
@@ -33,7 +33,7 @@ class Context:
 
 @dataclass(kw_only=True)
 class Node:
-    state: LumenModel = field(default_factory=LumenModel)
+    state: Lumen = field(default_factory=Lumen)
     context: Context = field(default_factory=Context)
 
     def reify[T, S](self: S, fn_or_value: ValueOrFn[T, S]) -> T:
@@ -43,7 +43,7 @@ class Node:
             case _:
                 return fn_or_value
 
-    def update(self, state: LumenModel, context: Context):
+    def update(self, state: Lumen, context: Context):
         self.state = state
         self.context = context
 
@@ -57,13 +57,13 @@ class ContainerNode(Node):
 
     @final
     @override
-    def update(self, state: LumenModel, context: Context):
+    def update(self, state: Lumen, context: Context):
         super().update(state=state, context=context)
         self.update_self(state=state, context=context)
         for child in self.children:
             child.update(state=state, context=context)
 
-    def update_self(self, state: LumenModel, context: Context):
+    def update_self(self, state: Lumen, context: Context):
         pass
 
     @final
@@ -142,7 +142,7 @@ class WorkspacePartsNode(Node):
 class BoardNode(Node):
     """Displays a single board"""
 
-    board_state: ValueOrFn[BoardModel]
+    board_state: ValueOrFn[Board]
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
@@ -264,7 +264,7 @@ class NozzleNode(ContainerNode):
         (0.44, 0, "#000000"),
     ]
 
-    nozzle_state: ValueOrFn[NozzleModel]
+    nozzle_state: ValueOrFn[Nozzle]
     focal_length: float = 50
     color: Color = "#0ffa"
     part: PartNode = field(init=False)
@@ -406,7 +406,7 @@ class NozzleNode(ContainerNode):
 class PartNode(Node):
     """Displays a part using the appropriate image and dimensions for top/bottom views."""
 
-    part: ValueOrFn[PartModel | None]
+    part: ValueOrFn[Part | None]
     show_in_bottom_view: bool = False
 
     @override

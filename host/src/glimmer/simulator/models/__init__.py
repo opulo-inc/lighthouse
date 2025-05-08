@@ -2,22 +2,26 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .board import BoardInfo, BoardModel
-from .lumen import CameraModel, LumenModel, NozzleModel
-from .part import PartInfo, PartModel
-from .photon import PhotonFeederModel, PhotonModel
+from .board import Board
+from .board_info import BoardInfo
+from .camera import Camera
+from .lumen import Lumen
+from .nozzle import Nozzle
+from .part import Part
+from .part_info import PartInfo
+from .photon import Photon, PhotonFeeder
 from .types import TupleRGBA8, TupleXYZAB
 
 __all__ = [
+    "Board",
     "BoardInfo",
-    "BoardModel",
-    "CameraModel",
-    "LumenModel",
-    "NozzleModel",
+    "Camera",
+    "Lumen",
+    "Nozzle",
+    "Part",
     "PartInfo",
-    "PartModel",
-    "PhotonFeederModel",
-    "PhotonModel",
+    "Photon",
+    "PhotonFeeder",
     "TupleRGBA8",
     "TupleXYZAB",
 ]
