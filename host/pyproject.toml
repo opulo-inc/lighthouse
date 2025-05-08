@@ -183,6 +183,8 @@ ignore = [
     "PIE790", # unnecessary-placeholder
     # Don't yell about logging.exception, as we use loglady and not the standard logging module.
     "TRY400", # error-instead-of-exception
+    # Don't yell about being explicit with pytest.fixture()'s scope.
+    "PT003", # pytest-extraneous-scope-function
 ]
 unfixable = [
     # Don't touch unused imports
