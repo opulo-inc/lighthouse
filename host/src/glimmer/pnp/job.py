@@ -71,6 +71,9 @@ class Board:
         assert self.rough_rotation is not None
         return BoardPose.create_from_position_and_rotation(position=self.rough_position, rotation=self.rough_rotation)
 
+    def placeable_placements(self) -> dict[str, Placement]:
+        return {ref: p for ref, p in self.placements.items() if p.is_placeable()}
+
 
 @dataclass
 class Placement:
@@ -78,6 +81,13 @@ class Placement:
     part: str | None
     is_enabled: bool = True
     is_fiducial: bool = False
+
+    @property
+    def reference(self) -> str:
+        return self.info.reference
+
+    def is_placeable(self) -> bool:
+        return self.part is not None and self.is_enabled and not self.is_fiducial
 
 
 @dataclass

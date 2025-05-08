@@ -1,105 +1,209 @@
-# Copyright (c) 2024 Opulo, Inc
+# Copyright (c) 2025 Opulo, Inc
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
-# Copyright (c) 2024 Opulo, Inc
-# Published under the Mozilla Public License
-# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+"""Helper for setting up, running, and evaluating jobs in the simulator.
+
+A general idea here is that this shouldn't have any insight into how the job itself is configured,
+represented, or executed. This should treat the whole thing as a black box, and really only focus on
+setting up the initial simulator state by adding boards and virtual feeders, and then evaluating observed
+placements *after* the job. As such, this shouldn't import anything from the `job` package.
+
+There are a few bits of information that are shared with the job - the "names" of the boards, parts, and feeders, so
+that we can setup the simulator and map part names to simulator parts.
+"""
 
 from __future__ import annotations
 
 import functools
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from math import inf
+from typing import Any, override
 
 import numpy as np
 
 from glimmer.common import colormaps
-from glimmer.common.geometry import Angle, Vec2
-from glimmer.common.geometry.obbox2 import OBBox2
-from glimmer.pnp.placement_pose import PlacementPose
-from glimmer.simulator import Simulator
-from glimmer.simulator.models.board import BoardModel
-from glimmer.simulator.models.part import PartInfo, PartModel
-from glimmer.vision.annotation import Annotator
-from glimmer.vision.image import VisionImage
-from glimmer.vision.timeline import Annotation
+from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like, Vec3
+from glimmer.simulator import BoardModel, LumenModel, PartInfo, PartModel, Simulator
+from glimmer.vision import Annotation, Annotator, VisionImage
 
 from .board_posed_placements import BoardPosedPlacements
-from .job import Board, Job, Placement
+from .job import IFeederService  # TODO: Move IFeederService elsewhere, don't import anything from job.
+from .placement_info import PlacementInfo
+from .placement_pose import PlacementPose
 
 
-def check_placements(
-    *,
-    simulator: Simulator,
-    job: Job,
-    job_parts_to_simulator_parts: dict[str, PartInfo],
-    expected_board: Board,
-    actual_board: BoardModel,
-    # TODO: Figure out better values for these.
-    max_positional_error=0.5,
-    max_rotational_error=5,
-) -> CheckPlacementsResult:
-    lumen = simulator.lumen
+@dataclass(kw_only=True)
+class JobSimulation:
+    simulator: Simulator
 
-    # TODO: Check actual board pose vs expected pose?
+    parts: dict[str, PartInfo]
+    """mapping of job parts to simulated parts"""
 
-    expected_placements: list[Placement] = [
-        # TODO: Move this into Job/Board
-        p
-        for p in expected_board.placements.values()
-        if p.is_enabled and not p.is_fiducial
-    ]
+    feeder_configs: list[FeederConfig]
+    board_configs: list[BoardConfig]
 
-    expected_poses = BoardPosedPlacements(
-        board_pose=actual_board.pose(),
-        placements=[p.info for p in expected_placements],
-    )
+    boards: dict[str, BoardModel]
+    """mapping of simulated boards by job name"""
 
-    items = {}
+    feeders: SimulatedFeederService
 
-    for expected_placement in expected_placements:
-        reference = expected_placement.info.reference
-        expected_pose = expected_poses[reference]
+    max_positional_error: float = 0.5
+    max_rotational_error: float = 5
 
-        if expected_placement.part is None:
-            continue
+    @classmethod
+    def create_from_tomldata(cls, *, simulator: Simulator, tomldata: dict[str, Any]):
+        parts: dict[str, PartInfo] = {
+            job_part: PartInfo.load(sim_part) for job_part, sim_part in tomldata["parts"].items()
+        }
+        feeder_configs = [FeederConfig(**data) for data in tomldata.get("feeders", [])]
+        board_configs = [BoardConfig(**data) for data in tomldata.get("boards", [])]
 
-        expected_part = job_parts_to_simulator_parts[expected_placement.part]
+        instance = cls(
+            simulator=simulator,
+            parts=parts,
+            feeder_configs=feeder_configs,
+            board_configs=board_configs,
+            boards={},
+            feeders=SimulatedFeederService(parts=parts),
+        )
+        return instance
 
-        actual_part = lumen.find_part_by_xy(expected_pose.world_position(), tolerance=1e-1)
+    def setup_simulator(self):
+        for config in self.board_configs:
+            board = self.simulator.lumen.add_board(
+                config.simulator_name,
+                position=config.position,
+                rotation=config.rotation,
+            )
+            self.boards[config.job_name] = board
 
-        items[expected_pose.info.reference] = CheckPlacementsResultItem(
-            expected_placement=expected_placement,
-            expected_part=expected_part,
-            actual_part=actual_part,
-            expected_pose=expected_pose,
-            max_positional_error=max_positional_error,
-            max_rotational_error=max_rotational_error,
+        for config in self.feeder_configs:
+            self.feeders.add_feeder(self.simulator.lumen, config.job_part)
+
+    def render_board(self, board: BoardModel | str, render_size: ImageSize = (2000, 2000)) -> VisionImage:
+        simulator = self.simulator
+        lumen = self.simulator.lumen
+
+        if isinstance(board, str):
+            board = self.boards[board]
+
+        # Move the head out of the way
+        xy = lumen.xy()
+        lumen.move_to_datum()
+
+        board_view = simulator.visualizer.render_board(board=board, render_size=render_size)
+
+        lumen.move_xy(xy)
+
+        return board_view
+
+    def check_board_placements(
+        self,
+        board: BoardModel | str,
+        parts_and_placements: Sequence[tuple[PartInfo | str, PlacementInfo]],
+    ) -> CheckPlacementsResult:
+        lumen: LumenModel = self.simulator.lumen
+
+        if isinstance(board, str):
+            board = self.boards[board]
+
+        parts_and_placements_ = [
+            (part if isinstance(part, PartInfo) else self.parts[part], placement)
+            for part, placement in parts_and_placements
+        ]
+
+        expected_poses = BoardPosedPlacements(
+            board_pose=board.pose(),
+            placements=[placement for _, placement in parts_and_placements],
         )
 
-    lumen.move_to_datum()
-    board_view = simulator.visualizer.render_board(board=actual_board, render_size=(2000, 2000))
+        items = {}
 
-    return CheckPlacementsResult(
-        job=job,
-        expected_board=expected_board,
-        actual_board=actual_board,
-        board_view=board_view,
-        items=items,
-    )
+        for part, placement in parts_and_placements_:
+            reference = placement.reference
+            expected_pose = expected_poses[reference]
+
+            actual_part = lumen.find_part_by_xy(expected_pose.world_position(), tolerance=1e-1)
+
+            items[placement.reference] = CheckPlacementsResultItem(
+                placement=placement,
+                expected_part=part,
+                actual_part=actual_part,
+                expected_pose=expected_pose,
+                max_positional_error=self.max_positional_error,
+                max_rotational_error=self.max_rotational_error,
+            )
+
+        board_view = self.render_board(board)
+
+        return CheckPlacementsResult(
+            actual_board=board,
+            board_view=board_view,
+            items=items,
+            max_positional_error=self.max_positional_error,
+            max_rotational_error=self.max_positional_error,
+        )
+
+
+@dataclass(kw_only=True)
+class FeederConfig:
+    job_part: str
+
+
+@dataclass(kw_only=True)
+class BoardConfig:
+    job_name: str
+    simulator_name: str
+    position: Vec2Like = (0, 0)
+    rotation: AngleOrDegrees = 0
+
+
+@dataclass(kw_only=True)
+class SimulatedFeederService(IFeederService):
+    parts: dict[str, PartInfo] = field(default_factory=dict)
+    """mapping of job parts to simulated parts"""
+    feeders: dict[str, SimpleSimulatedFeeder] = field(default_factory=dict)
+    """mapping of job parts to feeders"""
+
+    pick_xy_start: Vec2Like = (50, 50)
+    pick_xy_step: Vec2Like = (10, 0)
+
+    def add_feeder(self, lumen: LumenModel, job_part: str) -> SimpleSimulatedFeeder:
+        pick_xy = Vec2(self.pick_xy_start) + Vec2(self.pick_xy_step).scale(len(self.feeders))
+        feeder = SimpleSimulatedFeeder(
+            lumen=lumen,
+            part=self.parts[job_part],
+            pick_xy=pick_xy,
+        )
+        self.feeders[job_part] = feeder
+        return feeder
+
+    @override
+    def feed_part(self, part: str) -> Vec3:
+        return self.feeders[part].feed()
+
+
+@dataclass(kw_only=True)
+class SimpleSimulatedFeeder:
+    lumen: LumenModel
+    part: PartInfo
+    pick_xy: Vec2Like
+
+    def feed(self) -> Vec3:
+        xyz = Vec3(self.pick_xy, self.lumen.workplane_z)
+        self.lumen.add_part(self.part, position=xyz.xy, z_bottom=xyz.z)
+        return xyz
 
 
 @dataclass
 class CheckPlacementsResult:
-    job: Job
-    expected_board: Board
     actual_board: BoardModel
     items: dict[str, CheckPlacementsResultItem]
-
     board_view: VisionImage
-
-    max_positional_error: float = 0.5
-    max_rotational_error: float = 5
+    max_positional_error: float
+    max_rotational_error: float
 
     def assert_self(self):
         for reference, item in self.items.items():
@@ -124,12 +228,12 @@ class CheckPlacementsResult:
 
 @dataclass
 class CheckPlacementsResultItem:
-    expected_placement: Placement
+    placement: PlacementInfo
     expected_part: PartInfo
     actual_part: PartModel | None
     expected_pose: PlacementPose
-    max_positional_error: float = 0.5
-    max_rotational_error: float = 5
+    max_positional_error: float
+    max_rotational_error: float
 
     @functools.cached_property
     def error(self) -> float:
@@ -168,7 +272,7 @@ class CheckPlacementsResultItem:
         )
 
     def draw(self, annotator: Annotator):
-        reference = self.expected_placement.info.reference
+        reference = self.placement.reference
         error = self.error
         expected_obb = self.expected_obb
         actual_xy = self.actual_part.xy() if self.actual_part is not None else None

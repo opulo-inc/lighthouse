@@ -1,9 +1,4 @@
-[board]
-name = "hydrogen"
-position = [300, 200]
-rotation = 0
-
-[part_map]
+[parts]
 "R-0603-51R" = "R_0603_1608Metric"
 "OPA4991" = "TSSOP-14_4.4x5mm_P0.65mm"
 "C-0805-10u" = "C_0805_2012Metric"
@@ -12,6 +7,12 @@ rotation = 0
 "D-SOD-123-30V" = "D_SOD-123"
 "LM358PWR" = "TSSOP-8_4.4x3mm_P0.65mm"
 "R-0603-1K5" = "R_0603_1608Metric"
+
+[[boards]]
+job_name = "hydrogen"
+simulator_name = "hydrogen"
+position = [300, 200]
+rotation = 0
 
 [[feeders]]
 job_part = "R-0603-51R"

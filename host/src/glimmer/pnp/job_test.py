@@ -4,20 +4,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Protocol, override
+from typing import Any
 
 import pytest
 
 from glimmer.common import resources
-from glimmer.common.geometry import Vec2, Vec2Like, Vec3
+from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import first
 from glimmer.machineio import LumenMotionController, MarlinI2CIO
-from glimmer.pnp.job_simulation import check_placements
+from glimmer.pnp.job_simulation import JobSimulation
 from glimmer.simulator import CameraIOShell, LumenModel, Simulator
-from glimmer.simulator.models.part import PartInfo
 
-from .job import IFeederService, Job, run_job
+from .job import Job, run_job
 from .pnp import PickAndPlace
 from .types import PickAndPlaceSettings
 
@@ -76,91 +74,47 @@ def pnp(simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
     return pnp
 
 
-class IFeeder(Protocol):
-    def feed(self) -> Vec3: ...
-
-
-@dataclass(kw_only=True)
-class VirtualFeeder(IFeeder):
-    lumen: LumenModel
-    part: PartInfo
-    pick_xy: Vec2Like
-
-    @override
-    def feed(self) -> Vec3:
-        xyz = Vec3(self.pick_xy, self.lumen.workplane_z)
-        self.lumen.add_part(self.part, position=xyz.xy, z_bottom=xyz.z)
-        return xyz
-
-
-@dataclass(kw_only=True)
-class VirtualFeederService(IFeederService):
-    job_parts_to_simulator_parts: dict[str, PartInfo] = field(default_factory=dict)
-    feeders_by_job_part: dict[str, IFeeder] = field(default_factory=dict)
-    pick_xy_start: Vec2Like = (50, 50)
-    pick_xy_step: Vec2Like = (10, 0)
-
-    def add_feeder(self, lumen: LumenModel, job_part: str) -> VirtualFeeder:
-        pick_xy = Vec2(self.pick_xy_start) + Vec2(self.pick_xy_step).scale(len(self.feeders_by_job_part))
-        feeder = VirtualFeeder(
-            lumen=lumen,
-            part=self.job_parts_to_simulator_parts[job_part],
-            pick_xy=pick_xy,
-        )
-        self.feeders_by_job_part[job_part] = feeder
-        return feeder
-
-    @override
-    def feed_part(self, part: str) -> Vec3:
-        return self.feeders_by_job_part[part].feed()
-
-
 @pytest.mark.slow
 @pytest.mark.parametrize(
     "job_name",
     [
-        # "ftp",
-        "hydrogen",
+        "ftp",
+        # "hydrogen",
     ],
 )
 def test_simulated_job(job_name: str, pnp: PickAndPlace, lumen: LumenModel, simulator: Simulator):
-    # Load test configuration
-    job_config: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
-    test_config: dict[str, Any] = resources.read_toml(f"{job_name}.job.test.toml")
-
     # Load job
-    job = Job.create_from_tomldata(job_config)
+    job_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
+    job = Job.create_from_tomldata(job_data)
+
+    # Load test config
+    config_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.test.toml")
+    job_sim = JobSimulation.create_from_tomldata(simulator=simulator, tomldata=config_data)
 
     # Setup simulator
     assert len(job.boards) == 1, "only one board at a time right now"
-    expected_board = first(job.boards.values())
-    board_config = test_config["board"]
-    actual_board = lumen.add_board(
-        board_config["name"], position=board_config.get("position", (0, 0)), rotation=board_config.get("rotation", 0)
-    )
+    job_sim.setup_simulator()
 
-    # Setup feeders
-    job_parts_to_simulator_parts: dict[str, PartInfo] = {
-        job_part: PartInfo.load(sim_part) for job_part, sim_part in test_config["part_map"].items()
-    }
-    feeder_service = VirtualFeederService(job_parts_to_simulator_parts=job_parts_to_simulator_parts)
-
-    for feeder_config in test_config.get("feeders", []):
-        feeder_service.add_feeder(lumen, feeder_config["job_part"])
+    # Get the board we're testing.
+    board = first(job.boards.values())
 
     # Capture initial state
-    simulator.visualizer.render_overview().save("start.png")
+    job_sim.render_board(board.name).save("start.png")
 
     # Run job
-    _ = run_job(job, pnp, feeder_service)
+    _ = run_job(job, pnp, job_sim.feeders)
 
-    # TODO: Check result
-    result = check_placements(
-        simulator=simulator,
-        job=job,
-        job_parts_to_simulator_parts=job_parts_to_simulator_parts,
-        expected_board=expected_board,
-        actual_board=actual_board,
+    # Check result
+    parts_and_placements = [
+        (p.part, p.info)
+        for p in board.placeable_placements().values()
+        if p.part
+        is not None  # NOTE: This part isn't strictly required, but the type checker doesn't know part can't be None.
+    ]
+
+    result = job_sim.check_board_placements(
+        board=board.name,
+        parts_and_placements=parts_and_placements,
     )
     result.save_images()
     result.assert_self()

@@ -1,11 +1,12 @@
-[board]
-name = "ftp"
-position = [300, 200]
-rotation = 0
-
-[part_map]
+[parts]
 LED_1 = "LED_0603_1608Metric"
 R_1 = "R_0603_1608Metric"
+
+[[boards]]
+job_name = "ftp"
+simulator_name = "ftp"
+position = [300, 200]
+rotation = 0
 
 [[feeders]]
 job_part = "LED_1"
