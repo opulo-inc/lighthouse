@@ -9,5 +9,5 @@ _ = glimmer.common.logging  # placate the linters
 
 pytest_plugins = [
     "glimmer.simulator.fixtures",
-    "glimmer.common.testing.pytest_context",
+    "glimmer.common.testing.pytest_plugins",
 ]
