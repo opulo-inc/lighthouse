@@ -19,12 +19,13 @@ import functools
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from math import inf
-from typing import Any, override
+from typing import Any, cast, override
 
 import numpy as np
 
 from glimmer.common import colormaps
 from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like, Vec3
+from glimmer.common.numpy_ext import Float64Array1D
 from glimmer.simulator import BoardModel, LumenModel, PartInfo, PartModel, Simulator
 from glimmer.vision import Annotation, Annotator, VisionImage
 
@@ -38,16 +39,15 @@ from .placement_pose import PlacementPose
 class JobSimulation:
     simulator: Simulator
 
-    parts: dict[str, PartInfo]
+    feeder_configs: list[FeederConfig] = field(default_factory=list)
+    board_configs: list[BoardConfig] = field(default_factory=list)
+
+    parts: dict[str, PartInfo] = field(default_factory=dict)
     """mapping of job parts to simulated parts"""
-
-    feeder_configs: list[FeederConfig]
-    board_configs: list[BoardConfig]
-
-    boards: dict[str, BoardModel]
+    boards: dict[str, BoardModel] = field(default_factory=dict)
     """mapping of simulated boards by job name"""
 
-    feeders: SimulatedFeederService
+    feeders: SimulatedFeederService = field(default_factory=lambda: SimulatedFeederService())
 
     max_positional_error: float = 0.5
     max_rotational_error: float = 5
@@ -79,6 +79,7 @@ class JobSimulation:
             )
             self.boards[config.job_name] = board
 
+        self.feeders.parts = self.parts
         for config in self.feeder_configs:
             self.feeders.add_feeder(self.simulator.lumen, config.job_part)
 
@@ -91,7 +92,7 @@ class JobSimulation:
 
         # Move the head out of the way
         xy = lumen.xy()
-        lumen.move_to_datum()
+        lumen.move_xy((0, 0))
 
         board_view = simulator.visualizer.render_board(board=board, render_size=render_size)
 
@@ -125,6 +126,10 @@ class JobSimulation:
             reference = placement.reference
             expected_pose = expected_poses[reference]
 
+            # TODO: This can fail to find a part even if it was actually placed, such was when it's far off target.
+            # This doesn't matter much right now, since at that point we'd consider the part to have failed anyway,
+            # but could be something that comes up in the future. This could be replaced by somehow keeping track
+            # of the context of a part placed in the simulator, but it's not worth all that for now.
             actual_part = lumen.find_part_by_xy(expected_pose.world_position(), tolerance=1e-1)
 
             items[placement.reference] = CheckPlacementsResultItem(
@@ -208,6 +213,12 @@ class CheckPlacementsResult:
     def assert_self(self):
         for reference, item in self.items.items():
             assert item.error < 1.0, f"{reference} total error {item.error:0.2f} should be less than 1.0"
+
+    def error(self) -> Float64Array1D:
+        return cast(Float64Array1D, np.array([item.error for item in self.items.values()], dtype=np.float64))
+
+    def mean_error(self) -> float:
+        return float(np.mean(self.error()))
 
     def create_annotations(self) -> Annotation:
         key = "result"
