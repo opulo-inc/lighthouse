@@ -4,6 +4,101 @@
 
 ## Pre-release sprints
 
+## May 9th, 2025
+
+This sprint brought the first, rough signs of full pick-and-place **jobs** with a very hacky but working set of simulation-based tests against the `FTP` and `Hydrogen` boards. This is built on top of a massive overhaul of the simulator, which has been greatly expanded to support simulating boards, parts, and part grabbing and dropping, bringing the simulator much more closely in-line with a Real Machine. Improvements across the codebase include more simulation-based testing of `pnp`'s various bits along with small improvements to `geometry`, `common`, and `testing`.
+
+Job:
+
+-   Started initial work on the concepts of a "job" and a "job processor" - a "recipe" for picking and placing parts onto boards and a means of executing. This is _extremely_ rough with mostly hard-coded and limited functionality, but it's a starting point!
+-   Roughly sketched out the data model needed by `Job`, added pre-baked jobs for FTP and Hydrogen test boards.
+-   Started building basic job processing functionality using the simulation. Added `JobSimulation` to handle common stuff needed to run and test with the simulator.
+-   Started on basic functionality to check the accuracy of simulated placements. Added initial `test_check_board_placements_consistency` to "test the test", making sure that checking _prefect_ placements doesn't introduce any unexpected deviation.
+-   Iterated on simulated FTP and Hydrogen placement jobs with `job_test.py`.
+
+Simulator:
+
+-   Greatly re-factored the simulator to make it easier to use, test, and expand. All core logic has been moved into `simulator.models`, with `Lumen` being the top-level model for the simulation state. All of the various ways of interacting with the simulator have been pulled into distinct "shells":
+    -   `GCodeShell` handles talking to the simulator via GCode. This is the largest shell and it's made of what remains of the old `LumenSimulator.
+    -   `VirtualSerialShell` handles creating and listening to a virtual serial port for GCode and passing it on to the simulator. This is made from bits of the old `LumenSimulator` and `__main__`.
+    -   `BackgroundShell` handles spawning a `VirtualSerialShell` in a thread. This is made from bits of the old `fixtures`.
+    -   `CameraIOShell` implements the `CameraIO` interface and uses the visualizer to simulate the cameras.
+    -   `MJPEGStreamShell` uses the visualizer to pretend to be three `ustreamer` instances.
+    -   `RobotShells` provides high-level, fast interfaces for testing against the simulator without needing to go through the whole virtual serial setup. It's intentionally similar to the robots found in `PickAndPlace`.
+-   The simulator can now have boards and parts added to its workspace. These are rendered by the visualizer and can be used for spatial querying (for example, "which part is at {x},{y},{z}"?). This functionality is essential for testing board pose measurement, part alignment, and placement accuracy.
+    -   Boards are defined with a `board.toml` file describing their dimensions (width, height, origin) along with hand-crafted SVGs. `datum`, `ftp`, and `hydrogen` boards have been added.
+    -   Parts are defined with a `part.toml` file describing their dimensions (width, height, thickness, origin) along with pre-rendered top and bottom images. An initial library of 79 parts has been added which were generated from KiCAD's footprint and 3d model libraries. These include passives from 0402 up to 1210, common diodes, and various QFP, QFN, SOT, and SOP parts.
+-   The simulator can now simulate the nozzle grabbing and dropping parts. When the nozzle's vacuum is enabled, the simulator checks if a part is within vacuum pickup range of the nozzle tip and if so, attaches the part to the nozzle. Likewise, when the nozzle's vacuum is disabled, the simulator will detach the part from the nozzle, check for a board below it, and move it to sit top on of it. This allows us to test the entire pick, align, and place cycle and quantify total error and best-case accuracy.
+-   The visualizer can better approximate real cameras with new options for post-processing the images rendered by the `top` and `bottom` views. The most immediately useful one is `gamma`, which allows us to (grossly) approximate exposure. There are are options for `shot_noise`, `gaussian_noise`, and `speckle_noise`.
+-   The visualizer gained three new views in addition to the existing "top", "bottom", and "overview" views:
+    -   "board" view captures an image showing the full extents of given board within the workspace.
+    -   "profile" which shows the XZ plane at the nozzle's position. This shows the nozzle's z-height as well as showing any boards and parts within the plane. This is useful for visualizing part grabbing and dropping.
+    -   "multiview" which creates a composite of "top", "bottom", "profile", and "overview".
+-   The pytest fixtures used by `pnp` and `machineio` for testing have been overhauled to provide narrower, more useful, and faster ways of interacting with the simulator.
+-   The visualizer has been refactored into a scene graph-based renderer, making it easier to manage displaying different views of the simulator state.
+
+Pick and Place:
+
+-   Improvements to testing:
+    -   Updated all simulation-related code and tests to work with the new simulator and visualizer, making the tests a bit easier to understand and work with.
+    -   Added custom pytest option `--save-debug-images` and associated fixture to allow controlling whether pnp's vision-based tests will save images during testing.
+-   Improvements to `PickAndPlace`:
+    -   Pulled out some common bits for creating a simulated pnp into `pnp_simulation.py::create_pnp_with_simulator`.
+    -   Expanded `pnp_simulation_test` with `test_pick`, `test_align`, `test_place`, and `test_pick_align_place`, using the simulator's new part grab/drop functionality.
+    -   Fixed camera settle time calculation in `pnp.capture_image()`
+    -   Set dwell times to zero for simulation tests to avoid unnecessary sleeping.
+-   Improvements to part detection and alignment:
+    -   Simulation-based tests have been expanded to include testing against a subset of parts built-in to the new simulator. Previously this was just tested against a single simulated `SOT-223` part. The tests have also been updated to check against the detected part's size, since the simulator now provides that information.
+    -   Changed `detect_part`'s `part_radius` parameter to `part_diameter_mm`, switching from pixel units to the more appropriate mm units.
+    -   Expanded the image timeline and annotations to include the preprocessed image and the search radius (`part_diameter_mm`) which helps when debugging detection failures.
+    -   Reduced the amount of simulated nozzle runout in `part_alignment_simulation_test` as it was a bit extreme.
+    -   Added gamma slider to `part_alignment_simulation_gui` to visualize how exposure impacts detection.
+    -   Added `part_detection_simulation_gui` for debugging.
+-   Improvements to board and part posing:
+    -   Board pose measurement is now tested using the new simulator's board functionality.
+    -   Decoupled `board_posed_placements` from `PickAndPlace` via a simple `ICapturePlacementsRobot` interface.
+    -   Added `BoardPosedPlacements.__get_item__()` and `__iter__()`, allowing it to be used mostly like a `dict`.
+    -   Added `PlacementPose.world_rotation()` along with tests.
+    -   Added default values for `PlacementInfo` fields.
+    -   Updated `PlacementPose.draw()` to allow specifying a custom `label`.
+-   Improvements to fiducial detection:
+    -   Fiducial results are now sorted by which ones are closest to the center of the image, making it more robust and predictable when multiple possible fiducials are found.
+-   Improvements to calibrations:
+    -   Reworked `pnp.calibration._test_helpers` into `pnp.calibration.simulated_robots`, added `BasicSimulatedRobot`, `SimulatedCameraRobot`, and `SimulatedNozzleRobot` that build off of `simulator`'s robot shells, reducing their complexity and scope.
+
+MachineIO:
+
+-   Added `machineio.pty_serialio` with `VirtualSerialPort` and `VirtualSerialPortIO` which handle creating and using virtual serial ports using PTYs. This code was previously spread across the simulator.
+-   Updated `SerialGCodeIOConnection` to log the timeout duration when erroring due to a read timeout.
+-   Updated `lumen_motion_controller_simulator_test` to use the new simulator.
+
+PhotonIO:
+
+-   Updated `photonio_simulator_test` to use the new simulator.
+
+Vision:
+
+-   Modified vision's various image saving paths to enable automatic unique filenames.
+-   Modified `Drawing.draw_crosshairs()` and `Annotator.draw_crosshairs()` to support drawing rotated crosshairs.
+-   Added `vision.filters.add_camera_noise()`
+-   Added `sort_circles_by_distance_from_point_closest_first`
+
+Geometry:
+
+-   Changed `BBox2` and `BBox3`'s `grow()` to behave like `OBBox2.grow()` such that the center is maintained and the overall size is increased by the given amounts. Previously, `grow()` would cause the size to increase twice the given amounts.
+-   Added `OBBox2.contains_point()` and `grow()`.
+-   Slightly cleaned up `OBBox2D.transform()` by using angle's `direction()` helper.
+
+Common:
+
+-   Added `paths.UniquePath` helper class.
+-   Added `onfail`, a pytest fixture that runs callbacks only when a test fails.
+-   Fixed a bug in `dataclasses_ext.reset_fields()` where it didn't use `default_factory` correctly.
+
+Other:
+
+-   Added `pytest-extraneous-scope-function` to our lint ignores, since it's more annoying than useful.
+
 ### April 25th, 2025
 
 This sprint focused heavily on **testing** and code gardening with a specific focus on the things in `glimmer.pnp`. Tests for calibration and detection have been expanded and improved through significantly more use of the simulator, which has also seen several improvements. Capping it off is the beginnings of `pnp_simulation_test` which uses the full
@@ -75,7 +170,6 @@ Canvas:
 Other:
 
 -   Added `pyinstrument` to development dependencies.
-
 
 ### April 11th, 2025
 
