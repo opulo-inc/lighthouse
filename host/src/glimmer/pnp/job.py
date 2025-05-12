@@ -8,21 +8,26 @@ from dataclasses import dataclass, field
 from typing import Protocol, SupportsFloat
 
 from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like, Vec3
-from glimmer.common.itertools_ext import first
 
 from .board_pose import BoardPose
 from .board_pose_measurement import BoardPoseMeasurer
 from .board_posed_placements import BoardPosedPlacements
 from .placement_info import PlacementInfo
+from .placement_pose import PlacementPose
 from .pnp import PickAndPlace
 from .vision.fiducial_detection import FiducialDetector
 from .vision.part_detection import PartDetector
 
 
+# TODO: The whole feeder stuff should live elsewhere. IFeederService should be a part of `PickAndPlace`.
+class IFeederService(Protocol):
+    def feed_part(self, part: str) -> Vec3: ...
+
+
 @dataclass
-class Job:
-    boards: dict[str, Board] = field(default_factory=dict)
-    parts: dict[str, Part] = field(default_factory=dict)
+class JobConfig:
+    boards: dict[str, BoardConfig] = field(default_factory=dict)
+    parts: dict[str, PartConfig] = field(default_factory=dict)
 
     use_visual_home: bool = True
     use_visual_nozzle_calibration: bool = True
@@ -32,13 +37,13 @@ class Job:
         job = cls()
 
         for part_data in data.get("parts", []):
-            part = Part(**part_data)
+            part = PartConfig(**part_data)
             job.parts[part.name] = part
 
         for board_data in data.get("boards", []):
             placements = {}
             for placement_data in board_data.pop("placements", []):
-                placement = Placement(
+                placement = PlacementConfig(
                     info=PlacementInfo(
                         reference=placement_data["reference"],
                         value=placement_data["value"],
@@ -53,22 +58,22 @@ class Job:
                 )
                 placements[placement.info.reference] = placement
 
-            board = Board(placements=placements, **board_data)
+            board = BoardConfig(placements=placements, **board_data)
             job.boards[board.name] = board
 
         return job
 
 
 @dataclass
-class Board:
+class BoardConfig:
     name: str = ""
-    placements: dict[str, Placement] = field(default_factory=dict)
+    placements: dict[str, PlacementConfig] = field(default_factory=dict)
     rough_position: Vec2Like | None = None
     rough_rotation: AngleOrDegrees | None = None
 
     use_visual_positioning: bool = True
 
-    def fiducials(self) -> list[Placement]:
+    def fiducials(self) -> list[PlacementConfig]:
         return [p for p in self.placements.values() if p.is_fiducial]
 
     def rough_pose(self) -> BoardPose:
@@ -76,12 +81,12 @@ class Board:
         assert self.rough_rotation is not None
         return BoardPose.create_from_position_and_rotation(position=self.rough_position, rotation=self.rough_rotation)
 
-    def placeable_placements(self) -> dict[str, Placement]:
+    def placeable_placements(self) -> dict[str, PlacementConfig]:
         return {ref: p for ref, p in self.placements.items() if p.is_placeable()}
 
 
 @dataclass
-class Placement:
+class PlacementConfig:
     info: PlacementInfo
     part: str | None
     is_enabled: bool = True
@@ -96,7 +101,7 @@ class Placement:
 
 
 @dataclass
-class Part:
+class PartConfig:
     name: str
     thickness: float
     size: Vec2Like | float
@@ -109,76 +114,95 @@ class Part:
         return max(self.size)
 
 
-def run_job(*, job: Job, pnp: PickAndPlace, feeders: IFeederService, save_timelines: bool = False):
-    # Initialize motion
-    if job.use_visual_home:
-        pnp.calibrate_xy()
+@dataclass
+class Job:
+    config: JobConfig
+    pnp: PickAndPlace
+    feeders: IFeederService  # TODO: Move this into PickAndPlace
+    board_poses: dict[str, BoardPose] = field(default_factory=dict)
+    save_timelines: bool = False
 
-    if job.use_visual_nozzle_calibration:
-        pnp.calibrate_nozzle_offset(nozzle="left")
+    def preflight(self):
+        # TODO: Figure out how to have operator-in-the-loop here.
 
-    # Gather info we'll need for the job.
-    assert len(job.boards) == 1, "only one board at a time at the moment"
-    board_info = first(job.boards.values())
-    placement_infos = {p.info.reference: p.info for p in board_info.placements.values()}
-    rough_board_pose = board_info.rough_pose()
+        # Initialize motion
+        if self.config.use_visual_home:
+            self.pnp.calibrate_xy()
 
-    # Triangulate board
-    # TODO: Make this optional/possible to do ahead of time?
+        if self.config.use_visual_nozzle_calibration:
+            self.pnp.calibrate_nozzle_offset(nozzle="left")
 
-    if not board_info.use_visual_positioning:
-        board_pose = rough_board_pose
+        # Calibrate board poses
+        for board_config in self.config.boards.values():
+            self.calibrate_board_pose(board_config)
 
-    else:
-        assert board_info.rough_position is not None, "rough position required"
+    def calibrate_board_pose(self, board_config: BoardConfig) -> BoardPose:
+        assert board_config.rough_position is not None, "rough position required"
 
-        rough_placement_poses = BoardPosedPlacements(board_pose=rough_board_pose, placements=placement_infos)
-        rough_fiducial_positions = {
-            p.info.reference: rough_placement_poses[p.info.reference] for p in board_info.fiducials()
-        }
+        rough_pose = board_config.rough_pose()
 
-        assert len(rough_fiducial_positions) >= 3, "3 or more fiducials required"
+        if not board_config.use_visual_positioning:
+            self.board_poses[board_config.name] = rough_pose
+            return rough_pose
+
+        fiducials: list[PlacementConfig] = board_config.fiducials()
+        assert len(fiducials) >= 3, "3 or more fiducials required"
+
+        rough_fiducial_poses = BoardPosedPlacements(board_pose=rough_pose, placements=[p.info for p in fiducials])
 
         measurer = BoardPoseMeasurer()
 
-        for ref, rough_pose in rough_fiducial_positions.items():
+        for fiducial_pose in rough_fiducial_poses:
             # TODO: pull diameter and light sensitivity from job
             detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
-            seeker = pnp.create_fiducial_seeker(detection_fn=detector, save_timelines=save_timelines)
+            seeker = self.pnp.create_fiducial_seeker(detection_fn=detector, save_timelines=self.save_timelines)
 
             # TODO: Handle errors here
             measurer.measure_fiducial(
-                ref=ref,
+                ref=fiducial_pose.info.reference,
                 seeker=seeker,
-                board_position=rough_pose.position,
-                approx_world_position=rough_pose.world_position(),
+                board_position=fiducial_pose.position,
+                approx_world_position=fiducial_pose.world_position(),
             )
 
         board_pose = measurer.estimate_board_pose()
+        self.board_poses[board_config.name] = board_pose
+        return board_pose
 
-    # Use board pose to get placement poses.
-    placement_poses = BoardPosedPlacements(board_pose=board_pose, placements=placement_infos)
+    def run(self):
+        for board_name, board_config in self.config.boards.items():
+            board_pose = self.board_poses[board_name]
+            self.run_board(board_config=board_config, board_pose=board_pose)
 
-    # Feed, pick, align, and place items
-    for reference, placement in board_info.placeable_placements().items():
-        assert placement.part is not None, "placeable_placements() should never return a placement with an unset part"
+        # Park the machine
+        self.pnp.move_xy(*self.pnp.settings.homing_fiducial_position, safe_z=True)
 
-        part = job.parts.get(placement.part)
-        # TODO: Have Job validate this.
-        # assert part is not None, f"placement {reference} does not have a valid part {placement.part}"
-        if part is None:
-            continue
+    def run_board(self, board_config: BoardConfig, board_pose: BoardPose):
+        placement_configs = board_config.placeable_placements()
+        placement_infos = {ref: p.info for ref, p in placement_configs.items()}
+        placement_poses = BoardPosedPlacements(board_pose=board_pose, placements=placement_infos)
 
-        pose = placement_poses[reference]
-        target_rotation = pose.world_rotation()
-        target_position = pose.world_position()
+        for reference, placement_config in placement_configs.items():
+            placement_pose = placement_poses[reference]
+            self.run_placement(placement_config, placement_pose)
+
+    def run_placement(self, placement_config: PlacementConfig, placement_pose: PlacementPose):
+        reference = placement_config.reference
+        part_name = placement_config.part
+        assert part_name is not None, "placeable_placements() should never return a placement with an unset part"
+
+        # TODO: Handle KeyError here, or check this during preflight.
+        part = self.config.parts[part_name]
+
+        target_rotation = placement_pose.world_rotation()
+        target_position = placement_pose.world_position()
 
         # Feed
         # TODO: Check for errors
-        pick_xyz = feeders.feed_part(part.name)
+        pick_xyz = self.feeders.feed_part(part.name)
 
         # Pick
-        pnp.pick_part("left", pick_xyz.x, pick_xyz.y, pick_xyz.z)
+        self.pnp.pick_part("left", pick_xyz.x, pick_xyz.y, pick_xyz.z)
 
         # Align
         if part.use_visual_align:
@@ -188,30 +212,22 @@ def run_job(*, job: Job, pnp: PickAndPlace, feeders: IFeederService, save_timeli
             )
 
             # TODO: Check result/errors
-            result = pnp.align_part(
+            result = self.pnp.align_part(
                 nozzle="left",
                 detector=detector,
                 target_rotation=target_rotation,
             )
-            if save_timelines:
+            if self.save_timelines:
                 result.create_timeline_chart().save(f"{reference}.png")
 
         else:
-            pnp.rotate_nozzle(nozzle="left", rotation=target_rotation)
-            pnp.capture_unaligned_part_pose(nozzle="left")
+            self.pnp.rotate_nozzle(nozzle="left", rotation=target_rotation)
+            self.pnp.capture_unaligned_part_pose(nozzle="left")
 
         # Place
-        pnp.place_posed_part(
+        self.pnp.place_posed_part(
             nozzle="left",
             x=target_position.x,
             y=target_position.y,
-            z=pnp.settings.workplane_z,
+            z=self.pnp.settings.workplane_z,
         )
-
-    # Park the machine
-    pnp.move_xy(*pnp.settings.homing_fiducial_position, safe_z=True)
-
-
-# TODO: The whole feeder stuff should live elsewhere. IFeederService should be a part of `PickAndPlace`.
-class IFeederService(Protocol):
-    def feed_part(self, part: str) -> Vec3: ...

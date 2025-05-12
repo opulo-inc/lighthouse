@@ -13,7 +13,7 @@ from glimmer.common.itertools_ext import first
 from glimmer.common.testing import OnFailFixture
 from glimmer.simulator import Simulator
 
-from .job import Board, Job, run_job
+from .job import BoardConfig, Job, JobConfig
 from .job_simulation import JobSimulation
 from .placement_info import PlacementInfo
 from .pnp import PickAndPlace
@@ -33,7 +33,7 @@ def pnp(simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
     return pnp
 
 
-def get_parts_and_placements(board: Board) -> list[tuple[str, PlacementInfo]]:
+def get_parts_and_placements(board: BoardConfig) -> list[tuple[str, PlacementInfo]]:
     return [
         (p.part, p.info)
         for p in board.placeable_placements().values()
@@ -46,9 +46,9 @@ def get_parts_and_placements(board: Board) -> list[tuple[str, PlacementInfo]]:
 def test_simulated_job_with_no_visuals(pnp: PickAndPlace, simulator: Simulator, save_debug_images):
     job_name = "ftp"
 
-    # Load job
+    # Load job config
     job_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
-    job = Job.create_from_tomldata(job_data)
+    job_config = JobConfig.create_from_tomldata(job_data)
 
     # Load test config
     config_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.test.toml")
@@ -58,19 +58,23 @@ def test_simulated_job_with_no_visuals(pnp: PickAndPlace, simulator: Simulator, 
     job_sim.setup_simulator()
 
     # Get the board we're testing.
-    board = first(job.boards.values())
+    board = first(job_config.boards.values())
 
     # Disable all visual features
-    job.use_visual_home = False
-    job.use_visual_nozzle_calibration = False
-    for board in job.boards.values():
+    job_config.use_visual_home = False
+    job_config.use_visual_nozzle_calibration = False
+    for board in job_config.boards.values():
         board.use_visual_positioning = False
 
-    for part in job.parts.values():
+    for part in job_config.parts.values():
         part.use_visual_align = False
 
-    # Run job
-    _ = run_job(job=job, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
+    # Create job
+    job = Job(config=job_config, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
+
+    # Preflight & run
+    job.preflight()
+    job.run()
 
     # Check result
     parts_and_placements = get_parts_and_placements(board)
@@ -98,21 +102,25 @@ def test_simulated_job(
 ):
     # Load job
     job_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.toml")
-    job = Job.create_from_tomldata(job_data)
+    job_config = JobConfig.create_from_tomldata(job_data)
 
     # Load test config
     config_data: dict[str, Any] = resources.read_toml(f"{job_name}.job.test.toml")
     job_sim = JobSimulation.create_from_tomldata(simulator=simulator, tomldata=config_data)
 
     # Setup simulator
-    assert len(job.boards) == 1, "only one board at a time right now"
+    assert len(job_config.boards) == 1, "only one board at a time right now"
     job_sim.setup_simulator()
 
     # Get the board we're testing.
-    board = first(job.boards.values())
+    board = first(job_config.boards.values())
 
-    # Run job
-    _ = run_job(job=job, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
+    # Create job
+    job = Job(config=job_config, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
+
+    # Preflight & run
+    job.preflight()
+    job.run()
 
     # Check result
     parts_and_placements = get_parts_and_placements(board)
