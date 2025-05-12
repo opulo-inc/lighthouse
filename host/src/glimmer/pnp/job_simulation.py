@@ -31,7 +31,7 @@ from glimmer.common.paths import PathLikeOrStr
 from glimmer.vision import Annotation, Annotator, VisionImage
 
 from .board_posed_placements import BoardPosedPlacements
-from .job import IFeederService  # TODO: Move IFeederService elsewhere, don't import anything from job.
+from .feeders import IFeeder
 from .placement_info import PlacementInfo
 from .placement_pose import PlacementPose
 
@@ -46,32 +46,34 @@ class JobSimulation:
     feeder_configs: list[SimulatedFeederConfig] = field(default_factory=list)
     board_configs: list[SimulatedBoardConfig] = field(default_factory=list)
 
-    parts: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
+    part_infos: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
     """mapping of job parts to simulated parts"""
 
     boards: dict[JobBoardName, sim.Board] = field(default_factory=dict)
     """mapping of simulated boards by job name"""
 
-    feeders: SimulatedFeederService = field(default_factory=lambda: SimulatedFeederService())
+    feeders: SimpleSimulatedFeeders = field(default_factory=lambda: SimpleSimulatedFeeders())
 
     max_positional_error: float = 0.5
     max_rotational_error: float = 5
 
     @classmethod
     def create_from_tomldata(cls, *, simulator: sim.Simulator, tomldata: dict[str, Any]):
-        parts: dict[JobPartName, sim.PartInfo] = {
+        part_infos: dict[JobPartName, sim.PartInfo] = {
             job_part: sim.PartInfo.load(sim_part) for job_part, sim_part in tomldata["parts"].items()
         }
         feeder_configs = [SimulatedFeederConfig(**data) for data in tomldata.get("feeders", [])]
         board_configs = [SimulatedBoardConfig(**data) for data in tomldata.get("boards", [])]
 
+        feeders = SimpleSimulatedFeeders.create(lumen=simulator.lumen, part_infos=part_infos)
+
         instance = cls(
             simulator=simulator,
-            parts=parts,
+            part_infos=part_infos,
             feeder_configs=feeder_configs,
             board_configs=board_configs,
             boards={},
-            feeders=SimulatedFeederService(parts=parts),
+            feeders=feeders,
         )
         return instance
 
@@ -84,9 +86,9 @@ class JobSimulation:
             )
             self.boards[config.job_name] = board
 
-        self.feeders.parts = self.parts
+        self.feeders.part_infos = self.part_infos
         for config in self.feeder_configs:
-            self.feeders.add_feeder(self.simulator.lumen, config.job_part)
+            self.feeders.add_simulated_feeder(config.job_part)
 
     def render_board(self, board: sim.Board | JobBoardName, render_size: ImageSize = (2000, 2000)) -> VisionImage:
         simulator = self.simulator
@@ -116,7 +118,7 @@ class JobSimulation:
             board = self.boards[board]
 
         parts_and_placements_ = [
-            (part if isinstance(part, sim.PartInfo) else self.parts[part], placement)
+            (part if isinstance(part, sim.PartInfo) else self.part_infos[part], placement)
             for part, placement in parts_and_placements
         ]
 
@@ -171,39 +173,40 @@ class SimulatedBoardConfig:
 
 
 @dataclass(kw_only=True)
-class SimulatedFeederService(IFeederService):
-    parts: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
+class SimpleSimulatedFeeders(IFeeder):
+    lumen: sim.Lumen | None = None
+
+    part_infos: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
     """mapping of job parts to simulated parts"""
-    feeders: dict[JobPartName, SimpleSimulatedFeeder] = field(default_factory=dict)
-    """mapping of job parts to feeders"""
+
+    pick_positions: dict[JobPartName, Vec2] = field(default_factory=dict)
+    """mapping of job parts to pick positions"""
 
     pick_xy_start: Vec2Like = (50, 50)
     pick_xy_step: Vec2Like = (10, 0)
 
-    def add_feeder(self, lumen: sim.Lumen, job_part: JobPartName) -> SimpleSimulatedFeeder:
-        pick_xy = Vec2(self.pick_xy_start) + Vec2(self.pick_xy_step).scale(len(self.feeders))
-        feeder = SimpleSimulatedFeeder(
-            lumen=lumen,
-            part=self.parts[job_part],
-            pick_xy=pick_xy,
-        )
-        self.feeders[job_part] = feeder
-        return feeder
+    @classmethod
+    def create(cls, lumen: sim.Lumen, part_infos: dict[JobPartName, sim.PartInfo]):
+        inst = cls(lumen=lumen, part_infos=part_infos)
+        for job_part in part_infos:
+            inst.add_simulated_feeder(job_part)
+        return inst
+
+    def add_simulated_feeder(self, job_part: JobPartName):
+        pick_xy = Vec2(self.pick_xy_start) + Vec2(self.pick_xy_step).scale(len(self.pick_positions))
+        self.pick_positions[job_part] = pick_xy
+
+    @override
+    def has_part(self, part: str) -> bool:
+        return part in self.pick_positions
 
     @override
     def feed_part(self, part: str) -> Vec3:
-        return self.feeders[part].feed()
-
-
-@dataclass(kw_only=True)
-class SimpleSimulatedFeeder:
-    lumen: sim.Lumen
-    part: sim.PartInfo
-    pick_xy: Vec2Like
-
-    def feed(self) -> Vec3:
-        xyz = Vec3(self.pick_xy, self.lumen.workplane_z)
-        self.lumen.add_part(self.part, position=xyz.xy, z_bottom=xyz.z)
+        assert self.lumen is not None
+        info = self.part_infos[part]
+        pick_xy = self.pick_positions[part]
+        xyz = Vec3(pick_xy, self.lumen.workplane_z)
+        self.lumen.add_part(info, position=xyz.xy, z_bottom=xyz.z)
         return xyz
 
 

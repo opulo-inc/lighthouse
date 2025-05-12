@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import time
 
+from loglady import Logger
+
 from glimmer.cameraio import CameraName, ICameraIO
 from glimmer.cameraio.types import CameraControlValues
 from glimmer.common import logging
@@ -34,6 +36,7 @@ from .errors import (
     NozzleDoesntHavePartPoseError,
     PickAndPlaceError,
 )
+from .feeders import IFeeder
 from .part_alignment import PartAligner, PartAlignmentResult
 from .types import PickAndPlaceSettings, PickAndPlaceState
 from .vision.fiducial_detection import FiducialDetectionFn, FiducialDetector
@@ -51,18 +54,20 @@ class PickAndPlace:
         settings: PickAndPlaceSettings | None = None,
     ):
         super().__init__()
-        self.motion = motion
-        self.cameraio = cameraio
+        self.motion: IMotionController = motion
+        self.cameraio: ICameraIO = cameraio
 
-        self._log = logging.bind(prefix="pnp")
+        self._log: Logger = logging.bind(prefix="pnp")
         self._last_move_time = time.monotonic()
 
-        self.settings = settings if settings is not None else PickAndPlaceSettings()
+        self.settings: PickAndPlaceSettings = settings if settings is not None else PickAndPlaceSettings()
 
         self.state, self._set_state, _, self.on_state_changed = SimpleObservableState.create(PickAndPlaceState())
         self._update_state()
 
         motion.on_state_changed(self._handle_motion_state_changed)
+
+        self.feeders: list[IFeeder] = []
 
     #
     # Internals
@@ -509,7 +514,19 @@ class PickAndPlace:
         self._log.success(f"calibrated {nozzle} nozzle offset as {robot.nozzle_offset():0.3z:sh}")
 
     #
-    # Part-based functionality - picking, aligning, placing, etc.
+    # Part feeding functionality
+    #
+
+    def feed_part(self, part: str) -> Vec3:
+        for feeder in self.feeders:
+            if feeder.has_part(part):
+                return feeder.feed_part(part)
+        # TODO: This should be a more specific error.
+        msg = f"no feeder has part {part}"
+        raise PickAndPlaceError(msg)
+
+    #
+    # Part-manipulation functionality - picking, aligning, placing, etc.
     #
 
     def has_part(self, nozzle: str) -> bool:

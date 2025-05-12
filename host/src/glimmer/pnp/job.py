@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol, SupportsFloat
+from typing import SupportsFloat
 
-from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like, Vec3
+from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like
 
 from .board_pose import BoardPose
 from .board_pose_measurement import BoardPoseMeasurer
@@ -17,11 +17,6 @@ from .placement_pose import PlacementPose
 from .pnp import PickAndPlace
 from .vision.fiducial_detection import FiducialDetector
 from .vision.part_detection import PartDetector
-
-
-# TODO: The whole feeder stuff should live elsewhere. IFeederService should be a part of `PickAndPlace`.
-class IFeederService(Protocol):
-    def feed_part(self, part: str) -> Vec3: ...
 
 
 @dataclass
@@ -126,7 +121,6 @@ class PartConfig:
 class Job:
     config: JobConfig
     pnp: PickAndPlace
-    feeders: IFeederService  # TODO: Move this into PickAndPlace
     board_poses: dict[str, BoardPose] = field(default_factory=dict)
     save_timelines: bool = False
 
@@ -207,7 +201,7 @@ class Job:
 
         # Feed
         # TODO: Check for errors
-        pick_xyz = self.feeders.feed_part(part.name)
+        pick_xyz = self.pnp.feed_part(part.name)
 
         # Pick
         self.pnp.pick_part("left", pick_xyz.x, pick_xyz.y, pick_xyz.z)
