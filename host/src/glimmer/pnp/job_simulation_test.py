@@ -6,12 +6,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.geometry import Vec2
 from glimmer.common.testing import OnFailFixture
-from glimmer.pnp.board_posed_placements import BoardPosedPlacements
-from glimmer.pnp.job_simulation import JobSimulation
-from glimmer.pnp.placement_info import PlacementInfo
 from glimmer.simulator import PartInfo, Simulator
+
+from .board_posed_placements import BoardPosedPlacements
+from .job_simulation import JobSimulation
+from .placement_info import PlacementInfo
 
 
 def test_check_board_placements_consistency(onfail: OnFailFixture):

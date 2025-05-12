@@ -13,7 +13,8 @@ from glimmer.common.itertools_ext import first
 from glimmer.common.testing import OnFailFixture
 from glimmer.simulator import Simulator
 
-from .job import Job, JobConfig
+from .job import Job
+from .job_config import JobConfig
 from .job_simulation import JobSimulation
 from .pnp import PickAndPlace
 from .pnp_simulation import create_pnp_with_simulator
