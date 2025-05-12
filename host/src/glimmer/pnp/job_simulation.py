@@ -43,8 +43,8 @@ type JobBoardName = str
 class JobSimulation:
     simulator: sim.Simulator
 
-    feeder_configs: list[FeederConfig] = field(default_factory=list)
-    board_configs: list[BoardConfig] = field(default_factory=list)
+    feeder_configs: list[SimulatedFeederConfig] = field(default_factory=list)
+    board_configs: list[SimulatedBoardConfig] = field(default_factory=list)
 
     parts: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
     """mapping of job parts to simulated parts"""
@@ -62,8 +62,8 @@ class JobSimulation:
         parts: dict[JobPartName, sim.PartInfo] = {
             job_part: sim.PartInfo.load(sim_part) for job_part, sim_part in tomldata["parts"].items()
         }
-        feeder_configs = [FeederConfig(**data) for data in tomldata.get("feeders", [])]
-        board_configs = [BoardConfig(**data) for data in tomldata.get("boards", [])]
+        feeder_configs = [SimulatedFeederConfig(**data) for data in tomldata.get("feeders", [])]
+        board_configs = [SimulatedBoardConfig(**data) for data in tomldata.get("boards", [])]
 
         instance = cls(
             simulator=simulator,
@@ -158,12 +158,12 @@ class JobSimulation:
 
 
 @dataclass(kw_only=True)
-class FeederConfig:
+class SimulatedFeederConfig:
     job_part: JobPartName
 
 
 @dataclass(kw_only=True)
-class BoardConfig:
+class SimulatedBoardConfig:
     job_name: JobBoardName
     simulator_name: str
     position: Vec2Like = (0, 0)

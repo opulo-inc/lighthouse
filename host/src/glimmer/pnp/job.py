@@ -84,6 +84,14 @@ class BoardConfig:
     def placeable_placements(self) -> dict[str, PlacementConfig]:
         return {ref: p for ref, p in self.placements.items() if p.is_placeable()}
 
+    def placeable_infos_and_parts(self) -> list[tuple[str, PlacementInfo]]:
+        return [
+            (p.part, p.info)
+            for p in self.placeable_placements().values()
+            if p.part
+            is not None  # NOTE: This part isn't strictly required, but the type checker doesn't know part can't be None.
+        ]
+
 
 @dataclass
 class PlacementConfig:

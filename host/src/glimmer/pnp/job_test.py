@@ -13,9 +13,8 @@ from glimmer.common.itertools_ext import first
 from glimmer.common.testing import OnFailFixture
 from glimmer.simulator import Simulator
 
-from .job import BoardConfig, Job, JobConfig
+from .job import Job, JobConfig
 from .job_simulation import JobSimulation
-from .placement_info import PlacementInfo
 from .pnp import PickAndPlace
 from .pnp_simulation import create_pnp_with_simulator
 
@@ -31,15 +30,6 @@ def pnp(simulator: Simulator, virtual_serial_simulator_gcodeio) -> PickAndPlace:
     pnp.set_homed()
     pnp.set_xy_calibrated()
     return pnp
-
-
-def get_parts_and_placements(board: BoardConfig) -> list[tuple[str, PlacementInfo]]:
-    return [
-        (p.part, p.info)
-        for p in board.placeable_placements().values()
-        if p.part
-        is not None  # NOTE: This part isn't strictly required, but the type checker doesn't know part can't be None.
-    ]
 
 
 @pytest.mark.slow
@@ -77,7 +67,7 @@ def test_simulated_job_with_no_visuals(pnp: PickAndPlace, simulator: Simulator, 
     job.run()
 
     # Check result
-    parts_and_placements = get_parts_and_placements(board)
+    parts_and_placements = board.placeable_infos_and_parts()
     result = job_sim.check_board_placements(
         board=board.name,
         parts_and_placements=parts_and_placements,
@@ -123,7 +113,7 @@ def test_simulated_job(
     job.run()
 
     # Check result
-    parts_and_placements = get_parts_and_placements(board)
+    parts_and_placements = board.placeable_infos_and_parts()
     result = job_sim.check_board_placements(
         board=board.name,
         parts_and_placements=parts_and_placements,
