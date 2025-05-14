@@ -6,26 +6,39 @@
 from __future__ import annotations
 
 import asyncio
+import enum
 from collections.abc import Coroutine
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import NoneType
-from typing import Any, Literal
+from typing import Any, Final, Literal, overload
 
 
-class _MissingType:
-    pass
+class _Nothing(enum.Enum):
+    NOTHING = enum.auto()
 
 
-MISSING = _MissingType()
+NothingType = Literal[_Nothing.NOTHING]
+NOTHING: Final[NothingType] = _Nothing.NOTHING
 
 
 @dataclass
 class SuspendResumeHelper[SuspendT: Any = NoneType, ResumeT: Any = NoneType]:
     task: asyncio.Task | None = None
-    _suspend_future: asyncio.Future[SuspendT] | None = None
-    _resume_future: asyncio.Future[ResumeT] | None = None
-    _run_until_end: bool = False
+    _last_suspend_value: SuspendT | NothingType = field(init=False, default=NOTHING)
+    _suspend_future: asyncio.Future[SuspendT] | None = field(init=False, default=None)
+    _resume_future: asyncio.Future[ResumeT] | None = field(init=False, default=None)
+    _run_until_end: bool = field(init=False, default=False)
+
+    @overload
+    def last_suspend_value(self) -> SuspendT | NothingType: ...
+    @overload
+    def last_suspend_value[DefaultT](self, *, default: DefaultT) -> SuspendT | DefaultT: ...
+
+    def last_suspend_value[DefaultT](
+        self, *, default: DefaultT | NothingType = NOTHING
+    ) -> SuspendT | DefaultT | NothingType:
+        return self._last_suspend_value if self._last_suspend_value is not NOTHING else default
 
     def create_task(self, coro: Coroutine, loop: asyncio.AbstractEventLoop | Literal["new", "existing"] = "new"):
         assert self.task is None, "task already set"
@@ -37,11 +50,16 @@ class SuspendResumeHelper[SuspendT: Any = NoneType, ResumeT: Any = NoneType]:
             case _:
                 loop_ = loop
         self.task = loop_.create_task(coro)
+        return self.task
 
-    def run_until_suspend[DefaultT](self, default: DefaultT | _MissingType = MISSING) -> SuspendT | DefaultT:
+    @overload
+    def run_until_suspend(self) -> SuspendT: ...
+    @overload
+    def run_until_suspend[DefaultT](self, *, default: DefaultT) -> SuspendT | DefaultT: ...
+    def run_until_suspend[DefaultT](self, *, default: DefaultT | NothingType = NOTHING) -> SuspendT | DefaultT:
         assert self.task, "task must be set before calling run_until_suspend()"
         if self.task.done():
-            if not isinstance(default, _MissingType):
+            if default is not NOTHING:
                 return default
             raise TaskEndedError()
 
@@ -51,15 +69,16 @@ class SuspendResumeHelper[SuspendT: Any = NoneType, ResumeT: Any = NoneType]:
         self._resume_future = loop.create_future()
 
         try:
-            return loop.run_until_complete(self._await_request_or_done(self._suspend_future))
-
+            self._last_suspend_value = loop.run_until_complete(self._await_suspend_or_done(self._suspend_future))
         except TaskEndedError:
-            if not isinstance(default, _MissingType):
+            if default is not NOTHING:
                 return default
+        else:
+            return self._last_suspend_value
 
         raise TaskEndedError()
 
-    def run_until_end(self, resume_value: ResumeT | _MissingType = MISSING) -> None:
+    def resume_and_run_until_end(self, resume_value: ResumeT | NothingType = NOTHING) -> None:
         assert self.task, "task must be set before calling run_until_end()"
         if self.task.done():
             return self.task.result()
@@ -68,7 +87,7 @@ class SuspendResumeHelper[SuspendT: Any = NoneType, ResumeT: Any = NoneType]:
         self._suspend_future = loop.create_future()
         self._resume_future = loop.create_future()
 
-        if isinstance(resume_value, _MissingType):
+        if resume_value is NOTHING:
             self._resume_future.set_exception(SuspendError())
         else:
             self._resume_future.set_result(resume_value)
@@ -81,13 +100,15 @@ class SuspendResumeHelper[SuspendT: Any = NoneType, ResumeT: Any = NoneType]:
         self._resume_future.set_result(value)
 
     def cancel(self):
-        if self.task is None:
+        task = self.task
+        if task is None or task.done():
             return
 
-        self.task.cancel()
+        loop = task.get_loop()
+        task.cancel()
 
         with suppress(asyncio.CancelledError):
-            self.task.get_loop().run_until_complete(self.task)
+            loop.run_until_complete(task)
 
     async def suspend(self, value: SuspendT) -> ResumeT:
         assert self._suspend_future is not None
@@ -99,7 +120,7 @@ class SuspendResumeHelper[SuspendT: Any = NoneType, ResumeT: Any = NoneType]:
         self._suspend_future.set_result(value)
         return await self._resume_future
 
-    async def _await_request_or_done[DefaultT](self, suspend_future: asyncio.Future[SuspendT]) -> SuspendT:
+    async def _await_suspend_or_done[DefaultT](self, suspend_future: asyncio.Future[SuspendT]) -> SuspendT:
         task = self.task
         futures = filter(None, [suspend_future, task])
         done, _ = await asyncio.wait(futures, return_when=asyncio.FIRST_COMPLETED)
