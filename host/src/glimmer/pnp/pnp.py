@@ -483,7 +483,7 @@ class PickAndPlace:
     def clear_xy_calibrated(self) -> None:
         self._update_state(xy_calibrated=False)
 
-    def calibrate_nozzle_offset(self, nozzle: str, *, save_timelines: bool = False):
+    def calibrate_nozzle_offset(self, nozzle: str, *, save_timelines: bool = False) -> VisualSeekResult:
         """Calibrates the given nozzle using the bottom camera.
 
         The accuracy of this depends on the bottom camera having a very precise position calibrated.
@@ -512,6 +512,7 @@ class PickAndPlace:
             raise
 
         self._log.success(f"calibrated {nozzle} nozzle offset as {robot.nozzle_offset():0.3z:sh}")
+        return calibrator.result
 
     #
     # Part feeding functionality
