@@ -23,11 +23,11 @@ class JobConfig:
 
     @classmethod
     def create_from_tomldata(cls, data: dict):
-        job = cls()
+        inst = cls()
 
         for part_data in data.get("parts", []):
             part = PartConfig(**part_data)
-            job.parts[part.name] = part
+            inst.parts[part.name] = part
 
         for board_data in data.get("boards", []):
             placements = {}
@@ -48,14 +48,15 @@ class JobConfig:
                 placements[placement.info.reference] = placement
 
             board = BoardConfig(placements=placements, **board_data)
-            job.boards[board.name] = board
+            inst.boards[board.name] = board
 
-        return job
+        return inst
 
 
 @dataclass
 class BoardConfig:
     name: str = ""
+    is_enabled: bool = True
     placements: dict[str, PlacementConfig] = field(default_factory=dict)
     rough_position: Vec2Like | None = None
     rough_rotation: AngleOrDegrees | None = None
