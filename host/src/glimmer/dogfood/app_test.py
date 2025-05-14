@@ -10,6 +10,7 @@ import pytest
 
 from glimmer.cameraio.cameraio import ICameraIO
 from glimmer.common import resources
+from glimmer.common.itertools_ext import first
 from glimmer.machineio import (
     IMachineIO,
     LumenMotionController,
@@ -90,7 +91,21 @@ class SimulatedLumen(ILumen):
         pass
 
 
-def test_basic(lumen_factory: ILumenFactory):
+def test_startup_with_empty_configs(lumen_factory: ILumenFactory):
+    app = DogfoodApp(
+        lumen_factory=lumen_factory,
+        settings_path=resources.path("dogfood-settings-empty.toml"),
+        job_config_path=resources.path("dogfood-job-empty.toml"),
+        feeders_config_path=resources.path("dogfood-feeders-empty.toml"),
+    )
+
+    app.startup()
+
+    assert app.get_job_config() is not None
+    assert app.get_feeders_config() is not None
+
+
+def test_startup_with_basic_configs(lumen_factory: ILumenFactory):
     app = DogfoodApp(
         lumen_factory=lumen_factory,
         settings_path=resources.path("dogfood-settings.toml"),
@@ -98,7 +113,11 @@ def test_basic(lumen_factory: ILumenFactory):
         feeders_config_path=resources.path("dogfood-feeders.toml"),
     )
 
-    app.run_once()
+    app.startup()
 
-    assert app.get_job_config() is not None
-    assert app.get_feeders_config() is not None
+    jobcfg = app.get_job_config()
+    assert len(jobcfg.boards) == 1
+    assert len(first(jobcfg.boards.values()).placements) > 1
+
+    feederscfg = app.get_feeders_config()
+    assert len(feederscfg.feeders) == 2

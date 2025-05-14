@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from glimmer.common.geometry.vec3 import Vec3Like
+
 
 @dataclass
 class FeedersConfig:
@@ -28,3 +30,4 @@ class FeederConfig:
     photon_address: int
     is_enabled: bool = True
     part_name: str | None = None
+    pick_location: Vec3Like | None = None

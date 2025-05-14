@@ -34,15 +34,21 @@ class DogfoodApp:
     _feeders_config: FeedersConfig = field(init=False)
 
     def run_once(self):
-        self.load_settings()
-        self.load_feeders_config()
-        self.load_job_config()
-        self.connect_to_machine()
+        self.startup()
         ...
         # Interactively setup the job
         # Interactively run preflight
         # Autonomously run the job
         ...
+        self.disconnect_from_machine()
+
+    def startup(self):
+        """Load settings and configs, connect to the machine."""
+        self.load_settings()
+        self.load_configs()
+        self.connect_to_machine()
+
+    def shutdown(self):
         self.disconnect_from_machine()
 
     def load_settings(self):
@@ -60,6 +66,10 @@ class DogfoodApp:
         """Run mechanical and visual homing."""
         self._lumen.pnp.home()
         self._lumen.pnp.calibrate_xy()
+
+    def load_configs(self):
+        self.load_feeders_config()
+        self.load_job_config()
 
     def load_job_config(self):
         with self.job_config_path.open("rb") as fp:
