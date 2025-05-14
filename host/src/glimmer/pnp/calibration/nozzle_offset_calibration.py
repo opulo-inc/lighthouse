@@ -18,6 +18,7 @@ from glimmer.common.geometry import Vec2
 from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.pnp.vision import nozzle_detection
+from glimmer.pnp.visual_seeker import VisualSeekResult
 from glimmer.vision import VisionImage
 
 
@@ -69,7 +70,14 @@ class NozzleOffsetCalibrator:
         self.measured_nozzle_position = None
         self.measured_nozzle_offset = None
 
+        self.results: list[VisualSeekResult] = []
+
         self._log = logging.bind(prefix="nozzle-offset-calibration")
+
+    @property
+    def result(self) -> VisualSeekResult:
+        assert len(self.results), "must have run calibration before calling result()"
+        return self.results[-1]
 
     def step_1_clear_rotational_motion(self):
         # Move the nozzle through its whole range of motion (-180° to 180°) to work out any issues with the pneumatic
@@ -93,6 +101,8 @@ class NozzleOffsetCalibrator:
             starting_position=starting_position,
             iterations=self.seek_iterations,
         )
+
+        self.results.append(result)
 
         self.measured_nozzle_position = self.robot.camera_position() + result.measured_offset
         self.measured_nozzle_offset = self.measured_nozzle_position - self.robot.head_position()
