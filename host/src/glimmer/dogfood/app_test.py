@@ -3,13 +3,15 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import override
 
 import pytest
 
-from glimmer.cameraio.cameraio import ICameraIO
+from glimmer.cameraio import ICameraIO
 from glimmer.common import resources
+from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import first
 from glimmer.machineio import (
     IMachineIO,
@@ -18,13 +20,13 @@ from glimmer.machineio import (
     MarlinRS485IO,
 )
 from glimmer.machineio.machineio import MachineIOStub
-from glimmer.photonio.photonio import PhotonIO
+from glimmer.photonio import PhotonIO
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
-from glimmer.simulator import Simulator
-from glimmer.simulator.shells.cameraio_shell import CameraIOShell
+from glimmer.pnp.preflight_workflow import assert_prompt
+from glimmer.simulator import CameraIOShell, Simulator
 
-from .app import DogfoodApp, ILumen, ILumenFactory
+from .app import DogfoodApp, ILumen
 
 
 @pytest.fixture
@@ -48,7 +50,7 @@ def simulator_machineio(virtual_serial_simulator_gcodeio) -> MachineIOStub:
 
 
 @pytest.fixture
-def lumen_factory(simulator: Simulator, simulator_machineio: MachineIOStub) -> ILumenFactory:
+def lumen_factory(simulator: Simulator, simulator_machineio: MachineIOStub) -> LumenFactoryFixture:
     simulator.reset()
 
     cameraio = CameraIOShell(simulator_=simulator)
@@ -68,11 +70,16 @@ def lumen_factory(simulator: Simulator, simulator_machineio: MachineIOStub) -> I
         pnp=pnp,
     )
 
-    def _factory(settings):
-        # TODO: Do something with settings
-        return lumen
+    return LumenFactoryFixture(lumen=lumen)
 
-    return _factory
+
+@dataclass
+class LumenFactoryFixture:
+    lumen: SimulatedLumen
+
+    def __call__(self, settings) -> ILumen:
+        # TODO: Do something with settings
+        return self.lumen
 
 
 @dataclass
@@ -91,29 +98,33 @@ class SimulatedLumen(ILumen):
         pass
 
 
-def test_startup_with_empty_configs(lumen_factory: ILumenFactory):
-    app = DogfoodApp(
-        lumen_factory=lumen_factory,
-        settings_path=resources.path("dogfood-settings-empty.toml"),
-        job_config_path=resources.path("dogfood-job-empty.toml"),
-        feeders_config_path=resources.path("dogfood-feeders-empty.toml"),
-    )
-
-    app.startup()
-
-    assert app.get_job_config() is not None
-    assert app.get_feeders_config() is not None
+type AppFactoryFixture = Callable[..., DogfoodApp]
 
 
-def test_startup_with_basic_configs(lumen_factory: ILumenFactory):
-    app = DogfoodApp(
-        lumen_factory=lumen_factory,
-        settings_path=resources.path("dogfood-settings.toml"),
-        job_config_path=resources.path("dogfood-job.toml"),
-        feeders_config_path=resources.path("dogfood-feeders.toml"),
-    )
+@pytest.fixture
+def app_factory(request, lumen_factory: LumenFactoryFixture) -> AppFactoryFixture:
+    def factory(
+        *,
+        settings_path: str = "dogfood-settings.toml",
+        job_config_path: str = "dogfood-job.toml",
+        feeders_config_path: str = "dogfood-feeders.toml",
+    ) -> DogfoodApp:
+        app = DogfoodApp(
+            lumen_factory=lumen_factory,
+            settings_path=resources.path(settings_path),
+            job_config_path=resources.path(job_config_path),
+            feeders_config_path=resources.path(feeders_config_path),
+        )
 
-    app.startup()
+        app.startup()
+        request.addfinalizer(app.shutdown)
+        return app
+
+    return factory
+
+
+def test_startup_with_basic_configs(app_factory: AppFactoryFixture):
+    app = app_factory()
 
     jobcfg = app.get_job_config()
     assert len(jobcfg.boards) == 1
@@ -123,15 +134,8 @@ def test_startup_with_basic_configs(lumen_factory: ILumenFactory):
     assert len(feederscfg.feeders) == 2
 
 
-def test_preflight_setup(lumen_factory: ILumenFactory):
-    app = DogfoodApp(
-        lumen_factory=lumen_factory,
-        settings_path=resources.path("dogfood-settings.toml"),
-        job_config_path=resources.path("dogfood-job.toml"),
-        feeders_config_path=resources.path("dogfood-feeders.toml"),
-    )
-
-    app.startup()
+def test_preflight_setup(app_factory: AppFactoryFixture):
+    app = app_factory()
 
     app.set_job_board_enabled(board_name="ftp", enabled=False)
     assert app.get_job_config().boards["ftp"].is_enabled is False
@@ -152,3 +156,71 @@ def test_preflight_setup(lumen_factory: ILumenFactory):
     assert app.get_feeders_config().feeders["photon:1"].part_name == "part1"
     app.set_feeders_config_feeder_pick_xyz(feeder_name="photon:1", pick_xyz=(42, 43, 44))
     assert app.get_feeders_config().feeders["photon:1"].pick_xyz == (42, 43, 44)
+
+
+def test_preflight_homing(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
+    app = app_factory()
+    pnp = lumen_factory.lumen.pnp
+
+    assert pnp.is_homed() is False
+    assert pnp.is_xy_calibrated() is False
+
+    app.start_preflight_workflow()
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "needs to home", ("continue", ...))
+    app.answer_preflight_workflow_prompt("continue")
+
+    assert pnp.is_homed() is True, "should have mechanically homed"
+    assert pnp.is_xy_calibrated() is True, "should have visually homed"
+
+    assert (image := app.get_visual_home_image()) is not None, "should have grabbed an image of the datum board"
+    image.timeline.save_chart("visual-home.png")
+
+    app.answer_preflight_workflow_prompt("cancel")
+
+    # Restart the preflight workflow. Now that the machine is homed, it shouldn't require it to be done again.
+    app.start_preflight_workflow()
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "visual home")
+
+
+def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
+    app = app_factory()
+    pnp = lumen_factory.lumen.pnp
+
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    original_left_offset, original_right_offset = (
+        pnp.settings.nozzles["left"].offset,
+        pnp.settings.nozzles["right"].offset,
+    )
+    pnp.settings.nozzles["left"].offset += Vec2(0.5, -0.5)
+    pnp.settings.nozzles["right"].offset += Vec2(0.5, -0.5)
+
+    app.start_preflight_workflow()
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "visual home")
+    app.answer_preflight_workflow_prompt("skip")  # skip visual home
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "nozzle offsets", ("yes", ...))
+    app.answer_preflight_workflow_prompt("yes")
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "left", ("yes", "retry", ...))
+
+    assert pnp.settings.nozzles["left"].offset.is_close(original_left_offset, 1e-3), (
+        "should have calibrated left nozzle offset back to the true offset"
+    )
+    left_image = app.get_nozzle_offset_calibration_image()
+    assert left_image is not None, "should have grabbed an image of the left nozzle"
+    left_image.timeline.save_chart("left.png")
+
+    app.answer_preflight_workflow_prompt("yes")
+    assert_prompt(app.get_preflight_workflow_prompt(), "right", ("yes", "retry", ...))
+
+    assert pnp.settings.nozzles["right"].offset.is_close(original_right_offset, 1e-3), (
+        "should have calibrated right nozzle offset back to the true offset"
+    )
+    right_image = app.get_nozzle_offset_calibration_image()
+    assert right_image is not None, "should have grabbed an image of the right nozzle"
+    right_image.timeline.save_chart("right.png")
