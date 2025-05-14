@@ -18,6 +18,8 @@ import glimmer.pnp.job_config
 from glimmer.common.geometry.vec2 import Vec2Like
 from glimmer.common.geometry.vec3 import Vec3, Vec3Like
 
+from .config import FeedersConfig
+
 
 @dataclass
 class DogfoodApp:
@@ -122,6 +124,9 @@ class DogfoodApp:
 
 
 class ILumen(Protocol):
+    # TODO: Naming is hard. I don't love just naming this "Lumen", but it works okay for now. This is essentially a
+    # service locator or container. Having this interface makes it easier to test the app by using the simulator or
+    # stub implementations.
     machineio: glimmer.machineio.IMachineIO
     cameraio: glimmer.cameraio.ICameraIO
     pnp: glimmer.pnp.PickAndPlace
@@ -131,26 +136,3 @@ class ILumen(Protocol):
 
 
 type ILumenFactory = Callable[[glimmer.app.settings.GlimmerSettings], ILumen]
-
-
-@dataclass
-class FeedersConfig:
-    feeders: dict[str, FeederConfig] = field(default_factory=dict)
-
-    @classmethod
-    def create_from_tomldata(cls, data: dict):
-        inst = cls()
-
-        for feeder_data in data.get("feeders", []):
-            feeder = FeederConfig(**feeder_data)
-            inst.feeders[feeder.name] = feeder
-
-        return inst
-
-
-@dataclass
-class FeederConfig:
-    name: str
-    photon_address: int
-    is_enabled: bool = True
-    part_name: str | None = None
