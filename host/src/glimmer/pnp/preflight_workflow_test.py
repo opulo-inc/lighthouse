@@ -5,65 +5,66 @@
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass, field
 from typing import override
 
-from glimmer.common.aio.suspend_resume import SuspendResumeHelper
-
 from .job_config import JobConfig
-from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow
+from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
 
 
 @dataclass
 class ActionsStub(IPreflightWorkflowActions):
-    prompt_: SuspendResumeHelper[str, str] = field(default_factory=lambda: SuspendResumeHelper())
+    runner_: PreflightWorkflowRunner
+    did_mechanical_home: bool = False
     did_visual_home: bool = False
     did_calibrate_nozzle_offsets: set[str] = field(default_factory=set)
     did_check_feeders: set[str] = field(default_factory=set)
     did_seek_fiducials: set[tuple[str, str]] = field(default_factory=set)
 
     @override
-    async def prompt(self, message: str, *options: str) -> str:
-        return await self.prompt_.suspend(message)
+    async def prompt(self, message: str, options: tuple[str, ...]) -> str:
+        return await self.runner_.prompt(message, options)
 
     @override
-    async def visual_home(self):
+    def mechanical_home(self):
+        self.did_mechanical_home = True
+
+    @override
+    def visual_home(self):
         self.did_visual_home = True
 
     @override
-    async def calibrate_nozzle_offset(self, nozzle: str):
+    def calibrate_nozzle_offset(self, nozzle: str):
         self.did_calibrate_nozzle_offsets.add(nozzle)
 
     @override
-    async def calibrate_fiducial(self, board: str, reference: str):
+    def calibrate_fiducial(self, board: str, reference: str):
         self.did_seek_fiducials.add((board, reference))
 
 
-def test_preflight_workflow_do_nothing():
+def test_preflight_workflow_do_nothing(request):
     job_config = JobConfig()
-    actions = ActionsStub()
-
+    runner = PreflightWorkflowRunner()
+    actions = ActionsStub(runner_=runner)
     workflow = PreflightWorkflow(job_config=job_config, actions=actions)
-
-    prompt = actions.prompt_
-    prompt.create_task(workflow.run())
 
     assert workflow.state == "not_started"
 
-    assert next(prompt) == "Check visual home?"
-    prompt.resume("skip")
+    runner.start(workflow)
+    request.addfinalizer(runner.cancel)
 
-    assert next(prompt) == "Check nozzle offsets?"
-    prompt.resume("skip")
+    assert workflow.state == "running"
 
-    assert next(prompt) == "Check feeders?"
-    prompt.resume("skip")
+    runner.assert_prompt("visual home", ("yes", "skip", ...))
+    runner.answer_prompt("skip")
+    runner.assert_prompt("nozzle offsets", ("yes", "skip", ...))
+    runner.answer_prompt("skip")
+    runner.assert_prompt("feeders", ("yes", "skip", ...))
+    runner.answer_prompt("skip")
+    runner.assert_prompt("board", ("yes", "skip", ...))
+    runner.answer_prompt("skip")
 
-    assert next(prompt) == "Check board poses?"
-    prompt.resume("skip")
-
-    prompt.run_until_end()
+    runner.cancel()
 
     assert not actions.did_visual_home
     assert not actions.did_calibrate_nozzle_offsets
@@ -71,21 +72,17 @@ def test_preflight_workflow_do_nothing():
     assert not actions.did_check_feeders
 
 
-def test_preflight_workflow_check_visual_home():
-    loop = asyncio.new_event_loop()
+def test_preflight_workflow_check_visual_home(request):
     job_config = JobConfig()
-    actions = ActionsStub()
-    prompt = actions.prompt_
+    runner = PreflightWorkflowRunner()
+    actions = ActionsStub(runner_=runner)
     workflow = PreflightWorkflow(job_config=job_config, actions=actions)
-    task = loop.create_task(workflow.run())
-    prompt.task = task
 
-    assert next(prompt) == "Check visual home?"
-    prompt.resume(value="yes")
+    runner.start(workflow)
+    request.addfinalizer(runner.cancel)
 
-    assert next(prompt) == "Did visual home succeed?"
-    prompt.resume(value="yes")
+    runner.assert_prompt("visual home", ("yes", "skip", ...))
+    runner.answer_prompt("yes")
+    runner.assert_prompt("visual home succeed", ("yes", "retry", ...))
 
     assert actions.did_visual_home is True
-
-    prompt.cancel()
