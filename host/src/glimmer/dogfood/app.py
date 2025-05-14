@@ -104,6 +104,9 @@ class DogfoodApp:
     def set_feeders_config_feeder_part(self, *, feeder_name: str, part_name: str):
         self._feeders_config.feeders[feeder_name].part_name = part_name
 
+    def set_feeders_config_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3Like):
+        self._feeders_config.feeders[feeder_name].pick_xyz = pick_xyz
+
     def start_preflight_workflow(self): ...
 
     def get_preflight_workflow_state(self): ...

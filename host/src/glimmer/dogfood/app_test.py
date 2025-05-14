@@ -121,3 +121,34 @@ def test_startup_with_basic_configs(lumen_factory: ILumenFactory):
 
     feederscfg = app.get_feeders_config()
     assert len(feederscfg.feeders) == 2
+
+
+def test_preflight_setup(lumen_factory: ILumenFactory):
+    app = DogfoodApp(
+        lumen_factory=lumen_factory,
+        settings_path=resources.path("dogfood-settings.toml"),
+        job_config_path=resources.path("dogfood-job.toml"),
+        feeders_config_path=resources.path("dogfood-feeders.toml"),
+    )
+
+    app.startup()
+
+    app.set_job_board_enabled(board_name="ftp", enabled=False)
+    assert app.get_job_config().boards["ftp"].is_enabled is False
+    app.set_job_board_enabled(board_name="ftp", enabled=True)
+    assert app.get_job_config().boards["ftp"].is_enabled is True
+
+    app.set_job_board_placement_enabled(board_name="ftp", placement_reference="D2", enabled=False)
+    assert app.get_job_config().boards["ftp"].placements["D2"].is_enabled is False
+    app.set_job_board_placement_enabled(board_name="ftp", placement_reference="D2", enabled=True)
+    assert app.get_job_config().boards["ftp"].placements["D2"].is_enabled is True
+
+    app.set_feeders_config_feeder_enabled(feeder_name="photon:1", enabled=False)
+    assert app.get_feeders_config().feeders["photon:1"].is_enabled is False
+    app.set_feeders_config_feeder_enabled(feeder_name="photon:1", enabled=True)
+    assert app.get_feeders_config().feeders["photon:1"].is_enabled is True
+
+    app.set_feeders_config_feeder_part(feeder_name="photon:1", part_name="part1")
+    assert app.get_feeders_config().feeders["photon:1"].part_name == "part1"
+    app.set_feeders_config_feeder_pick_xyz(feeder_name="photon:1", pick_xyz=(42, 43, 44))
+    assert app.get_feeders_config().feeders["photon:1"].pick_xyz == (42, 43, 44)
