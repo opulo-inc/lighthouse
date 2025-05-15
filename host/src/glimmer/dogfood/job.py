@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Protocol
 
+from glimmer.common.geometry import Vec3
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.board_pose_measurement import BoardPoseMeasurer
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
@@ -17,10 +19,19 @@ from glimmer.pnp.vision.part_detection import PartDetector
 from .job_config import BoardConfig, JobConfig, PlacementConfig
 
 
+# TODO: This should eventually get absorbed into IJobWorkflowActions or whatever when this gets refactored to work more
+# like PreflightWorkflow.
+class IFeeders(Protocol):
+    def feed_part(self, part: str) -> Vec3:
+        """Feed a part and return the pick position."""
+        ...
+
+
 @dataclass
 class Job:
     config: JobConfig
     pnp: PickAndPlace
+    feeders: IFeeders
     board_poses: dict[str, BoardPose] = field(default_factory=dict)
     save_timelines: bool = False
 
@@ -101,7 +112,7 @@ class Job:
 
         # Feed
         # TODO: Check for errors
-        pick_xyz = self.pnp.feed_part(part.name)
+        pick_xyz = self.feeders.feed_part(part.name)
 
         # Pick
         self.pnp.pick_part("left", pick_xyz.x, pick_xyz.y, pick_xyz.z)

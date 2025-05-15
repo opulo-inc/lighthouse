@@ -29,10 +29,11 @@ from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Ve
 from glimmer.common.numpy_ext import Float64Array1D
 from glimmer.common.paths import PathLikeOrStr
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
-from glimmer.pnp.feeders import IFeeder
 from glimmer.pnp.placement_info import PlacementInfo
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.vision import Annotation, Annotator, VisionImage
+
+from .job import IFeeders
 
 type JobPartName = str
 type JobBoardName = str
@@ -172,7 +173,7 @@ class SimulatedBoardConfig:
 
 
 @dataclass(kw_only=True)
-class SimpleSimulatedFeeders(IFeeder):
+class SimpleSimulatedFeeders(IFeeders):
     lumen: sim.Lumen | None = None
 
     part_infos: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
@@ -195,7 +196,6 @@ class SimpleSimulatedFeeders(IFeeder):
         pick_xy = Vec2(self.pick_xy_start) + Vec2(self.pick_xy_step).scale(len(self.pick_positions))
         self.pick_positions[job_part] = pick_xy
 
-    @override
     def has_part(self, part: str) -> bool:
         return part in self.pick_positions
 

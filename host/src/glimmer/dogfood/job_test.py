@@ -47,7 +47,6 @@ def test_simulated_job_with_no_visuals(pnp: PickAndPlace, simulator: Simulator, 
 
     # Setup simulator
     job_sim.setup_simulator()
-    pnp.feeders.append(job_sim.feeders)
 
     # Get the board we're testing.
     board = first(job_config.boards.values())
@@ -62,7 +61,7 @@ def test_simulated_job_with_no_visuals(pnp: PickAndPlace, simulator: Simulator, 
         part.use_visual_align = False
 
     # Create job
-    job = Job(config=job_config, pnp=pnp, save_timelines=save_debug_images)
+    job = Job(config=job_config, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
 
     # Preflight & run
     job.preflight()
@@ -102,13 +101,12 @@ def test_simulated_job(
 
     # Setup simulator
     job_sim.setup_simulator()
-    pnp.feeders.append(job_sim.feeders)
 
     # Get the board we're testing.
     board = first(job_config.boards.values())
 
     # Create job
-    job = Job(config=job_config, pnp=pnp, save_timelines=save_debug_images)
+    job = Job(config=job_config, pnp=pnp, feeders=job_sim.feeders, save_timelines=save_debug_images)
 
     # Preflight & run
     job.preflight()
