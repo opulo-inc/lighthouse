@@ -31,3 +31,4 @@ class FeederConfig:
     is_enabled: bool = True
     part_name: str | None = None
     pick_xyz: Vec3Like | None = None
+    feed_distance: int = 0
