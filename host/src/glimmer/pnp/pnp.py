@@ -36,7 +36,6 @@ from .errors import (
     NozzleDoesntHavePartPoseError,
     PickAndPlaceError,
 )
-from .feeders import IFeeder
 from .part_alignment import PartAligner, PartAlignmentResult
 from .types import PickAndPlaceSettings, PickAndPlaceState
 from .vision.fiducial_detection import FiducialDetectionFn, FiducialDetector
@@ -66,8 +65,6 @@ class PickAndPlace:
         self._update_state()
 
         motion.on_state_changed(self._handle_motion_state_changed)
-
-        self.feeders: list[IFeeder] = []
 
     #
     # Internals
@@ -513,18 +510,6 @@ class PickAndPlace:
 
         self._log.success(f"calibrated {nozzle} nozzle offset as {robot.nozzle_offset():0.3z:sh}")
         return calibrator.result
-
-    #
-    # Part feeding functionality
-    #
-
-    def feed_part(self, part: str) -> Vec3:
-        for feeder in self.feeders:
-            if feeder.has_part(part):
-                return feeder.feed_part(part)
-        # TODO: This should be a more specific error.
-        msg = f"no feeder has part {part}"
-        raise PickAndPlaceError(msg)
 
     #
     # Part-manipulation functionality - picking, aligning, placing, etc.
