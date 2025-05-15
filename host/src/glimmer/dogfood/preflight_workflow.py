@@ -2,6 +2,58 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+# TODO: This is currently using a rather cheeky/clever way to express the "workflow", we might want to revisit this
+# at some point.
+#
+# The core challenge with these kind of flows is that they often need to pause and wait for some external event to
+# continue- like asking the user if they want to continue or cancel, or asking the user to fill in some data, or
+# waiting for some long-running process to complete.
+#
+# Ultimately we want an interface that kind of looks like this:
+#
+#   workflow = SomeWorkflow()
+#   prompt = workflow.run_until_blocked()
+#
+#   # prompt the user, wait for the user to respond or complete some action, then, later:
+#   workflow.continue(response)
+#
+#   # repeat until workflow is done.
+#   ...
+#
+# Such an interface makes it easy to use the workflow in the context of a larger app and to test. This is essentially
+# using the concept of an explicit "continuation", and continuations and flows can be implemented in a variety of ways.
+#
+# This approach currently works by (mis)using async/await as sugar over bare generator-based coroutines to get explicit
+# *continuations*. That's a lot of fancy words, but basically instead of something like:
+#
+#   def workflow():
+#       do_thing()
+#       reply = (yield "do you want to continue?", "yes", "no")
+#       if reply == "no":
+#           return
+#       ...
+#
+# We can write:
+#
+#   async def workflow(prompt):
+#       do_thing()
+#       reply = await prompt("do you want to continue?", "yes", "no")
+#       if reply == "no":
+#           return
+#       ...
+#
+# This is neat because it lets us express the flow without resorting to splitting the logic over multiple "step" methods
+# or "state" classes. It's less neat because it's subverting expections that `async/await` brings - these aren't *true*
+# asyncio tasks, they're only expected to truly wait on explicit continuation points so you shouldn't use things like
+# `asyncio.sleep()`. Cleanup is also messy since `asyncio.Loop` and `asyncio.Task` have very specific expections about
+# how execution should work.
+#
+# This messiness is why this novella of a comment exists and why `PreflightWorkflowRunner` exists. I've tried to keep
+# the less wholesome stuff in there and leave `PreflightWorkflow` clean of the runtime shenanigans so that we could, at
+# a later point, more easily move to a different way of expressing this without too much pain.
+#
+# I am sorry.
+
 
 from __future__ import annotations
 
