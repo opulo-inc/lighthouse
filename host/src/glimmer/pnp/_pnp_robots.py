@@ -75,6 +75,8 @@ class NozzleRobot(BasicRobot):
         self.pnp.move_nozzle_z(self.nozzle, self.pnp.settings.workplane_z + 1)
 
     def save_nozzle_offset(self, offset: Vec2) -> None:
+        # TODO: This currently directly modifies the settings, which do *not* get saved automatically. If this is
+        # transient state, it should be applied elsewhere. If it's permanent, it should be saved.
         nozzle_settings = self.pnp.settings.nozzles[self.nozzle]
         nozzle_settings.offset = offset
 
@@ -100,6 +102,8 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
 
     @override
     def save_camera_settings(self, settings: CameraSettings) -> None:
+        # TODO: This currently directly modifies the settings, which do *not* get saved automatically. We should
+        # eventually make persist the settings.
         self.pnp.settings.bottom_camera = settings
 
 
