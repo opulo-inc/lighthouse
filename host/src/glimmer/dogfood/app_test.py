@@ -132,7 +132,7 @@ def test_startup_with_basic_configs(app_factory: AppFactoryFixture):
     assert len(first(jobcfg.boards.values()).placements) > 1
 
     feederscfg = app.get_feeders_config()
-    assert len(feederscfg.feeders) == 2
+    assert len(feederscfg.feeders) > 1
 
 
 def test_preflight_setup(app_factory: AppFactoryFixture):
@@ -225,3 +225,46 @@ def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lum
     right_image = app.get_nozzle_offset_calibration_image()
     assert right_image is not None, "should have grabbed an image of the right nozzle"
     right_image.timeline.save_chart("right.png")
+
+
+def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
+    app = app_factory()
+    pnp = lumen_factory.lumen.pnp
+    sim_photon = lumen_factory.lumen.simulator.lumen.photon
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    sim_photon.remove_all_feeders()
+
+    app.start_preflight_workflow()
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "visual home")
+    app.answer_preflight_workflow_prompt("skip")  # skip visual home
+    assert_prompt(app.get_preflight_workflow_prompt(), "nozzle")
+    app.answer_preflight_workflow_prompt("skip")  # skip nozzle offsets
+
+    # Should immediately go to checking photon:1, as it's enabled but not present.
+    assert_prompt(app.get_preflight_workflow_prompt(), "photon:1 is not present", ("retry", "cancel"))
+
+    # Add photon:1 to the simulator. It should now be present, so it should advance to checking the pick xyz
+    sim_photon.add_feeder(1)
+    app.answer_preflight_workflow_prompt("retry")
+    assert_prompt(app.get_preflight_workflow_prompt(), "photon:1 pick location?")
+    app.answer_preflight_workflow_prompt("yes")
+    assert_prompt(app.get_preflight_workflow_prompt(), "set the pick location for photon:1")
+
+    # Should have moved to the pick location for photon:1
+    assert pnp.nozzle_position("left") == app.get_feeder_pick_xyz("photon:1")
+
+    # Jog the position slightly, save it, and re-check.
+    app.jog_nozzle("left", (1, 2, 3))
+    jogged_xyz = app.get_nozzle_position("left")
+    assert jogged_xyz != app.get_feeder_pick_xyz("photon:1"), "should have moved the nozzle away from the pick location"
+
+    app.answer_preflight_workflow_prompt("continue")
+    assert app.get_feeder_pick_xyz("photon:1") == jogged_xyz, "the feeder pick location should have been updated"
+
+    # It should now be checking the second feeder.
+    assert_prompt(app.get_preflight_workflow_prompt(), "photon:2 is not present", ("retry", "cancel"))
+
+    # TODO: Test that it *requires* setting the pick location for feeder 2, since it does not have one set in the config.

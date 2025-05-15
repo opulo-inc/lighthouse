@@ -11,11 +11,13 @@ from typing import override
 
 import glimmer.app.settings
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.vision import VisionImage
 
 from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
 from .job_config import JobConfig
+from .photon_feeders import PhotonFeeders
 from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
 
 
@@ -32,7 +34,10 @@ class DogfoodApp:
     _settings: glimmer.app.settings.GlimmerSettings = field(default_factory=glimmer.app.settings.GlimmerSettings)
     _lumen: ILumen = field(init=False)
     _job_config: JobConfig = field(init=False)
+
     _feeders_config: FeedersConfig = field(init=False)
+    _feeders: PhotonFeeders = field(init=False)
+
     _preflight_workflow: PreflightWorkflow | None = field(init=False, default=None)
     _preflight_workflow_runner: PreflightWorkflowRunner | None = field(init=False, default=None)
     _visual_home_image: VisionImage | None = field(init=False, default=None)
@@ -54,6 +59,7 @@ class DogfoodApp:
         self._startup_load_settings()
         self._startup_load_configs()
         self._startup_connect_to_machine()
+        self._startup_setup_feeders()
 
     def _startup_load_settings(self):
         self._settings = glimmer.app.settings.load_settings(self.settings_path)
@@ -78,6 +84,10 @@ class DogfoodApp:
         # Dogfood's complexity low.
         self._lumen = self.lumen_factory(self._settings)
         self._lumen.connect()
+
+    def _startup_setup_feeders(self):
+        photonio = self._lumen.machineio.photonio()
+        self._feeders = PhotonFeeders(photonio=photonio)
 
     # SHUTDOWN PHASE
 
@@ -112,10 +122,20 @@ class DogfoodApp:
     def start_preflight_workflow(self):
         assert self._preflight_workflow is None, "Preflight workflow already started"
 
+        # NOTE: Feeders are configured and initialized here before preflight so that `_feeders_config` can be modified
+        # before starting preflight.
+        self._feeders.create_feeders(self._feeders_config)
+        self._feeders.initialize_feeders()
+
+        feeders_to_check = {feeder.name for feeder in self._feeders.enabled_feeders()}
+        must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
+
         runner = PreflightWorkflowRunner()
         actions = PreflightWorkflowActions(app_=self, runner_=runner)
         workflow = PreflightWorkflow(
             job_config=self._job_config,
+            feeders_to_check=feeders_to_check,
+            must_check_feeders=must_check_feeders,
             actions=actions,
             must_mechanical_home=not self._lumen.pnp.is_homed(),
             must_visual_home=not self._lumen.pnp.is_xy_calibrated(),
@@ -161,6 +181,20 @@ class DogfoodApp:
     def get_visual_home_image(self) -> VisionImage | None:
         return self._visual_home_image
 
+    def get_head_position(self) -> Vec2:
+        return self._lumen.pnp.head_position()
+
+    def jog_head(self, d_xy: Vec2Like):
+        self._lumen.pnp.move_xy_relative(*d_xy, safe_z=True)
+
+    def get_nozzle_position(self, nozzle: str) -> Vec3:
+        return self._lumen.pnp.nozzle_position(nozzle)
+
+    def jog_nozzle(self, nozzle: str, d_xyz: Vec3Like):
+        d_xyz = Vec3(d_xyz)
+        self._lumen.pnp.move_nozzle_xy_relative(nozzle, *d_xyz.xy, safe_z=True)
+        self._lumen.pnp.move_nozzle_z_relative(nozzle, d_xyz.z)
+
     def calibrate_nozzle_offset(self, nozzle: str):
         result = self._lumen.pnp.calibrate_nozzle_offset(nozzle)
         self._nozzle_offset_calibration_image = result.image
@@ -168,22 +202,39 @@ class DogfoodApp:
     def get_nozzle_offset_calibration_image(self) -> VisionImage | None:
         return self._nozzle_offset_calibration_image
 
-    def calibrate_fiducial(self, board: str, reference: str): ...
+    def check_feeder_present(self, feeder_name: str) -> bool:
+        feeder = self._feeders.feeders[feeder_name]
 
-    def jog_head(self, d_xy: Vec2Like):
-        self._lumen.pnp.move_xy_relative(*d_xy, safe_z=True)
+        if feeder.is_present():
+            return True
 
-    def jog_left_nozzle(self, d_xyz: Vec3Like):
-        d_xyz = Vec3(d_xyz)
-        self._lumen.pnp.move_nozzle_xy_relative("left", *d_xyz.xy, safe_z=True)
-        self._lumen.pnp.move_nozzle_z_relative("left", d_xyz.z)
+        # if it's not already present, try to initialize it and check again.
+        return feeder.initialize()
 
-    def jog_right_nozzle(self, d_xyz: Vec3Like):
-        d_xyz = Vec3(d_xyz)
-        self._lumen.pnp.move_nozzle_xy_relative("right", *d_xyz.xy, safe_z=True)
-        self._lumen.pnp.move_nozzle_z_relative("right", d_xyz.z)
+    def get_feeder_pick_xyz(self, feeder_name: str) -> Vec3 | None:
+        feeder = self._feeders.feeders[feeder_name]
+        return feeder.pick_xyz
+
+    def move_to_feeder_pick_xyz(self, feeder_name: str):
+        feeder = self._feeders.feeders[feeder_name]
+        xyz = feeder.pick_xyz
+
+        if xyz is None:
+            return
+
+        self._lumen.pnp.move_nozzle_xy("left", *xyz.xy, safe_z=True)
+        self._lumen.pnp.move_nozzle_z("left", xyz.z)
+
+    def save_feeder_pick_xyz(self, feeder_name: str):
+        feeder_config = self._feeders_config.feeders[feeder_name]
+        feeder = self._feeders.feeders[feeder_name]
+        pick_xyz = self._lumen.pnp.nozzle_position("left")
+        feeder_config.pick_xyz = pick_xyz
+        feeder.pick_xyz = pick_xyz
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
+
+    def calibrate_fiducial(self, board: str, reference: str): ...
 
     def get_fiducial_image(self): ...
 
@@ -220,3 +271,19 @@ class PreflightWorkflowActions(IPreflightWorkflowActions):
     @override
     def calibrate_fiducial(self, board: str, reference: str):
         self.app_.calibrate_fiducial(board, reference)
+
+    @override
+    def check_feeder_present(self, feeder_name: str) -> bool:
+        return self.app_.check_feeder_present(feeder_name)
+
+    @override
+    def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool:
+        return self.app_.get_feeder_pick_xyz(feeder_name) is not None
+
+    @override
+    def move_to_feeder_pick_xyz(self, feeder_name: str):
+        return self.app_.move_to_feeder_pick_xyz(feeder_name)
+
+    @override
+    def save_feeder_pick_xyz(self, feeder_name: str):
+        return self.app_.save_feeder_pick_xyz(feeder_name)
