@@ -77,18 +77,28 @@ class IPreflightWorkflowActions(Protocol):
     def visual_home(self): ...
     def calibrate_nozzle_offset(self, nozzle: str): ...
     def calibrate_fiducial(self, board: str, reference: str): ...
+    def check_feeder_present(self, feeder_name: str) -> bool: ...
+    def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool: ...
+    def move_to_feeder_pick_xyz(self, feeder_name: str): ...
+    def save_feeder_pick_xyz(self, feeder_name: str): ...
 
 
-@dataclass
+@dataclass(kw_only=True)
 class PreflightWorkflow:
-    job_config: JobConfig
     actions: IPreflightWorkflowActions
+
+    # TODO: The workflow doesn't need to know very much about the job and feeders config, consider narrowing this.
+    job_config: JobConfig
+
+    feeders_to_check: set[str] = field(default_factory=set)
     must_mechanical_home: bool = False
     must_visual_home: bool = False
+    must_check_feeders: bool = False
+
     visual_home_checked: bool = False
     nozzle_offsets_checked: bool = False
-    feeders_checked: bool = False
     board_poses_checked: bool = False
+    feeders_checked: set[str] = field(default_factory=set)
 
     # TODO: This should be an enum or a least a fully fleshed type.
     state: tuple[str, ...] | str = "not_started"
@@ -100,6 +110,14 @@ class PreflightWorkflow:
     async def _prompt_yes_retry_or_cancel(self, message: str):
         # TODO: Handle cancel?
         return await self.actions.prompt(message, ("yes", "retry", "cancel")) == "yes"
+
+    async def _prompt_retry_or_cancel(self, message: str):
+        # TODO: Handle cancel?
+        return await self.actions.prompt(message, ("retry", "cancel")) == "yes"
+
+    async def _prompt_continue_skip_or_cancel(self, message: str):
+        # TODO: Handle cancel?
+        return await self.actions.prompt(message, ("continue", "skip", "cancel")) == "continue"
 
     async def _prompt_continue_or_cancel(self, message: str):
         # TODO: Handle cancel?
@@ -133,13 +151,32 @@ class PreflightWorkflow:
                     if await self._prompt_yes_retry_or_cancel(f"Is {nozzle} nozzle centered?"):
                         break
 
-        # TODO: Implement feeder check
-        if await self._prompt_yes_skip_or_cancel("Check feeders?"):
-            pass
+        if self.must_check_feeders or await self._prompt_yes_skip_or_cancel("Check feeders?"):
+            for feeder_name in self.feeders_to_check:
+                self.state = ("checking_feeder", feeder_name)
+
+                while True:
+                    if self.actions.check_feeder_present(feeder_name):
+                        break
+
+                    await self._prompt_retry_or_cancel(f"Feeder {feeder_name} is not present, retry?")
+
+                has_pick_xyz = self.actions.check_feeder_has_pick_xyz(feeder_name)
+
+                if has_pick_xyz:
+                    if not await self._prompt_yes_skip_or_cancel(f"Check {feeder_name} pick location?"):
+                        continue
+                    self.actions.move_to_feeder_pick_xyz(feeder_name)
+
+                await self._prompt_continue_or_cancel(f"Jog to set the pick location for {feeder_name}")
+
+                self.actions.save_feeder_pick_xyz(feeder_name)
+
+                self.feeders_checked.add(feeder_name)
 
         if await self._prompt_yes_skip_or_cancel("Check board poses?"):
             for board_name, board_config in self.job_config.boards.items():
-                self.state = ("checking_boards", board_name)
+                self.state = ("checking_board", board_name)
 
                 if not await self._prompt_yes_skip_or_cancel(f"Check {board_name} pose?"):
                     continue

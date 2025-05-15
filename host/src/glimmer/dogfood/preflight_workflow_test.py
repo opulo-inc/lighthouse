@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import override
 
+from glimmer.common.geometry.vec3 import Vec3Like
+
 from .job_config import JobConfig
 from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
 
@@ -18,7 +20,12 @@ class ActionsStub(IPreflightWorkflowActions):
     did_mechanical_home: bool = False
     did_visual_home: bool = False
     did_calibrate_nozzle_offsets: set[str] = field(default_factory=set)
-    did_check_feeders: set[str] = field(default_factory=set)
+    feeder_present: set[str] = field(default_factory=set)
+    feeder_pick_xyz: dict[str, Vec3Like] = field(default_factory=dict)
+    did_check_feeder_present: set[str] = field(default_factory=set)
+    did_check_feeder_pick_xyz: set[str] = field(default_factory=set)
+    did_move_to_feeder_pick_xyz: set[str] = field(default_factory=set)
+    did_save_feeder_pick_xyz: set[str] = field(default_factory=set)
     did_seek_fiducials: set[tuple[str, str]] = field(default_factory=set)
 
     @override
@@ -40,6 +47,25 @@ class ActionsStub(IPreflightWorkflowActions):
     @override
     def calibrate_fiducial(self, board: str, reference: str):
         self.did_seek_fiducials.add((board, reference))
+
+    @override
+    def check_feeder_present(self, feeder_name: str) -> bool:
+        self.did_check_feeder_present.add(feeder_name)
+        return feeder_name in self.feeder_present
+
+    @override
+    def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool:
+        self.did_check_feeder_pick_xyz.add(feeder_name)
+        return feeder_name in self.feeder_pick_xyz
+
+    @override
+    def move_to_feeder_pick_xyz(self, feeder_name: str):
+        self.did_move_to_feeder_pick_xyz.add(feeder_name)
+
+    @override
+    def save_feeder_pick_xyz(self, feeder_name: str):
+        self.did_save_feeder_pick_xyz.add(feeder_name)
+        self.feeder_pick_xyz[feeder_name] = (42, 42, 42)
 
 
 def test_preflight_workflow_do_nothing(request):
@@ -69,7 +95,10 @@ def test_preflight_workflow_do_nothing(request):
     assert not actions.did_visual_home
     assert not actions.did_calibrate_nozzle_offsets
     assert not actions.did_seek_fiducials
-    assert not actions.did_check_feeders
+    assert not actions.did_check_feeder_present
+    assert not actions.did_check_feeder_pick_xyz
+    assert not actions.did_move_to_feeder_pick_xyz
+    assert not actions.did_save_feeder_pick_xyz
 
 
 def test_preflight_workflow_check_visual_home(request):
