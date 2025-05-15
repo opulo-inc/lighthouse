@@ -5,18 +5,15 @@
 from __future__ import annotations
 
 import tomllib
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol, override
+from typing import override
 
 import glimmer.app.settings
-import glimmer.cameraio
-import glimmer.machineio
-import glimmer.pnp
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
 from glimmer.vision import VisionImage
 
+from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
 from .job_config import JobConfig
 from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
@@ -197,22 +194,6 @@ class DogfoodApp:
     def cancel_job(self): ...
 
     def get_job_state(self): ...
-
-
-# TODO: This should maybe live elsewhere.
-class ILumen(Protocol):
-    # TODO: Naming is hard. I don't love just naming this "Lumen", but it works okay for now. This is essentially a
-    # service locator or container. Having this interface makes it easier to test the app by using the simulator or
-    # stub implementations.
-    machineio: glimmer.machineio.IMachineIO
-    cameraio: glimmer.cameraio.ICameraIO
-    pnp: glimmer.pnp.PickAndPlace
-
-    def connect(self): ...
-    def disconnect(self): ...
-
-
-type ILumenFactory = Callable[[glimmer.app.settings.GlimmerSettings], ILumen]
 
 
 @dataclass
