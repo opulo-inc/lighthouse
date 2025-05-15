@@ -267,4 +267,16 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: 
     # It should now be checking the second feeder.
     assert_prompt(app.get_preflight_workflow_prompt(), "photon:2 is not present", ("retry", "cancel"))
 
-    # TODO: Test that it *requires* setting the pick location for feeder 2, since it does not have one set in the config.
+    # Add photon:2 to the simulator. Since there's no pick location set, it should proceed past the "check location"
+    # prompt to the "set location" prompt.
+    sim_photon.add_feeder(2)
+    app.answer_preflight_workflow_prompt("retry")
+    assert_prompt(app.get_preflight_workflow_prompt(), "set the pick location for photon:2")
+
+    app.jog_nozzle("left", (3, 2, 1))
+    jogged_xyz = app.get_nozzle_position("left")
+    app.answer_preflight_workflow_prompt("continue")
+    assert app.get_feeder_pick_xyz("photon:2") == jogged_xyz, "the feeder pick location should have been updated"
+
+    # The third feeder in the config is disabled, so it should skip it and move on to the board check.
+    assert_prompt(app.get_preflight_workflow_prompt(), "board")

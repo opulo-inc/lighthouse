@@ -127,7 +127,7 @@ class DogfoodApp:
         self._feeders.create_feeders(self._feeders_config)
         self._feeders.initialize_feeders()
 
-        feeders_to_check = {feeder.name for feeder in self._feeders.enabled_feeders()}
+        feeders_to_check = [feeder.name for feeder in self._feeders.enabled_feeders()]
         must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
 
         runner = PreflightWorkflowRunner()

@@ -58,6 +58,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import zip_longest
 from types import EllipsisType
@@ -90,7 +91,7 @@ class PreflightWorkflow:
     # TODO: The workflow doesn't need to know very much about the job and feeders config, consider narrowing this.
     job_config: JobConfig
 
-    feeders_to_check: set[str] = field(default_factory=set)
+    feeders_to_check: Sequence[str] = field(default_factory=tuple)
     must_mechanical_home: bool = False
     must_visual_home: bool = False
     must_check_feeders: bool = False

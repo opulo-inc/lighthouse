@@ -66,8 +66,7 @@ class PhotonFeeder:
     def initialize(self) -> bool:
         try:
             self.photonio.initialize(addr=self.photon_address)
-        except PhotonFeederError as err:
-            print(err)
+        except PhotonFeederError:
             self.is_present_ = False
             return False
 
