@@ -16,7 +16,6 @@ import glimmer.machineio
 import glimmer.pnp
 
 
-# TODO: This should maybe live elsewhere.
 class ILumen(Protocol):
     # TODO: Naming is hard. I don't love just naming this "Lumen", but it works okay for now. This is essentially a
     # service locator or container. Having this interface makes it easier to test the app by using the simulator or
