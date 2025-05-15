@@ -14,12 +14,12 @@ import glimmer.app.settings
 import glimmer.cameraio
 import glimmer.machineio
 import glimmer.pnp
-import glimmer.pnp.job_config
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
-from glimmer.pnp.preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
-from glimmer.vision.image import VisionImage
+from glimmer.vision import VisionImage
 
+from . import job_config
 from .config import FeedersConfig
+from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
 
 
 @dataclass
@@ -34,7 +34,7 @@ class DogfoodApp:
     # should have its own settings class. This ties in the naming for `ILumen` as well.
     _settings: glimmer.app.settings.GlimmerSettings = field(default_factory=glimmer.app.settings.GlimmerSettings)
     _lumen: ILumen = field(init=False)
-    _job_config: glimmer.pnp.job_config.JobConfig = field(init=False)
+    _job_config: job_config.JobConfig = field(init=False)
     _feeders_config: FeedersConfig = field(init=False)
     _preflight_workflow: PreflightWorkflow | None = field(init=False, default=None)
     _preflight_workflow_runner: PreflightWorkflowRunner | None = field(init=False, default=None)
@@ -73,7 +73,7 @@ class DogfoodApp:
     def _startup_load_job_config(self):
         with self.job_config_path.open("rb") as fp:
             tomldata = tomllib.load(fp)
-        self._job_config = glimmer.pnp.job_config.JobConfig.create_from_tomldata(tomldata)
+        self._job_config = job_config.JobConfig.create_from_tomldata(tomldata)
 
     def _startup_connect_to_machine(self):
         # NOTE: Dogfood connects to the machine immediately on startup, which is different from the main app and leash.
@@ -91,7 +91,7 @@ class DogfoodApp:
 
     # PREFLIGHT PHASE
 
-    def get_job_config(self) -> glimmer.pnp.job_config.JobConfig:
+    def get_job_config(self) -> job_config.JobConfig:
         return self._job_config
 
     def set_job_board_enabled(self, *, board_name: str, enabled: bool):

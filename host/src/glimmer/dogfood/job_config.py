@@ -8,9 +8,8 @@ from dataclasses import dataclass, field
 from typing import SupportsFloat
 
 from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like
-
-from .board_pose import BoardPose
-from .placement_info import PlacementInfo
+from glimmer.pnp.board_pose import BoardPose
+from glimmer.pnp.placement_info import PlacementInfo
 
 
 @dataclass

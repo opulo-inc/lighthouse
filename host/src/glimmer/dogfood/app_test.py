@@ -1,6 +1,7 @@
 # Copyright (c) 2025 Opulo, Inc
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -23,10 +24,10 @@ from glimmer.machineio.machineio import MachineIOStub
 from glimmer.photonio import PhotonIO
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
-from glimmer.pnp.preflight_workflow import assert_prompt
 from glimmer.simulator import CameraIOShell, Simulator
 
 from .app import DogfoodApp, ILumen
+from .preflight_workflow import assert_prompt
 
 
 @pytest.fixture

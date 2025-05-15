@@ -6,14 +6,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .board_pose import BoardPose
-from .board_pose_measurement import BoardPoseMeasurer
-from .board_posed_placements import BoardPosedPlacements
+from glimmer.pnp.board_pose import BoardPose
+from glimmer.pnp.board_pose_measurement import BoardPoseMeasurer
+from glimmer.pnp.board_posed_placements import BoardPosedPlacements
+from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.pnp.pnp import PickAndPlace
+from glimmer.pnp.vision.fiducial_detection import FiducialDetector
+from glimmer.pnp.vision.part_detection import PartDetector
+
 from .job_config import BoardConfig, JobConfig, PlacementConfig
-from .placement_pose import PlacementPose
-from .pnp import PickAndPlace
-from .vision.fiducial_detection import FiducialDetector
-from .vision.part_detection import PartDetector
 
 
 @dataclass

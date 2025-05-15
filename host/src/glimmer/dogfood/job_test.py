@@ -11,13 +11,13 @@ import pytest
 from glimmer.common import resources
 from glimmer.common.itertools_ext import first
 from glimmer.common.testing import OnFailFixture
+from glimmer.pnp import PickAndPlace
+from glimmer.pnp.pnp_simulation import create_pnp_with_simulator
 from glimmer.simulator import Simulator
 
 from .job import Job
 from .job_config import JobConfig
 from .job_simulation import JobSimulation
-from .pnp import PickAndPlace
-from .pnp_simulation import create_pnp_with_simulator
 
 
 @pytest.fixture

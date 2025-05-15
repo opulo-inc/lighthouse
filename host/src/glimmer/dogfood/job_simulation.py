@@ -28,12 +28,11 @@ from glimmer.common import colormaps
 from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like, Vec3
 from glimmer.common.numpy_ext import Float64Array1D
 from glimmer.common.paths import PathLikeOrStr
+from glimmer.pnp.board_posed_placements import BoardPosedPlacements
+from glimmer.pnp.feeders import IFeeder
+from glimmer.pnp.placement_info import PlacementInfo
+from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.vision import Annotation, Annotator, VisionImage
-
-from .board_posed_placements import BoardPosedPlacements
-from .feeders import IFeeder
-from .placement_info import PlacementInfo
-from .placement_pose import PlacementPose
 
 type JobPartName = str
 type JobBoardName = str
