@@ -1,0 +1,95 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+# TODO: This should eventually, maybe live over in `glimmer.pnp`.
+
+from __future__ import annotations
+
+from collections.abc import Generator
+from dataclasses import dataclass, field
+
+from glimmer.common.geometry import Vec3
+from glimmer.photonio import PhotonFeederError, PhotonIO
+
+from .feeders_config import FeedersConfig
+
+
+@dataclass(kw_only=True)
+class PhotonFeeders:
+    photonio: PhotonIO
+    feeders: dict[str, PhotonFeeder] = field(default_factory=dict)
+
+    def create_feeders(self, feeders_config: FeedersConfig):
+        self.feeders.clear()
+
+        for feeder_config in feeders_config.feeders.values():
+            feeder = PhotonFeeder(
+                photonio=self.photonio,
+                name=feeder_config.name,
+                part_name=feeder_config.part_name,
+                photon_address=feeder_config.photon_address,
+                feed_distance=feeder_config.feed_distance,
+                is_enabled=feeder_config.is_enabled,
+                pick_xyz=Vec3(feeder_config.pick_xyz) if feeder_config.pick_xyz is not None else None,
+            )
+            self.feeders[feeder_config.name] = feeder
+
+    def initialize_feeders(self):
+        for feeder in self.enabled_feeders():
+            feeder.initialize()
+
+    def enabled_feeders(self) -> Generator[PhotonFeeder]:
+        for feeder in self.feeders.values():
+            if not feeder.is_enabled:
+                continue
+            yield feeder
+
+    def enabled_but_not_ready_feeders(self) -> Generator[PhotonFeeder]:
+        for feeder in self.enabled_feeders():
+            if feeder.is_ready():
+                continue
+            yield feeder
+
+
+@dataclass(kw_only=True)
+class PhotonFeeder:
+    photonio: PhotonIO
+    name: str
+    part_name: str | None = None
+    photon_address: int
+    feed_distance: int
+    is_enabled: bool = True
+    pick_xyz: Vec3 | None
+    is_present_: bool = False
+
+    def initialize(self) -> bool:
+        try:
+            self.photonio.initialize(addr=self.photon_address)
+        except PhotonFeederError as err:
+            print(err)
+            self.is_present_ = False
+            return False
+
+        self.is_present_ = True
+        return True
+
+    def is_ready(self) -> bool:
+        return self.is_enabled and self.part_name is not None and self.pick_xyz is not None and self.is_present()
+
+    def is_present(self) -> bool:
+        return self.is_present_
+
+    def has_part(self, part: str) -> bool:
+        return self.part_name == part
+
+    def feed_part(self, part: str) -> Vec3:
+        assert part == self.part_name, f"feeder {self.name} does not have part {part}"
+        assert self.pick_xyz is not None, f"feeder {self.name} does not have pick location set"
+
+        self.photonio.feed(addr=self.photon_address, distance=self.feed_distance)
+        assert self.photonio.feed_status(addr=self.photon_address), (
+            f"feeder {self.name} did not successfully feed the part"
+        )
+
+        return self.pick_xyz
