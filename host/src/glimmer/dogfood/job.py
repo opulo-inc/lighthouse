@@ -5,82 +5,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol
 
-from glimmer.common.geometry import Vec3
 from glimmer.pnp.board_pose import BoardPose
-from glimmer.pnp.board_pose_measurement import BoardPoseMeasurer
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.pnp.pnp import PickAndPlace
-from glimmer.pnp.vision.fiducial_detection import FiducialDetector
 from glimmer.pnp.vision.part_detection import PartDetector
 
 from .job_config import BoardConfig, JobConfig, PlacementConfig
-
-
-# TODO: This should eventually get absorbed into IJobWorkflowActions or whatever when this gets refactored to work more
-# like PreflightWorkflow.
-class IFeeders(Protocol):
-    def feed_part(self, part: str) -> Vec3:
-        """Feed a part and return the pick position."""
-        ...
+from .photon_feeders import PhotonFeeders
 
 
 @dataclass
 class Job:
     config: JobConfig
     pnp: PickAndPlace
-    feeders: IFeeders
+    feeders: PhotonFeeders
     board_poses: dict[str, BoardPose] = field(default_factory=dict)
     save_timelines: bool = False
-
-    def preflight(self):
-        # TODO: Figure out how to have operator-in-the-loop here.
-
-        # Initialize motion
-        if self.config.use_visual_home:
-            self.pnp.calibrate_xy()
-
-        if self.config.use_visual_nozzle_calibration:
-            self.pnp.calibrate_nozzle_offset(nozzle="left")
-
-        # Calibrate board poses
-        for board_config in self.config.boards.values():
-            self.calibrate_board_pose(board_config)
-
-    def calibrate_board_pose(self, board_config: BoardConfig) -> BoardPose:
-        assert board_config.rough_position is not None, "rough position required"
-
-        rough_pose = board_config.rough_pose()
-
-        if not board_config.use_visual_positioning:
-            self.board_poses[board_config.name] = rough_pose
-            return rough_pose
-
-        fiducials: list[PlacementConfig] = board_config.fiducials()
-        assert len(fiducials) >= 3, "3 or more fiducials required"
-
-        rough_fiducial_poses = BoardPosedPlacements(board_pose=rough_pose, placements=[p.info for p in fiducials])
-
-        measurer = BoardPoseMeasurer()
-
-        for fiducial_pose in rough_fiducial_poses:
-            # TODO: pull diameter and light sensitivity from job
-            detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
-            seeker = self.pnp.create_fiducial_seeker(detection_fn=detector, save_timelines=self.save_timelines)
-
-            # TODO: Handle errors here
-            measurer.measure_fiducial(
-                ref=fiducial_pose.info.reference,
-                seeker=seeker,
-                board_position=fiducial_pose.position,
-                approx_world_position=fiducial_pose.world_position(),
-            )
-
-        board_pose = measurer.estimate_board_pose()
-        self.board_poses[board_config.name] = board_pose
-        return board_pose
 
     def run(self):
         for board_name, board_config in self.config.boards.items():

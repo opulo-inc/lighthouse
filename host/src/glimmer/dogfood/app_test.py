@@ -280,3 +280,56 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: 
 
     # The third feeder in the config is disabled, so it should skip it and move on to the board check.
     assert_prompt(app.get_preflight_workflow_prompt(), "board")
+
+
+def test_preflight_check_board_poses(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
+    app = app_factory()
+    pnp = lumen_factory.lumen.pnp
+    sim_lumen = lumen_factory.lumen.simulator.lumen
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    # Add the board to the simulator.
+    sim_lumen.add_board("ftp", position=(300, 200), rotation=0)
+
+    # Disable the feeders so we can skip that step.
+    # TODO: Make this a bit more clean, maybe a different config file?
+    app.set_feeders_config_feeder_enabled(feeder_name="photon:1", enabled=False)
+    app.set_feeders_config_feeder_enabled(feeder_name="photon:2", enabled=False)
+    app.set_feeders_config_feeder_enabled(feeder_name="photon:3", enabled=False)
+
+    app.start_preflight_workflow()
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "visual home")
+    app.answer_preflight_workflow_prompt("skip")  # skip visual home
+    assert_prompt(app.get_preflight_workflow_prompt(), "nozzle")
+    app.answer_preflight_workflow_prompt("skip")  # skip nozzle offsets
+    assert_prompt(app.get_preflight_workflow_prompt(), "feeders")
+    app.answer_preflight_workflow_prompt("skip")  # skip feeders
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "ftp")
+    app.answer_preflight_workflow_prompt("yes")
+
+    assert_prompt(app.get_preflight_workflow_prompt(), "FID1")
+
+    fid_image = app.get_fiducial_image()
+    assert fid_image is not None, "should have grabbed an image of the fiducial"
+    fid_image.timeline.save_chart("fid1.png")
+
+    app.answer_preflight_workflow_prompt("yes")
+    assert_prompt(app.get_preflight_workflow_prompt(), "FID2")
+    fid_image = app.get_fiducial_image()
+    assert fid_image is not None, "should have grabbed an image of the fiducial"
+    fid_image.timeline.save_chart("fid2.png")
+
+    app.answer_preflight_workflow_prompt("yes")
+    assert_prompt(app.get_preflight_workflow_prompt(), "FID3")
+    fid_image = app.get_fiducial_image()
+    assert fid_image is not None, "should have grabbed an image of the fiducial"
+    fid_image.timeline.save_chart("fid3.png")
+
+    app.answer_preflight_workflow_prompt("yes")
+    assert_prompt(app.get_preflight_workflow_prompt(), "Preflight complete")
+
+    app.answer_preflight_workflow_prompt("continue")
+    assert app.get_preflight_workflow_prompt() is None, "should have completed the preflight workflow"

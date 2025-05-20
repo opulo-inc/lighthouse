@@ -5,18 +5,24 @@
 from __future__ import annotations
 
 import tomllib
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import override
 
 import glimmer.app.settings
+from glimmer.common import itertools_ext
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
 from glimmer.common.geometry.vec2 import Vec2
+from glimmer.pnp.board_pose import BoardPose
+from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.pnp.vision.fiducial_detection import FiducialDetector
 from glimmer.vision import VisionImage
 
 from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
-from .job_config import JobConfig
+from .job import Job
+from .job_config import BoardConfig, JobConfig
 from .photon_feeders import PhotonFeeders
 from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
 
@@ -38,10 +44,14 @@ class DogfoodApp:
     _feeders_config: FeedersConfig = field(init=False)
     _feeders: PhotonFeeders = field(init=False)
 
+    _job: Job = field(init=False)
+
     _preflight_workflow: PreflightWorkflow | None = field(init=False, default=None)
     _preflight_workflow_runner: PreflightWorkflowRunner | None = field(init=False, default=None)
     _visual_home_image: VisionImage | None = field(init=False, default=None)
     _nozzle_offset_calibration_image: VisionImage | None = field(init=False, default=None)
+    _fiducial_calibration_image: VisionImage | None = field(init=False, default=None)
+    _board_measurements: _PreflightBoardMeasurements = field(init=False)
 
     def run_once(self):
         self.startup()
@@ -60,6 +70,7 @@ class DogfoodApp:
         self._startup_load_configs()
         self._startup_connect_to_machine()
         self._startup_setup_feeders()
+        self._startup_setup_job()
 
     def _startup_load_settings(self):
         self._settings = glimmer.app.settings.load_settings(self.settings_path)
@@ -88,6 +99,13 @@ class DogfoodApp:
     def _startup_setup_feeders(self):
         photonio = self._lumen.machineio.photonio()
         self._feeders = PhotonFeeders(photonio=photonio)
+
+    def _startup_setup_job(self):
+        self._job = Job(
+            config=self._job_config,
+            pnp=self._lumen.pnp,
+            feeders=self._feeders,
+        )
 
     # SHUTDOWN PHASE
 
@@ -130,10 +148,15 @@ class DogfoodApp:
         feeders_to_check = [feeder.name for feeder in self._feeders.enabled_feeders()]
         must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
 
+        self._board_measurements = _PreflightBoardMeasurements(
+            board_configs=self._job_config.boards,
+        )
+        boards_and_fiducials_to_check = self._board_measurements.get_boards_and_fiducials_to_check()
+
         runner = PreflightWorkflowRunner()
         actions = PreflightWorkflowActions(app_=self, runner_=runner)
         workflow = PreflightWorkflow(
-            job_config=self._job_config,
+            boards_and_fiducials_to_check=boards_and_fiducials_to_check,
             feeders_to_check=feeders_to_check,
             must_check_feeders=must_check_feeders,
             actions=actions,
@@ -234,9 +257,29 @@ class DogfoodApp:
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
 
-    def calibrate_fiducial(self, board: str, reference: str): ...
+    def calibrate_fiducial(self, board_name: str, fiducial_reference: str):
+        # TODO: Allow using the head position instead of the rough fiducial position
+        rough_position = self._board_measurements.get_fiducial_rough_world_position(
+            board_name=board_name, fiducial_reference=fiducial_reference
+        )
 
-    def get_fiducial_image(self): ...
+        # TODO: pull diameter, light sensitivity, and iterations from job
+        detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
+        seeker = self._lumen.pnp.create_fiducial_seeker(detection_fn=detector)
+
+        # TODO: Handle errors here
+        result = seeker.seek(starting_position=rough_position)
+
+        self._board_measurements.add_fiducial_measurement(
+            board_name=board_name,
+            fiducial_reference=fiducial_reference,
+            world_position=result.next_measurement_position,
+        )
+
+        self._fiducial_calibration_image = result.image
+
+    def get_fiducial_image(self) -> VisionImage | None:
+        return self._fiducial_calibration_image
 
     # RUNNING PHASE
 
@@ -287,3 +330,39 @@ class PreflightWorkflowActions(IPreflightWorkflowActions):
     @override
     def save_feeder_pick_xyz(self, feeder_name: str):
         return self.app_.save_feeder_pick_xyz(feeder_name)
+
+
+@dataclass
+class _PreflightBoardMeasurements:
+    board_configs: dict[str, BoardConfig]
+    fiducial_measurements: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(
+        default_factory=lambda: defaultdict(dict), init=False
+    )
+
+    def get_boards_and_fiducials_to_check(self):
+        return {
+            board.name: [fiducial.reference for fiducial in board.fiducials()]
+            for board in self.board_configs.values()
+            if board.is_enabled
+        }
+
+    def get_fiducial_rough_world_position(self, board_name: str, fiducial_reference: str) -> Vec2:
+        board_config = self.board_configs[board_name]
+        fiducial_config = board_config.placements[fiducial_reference]
+        rough_board_pose = board_config.rough_pose()
+        rough_fiducial_pose = PlacementPose(fiducial_config.info, board_pose=rough_board_pose)
+        return rough_fiducial_pose.world_position()
+
+    def add_fiducial_measurement(self, board_name: str, fiducial_reference: str, world_position: Vec2):
+        board_position = self.board_configs[board_name].placements[fiducial_reference].info.position
+        self.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
+
+    def estimate_poses(self) -> dict[str, BoardPose]:
+        board_poses = {}
+        for board_name, measurements in self.fiducial_measurements.items():
+            board_points, world_points = itertools_ext.transpose(measurements.values())
+            board_poses[board_name] = BoardPose.create_from_corresponding_points(
+                board_points=board_points,
+                world_points=world_points,
+            )
+        return board_poses

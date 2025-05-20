@@ -58,15 +58,13 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import zip_longest
 from types import EllipsisType
 from typing import Protocol
 
 from glimmer.common.aio.suspend_resume import SuspendResumeHelper
-
-from .job import JobConfig
 
 
 class IPreflightWorkflowActions(Protocol):
@@ -77,20 +75,20 @@ class IPreflightWorkflowActions(Protocol):
     def mechanical_home(self): ...
     def visual_home(self): ...
     def calibrate_nozzle_offset(self, nozzle: str): ...
-    def calibrate_fiducial(self, board: str, reference: str): ...
+
     def check_feeder_present(self, feeder_name: str) -> bool: ...
     def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool: ...
     def move_to_feeder_pick_xyz(self, feeder_name: str): ...
     def save_feeder_pick_xyz(self, feeder_name: str): ...
+
+    def calibrate_fiducial(self, board: str, reference: str): ...
 
 
 @dataclass(kw_only=True)
 class PreflightWorkflow:
     actions: IPreflightWorkflowActions
 
-    # TODO: The workflow doesn't need to know very much about the job and feeders config, consider narrowing this.
-    job_config: JobConfig
-
+    boards_and_fiducials_to_check: Mapping[str, Sequence[str]] = field(default_factory=dict)
     feeders_to_check: Sequence[str] = field(default_factory=tuple)
     must_mechanical_home: bool = False
     must_visual_home: bool = False
@@ -175,23 +173,22 @@ class PreflightWorkflow:
 
                 self.feeders_checked.add(feeder_name)
 
-        if await self._prompt_yes_skip_or_cancel("Check board poses?"):
-            for board_name, board_config in self.job_config.boards.items():
-                self.state = ("checking_board", board_name)
+        for board_name, fiducial_names in self.boards_and_fiducials_to_check.items():
+            self.state = ("checking_board", board_name)
 
-                if not await self._prompt_yes_skip_or_cancel(f"Check {board_name} pose?"):
-                    continue
+            if not await self._prompt_yes_skip_or_cancel(f"Check {board_name} board pose?"):
+                continue
 
-                fiducials = board_config.fiducials()
+            for fiducial_name in fiducial_names:
+                while True:
+                    self.state = ("checking_fiducial", board_name, fiducial_name)
 
-                for fiducial in fiducials:
-                    while True:
-                        self.state = ("checking_fiducial", board_name, fiducial.info.reference)
+                    self.actions.calibrate_fiducial(board_name, fiducial_name)
 
-                        self.actions.calibrate_fiducial(board_name, fiducial.info.reference)
+                    if await self._prompt_yes_skip_or_cancel(f"Is {board_name}:{fiducial_name} centered?"):
+                        break
 
-                        if await self._prompt_yes_skip_or_cancel(f"Is {fiducial.info.reference} centered?"):
-                            break
+        await self._prompt_continue_or_cancel("Preflight complete, run job?")
 
         self.state = "done"
 
@@ -211,6 +208,8 @@ class PreflightWorkflowRunner:
 
     @property
     def current_prompt(self) -> Prompt | None:
+        if self.is_complete() or self.was_cancelled():
+            return None
         return self.suspend_resume.last_suspend_value(default=None)
 
     def start(self, workflow: PreflightWorkflow) -> Prompt | None:
@@ -238,6 +237,12 @@ class PreflightWorkflowRunner:
     # abusing asyncio and instead make a limited coroutine scheduler that can be used to run the workflow.
     def cancel(self):
         self.suspend_resume.cancel()
+
+    def is_complete(self):
+        return self.suspend_resume.task is not None and self.suspend_resume.task.done()
+
+    def was_cancelled(self):
+        return self.suspend_resume.task is not None and self.suspend_resume.task.cancelled()
 
 
 def assert_prompt(
