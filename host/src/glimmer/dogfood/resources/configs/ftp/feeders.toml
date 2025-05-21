@@ -1,0 +1,13 @@
+[[feeders]]
+name = "photon:1"
+photon_address = 1
+is_enabled = true
+pick_xyz = [100, 10, 10]
+part_name = "LED_1"
+
+[[feeders]]
+name = "photon:2"
+photon_address = 2
+is_enabled = true
+pick_xyz = [110, 10, 10]
+part_name = "R_1"

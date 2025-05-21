@@ -12,17 +12,18 @@ from typing import override
 
 import glimmer.app.settings
 from glimmer.common import itertools_ext
-from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
-from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.geometry import Angle, Vec2, Vec2Like, Vec3, Vec3Like
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.fiducial_detection import FiducialDetector
+from glimmer.pnp.vision.part_detection import PartDetector
 from glimmer.vision import VisionImage
 
 from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
-from .job import Job
-from .job_config import BoardConfig, JobConfig
+from .flight_workflow import FlightWorkflow, FlightWorkflowRunner, IFlightWorkflowActions
+from .job_config import BoardConfig, JobConfig, PartConfig
 from .photon_feeders import PhotonFeeders
 from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
 
@@ -44,23 +45,16 @@ class DogfoodApp:
     _feeders_config: FeedersConfig = field(init=False)
     _feeders: PhotonFeeders = field(init=False)
 
-    _job: Job = field(init=False)
-
     _preflight_workflow: PreflightWorkflow | None = field(init=False, default=None)
     _preflight_workflow_runner: PreflightWorkflowRunner | None = field(init=False, default=None)
     _visual_home_image: VisionImage | None = field(init=False, default=None)
     _nozzle_offset_calibration_image: VisionImage | None = field(init=False, default=None)
     _fiducial_calibration_image: VisionImage | None = field(init=False, default=None)
     _board_measurements: _PreflightBoardMeasurements = field(init=False)
+    _board_poses: dict[str, BoardPose] = field(init=False, default_factory=dict)
 
-    def run_once(self):
-        self.startup()
-        ...
-        # Interactively setup the job
-        # Interactively run preflight
-        # Autonomously run the job
-        ...
-        self.shutdown()
+    _flight_workflow_runner: FlightWorkflowRunner | None = field(init=False, default=None)
+    _flight_workflow: FlightWorkflow | None = field(init=False, default=None)
 
     # STARTUP PHASE
 
@@ -70,7 +64,6 @@ class DogfoodApp:
         self._startup_load_configs()
         self._startup_connect_to_machine()
         self._startup_setup_feeders()
-        self._startup_setup_job()
 
     def _startup_load_settings(self):
         self._settings = glimmer.app.settings.load_settings(self.settings_path)
@@ -100,19 +93,14 @@ class DogfoodApp:
         photonio = self._lumen.machineio.photonio()
         self._feeders = PhotonFeeders(photonio=photonio)
 
-    def _startup_setup_job(self):
-        self._job = Job(
-            config=self._job_config,
-            pnp=self._lumen.pnp,
-            feeders=self._feeders,
-        )
-
     # SHUTDOWN PHASE
 
     def shutdown(self):
         self._lumen.disconnect()
         if self._preflight_workflow_runner is not None:
             self._preflight_workflow_runner.cancel()
+        if self._flight_workflow_runner is not None:
+            self._flight_workflow_runner.cancel()
 
     # PREFLIGHT PHASE
 
@@ -137,13 +125,16 @@ class DogfoodApp:
     def set_feeders_config_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3Like):
         self._feeders_config.feeders[feeder_name].pick_xyz = pick_xyz
 
-    def start_preflight_workflow(self):
-        assert self._preflight_workflow is None, "Preflight workflow already started"
-
+    def _create_and_initialize_feeders(self):
         # NOTE: Feeders are configured and initialized here before preflight so that `_feeders_config` can be modified
         # before starting preflight.
         self._feeders.create_feeders(self._feeders_config)
         self._feeders.initialize_feeders()
+
+    def start_preflight_workflow(self):
+        assert self._preflight_workflow is None, "Preflight workflow already started"
+
+        self._create_and_initialize_feeders()
 
         feeders_to_check = [feeder.name for feeder in self._feeders.enabled_feeders()]
         must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
@@ -190,6 +181,13 @@ class DogfoodApp:
             return
 
         runner.answer_prompt(response)
+
+        # Once preflight is finished, we can start the job.
+        if runner.is_complete():
+            self._preflight_workflow_runner = None
+            self._preflight_workflow = None
+            self._board_poses = self._board_measurements.estimate_poses()
+            self.start_flight_workflow()
 
     # NOTE: None of the machine movement methods check that we're still in preflight, so it's possible to call them
     # whenever. This is just done to keep Dogfood simple.
@@ -281,13 +279,50 @@ class DogfoodApp:
     def get_fiducial_image(self) -> VisionImage | None:
         return self._fiducial_calibration_image
 
-    # RUNNING PHASE
+    # FLIGHT PHASE
 
-    def start_job(self): ...
+    def start_flight_workflow(self):
+        assert self._flight_workflow is None, "Flight already started"
 
-    def cancel_job(self): ...
+        # TODO: Check that preflight was run and is complete?
+        # TODO: Check invariants - make sure poses are set, feeders are available, etc.
 
-    def get_job_state(self): ...
+        self._flight_workflow_runner = FlightWorkflowRunner()
+        self._flight_workflow = FlightWorkflow(
+            actions=FlightWorkflowActions(
+                runner_=self._flight_workflow_runner,
+                pnp_=self._lumen.pnp,
+                feeders_=self._feeders,
+            ),
+            config=self._job_config,
+            pnp=self._lumen.pnp,
+            board_poses=self._board_poses,
+        )
+        return self._flight_workflow_runner.start(self._flight_workflow)
+
+    def advance_flight_workflow(self) -> str | None:
+        runner = self._flight_workflow_runner
+        assert runner is not None, "Flight workflow not started"
+
+        if runner.is_complete() or runner.was_cancelled():
+            return None
+
+        progress = runner.advance()
+
+        return progress
+
+    def cancel_flight_workflow(self) -> str | None:
+        runner = self._flight_workflow_runner
+        assert runner is not None, "Flight workflow not started"
+
+        runner.cancel()
+
+    def get_flight_workflow_progress(self) -> str | None:
+        runner = self._flight_workflow_runner
+        if runner is None:
+            return None
+
+        return runner.current_progress
 
 
 @dataclass
@@ -366,3 +401,55 @@ class _PreflightBoardMeasurements:
                 world_points=world_points,
             )
         return board_poses
+
+
+@dataclass
+class FlightWorkflowActions(IFlightWorkflowActions):
+    runner_: FlightWorkflowRunner
+    pnp_: PickAndPlace
+    feeders_: PhotonFeeders
+
+    @override
+    async def report_progress(self, message: str) -> None:
+        await self.runner_.report_progress(message)
+
+    @override
+    def park(self) -> None:
+        self.pnp_.move_xy(*self.pnp_.settings.homing_fiducial_position, safe_z=True)
+
+    @override
+    def feed_part(self, part_name: str) -> Vec3:
+        return self.feeders_.feed_part(part_name)
+
+    @override
+    def pick(self, nozzle: str, xyz: Vec3) -> None:
+        self.pnp_.pick_part(nozzle=nozzle, x=xyz.x, y=xyz.y, z=xyz.z)
+
+    @override
+    def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> None:
+        detector = PartDetector(
+            part_diameter_mm=part_config.diameter(),
+            light_sensitivity=part_config.light_sensitivity,
+        )
+
+        # TODO: Check result/errors
+        result = self.pnp_.align_part(
+            nozzle=nozzle,
+            detector=detector,
+            target_rotation=target_rotation,
+        )
+        result.create_timeline_chart().save("align.png")
+
+    @override
+    def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> None:
+        self.pnp_.rotate_nozzle(nozzle=nozzle, rotation=target_rotation)
+        self.pnp_.capture_unaligned_part_pose(nozzle=nozzle)
+
+    @override
+    def place(self, nozzle: str, xy: Vec2) -> None:
+        self.pnp_.place_posed_part(
+            nozzle=nozzle,
+            x=xy.x,
+            y=xy.y,
+            z=self.pnp_.settings.workplane_z,
+        )

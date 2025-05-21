@@ -106,15 +106,13 @@ type AppFactoryFixture = Callable[..., DogfoodApp]
 def app_factory(request, lumen_factory: LumenFactoryFixture) -> AppFactoryFixture:
     def factory(
         *,
-        settings_path: str = "dogfood-settings.toml",
-        job_config_path: str = "dogfood-job.toml",
-        feeders_config_path: str = "dogfood-feeders.toml",
+        config,
     ) -> DogfoodApp:
         app = DogfoodApp(
             lumen_factory=lumen_factory,
-            settings_path=resources.path(settings_path),
-            job_config_path=resources.path(job_config_path),
-            feeders_config_path=resources.path(feeders_config_path),
+            settings_path=resources.path(f"configs/{config}/settings.toml"),
+            job_config_path=resources.path(f"configs/{config}/job.toml"),
+            feeders_config_path=resources.path(f"configs/{config}/feeders.toml"),
         )
 
         app.startup()
@@ -125,7 +123,7 @@ def app_factory(request, lumen_factory: LumenFactoryFixture) -> AppFactoryFixtur
 
 
 def test_startup_with_basic_configs(app_factory: AppFactoryFixture):
-    app = app_factory()
+    app = app_factory(config="ftp")
 
     jobcfg = app.get_job_config()
     assert len(jobcfg.boards) == 1
@@ -136,7 +134,7 @@ def test_startup_with_basic_configs(app_factory: AppFactoryFixture):
 
 
 def test_preflight_setup(app_factory: AppFactoryFixture):
-    app = app_factory()
+    app = app_factory(config="ftp")
 
     app.set_job_board_enabled(board_name="ftp", enabled=False)
     assert app.get_job_config().boards["ftp"].is_enabled is False
@@ -160,7 +158,7 @@ def test_preflight_setup(app_factory: AppFactoryFixture):
 
 
 def test_preflight_homing(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory()
+    app = app_factory(config="empty")
     pnp = lumen_factory.lumen.pnp
 
     assert pnp.is_homed() is False
@@ -186,7 +184,7 @@ def test_preflight_homing(app_factory: AppFactoryFixture, lumen_factory: LumenFa
 
 
 def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory()
+    app = app_factory(config="empty")
     pnp = lumen_factory.lumen.pnp
 
     pnp.set_homed()
@@ -228,7 +226,7 @@ def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lum
 
 
 def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory()
+    app = app_factory(config="preflight-feeders")
     pnp = lumen_factory.lumen.pnp
     sim_photon = lumen_factory.lumen.simulator.lumen.photon
     pnp.set_homed()
@@ -278,12 +276,13 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: 
     app.answer_preflight_workflow_prompt("continue")
     assert app.get_feeder_pick_xyz("photon:2") == jogged_xyz, "the feeder pick location should have been updated"
 
-    # The third feeder in the config is disabled, so it should skip it and move on to the board check.
-    assert_prompt(app.get_preflight_workflow_prompt(), "board")
+    # The third feeder in the config is disabled, so it should skip it. For this set of configuration, there's no boards
+    # so it'll skip to the end.
+    assert_prompt(app.get_preflight_workflow_prompt(), "complete")
 
 
 def test_preflight_check_board_poses(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory()
+    app = app_factory(config="preflight-boards")
     pnp = lumen_factory.lumen.pnp
     sim_lumen = lumen_factory.lumen.simulator.lumen
     pnp.set_homed()
@@ -291,12 +290,6 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture, lumen_facto
 
     # Add the board to the simulator.
     sim_lumen.add_board("ftp", position=(300, 200), rotation=0)
-
-    # Disable the feeders so we can skip that step.
-    # TODO: Make this a bit more clean, maybe a different config file?
-    app.set_feeders_config_feeder_enabled(feeder_name="photon:1", enabled=False)
-    app.set_feeders_config_feeder_enabled(feeder_name="photon:2", enabled=False)
-    app.set_feeders_config_feeder_enabled(feeder_name="photon:3", enabled=False)
 
     app.start_preflight_workflow()
 
@@ -333,3 +326,46 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture, lumen_facto
 
     app.answer_preflight_workflow_prompt("continue")
     assert app.get_preflight_workflow_prompt() is None, "should have completed the preflight workflow"
+
+
+def test_flight_workflow(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
+    app = app_factory(config="ftp")
+    pnp = lumen_factory.lumen.pnp
+    sim_lumen = lumen_factory.lumen.simulator.lumen
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    # Add the board to the simulator.
+    sim_board = sim_lumen.add_board("ftp", position=(300, 200), rotation=0)
+
+    # TODO: this is hacky since it uses protected parts of the app.
+    app._create_and_initialize_feeders()
+    app._board_poses["ftp"] = sim_board.pose()
+
+    progress = app.start_flight_workflow()
+    assert progress is not None
+    assert "on board ftp" in progress, "should start with the FTP board"
+
+    progress = app.advance_flight_workflow()
+    assert progress is not None
+    assert "on placement ftp:D1" in progress, "should be on placement D1"
+
+    progress = app.advance_flight_workflow()
+    assert progress is not None
+    assert "Feeding" in progress
+
+    progress = app.advance_flight_workflow()
+    assert progress is not None
+    assert "Picking" in progress
+
+    progress = app.advance_flight_workflow()
+    assert progress is not None
+    assert "Visually aligning" in progress
+
+    progress = app.advance_flight_workflow()
+    assert progress is not None
+    assert "Placing" in progress
+
+    progress = app.advance_flight_workflow()
+    assert progress is not None
+    assert "on placement ftp:D2" in progress, "should be on placement D2"
