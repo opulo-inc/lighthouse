@@ -28,11 +28,11 @@ class Header(Packet, packet_format=">BBBBB"):
     payload_len: int = 0
     crc: int = 0
 
-    def calculate_crc(self):
+    def calculate_crc(self, *, data: bytes | None = None):
         # Photon *leaves the crc* byte out of the calculation instead of
         # just calculating it with a value of zero. Yes, this affects the final
         # crc.
-        without_crc = super().pack()
+        without_crc = data or super().pack()
         crc_bytes = without_crc[:4] + without_crc[5:]
         return crc8(crc_bytes)
 
@@ -51,7 +51,9 @@ class Header(Packet, packet_format=">BBBBB"):
         inst = super().unpack(data, strict_len=strict_len)
 
         if validate_crc:
-            expected_crc = inst.calculate_crc()
+            # NOTE: When validating the CRC here, we use the *whole* packet to allow for the check to pass when
+            # decoding just the header.
+            expected_crc = inst.calculate_crc(data=data)
             if inst.crc != expected_crc:
                 msg = f"Expected crc {expected_crc:02x}, found {inst.crc:02x}"
                 raise ValueError(msg)

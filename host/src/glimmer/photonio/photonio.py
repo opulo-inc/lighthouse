@@ -65,6 +65,16 @@ class PhotonIO:
             raise PhotonProtocolError(*err.args) from err
 
         try:
+            header = packets.Response.unpack(response_data, strict_len=False)
+        except (ValueError, struct.error) as err:
+            msg = f"Invalid packet header data {response_data.hex()}"
+            raise PhotonProtocolError(msg) from err
+
+        if header.status != packets.ResponseStatus.OK:
+            msg = f"Feeder at {command.to_addr} replied with {packets.ResponseStatus(header.status).name}"
+            raise PhotonFeederError(msg)
+
+        try:
             response = response_type.unpack(response_data)
         except (ValueError, struct.error) as err:
             msg = f"Invalid packet data {response_data.hex()} for {response_type.__name__}"
@@ -231,23 +241,23 @@ class PhotonIO:
 
         self._log.success("programmed feeder floor 0x{addr:02x} from feeder {uuid}")
 
-    def feed(self, addr: int, distance: int) -> int:
+    def feed(self, addr: int, distance_tenths_mm: int) -> int:
         pkt = packets.MoveFowardCommand
-        if distance < 0:
+        if distance_tenths_mm < 0:
             pkt = packets.MoveBackwardCommand
 
         resp = self.send(
             pkt(
                 from_addr=packets.HOST_ADDR,
                 to_addr=addr,
-                distance=abs(distance),
+                distance=abs(distance_tenths_mm),
             ),
             packets.MoveResponse,
         )
 
         feeder = self._get_feeder(addr)
         feeder.feeding = True
-        feeder.distance_fed += distance
+        feeder.distance_fed += distance_tenths_mm
         self._update_feeder(addr, feeder)
 
         return resp.expected_time
