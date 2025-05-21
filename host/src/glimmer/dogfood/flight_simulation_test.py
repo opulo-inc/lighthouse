@@ -12,7 +12,7 @@ from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_info import PlacementInfo
 from glimmer.simulator import PartInfo, Simulator
 
-from .job_simulation import JobSimulation
+from .flight_simulation import FlightSimulation
 
 
 def test_check_board_placements_consistency(onfail: OnFailFixture):
@@ -39,7 +39,7 @@ def test_check_board_placements_consistency(onfail: OnFailFixture):
         lumen.add_part(part, position=pose.world_position(), rotation=pose.world_rotation())
 
     # Use JobSimulation to check the part placements.
-    job_sim = JobSimulation(simulator=simulator)
+    job_sim = FlightSimulation(simulator=simulator)
     result = job_sim.check_board_placements(board=board, parts_and_placements=parts_and_placements)
 
     onfail(result.save_images)

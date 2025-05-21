@@ -2,15 +2,17 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""Helper for setting up, running, and evaluating jobs in the simulator.
+"""Helper for setting up, running, and evaluating Dogfood's work in the simulator.
 
 A general idea here is that this shouldn't have any insight into how the job itself is configured,
 represented, or executed. This should treat the whole thing as a black box, and really only focus on
 setting up the initial simulator state by adding boards and virtual feeders, and then evaluating observed
-placements *after* the job. As such, this shouldn't import anything from the `job` package.
+placements *after* the job. As such, this *should* contain minimal coupling with the rest of Dogfood.
 
 There are a few bits of information that are shared with the job - the "names" of the boards, parts, and feeders, so
 that we can setup the simulator and map part names to simulator parts.
+
+P.S.: The name `flight simulation` is a cheeky continuation of the metaphor of "preflight" and "flight" phases.
 """
 
 from __future__ import annotations
@@ -19,13 +21,13 @@ import functools
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from math import inf
-from typing import Any, cast, override
+from typing import Any, cast
 
 import numpy as np
 
 import glimmer.simulator as sim
 from glimmer.common import colormaps
-from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like, Vec3
+from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like
 from glimmer.common.numpy_ext import Float64Array1D
 from glimmer.common.paths import PathLikeOrStr
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
@@ -33,14 +35,13 @@ from glimmer.pnp.placement_info import PlacementInfo
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.vision import Annotation, Annotator, VisionImage
 
-from .job import IFeeders
-
 type JobPartName = str
 type JobBoardName = str
+type JobFeederName = str
 
 
 @dataclass(kw_only=True)
-class JobSimulation:
+class FlightSimulation:
     simulator: sim.Simulator
 
     feeder_configs: list[SimulatedFeederConfig] = field(default_factory=list)
@@ -52,10 +53,19 @@ class JobSimulation:
     boards: dict[JobBoardName, sim.Board] = field(default_factory=dict)
     """mapping of simulated boards by job name"""
 
-    feeders: SimpleSimulatedFeeders = field(default_factory=lambda: SimpleSimulatedFeeders())
+    feeders: dict[JobFeederName, sim.PhotonFeeder] = field(default_factory=dict)
+    """mapping of simulated feeders by job name"""
 
     max_positional_error: float = 0.5
     max_rotational_error: float = 5
+
+    @property
+    def simulated_lumen(self) -> sim.Lumen:
+        return self.simulator.lumen
+
+    @property
+    def simulated_photon(self) -> sim.Photon:
+        return self.simulator.lumen.photon
 
     @classmethod
     def create_from_tomldata(cls, *, simulator: sim.Simulator, tomldata: dict[str, Any]):
@@ -65,15 +75,12 @@ class JobSimulation:
         feeder_configs = [SimulatedFeederConfig(**data) for data in tomldata.get("feeders", [])]
         board_configs = [SimulatedBoardConfig(**data) for data in tomldata.get("boards", [])]
 
-        feeders = SimpleSimulatedFeeders.create(lumen=simulator.lumen, part_infos=part_infos)
-
         instance = cls(
             simulator=simulator,
             part_infos=part_infos,
             feeder_configs=feeder_configs,
             board_configs=board_configs,
             boards={},
-            feeders=feeders,
         )
         return instance
 
@@ -86,9 +93,14 @@ class JobSimulation:
             )
             self.boards[config.job_name] = board
 
-        self.feeders.part_infos = self.part_infos
         for config in self.feeder_configs:
-            self.feeders.add_simulated_feeder(config.job_part)
+            feeder = self.simulated_photon.feeders[config.photon_address]
+            feeder.present = True
+            feeder.initialized = True
+            feeder.part = self.part_infos[config.job_part]
+            feeder.part_rotation_in_tape = config.rotation_in_tape
+            feeder.tape_distance_needed_to_spawn_part = int(config.tape_pitch_mm * 10)
+            self.feeders[config.job_name] = feeder
 
     def render_board(self, board: sim.Board | JobBoardName, render_size: ImageSize = (2000, 2000)) -> VisionImage:
         simulator = self.simulator
@@ -160,11 +172,6 @@ class JobSimulation:
 
 
 @dataclass(kw_only=True)
-class SimulatedFeederConfig:
-    job_part: JobPartName
-
-
-@dataclass(kw_only=True)
 class SimulatedBoardConfig:
     job_name: JobBoardName
     simulator_name: str
@@ -173,40 +180,12 @@ class SimulatedBoardConfig:
 
 
 @dataclass(kw_only=True)
-class SimpleSimulatedFeeders(IFeeders):
-    lumen: sim.Lumen | None = None
-
-    part_infos: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
-    """mapping of job parts to simulated parts"""
-
-    pick_positions: dict[JobPartName, Vec2] = field(default_factory=dict)
-    """mapping of job parts to pick positions"""
-
-    pick_xy_start: Vec2Like = (50, 50)
-    pick_xy_step: Vec2Like = (10, 0)
-
-    @classmethod
-    def create(cls, lumen: sim.Lumen, part_infos: dict[JobPartName, sim.PartInfo]):
-        inst = cls(lumen=lumen, part_infos=part_infos)
-        for job_part in part_infos:
-            inst.add_simulated_feeder(job_part)
-        return inst
-
-    def add_simulated_feeder(self, job_part: JobPartName):
-        pick_xy = Vec2(self.pick_xy_start) + Vec2(self.pick_xy_step).scale(len(self.pick_positions))
-        self.pick_positions[job_part] = pick_xy
-
-    def has_part(self, part: str) -> bool:
-        return part in self.pick_positions
-
-    @override
-    def feed_part(self, part: str) -> Vec3:
-        assert self.lumen is not None
-        info = self.part_infos[part]
-        pick_xy = self.pick_positions[part]
-        xyz = Vec3(pick_xy, self.lumen.workplane_z)
-        self.lumen.add_part(info, position=xyz.xy, z_bottom=xyz.z)
-        return xyz
+class SimulatedFeederConfig:
+    job_name: JobFeederName
+    job_part: JobPartName
+    photon_address: int
+    rotation_in_tape: AngleOrDegrees = 0
+    tape_pitch_mm: float = 4.0
 
 
 @dataclass
