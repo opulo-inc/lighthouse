@@ -51,6 +51,9 @@ class JobConfig:
 
         return inst
 
+    def enabled_boards(self) -> dict[str, BoardConfig]:
+        return {name: board for name, board in self.boards.items() if board.is_enabled}
+
 
 @dataclass
 class BoardConfig:
