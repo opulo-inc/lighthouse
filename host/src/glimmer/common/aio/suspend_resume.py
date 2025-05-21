@@ -95,6 +95,9 @@ class SuspendResumeHelper[SuspendT: Any = NoneType, ResumeT: Any = NoneType]:
         self._run_until_end = True
         return loop.run_until_complete(self.task)
 
+    def is_suspended(self) -> bool:
+        return self._resume_future is not None and not self._resume_future.done()
+
     def resume(self, value: ResumeT):
         assert self._resume_future is not None
         self._resume_future.set_result(value)
