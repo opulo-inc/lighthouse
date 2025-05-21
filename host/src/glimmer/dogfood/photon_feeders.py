@@ -51,6 +51,15 @@ class PhotonFeeders:
                 continue
             yield feeder
 
+    def feed_part(self, part_name: str) -> Vec3:
+        for feeder in self.enabled_feeders():
+            if feeder.has_part(part_name):
+                return feeder.feed_part(part_name)
+
+        # TODO: Use a more specific error here.
+        msg = f"no feeders found for part {part_name}"
+        raise RuntimeError(msg)
+
 
 @dataclass(kw_only=True)
 class PhotonFeeder:
