@@ -29,7 +29,7 @@ class PhotonFeeders:
                 name=feeder_config.name,
                 part_name=feeder_config.part_name,
                 photon_address=feeder_config.photon_address,
-                feed_distance=feeder_config.feed_distance,
+                feed_distance_mm=feeder_config.feed_distance_mm,
                 is_enabled=feeder_config.is_enabled,
                 pick_xyz=Vec3(feeder_config.pick_xyz) if feeder_config.pick_xyz is not None else None,
             )
@@ -67,7 +67,7 @@ class PhotonFeeder:
     name: str
     part_name: str | None = None
     photon_address: int
-    feed_distance: int
+    feed_distance_mm: float
     is_enabled: bool = True
     pick_xyz: Vec3 | None
     is_present_: bool = False
@@ -95,7 +95,9 @@ class PhotonFeeder:
         assert part == self.part_name, f"feeder {self.name} does not have part {part}"
         assert self.pick_xyz is not None, f"feeder {self.name} does not have pick location set"
 
-        self.photonio.feed(addr=self.photon_address, distance=self.feed_distance)
+        distance_tenths_mm = int(self.feed_distance_mm * 10)
+
+        self.photonio.feed(addr=self.photon_address, distance_tenths_mm=distance_tenths_mm)
         assert self.photonio.feed_status(addr=self.photon_address), (
             f"feeder {self.name} did not successfully feed the part"
         )
