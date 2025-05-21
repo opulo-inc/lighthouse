@@ -4,16 +4,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Generator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import override
 
 import pytest
 
+import glimmer.simulator
 from glimmer.cameraio import ICameraIO
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import first
+from glimmer.dogfood.flight_simulation import FlightSimulation
 from glimmer.machineio import (
     IMachineIO,
     LumenMotionController,
@@ -24,14 +27,13 @@ from glimmer.machineio.machineio import MachineIOStub
 from glimmer.photonio import PhotonIO
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
-from glimmer.simulator import CameraIOShell, Simulator
 
 from .app import DogfoodApp, ILumen
 from .preflight_workflow import assert_prompt
 
 
 @pytest.fixture
-def simulator(virtual_serial_simulator) -> Simulator:
+def simulator(virtual_serial_simulator) -> glimmer.simulator.Simulator:
     return virtual_serial_simulator
 
 
@@ -51,10 +53,10 @@ def simulator_machineio(virtual_serial_simulator_gcodeio) -> MachineIOStub:
 
 
 @pytest.fixture
-def lumen_factory(simulator: Simulator, simulator_machineio: MachineIOStub) -> LumenFactoryFixture:
+def lumen_factory(simulator: glimmer.simulator.Simulator, simulator_machineio: MachineIOStub) -> LumenFactoryFixture:
     simulator.reset()
 
-    cameraio = CameraIOShell(simulator_=simulator)
+    cameraio = glimmer.simulator.CameraIOShell(simulator_=simulator)
 
     settings = create_settings_from_simulator(simulator)
 
@@ -64,31 +66,26 @@ def lumen_factory(simulator: Simulator, simulator_machineio: MachineIOStub) -> L
         settings=settings,
     )
 
-    lumen = SimulatedLumen(
+    lumen = LumenFactoryFixture(
         simulator=simulator,
         machineio=simulator_machineio,
         cameraio=pnp.cameraio,
         pnp=pnp,
     )
 
-    return LumenFactoryFixture(lumen=lumen)
+    return lumen
 
 
 @dataclass
-class LumenFactoryFixture:
-    lumen: SimulatedLumen
-
-    def __call__(self, settings) -> ILumen:
-        # TODO: Do something with settings
-        return self.lumen
-
-
-@dataclass
-class SimulatedLumen(ILumen):
-    simulator: Simulator
+class LumenFactoryFixture(ILumen):
+    simulator: glimmer.simulator.Simulator
     machineio: IMachineIO
     cameraio: ICameraIO
     pnp: PickAndPlace
+
+    def __call__(self, settings) -> ILumen:
+        # TODO: Do something with settings
+        return self
 
     @override
     def connect(self):
@@ -99,31 +96,61 @@ class SimulatedLumen(ILumen):
         pass
 
 
-type AppFactoryFixture = Callable[..., DogfoodApp]
-
-
 @pytest.fixture
-def app_factory(request, lumen_factory: LumenFactoryFixture) -> AppFactoryFixture:
-    def factory(
+def app_factory(request, lumen_factory: LumenFactoryFixture) -> Generator[AppFactoryFixture]:
+    factory = AppFactoryFixture(lumen_factory=lumen_factory)
+    yield factory
+    factory.cleanup()
+
+
+@dataclass
+class AppFactoryFixture:
+    lumen_factory: LumenFactoryFixture
+    app: DogfoodApp | None = None
+
+    @property
+    def pnp(self) -> PickAndPlace:
+        return self.lumen_factory.pnp
+
+    @property
+    def simulator(self) -> glimmer.simulator.Simulator:
+        return self.lumen_factory.simulator
+
+    @property
+    def sim_lumen(self) -> glimmer.simulator.Lumen:
+        return self.simulator.lumen
+
+    @property
+    def sim_photon(self) -> glimmer.simulator.Photon:
+        return self.simulator.lumen.photon
+
+    def cleanup(self):
+        if self.app is None:
+            return
+        self.app.shutdown()
+
+    def __call__(
+        self,
         *,
-        config,
+        config_path: Path | str,
     ) -> DogfoodApp:
-        app = DogfoodApp(
-            lumen_factory=lumen_factory,
-            settings_path=resources.path(f"configs/{config}/settings.toml"),
-            job_config_path=resources.path(f"configs/{config}/job.toml"),
-            feeders_config_path=resources.path(f"configs/{config}/feeders.toml"),
+        if isinstance(config_path, str):
+            config_path = resources.path(f"configs/{config_path}")
+
+        self.app = app = DogfoodApp(
+            lumen_factory=self.lumen_factory,
+            settings_path=config_path / "settings.toml",
+            job_config_path=config_path / "job.toml",
+            feeders_config_path=config_path / "feeders.toml",
         )
 
         app.startup()
-        request.addfinalizer(app.shutdown)
-        return app
 
-    return factory
+        return app
 
 
 def test_startup_with_basic_configs(app_factory: AppFactoryFixture):
-    app = app_factory(config="ftp")
+    app = app_factory(config_path="ftp")
 
     jobcfg = app.get_job_config()
     assert len(jobcfg.boards) == 1
@@ -134,7 +161,7 @@ def test_startup_with_basic_configs(app_factory: AppFactoryFixture):
 
 
 def test_preflight_setup(app_factory: AppFactoryFixture):
-    app = app_factory(config="ftp")
+    app = app_factory(config_path="ftp")
 
     app.set_job_board_enabled(board_name="ftp", enabled=False)
     assert app.get_job_config().boards["ftp"].is_enabled is False
@@ -158,8 +185,8 @@ def test_preflight_setup(app_factory: AppFactoryFixture):
 
 
 def test_preflight_homing(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory(config="empty")
-    pnp = lumen_factory.lumen.pnp
+    app = app_factory(config_path="empty")
+    pnp = lumen_factory.pnp
 
     assert pnp.is_homed() is False
     assert pnp.is_xy_calibrated() is False
@@ -184,8 +211,8 @@ def test_preflight_homing(app_factory: AppFactoryFixture, lumen_factory: LumenFa
 
 
 def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory(config="empty")
-    pnp = lumen_factory.lumen.pnp
+    app = app_factory(config_path="empty")
+    pnp = lumen_factory.pnp
 
     pnp.set_homed()
     pnp.set_xy_calibrated()
@@ -225,14 +252,14 @@ def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lum
     right_image.timeline.save_chart("right.png")
 
 
-def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory(config="preflight-feeders")
-    pnp = lumen_factory.lumen.pnp
-    sim_photon = lumen_factory.lumen.simulator.lumen.photon
+def test_preflight_check_feeders(app_factory: AppFactoryFixture):
+    app = app_factory(config_path="preflight-feeders")
+    pnp = app_factory.pnp
+    sim_photon = app_factory.sim_photon
     pnp.set_homed()
     pnp.set_xy_calibrated()
 
-    sim_photon.remove_all_feeders()
+    sim_photon.set_all_feeders_present(present=False)
 
     app.start_preflight_workflow()
 
@@ -245,7 +272,7 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: 
     assert_prompt(app.get_preflight_workflow_prompt(), "photon:1 is not present", ("retry", "cancel"))
 
     # Add photon:1 to the simulator. It should now be present, so it should advance to checking the pick xyz
-    sim_photon.add_feeder(1)
+    sim_photon.feeders[1].present = True
     app.answer_preflight_workflow_prompt("retry")
     assert_prompt(app.get_preflight_workflow_prompt(), "photon:1 pick location?")
     app.answer_preflight_workflow_prompt("yes")
@@ -267,7 +294,7 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: 
 
     # Add photon:2 to the simulator. Since there's no pick location set, it should proceed past the "check location"
     # prompt to the "set location" prompt.
-    sim_photon.add_feeder(2)
+    sim_photon.feeders[2].present = True
     app.answer_preflight_workflow_prompt("retry")
     assert_prompt(app.get_preflight_workflow_prompt(), "set the pick location for photon:2")
 
@@ -281,10 +308,10 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture, lumen_factory: 
     assert_prompt(app.get_preflight_workflow_prompt(), "complete")
 
 
-def test_preflight_check_board_poses(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory(config="preflight-boards")
-    pnp = lumen_factory.lumen.pnp
-    sim_lumen = lumen_factory.lumen.simulator.lumen
+def test_preflight_check_board_poses(app_factory: AppFactoryFixture):
+    app = app_factory(config_path="preflight-boards")
+    pnp = app_factory.pnp
+    sim_lumen = app_factory.sim_lumen
     pnp.set_homed()
     pnp.set_xy_calibrated()
 
@@ -328,19 +355,22 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture, lumen_facto
     assert app.get_preflight_workflow_prompt() is None, "should have completed the preflight workflow"
 
 
-def test_flight_workflow(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
-    app = app_factory(config="ftp")
-    pnp = lumen_factory.lumen.pnp
-    sim_lumen = lumen_factory.lumen.simulator.lumen
+def test_flight_workflow(app_factory: AppFactoryFixture):
+    config_path = resources.path("configs/ftp")
+    flight_sim = FlightSimulation.create_from_tomldata(
+        simulator=app_factory.simulator, tomldata=resources.read_toml(config_path / "simulation.toml")
+    )
+    app = app_factory(config_path=config_path)
+    pnp = app_factory.pnp
     pnp.set_homed()
     pnp.set_xy_calibrated()
 
-    # Add the board to the simulator.
-    sim_board = sim_lumen.add_board("ftp", position=(300, 200), rotation=0)
+    # Setup the simulator for testing the full job. This adds the board and feeders to the simulator among other things.
+    flight_sim.setup_simulator()
 
     # TODO: this is hacky since it uses protected parts of the app.
     app._create_and_initialize_feeders()
-    app._board_poses["ftp"] = sim_board.pose()
+    app._board_poses["ftp"] = flight_sim.boards["ftp"].pose()
 
     progress = app.start_flight_workflow()
     assert progress is not None
@@ -369,3 +399,9 @@ def test_flight_workflow(app_factory: AppFactoryFixture, lumen_factory: LumenFac
     progress = app.advance_flight_workflow()
     assert progress is not None
     assert "on placement ftp:D2" in progress, "should be on placement D2"
+
+    # Continue the job all the way until the end.
+    while app.advance_flight_workflow() is not None:
+        pass
+
+    flight_sim.render_board("ftp").save("ftp.png")
