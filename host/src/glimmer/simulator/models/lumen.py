@@ -89,7 +89,9 @@ class Lumen:
         self.top_camera = Camera.create_top(self.xy)
         self.bottom_camera = Camera.create_bottom()
         self.datum_board = Board.create_datum()
-        self.photon = Photon()
+        self.photon = Photon(
+            _spawn_part=lambda part, xyz, rotation: self.add_part(part, position=xyz.xy, z_top=xyz.z, rotation=rotation)
+        )
 
     def reset(self):
         reset_fields(self)

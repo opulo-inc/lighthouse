@@ -10,12 +10,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from loglady import Logger
 
 from glimmer.common import logging
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Angle, AngleOrDegrees, Vec3
 from glimmer.photonio import packets
 from glimmer.simulator.models.part_info import PartInfo
 
@@ -26,7 +26,7 @@ SIMULATED_FEEDER_UUID_PREFIX = [0xFE, 0xED, 0xFA, 0xCE, 0x00, 0x00, 0x00, 0x00, 
 UNPROGRAMMED_FLOOR_FEEDER_UUID = bytes([0x0D, 0xDB, 0xA1, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0xA7])
 
 
-type SpawnPartFn = Callable[[str | PartInfo, Vec3], None]
+type SpawnPartFn = Callable[[str | PartInfo, Vec3, Angle], Any]
 
 
 @dataclass(kw_only=True)
@@ -57,10 +57,10 @@ class Photon:
         for feeder in self.feeders:
             feeder.present = present
 
-    def spawn_part(self, part: str | PartInfo, xyz: Vec3):
+    def spawn_part(self, part: str | PartInfo, xyz: Vec3, rotation: AngleOrDegrees = 0) -> bool:
         if self._spawn_part is None:
             return False
-        self._spawn_part(part, xyz)
+        self._spawn_part(part, xyz, Angle(degrees=rotation))
         return True
 
     def start_floor_programming(self, *, will_succeed: bool = True):
@@ -123,8 +123,10 @@ class PhotonFeeder:
     tape_position: int = 0
     last_tape_position: int = 0
 
+    pick_xyz: Vec3 = field(default_factory=lambda: Vec3(0, 0, 0))
     part: PartInfo | str | None = None
-    spawn_distance: int = 40
+    part_rotation_in_tape: AngleOrDegrees = 0
+    tape_distance_needed_to_spawn_part: int = 40
 
     last_feed_status: Literal["success", "invalid_length", "couldnt_reach", "unknown_error"] = "success"
     program_floor_address_status: bool = False
@@ -132,9 +134,8 @@ class PhotonFeeder:
     def __post_init__(self):
         if not self.uuid:
             self.uuid = bytes([*SIMULATED_FEEDER_UUID_PREFIX, self.addr])
-
-    def pick_xyz(self):
-        return Vec3(25, 50, 40) + Vec3(0, self.addr * 15, 0)
+        if self.pick_xyz == Vec3.zero():
+            self.pick_xyz = Vec3(50, 100, 5) + Vec3((self.addr - 1) * 15, 0, 0)
 
     def start_moving(self, distance: int) -> int:
         self.is_moving = True
@@ -146,7 +147,7 @@ class PhotonFeeder:
 
     def finish_moving(self):
         self.is_moving = False
-        if self.tape_position - self.last_tape_position >= self.spawn_distance:
+        if self.tape_position - self.last_tape_position >= self.tape_distance_needed_to_spawn_part:
             self.spawn_part()
 
     def spawn_part(self) -> bool:
@@ -154,7 +155,7 @@ class PhotonFeeder:
         if self.part is None:
             return False
 
-        return photon.spawn_part(self.part, self.pick_xyz())
+        return photon.spawn_part(self.part, self.pick_xyz, self.part_rotation_in_tape)
 
     def dispatch_command(self, command: packets.Command) -> packets.Response | None:
         if not self.present:
