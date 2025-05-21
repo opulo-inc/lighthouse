@@ -67,8 +67,12 @@ class GCodeShell:
         return replies
 
     def execute(self, line: str) -> list[str]:
-        self._dispatch_line(line)
-        return self._get_replies()
+        try:
+            self._dispatch_line(line)
+            return self._get_replies()
+        except Exception as err:
+            self._log.error("unexpected error", err=err)
+            raise
 
     def tick(self):
         current_time = time.monotonic()
@@ -159,20 +163,20 @@ class GCodeShell:
                 self._reply(ok=True)
             case "REMOVE_FEEDER":
                 which = cmd.int("which")
-                self.photon.remove_feeder(which)
+                self.photon.set_feeder_present(which, present=False)
                 self._log.success(f"Removed feeder {which}")
                 self._reply(ok=True)
             case "REMOVE_ALL_FEEDERS":
-                self.photon.remove_all_feeders()
+                self.photon.set_all_feeders_present(present=False)
                 self._log.success("Removed all feeders")
                 self._reply(ok=True)
             case "ADD_FEEDER":
                 which = cmd.int("which")
-                self.photon.add_feeder(which)
+                self.photon.set_feeder_present(which, present=True)
                 self._log.success(f"Added feeder {which}")
                 self._reply(ok=True)
             case "ADD_ALL_FEEDERS":
-                self.photon.add_all_feeders()
+                self.photon.set_all_feeders_present(present=True)
                 self._log.success("Added all feeders")
                 self._reply(ok=True)
             case "START_FEEDER_FLOOR_PROGRAMMING":
@@ -431,7 +435,7 @@ class GCodeShell:
         if not cmd.message:
             return self._reply("Error:No packet", ok=True)
 
-        reply = self.lumen.photon.dispatch(bytes.fromhex(cmd.message))
+        reply = self.lumen.photon.dispatch_packet(bytes.fromhex(cmd.message))
 
         if reply:
             return self._reply(f"rs485-reply: {reply.hex()}", ok=True)

@@ -8,10 +8,16 @@ Photon feeder simulator
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Literal
+
+from loglady import Logger
 
 from glimmer.common import logging
+from glimmer.common.geometry.vec3 import Vec3
 from glimmer.photonio import packets
+from glimmer.simulator.models.part_info import PartInfo
 
 # All UUIDs for simulated feeders are "FEEDFACE00000000000000XX" where XX is the floor address.
 SIMULATED_FEEDER_UUID_PREFIX = [0xFE, 0xED, 0xFA, 0xCE, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
@@ -20,218 +26,227 @@ SIMULATED_FEEDER_UUID_PREFIX = [0xFE, 0xED, 0xFA, 0xCE, 0x00, 0x00, 0x00, 0x00, 
 UNPROGRAMMED_FLOOR_FEEDER_UUID = bytes([0x0D, 0xDB, 0xA1, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0xA7])
 
 
+type SpawnPartFn = Callable[[str | PartInfo, Vec3], None]
+
+
+@dataclass(kw_only=True)
 class Photon:
     """A model of Photon feeders"""
 
-    feeders: list[PhotonFeeder]
-    allow_floor_programming: bool
+    _spawn_part: SpawnPartFn | None = None
 
-    def __init__(self):
-        super().__init__()
-        self._log = logging.bind(prefix="photon")
-        self.allow_floor_programming = False
-        self.feeders = []
+    feeders: list[PhotonFeeder] = field(default_factory=list, init=False)
+
+    _log: Logger = field(default_factory=lambda: logging.bind(prefix="simulator:photon"), init=False)
+    _floor_programming_feeder: PhotonFeeder | None = field(default=None, init=False)
+
+    def __post_init__(self):
         self.reset()
 
     def reset(self):
         # Note: there are 51 total feeders in this array, but the zeroth feeder isn't
         # accessible via rs485 since address 0 is reserved by the host. It's easier to
         # just make an array of 51 items than constantly adjust the address. :)
-        self.feeders[:] = [PhotonFeeder(n) for n in range(51)]
+        self.feeders[:] = [PhotonFeeder(_parent=self, addr=n) for n in range(51)]
+        self._floor_programming_feeder = None
 
-    def remove_feeder(self, addr: int):
-        self.feeders[addr].present = False
+    def set_feeder_present(self, addr: int, *, present: bool = True):
+        self.feeders[addr].present = present
 
-    def remove_all_feeders(self):
+    def set_all_feeders_present(self, *, present: bool = True):
         for feeder in self.feeders:
-            feeder.present = False
+            feeder.present = present
 
-    def add_feeder(self, addr: int):
-        self.feeders[addr].present = True
+    def spawn_part(self, part: str | PartInfo, xyz: Vec3):
+        if self._spawn_part is None:
+            return False
+        self._spawn_part(part, xyz)
+        return True
 
-    def add_all_feeders(self):
-        for feeder in self.feeders:
-            feeder.present = True
+    def start_floor_programming(self, *, will_succeed: bool = True):
+        """Simulate the process of programming feeder floor addresses.
 
-    def start_floor_programming(self):
-        # Simulate the process of programming feeder floor addresses. In this
-        # process, the user is instructed to *remove* all feeders from the
-        # machine and then connect a *single* feeder to the floor they wish
-        # to program.
-        #
-        # For the simulator, it just removes all the feeders and sets an
-        # internal flag that lets dispatch() reply to the broadcast for
-        # uninitialized feeders.
-        #
-        # This can be called using the START_FEEDER_FLOOR_PROGRAMMING extended
-        # command.
-        self.reset()
+        In this process, the user is instructed to *remove* all feeders from the machine and then connect a *single*
+        feeder to the floor they wish to program.
 
-        for feeder in self.feeders:
-            feeder.present = False
+        This method sets up the simulator to for testing this process:
 
-        self.allow_floor_programming = True
+        - It creates a new feeder with a special UUID at address 0xFF.
+        - All incoming commands will be sent to this special feeder and not the normal feeders.
+        - Floor programming commands can be used with the special feeder.
+
+        If `will_succeed` is true, the floor programming will work. Otherwise, it'll fail.
+        """
+        self._floor_programming_feeder = PhotonFeeder(
+            _parent=self,
+            addr=0xFF,
+            uuid=UNPROGRAMMED_FLOOR_FEEDER_UUID,
+            program_floor_address_status=will_succeed,
+        )
 
     def stop_floor_programming(self):
-        self.allow_floor_programming = False
+        self._floor_programming_feeder = None
 
-    def dispatch(self, packet: bytes) -> bytes | None:
+    def dispatch_command(self, command: packets.Command) -> packets.Response | None:
+        if self._floor_programming_feeder is not None:
+            feeders = [self._floor_programming_feeder]
+        else:
+            feeders = self.feeders
+
+        for feeder in feeders:
+            if command.to_addr in (packets.BROADCAST_ADDR, feeder.addr):
+                response = feeder.dispatch_command(command)
+                if response is not None:
+                    return response
+
+        return None
+
+    def dispatch_packet(self, packet: bytes) -> bytes | None:
         command = packets.Command.decode(packet)
+        response = self.dispatch_command(command)
 
-        resp = None
-
-        match command:
-            case packets.GetFeederUUIDCommand():
-                feeder = self.feeders[command.to_addr]
-                if not feeder.present:
-                    self._log.info(f"no feeder at {command.to_addr}")
-                    return None
-
-                resp = packets.GetFeederUUIDResponse(
-                    uuid=feeder.uuid,
-                )
-
-            case packets.GetProtocolVersionCommand():
-                feeder = self.feeders[command.to_addr]
-                if not feeder.present:
-                    self._log.info(f"no feeder at {command.to_addr}")
-                    return None
-
-                resp = packets.GetProtocolVersionResponse(
-                    version=feeder.protocol_version,
-                )
-
-            case packets.InitializeFeederCommand():
-                feeder = self.feeders[command.to_addr]
-                if not feeder.present:
-                    self._log.info(f"no feeder at {command.to_addr}")
-                    return None
-                if command.uuid != feeder.uuid:
-                    self._log.warning(f"uuid mismatch for feeder at {command.to_addr}")
-                    return None
-
-                feeder.initialized = True
-
-                resp = packets.InitializeFeederResponse(
-                    uuid=command.uuid,
-                )
-
-                self._log.success(f"initialized feeder at {command.to_addr}")
-
-            case packets.IdentifyFeederCommand() | packets.GetFeederAddressCommand():
-                addr = command.uuid[-1]
-                feeder = self.feeders[addr]
-                if not feeder.present:
-                    self._log.info(f"no feeder with uuid {command.uuid.hex()}")
-                    return None
-
-                resp = packets.Response(
-                    from_addr=addr,
-                )
-
-            case packets.MoveFowardCommand() | packets.MoveBackwardCommand():
-                feeder = self.feeders[command.to_addr]
-                if not feeder.present:
-                    self._log.info(f"no feeder at {command.to_addr}")
-                    return None
-
-                if not feeder.initialized:
-                    self._log.warning(f"feeder {command.to_addr} is not initialized, can't feed")
-                    resp = packets.MoveResponse(status=packets.ResponseStatus.UNINITIALIZED_FEEDER)
-
-                elif feeder.feeding:
-                    # Note: the feeder firmware doesn't currently behave this way.
-                    self._log.warning(f"feeder {command.to_addr} is still feeding")
-                    resp = packets.MoveResponse(status=packets.ResponseStatus.FEEDING_IN_PROGRESS)
-
-                else:
-                    feeder.feeding = True
-                    if isinstance(command, packets.MoveFowardCommand):
-                        feeder.distance_fed += command.distance
-                    else:
-                        feeder.distance_fed -= command.distance
-
-                    resp = packets.MoveResponse(
-                        expected_time=64,
-                    )
-
-                    self._log.success(
-                        f"moved feeder {command.to_addr} {command.distance} units to {feeder.distance_fed}"
-                    )
-
-            case packets.MoveStatusCommand():
-                feeder = self.feeders[command.to_addr]
-                if not feeder.present:
-                    self._log.info(f"no feeder at {command.to_addr}")
-                    return None
-
-                feeder.feeding = False
-                resp = packets.Response(status=packets.ResponseStatus.OK)
-
-            case packets.FindUninitializedFeedersCommand():
-                if not self.allow_floor_programming:
-                    self._log.error(
-                        "tried to find programming feeder, but START_FEEDER_FLOOR_PROGRAMMING has not been sent!"
-                    )
-                    return None
-
-                resp = packets.GetFeederUUIDResponse(
-                    status=packets.ResponseStatus.OK,
-                    uuid=UNPROGRAMMED_FLOOR_FEEDER_UUID,
-                )
-
-            case packets.ProgramFeederFloorAddressCommand():
-                if command.uuid != UNPROGRAMMED_FLOOR_FEEDER_UUID:
-                    self._log.error(
-                        f"attempted to program the floor with feeder {command.uuid.hex()}, which isn't special feeder uuid!"
-                    )
-                    resp = packets.Response(status=packets.ResponseStatus.WRONG_FEEDER_ID)
-
-                elif not self.allow_floor_programming:
-                    self._log.error("attempted to program floor, but START_FEEDER_FLOOR_PROGRAMMING has not been sent!")
-                    resp = packets.Response(status=packets.ResponseStatus.FAIL)
-
-                else:
-                    feeder = self.feeders[command.addr]
-
-                    feeder.uuid = command.uuid
-                    feeder.present = True
-
-                    self._log.success(f"programmed feeder floor address as {command.addr}")
-
-                    resp = packets.Response(
-                        from_addr=command.addr,
-                    )
-
-            case _:
-                pass
-
-        if resp is not None:
-            resp.from_addr = resp.from_addr if resp.from_addr else command.to_addr
-            resp.to_addr = command.from_addr
-            resp.packet_id = command.packet_id
-            resp.status = resp.status if resp.status else packets.ResponseStatus.OK
-            return resp.pack()
+        if response is not None:
+            return response.pack()
 
         return None
 
 
-@dataclass
+@dataclass(kw_only=True)
 class PhotonFeeder:
+    _parent: Photon
+    uuid: bytes = b""
     addr: int
     present: bool = True
     initialized: bool = False
     protocol_version: int = 1
-    feeding: bool = False
-    distance_fed: int = 0
-    _uuid = None
+    is_moving: bool = False
+    tape_position: int = 0
+    last_tape_position: int = 0
 
-    @property
-    def uuid(self) -> bytes:
-        if self._uuid is not None:
-            return self._uuid
-        return bytes([*SIMULATED_FEEDER_UUID_PREFIX, self.addr])
+    part: PartInfo | str | None = None
+    spawn_distance: int = 40
 
-    @uuid.setter
-    def uuid(self, val: bytes):
-        self._uuid = val
+    last_feed_status: Literal["success", "invalid_length", "couldnt_reach", "unknown_error"] = "success"
+    program_floor_address_status: bool = False
+
+    def __post_init__(self):
+        if not self.uuid:
+            self.uuid = bytes([*SIMULATED_FEEDER_UUID_PREFIX, self.addr])
+
+    def pick_xyz(self):
+        return Vec3(25, 50, 40) + Vec3(0, self.addr * 15, 0)
+
+    def start_moving(self, distance: int) -> int:
+        self.is_moving = True
+        self.last_tape_position = self.tape_position
+        self.tape_position += distance
+        # See PhotonFeeder::calculateExpectedFeedTime
+        expected_feed_time_ms = abs((distance * 18) + 30 + (distance * 40) + 200)
+        return expected_feed_time_ms
+
+    def finish_moving(self):
+        self.is_moving = False
+        if self.tape_position - self.last_tape_position >= self.spawn_distance:
+            self.spawn_part()
+
+    def spawn_part(self) -> bool:
+        photon = self._parent
+        if self.part is None:
+            return False
+
+        return photon.spawn_part(self.part, self.pick_xyz())
+
+    def dispatch_command(self, command: packets.Command) -> packets.Response | None:
+        if not self.present:
+            return None
+
+        def respond(response: packets.Response) -> packets.Response:
+            response.to_addr = command.to_addr
+            response.from_addr = self.addr
+            response.packet_id = command.packet_id
+            return response
+
+        match command:
+            case packets.GetFeederUUIDCommand():
+                return respond(
+                    packets.GetFeederUUIDResponse(
+                        uuid=self.uuid,
+                    )
+                )
+
+            case packets.GetProtocolVersionCommand():
+                return respond(
+                    packets.GetProtocolVersionResponse(
+                        version=self.protocol_version,
+                    )
+                )
+
+            case packets.InitializeFeederCommand():
+                if self.uuid == command.uuid:
+                    self.initialized = True
+                    status = packets.ResponseStatus.OK
+                else:
+                    status = packets.ResponseStatus.WRONG_FEEDER_ID
+
+                return respond(packets.InitializeFeederResponse(status=status, uuid=self.uuid))
+
+            case packets.IdentifyFeederCommand() | packets.GetFeederAddressCommand():
+                if self.uuid != command.uuid:
+                    return None
+
+                return respond(packets.Response())
+
+            case packets.MoveFowardCommand() | packets.MoveBackwardCommand():
+                if not self.initialized:
+                    # NOTE: Photon firmware currently returns an InitializeFeederResponse instead of a MoveResponse.
+                    return respond(
+                        packets.InitializeFeederResponse(
+                            status=packets.ResponseStatus.UNINITIALIZED_FEEDER, uuid=self.uuid
+                        )
+                    )
+
+                # Note: the Photon feeder firmware doesn't currently handle this case in the same way. It *should*,
+                # it just doesn't.
+                if self.is_moving:
+                    return respond(packets.MoveResponse(status=packets.ResponseStatus.FEEDING_IN_PROGRESS))
+
+                distance = command.distance if isinstance(command, packets.MoveFowardCommand) else -command.distance
+
+                expected_time = self.start_moving(distance)
+
+                return respond(packets.MoveResponse(expected_time=expected_time))
+
+            case packets.MoveStatusCommand():
+                self.finish_moving()
+
+                match self.last_feed_status:
+                    case "success":
+                        status = packets.ResponseStatus.OK
+                    case "invalid_length" | "couldnt_reach":
+                        status = packets.ResponseStatus.COULDNT_REACH
+                    case "unknown_error":
+                        status = packets.ResponseStatus.UNKNOWN
+
+                return respond(packets.Response(status))
+
+            case packets.FindUninitializedFeedersCommand():
+                if self.initialized:
+                    return None
+
+                return respond(packets.GetFeederUUIDResponse(uuid=self.uuid))
+
+            case packets.ProgramFeederFloorAddressCommand():
+                # NOTE: Photon firmware doesn't currently double-check the UUID here.
+                if self.uuid != command.uuid:
+                    return respond(packets.Response(status=packets.ResponseStatus.WRONG_FEEDER_ID))
+
+                # NOTE: This only succeeds if the current address is 0xFF, which matches the behavior for the photon
+                # firmware, as address 0xFF is used when the feeder floor doesn't have a programmed address.
+                if self.addr != 0xFF:
+                    return respond(packets.Response(status=packets.ResponseStatus.FAIL))
+
+                self.addr = command.addr
+                return respond(packets.Response())
+
+            case _:
+                return None

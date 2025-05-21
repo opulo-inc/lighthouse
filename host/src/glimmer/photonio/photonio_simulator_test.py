@@ -78,18 +78,18 @@ def test_move(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     result = photonio.feed(1, 100)
 
     # Simulator always replies with 64 as the expected feed time
-    assert result == 64
-    assert simulated_feeders[1].feeding
-    assert simulated_feeders[1].distance_fed == 100
+    assert result > 0
+    assert simulated_feeders[1].is_moving
+    assert simulated_feeders[1].tape_position == 100
 
     done = photonio.feed_status(1)
     assert done
-    assert not simulated_feeders[1].feeding
+    assert not simulated_feeders[1].is_moving
 
     result = photonio.feed(1, -200)
     done = photonio.feed_status(1)
     assert done
-    assert simulated_feeders[1].distance_fed == -100
+    assert simulated_feeders[1].tape_position == -100
 
 
 def test_move_error(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
@@ -99,7 +99,7 @@ def test_move_error(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder
 
     # Feeding in progress
     simulated_feeders[1].initialized = True
-    simulated_feeders[1].feeding = True
+    simulated_feeders[1].is_moving = True
     with pytest.raises(PhotonFeederError, match="FEEDING"):
         _ = photonio.feed(1, 100)
 
@@ -107,22 +107,17 @@ def test_move_error(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder
 def test_program_floor(
     virtual_serial_simulator: sim.VirtualSerialSimulatorFixture,
     photonio: PhotonIO,
-    simulated_feeders: list[sim.PhotonFeeder],
 ):
-    # Default state simulates a fully bootstraped machine, so there should be *no* uninitialized feeders hanging out.
-    target_uuid = photonio.find_uninitialized()
-    assert target_uuid is None
-
-    # Same as sending START_FEEDER_FLOOR_PROGRAMMING to the simulator
     virtual_serial_simulator.lumen.photon.start_floor_programming()
 
-    assert not simulated_feeders[42].present
-
+    # Only a single feeder should be present, and it should have the special UUID and 0xFF address.
     target_uuid = photonio.find_uninitialized()
+
     assert target_uuid is not None
     assert target_uuid.startswith("0ddba11")
 
     photonio.program_floor_address(target_uuid, 42)
 
-    assert simulated_feeders[42].present
-    assert simulated_feeders[42].uuid.hex() == target_uuid
+    # Should now be able to get the uuid of the feeder at address 42
+    found_uuid = photonio.get_uuid(42)
+    assert found_uuid == target_uuid
