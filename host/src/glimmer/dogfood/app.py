@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import tomllib
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import override
 
@@ -30,15 +30,11 @@ from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, Pr
 
 @dataclass
 class DogfoodApp:
-    lumen_factory: ILumenFactory
-    settings_path: Path = Path("./dogfood-settings.toml")
-    job_config_path: Path = Path("./dogfood-job.toml")
-    feeders_config_path: Path = Path("./dogfood-feeders.toml")
+    lumen_factory: InitVar[ILumenFactory]
+    settings_path: InitVar[Path] = Path("./dogfood-settings.toml")
+    job_config_path: InitVar[Path] = Path("./dogfood-job.toml")
+    feeders_config_path: InitVar[Path] = Path("./dogfood-feeders.toml")
 
-    # TODO: We're re-using Settings from the main app, which is kind of gross. If these settings make sense in various
-    # contexts (Glimmer, Leash, Dogfood, etc.), they should probably be moved to a common location. If not, each context
-    # should have its own settings class. This ties in the naming for `ILumen` as well.
-    _settings: glimmer.app.settings.GlimmerSettings = field(default_factory=glimmer.app.settings.GlimmerSettings)
     _lumen: ILumen = field(init=False)
     _job_config: JobConfig = field(init=False)
 
@@ -56,42 +52,35 @@ class DogfoodApp:
     _flight_workflow_runner: FlightWorkflowRunner | None = field(init=False, default=None)
     _flight_workflow: FlightWorkflow | None = field(init=False, default=None)
 
-    # STARTUP PHASE
+    # CONSTRUCTION
 
-    def startup(self):
-        """Load settings and configs, connect to the machine."""
-        self._startup_load_settings()
-        self._startup_load_configs()
-        self._startup_connect_to_machine()
-        self._startup_setup_feeders()
+    def __post_init__(
+        self, lumen_factory: ILumenFactory, settings_path: Path, job_config_path: Path, feeders_config_path: Path
+    ):
+        # TODO: We're re-using Settings from the main app, which is kind of gross. If these settings make sense in various
+        # contexts (Glimmer, Leash, Dogfood, etc.), they should probably be moved to a common location. If not, each context
+        # should have its own settings class. This ties in the naming for `ILumen` as well.
 
-    def _startup_load_settings(self):
-        self._settings = glimmer.app.settings.load_settings(self.settings_path)
+        settings = glimmer.app.settings.load_settings(settings_path)
+        self._lumen = lumen_factory(settings)
+        self._feeders = PhotonFeeders(photonio=self._lumen.machineio.photonio())
 
-    def _startup_load_configs(self):
-        self._startup_load_feeders_config()
-        self._startup_load_job_config()
-
-    def _startup_load_feeders_config(self):
-        with self.feeders_config_path.open("rb") as fp:
+        with feeders_config_path.open("rb") as fp:
             tomldata = tomllib.load(fp)
         self._feeders_config = FeedersConfig.create_from_tomldata(tomldata)
 
-    def _startup_load_job_config(self):
-        with self.job_config_path.open("rb") as fp:
+        with job_config_path.open("rb") as fp:
             tomldata = tomllib.load(fp)
         self._job_config = JobConfig.create_from_tomldata(tomldata)
 
-    def _startup_connect_to_machine(self):
-        # NOTE: Dogfood connects to the machine immediately on startup, which is different from the main app and leash.
-        # this means the machine (or simulator) must be connected before starting the app. This is done to keep
-        # Dogfood's complexity low.
-        self._lumen = self.lumen_factory(self._settings)
-        self._lumen.connect()
+    # STARTUP PHASE
 
-    def _startup_setup_feeders(self):
-        photonio = self._lumen.machineio.photonio()
-        self._feeders = PhotonFeeders(photonio=photonio)
+    def startup(self):
+        """Connects to the machine, sets up feeders."""
+        # NOTE: Dogfood connects to the machine immediately on startup, which is different from the main app and leash.
+        # this means the machine (or simulator) must be physically connected before starting the app. This is done to
+        # keep Dogfood's complexity low.
+        self._lumen.connect()
 
     # SHUTDOWN PHASE
 
