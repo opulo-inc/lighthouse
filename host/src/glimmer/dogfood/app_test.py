@@ -17,6 +17,7 @@ from glimmer.common import resources
 from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import first
 from glimmer.dogfood.flight_simulation import FlightSimulation
+from glimmer.dogfood.flight_workflow import assert_progress
 from glimmer.machineio import (
     IMachineIO,
     LumenMotionController,
@@ -355,7 +356,7 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture):
     assert app.get_preflight_workflow_prompt() is None, "should have completed the preflight workflow"
 
 
-def test_flight_workflow(app_factory: AppFactoryFixture):
+def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
     config_path = resources.path("configs/ftp")
     flight_sim = FlightSimulation.create_from_tomldata(
         simulator=app_factory.simulator, tomldata=resources.read_toml(config_path / "simulation.toml")
@@ -372,36 +373,63 @@ def test_flight_workflow(app_factory: AppFactoryFixture):
     app._create_and_initialize_feeders()
     app._board_poses["ftp"] = flight_sim.boards["ftp"].pose()
 
-    progress = app.start_flight_workflow()
-    assert progress is not None
-    assert "on board ftp" in progress, "should start with the FTP board"
+    assert_progress(app.start_flight_workflow(), "on board ftp")
+    assert_progress(app.advance_flight_workflow(), "on placement ftp:D1")
+    assert_progress(app.advance_flight_workflow(), "Feeding")
+    assert_progress(app.advance_flight_workflow(), "Picking")
+    assert_progress(app.advance_flight_workflow(), "Visually aligning")
+    assert_progress(app.advance_flight_workflow(), "Placing")
+    assert_progress(app.advance_flight_workflow(), "on placement ftp:D2")
 
-    progress = app.advance_flight_workflow()
-    assert progress is not None
-    assert "on placement ftp:D1" in progress, "should be on placement D1"
+    # Make sure a part was grabbed and placed.
 
-    progress = app.advance_flight_workflow()
-    assert progress is not None
-    assert "Feeding" in progress
+    parts_and_placements = [
+        ("LED_1", app._job_config.boards["ftp"].placements["D1"].info),
+    ]
 
-    progress = app.advance_flight_workflow()
-    assert progress is not None
-    assert "Picking" in progress
+    result = flight_sim.check_board_placements(
+        "ftp",
+        parts_and_placements,
+    )
 
-    progress = app.advance_flight_workflow()
-    assert progress is not None
-    assert "Visually aligning" in progress
+    result.assert_self()
+    result.save_images()
 
-    progress = app.advance_flight_workflow()
-    assert progress is not None
-    assert "Placing" in progress
 
-    progress = app.advance_flight_workflow()
-    assert progress is not None
-    assert "on placement ftp:D2" in progress, "should be on placement D2"
+def test_flight_workflow_full_job(app_factory: AppFactoryFixture):
+    config_path = resources.path("configs/ftp")
+    flight_sim = FlightSimulation.create_from_tomldata(
+        simulator=app_factory.simulator, tomldata=resources.read_toml(config_path / "simulation.toml")
+    )
+    app = app_factory(config_path=config_path)
+    pnp = app_factory.pnp
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    # Setup the simulator for testing the full job. This adds the board and feeders to the simulator among other things.
+    flight_sim.setup_simulator()
+
+    # TODO: this is hacky since it uses protected parts of the app.
+    app._create_and_initialize_feeders()
+    app._board_poses["ftp"] = flight_sim.boards["ftp"].pose()
+
+    assert_progress(app.start_flight_workflow(), "on board ftp")
 
     # Continue the job all the way until the end.
     while app.advance_flight_workflow() is not None:
         pass
 
-    flight_sim.render_board("ftp").save("ftp.png")
+    # Check placements.
+
+    board_config = app._job_config.boards["ftp"]
+    parts_and_placements = [
+        (p.part, p.info) for p in board_config.placeable_placements().values() if p.part is not None
+    ]
+
+    result = flight_sim.check_board_placements(
+        "ftp",
+        parts_and_placements,
+    )
+
+    result.assert_self()
+    result.save_images()

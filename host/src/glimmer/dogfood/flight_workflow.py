@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -127,3 +128,8 @@ class FlightWorkflowRunner:
 
     def was_cancelled(self):
         return self.suspend_resume.task is not None and self.suspend_resume.task.cancelled()
+
+
+def assert_progress(progress: str | None, match_message: str) -> None:
+    assert progress is not None, "expected progress, got None"
+    assert re.search(match_message, progress), f"progress {progress!r} did not match {match_message!r}"
