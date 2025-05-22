@@ -124,7 +124,8 @@ class FlightWorkflowRunner:
         self.suspend_resume.cancel()
 
     def is_complete(self):
-        return self.suspend_resume.task is not None and self.suspend_resume.task.done()
+        task = self.suspend_resume.task
+        return task is not None and task.done() and not task.cancelled() and not task.exception()
 
     def was_cancelled(self):
         return self.suspend_resume.task is not None and self.suspend_resume.task.cancelled()

@@ -81,7 +81,8 @@ class IPreflightWorkflowActions(Protocol):
     def move_to_feeder_pick_xyz(self, feeder_name: str): ...
     def save_feeder_pick_xyz(self, feeder_name: str): ...
 
-    def calibrate_fiducial(self, board: str, reference: str): ...
+    def measure_board_fiducial(self, board_name: str, fiducial_reference: str): ...
+    def save_board_pose(self, board_name: str): ...
 
 
 @dataclass(kw_only=True)
@@ -177,18 +178,19 @@ class PreflightWorkflow:
             self.state = ("checking_board", board_name)
 
             if not await self._prompt_yes_skip_or_cancel(f"Check {board_name} board pose?"):
+                self.actions.save_board_pose(board_name)
                 continue
 
             for fiducial_name in fiducial_names:
                 while True:
                     self.state = ("checking_fiducial", board_name, fiducial_name)
 
-                    self.actions.calibrate_fiducial(board_name, fiducial_name)
+                    self.actions.measure_board_fiducial(board_name, fiducial_name)
 
                     if await self._prompt_yes_skip_or_cancel(f"Is {board_name}:{fiducial_name} centered?"):
                         break
 
-        await self._prompt_continue_or_cancel("Preflight complete, run job?")
+            self.actions.save_board_pose(board_name)
 
         self.state = "done"
 
@@ -239,7 +241,8 @@ class PreflightWorkflowRunner:
         self.suspend_resume.cancel()
 
     def is_complete(self):
-        return self.suspend_resume.task is not None and self.suspend_resume.task.done()
+        task = self.suspend_resume.task
+        return task is not None and task.done() and not task.cancelled() and not task.exception()
 
     def was_cancelled(self):
         return self.suspend_resume.task is not None and self.suspend_resume.task.cancelled()

@@ -23,7 +23,7 @@ from glimmer.vision import VisionImage
 from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
 from .flight_workflow import FlightWorkflow, FlightWorkflowRunner, IFlightWorkflowActions
-from .job_config import BoardConfig, JobConfig, PartConfig
+from .job_config import JobConfig, PartConfig
 from .photon_feeders import PhotonFeeders
 from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
 
@@ -46,7 +46,6 @@ class DogfoodApp:
     _visual_home_image: VisionImage | None = field(init=False, default=None)
     _nozzle_offset_calibration_image: VisionImage | None = field(init=False, default=None)
     _fiducial_calibration_image: VisionImage | None = field(init=False, default=None)
-    _board_measurements: _PreflightBoardMeasurements = field(init=False)
     _board_poses: dict[str, BoardPose] = field(init=False, default_factory=dict)
 
     _flight_workflow_runner: FlightWorkflowRunner | None = field(init=False, default=None)
@@ -81,6 +80,11 @@ class DogfoodApp:
         # this means the machine (or simulator) must be physically connected before starting the app. This is done to
         # keep Dogfood's complexity low.
         self._lumen.connect()
+        self.initialize_feeders()
+
+    def initialize_feeders(self):
+        self._feeders.create_feeders(self._feeders_config)
+        self._feeders.initialize_feeders()
 
     # SHUTDOWN PHASE
 
@@ -94,6 +98,8 @@ class DogfoodApp:
     # PREFLIGHT PHASE
 
     def get_job_config(self) -> JobConfig:
+        # NOTE: This currently returns a *mutable* job config, though this should be considered read-only. Modifying
+        # the job should be done through the mutation methods below.
         return self._job_config
 
     def set_job_board_enabled(self, *, board_name: str, enabled: bool):
@@ -114,29 +120,25 @@ class DogfoodApp:
     def set_feeders_config_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3Like):
         self._feeders_config.feeders[feeder_name].pick_xyz = pick_xyz
 
-    def _create_and_initialize_feeders(self):
-        # NOTE: Feeders are configured and initialized here before preflight so that `_feeders_config` can be modified
-        # before starting preflight.
-        self._feeders.create_feeders(self._feeders_config)
-        self._feeders.initialize_feeders()
-
     def start_preflight_workflow(self):
+        runner = self._preflight_workflow_runner
+        if runner is not None and (runner.is_complete() or runner.was_cancelled()):
+            # If the workflow was cancelled or completed, we can start a new one.
+            self._preflight_workflow_runner = None
+            self._preflight_workflow = None
+
         assert self._preflight_workflow is None, "Preflight workflow already started"
 
-        self._create_and_initialize_feeders()
+        # NOTE: Feeders are re-configured and initialized here in case `_feeders_config` was modified after startup.
+        self.initialize_feeders()
 
         feeders_to_check = [feeder.name for feeder in self._feeders.enabled_feeders()]
         must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
 
-        self._board_measurements = _PreflightBoardMeasurements(
-            board_configs=self._job_config.boards,
-        )
-        boards_and_fiducials_to_check = self._board_measurements.get_boards_and_fiducials_to_check()
-
         runner = PreflightWorkflowRunner()
         actions = PreflightWorkflowActions(app_=self, runner_=runner)
         workflow = PreflightWorkflow(
-            boards_and_fiducials_to_check=boards_and_fiducials_to_check,
+            boards_and_fiducials_to_check=actions.get_boards_and_fiducials_to_check_(),
             feeders_to_check=feeders_to_check,
             must_check_feeders=must_check_feeders,
             actions=actions,
@@ -165,21 +167,23 @@ class DogfoodApp:
 
         if response == "cancel":
             runner.cancel()
-            self._preflight_workflow_runner = None
-            self._preflight_workflow = None
             return
 
         runner.answer_prompt(response)
 
-        # Once preflight is finished, we can start the job.
-        if runner.is_complete():
-            self._preflight_workflow_runner = None
-            self._preflight_workflow = None
-            self._board_poses = self._board_measurements.estimate_poses()
-            self.start_flight_workflow()
+    def skip_preflight_workflow(self):
+        runner = self._preflight_workflow_runner
+        assert runner is not None, "Preflight workflow not started"
+
+        while (prompt := runner.current_prompt) is not None:
+            assert "skip" in prompt[1], f"job contains unskippable preflight check {prompt[0]!r}"
+            runner.answer_prompt("skip")
 
     # NOTE: None of the machine movement methods check that we're still in preflight, so it's possible to call them
     # whenever. This is just done to keep Dogfood simple.
+    # TODO: How much of these should be exposed at the app level? Does the UI ever need to call these directly or
+    # does it just need to do so through the workflow? If the latter, we could move these to the workflow actions
+    # except for jogging.
 
     def mechanical_home(self):
         self._lumen.pnp.home()
@@ -226,10 +230,7 @@ class DogfoodApp:
         return feeder.pick_xyz
 
     def move_to_feeder_pick_xyz(self, feeder_name: str):
-        feeder = self._feeders.feeders[feeder_name]
-        xyz = feeder.pick_xyz
-
-        if xyz is None:
+        if (xyz := self.get_feeder_pick_xyz(feeder_name)) is None:
             return
 
         self._lumen.pnp.move_nozzle_xy("left", *xyz.xy, safe_z=True)
@@ -244,9 +245,16 @@ class DogfoodApp:
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
 
-    def calibrate_fiducial(self, board_name: str, fiducial_reference: str):
+    def get_fiducial_rough_world_position(self, board_name: str, fiducial_reference: str) -> Vec2:
+        board_config = self._job_config.boards[board_name]
+        fiducial_config = board_config.placements[fiducial_reference]
+        rough_board_pose = board_config.rough_pose()
+        rough_fiducial_pose = PlacementPose(fiducial_config.info, board_pose=rough_board_pose)
+        return rough_fiducial_pose.world_position()
+
+    def calibrate_fiducial(self, board_name: str, fiducial_reference: str) -> Vec2:
         # TODO: Allow using the head position instead of the rough fiducial position
-        rough_position = self._board_measurements.get_fiducial_rough_world_position(
+        rough_position = self.get_fiducial_rough_world_position(
             board_name=board_name, fiducial_reference=fiducial_reference
         )
 
@@ -257,24 +265,39 @@ class DogfoodApp:
         # TODO: Handle errors here
         result = seeker.seek(starting_position=rough_position)
 
-        self._board_measurements.add_fiducial_measurement(
-            board_name=board_name,
-            fiducial_reference=fiducial_reference,
-            world_position=result.next_measurement_position,
-        )
-
         self._fiducial_calibration_image = result.image
+        return result.next_measurement_position
 
     def get_fiducial_image(self) -> VisionImage | None:
         return self._fiducial_calibration_image
 
+    def get_rough_board_pose(self, board_name: str) -> BoardPose:
+        return self._job_config.boards[board_name].rough_pose()
+
+    def get_measured_board_pose(self, board_name: str) -> BoardPose | None:
+        return self._board_poses.get(board_name)
+
+    def save_board_pose(self, board_name: str, pose: BoardPose):
+        self._board_poses[board_name] = pose
+
     # FLIGHT PHASE
 
     def start_flight_workflow(self):
-        assert self._flight_workflow is None, "Flight already started"
+        preflight_runner = self._preflight_workflow_runner
+        assert preflight_runner is not None, "preflight must be run before flight"
+        assert preflight_runner.is_complete(), "preflight must be complete before flight"
+        assert self._flight_workflow is None, "flight already started"
 
-        # TODO: Check that preflight was run and is complete?
-        # TODO: Check invariants - make sure poses are set, feeders are available, etc.
+        # Clear preflight
+        self._preflight_workflow_runner = None
+        self._preflight_workflow = None
+
+        # TODO: Check invariants - make sure board poses are set, feeders are available, etc.
+
+        board_poses = {
+            board_name: self.get_measured_board_pose(board_name) or self.get_rough_board_pose(board_name)
+            for board_name in self._job_config.enabled_boards()
+        }
 
         self._flight_workflow_runner = FlightWorkflowRunner()
         self._flight_workflow = FlightWorkflow(
@@ -285,13 +308,13 @@ class DogfoodApp:
             ),
             config=self._job_config,
             pnp=self._lumen.pnp,
-            board_poses=self._board_poses,
+            board_poses=board_poses,
         )
         return self._flight_workflow_runner.start(self._flight_workflow)
 
     def advance_flight_workflow(self) -> str | None:
         runner = self._flight_workflow_runner
-        assert runner is not None, "Flight workflow not started"
+        assert runner is not None, "flight workflow not started"
 
         if runner.is_complete() or runner.was_cancelled():
             return None
@@ -302,7 +325,7 @@ class DogfoodApp:
 
     def cancel_flight_workflow(self) -> str | None:
         runner = self._flight_workflow_runner
-        assert runner is not None, "Flight workflow not started"
+        assert runner is not None, "flight workflow not started"
 
         runner.cancel()
 
@@ -318,6 +341,20 @@ class DogfoodApp:
 class PreflightWorkflowActions(IPreflightWorkflowActions):
     app_: DogfoodApp
     runner_: PreflightWorkflowRunner
+    fiducial_measurements_: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(
+        default_factory=lambda: defaultdict(dict), init=False
+    )
+
+    def board_configs_(self):
+        return self.app_.get_job_config().enabled_boards()
+
+    def get_boards_and_fiducials_to_check_(self):
+        board_configs = self.board_configs_()
+        return {
+            board.name: [fiducial.reference for fiducial in board.fiducials()]
+            for board in board_configs.values()
+            if board.is_enabled
+        }
 
     @override
     async def prompt(self, message: str, options: tuple[str, ...]) -> str:
@@ -336,8 +373,28 @@ class PreflightWorkflowActions(IPreflightWorkflowActions):
         self.app_.calibrate_nozzle_offset(nozzle)
 
     @override
-    def calibrate_fiducial(self, board: str, reference: str):
-        self.app_.calibrate_fiducial(board, reference)
+    def measure_board_fiducial(self, board_name: str, fiducial_reference: str):
+        board_configs = self.board_configs_()
+        board_position = board_configs[board_name].placements[fiducial_reference].info.position
+
+        world_position = self.app_.calibrate_fiducial(board_name, fiducial_reference)
+
+        self.fiducial_measurements_[board_name][fiducial_reference] = (board_position, world_position)
+
+    @override
+    def save_board_pose(self, board_name: str):
+        measurements = self.fiducial_measurements_.get(board_name, {})
+
+        if not measurements:
+            return
+
+        board_points, world_points = itertools_ext.transpose(measurements.values())
+        pose = BoardPose.create_from_corresponding_points(
+            board_points=board_points,
+            world_points=world_points,
+        )
+
+        self.app_.save_board_pose(board_name, pose)
 
     @override
     def check_feeder_present(self, feeder_name: str) -> bool:
@@ -354,42 +411,6 @@ class PreflightWorkflowActions(IPreflightWorkflowActions):
     @override
     def save_feeder_pick_xyz(self, feeder_name: str):
         return self.app_.save_feeder_pick_xyz(feeder_name)
-
-
-@dataclass
-class _PreflightBoardMeasurements:
-    board_configs: dict[str, BoardConfig]
-    fiducial_measurements: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(
-        default_factory=lambda: defaultdict(dict), init=False
-    )
-
-    def get_boards_and_fiducials_to_check(self):
-        return {
-            board.name: [fiducial.reference for fiducial in board.fiducials()]
-            for board in self.board_configs.values()
-            if board.is_enabled
-        }
-
-    def get_fiducial_rough_world_position(self, board_name: str, fiducial_reference: str) -> Vec2:
-        board_config = self.board_configs[board_name]
-        fiducial_config = board_config.placements[fiducial_reference]
-        rough_board_pose = board_config.rough_pose()
-        rough_fiducial_pose = PlacementPose(fiducial_config.info, board_pose=rough_board_pose)
-        return rough_fiducial_pose.world_position()
-
-    def add_fiducial_measurement(self, board_name: str, fiducial_reference: str, world_position: Vec2):
-        board_position = self.board_configs[board_name].placements[fiducial_reference].info.position
-        self.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
-
-    def estimate_poses(self) -> dict[str, BoardPose]:
-        board_poses = {}
-        for board_name, measurements in self.fiducial_measurements.items():
-            board_points, world_points = itertools_ext.transpose(measurements.values())
-            board_poses[board_name] = BoardPose.create_from_corresponding_points(
-                board_points=board_points,
-                world_points=world_points,
-            )
-        return board_poses
 
 
 @dataclass

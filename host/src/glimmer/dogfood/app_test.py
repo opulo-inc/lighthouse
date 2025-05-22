@@ -350,10 +350,16 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture):
     fid_image.timeline.save_chart("fid3.png")
 
     app.answer_preflight_workflow_prompt("yes")
-    assert_prompt(app.get_preflight_workflow_prompt(), "Preflight complete")
-
-    app.answer_preflight_workflow_prompt("continue")
     assert app.get_preflight_workflow_prompt() is None, "should have completed the preflight workflow"
+
+    pose = app.get_measured_board_pose("ftp")
+    assert pose is not None
+    assert pose.position.is_close(Vec2(300, 200), 1e-3), (
+        "should have set the board position close to the simulated board position"
+    )
+    assert pose.rotation.degrees == pytest.approx(0, 1e-1, 1e-1), (
+        "should have set the board rotation close to the simulated board rotation"
+    )
 
 
 def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
@@ -367,11 +373,12 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
     pnp.set_xy_calibrated()
 
     # Setup the simulator for testing the full job. This adds the board and feeders to the simulator among other things.
+    # The simulator config file sets up the board and feeder positions to match the rough positions in the job config,
+    # so we can skip the preflight workflow.
     flight_sim.setup_simulator()
 
-    # TODO: this is hacky since it uses protected parts of the app.
-    app._create_and_initialize_feeders()
-    app._board_poses["ftp"] = flight_sim.boards["ftp"].pose()
+    app.start_preflight_workflow()
+    app.skip_preflight_workflow()
 
     assert_progress(app.start_flight_workflow(), "on board ftp")
     assert_progress(app.advance_flight_workflow(), "on placement ftp:D1")
@@ -383,8 +390,9 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
 
     # Make sure a part was grabbed and placed.
 
+    board_config = app.get_job_config().boards["ftp"]
     parts_and_placements = [
-        ("LED_1", app._job_config.boards["ftp"].placements["D1"].info),
+        ("LED_1", board_config.placements["D1"].info),
     ]
 
     result = flight_sim.check_board_placements(
@@ -407,11 +415,12 @@ def test_flight_workflow_full_job(app_factory: AppFactoryFixture):
     pnp.set_xy_calibrated()
 
     # Setup the simulator for testing the full job. This adds the board and feeders to the simulator among other things.
+    # The simulator config file sets up the board and feeder positions to match the rough positions in the job config,
+    # so we can skip the preflight workflow.
     flight_sim.setup_simulator()
 
-    # TODO: this is hacky since it uses protected parts of the app.
-    app._create_and_initialize_feeders()
-    app._board_poses["ftp"] = flight_sim.boards["ftp"].pose()
+    app.start_preflight_workflow()
+    app.skip_preflight_workflow()
 
     assert_progress(app.start_flight_workflow(), "on board ftp")
 
@@ -421,7 +430,7 @@ def test_flight_workflow_full_job(app_factory: AppFactoryFixture):
 
     # Check placements.
 
-    board_config = app._job_config.boards["ftp"]
+    board_config = app.get_job_config().boards["ftp"]
     parts_and_placements = [
         (p.part, p.info) for p in board_config.placeable_placements().values() if p.part is not None
     ]
