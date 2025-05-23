@@ -36,15 +36,8 @@ Documentation = "https://github.com/opulo-inc/lumen-control#readme"
 Issues = "https://github.com/opulo-inc/lumen-control/issues"
 Source = "https://github.com/opulo-inc/lumen-control"
 
-[tool.hatch.version]
-path = "src/glimmer/__about__.py"
-
-[tool.hatch.metadata]
-allow-direct-references = true
-
-[tool.hatch.envs.default]
-installer = "uv"
-dependencies = [
+[dependency-groups]
+dev = [
     "pytest-aiohttp==1.1.0",  # https://github.com/aio-libs/pytest-aiohttp/blob/master/CHANGES.rst
     "pytest-asyncio==0.26.0", # https://pytest-asyncio.readthedocs.io/en/latest/reference/changelog.html
     "pytest==8.3.5",          # https://docs.pytest.org/en/stable/changelog.html
@@ -53,40 +46,11 @@ dependencies = [
     # "pyinstrument",
 ]
 
-[tool.hatch.envs.default.scripts]
-glimmer = "python3 -m glimmer"
-simulator = "python3 -m glimmer.simulator"
-test = "pytest {args:src}"
-tests = ["test"]
-test-cov = "coverage run -m pytest {args:src}"
-cov = ["test-cov", "cov-report"]
-cov-report = ["- coverage combine", "coverage report"]
-format = ["ruff format {args:src}"]
-lint = ["style", "typing"]
-style = ["ruff check {args:src}"]
-typing = ["pyright"]
+[tool.hatch.version]
+path = "src/glimmer/__about__.py"
 
-# Disable `hatch fmt` and `hatch test`, since it does some wonky stuff regarding dependencies that just makes it
-# frustrating to use.
-[tool.hatch.envs.hatch-test.scripts]
-run = [
-    "python3 -c 'import sys; print(\"`hatch test` is disabled, use `hatch run test` instead\"); sys.exit(-1);'",
-]
-
-[tool.hatch.envs.hatch-static-analysis.scripts]
-config-path = "none"
-format-check = [
-    "python3 -c 'import sys; print(\"`hatch fmt` is disabled, use `hatch run format` instead\"); sys.exit(-1);'",
-]
-format-fix = [
-    "python3 -c 'import sys; print(\"`hatch fmt` is disabled, use `hatch run format` instead\"); sys.exit(-1);'",
-]
-lint-check = [
-    "python3 -c 'import sys; print(\"`hatch fmt` is disabled, use `hatch run lint` instead\"); sys.exit(-1);'",
-]
-lint-fix = [
-    "python3 -c 'import sys; print(\"`hatch fmt` is disabled, use `hatch run lint` instead\"); sys.exit(-1);'",
-]
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.pytest.ini_options]
 python_files = "*_test.py"

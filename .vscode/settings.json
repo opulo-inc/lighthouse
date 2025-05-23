@@ -79,7 +79,7 @@
     ],
     "python.testing.unittestEnabled": false,
     "python.testing.pytestEnabled": true,
-    "python.defaultInterpreterPath": "${workspaceFolder}/host/.hatch/glimmer/bin/python3",
+    "python.defaultInterpreterPath": "${workspaceFolder}/host/.venv/bin/python3",
     "eslint.useFlatConfig": true,
     "eslint.enable": true,
     "eslint.run": "onType",
