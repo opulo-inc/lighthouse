@@ -4,6 +4,49 @@
 
 ## Pre-release sprints
 
+## May 23rd, 2025
+
+This sprint marks the start of our dive into _[dogfooding](https://en.wikipedia.org/wiki/Eating_your_own_dog_food)_- creating a vertical slice of Glimmer that we can use to run one of our own placement jobs. The new `glimmer.dogfood` package aims to pull together a functionally limited version of Glimmer's key functionality that can run placement jobs for the Lumen's ring light PCBs. This is, as expected, largely wiring up or reworking existing functionality and gluing things together. Parts of `PickAndPlace`, especially the recent `Job` stuff, were moved and repurposed for dogfood. The new code and functionality mostly focuses around "workflows": the "preflight" workflow for checking the job configuration before starting a job and the "flight" workflow for actually running the job one step at a time. This sprint culminated with a full test case that runs through both preflight and flight using the simulator and checks the resulting placements. The upcoming sprint will focus on job reports and creating "runner" for the dogfood app so that it can handle RPCs and such.
+
+Dogfood:
+
+-   Started on `glimmer.dogfood` package, containing a purpose-built application for dogfooding along with supporting services.
+-   Created `DogfoodApp` class, intended to provide the key use-case actions for dogfooding.
+-   Created `JobConfig` along with `BoardConfig`, `PlacementConfig`, and `PartConfig` classes, which are used to load and represent the job configuration needed by `DogfoodApp`.
+-   Created `FeedersConfig` and `FeederConfig`, which are used to load and represented the configuration needed for `DogfoodApp` to use Photon feeders.
+-   Created `PhotonFeeders`, used by `DogfoodApp` to interface with `photonio` and Photon feeders.
+-   Created `PreflightWorkflow` for tracking the progress through various "preflight checks" needed before starting a job. Also created `PreflightWorkflowRunner` and `assert_prompt()` to help with running and testing the workflow.
+-   Integrated preflight workforkflow into `DogfoodApp` and added tests for running through the various steps (mechanical home, visual home, nozzle offset calibration, feeder check, board pose measurement).
+-   Started on `FlightWorkflow` for tracking progress through executing the job.
+-   Re-worked `job_simulation` into `flight_simulation`. Removed `job` and `job_test` files, as they've been superseded by `flight_workflow`. Updated `FlightSimulation` to use the simulator's photon part spawning instead of its own custom logic.
+-   Added test for `DogfoodApp` that does a full flight workflow and checks the placements.
+
+Simulator:
+
+-   Updated the simulator's `Photon` and `PhotonFeeder` models to better reflect how individual feeders process and reply to commands.
+-   Wired up simulated photon feeder part spawning.
+
+PhotonIO:
+
+-   Updated `photonio` to allow checking the packet header before decoding the rest of the packet, catching the edge case where the firmware sends an `InitializeFeederResponse` from `MOVE_FEED_FORWARD`/`MOVE_FEED_BACKWARDS` commands.
+
+Pick and Place:
+
+-   Updated `PickAndPlace.calibrate_nozzle_offset` to return the last result from the `NozzleOffsetCalibrator`.
+-   Added `NozzleOffsetCalibrator.results` and `NozzleOffsetCalibrator.result` to allow consumers to introspect the results after-the-fact.
+-   Moved `job`, `job_config`, `job_simulation`, and `preflight_workflow` from `pnp` to `dogfood`.
+-   Removed the incomplete feeder support from `PickAndPlace`, for Dogfood we'll lift that up into the app level.
+-   Added a note about `Robot`s directly modifying pnp's settings.
+
+Common:
+
+-   Added `glimmer.aio.suspend_resume.SuspendResume` helper. This is used for explicit continuations like those in `PreflightWorkflow` and `FlightWorkflow`.
+
+Other:
+
+-   Moved `glimmer/__main__.py` to `glimmer/app/__main__.py`, and replaced `__main__.py` with a stub that imports `glimmer.app.__main__`.
+-   Added `assignment-in-assert` to the list of ruff lint ignores for tests, since it's a useful pattern for tests and we can be sure that Python won't elide the assertion expresssion in tests.
+
 ## May 9th, 2025
 
 This sprint brought the first, rough signs of full pick-and-place **jobs** with a very hacky but working set of simulation-based tests against the `FTP` and `Hydrogen` boards. This is built on top of a massive overhaul of the simulator, which has been greatly expanded to support simulating boards, parts, and part grabbing and dropping, bringing the simulator much more closely in-line with a Real Machine. Improvements across the codebase include more simulation-based testing of `pnp`'s various bits along with small improvements to `geometry`, `common`, and `testing`.
