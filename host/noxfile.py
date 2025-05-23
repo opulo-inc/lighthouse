@@ -14,7 +14,7 @@ nox.options.sessions = ["lint", "test"]
 @nox.session(python=False)
 def tests(session: nox.Session) -> None:
     args = session.posargs or ["src"]
-    session.run("uv", "run", "pytest", "--collect-only", *args)
+    session.run("uv", "run", "pytest", *args)
 
 
 @nox.session(python=False)
