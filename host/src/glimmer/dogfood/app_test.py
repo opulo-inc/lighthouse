@@ -306,7 +306,7 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture):
 
     # The third feeder in the config is disabled, so it should skip it. For this set of configuration, there's no boards
     # so it'll skip to the end.
-    assert_prompt(app.get_preflight_workflow_prompt(), "complete")
+    assert app.get_preflight_workflow_prompt() is None, "should have completed the preflight workflow"
 
 
 def test_preflight_check_board_poses(app_factory: AppFactoryFixture):
