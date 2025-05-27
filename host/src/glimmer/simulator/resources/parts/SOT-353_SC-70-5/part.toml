@@ -1,0 +1,6 @@
+width = 2.0
+height = 2.0
+thickness = 1.05
+anchor = [0.0, 0.0]
+name = "SOT-353_SC-70-5"
+pixels_per_mm = 100
