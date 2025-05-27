@@ -7,7 +7,7 @@ from .gcodeio import CommandError, FatalError, GCodeIOError, GCodeIOState, GCode
 from .i2cio import II2CIO, I2CError, I2CIOStub
 from .lumen_machineio import LumenMachineIO
 from .lumen_motion_controller import LumenMotionController
-from .machineio import IMachineIO
+from .machineio import IMachineIO, MachineIOStub
 from .marlin_i2cio import MarlinI2CIO
 from .marlin_rs485io import MarlinRS485IO
 from .motion_controller import AxisState, IMotionController, LightRGBA, MotionControllerState
@@ -48,6 +48,7 @@ __all__ = [
     "LightRGBA",
     "LumenMachineIO",
     "LumenMotionController",
+    "MachineIOStub",
     "MarlinI2CIO",
     "MarlinRS485IO",
     "MotionControllerState",
