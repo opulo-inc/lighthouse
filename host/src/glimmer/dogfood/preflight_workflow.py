@@ -338,6 +338,8 @@ def assert_prompt(
     match_options: tuple[PromptOption | str | EllipsisType, ...] = (),
     match_context: dict[str, str | EllipsisType] | None = None,
 ) -> None:
+    __tracebackhide__ = True
+
     assert prompt is not None, "expected prompt, got None"
     message, options, context = prompt.message, prompt.options, prompt.context
 
