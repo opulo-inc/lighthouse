@@ -404,8 +404,9 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
     result.save_images()
 
 
-def test_flight_workflow_full_job(app_factory: AppFactoryFixture):
-    config_path = resources.path("configs/ftp")
+@pytest.mark.parametrize("config_name", ["ftp", "ring-light"])
+def test_flight_workflow_full_job(config_name: str, app_factory: AppFactoryFixture):
+    config_path = resources.path(f"configs/{config_name}")
     flight_sim = FlightSimulation.create_from_tomldata(
         simulator=app_factory.simulator, tomldata=resources.read_toml(config_path / "simulation.toml")
     )
@@ -422,7 +423,7 @@ def test_flight_workflow_full_job(app_factory: AppFactoryFixture):
     app.start_preflight_workflow()
     app.skip_preflight_workflow()
 
-    assert_progress(app.start_flight_workflow(), "on board ftp")
+    assert_progress(app.start_flight_workflow(), f"on board {config_name}")
 
     # Continue the job all the way until the end.
     while app.advance_flight_workflow() is not None:
@@ -430,13 +431,13 @@ def test_flight_workflow_full_job(app_factory: AppFactoryFixture):
 
     # Check placements.
 
-    board_config = app.get_job_config().boards["ftp"]
+    board_config = app.get_job_config().boards[config_name]
     parts_and_placements = [
         (p.part, p.info) for p in board_config.placeable_placements().values() if p.part is not None
     ]
 
     result = flight_sim.check_board_placements(
-        "ftp",
+        config_name,
         parts_and_placements,
     )
 

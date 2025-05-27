@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import SupportsFloat
+from typing import Literal, SupportsFloat
 
 from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like
 from glimmer.pnp.board_pose import BoardPose
@@ -107,6 +107,7 @@ class PartConfig:
     size: Vec2Like | float
     light_sensitivity: float = 0.5
     use_visual_align: bool = True
+    nozzle: Literal["left", "right"] = "left"
 
     def diameter(self):
         if isinstance(self.size, SupportsFloat):

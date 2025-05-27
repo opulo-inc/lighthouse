@@ -1,0 +1,212 @@
+# PARTS
+
+[[parts]]
+name = "R-0805-330R"
+light_sensitivity = 0.25
+size = [2.0, 1.2]
+thickness = 0.45
+nozzle = "left"
+
+[[parts]]
+name = "C-0805-100N"
+light_sensitivity = 0.1
+size = [2.0, 1.25]
+thickness = 1.25
+nozzle = "left"
+
+[[parts]]
+name = "WS2812B"
+light_sensitivity = 0.1
+size = [5.4, 5.0]
+thickness = 1.6
+nozzle = "right"
+
+[[parts]]
+name = "74AHCT1G32"
+light_sensitivity = 0.5
+size = [2.0, 2.0]
+thickness = 1.05
+nozzle = "left"
+
+# BOARDS AND PLACEMENTS
+
+[[boards]]
+name = "ring-light"
+rough_position = [300, 200]
+rough_rotation = 0
+
+[[boards.placements]]
+reference = "C1"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [15.0985, 35.5456]
+rotation = -90.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "C2"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [5.5417, 27.5265]
+rotation = -45.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "C3"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [4.4544, 15.0985]
+rotation = 0.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "C4"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [12.4735, 5.5417]
+rotation = 45.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "C5"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [24.9015, 4.4544]
+rotation = 90.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "C6"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [34.4583, 12.4735]
+rotation = 135.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "C7"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [35.5456, 24.9015]
+rotation = 180.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "C9"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [23.5000, 31.0000]
+rotation = 180.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "C10"
+value = "100nF"
+package = "C_0805_2012Metric"
+position = [28.6718, 34.9718]
+rotation = -135.0000
+part = "C-0805-100N"
+
+[[boards.placements]]
+reference = "D1"
+value = "WS2812B"
+package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+position = [20.0000, 35.0000]
+rotation = 0.0000
+part = "WS2812B"
+
+[[boards.placements]]
+reference = "D2"
+value = "WS2812B"
+package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+position = [9.3934, 30.6066]
+rotation = 45.0000
+part = "WS2812B"
+
+[[boards.placements]]
+reference = "D3"
+value = "WS2812B"
+package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+position = [5.0000, 20.0000]
+rotation = 90.0000
+part = "WS2812B"
+
+[[boards.placements]]
+reference = "D4"
+value = "WS2812B"
+package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+position = [9.3934, 9.3934]
+rotation = 135.0000
+part = "WS2812B"
+
+[[boards.placements]]
+reference = "D5"
+value = "WS2812B"
+package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+position = [20.0000, 5.0000]
+rotation = 180.0000
+part = "WS2812B"
+
+[[boards.placements]]
+reference = "D6"
+value = "WS2812B"
+package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+position = [30.6066, 9.3934]
+rotation = -135.0000
+part = "WS2812B"
+
+[[boards.placements]]
+reference = "D7"
+value = "WS2812B"
+package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+position = [35.0000, 20.0000]
+rotation = -90.0000
+part = "WS2812B"
+
+[[boards.placements]]
+reference = "D8"
+value = "WS2812B"
+package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+position = [30.6066, 30.6066]
+rotation = -45.0000
+part = "WS2812B"
+
+[[boards.placements]]
+reference = "FID1"
+value = "Fiducial"
+package = "Fiducial_1mm_Mask2mm"
+position = [15.7500, 31.0000]
+rotation = 0.0000
+is_fiducial = true
+
+[[boards.placements]]
+reference = "FID2"
+value = "Fiducial"
+package = "Fiducial_1mm_Mask2mm"
+position = [9.2500, 15.2500]
+rotation = 0.0000
+is_fiducial = true
+
+[[boards.placements]]
+reference = "FID3"
+value = "Fiducial"
+package = "Fiducial_1mm_Mask2mm"
+position = [31.0000, 15.4000]
+rotation = 0.0000
+is_fiducial = true
+
+[[boards.placements]]
+reference = "R1"
+value = "330R"
+package = "R_0805_2012Metric"
+position = [25.3000, 36.3000]
+rotation = 180.0000
+part = "R-0805-330R"
+
+[[boards.placements]]
+reference = "U1"
+value = "74AHCT1G32"
+package = "SOT-353_SC-70-5"
+position = [25.1000, 33.7000]
+rotation = 180.0000
+part = "74AHCT1G32"
