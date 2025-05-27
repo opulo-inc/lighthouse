@@ -10,17 +10,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
+import pytest
+
+from .preflight_workflow import IActions, InvalidAnswerError, PreflightWorkflow, PreflightWorkflowRunner, PromptMessage
 
 
 @dataclass
-class ActionsStub(IPreflightWorkflowActions):
-    runner_: PreflightWorkflowRunner
-
-    @override
-    async def prompt(self, message: str, options: tuple[str, ...]) -> str:
-        return await self.runner_.prompt(message, options)
-
+class ActionsStub(IActions):
     @override
     def mechanical_home(self): ...
 
@@ -51,8 +47,8 @@ class ActionsStub(IPreflightWorkflowActions):
 
 def test_preflight_workflow_runner(request):
     runner = PreflightWorkflowRunner()
-    actions = ActionsStub(runner_=runner)
-    workflow = PreflightWorkflow(actions=actions)
+    actions = ActionsStub()
+    workflow = PreflightWorkflow(prompt_fn=runner.prompt, actions=actions)
 
     assert workflow.state == "not_started"
 
@@ -61,7 +57,13 @@ def test_preflight_workflow_runner(request):
 
     assert workflow.state == "running"
 
-    runner.assert_prompt("visual home", ("yes", "skip", ...))
+    runner.assert_prompt(PromptMessage.ask_visual_home, ("yes", "skip", ...))
     runner.answer_prompt("skip")
-    runner.assert_prompt("nozzle offsets", ("yes", "skip", ...))
-    runner.cancel()
+    runner.assert_prompt(PromptMessage.ask_check_nozzle_offsets, ("yes", "skip", ...))
+
+    with pytest.raises(InvalidAnswerError):
+        runner.answer_prompt("invalid")
+
+    runner.answer_prompt("cancel")
+    assert runner.is_cancelled()
+    assert not runner.is_complete()

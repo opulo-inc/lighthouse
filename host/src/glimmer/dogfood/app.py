@@ -13,6 +13,7 @@ from typing import override
 import glimmer.app.settings
 from glimmer.common import itertools_ext
 from glimmer.common.geometry import Angle, Vec2, Vec2Like, Vec3, Vec3Like
+from glimmer.dogfood import preflight_workflow
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.pnp.pnp import PickAndPlace
@@ -25,7 +26,8 @@ from .feeders_config import FeedersConfig
 from .flight_workflow import FlightWorkflow, FlightWorkflowRunner, IFlightWorkflowActions
 from .job_config import JobConfig, PartConfig
 from .photon_feeders import PhotonFeeders
-from .preflight_workflow import IPreflightWorkflowActions, PreflightWorkflow, PreflightWorkflowRunner
+from .preflight_workflow import IActions as IPreflightActions
+from .preflight_workflow import PreflightWorkflow, PreflightWorkflowRunner
 
 
 @dataclass
@@ -122,7 +124,7 @@ class DogfoodApp:
 
     def start_preflight_workflow(self):
         runner = self._preflight_workflow_runner
-        if runner is not None and (runner.is_complete() or runner.was_cancelled()):
+        if runner is not None and (runner.is_complete() or runner.is_cancelled()):
             # If the workflow was cancelled or completed, we can start a new one.
             self._preflight_workflow_runner = None
             self._preflight_workflow = None
@@ -136,8 +138,9 @@ class DogfoodApp:
         must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
 
         runner = PreflightWorkflowRunner()
-        actions = PreflightWorkflowActions(app_=self, runner_=runner)
+        actions = PreflightActions(app_=self)
         workflow = PreflightWorkflow(
+            prompt_fn=runner.prompt,
             boards_and_fiducials_to_check=actions.get_boards_and_fiducials_to_check_(),
             feeders_to_check=feeders_to_check,
             must_check_feeders=must_check_feeders,
@@ -149,9 +152,10 @@ class DogfoodApp:
         runner.start(workflow)
 
         self._preflight_workflow_runner = runner
-        self._preflight_workflow = workflow  # TODO: Do we need to actually track this or do we just need the runner?
+        # TODO: Do we need to actually track this or do we just need the runner?
+        self._preflight_workflow = workflow
 
-    def get_preflight_workflow_prompt(self) -> None | tuple[str, tuple[str, ...]]:
+    def get_preflight_workflow_prompt(self) -> preflight_workflow.Prompt | None:
         runner = self._preflight_workflow_runner
         if runner is None:
             return None
@@ -162,22 +166,13 @@ class DogfoodApp:
         runner = self._preflight_workflow_runner
         assert runner is not None, "Preflight workflow not started"
 
-        prompt = runner.current_prompt
-        assert prompt is not None, "No prompt to respond to"
-
-        if response == "cancel":
-            runner.cancel()
-            return
-
         runner.answer_prompt(response)
 
     def skip_preflight_workflow(self):
         runner = self._preflight_workflow_runner
         assert runner is not None, "Preflight workflow not started"
 
-        while (prompt := runner.current_prompt) is not None:
-            assert "skip" in prompt[1], f"job contains unskippable preflight check {prompt[0]!r}"
-            runner.answer_prompt("skip")
+        runner.skip_all()
 
     # NOTE: None of the machine movement methods check that we're still in preflight, so it's possible to call them
     # whenever. This is just done to keep Dogfood simple.
@@ -339,9 +334,8 @@ class DogfoodApp:
 
 
 @dataclass
-class PreflightWorkflowActions(IPreflightWorkflowActions):
+class PreflightActions(IPreflightActions):
     app_: DogfoodApp
-    runner_: PreflightWorkflowRunner
     fiducial_measurements_: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(
         default_factory=lambda: defaultdict(dict), init=False
     )
@@ -356,10 +350,6 @@ class PreflightWorkflowActions(IPreflightWorkflowActions):
             for board in board_configs.values()
             if board.is_enabled
         }
-
-    @override
-    async def prompt(self, message: str, options: tuple[str, ...]) -> str:
-        return await self.runner_.prompt(message, options)
 
     @override
     def mechanical_home(self):

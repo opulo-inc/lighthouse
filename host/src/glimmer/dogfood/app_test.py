@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Generator
 from dataclasses import dataclass
 from pathlib import Path
+from types import EllipsisType
 from typing import override
 
 import pytest
@@ -16,8 +17,6 @@ from glimmer.cameraio import ICameraIO
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2
 from glimmer.common.itertools_ext import first
-from glimmer.dogfood.flight_simulation import FlightSimulation
-from glimmer.dogfood.flight_workflow import assert_progress
 from glimmer.machineio import (
     IMachineIO,
     LumenMotionController,
@@ -29,8 +28,10 @@ from glimmer.photonio import PhotonIO
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
 
+from . import preflight_workflow
 from .app import DogfoodApp, ILumen
-from .preflight_workflow import assert_prompt
+from .flight_simulation import FlightSimulation
+from .flight_workflow import assert_progress
 
 
 @pytest.fixture
@@ -161,6 +162,23 @@ def test_startup_with_basic_configs(app_factory: AppFactoryFixture):
     assert len(feederscfg.feeders) > 1
 
 
+preflight_prompts = preflight_workflow.PromptMessage
+
+
+def assert_preflight_prompt(
+    app: DogfoodApp,
+    match_message: str,
+    match_options: tuple[preflight_workflow.PromptMessage | str | EllipsisType, ...] = (),
+    match_context: dict[str, str | EllipsisType] | None = None,
+):
+    return preflight_workflow.assert_prompt(
+        app.get_preflight_workflow_prompt(),
+        match_message=match_message,
+        match_options=match_options,
+        match_context=match_context,
+    )
+
+
 def test_preflight_setup(app_factory: AppFactoryFixture):
     app = app_factory(config_path="ftp")
 
@@ -194,7 +212,8 @@ def test_preflight_homing(app_factory: AppFactoryFixture, lumen_factory: LumenFa
 
     app.start_preflight_workflow()
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "needs to home", ("continue", ...))
+    assert_preflight_prompt(app, preflight_prompts.ask_physical_home, ("continue", ...))
+
     app.answer_preflight_workflow_prompt("continue")
 
     assert pnp.is_homed() is True, "should have mechanically homed"
@@ -208,7 +227,7 @@ def test_preflight_homing(app_factory: AppFactoryFixture, lumen_factory: LumenFa
     # Restart the preflight workflow. Now that the machine is homed, it shouldn't require it to be done again.
     app.start_preflight_workflow()
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "visual home")
+    assert_preflight_prompt(app, preflight_prompts.ask_visual_home, ("yes", "skip", ...))
 
 
 def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lumen_factory: LumenFactoryFixture):
@@ -227,13 +246,14 @@ def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lum
 
     app.start_preflight_workflow()
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "visual home")
-    app.answer_preflight_workflow_prompt("skip")  # skip visual home
+    # skip visual home
+    assert_preflight_prompt(app, preflight_prompts.ask_visual_home)
+    app.answer_preflight_workflow_prompt("skip")
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "nozzle offsets", ("yes", ...))
+    assert_preflight_prompt(app, preflight_prompts.ask_check_nozzle_offsets, ("yes", "skip", ...))
     app.answer_preflight_workflow_prompt("yes")
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "left", ("yes", "retry", ...))
+    assert_preflight_prompt(app, preflight_prompts.confirm_nozzle_offset, ("yes", "retry", ...), dict(nozzle="left"))
 
     assert pnp.settings.nozzles["left"].offset.is_close(original_left_offset, 1e-3), (
         "should have calibrated left nozzle offset back to the true offset"
@@ -243,7 +263,7 @@ def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lum
     left_image.timeline.save_chart("left.png")
 
     app.answer_preflight_workflow_prompt("yes")
-    assert_prompt(app.get_preflight_workflow_prompt(), "right", ("yes", "retry", ...))
+    assert_preflight_prompt(app, preflight_prompts.confirm_nozzle_offset, ("yes", "retry", ...), dict(nozzle="right"))
 
     assert pnp.settings.nozzles["right"].offset.is_close(original_right_offset, 1e-3), (
         "should have calibrated right nozzle offset back to the true offset"
@@ -264,20 +284,25 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture):
 
     app.start_preflight_workflow()
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "visual home")
-    app.answer_preflight_workflow_prompt("skip")  # skip visual home
-    assert_prompt(app.get_preflight_workflow_prompt(), "nozzle")
-    app.answer_preflight_workflow_prompt("skip")  # skip nozzle offsets
+    # skip visual home and nozzle offsets
+    assert_preflight_prompt(app, preflight_prompts.ask_visual_home)
+    app.answer_preflight_workflow_prompt("skip")
+    assert_preflight_prompt(app, preflight_prompts.ask_check_nozzle_offsets)
+    app.answer_preflight_workflow_prompt("skip")
 
     # Should immediately go to checking photon:1, as it's enabled but not present.
-    assert_prompt(app.get_preflight_workflow_prompt(), "photon:1 is not present", ("retry", "cancel"))
+    assert_preflight_prompt(app, preflight_prompts.ask_feeder_not_present, ("retry", ...), dict(feeder_name="photon:1"))
 
     # Add photon:1 to the simulator. It should now be present, so it should advance to checking the pick xyz
     sim_photon.feeders[1].present = True
     app.answer_preflight_workflow_prompt("retry")
-    assert_prompt(app.get_preflight_workflow_prompt(), "photon:1 pick location?")
+    assert_preflight_prompt(
+        app, preflight_prompts.ask_check_feeder_location, ("yes", "skip", ...), dict(feeder_name="photon:1")
+    )
     app.answer_preflight_workflow_prompt("yes")
-    assert_prompt(app.get_preflight_workflow_prompt(), "set the pick location for photon:1")
+    assert_preflight_prompt(
+        app, preflight_prompts.confirm_feeder_location, ("continue", ...), dict(feeder_name="photon:1")
+    )
 
     # Should have moved to the pick location for photon:1
     assert pnp.nozzle_position("left") == app.get_feeder_pick_xyz("photon:1")
@@ -291,13 +316,15 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture):
     assert app.get_feeder_pick_xyz("photon:1") == jogged_xyz, "the feeder pick location should have been updated"
 
     # It should now be checking the second feeder.
-    assert_prompt(app.get_preflight_workflow_prompt(), "photon:2 is not present", ("retry", "cancel"))
+    assert_preflight_prompt(app, preflight_prompts.ask_feeder_not_present, ("retry", ...), dict(feeder_name="photon:2"))
 
     # Add photon:2 to the simulator. Since there's no pick location set, it should proceed past the "check location"
     # prompt to the "set location" prompt.
     sim_photon.feeders[2].present = True
     app.answer_preflight_workflow_prompt("retry")
-    assert_prompt(app.get_preflight_workflow_prompt(), "set the pick location for photon:2")
+    assert_preflight_prompt(
+        app, preflight_prompts.confirm_feeder_location, ("continue", ...), dict(feeder_name="photon:2")
+    )
 
     app.jog_nozzle("left", (3, 2, 1))
     jogged_xyz = app.get_nozzle_position("left")
@@ -321,35 +348,34 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture):
 
     app.start_preflight_workflow()
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "visual home")
-    app.answer_preflight_workflow_prompt("skip")  # skip visual home
-    assert_prompt(app.get_preflight_workflow_prompt(), "nozzle")
-    app.answer_preflight_workflow_prompt("skip")  # skip nozzle offsets
-    assert_prompt(app.get_preflight_workflow_prompt(), "feeders")
-    app.answer_preflight_workflow_prompt("skip")  # skip feeders
+    # skip visual home, nozzle offsets, and feeders.
+    assert_preflight_prompt(app, preflight_prompts.ask_visual_home)
+    app.answer_preflight_workflow_prompt("skip")
+    assert_preflight_prompt(app, preflight_prompts.ask_check_nozzle_offsets)
+    app.answer_preflight_workflow_prompt("skip")
+    assert_preflight_prompt(app, preflight_prompts.ask_check_feeders)
+    app.answer_preflight_workflow_prompt("skip")
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "ftp")
+    # Should now be checking the board pose for the first board (ftp).
+    assert_preflight_prompt(app, preflight_prompts.ask_check_boards, ("yes", "skip", ...), dict(board_name="ftp"))
     app.answer_preflight_workflow_prompt("yes")
 
-    assert_prompt(app.get_preflight_workflow_prompt(), "FID1")
+    # Should now be confirming the fiducial locations.
+    for n in range(1, 4):
+        fiducial_name = f"FID{n}"
+        assert_preflight_prompt(
+            app,
+            preflight_prompts.confirm_fiducial_location,
+            ("yes", "retry", ...),
+            dict(board_name="ftp", fiducial_name=fiducial_name),
+        )
 
-    fid_image = app.get_fiducial_image()
-    assert fid_image is not None, "should have grabbed an image of the fiducial"
-    fid_image.timeline.save_chart("fid1.png")
+        fid_image = app.get_fiducial_image()
+        assert fid_image is not None, f"should have grabbed an image of {fiducial_name}"
+        fid_image.timeline.save_chart(f"{fiducial_name}.png")
 
-    app.answer_preflight_workflow_prompt("yes")
-    assert_prompt(app.get_preflight_workflow_prompt(), "FID2")
-    fid_image = app.get_fiducial_image()
-    assert fid_image is not None, "should have grabbed an image of the fiducial"
-    fid_image.timeline.save_chart("fid2.png")
+        app.answer_preflight_workflow_prompt("yes")
 
-    app.answer_preflight_workflow_prompt("yes")
-    assert_prompt(app.get_preflight_workflow_prompt(), "FID3")
-    fid_image = app.get_fiducial_image()
-    assert fid_image is not None, "should have grabbed an image of the fiducial"
-    fid_image.timeline.save_chart("fid3.png")
-
-    app.answer_preflight_workflow_prompt("yes")
     assert app.get_preflight_workflow_prompt() is None, "should have completed the preflight workflow"
 
     pose = app.get_measured_board_pose("ftp")

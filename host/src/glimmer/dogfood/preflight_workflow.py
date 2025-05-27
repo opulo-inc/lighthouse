@@ -57,37 +57,21 @@
 
 from __future__ import annotations
 
+import enum
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import zip_longest
 from types import EllipsisType
-from typing import Protocol
+from typing import Literal, Protocol
 
 from glimmer.common.aio.suspend_resume import SuspendResumeHelper
 
 
-class IPreflightWorkflowActions(Protocol):
-    async def prompt(self, message: str, options: tuple[str, ...]) -> str:
-        """Prompt the user with a message and options, returning the selected option."""
-        ...
-
-    def mechanical_home(self): ...
-    def visual_home(self): ...
-    def calibrate_nozzle_offset(self, nozzle: str): ...
-
-    def check_feeder_present(self, feeder_name: str) -> bool: ...
-    def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool: ...
-    def move_to_feeder_pick_xyz(self, feeder_name: str): ...
-    def save_feeder_pick_xyz(self, feeder_name: str): ...
-
-    def measure_board_fiducial(self, board_name: str, fiducial_reference: str): ...
-    def save_board_pose(self, board_name: str): ...
-
-
 @dataclass(kw_only=True)
 class PreflightWorkflow:
-    actions: IPreflightWorkflowActions
+    prompt_fn: PromptFn
+    actions: IActions
 
     boards_and_fiducials_to_check: Mapping[str, Sequence[str]] = field(default_factory=dict)
     feeders_to_check: Sequence[str] = field(default_factory=tuple)
@@ -103,55 +87,48 @@ class PreflightWorkflow:
     # TODO: This should be an enum or a least a fully fleshed type.
     state: tuple[str, ...] | str = "not_started"
 
-    async def _prompt_yes_skip_or_cancel(self, message: str):
-        # TODO: Handle cancel?
-        return await self.actions.prompt(message, ("yes", "skip", "cancel")) == "yes"
+    async def _prompt_continue(self, message: PromptMessage, **context: str):
+        return await self.prompt_fn(Prompt(message, ("continue",), context)) == "continue"
 
-    async def _prompt_yes_retry_or_cancel(self, message: str):
-        # TODO: Handle cancel?
-        return await self.actions.prompt(message, ("yes", "retry", "cancel")) == "yes"
+    async def _prompt_yes_skip(self, message: PromptMessage, **context: str):
+        return await self.prompt_fn(Prompt(message, ("yes", "skip"), context)) == "yes"
 
-    async def _prompt_retry_or_cancel(self, message: str):
-        # TODO: Handle cancel?
-        return await self.actions.prompt(message, ("retry", "cancel")) == "yes"
+    async def _prompt_yes_retry(self, message: PromptMessage, **context: str):
+        return await self.prompt_fn(Prompt(message, ("yes", "retry"), context)) == "yes"
 
-    async def _prompt_continue_skip_or_cancel(self, message: str):
-        # TODO: Handle cancel?
-        return await self.actions.prompt(message, ("continue", "skip", "cancel")) == "continue"
-
-    async def _prompt_continue_or_cancel(self, message: str):
-        # TODO: Handle cancel?
-        return await self.actions.prompt(message, ("continue", "cancel")) == "continue"
+    async def _prompt_retry(self, message: PromptMessage, **context: str):
+        return await self.prompt_fn(Prompt(message, ("retry",), context)) == "retry"
 
     async def run(self):
         self.state = "running"
 
-        if self.must_mechanical_home and await self._prompt_continue_or_cancel(
-            "The machine needs to home the X, Y, & Z axes. Please ensure the Z axis is centered before continuing."
-        ):
+        if self.must_mechanical_home:
+            await self._prompt_continue(PromptMessage.ask_physical_home)
             self.state = "running_physical_home"
             self.actions.mechanical_home()
             self.must_visual_home = True
 
-        if self.must_visual_home or await self._prompt_yes_skip_or_cancel("Check visual home?"):
+        if self.must_visual_home or await self._prompt_yes_skip(PromptMessage.ask_visual_home):
             self.state = "checking_visual_home"
 
             while True:
                 self.actions.visual_home()
-                if await self._prompt_yes_skip_or_cancel("Did visual home succeed?"):
+                if await self._prompt_yes_skip(PromptMessage.confirm_visually_homed):
                     break
 
-        if await self._prompt_yes_skip_or_cancel("Check nozzle offsets?"):
+        if await self._prompt_yes_skip(PromptMessage.ask_check_nozzle_offsets):
             for nozzle in ("left", "right"):
                 while True:
                     self.state = ("checking_nozzle_offsets", nozzle)
 
                     self.actions.calibrate_nozzle_offset(nozzle)
 
-                    if await self._prompt_yes_retry_or_cancel(f"Is {nozzle} nozzle centered?"):
+                    confirmed = await self._prompt_yes_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
+
+                    if confirmed:
                         break
 
-        if self.must_check_feeders or await self._prompt_yes_skip_or_cancel("Check feeders?"):
+        if self.must_check_feeders or await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
             for feeder_name in self.feeders_to_check:
                 self.state = ("checking_feeder", feeder_name)
 
@@ -159,16 +136,20 @@ class PreflightWorkflow:
                     if self.actions.check_feeder_present(feeder_name):
                         break
 
-                    await self._prompt_retry_or_cancel(f"Feeder {feeder_name} is not present, retry?")
+                    await self._prompt_retry(PromptMessage.ask_feeder_not_present, feeder_name=feeder_name)
 
                 has_pick_xyz = self.actions.check_feeder_has_pick_xyz(feeder_name)
 
                 if has_pick_xyz:
-                    if not await self._prompt_yes_skip_or_cancel(f"Check {feeder_name} pick location?"):
+                    should_check = await self._prompt_yes_skip(
+                        PromptMessage.ask_check_feeder_location, feeder_name=feeder_name
+                    )
+                    if not should_check:
                         continue
+
                     self.actions.move_to_feeder_pick_xyz(feeder_name)
 
-                await self._prompt_continue_or_cancel(f"Jog to set the pick location for {feeder_name}")
+                await self._prompt_continue(PromptMessage.confirm_feeder_location, feeder_name=feeder_name)
 
                 self.actions.save_feeder_pick_xyz(feeder_name)
 
@@ -177,7 +158,9 @@ class PreflightWorkflow:
         for board_name, fiducial_names in self.boards_and_fiducials_to_check.items():
             self.state = ("checking_board", board_name)
 
-            if not await self._prompt_yes_skip_or_cancel(f"Check {board_name} board pose?"):
+            should_check = await self._prompt_yes_skip(PromptMessage.ask_check_boards, board_name=board_name)
+
+            if not should_check:
                 self.actions.save_board_pose(board_name)
                 continue
 
@@ -187,7 +170,10 @@ class PreflightWorkflow:
 
                     self.actions.measure_board_fiducial(board_name, fiducial_name)
 
-                    if await self._prompt_yes_skip_or_cancel(f"Is {board_name}:{fiducial_name} centered?"):
+                    confirmed = await self._prompt_yes_retry(
+                        PromptMessage.confirm_fiducial_location, board_name=board_name, fiducial_name=fiducial_name
+                    )
+                    if confirmed:
                         break
 
             self.actions.save_board_pose(board_name)
@@ -195,22 +181,64 @@ class PreflightWorkflow:
         self.state = "done"
 
 
-type PromptOptions = tuple[str, ...]
-type Prompt = tuple[str, PromptOptions]
-type Answer = str
+class IActions(Protocol):
+    def mechanical_home(self): ...
+    def visual_home(self): ...
+    def calibrate_nozzle_offset(self, nozzle: str): ...
+
+    def check_feeder_present(self, feeder_name: str) -> bool: ...
+    def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool: ...
+    def move_to_feeder_pick_xyz(self, feeder_name: str): ...
+    def save_feeder_pick_xyz(self, feeder_name: str): ...
+
+    def measure_board_fiducial(self, board_name: str, fiducial_reference: str): ...
+    def save_board_pose(self, board_name: str): ...
+
+
+class PromptMessage(enum.StrEnum):
+    ask_physical_home = enum.auto()
+    ask_visual_home = enum.auto()
+    confirm_visually_homed = enum.auto()
+    ask_check_nozzle_offsets = enum.auto()
+    confirm_nozzle_offset = enum.auto()
+    ask_check_feeders = enum.auto()
+    ask_feeder_not_present = enum.auto()
+    ask_check_feeder_location = enum.auto()
+    confirm_feeder_location = enum.auto()
+    ask_check_boards = enum.auto()
+    ask_check_board_pose = enum.auto()
+    confirm_fiducial_location = enum.auto()
+
+
+type PromptOption = Literal["yes", "skip", "cancel", "retry", "continue"]
+type PromptOptions = tuple[PromptOption, ...]
+type PromptAnswer = PromptOption
+
+
+@dataclass
+class Prompt:
+    message: PromptMessage
+    options: PromptOptions
+    context: dict[str, str] | None = field(default=None)
+
+
+class PromptFn(Protocol):
+    async def __call__(self, prompt: Prompt) -> PromptAnswer: ...
 
 
 @dataclass
 class PreflightWorkflowRunner:
-    suspend_resume: SuspendResumeHelper[Prompt, Answer] = field(default_factory=SuspendResumeHelper[Prompt, Answer])
+    suspend_resume: SuspendResumeHelper[Prompt, PromptAnswer] = field(
+        default_factory=SuspendResumeHelper[Prompt, PromptAnswer]
+    )
 
-    async def prompt(self, message: str, options: PromptOptions) -> str:
-        answer = await self.suspend_resume.suspend((message, options))
+    async def prompt(self, prompt: Prompt) -> PromptAnswer:
+        answer = await self.suspend_resume.suspend(prompt)
         return answer
 
     @property
     def current_prompt(self) -> Prompt | None:
-        if self.is_complete() or self.was_cancelled():
+        if self.is_complete() or self.is_cancelled():
             return None
         return self.suspend_resume.last_suspend_value(default=None)
 
@@ -221,10 +249,28 @@ class PreflightWorkflowRunner:
     def advance(self) -> Prompt | None:
         return self.suspend_resume.run_until_suspend(default=None)
 
-    def answer_prompt(self, answer: Answer) -> Prompt | None:
+    def answer_prompt(self, answer: str | PromptAnswer) -> Prompt | None:
         # TODO: Check options? Check to make sure it's actually suspended?
+        if (current_prompt := self.current_prompt) is None:
+            raise NoPromptError()
+
+        if answer == "cancel":
+            self.cancel()
+            return None
+
+        if answer not in current_prompt.options:
+            raise InvalidAnswerError()
+
         self.suspend_resume.resume(answer)
         self.advance()
+
+    def skip_all(self):
+        """Skips all remaining prompts, if they're skippable. If an un-skippable prompt is encountered, UnskippablePromptError is raised."""
+        while (prompt := self.current_prompt) is not None:
+            if "skip" not in prompt.options:
+                msg = f"unskippable prompt {prompt.message!r} with options {prompt.options!r}"
+                raise UnskippablePromptError(msg)
+            self.answer_prompt("skip")
 
     def assert_prompt(self, match_message: str, match_options: tuple[str | EllipsisType, ...] = ()):
         try:
@@ -240,33 +286,68 @@ class PreflightWorkflowRunner:
     def cancel(self):
         self.suspend_resume.cancel()
 
-    def is_complete(self):
-        task = self.suspend_resume.task
-        return task is not None and task.done() and not task.cancelled() and not task.exception()
+    def is_done(self):
+        return self.suspend_resume.is_done()
 
-    def was_cancelled(self):
-        return self.suspend_resume.task is not None and self.suspend_resume.task.cancelled()
+    def is_complete(self):
+        return self.suspend_resume.is_complete()
+
+    def is_cancelled(self):
+        return self.suspend_resume.is_cancelled()
+
+
+class WorkflowError(Exception):
+    """Base class for workflow errors."""
+
+    def __init__(self, msg: str | None = None, *args):
+        if msg is None:
+            msg = self.__doc__
+        super().__init__(msg, *args)
+
+
+class NoPromptError(Exception):
+    """Attempted to answer a workflow prompt but there is no current prompt."""
+
+
+class UnskippablePromptError(Exception):
+    """Attempted to skip a workflow prompt that is not skippable."""
+
+
+class InvalidAnswerError(Exception):
+    """Answer workflow prompt is invalid."""
 
 
 def assert_prompt(
-    prompt: Prompt | None, match_message: str, match_options: tuple[str | EllipsisType, ...] = ()
+    prompt: Prompt | None,
+    match_message: PromptMessage | str,
+    match_options: tuple[PromptOption | str | EllipsisType, ...] = (),
+    match_context: dict[str, str | EllipsisType] | None = None,
 ) -> None:
     assert prompt is not None, "expected prompt, got None"
-    message, options = prompt
+    message, options, context = prompt.message, prompt.options, prompt.context
 
-    assert re.search(match_message, message), f"prompt message {message!r} did not match {match_message!r}"
+    assert message == match_message, f"prompt message {message!r} did not match {match_message!r}"
 
-    if not match_options:
-        return
+    if match_options:
+        options_message_common = f"expected options to be {match_options!r}, got {options!r}"
 
-    options_message_common = f"expected options to be {match_options!r}, got {options!r}"
+        for match_option, option in zip_longest(match_options, options):
+            if match_option is ...:
+                break
 
-    for match_option, option in zip_longest(match_options, options):
-        if match_option is ...:
-            break
+            assert match_option is not None, f"{options_message_common}, expected is shorter"
+            assert option is not None, f"{options_message_common}, expected is longer"
+            assert re.search(match_option, option), (
+                f"{options_message_common}, option {option!r} did not match {match_option!r}"
+            )
 
-        assert match_option is not None, f"{options_message_common}, expected is shorter"
-        assert option is not None, f"{options_message_common}, expected is longer"
-        assert re.search(match_option, option), (
-            f"{options_message_common}, option {option!r} did not match {match_option!r}"
-        )
+    if match_context is not None:
+        options_context_common = f"expected context to be {match_context!r}, got {context!r}"
+        context = context or {}
+
+        for key, value in match_context.items():
+            assert key in context, f"{options_context_common}, missing key {key!r}"
+            if value is not ...:
+                assert context[key] == value, (
+                    f"{options_context_common}, key {key!r} had value {context[key]!r}, expected {value!r}"
+                )

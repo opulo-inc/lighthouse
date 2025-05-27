@@ -30,6 +30,18 @@ class SuspendResumeHelper[SuspendT: Any = NoneType, ResumeT: Any = NoneType]:
     _resume_future: asyncio.Future[ResumeT] | None = field(init=False, default=None)
     _run_until_end: bool = field(init=False, default=False)
 
+    def is_done(self):
+        task = self.task
+        return task is not None and task.done()
+
+    def is_cancelled(self):
+        task = self.task
+        return task is not None and task.cancelled()
+
+    def is_complete(self):
+        task = self.task
+        return task is not None and task.done() and not task.cancelled() and not task.exception()
+
     @overload
     def last_suspend_value(self) -> SuspendT | NothingType: ...
     @overload
