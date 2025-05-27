@@ -308,7 +308,7 @@ class Nozzle:
         else:
             part = Part.create(
                 part_or_info,
-                position=self.xy() + offset,
+                position=self.tip_xy() + offset,
                 rotation=self.r() + Angle(degrees=rotation),
                 z_top=self.z(),
             )
