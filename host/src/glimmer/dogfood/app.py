@@ -140,7 +140,6 @@ class DogfoodApp:
         runner = PreflightWorkflowRunner()
         actions = PreflightActions(app_=self)
         workflow = PreflightWorkflow(
-            prompt_fn=runner.prompt,
             boards_and_fiducials_to_check=actions.get_boards_and_fiducials_to_check_(),
             feeders_to_check=feeders_to_check,
             must_check_feeders=must_check_feeders,

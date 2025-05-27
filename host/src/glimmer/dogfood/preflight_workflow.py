@@ -70,7 +70,6 @@ from glimmer.common.aio.suspend_resume import SuspendResumeHelper
 
 @dataclass(kw_only=True)
 class PreflightWorkflow:
-    prompt_fn: PromptFn
     actions: IActions
 
     boards_and_fiducials_to_check: Mapping[str, Sequence[str]] = field(default_factory=dict)
@@ -87,48 +86,37 @@ class PreflightWorkflow:
     # TODO: This should be an enum or a least a fully fleshed type.
     state: tuple[str, ...] | str = "not_started"
 
-    async def _prompt_continue(self, message: PromptMessage, **context: str):
-        return await self.prompt_fn(Prompt(message, ("continue",), context)) == "continue"
-
-    async def _prompt_yes_skip(self, message: PromptMessage, **context: str):
-        return await self.prompt_fn(Prompt(message, ("yes", "skip"), context)) == "yes"
-
-    async def _prompt_yes_retry(self, message: PromptMessage, **context: str):
-        return await self.prompt_fn(Prompt(message, ("yes", "retry"), context)) == "yes"
-
-    async def _prompt_retry(self, message: PromptMessage, **context: str):
-        return await self.prompt_fn(Prompt(message, ("retry",), context)) == "retry"
-
-    async def run(self):
+    async def run(self, prompt_fn: PromptFn):
         self.state = "running"
+        prompter = _Prompter(prompt_fn)
 
         if self.must_mechanical_home:
-            await self._prompt_continue(PromptMessage.ask_physical_home)
+            await prompter.prompt_continue(PromptMessage.ask_physical_home)
             self.state = "running_physical_home"
             self.actions.mechanical_home()
             self.must_visual_home = True
 
-        if self.must_visual_home or await self._prompt_yes_skip(PromptMessage.ask_visual_home):
+        if self.must_visual_home or await prompter.prompt_yes_skip(PromptMessage.ask_visual_home):
             self.state = "checking_visual_home"
 
             while True:
                 self.actions.visual_home()
-                if await self._prompt_yes_skip(PromptMessage.confirm_visually_homed):
+                if await prompter.prompt_yes_skip(PromptMessage.confirm_visually_homed):
                     break
 
-        if await self._prompt_yes_skip(PromptMessage.ask_check_nozzle_offsets):
+        if await prompter.prompt_yes_skip(PromptMessage.ask_check_nozzle_offsets):
             for nozzle in ("left", "right"):
                 while True:
                     self.state = ("checking_nozzle_offsets", nozzle)
 
                     self.actions.calibrate_nozzle_offset(nozzle)
 
-                    confirmed = await self._prompt_yes_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
+                    confirmed = await prompter.prompt_yes_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
 
                     if confirmed:
                         break
 
-        if self.must_check_feeders or await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
+        if self.must_check_feeders or await prompter.prompt_yes_skip(PromptMessage.ask_check_feeders):
             for feeder_name in self.feeders_to_check:
                 self.state = ("checking_feeder", feeder_name)
 
@@ -136,12 +124,12 @@ class PreflightWorkflow:
                     if self.actions.check_feeder_present(feeder_name):
                         break
 
-                    await self._prompt_retry(PromptMessage.ask_feeder_not_present, feeder_name=feeder_name)
+                    await prompter.prompt_retry(PromptMessage.ask_feeder_not_present, feeder_name=feeder_name)
 
                 has_pick_xyz = self.actions.check_feeder_has_pick_xyz(feeder_name)
 
                 if has_pick_xyz:
-                    should_check = await self._prompt_yes_skip(
+                    should_check = await prompter.prompt_yes_skip(
                         PromptMessage.ask_check_feeder_location, feeder_name=feeder_name
                     )
                     if not should_check:
@@ -149,7 +137,7 @@ class PreflightWorkflow:
 
                     self.actions.move_to_feeder_pick_xyz(feeder_name)
 
-                await self._prompt_continue(PromptMessage.confirm_feeder_location, feeder_name=feeder_name)
+                await prompter.prompt_continue(PromptMessage.confirm_feeder_location, feeder_name=feeder_name)
 
                 self.actions.save_feeder_pick_xyz(feeder_name)
 
@@ -158,7 +146,7 @@ class PreflightWorkflow:
         for board_name, fiducial_names in self.boards_and_fiducials_to_check.items():
             self.state = ("checking_board", board_name)
 
-            should_check = await self._prompt_yes_skip(PromptMessage.ask_check_boards, board_name=board_name)
+            should_check = await prompter.prompt_yes_skip(PromptMessage.ask_check_boards, board_name=board_name)
 
             if not should_check:
                 self.actions.save_board_pose(board_name)
@@ -170,8 +158,10 @@ class PreflightWorkflow:
 
                     self.actions.measure_board_fiducial(board_name, fiducial_name)
 
-                    confirmed = await self._prompt_yes_retry(
-                        PromptMessage.confirm_fiducial_location, board_name=board_name, fiducial_name=fiducial_name
+                    confirmed = await prompter.prompt_yes_retry(
+                        PromptMessage.confirm_fiducial_location,
+                        board_name=board_name,
+                        fiducial_name=fiducial_name,
                     )
                     if confirmed:
                         break
@@ -210,7 +200,7 @@ class PromptMessage(enum.StrEnum):
     confirm_fiducial_location = enum.auto()
 
 
-type PromptOption = Literal["yes", "skip", "cancel", "retry", "continue"]
+type PromptOption = Literal["cancel", "yes", "confirm", "skip", "retry", "continue"]
 type PromptOptions = tuple[PromptOption, ...]
 type PromptAnswer = PromptOption
 
@@ -227,14 +217,35 @@ class PromptFn(Protocol):
 
 
 @dataclass
+class _Prompter:
+    prompt_fn: PromptFn
+
+    async def prompt(self, message: PromptMessage, options: PromptOptions, **context: str) -> PromptAnswer:
+        return await self.prompt_fn(Prompt(message, options, context))
+
+    async def prompt_bool(
+        self, message: PromptMessage, options: PromptOptions, true_option: PromptOption, **context: str
+    ):
+        return await self.prompt(message, options, **context) == true_option
+
+    async def prompt_continue(self, message: PromptMessage, **context: str):
+        return await self.prompt_bool(message, ("continue",), "continue", **context)
+
+    async def prompt_yes_skip(self, message: PromptMessage, **context: str):
+        return await self.prompt_bool(message, ("yes", "skip"), "yes", **context)
+
+    async def prompt_yes_retry(self, message: PromptMessage, **context: str):
+        return await self.prompt_bool(message, ("yes", "retry"), "yes", **context)
+
+    async def prompt_retry(self, message: PromptMessage, **context: str):
+        return await self.prompt_bool(message, ("retry",), "retry", **context)
+
+
+@dataclass
 class PreflightWorkflowRunner:
     suspend_resume: SuspendResumeHelper[Prompt, PromptAnswer] = field(
         default_factory=SuspendResumeHelper[Prompt, PromptAnswer]
     )
-
-    async def prompt(self, prompt: Prompt) -> PromptAnswer:
-        answer = await self.suspend_resume.suspend(prompt)
-        return answer
 
     @property
     def current_prompt(self) -> Prompt | None:
@@ -243,8 +254,12 @@ class PreflightWorkflowRunner:
         return self.suspend_resume.last_suspend_value(default=None)
 
     def start(self, workflow: PreflightWorkflow) -> Prompt | None:
-        self.suspend_resume.create_task(workflow.run())
+        self.suspend_resume.create_task(workflow.run(self._prompt_fn), loop="new")
         return self.advance()
+
+    async def _prompt_fn(self, prompt: Prompt) -> PromptAnswer:
+        answer = await self.suspend_resume.suspend(prompt)
+        return answer
 
     def advance(self) -> Prompt | None:
         return self.suspend_resume.run_until_suspend(default=None)

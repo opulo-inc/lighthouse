@@ -48,7 +48,7 @@ class ActionsStub(IActions):
 def test_preflight_workflow_runner(request):
     runner = PreflightWorkflowRunner()
     actions = ActionsStub()
-    workflow = PreflightWorkflow(prompt_fn=runner.prompt, actions=actions)
+    workflow = PreflightWorkflow(actions=actions)
 
     assert workflow.state == "not_started"
 
