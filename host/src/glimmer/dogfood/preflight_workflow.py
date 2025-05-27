@@ -86,7 +86,7 @@ class PreflightWorkflow:
     # TODO: This should be an enum or a least a fully fleshed type.
     state: tuple[str, ...] | str = "not_started"
 
-    async def run(self, prompt_fn: PromptFn):
+    async def run(self, prompt_fn: _PromptFn):
         self.state = "running"
         prompter = _Prompter(prompt_fn)
 
@@ -212,13 +212,13 @@ class Prompt:
     context: dict[str, str] | None = field(default=None)
 
 
-class PromptFn(Protocol):
+class _PromptFn(Protocol):
     async def __call__(self, prompt: Prompt) -> PromptAnswer: ...
 
 
 @dataclass
 class _Prompter:
-    prompt_fn: PromptFn
+    prompt_fn: _PromptFn
 
     async def prompt(self, message: PromptMessage, options: PromptOptions, **context: str) -> PromptAnswer:
         return await self.prompt_fn(Prompt(message, options, context))

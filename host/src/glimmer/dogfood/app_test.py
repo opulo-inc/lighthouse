@@ -20,18 +20,17 @@ from glimmer.common.itertools_ext import first
 from glimmer.machineio import (
     IMachineIO,
     LumenMotionController,
+    MachineIOStub,
     MarlinI2CIO,
     MarlinRS485IO,
 )
-from glimmer.machineio.machineio import MachineIOStub
 from glimmer.photonio import PhotonIO
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
 
-from . import preflight_workflow
+from . import flight_workflow, preflight_workflow
 from .app import DogfoodApp, ILumen
 from .flight_simulation import FlightSimulation
-from .flight_workflow import assert_progress
 
 
 @pytest.fixture
@@ -171,6 +170,7 @@ def assert_preflight_prompt(
     match_options: tuple[preflight_workflow.PromptMessage | str | EllipsisType, ...] = (),
     match_context: dict[str, str | EllipsisType] | None = None,
 ):
+    __tracebackhide__ = True
     return preflight_workflow.assert_prompt(
         app.get_preflight_workflow_prompt(),
         match_message=match_message,
@@ -388,6 +388,22 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture):
     )
 
 
+flight_progress = flight_workflow.ProgressMessage
+
+
+def assert_flight_progress(
+    app: DogfoodApp,
+    match_message: str,
+    **match_context: str | EllipsisType,
+):
+    __tracebackhide__ = True
+    return flight_workflow.assert_progress(
+        app.get_flight_workflow_progress(),
+        match_message=match_message,
+        match_context=match_context,
+    )
+
+
 def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
     config_path = resources.path("configs/ftp")
     flight_sim = FlightSimulation.create_from_tomldata(
@@ -406,13 +422,51 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
     app.start_preflight_workflow()
     app.skip_preflight_workflow()
 
-    assert_progress(app.start_flight_workflow(), "on board ftp")
-    assert_progress(app.advance_flight_workflow(), "on placement ftp:D1")
-    assert_progress(app.advance_flight_workflow(), "Feeding")
-    assert_progress(app.advance_flight_workflow(), "Picking")
-    assert_progress(app.advance_flight_workflow(), "Visually aligning")
-    assert_progress(app.advance_flight_workflow(), "Placing")
-    assert_progress(app.advance_flight_workflow(), "on placement ftp:D2")
+    app.start_flight_workflow()
+    assert_flight_progress(app, flight_progress.on_board, board_name="ftp")
+    app.advance_flight_workflow()
+    assert_flight_progress(app, flight_progress.on_placement, board_name="ftp", placement_reference="D1")
+    app.advance_flight_workflow()
+    assert_flight_progress(
+        app,
+        flight_progress.feeding_part,
+        board_name="ftp",
+        placement_reference="D1",
+        part_name="LED_1",
+        nozzle="left",
+    )
+    app.advance_flight_workflow()
+    assert_flight_progress(
+        app,
+        flight_progress.picking_part,
+        board_name="ftp",
+        placement_reference="D1",
+        part_name="LED_1",
+        nozzle="left",
+        pick_xyz=...,
+    )
+    app.advance_flight_workflow()
+    assert_flight_progress(
+        app,
+        flight_progress.visually_aligning_part,
+        board_name="ftp",
+        placement_reference="D1",
+        part_name="LED_1",
+        nozzle="left",
+    )
+    app.advance_flight_workflow()
+    assert_flight_progress(
+        app,
+        flight_progress.placing_part,
+        board_name="ftp",
+        placement_reference="D1",
+        part_name="LED_1",
+        nozzle="left",
+    )
+
+    # Contining now will go to the next part.
+    app.advance_flight_workflow()
+    assert_flight_progress(app, flight_progress.on_placement, board_name="ftp", placement_reference="D2")
 
     # Make sure a part was grabbed and placed.
 
@@ -449,7 +503,7 @@ def test_flight_workflow_full_job(config_name: str, app_factory: AppFactoryFixtu
     app.start_preflight_workflow()
     app.skip_preflight_workflow()
 
-    assert_progress(app.start_flight_workflow(), f"on board {config_name}")
+    assert_flight_progress(app, flight_progress.on_board, board_name=config_name)
 
     # Continue the job all the way until the end.
     while app.advance_flight_workflow() is not None:

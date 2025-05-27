@@ -13,7 +13,6 @@ from typing import override
 import glimmer.app.settings
 from glimmer.common import itertools_ext
 from glimmer.common.geometry import Angle, Vec2, Vec2Like, Vec3, Vec3Like
-from glimmer.dogfood import preflight_workflow
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.pnp.pnp import PickAndPlace
@@ -21,13 +20,11 @@ from glimmer.pnp.vision.fiducial_detection import FiducialDetector
 from glimmer.pnp.vision.part_detection import PartDetector
 from glimmer.vision import VisionImage
 
+from . import flight_workflow, preflight_workflow
 from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
-from .flight_workflow import FlightWorkflow, FlightWorkflowRunner, IFlightWorkflowActions
 from .job_config import JobConfig, PartConfig
 from .photon_feeders import PhotonFeeders
-from .preflight_workflow import IActions as IPreflightActions
-from .preflight_workflow import PreflightWorkflow, PreflightWorkflowRunner
 
 
 @dataclass
@@ -43,15 +40,15 @@ class DogfoodApp:
     _feeders_config: FeedersConfig = field(init=False)
     _feeders: PhotonFeeders = field(init=False)
 
-    _preflight_workflow: PreflightWorkflow | None = field(init=False, default=None)
-    _preflight_workflow_runner: PreflightWorkflowRunner | None = field(init=False, default=None)
+    _preflight_workflow: preflight_workflow.PreflightWorkflow | None = field(init=False, default=None)
+    _preflight_workflow_runner: preflight_workflow.PreflightWorkflowRunner | None = field(init=False, default=None)
     _visual_home_image: VisionImage | None = field(init=False, default=None)
     _nozzle_offset_calibration_image: VisionImage | None = field(init=False, default=None)
     _fiducial_calibration_image: VisionImage | None = field(init=False, default=None)
     _board_poses: dict[str, BoardPose] = field(init=False, default_factory=dict)
 
-    _flight_workflow_runner: FlightWorkflowRunner | None = field(init=False, default=None)
-    _flight_workflow: FlightWorkflow | None = field(init=False, default=None)
+    _flight_workflow_runner: flight_workflow.FlightWorkflowRunner | None = field(init=False, default=None)
+    _flight_workflow: flight_workflow.FlightWorkflow | None = field(init=False, default=None)
 
     # CONSTRUCTION
 
@@ -137,9 +134,9 @@ class DogfoodApp:
         feeders_to_check = [feeder.name for feeder in self._feeders.enabled_feeders()]
         must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
 
-        runner = PreflightWorkflowRunner()
+        runner = preflight_workflow.PreflightWorkflowRunner()
         actions = PreflightActions(app_=self)
-        workflow = PreflightWorkflow(
+        workflow = preflight_workflow.PreflightWorkflow(
             boards_and_fiducials_to_check=actions.get_boards_and_fiducials_to_check_(),
             feeders_to_check=feeders_to_check,
             must_check_feeders=must_check_feeders,
@@ -294,10 +291,9 @@ class DogfoodApp:
             for board_name in self._job_config.enabled_boards()
         }
 
-        self._flight_workflow_runner = FlightWorkflowRunner()
-        self._flight_workflow = FlightWorkflow(
+        self._flight_workflow_runner = flight_workflow.FlightWorkflowRunner()
+        self._flight_workflow = flight_workflow.FlightWorkflow(
             actions=FlightWorkflowActions(
-                runner_=self._flight_workflow_runner,
                 pnp_=self._lumen.pnp,
                 feeders_=self._feeders,
             ),
@@ -307,33 +303,26 @@ class DogfoodApp:
         )
         return self._flight_workflow_runner.start(self._flight_workflow)
 
-    def advance_flight_workflow(self) -> str | None:
+    def advance_flight_workflow(self) -> flight_workflow.ProgressReport | None:
         runner = self._flight_workflow_runner
         assert runner is not None, "flight workflow not started"
-
-        if runner.is_complete() or runner.was_cancelled():
-            return None
-
         progress = runner.advance()
-
         return progress
 
-    def cancel_flight_workflow(self) -> str | None:
+    def cancel_flight_workflow(self) -> None:
         runner = self._flight_workflow_runner
         assert runner is not None, "flight workflow not started"
-
         runner.cancel()
 
-    def get_flight_workflow_progress(self) -> str | None:
+    def get_flight_workflow_progress(self) -> flight_workflow.ProgressReport | None:
         runner = self._flight_workflow_runner
         if runner is None:
             return None
-
         return runner.current_progress
 
 
 @dataclass
-class PreflightActions(IPreflightActions):
+class PreflightActions(preflight_workflow.IActions):
     app_: DogfoodApp
     fiducial_measurements_: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(
         default_factory=lambda: defaultdict(dict), init=False
@@ -404,14 +393,9 @@ class PreflightActions(IPreflightActions):
 
 
 @dataclass
-class FlightWorkflowActions(IFlightWorkflowActions):
-    runner_: FlightWorkflowRunner
+class FlightWorkflowActions(flight_workflow.IActions):
     pnp_: PickAndPlace
     feeders_: PhotonFeeders
-
-    @override
-    async def report_progress(self, message: str) -> None:
-        await self.runner_.report_progress(message)
 
     @override
     def park(self) -> None:
