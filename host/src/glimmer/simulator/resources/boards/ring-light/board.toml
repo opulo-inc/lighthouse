@@ -1,0 +1,5 @@
+thickness = 1.6
+# NOTE: Affinity export sets the size to 40 51 instead of 40 50.25
+origin = [0, 0]
+name = "right-light"
+image = "right-light.svg"
