@@ -69,9 +69,7 @@ class FlightWorkflow:
         part_name = placement.part
         assert part_name is not None
         part_config = self.config.parts[part_name]
-
-        # TODO: Get nozzle from part/placement config
-        nozzle = "left"
+        nozzle = part_config.nozzle
 
         target_rotation = placement_pose.world_rotation()
         target_position = placement_pose.world_position()
@@ -81,19 +79,19 @@ class FlightWorkflow:
         pick_xyz = self.actions.feed_part(part_name)
 
         # Pick
-        await self.actions.report_progress(f"Picking part {part_name} from {pick_xyz::sh}...")
+        await self.actions.report_progress(f"Picking part {part_name} from {pick_xyz::sh} using {nozzle} nozzle...")
         self.actions.pick(nozzle, pick_xyz)
 
         # Align
         if part_config.use_visual_align:
-            await self.actions.report_progress(f"Visually aligning {part_name}...")
+            await self.actions.report_progress(f"Visually aligning {part_name} with {nozzle} nozzle...")
             self.actions.visual_align(nozzle=nozzle, part_config=part_config, target_rotation=target_rotation)
         else:
             await self.actions.report_progress(f"Aligning {part_name}...")
             self.actions.nonvisual_align(nozzle=nozzle, target_rotation=target_rotation)
 
         # Place
-        await self.actions.report_progress(f"Placing {part_name}...")
+        await self.actions.report_progress(f"Placing {part_name} with {nozzle} nozzle...")
         self.actions.place(nozzle, target_position)
 
 

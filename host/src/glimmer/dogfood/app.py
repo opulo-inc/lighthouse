@@ -230,6 +230,7 @@ class DogfoodApp:
         return feeder.pick_xyz
 
     def move_to_feeder_pick_xyz(self, feeder_name: str):
+        # TODO: Use the specific nozzle for the part/feeder instead of always using the left nozzle.
         if (xyz := self.get_feeder_pick_xyz(feeder_name)) is None:
             return
 
