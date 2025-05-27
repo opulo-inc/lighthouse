@@ -30,8 +30,8 @@ class SimulatorScene(ContainerNode):
         top_camera_frame = CameraFrameNode(camera_pose=lambda n: n.state.top_camera.pose())
         nozzle_mark = NozzleMarkNode()
         bottom_camera_frame = CameraFrameNode(camera_pose=lambda n: n.state.bottom_camera.pose())
-        left_nozzle = NozzleNode(nozzle_state=lambda n: n.state.left_nozzle, color="#f00e")
-        right_nozzle = NozzleNode(nozzle_state=lambda n: n.state.right_nozzle, color="#0f0e")
+        left_nozzle = NozzleNode(nozzle_state=lambda n: n.state.left_nozzle, color="#f00e", label="LEFT")
+        right_nozzle = NozzleNode(nozzle_state=lambda n: n.state.right_nozzle, color="#0f0e", label="RIGHT")
 
         self.children = [
             workspace,

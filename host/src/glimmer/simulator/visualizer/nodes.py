@@ -264,6 +264,7 @@ class NozzleNode(ContainerNode):
         (0.44, 0, "#000000"),
     ]
 
+    label: str = ""
     nozzle_state: ValueOrFn[Nozzle]
     focal_length: float = 50
     color: Color = "#0ffa"
@@ -319,6 +320,7 @@ class NozzleNode(ContainerNode):
 
                 ctx.save()
                 ctx.translate(x, y)
+                ctx.scale(1, -1)  # Flip Y-axis for canvas coordinates
                 ctx.begin_path()
                 ctx.fill_style = self._GANTRY_BODY_COLOR
                 ctx.fill_rect(-sw / 2, -sh / 2, sw, sh)
@@ -335,6 +337,13 @@ class NozzleNode(ContainerNode):
                 ]
                 for x, y in bolt_positions:
                     ctx.draw_image(_M3_BOLT_HEAD_IMG, dx=x, dy=y, dwidth=bw, dheight=bh)
+
+                # Label
+                ctx.font = "0.5px bold sans-serif"
+                ctx.fill_style = self.color
+                ctx.text_align = "center"
+                ctx.text_baseline = "top"
+                ctx.fill_text(self.label, 0, -sh / 2 + 1)
 
                 ctx.restore()
 

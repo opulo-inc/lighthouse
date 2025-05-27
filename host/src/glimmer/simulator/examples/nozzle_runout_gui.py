@@ -40,16 +40,18 @@ def main():
 
         lumen.bottom_camera.gamma = gamma
 
+        nozzle.runout_circle = (runout_x, runout_y, runout_r)
+        nozzle.runout_phase = runout_phase
+
         part = all_parts[show_part]
         if part is None:
             nozzle.clear_part()
         else:
             nozzle.attach_part(part, offset=(pick_x, pick_y), rotation=pick_a)
-        nozzle.runout_circle = (runout_x, runout_y, runout_r)
-        nozzle.runout_phase = runout_phase
 
         nozzle.move_r(a)
         nozzle.move_xy(lumen.bottom_camera_xyz().xy + Vec2(x, y))
+
         visualizer.context.debug_markers_enabled = show_debug_markers
 
         render = visualizer.render_bottom()
