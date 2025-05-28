@@ -13,7 +13,6 @@ from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_pose import PlacementPose
-from glimmer.pnp.pnp import PickAndPlace
 
 from ._workflow import WorkflowRunner, suspend
 from .job_config import BoardConfig, JobConfig, PartConfig, PlacementConfig
@@ -24,7 +23,6 @@ class FlightWorkflow:
     actions: IActions
 
     config: JobConfig
-    pnp: PickAndPlace
     board_poses: dict[str, BoardPose] = field(default_factory=dict)
 
     current_progress: ProgressReport | None = field(default=None, init=False)
@@ -53,6 +51,8 @@ class FlightWorkflow:
         placement_infos = {ref: p.info for ref, p in placement_configs.items()}
         placement_poses = BoardPosedPlacements(board_pose=board_pose, placements=placement_infos)
 
+        self.actions.on_board_started(board_name=board_config.name, board_pose=board_pose)
+
         for n, (reference, placement_config) in enumerate(placement_configs.items(), 1):
             await self._report_progress(
                 ProgressMessage.on_placement,
@@ -63,6 +63,8 @@ class FlightWorkflow:
             )
             placement_pose = placement_poses[reference]
             await self._run_placement(board_config.name, placement_config, placement_pose)
+
+        self.actions.on_board_finished(board_config.name)
 
     async def _run_placement(self, board_name: str, placement: PlacementConfig, placement_pose: PlacementPose):
         part_name = placement.part
@@ -75,6 +77,10 @@ class FlightWorkflow:
 
         report_context = dict(
             board_name=board_name, placement_reference=placement.reference, part_name=part_name, nozzle=nozzle
+        )
+
+        self.actions.on_placement_started(
+            board_name=board_name, placement_reference=placement.reference, placement_pose=placement_pose
         )
 
         # Feed
@@ -97,6 +103,8 @@ class FlightWorkflow:
         await self._report_progress(ProgressMessage.placing_part, **report_context)
         self.actions.place(nozzle, target_position)
 
+        self.actions.on_placement_finished(board_name=board_name, placement_reference=placement.reference)
+
     async def _report_progress(self, message: ProgressMessage, **context: str) -> None:
         self.current_progress = ProgressReport(message, context=context)
         await suspend()
@@ -109,6 +117,13 @@ class IActions(Protocol):
     def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> None: ...
     def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> None: ...
     def place(self, nozzle: str, xy: Vec2) -> None: ...
+
+    def on_board_started(self, board_name: str, board_pose: BoardPose) -> None: ...
+    def on_board_finished(self, board_name: str) -> None: ...
+    def on_placement_started(
+        self, board_name: str, placement_reference: str, placement_pose: PlacementPose
+    ) -> None: ...
+    def on_placement_finished(self, board_name: str, placement_reference: str) -> None: ...
 
 
 class ProgressMessage(enum.StrEnum):

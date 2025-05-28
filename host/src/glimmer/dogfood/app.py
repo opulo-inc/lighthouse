@@ -24,6 +24,7 @@ from . import flight_workflow, preflight_workflow
 from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
 from .job_config import JobConfig, PartConfig
+from .job_report import JobReport
 from .photon_feeders import PhotonFeeders
 
 
@@ -36,6 +37,7 @@ class DogfoodApp:
 
     _lumen: ILumen = field(init=False)
     _job_config: JobConfig = field(init=False)
+    _job_report: JobReport = field(init=False)
 
     _feeders_config: FeedersConfig = field(init=False)
     _feeders: PhotonFeeders = field(init=False)
@@ -70,8 +72,11 @@ class DogfoodApp:
         with job_config_path.open("rb") as fp:
             tomldata = tomllib.load(fp)
         self._job_config = JobConfig.create_from_tomldata(tomldata)
+        self._job_report = JobReport(config=self._job_config)
 
-    # STARTUP PHASE
+    #
+    # Startup phase
+    #
 
     def startup(self):
         """Connects to the machine, sets up feeders."""
@@ -85,7 +90,9 @@ class DogfoodApp:
         self._feeders.create_feeders(self._feeders_config)
         self._feeders.initialize_feeders()
 
-    # SHUTDOWN PHASE
+    #
+    # Shutdown phase
+    #
 
     def shutdown(self):
         self._lumen.disconnect()
@@ -94,12 +101,21 @@ class DogfoodApp:
         if self._flight_workflow_runner is not None:
             self._flight_workflow_runner.cancel()
 
-    # PREFLIGHT PHASE
+    #
+    # Methods available in all phases.
+    #
 
     def get_job_config(self) -> JobConfig:
         # NOTE: This currently returns a *mutable* job config, though this should be considered read-only. Modifying
         # the job should be done through the mutation methods below.
         return self._job_config
+
+    def get_job_report(self) -> JobReport:
+        return self._job_report
+
+    #
+    # Preflight phase
+    #
 
     def set_job_board_enabled(self, *, board_name: str, enabled: bool):
         self._job_config.boards[board_name].is_enabled = enabled
@@ -272,7 +288,9 @@ class DogfoodApp:
     def save_board_pose(self, board_name: str, pose: BoardPose):
         self._board_poses[board_name] = pose
 
-    # FLIGHT PHASE
+    #
+    # Flight phase
+    #
 
     def start_flight_workflow(self) -> None:
         preflight_runner = self._preflight_workflow_runner
@@ -293,11 +311,12 @@ class DogfoodApp:
 
         self._flight_workflow = flight_workflow.FlightWorkflow(
             actions=FlightWorkflowActions(
-                pnp_=self._lumen.pnp,
-                feeders_=self._feeders,
+                report=self._job_report,
+                config=self._job_config,
+                pnp=self._lumen.pnp,
+                feeders=self._feeders,
             ),
             config=self._job_config,
-            pnp=self._lumen.pnp,
             board_poses=board_poses,
         )
         self._flight_workflow_runner = flight_workflow.FlightWorkflowRunner(self._flight_workflow)
@@ -393,20 +412,62 @@ class PreflightActions(preflight_workflow.IActions):
 
 @dataclass
 class FlightWorkflowActions(flight_workflow.IActions):
-    pnp_: PickAndPlace
-    feeders_: PhotonFeeders
+    pnp: PickAndPlace
+    feeders: PhotonFeeders
+    config: JobConfig
+    report: JobReport
+    current_board_name: str | None = field(default=None, init=False)
+    current_placement_reference: str | None = field(default=None, init=False)
+    last_feeder_name: str | None = field(default=None, init=False)
+
+    @override
+    def on_board_started(self, board_name: str, board_pose: BoardPose) -> None:
+        self.current_board_name = board_name
+        self.report.add_board_started(board_name=board_name, board_pose=board_pose)
+
+    @override
+    def on_board_finished(self, board_name: str) -> None:
+        self.report.add_board_finished(board_name=board_name)
+
+    @override
+    def on_placement_started(self, board_name: str, placement_reference: str, placement_pose: PlacementPose) -> None:
+        self.current_board_name = board_name
+        self.current_placement_reference = placement_reference
+        self.report.add_placement_started(
+            board_name=board_name, placement_reference=placement_reference, placement_pose=placement_pose
+        )
+
+    @override
+    def on_placement_finished(self, board_name: str, placement_reference: str) -> None:
+        self.current_placement_reference = None
+        self.report.add_placement_finished(board_name=board_name, placement_reference=placement_reference)
 
     @override
     def park(self) -> None:
-        self.pnp_.move_xy(*self.pnp_.settings.homing_fiducial_position, safe_z=True)
+        self.pnp.move_xy(*self.pnp.settings.homing_fiducial_position, safe_z=True)
 
     @override
     def feed_part(self, part_name: str) -> Vec3:
-        return self.feeders_.feed_part(part_name)
+        result = self.feeders.feed_part(part_name)
+        self.report.add_feed(
+            board_name=self.current_board_name or "",
+            placement_reference=self.current_placement_reference or "",
+            feeder_name=result.feeder_name,
+            pick_xyz=result.pick_xyz,
+        )
+        self.last_feeder_name = result.feeder_name
+        return result.pick_xyz
 
     @override
     def pick(self, nozzle: str, xyz: Vec3) -> None:
-        self.pnp_.pick_part(nozzle=nozzle, x=xyz.x, y=xyz.y, z=xyz.z)
+        self.pnp.pick_part(nozzle=nozzle, x=xyz.x, y=xyz.y, z=xyz.z)
+        self.report.add_pick(
+            board_name=self.current_board_name or "",
+            placement_reference=self.current_placement_reference or "",
+            nozzle=nozzle,
+            feeder_name=self.last_feeder_name or "",
+            pick_xyz=xyz,
+        )
 
     @override
     def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> None:
@@ -416,23 +477,41 @@ class FlightWorkflowActions(flight_workflow.IActions):
         )
 
         # TODO: Check result/errors
-        result = self.pnp_.align_part(
+        result = self.pnp.align_part(
             nozzle=nozzle,
             detector=detector,
             target_rotation=target_rotation,
         )
-        result.create_timeline_chart().save("align.png")
+        self.report.add_visual_align(
+            board_name=self.current_board_name or "",
+            placement_reference=self.current_placement_reference or "",
+            nozzle=nozzle,
+            result=result,
+        )
 
     @override
     def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> None:
-        self.pnp_.rotate_nozzle(nozzle=nozzle, rotation=target_rotation)
-        self.pnp_.capture_unaligned_part_pose(nozzle=nozzle)
+        self.pnp.rotate_nozzle(nozzle=nozzle, rotation=target_rotation)
+        self.pnp.capture_unaligned_part_pose(nozzle=nozzle)
+        self.report.add_nonvisual_align(
+            board_name=self.current_board_name or "",
+            placement_reference=self.current_placement_reference or "",
+            nozzle=nozzle,
+        )
 
     @override
     def place(self, nozzle: str, xy: Vec2) -> None:
-        self.pnp_.place_posed_part(
+        # TODO: Use part height?
+        xyz = Vec3(xy.x, xy.y, self.pnp.settings.workplane_z)
+        self.pnp.place_posed_part(
             nozzle=nozzle,
-            x=xy.x,
-            y=xy.y,
-            z=self.pnp_.settings.workplane_z,
+            x=xyz.x,
+            y=xyz.y,
+            z=xyz.z,
+        )
+        self.report.add_place(
+            board_name=self.current_board_name or "",
+            placement_reference=self.current_placement_reference or "",
+            nozzle=nozzle,
+            place_xyz=xyz,
         )

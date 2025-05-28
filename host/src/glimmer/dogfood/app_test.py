@@ -469,7 +469,7 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
     app.advance_flight_workflow()
     assert_flight_progress(app, flight_progress.on_placement, board_name="ftp", placement_reference="D2")
 
-    # Make sure a part was grabbed and placed.
+    # Check simulator state and make sure a part was grabbed and placed.
 
     board_config = app.get_job_config().boards["ftp"]
     parts_and_placements = [
@@ -483,6 +483,12 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
 
     result.assert_self()
     result.save_images()
+
+    # Check the job report
+
+    job_report = app.get_job_report()
+    # should have: board start, placement start, feed, pick, align, place, placement finish
+    assert len(job_report.timeline) == 7
 
 
 @pytest.mark.parametrize("config_name", ["ftp", "ring-light"])
