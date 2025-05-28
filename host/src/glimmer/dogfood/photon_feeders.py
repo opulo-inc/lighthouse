@@ -51,7 +51,7 @@ class PhotonFeeders:
                 continue
             yield feeder
 
-    def feed_part(self, part_name: str) -> Vec3:
+    def feed_part(self, part_name: str) -> FeedResult:
         for feeder in self.enabled_feeders():
             if feeder.has_part(part_name):
                 return feeder.feed_part(part_name)
@@ -88,11 +88,11 @@ class PhotonFeeder:
     def is_present(self) -> bool:
         return self.is_present_
 
-    def has_part(self, part: str) -> bool:
-        return self.part_name == part
+    def has_part(self, part_name: str) -> bool:
+        return self.part_name == part_name
 
-    def feed_part(self, part: str) -> Vec3:
-        assert part == self.part_name, f"feeder {self.name} does not have part {part}"
+    def feed_part(self, part_name: str) -> FeedResult:
+        assert part_name == self.part_name, f"feeder {self.name} does not have part {part_name}"
         assert self.pick_xyz is not None, f"feeder {self.name} does not have pick location set"
 
         distance_tenths_mm = int(self.feed_distance_mm * 10)
@@ -102,4 +102,11 @@ class PhotonFeeder:
             f"feeder {self.name} did not successfully feed the part"
         )
 
-        return self.pick_xyz
+        return FeedResult(feeder_name=self.name, part_name=part_name, pick_xyz=self.pick_xyz)
+
+
+@dataclass(kw_only=True, frozen=True)
+class FeedResult:
+    feeder_name: str
+    part_name: str
+    pick_xyz: Vec3
