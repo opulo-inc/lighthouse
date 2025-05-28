@@ -10,6 +10,7 @@ from typing import Literal, SupportsFloat
 from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_info import PlacementInfo
+from glimmer.pnp.placement_pose import PlacementPose
 
 
 @dataclass
@@ -72,6 +73,11 @@ class BoardConfig:
         assert self.rough_position is not None
         assert self.rough_rotation is not None
         return BoardPose.create_from_position_and_rotation(position=self.rough_position, rotation=self.rough_rotation)
+
+    def fiducial_rough_pose(self, fiducial_reference: str) -> PlacementPose:
+        rough_board_pose = self.rough_pose()
+        fiducial_placement = self.placements[fiducial_reference]
+        return PlacementPose(fiducial_placement.info, board_pose=rough_board_pose)
 
     def placeable_placements(self) -> dict[str, PlacementConfig]:
         return {ref: p for ref, p in self.placements.items() if p.is_placeable()}
