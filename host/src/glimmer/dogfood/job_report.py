@@ -12,6 +12,7 @@ from glimmer.common.geometry import Vec3
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.part_alignment import PartAlignmentResult
 from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.pnp.visual_seeker import VisualSeekResult
 
 from .job_config import JobConfig
 
@@ -21,72 +22,8 @@ class JobReport:
     config: JobConfig
     timeline: list[TimelineItem] = field(default_factory=list)
 
-    def add_item(self, item: TimelineItem):
+    def add(self, item: TimelineItem):
         self.timeline.append(item)
-
-    def add_board_started(self, board_name: str, board_pose: BoardPose):
-        self.add_item(BoardStartedItem(board_name=board_name, board_pose=board_pose))
-
-    def add_board_finished(self, board_name: str):
-        self.add_item(BoardFinishedItem(board_name=board_name))
-
-    def add_placement_started(self, board_name: str, placement_reference: str, *, placement_pose: PlacementPose):
-        self.add_item(
-            PlacementStartedItem(
-                board_name=board_name, placement_reference=placement_reference, placement_pose=placement_pose
-            )
-        )
-
-    def add_placement_finished(self, board_name: str, placement_reference: str):
-        self.add_item(PlacementFinishedItem(board_name=board_name, placement_reference=placement_reference))
-
-    def add_feed(self, *, board_name: str, placement_reference: str, feeder_name: str, pick_xyz: Vec3):
-        self.add_item(
-            FeedItem(
-                board_name=board_name,
-                placement_reference=placement_reference,
-                feeder_name=feeder_name,
-                pick_xyz=pick_xyz,
-            )
-        )
-
-    def add_pick(self, board_name: str, placement_reference: str, nozzle: str, feeder_name: str, pick_xyz: Vec3):
-        self.add_item(
-            PickItem(
-                board_name=board_name,
-                placement_reference=placement_reference,
-                nozzle=nozzle,
-                feeder_name=feeder_name,
-                pick_xyz=pick_xyz,
-            )
-        )
-
-    # TODO: Collect the final part pose captured by PickAndPlace.
-    def add_visual_align(self, board_name: str, placement_reference: str, nozzle: str, result: PartAlignmentResult):
-        self.add_item(
-            VisualAlignItem(
-                board_name=board_name,
-                placement_reference=placement_reference,
-                nozzle=nozzle,
-                result=result,
-            )
-        )
-
-    def add_nonvisual_align(self, board_name: str, placement_reference: str, nozzle: str):
-        self.add_item(NonvisualAlignItem(board_name=board_name, placement_reference=placement_reference, nozzle=nozzle))
-
-    def add_place(self, board_name: str, placement_reference: str, nozzle: str, place_xyz: Vec3):
-        self.add_item(
-            PlaceItem(
-                board_name=board_name,
-                placement_reference=placement_reference,
-                nozzle=nozzle,
-                place_xyz=place_xyz,
-            )
-        )
-
-    def add_park(self):
-        self.add_item(ParkItem())
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -96,70 +33,118 @@ class TimelineItem:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class BoardStartedItem(TimelineItem):
-    type: ClassVar[str] = "board_started"
+class MechanicallyHomed(TimelineItem):
+    type: ClassVar[str] = "mechanically_homed"
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class VisuallyHomed(TimelineItem):
+    type: ClassVar[str] = "visually_homed"
+    result: VisualSeekResult
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class CalibratedNozzleOffset(TimelineItem):
+    type: ClassVar[str] = "calibrated_nozzle_offset"
+    nozzle: str
+    result: VisualSeekResult
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class SetFeederPickXYZ(TimelineItem):
+    type: ClassVar[str] = "set_feeder_pick_xyz"
+    feeder_name: str
+    pick_xyz: Vec3
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class MeasuredFiducial(TimelineItem):
+    type: ClassVar[str] = "measured_fiducial"
+    board_name: str
+    fiducial_reference: str
+    result: VisualSeekResult
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class MeasuredBoardPose(TimelineItem):
+    type: ClassVar[str] = "measured_board_pose"
     board_name: str
     board_pose: BoardPose
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class BoardFinishedItem(TimelineItem):
-    type: ClassVar[str] = "board_finished"
+class StartedBoard(TimelineItem):
+    type: ClassVar[str] = "started_board"
+    board_name: str
+    board_pose: BoardPose
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class FinishedBoard(TimelineItem):
+    type: ClassVar[str] = "finished_board"
     board_name: str
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class _PlacementBaseItem(TimelineItem):
+class StartedPlacement(TimelineItem):
+    type: ClassVar[str] = "started_placement"
+    board_name: str
+    placement_reference: str
+    placement_pose: PlacementPose
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class FinishedPlacement(TimelineItem):
+    type: ClassVar[str] = "finished_placement"
     board_name: str
     placement_reference: str
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class PlacementStartedItem(_PlacementBaseItem):
-    type: ClassVar[str] = "placement_started"
-    placement_pose: PlacementPose
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class PlacementFinishedItem(_PlacementBaseItem):
-    type: ClassVar[str] = "placement_finished"
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class FeedItem(_PlacementBaseItem):
-    type: ClassVar[str] = "feed"
+class FedPart(TimelineItem):
+    type: ClassVar[str] = "fed_part"
+    board_name: str
+    placement_reference: str
     feeder_name: str
     pick_xyz: Vec3
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class PickItem(_PlacementBaseItem):
-    type: ClassVar[str] = "pick"
+class PickedPart(TimelineItem):
+    type: ClassVar[str] = "picked_part"
+    board_name: str
+    placement_reference: str
     feeder_name: str
     pick_xyz: Vec3
     nozzle: str
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class VisualAlignItem(_PlacementBaseItem):
-    type: ClassVar[str] = "visual_align"
+class VisuallyAlignedPart(TimelineItem):
+    type: ClassVar[str] = "visually_aligned_part"
+    board_name: str
+    placement_reference: str
     result: PartAlignmentResult
     nozzle: str
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class NonvisualAlignItem(_PlacementBaseItem):
-    type: ClassVar[str] = "nonvisual_align"
+class NonvisuallyAlignedPart(TimelineItem):
+    type: ClassVar[str] = "nonvisually_aligned_part"
+    board_name: str
+    placement_reference: str
     nozzle: str
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class PlaceItem(_PlacementBaseItem):
-    type: ClassVar[str] = "place"
+class PlacedPart(TimelineItem):
+    type: ClassVar[str] = "placed_part"
+    board_name: str
+    placement_reference: str
     nozzle: str
     place_xyz: Vec3
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class ParkItem(TimelineItem):
-    type: ClassVar[str] = "park"
+class Parked(TimelineItem):
+    type: ClassVar[str] = "parked"

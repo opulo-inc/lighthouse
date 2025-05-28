@@ -21,11 +21,10 @@ from glimmer.pnp.vision.fiducial_detection import FiducialDetector
 from glimmer.pnp.vision.part_detection import PartDetector
 from glimmer.vision import VisionImage
 
-from . import flight_workflow, preflight_workflow
+from . import flight_workflow, job_report, preflight_workflow
 from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
 from .job_config import BoardConfig, JobConfig, PartConfig
-from .job_report import JobReport
 from .photon_feeders import PhotonFeeders
 
 
@@ -38,7 +37,7 @@ class DogfoodApp:
 
     _lumen: ILumen = field(init=False)
     _job_config: JobConfig = field(init=False)
-    _job_report: JobReport = field(init=False)
+    _job_report: job_report.JobReport = field(init=False)
 
     _feeders_config: FeedersConfig = field(init=False)
     _feeders: PhotonFeeders = field(init=False)
@@ -70,7 +69,7 @@ class DogfoodApp:
         with job_config_path.open("rb") as fp:
             tomldata = tomllib.load(fp)
         self._job_config = JobConfig.create_from_tomldata(tomldata)
-        self._job_report = JobReport(config=self._job_config)
+        self._job_report = job_report.JobReport(config=self._job_config)
 
     #
     # Startup phase
@@ -108,7 +107,7 @@ class DogfoodApp:
         # the job should be done through the mutation methods below.
         return self._job_config
 
-    def get_job_report(self) -> JobReport:
+    def get_job_report(self) -> job_report.JobReport:
         return self._job_report
 
     def get_feeders_config(self) -> FeedersConfig:
@@ -277,7 +276,7 @@ class DogfoodApp:
 @dataclass(kw_only=True)
 class _Preflight(preflight_workflow.IComponent):
     config: JobConfig
-    report: JobReport
+    report: job_report.JobReport
     pnp: PickAndPlace
     feeders: PhotonFeeders
     feeders_config: FeedersConfig
@@ -319,16 +318,19 @@ class _Preflight(preflight_workflow.IComponent):
     @override
     def mechanical_home(self):
         self.pnp.home()
+        self.report.add(job_report.MechanicallyHomed())
 
     @override
     def visual_home(self):
         result = self.pnp.calibrate_xy()
         self.visual_home_image = result.image
+        self.report.add(job_report.VisuallyHomed(result=result))
 
     @override
     def calibrate_nozzle_offset(self, nozzle: str):
         result = self.pnp.calibrate_nozzle_offset(nozzle)
         self.nozzle_offset_calibration_image = result.image
+        self.report.add(job_report.CalibratedNozzleOffset(nozzle=nozzle, result=result))
 
     @override
     def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> None:
@@ -350,6 +352,9 @@ class _Preflight(preflight_workflow.IComponent):
         world_position = result.next_measurement_position
 
         self.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
+        self.report.add(
+            job_report.MeasuredFiducial(board_name=board_name, fiducial_reference=fiducial_reference, result=result)
+        )
 
     @override
     def save_board_pose(self, board_name: str):
@@ -359,12 +364,14 @@ class _Preflight(preflight_workflow.IComponent):
             return
 
         board_points, world_points = itertools_ext.transpose(measurements.values())
-        pose = BoardPose.create_from_corresponding_points(
+        board_pose = BoardPose.create_from_corresponding_points(
             board_points=board_points,
             world_points=world_points,
         )
 
-        self.board_poses[board_name] = pose
+        self.board_poses[board_name] = board_pose
+
+        self.report.add(job_report.MeasuredBoardPose(board_name=board_name, board_pose=board_pose))
 
     @override
     def check_feeder_present(self, feeder_name: str) -> bool:
@@ -395,9 +402,13 @@ class _Preflight(preflight_workflow.IComponent):
     def save_feeder_pick_xyz(self, feeder_name: str):
         feeder_config = self.feeders_config.feeders[feeder_name]
         feeder = self.feeders.feeders[feeder_name]
+
         pick_xyz = self.pnp.nozzle_position("left")
+
         feeder_config.pick_xyz = pick_xyz
         feeder.pick_xyz = pick_xyz
+
+        self.report.add(job_report.SetFeederPickXYZ(feeder_name=feeder_name, pick_xyz=pick_xyz))
 
 
 @dataclass(kw_only=True)
@@ -406,7 +417,7 @@ class _Flight(flight_workflow.IComponent):
     feeders: PhotonFeeders
     config: JobConfig
     board_poses: dict[str, BoardPose]
-    report: JobReport
+    report: job_report.JobReport
 
     current_board_name: str | None = field(default=None, init=False)
     current_placement_reference: str | None = field(default=None, init=False)
@@ -430,24 +441,26 @@ class _Flight(flight_workflow.IComponent):
     @override
     def on_board_started(self, board_name: str) -> None:
         self.current_board_name = board_name
-        self.report.add_board_started(board_name=board_name, board_pose=self.get_board_pose(board_name))
+        self.report.add(job_report.StartedBoard(board_name=board_name, board_pose=self.get_board_pose(board_name)))
 
     @override
     def on_board_finished(self, board_name: str) -> None:
-        self.report.add_board_finished(board_name=board_name)
+        self.report.add(job_report.FinishedBoard(board_name=board_name))
 
     @override
     def on_placement_started(self, board_name: str, placement_reference: str, placement_pose: PlacementPose) -> None:
         self.current_board_name = board_name
         self.current_placement_reference = placement_reference
-        self.report.add_placement_started(
-            board_name=board_name, placement_reference=placement_reference, placement_pose=placement_pose
+        self.report.add(
+            job_report.StartedPlacement(
+                board_name=board_name, placement_reference=placement_reference, placement_pose=placement_pose
+            )
         )
 
     @override
     def on_placement_finished(self, board_name: str, placement_reference: str) -> None:
         self.current_placement_reference = None
-        self.report.add_placement_finished(board_name=board_name, placement_reference=placement_reference)
+        self.report.add(job_report.FinishedPlacement(board_name=board_name, placement_reference=placement_reference))
 
     @override
     def park(self) -> None:
@@ -456,11 +469,13 @@ class _Flight(flight_workflow.IComponent):
     @override
     def feed_part(self, part_name: str) -> Vec3:
         result = self.feeders.feed_part(part_name)
-        self.report.add_feed(
-            board_name=self.current_board_name or "",
-            placement_reference=self.current_placement_reference or "",
-            feeder_name=result.feeder_name,
-            pick_xyz=result.pick_xyz,
+        self.report.add(
+            job_report.FedPart(
+                board_name=self.current_board_name or "",
+                placement_reference=self.current_placement_reference or "",
+                feeder_name=result.feeder_name,
+                pick_xyz=result.pick_xyz,
+            )
         )
         self.last_feeder_name = result.feeder_name
         return result.pick_xyz
@@ -468,12 +483,14 @@ class _Flight(flight_workflow.IComponent):
     @override
     def pick(self, nozzle: str, xyz: Vec3) -> None:
         self.pnp.pick_part(nozzle=nozzle, x=xyz.x, y=xyz.y, z=xyz.z)
-        self.report.add_pick(
-            board_name=self.current_board_name or "",
-            placement_reference=self.current_placement_reference or "",
-            nozzle=nozzle,
-            feeder_name=self.last_feeder_name or "",
-            pick_xyz=xyz,
+        self.report.add(
+            job_report.PickedPart(
+                board_name=self.current_board_name or "",
+                placement_reference=self.current_placement_reference or "",
+                nozzle=nozzle,
+                feeder_name=self.last_feeder_name or "",
+                pick_xyz=xyz,
+            )
         )
 
     @override
@@ -489,21 +506,25 @@ class _Flight(flight_workflow.IComponent):
             detector=detector,
             target_rotation=target_rotation,
         )
-        self.report.add_visual_align(
-            board_name=self.current_board_name or "",
-            placement_reference=self.current_placement_reference or "",
-            nozzle=nozzle,
-            result=result,
+        self.report.add(
+            job_report.VisuallyAlignedPart(
+                board_name=self.current_board_name or "",
+                placement_reference=self.current_placement_reference or "",
+                nozzle=nozzle,
+                result=result,
+            )
         )
 
     @override
     def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> None:
         self.pnp.rotate_nozzle(nozzle=nozzle, rotation=target_rotation)
         self.pnp.capture_unaligned_part_pose(nozzle=nozzle)
-        self.report.add_nonvisual_align(
-            board_name=self.current_board_name or "",
-            placement_reference=self.current_placement_reference or "",
-            nozzle=nozzle,
+        self.report.add(
+            job_report.NonvisuallyAlignedPart(
+                board_name=self.current_board_name or "",
+                placement_reference=self.current_placement_reference or "",
+                nozzle=nozzle,
+            )
         )
 
     @override
@@ -516,9 +537,11 @@ class _Flight(flight_workflow.IComponent):
             y=xyz.y,
             z=xyz.z,
         )
-        self.report.add_place(
-            board_name=self.current_board_name or "",
-            placement_reference=self.current_placement_reference or "",
-            nozzle=nozzle,
-            place_xyz=xyz,
+        self.report.add(
+            job_report.PlacedPart(
+                board_name=self.current_board_name or "",
+                placement_reference=self.current_placement_reference or "",
+                nozzle=nozzle,
+                place_xyz=xyz,
+            )
         )
