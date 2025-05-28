@@ -17,15 +17,9 @@ from ._workflow import WorkflowError, WorkflowRunner, suspend
 
 @dataclass(kw_only=True)
 class PreflightWorkflow:
-    actions: IActions
+    component: IComponent
     current_prompt: Prompt | None = field(default=None, init=False)
     prompt_answer: PromptAnswer | None = field(default=None, init=False)
-
-    boards_and_fiducials_to_check: Mapping[str, Sequence[str]] = field(default_factory=dict)
-    feeders_to_check: Sequence[str] = field(default_factory=tuple)
-    must_mechanical_home: bool = False
-    must_visual_home: bool = False
-    must_check_feeders: bool = False
 
     visual_home_checked: bool = False
     nozzle_offsets_checked: bool = False
@@ -38,17 +32,16 @@ class PreflightWorkflow:
     async def run(self):
         self.state = "running"
 
-        if self.must_mechanical_home:
+        if self.component.must_mechanical_home():
             await self._prompt_continue(PromptMessage.ask_physical_home)
             self.state = "running_physical_home"
-            self.actions.mechanical_home()
-            self.must_visual_home = True
+            self.component.mechanical_home()
 
-        if self.must_visual_home or await self._prompt_yes_skip(PromptMessage.ask_visual_home):
+        if self.component.must_visual_home() or await self._prompt_yes_skip(PromptMessage.ask_visual_home):
             self.state = "checking_visual_home"
 
             while True:
-                self.actions.visual_home()
+                self.component.visual_home()
                 if await self._prompt_yes_skip(PromptMessage.confirm_visually_homed):
                     break
 
@@ -57,24 +50,24 @@ class PreflightWorkflow:
                 while True:
                     self.state = ("checking_nozzle_offsets", nozzle)
 
-                    self.actions.calibrate_nozzle_offset(nozzle)
+                    self.component.calibrate_nozzle_offset(nozzle)
 
                     confirmed = await self._prompt_yes_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
 
                     if confirmed:
                         break
 
-        if self.must_check_feeders or await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
-            for feeder_name in self.feeders_to_check:
+        if self.component.must_check_feeders() or await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
+            for feeder_name in self.component.get_feeders_to_check():
                 self.state = ("checking_feeder", feeder_name)
 
                 while True:
-                    if self.actions.check_feeder_present(feeder_name):
+                    if self.component.check_feeder_present(feeder_name):
                         break
 
                     await self._prompt_retry(PromptMessage.ask_feeder_not_present, feeder_name=feeder_name)
 
-                has_pick_xyz = self.actions.check_feeder_has_pick_xyz(feeder_name)
+                has_pick_xyz = self.component.check_feeder_has_pick_xyz(feeder_name)
 
                 if has_pick_xyz:
                     should_check = await self._prompt_yes_skip(
@@ -83,28 +76,28 @@ class PreflightWorkflow:
                     if not should_check:
                         continue
 
-                    self.actions.move_to_feeder_pick_xyz(feeder_name)
+                    self.component.move_to_feeder_pick_xyz(feeder_name)
 
                 await self._prompt_continue(PromptMessage.confirm_feeder_location, feeder_name=feeder_name)
 
-                self.actions.save_feeder_pick_xyz(feeder_name)
+                self.component.save_feeder_pick_xyz(feeder_name)
 
                 self.feeders_checked.add(feeder_name)
 
-        for board_name, fiducial_names in self.boards_and_fiducials_to_check.items():
+        for board_name, fiducial_names in self.component.get_boards_and_fiducials_to_check().items():
             self.state = ("checking_board", board_name)
 
             should_check = await self._prompt_yes_skip(PromptMessage.ask_check_boards, board_name=board_name)
 
             if not should_check:
-                self.actions.save_board_pose(board_name)
+                self.component.save_board_pose(board_name)
                 continue
 
             for fiducial_name in fiducial_names:
                 while True:
                     self.state = ("checking_fiducial", board_name, fiducial_name)
 
-                    self.actions.measure_board_fiducial(board_name, fiducial_name)
+                    self.component.measure_board_fiducial(board_name, fiducial_name)
 
                     confirmed = await self._prompt_yes_retry(
                         PromptMessage.confirm_fiducial_location,
@@ -114,7 +107,7 @@ class PreflightWorkflow:
                     if confirmed:
                         break
 
-            self.actions.save_board_pose(board_name)
+            self.component.save_board_pose(board_name)
 
         self.state = "done"
 
@@ -153,7 +146,13 @@ class PreflightWorkflow:
         return await self._prompt_bool(message, ("retry",), "retry", **context)
 
 
-class IActions(Protocol):
+class IComponent(Protocol):
+    def get_boards_and_fiducials_to_check(self) -> Mapping[str, Sequence[str]]: ...
+    def get_feeders_to_check(self) -> Sequence[str]: ...
+    def must_mechanical_home(self) -> bool: ...
+    def must_visual_home(self) -> bool: ...
+    def must_check_feeders(self) -> bool: ...
+
     def mechanical_home(self): ...
     def visual_home(self): ...
     def calibrate_nozzle_offset(self, nozzle: str): ...

@@ -15,43 +15,37 @@ from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_pose import PlacementPose
 
 from ._workflow import WorkflowRunner, suspend
-from .job_config import BoardConfig, JobConfig, PartConfig, PlacementConfig
+from .job_config import BoardConfig, PartConfig, PlacementConfig
 
 
 @dataclass
 class FlightWorkflow:
-    actions: IActions
-
-    config: JobConfig
-    board_poses: dict[str, BoardPose] = field(default_factory=dict)
-
+    component: IComponent
     current_progress: ProgressReport | None = field(default=None, init=False)
 
     async def run(self) -> None:
         # Work through the job one board at a time.
-        enabled_boards = self.config.enabled_boards()
+        board_configs = self.component.get_board_configs()
 
-        for n, (board_name, board_config) in enumerate(enabled_boards.items(), 1):
-            board_pose = self.board_poses[board_name]
-
+        for n, (board_name, board_config) in enumerate(board_configs.items(), 1):
             await self._report_progress(
-                ProgressMessage.on_board, board_name=board_name, n=str(n), count=str(len(enabled_boards))
+                ProgressMessage.on_board, board_name=board_name, n=str(n), count=str(len(board_configs))
             )
-
-            await self._run_board(board_config=board_config, board_pose=board_pose)
+            await self._run_board(board_config=board_config)
 
         # Finally, park the machine
         await self._report_progress(ProgressMessage.parking)
-        self.actions.park()
+        self.component.park()
 
         await self._report_progress(ProgressMessage.done)
 
-    async def _run_board(self, board_config: BoardConfig, board_pose: BoardPose):
+    async def _run_board(self, board_config: BoardConfig):
+        board_pose = self.component.get_board_pose(board_config.name)
         placement_configs = board_config.placeable_placements()
         placement_infos = {ref: p.info for ref, p in placement_configs.items()}
         placement_poses = BoardPosedPlacements(board_pose=board_pose, placements=placement_infos)
 
-        self.actions.on_board_started(board_name=board_config.name, board_pose=board_pose)
+        self.component.on_board_started(board_name=board_config.name)
 
         for n, (reference, placement_config) in enumerate(placement_configs.items(), 1):
             await self._report_progress(
@@ -64,12 +58,12 @@ class FlightWorkflow:
             placement_pose = placement_poses[reference]
             await self._run_placement(board_config.name, placement_config, placement_pose)
 
-        self.actions.on_board_finished(board_config.name)
+        self.component.on_board_finished(board_config.name)
 
     async def _run_placement(self, board_name: str, placement: PlacementConfig, placement_pose: PlacementPose):
         part_name = placement.part
         assert part_name is not None
-        part_config = self.config.parts[part_name]
+        part_config = self.component.get_part_config(part_name)
         nozzle = part_config.nozzle
 
         target_rotation = placement_pose.world_rotation()
@@ -79,38 +73,42 @@ class FlightWorkflow:
             board_name=board_name, placement_reference=placement.reference, part_name=part_name, nozzle=nozzle
         )
 
-        self.actions.on_placement_started(
+        self.component.on_placement_started(
             board_name=board_name, placement_reference=placement.reference, placement_pose=placement_pose
         )
 
         # Feed
         await self._report_progress(ProgressMessage.feeding_part, **report_context)
-        pick_xyz = self.actions.feed_part(part_name)
+        pick_xyz = self.component.feed_part(part_name)
 
         # Pick
         await self._report_progress(ProgressMessage.picking_part, **(report_context | dict(pick_xyz=f"{pick_xyz::sh}")))
-        self.actions.pick(nozzle, pick_xyz)
+        self.component.pick(nozzle, pick_xyz)
 
         # Align
         if part_config.use_visual_align:
             await self._report_progress(ProgressMessage.visually_aligning_part, **report_context)
-            self.actions.visual_align(nozzle=nozzle, part_config=part_config, target_rotation=target_rotation)
+            self.component.visual_align(nozzle=nozzle, part_config=part_config, target_rotation=target_rotation)
         else:
             await self._report_progress(ProgressMessage.nonvisually_aligning_part, **report_context)
-            self.actions.nonvisual_align(nozzle=nozzle, target_rotation=target_rotation)
+            self.component.nonvisual_align(nozzle=nozzle, target_rotation=target_rotation)
 
         # Place
         await self._report_progress(ProgressMessage.placing_part, **report_context)
-        self.actions.place(nozzle, target_position)
+        self.component.place(nozzle, target_position)
 
-        self.actions.on_placement_finished(board_name=board_name, placement_reference=placement.reference)
+        self.component.on_placement_finished(board_name=board_name, placement_reference=placement.reference)
 
     async def _report_progress(self, message: ProgressMessage, **context: str) -> None:
         self.current_progress = ProgressReport(message, context=context)
         await suspend()
 
 
-class IActions(Protocol):
+class IComponent(Protocol):
+    def get_board_configs(self) -> dict[str, BoardConfig]: ...
+    def get_board_pose(self, board_name: str) -> BoardPose: ...
+    def get_part_config(self, part_name: str) -> PartConfig: ...
+
     def park(self) -> None: ...
     def feed_part(self, part_name: str) -> Vec3: ...
     def pick(self, nozzle: str, xyz: Vec3) -> None: ...
@@ -118,7 +116,7 @@ class IActions(Protocol):
     def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> None: ...
     def place(self, nozzle: str, xy: Vec2) -> None: ...
 
-    def on_board_started(self, board_name: str, board_pose: BoardPose) -> None: ...
+    def on_board_started(self, board_name: str) -> None: ...
     def on_board_finished(self, board_name: str) -> None: ...
     def on_placement_started(
         self, board_name: str, placement_reference: str, placement_pose: PlacementPose

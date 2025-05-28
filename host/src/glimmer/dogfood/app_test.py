@@ -16,6 +16,7 @@ import glimmer.simulator
 from glimmer.cameraio import ICameraIO
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2
+from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.itertools_ext import first
 from glimmer.machineio import (
     IMachineIO,
@@ -305,15 +306,23 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture):
     )
 
     # Should have moved to the pick location for photon:1
-    assert pnp.nozzle_position("left") == app.get_feeder_pick_xyz("photon:1")
+    pick_xyz = app.get_feeders_config().feeders["photon:1"].pick_xyz
+    assert pick_xyz is not None, "should have a pick location for photon:1"
+    assert pnp.nozzle_position("left") == Vec3(pick_xyz)
 
     # Jog the position slightly, save it, and re-check.
     app.jog_nozzle("left", (1, 2, 3))
     jogged_xyz = app.get_nozzle_position("left")
-    assert jogged_xyz != app.get_feeder_pick_xyz("photon:1"), "should have moved the nozzle away from the pick location"
+
+    pick_xyz = app.get_feeders_config().feeders["photon:1"].pick_xyz
+    assert pick_xyz is not None, "should have a pick location for photon:1"
+    assert jogged_xyz != Vec3(pick_xyz), "should have moved the nozzle away from the pick location"
 
     app.answer_preflight_workflow_prompt("continue")
-    assert app.get_feeder_pick_xyz("photon:1") == jogged_xyz, "the feeder pick location should have been updated"
+
+    pick_xyz = app.get_feeders_config().feeders["photon:1"].pick_xyz
+    assert pick_xyz is not None, "should have a pick location for photon:1"
+    assert Vec3(pick_xyz) == jogged_xyz, "the feeder pick location should have been updated"
 
     # It should now be checking the second feeder.
     assert_preflight_prompt(app, preflight_prompts.ask_feeder_not_present, ("retry", ...), dict(feeder_name="photon:2"))
@@ -329,7 +338,10 @@ def test_preflight_check_feeders(app_factory: AppFactoryFixture):
     app.jog_nozzle("left", (3, 2, 1))
     jogged_xyz = app.get_nozzle_position("left")
     app.answer_preflight_workflow_prompt("continue")
-    assert app.get_feeder_pick_xyz("photon:2") == jogged_xyz, "the feeder pick location should have been updated"
+
+    pick_xyz = app.get_feeders_config().feeders["photon:2"].pick_xyz
+    assert pick_xyz is not None, "should have a pick location for photon:2"
+    assert Vec3(pick_xyz) == jogged_xyz, "the feeder pick location should have been updated"
 
     # The third feeder in the config is disabled, so it should skip it. For this set of configuration, there's no boards
     # so it'll skip to the end.

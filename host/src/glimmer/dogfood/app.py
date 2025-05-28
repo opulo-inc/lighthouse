@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import tomllib
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import override
@@ -23,7 +24,7 @@ from glimmer.vision import VisionImage
 from . import flight_workflow, preflight_workflow
 from .externals import ILumen, ILumenFactory
 from .feeders_config import FeedersConfig
-from .job_config import JobConfig, PartConfig
+from .job_config import BoardConfig, JobConfig, PartConfig
 from .job_report import JobReport
 from .photon_feeders import PhotonFeeders
 
@@ -42,12 +43,9 @@ class DogfoodApp:
     _feeders_config: FeedersConfig = field(init=False)
     _feeders: PhotonFeeders = field(init=False)
 
+    _preflight: _Preflight | None = field(init=False, default=None)
     _preflight_workflow: preflight_workflow.PreflightWorkflow | None = field(init=False, default=None)
     _preflight_workflow_runner: preflight_workflow.PreflightWorkflowRunner | None = field(init=False, default=None)
-    _visual_home_image: VisionImage | None = field(init=False, default=None)
-    _nozzle_offset_calibration_image: VisionImage | None = field(init=False, default=None)
-    _fiducial_calibration_image: VisionImage | None = field(init=False, default=None)
-    _board_poses: dict[str, BoardPose] = field(init=False, default_factory=dict)
 
     _flight_workflow_runner: flight_workflow.FlightWorkflowRunner | None = field(init=False, default=None)
     _flight_workflow: flight_workflow.FlightWorkflow | None = field(init=False, default=None)
@@ -113,6 +111,18 @@ class DogfoodApp:
     def get_job_report(self) -> JobReport:
         return self._job_report
 
+    def get_feeders_config(self) -> FeedersConfig:
+        return self._feeders_config
+
+    def get_board_pose(self, board_name: str) -> BoardPose:
+        if (board_pose := self.get_measured_board_pose(board_name)) is not None:
+            return board_pose
+
+        return self._job_config.boards[board_name].rough_pose()
+
+    def get_measured_board_pose(self, board_name: str) -> BoardPose | None:
+        return self._preflight.board_poses.get(board_name) if self._preflight else None
+
     #
     # Preflight phase
     #
@@ -122,9 +132,6 @@ class DogfoodApp:
 
     def set_job_board_placement_enabled(self, *, board_name: str, placement_reference: str, enabled: bool):
         self._job_config.boards[board_name].placements[placement_reference].is_enabled = enabled
-
-    def get_feeders_config(self) -> FeedersConfig:
-        return self._feeders_config
 
     def set_feeders_config_feeder_enabled(self, *, feeder_name: str, enabled: bool):
         self._feeders_config.feeders[feeder_name].is_enabled = enabled
@@ -147,17 +154,15 @@ class DogfoodApp:
         # NOTE: Feeders are re-configured and initialized here in case `_feeders_config` was modified after startup.
         self.initialize_feeders()
 
-        feeders_to_check = [feeder.name for feeder in self._feeders.enabled_feeders()]
-        must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
-
-        actions = PreflightActions(app_=self)
+        self._preflight = _Preflight(
+            pnp=self._lumen.pnp,
+            config=self._job_config,
+            report=self._job_report,
+            feeders=self._feeders,
+            feeders_config=self._feeders_config,
+        )
         workflow = preflight_workflow.PreflightWorkflow(
-            boards_and_fiducials_to_check=actions.get_boards_and_fiducials_to_check_(),
-            feeders_to_check=feeders_to_check,
-            must_check_feeders=must_check_feeders,
-            actions=actions,
-            must_mechanical_home=not self._lumen.pnp.is_homed(),
-            must_visual_home=not self._lumen.pnp.is_xy_calibrated(),
+            component=self._preflight,
         )
         runner = preflight_workflow.PreflightWorkflowRunner(workflow)
 
@@ -192,15 +197,14 @@ class DogfoodApp:
     # does it just need to do so through the workflow? If the latter, we could move these to the workflow actions
     # except for jogging.
 
-    def mechanical_home(self):
-        self._lumen.pnp.home()
-
-    def visual_home(self):
-        result = self._lumen.pnp.calibrate_xy()
-        self._visual_home_image = result.image
-
     def get_visual_home_image(self) -> VisionImage | None:
-        return self._visual_home_image
+        return self._preflight.visual_home_image if self._preflight else None
+
+    def get_nozzle_offset_calibration_image(self) -> VisionImage | None:
+        return self._preflight.nozzle_offset_calibration_image if self._preflight else None
+
+    def get_fiducial_image(self) -> VisionImage | None:
+        return self._preflight.fiducial_calibration_image if self._preflight else None
 
     def get_head_position(self) -> Vec2:
         return self._lumen.pnp.head_position()
@@ -216,84 +220,15 @@ class DogfoodApp:
         self._lumen.pnp.move_nozzle_xy_relative(nozzle, *d_xyz.xy, safe_z=True)
         self._lumen.pnp.move_nozzle_z_relative(nozzle, d_xyz.z)
 
-    def calibrate_nozzle_offset(self, nozzle: str):
-        result = self._lumen.pnp.calibrate_nozzle_offset(nozzle)
-        self._nozzle_offset_calibration_image = result.image
-
-    def get_nozzle_offset_calibration_image(self) -> VisionImage | None:
-        return self._nozzle_offset_calibration_image
-
-    def check_feeder_present(self, feeder_name: str) -> bool:
-        feeder = self._feeders.feeders[feeder_name]
-
-        if feeder.is_present():
-            return True
-
-        # if it's not already present, try to initialize it and check again.
-        return feeder.initialize()
-
-    def get_feeder_pick_xyz(self, feeder_name: str) -> Vec3 | None:
-        feeder = self._feeders.feeders[feeder_name]
-        return feeder.pick_xyz
-
-    def move_to_feeder_pick_xyz(self, feeder_name: str):
-        # TODO: Use the specific nozzle for the part/feeder instead of always using the left nozzle.
-        if (xyz := self.get_feeder_pick_xyz(feeder_name)) is None:
-            return
-
-        self._lumen.pnp.move_nozzle_xy("left", *xyz.xy, safe_z=True)
-        self._lumen.pnp.move_nozzle_z("left", xyz.z)
-
-    def save_feeder_pick_xyz(self, feeder_name: str):
-        feeder_config = self._feeders_config.feeders[feeder_name]
-        feeder = self._feeders.feeders[feeder_name]
-        pick_xyz = self._lumen.pnp.nozzle_position("left")
-        feeder_config.pick_xyz = pick_xyz
-        feeder.pick_xyz = pick_xyz
-
     def jog_feeder(self, feeder_name: str, dd: float): ...
-
-    def get_fiducial_rough_world_position(self, board_name: str, fiducial_reference: str) -> Vec2:
-        board_config = self._job_config.boards[board_name]
-        fiducial_config = board_config.placements[fiducial_reference]
-        rough_board_pose = board_config.rough_pose()
-        rough_fiducial_pose = PlacementPose(fiducial_config.info, board_pose=rough_board_pose)
-        return rough_fiducial_pose.world_position()
-
-    def calibrate_fiducial(self, board_name: str, fiducial_reference: str) -> Vec2:
-        # TODO: Allow using the head position instead of the rough fiducial position
-        rough_position = self.get_fiducial_rough_world_position(
-            board_name=board_name, fiducial_reference=fiducial_reference
-        )
-
-        # TODO: pull diameter, light sensitivity, and iterations from job
-        detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
-        seeker = self._lumen.pnp.create_fiducial_seeker(detection_fn=detector)
-
-        # TODO: Handle errors here
-        result = seeker.seek(starting_position=rough_position)
-
-        self._fiducial_calibration_image = result.image
-        return result.next_measurement_position
-
-    def get_fiducial_image(self) -> VisionImage | None:
-        return self._fiducial_calibration_image
-
-    def get_rough_board_pose(self, board_name: str) -> BoardPose:
-        return self._job_config.boards[board_name].rough_pose()
-
-    def get_measured_board_pose(self, board_name: str) -> BoardPose | None:
-        return self._board_poses.get(board_name)
-
-    def save_board_pose(self, board_name: str, pose: BoardPose):
-        self._board_poses[board_name] = pose
 
     #
     # Flight phase
     #
 
     def start_flight_workflow(self) -> None:
-        preflight_runner = self._preflight_workflow_runner
+        preflight, preflight_runner = self._preflight, self._preflight_workflow_runner
+        assert preflight is not None, "preflight must be run before flight"
         assert preflight_runner is not None, "preflight must be run before flight"
         assert preflight_runner.complete(), "preflight must be complete before flight"
         assert self._flight_workflow is None, "flight already started"
@@ -304,20 +239,20 @@ class DogfoodApp:
 
         # TODO: Check invariants - make sure board poses are set, feeders are available, etc.
 
-        board_poses = {
-            board_name: self.get_measured_board_pose(board_name) or self.get_rough_board_pose(board_name)
-            for board_name in self._job_config.enabled_boards()
-        }
+        # board_poses = {
+        #     board_name: self.get_measured_board_pose(board_name) or self.get_rough_board_pose(board_name)
+        #     for board_name in self._job_config.enabled_boards()
+        # }
+        board_poses = preflight.board_poses
 
         self._flight_workflow = flight_workflow.FlightWorkflow(
-            actions=FlightWorkflowActions(
+            component=_Flight(
                 report=self._job_report,
                 config=self._job_config,
+                board_poses=board_poses,
                 pnp=self._lumen.pnp,
                 feeders=self._feeders,
             ),
-            config=self._job_config,
-            board_poses=board_poses,
         )
         self._flight_workflow_runner = flight_workflow.FlightWorkflowRunner(self._flight_workflow)
 
@@ -339,18 +274,26 @@ class DogfoodApp:
         return runner.current_progress
 
 
-@dataclass
-class PreflightActions(preflight_workflow.IActions):
-    app_: DogfoodApp
-    fiducial_measurements_: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(
+@dataclass(kw_only=True)
+class _Preflight(preflight_workflow.IComponent):
+    config: JobConfig
+    report: JobReport
+    pnp: PickAndPlace
+    feeders: PhotonFeeders
+    feeders_config: FeedersConfig
+
+    visual_home_image: VisionImage | None = field(init=False, default=None)
+    nozzle_offset_calibration_image: VisionImage | None = field(init=False, default=None)
+    fiducial_calibration_image: VisionImage | None = field(init=False, default=None)
+
+    fiducial_measurements: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(
         default_factory=lambda: defaultdict(dict), init=False
     )
+    board_poses: dict[str, BoardPose] = field(default_factory=dict, init=False)
 
-    def board_configs_(self):
-        return self.app_.get_job_config().enabled_boards()
-
-    def get_boards_and_fiducials_to_check_(self):
-        board_configs = self.board_configs_()
+    @override
+    def get_boards_and_fiducials_to_check(self) -> Mapping[str, Sequence[str]]:
+        board_configs = self.config.enabled_boards()
         return {
             board.name: [fiducial.reference for fiducial in board.fiducials()]
             for board in board_configs.values()
@@ -358,29 +301,59 @@ class PreflightActions(preflight_workflow.IActions):
         }
 
     @override
+    def get_feeders_to_check(self) -> Sequence[str]:
+        return [feeder.name for feeder in self.feeders.enabled_feeders()]
+
+    @override
+    def must_check_feeders(self) -> bool:
+        return any(self.feeders.enabled_but_not_ready_feeders())
+
+    @override
+    def must_mechanical_home(self) -> bool:
+        return not self.pnp.is_homed()
+
+    @override
+    def must_visual_home(self) -> bool:
+        return not self.pnp.is_xy_calibrated()
+
+    @override
     def mechanical_home(self):
-        self.app_.mechanical_home()
+        self.pnp.home()
 
     @override
     def visual_home(self):
-        self.app_.visual_home()
+        result = self.pnp.calibrate_xy()
+        self.visual_home_image = result.image
 
     @override
     def calibrate_nozzle_offset(self, nozzle: str):
-        self.app_.calibrate_nozzle_offset(nozzle)
+        result = self.pnp.calibrate_nozzle_offset(nozzle)
+        self.nozzle_offset_calibration_image = result.image
 
     @override
-    def measure_board_fiducial(self, board_name: str, fiducial_reference: str):
-        board_configs = self.board_configs_()
-        board_position = board_configs[board_name].placements[fiducial_reference].info.position
+    def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> None:
+        rough_pose = self.config.boards[board_name].fiducial_rough_pose(fiducial_reference)
+        board_position = rough_pose.position
 
-        world_position = self.app_.calibrate_fiducial(board_name, fiducial_reference)
+        # TODO: Allow using the head position instead of the rough fiducial position
+        rough_position = rough_pose.world_position()
 
-        self.fiducial_measurements_[board_name][fiducial_reference] = (board_position, world_position)
+        # TODO: pull diameter, light sensitivity, and iterations from configuration
+        detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
+        seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
+
+        # TODO: Handle errors here
+        result = seeker.seek(starting_position=rough_position)
+
+        self.fiducial_calibration_image = result.image
+
+        world_position = result.next_measurement_position
+
+        self.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
 
     @override
     def save_board_pose(self, board_name: str):
-        measurements = self.fiducial_measurements_.get(board_name, {})
+        measurements = self.fiducial_measurements.get(board_name, {})
 
         if not measurements:
             return
@@ -391,39 +364,73 @@ class PreflightActions(preflight_workflow.IActions):
             world_points=world_points,
         )
 
-        self.app_.save_board_pose(board_name, pose)
+        self.board_poses[board_name] = pose
 
     @override
     def check_feeder_present(self, feeder_name: str) -> bool:
-        return self.app_.check_feeder_present(feeder_name)
+        feeder = self.feeders.feeders[feeder_name]
+
+        if feeder.is_present():
+            return True
+
+        # if it's not already present, try to initialize it and check again.
+        return feeder.initialize()
 
     @override
     def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool:
-        return self.app_.get_feeder_pick_xyz(feeder_name) is not None
+        feeder = self.feeders.feeders[feeder_name]
+        return feeder.pick_xyz is not None
 
     @override
     def move_to_feeder_pick_xyz(self, feeder_name: str):
-        return self.app_.move_to_feeder_pick_xyz(feeder_name)
+        # TODO: Use the specific nozzle for the part/feeder instead of always using the left nozzle.
+        feeder = self.feeders.feeders[feeder_name]
+        if (xyz := feeder.pick_xyz) is None:
+            return
+
+        self.pnp.move_nozzle_xy("left", *xyz.xy, safe_z=True)
+        self.pnp.move_nozzle_z("left", xyz.z)
 
     @override
     def save_feeder_pick_xyz(self, feeder_name: str):
-        return self.app_.save_feeder_pick_xyz(feeder_name)
+        feeder_config = self.feeders_config.feeders[feeder_name]
+        feeder = self.feeders.feeders[feeder_name]
+        pick_xyz = self.pnp.nozzle_position("left")
+        feeder_config.pick_xyz = pick_xyz
+        feeder.pick_xyz = pick_xyz
 
 
-@dataclass
-class FlightWorkflowActions(flight_workflow.IActions):
+@dataclass(kw_only=True)
+class _Flight(flight_workflow.IComponent):
     pnp: PickAndPlace
     feeders: PhotonFeeders
     config: JobConfig
+    board_poses: dict[str, BoardPose]
     report: JobReport
+
     current_board_name: str | None = field(default=None, init=False)
     current_placement_reference: str | None = field(default=None, init=False)
     last_feeder_name: str | None = field(default=None, init=False)
 
     @override
-    def on_board_started(self, board_name: str, board_pose: BoardPose) -> None:
+    def get_board_configs(self) -> dict[str, BoardConfig]:
+        return self.config.enabled_boards()
+
+    @override
+    def get_board_pose(self, board_name: str) -> BoardPose:
+        if board_pose := self.board_poses.get(board_name):
+            return board_pose
+        # If the board pose is not measured, use the rough pose.
+        return self.config.boards[board_name].rough_pose()
+
+    @override
+    def get_part_config(self, part_name: str) -> PartConfig:
+        return self.config.parts[part_name]
+
+    @override
+    def on_board_started(self, board_name: str) -> None:
         self.current_board_name = board_name
-        self.report.add_board_started(board_name=board_name, board_pose=board_pose)
+        self.report.add_board_started(board_name=board_name, board_pose=self.get_board_pose(board_name))
 
     @override
     def on_board_finished(self, board_name: str) -> None:
