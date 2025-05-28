@@ -423,6 +423,7 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
     app.skip_preflight_workflow()
 
     app.start_flight_workflow()
+    app.advance_flight_workflow()
     assert_flight_progress(app, flight_progress.on_board, board_name="ftp")
     app.advance_flight_workflow()
     assert_flight_progress(app, flight_progress.on_placement, board_name="ftp", placement_reference="D1")
@@ -464,7 +465,7 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
         nozzle="left",
     )
 
-    # Contining now will go to the next part.
+    # Continuing now will go to the next part.
     app.advance_flight_workflow()
     assert_flight_progress(app, flight_progress.on_placement, board_name="ftp", placement_reference="D2")
 
@@ -503,6 +504,7 @@ def test_flight_workflow_full_job(config_name: str, app_factory: AppFactoryFixtu
     app.start_preflight_workflow()
     app.skip_preflight_workflow()
 
+    app.advance_flight_workflow()
     assert_flight_progress(app, flight_progress.on_board, board_name=config_name)
 
     # Continue the job all the way until the end.

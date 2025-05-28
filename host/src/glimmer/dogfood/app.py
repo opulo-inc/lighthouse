@@ -119,10 +119,10 @@ class DogfoodApp:
     def set_feeders_config_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3Like):
         self._feeders_config.feeders[feeder_name].pick_xyz = pick_xyz
 
-    def start_preflight_workflow(self):
+    def start_preflight_workflow(self) -> None:
         runner = self._preflight_workflow_runner
-        if runner is not None and (runner.is_complete() or runner.is_cancelled()):
-            # If the workflow was cancelled or completed, we can start a new one.
+        if runner is not None and runner.done():
+            # If the workflow is done, start a new one.
             self._preflight_workflow_runner = None
             self._preflight_workflow = None
 
@@ -134,7 +134,6 @@ class DogfoodApp:
         feeders_to_check = [feeder.name for feeder in self._feeders.enabled_feeders()]
         must_check_feeders = any(self._feeders.enabled_but_not_ready_feeders())
 
-        runner = preflight_workflow.PreflightWorkflowRunner()
         actions = PreflightActions(app_=self)
         workflow = preflight_workflow.PreflightWorkflow(
             boards_and_fiducials_to_check=actions.get_boards_and_fiducials_to_check_(),
@@ -144,8 +143,9 @@ class DogfoodApp:
             must_mechanical_home=not self._lumen.pnp.is_homed(),
             must_visual_home=not self._lumen.pnp.is_xy_calibrated(),
         )
+        runner = preflight_workflow.PreflightWorkflowRunner(workflow)
 
-        runner.start(workflow)
+        runner.advance()
 
         self._preflight_workflow_runner = runner
         # TODO: Do we need to actually track this or do we just need the runner?
@@ -158,13 +158,13 @@ class DogfoodApp:
 
         return runner.current_prompt
 
-    def answer_preflight_workflow_prompt(self, response: str):
+    def answer_preflight_workflow_prompt(self, response: str) -> None:
         runner = self._preflight_workflow_runner
         assert runner is not None, "Preflight workflow not started"
 
         runner.answer_prompt(response)
 
-    def skip_preflight_workflow(self):
+    def skip_preflight_workflow(self) -> None:
         runner = self._preflight_workflow_runner
         assert runner is not None, "Preflight workflow not started"
 
@@ -274,10 +274,10 @@ class DogfoodApp:
 
     # FLIGHT PHASE
 
-    def start_flight_workflow(self):
+    def start_flight_workflow(self) -> None:
         preflight_runner = self._preflight_workflow_runner
         assert preflight_runner is not None, "preflight must be run before flight"
-        assert preflight_runner.is_complete(), "preflight must be complete before flight"
+        assert preflight_runner.complete(), "preflight must be complete before flight"
         assert self._flight_workflow is None, "flight already started"
 
         # Clear preflight
@@ -291,7 +291,6 @@ class DogfoodApp:
             for board_name in self._job_config.enabled_boards()
         }
 
-        self._flight_workflow_runner = flight_workflow.FlightWorkflowRunner()
         self._flight_workflow = flight_workflow.FlightWorkflow(
             actions=FlightWorkflowActions(
                 pnp_=self._lumen.pnp,
@@ -301,7 +300,7 @@ class DogfoodApp:
             pnp=self._lumen.pnp,
             board_poses=board_poses,
         )
-        return self._flight_workflow_runner.start(self._flight_workflow)
+        self._flight_workflow_runner = flight_workflow.FlightWorkflowRunner(self._flight_workflow)
 
     def advance_flight_workflow(self) -> flight_workflow.ProgressReport | None:
         runner = self._flight_workflow_runner

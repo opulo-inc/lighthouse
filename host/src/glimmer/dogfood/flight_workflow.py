@@ -9,13 +9,13 @@ from dataclasses import dataclass, field
 from types import EllipsisType
 from typing import Protocol
 
-from glimmer.common.aio.suspend_resume import SuspendResumeHelper
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.pnp.pnp import PickAndPlace
 
+from ._workflow import WorkflowRunner, suspend
 from .job_config import BoardConfig, JobConfig, PartConfig, PlacementConfig
 
 
@@ -26,16 +26,10 @@ class FlightWorkflow:
     config: JobConfig
     pnp: PickAndPlace
     board_poses: dict[str, BoardPose] = field(default_factory=dict)
-    _report_progress_fn: _ReportProgressFn | None = field(init=False, default=None)
 
-    async def _report_progress(self, message: ProgressMessage, **context: str) -> None:
-        if self._report_progress_fn is None:
-            return None
-        return await self._report_progress_fn(ProgressReport(message, context=context))
+    current_progress: ProgressReport | None = field(default=None, init=False)
 
-    async def run(self, report_progress_fn: _ReportProgressFn) -> None:
-        self._report_progress_fn = report_progress_fn
-
+    async def run(self) -> None:
         # Work through the job one board at a time.
         enabled_boards = self.config.enabled_boards()
 
@@ -103,6 +97,10 @@ class FlightWorkflow:
         await self._report_progress(ProgressMessage.placing_part, **report_context)
         self.actions.place(nozzle, target_position)
 
+    async def _report_progress(self, message: ProgressMessage, **context: str) -> None:
+        self.current_progress = ProgressReport(message, context=context)
+        await suspend()
+
 
 class IActions(Protocol):
     def park(self) -> None: ...
@@ -131,48 +129,11 @@ class ProgressReport:
     context: dict[str, str] | None = field(default=None)
 
 
-class _ReportProgressFn(Protocol):
-    async def __call__(self, progress_report: ProgressReport) -> None: ...
-
-
-# TODO: Combine this with `PreflightWorkflowRunner`?
 @dataclass
-class FlightWorkflowRunner:
-    suspend_resume: SuspendResumeHelper[ProgressReport, None] = field(
-        default_factory=SuspendResumeHelper[ProgressReport, None]
-    )
-
+class FlightWorkflowRunner(WorkflowRunner[FlightWorkflow]):
     @property
     def current_progress(self) -> ProgressReport | None:
-        if self.is_complete() or self.is_cancelled():
-            return None
-        return self.suspend_resume.last_suspend_value(default=None)
-
-    def start(self, workflow: FlightWorkflow) -> ProgressReport | None:
-        self.suspend_resume.create_task(workflow.run(self._report_progress_fn))
-        return self.advance()
-
-    async def _report_progress_fn(self, progress_report: ProgressReport) -> None:
-        return await self.suspend_resume.suspend(progress_report)
-
-    def advance(self) -> ProgressReport | None:
-        if self.is_done():
-            return None
-        if self.suspend_resume.is_suspended():
-            self.suspend_resume.resume(None)
-        return self.suspend_resume.run_until_suspend(default=None)
-
-    def cancel(self):
-        self.suspend_resume.cancel()
-
-    def is_done(self):
-        return self.suspend_resume.is_done()
-
-    def is_complete(self):
-        return self.suspend_resume.is_complete()
-
-    def is_cancelled(self):
-        return self.suspend_resume.is_cancelled()
+        return self.workflow.current_progress
 
 
 def assert_progress(
