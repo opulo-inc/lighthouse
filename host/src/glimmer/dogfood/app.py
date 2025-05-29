@@ -258,8 +258,8 @@ class DogfoodApp:
     def advance_flight_workflow(self) -> flight_workflow.ProgressReport | None:
         runner = self._flight_workflow_runner
         assert runner is not None, "flight workflow not started"
-        progress = runner.advance()
-        return progress
+        runner.advance()
+        return runner.current_progress
 
     def cancel_flight_workflow(self) -> None:
         runner = self._flight_workflow_runner

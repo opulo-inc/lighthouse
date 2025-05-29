@@ -522,12 +522,16 @@ def test_flight_workflow_full_job(config_name: str, app_factory: AppFactoryFixtu
     app.start_preflight_workflow()
     app.skip_preflight_workflow()
 
+    app.start_flight_workflow()
     app.advance_flight_workflow()
     assert_flight_progress(app, flight_progress.on_board, board_name=config_name)
 
     # Continue the job all the way until the end.
-    while app.advance_flight_workflow() is not None:
-        pass
+    while True:
+        status = app.advance_flight_workflow()
+        assert status is not None
+        if status.message == flight_progress.done:
+            break
 
     # Check placements.
 
@@ -541,5 +545,6 @@ def test_flight_workflow_full_job(config_name: str, app_factory: AppFactoryFixtu
         parts_and_placements,
     )
 
-    result.assert_self()
     result.save_images()
+
+    result.assert_self()
