@@ -7,7 +7,7 @@ from __future__ import annotations
 import pydantic
 import pytest
 
-from .pydantic import model_diff, model_replace
+from .pydantic_ext import model_diff, model_replace
 
 
 class ExampleState(pydantic.BaseModel):
