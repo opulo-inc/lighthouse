@@ -8,7 +8,7 @@ from typing import override
 
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap
-from glimmer.common.pydantic import model_replace
+from glimmer.common.pydantic_ext import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .builders import apply_settings_or_replace_camera, create_null_camera

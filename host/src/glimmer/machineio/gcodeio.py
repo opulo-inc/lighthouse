@@ -9,7 +9,7 @@ from typing import Protocol, override
 import pydantic
 
 from glimmer.common.events import Emitter, Event
-from glimmer.common.pydantic import ExceptionAsStr
+from glimmer.common.pydantic_ext import ExceptionAsStr
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.common.threading.promise import Promise
 

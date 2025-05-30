@@ -8,7 +8,7 @@ from typing import overload
 import pydantic
 
 from .events import Emitter, Event
-from .pydantic import model_replace
+from .pydantic_ext import model_replace
 
 type Getter[T] = Callable[[], T]
 type Setter[T] = Callable[[T], None]

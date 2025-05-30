@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Protocol
 
-from glimmer.common.pydantic import model_replace
+from glimmer.common.pydantic_ext import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 
 from .motion_controller import AxisState, MotionControllerState

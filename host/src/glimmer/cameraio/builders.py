@@ -9,7 +9,7 @@ from glimmer.cameraio.types import CameraConfig, CameraSettings
 from glimmer.cameraio.ustreamer_streamer import UstreamerStreamer
 from glimmer.cameraio.v4l2_controller import V4L2Controller
 from glimmer.cameraio.virtual_streamer import VirtualStreamer
-from glimmer.common.pydantic import model_diff
+from glimmer.common.pydantic_ext import model_diff
 
 """Builders are used to create instances of `Camera` based on settings or specific use cases, utilizing the concrete
 implementations for snapshotting, streaming, and controls."""

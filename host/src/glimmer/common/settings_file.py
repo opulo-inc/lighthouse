@@ -15,7 +15,7 @@ import tomlkit.items
 from loglady import Logger
 
 from glimmer.common import logging
-from glimmer.common.pydantic import model_validate_default
+from glimmer.common.pydantic_ext import model_validate_default
 
 type SettingsSection = tomlkit.items.Table
 type SettingsSectionLike = SettingsSection | Mapping[str, Any]

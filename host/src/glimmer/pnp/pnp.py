@@ -17,7 +17,7 @@ from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.common.geometry.angle import AngleOrDegrees
 from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.common.geometry.vec2 import Vec2Like
-from glimmer.common.pydantic import model_replace
+from glimmer.common.pydantic_ext import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
 from glimmer.vision import Annotator, VisionImage
