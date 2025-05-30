@@ -4,13 +4,12 @@
 
 from __future__ import annotations
 
-from typing import override
+from typing import Any, override
 
 import pydantic
-import pydantic_core
 import pytest
 
-from .pydantic_ext import custom_type_as_dict_schema, model_diff, model_replace
+from .pydantic_ext import mixin_pydantic_custom_type_as_dict, model_diff, model_replace
 
 
 class ExampleState(pydantic.BaseModel):
@@ -82,15 +81,8 @@ class CustomType:
     def __eq__(self, other: object) -> bool:
         return self.__dict__ == other.__dict__
 
-    @classmethod
-    def __get_pydantic_core_schema__(
-        cls, source: type, handler: pydantic.GetCoreSchemaHandler
-    ) -> pydantic_core.core_schema.CoreSchema:
-        return custom_type_as_dict_schema(
-            cls=cls,
-            fields=dict(a=int, b=str),
-            handler=handler,
-        )
+
+mixin_pydantic_custom_type_as_dict(CustomType, dict(a=int, b=str))
 
 
 def test_custom_type_as_dict():
@@ -102,3 +94,15 @@ def test_custom_type_as_dict():
     assert adapter.dump_json(inst0) == b'{"a":1,"b":"2"}'
     assert adapter.dump_python(inst0) == dict(a=1, b="2")
     assert adapter.validate_json(adapter.dump_json(inst0)) == inst0
+
+
+def test_custom_type_as_dict_as_any():
+    # Tests a very specific case where pydantic will throw a `Unable to serialize unknown type` error due to a bug if
+    # the type doesn't set `__pydantic_serializer__`.
+    # See: https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+
+    class TestModel(pydantic.BaseModel):
+        val: Any
+
+    inst = TestModel(val=CustomType(a=1, b="2"))
+    assert inst.model_dump_json() == '{"val":{"a":1,"b":"2"}}'

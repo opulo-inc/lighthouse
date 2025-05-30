@@ -5,13 +5,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, Literal, override
+from typing import Literal, override
 
 import numpy as np
-import pydantic
-import pydantic_core
 
-from glimmer.common.pydantic_ext import custom_type_as_dict_schema
+from glimmer.common.pydantic_ext import mixin_pydantic_custom_type_as_dict
 
 from . import _opencv, _shapely
 from .angle import Angle, AngleOrDegrees
@@ -348,16 +346,5 @@ class OBBox2:
         yield "size", (self.size.x, self.size.y)
         yield "rotation", self.rotation.as_degrees()
 
-    #
-    # Pydantic
-    #
 
-    @classmethod
-    def __get_pydantic_core_schema__(
-        cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
-    ) -> pydantic_core.core_schema.CoreSchema:
-        return custom_type_as_dict_schema(
-            cls=cls,
-            fields=dict(center=Vec2, size=Vec2, rotation=Angle),
-            handler=handler,
-        )
+mixin_pydantic_custom_type_as_dict(cls=OBBox2, fields=dict(center=Vec2, size=Vec2, rotation=Angle))

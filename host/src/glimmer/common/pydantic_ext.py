@@ -4,9 +4,11 @@
 
 """Pydantic helpers."""
 
+from collections.abc import Callable
 from typing import Annotated, Any, overload
 
 import pydantic
+import pydantic_core
 from pydantic_core import core_schema
 
 
@@ -83,18 +85,46 @@ class _ExceptionAsStrSchema:
 ExceptionAsStr = Annotated[Exception, _ExceptionAsStrSchema]
 
 
-def custom_type_as_dict_schema(
-    cls: type, fields: dict[str, type], handler: pydantic.GetCoreSchemaHandler
-) -> core_schema.CoreSchema:
-    """A helper for creating a Pydantic schema for a custom type should be serialized as a dictionary.
-
-    This should be called from `__get_pydantic_core_schema__` of the custom type. See the tests for examples.
+def mixin_pydantic_custom_type_as_dict[T: type](cls: T, fields: dict[str, type]) -> T:
+    """A helper for adding Pydantic support to a custom type that should be serialized/deserialized as a simple dict.
 
     HACK: I have no idea why Pydantic makes this so difficult. It's an infuriating library as soon as you look beyond
     the basics.
     """
+
+    def get_pydantic_core_schema(
+        cls, source: type, handler: pydantic.GetCoreSchemaHandler
+    ) -> pydantic_core.core_schema.CoreSchema:
+        return _custom_type_as_dict_schema(
+            cls=cls,
+            fields=fields,
+            generate_schema=handler.generate_schema,
+        )
+
+    cls.__get_pydantic_core_schema__ = classmethod(get_pydantic_core_schema)
+
+    # This is a workaround to allow Pydantic to serialize the type when it's used in a field annotated as "Any".
+    # See: https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+    cls.__pydantic_serializer__ = pydantic_core.SchemaSerializer(
+        _custom_type_as_dict_schema(
+            cls=cls,
+            fields=fields,
+        )
+    )
+
+    return cls
+
+
+def _custom_type_as_dict_schema(
+    cls: type,
+    fields: dict[str, type],
+    generate_schema: Callable[[type], pydantic_core.CoreSchema] | None = None,
+) -> core_schema.CoreSchema:
+    if generate_schema is None:
+        generate_schema = lambda v: pydantic_core.core_schema.any_schema()  # noqa: E731
+
     dict_schema = core_schema.typed_dict_schema(
-        {k: core_schema.typed_dict_field(handler.generate_schema(v), required=True) for k, v in fields.items()}
+        fields={k: core_schema.typed_dict_field(generate_schema(v), required=True) for k, v in fields.items()}
     )
 
     def serializer(val):
