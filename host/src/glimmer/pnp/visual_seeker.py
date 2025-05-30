@@ -11,6 +11,7 @@ from glimmer.common import format_units, logging
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.vision.image import VisionImage
+from glimmer.vision.image_grid_chart import ImageGridChart
 
 
 class VisualSeeker:
@@ -186,6 +187,9 @@ class VisualSeekResult:
     @property
     def remaining_distance(self):
         return self.measured_offset.magnitude()
+
+    def create_timeline_chart(self) -> ImageGridChart:
+        return self.image.timeline.create_chart()
 
 
 @dataclass(kw_only=True)
