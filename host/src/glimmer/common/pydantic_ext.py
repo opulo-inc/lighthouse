@@ -81,3 +81,45 @@ class _ExceptionAsStrSchema:
 
 
 ExceptionAsStr = Annotated[Exception, _ExceptionAsStrSchema]
+
+
+def custom_type_as_dict_schema(
+    cls: type, fields: dict[str, type], handler: pydantic.GetCoreSchemaHandler
+) -> core_schema.CoreSchema:
+    """A helper for creating a Pydantic schema for a custom type should be serialized as a dictionary.
+
+    This should be called from `__get_pydantic_core_schema__` of the custom type. See the tests for examples.
+
+    HACK: I have no idea why Pydantic makes this so difficult. It's an infuriating library as soon as you look beyond
+    the basics.
+    """
+    dict_schema = core_schema.typed_dict_schema(
+        {k: core_schema.typed_dict_field(handler.generate_schema(v), required=True) for k, v in fields.items()}
+    )
+
+    def serializer(val):
+        return {k: getattr(val, k) for k in fields}
+
+    ser_schema = core_schema.plain_serializer_function_ser_schema(
+        serializer,
+        info_arg=False,
+        return_schema=dict_schema,
+    )
+
+    py_schema = core_schema.is_instance_schema(cls)
+
+    def validator(val):
+        return cls(**val)
+
+    schema = core_schema.json_or_python_schema(
+        json_schema=core_schema.chain_schema(
+            [
+                dict_schema,
+                core_schema.no_info_plain_validator_function(validator),
+            ],
+        ),
+        python_schema=py_schema,
+        serialization=ser_schema,
+    )
+
+    return schema

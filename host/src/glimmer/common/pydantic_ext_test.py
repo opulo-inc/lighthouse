@@ -4,10 +4,13 @@
 
 from __future__ import annotations
 
+from typing import override
+
 import pydantic
+import pydantic_core
 import pytest
 
-from .pydantic_ext import model_diff, model_replace
+from .pydantic_ext import custom_type_as_dict_schema, model_diff, model_replace
 
 
 class ExampleState(pydantic.BaseModel):
@@ -67,3 +70,35 @@ class TestModelDiff:
         a = ExampleDiff()
         b = ExampleDiff(b="3", c=["5"])
         assert model_diff(a, b) == dict(b="3", c=["5"])
+
+
+class CustomType:
+    def __init__(self, a: int, b: str):
+        super().__init__()
+        self.a = a
+        self.b = b
+
+    @override
+    def __eq__(self, other: object) -> bool:
+        return self.__dict__ == other.__dict__
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source: type, handler: pydantic.GetCoreSchemaHandler
+    ) -> pydantic_core.core_schema.CoreSchema:
+        return custom_type_as_dict_schema(
+            cls=cls,
+            fields=dict(a=int, b=str),
+            handler=handler,
+        )
+
+
+def test_custom_type_as_dict():
+    adapter = pydantic.TypeAdapter(CustomType)
+    inst0 = CustomType(1, "2")
+
+    assert adapter.validate_python(inst0) is inst0
+    assert adapter.validate_python(inst0) == inst0
+    assert adapter.dump_json(inst0) == b'{"a":1,"b":"2"}'
+    assert adapter.dump_python(inst0) == dict(a=1, b="2")
+    assert adapter.validate_json(adapter.dump_json(inst0)) == inst0
