@@ -15,7 +15,12 @@ to provide higher-level ways of interacting with coordinate spaces.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Self, override
+from typing import Any, Self, override
+
+import pydantic
+import pydantic_core
+
+from glimmer.common.pydantic_ext import custom_type_as_dict_schema
 
 from .matrix3 import Matrix3
 
@@ -84,6 +89,16 @@ class SpatialTransform:
         if not isinstance(other, self.__class__):
             return NotImplemented
         return self.forward == other.forward and self.reverse == other.reverse
+
+    #
+    # Pydantic
+    #
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
+    ) -> pydantic_core.core_schema.CoreSchema:
+        return custom_type_as_dict_schema(cls=cls, fields=dict(forward=Matrix3, reverse=Matrix3), handler=handler)
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)

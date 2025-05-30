@@ -6,6 +6,7 @@
 import numpy as np
 import pytest
 import rich.pretty
+from pydantic import TypeAdapter
 
 from .angle import Angle
 from .matrix3 import Matrix3
@@ -400,3 +401,18 @@ def test_str_format():
     assert f"{bb0}" == "OBBox2((42.2, 52.5), (10.1, 10.2), 90 deg)"
     assert f"{bb0::l}" == "OBBox2(center=(42.2, 52.5), size=(10.1, 10.2), rotation=Angle(degrees=90))"
     assert f"{bb0::s}" == "[(42.2, 52.5), 10.1 x 10.2, 90°]"
+
+
+def test_pydantic():
+    bb0 = OBBox2((42, 52), (10, 20), Angle(degrees=0))
+
+    adapter = TypeAdapter(OBBox2)
+
+    assert adapter.validate_python(bb0) == bb0
+
+    print(adapter.dump_json(bb0))
+
+    assert adapter.dump_json(bb0) == b'{"center":[42.0,52.0],"size":[10.0,20.0],"rotation":0.0}'
+
+    bb1 = adapter.validate_json(adapter.dump_json(bb0))
+    assert bb1 == bb0, "should be able to serialize and deserialize OBBox2"

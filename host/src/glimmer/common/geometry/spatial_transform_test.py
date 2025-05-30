@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 import pytest
+from pydantic import TypeAdapter
 
 from .matrix3 import Matrix3
 from .spatial_transform import SpatialTransform
@@ -38,3 +39,20 @@ def test_operators():
 
     assert t1 == t2
     assert hash(t1) == hash(t2)
+
+
+def test_pydantic():
+    forward = Matrix3.create_scale(2, 2)
+    t1 = SpatialTransform(forward=forward)
+
+    adapter = TypeAdapter(SpatialTransform)
+
+    assert adapter.validate_python(t1) == t1
+
+    assert (
+        adapter.dump_json(t1)
+        == b'{"forward":[2.0,0.0,0.0,0.0,2.0,0.0,0.0,0.0,1.0],"reverse":[0.5,0.0,0.0,0.0,0.5,0.0,0.0,0.0,1.0]}'
+    )
+
+    t2 = adapter.validate_json(adapter.dump_json(t1))
+    assert t2 == t1, "should be able to serialize and deserialize SpatialTransform"
