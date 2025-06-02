@@ -324,21 +324,34 @@ class _Preflight(preflight_workflow.IComponent):
     def visual_home(self):
         result = self.pnp.calibrate_xy()
         self.visual_home_image = result.image
-        self.report.add(job_report.VisuallyHomed(result=result))
+        self.report.add(
+            job_report.VisuallyHomed(
+                image=result.create_timeline_chart(),
+                starting_position=result.starting_position,
+                final_position=result.next_measurement_position,
+            )
+        )
 
     @override
     def calibrate_nozzle_offset(self, nozzle: str):
         result = self.pnp.calibrate_nozzle_offset(nozzle)
         self.nozzle_offset_calibration_image = result.image
-        self.report.add(job_report.CalibratedNozzleOffset(nozzle=nozzle, result=result))
+        self.report.add(
+            job_report.CalibratedNozzleOffset(
+                nozzle=nozzle,
+                image=result.create_timeline_chart(),
+                starting_position=result.starting_position,
+                final_position=result.next_measurement_position,
+            )
+        )
 
     @override
     def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> None:
         rough_pose = self.config.boards[board_name].fiducial_rough_pose(fiducial_reference)
-        board_position = rough_pose.position
+        board_position = rough_pose.local_position
 
         # TODO: Allow using the head position instead of the rough fiducial position
-        rough_position = rough_pose.world_position()
+        rough_position = rough_pose.world_position
 
         # TODO: pull diameter, light sensitivity, and iterations from configuration
         detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
@@ -353,7 +366,13 @@ class _Preflight(preflight_workflow.IComponent):
 
         self.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
         self.report.add(
-            job_report.MeasuredFiducial(board_name=board_name, fiducial_reference=fiducial_reference, result=result)
+            job_report.MeasuredFiducial(
+                board_name=board_name,
+                fiducial_reference=fiducial_reference,
+                image=result.create_timeline_chart(),
+                starting_position=result.starting_position,
+                final_position=result.next_measurement_position,
+            )
         )
 
     @override
@@ -511,7 +530,11 @@ class _Flight(flight_workflow.IComponent):
                 board_name=self.current_board_name or "",
                 placement_reference=self.current_placement_reference or "",
                 nozzle=nozzle,
-                result=result,
+                target_rotation=result.target_rotation,
+                nozzle_position=result.nozzle_position,
+                nozzle_rotation=result.nozzle_rotation,
+                measured=result.measured,
+                image=result.create_timeline_chart(),
             )
         )
 
@@ -524,6 +547,9 @@ class _Flight(flight_workflow.IComponent):
                 board_name=self.current_board_name or "",
                 placement_reference=self.current_placement_reference or "",
                 nozzle=nozzle,
+                target_rotation=target_rotation,
+                nozzle_position=self.pnp.nozzle_position(nozzle).xy,
+                nozzle_rotation=self.pnp.nozzle_rotation("left"),
             )
         )
 
