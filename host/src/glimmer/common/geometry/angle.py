@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import math
 from enum import IntEnum
-from typing import TYPE_CHECKING, Any, Self, overload, override
+from typing import TYPE_CHECKING, Any, ClassVar, Self, overload, override
 
 import pydantic
 import pydantic_core
 
-from glimmer.common.geometry._internals import InstancePassthroughMeta
+from glimmer.common.geometry._internals import InstancePassthroughMeta, create_pydantic_serializer
 
 from .scalar import format_scalar
 from .string_formatting import (
@@ -366,5 +366,14 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
         return pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(radians=v),
             schema=pydantic_core.core_schema.float_schema(),
-            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(function=lambda v: v.radians),
+            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
+                function=cls._serialize_pydantic
+            ),
         )
+
+    @staticmethod
+    def _serialize_pydantic(value: Angle) -> float:
+        return value.radians
+
+    # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+    __pydantic_serializer__: ClassVar[pydantic_core.SchemaSerializer] = create_pydantic_serializer(_serialize_pydantic)

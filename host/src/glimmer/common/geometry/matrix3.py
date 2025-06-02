@@ -21,11 +21,13 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Generator, Iterable, Iterator, Sequence
-from typing import Any, Literal, SupportsFloat, cast, overload, override
+from typing import Any, ClassVar, Literal, SupportsFloat, cast, overload, override
 
 import numpy as np
 import pydantic
 import pydantic_core
+
+from glimmer.common.geometry._internals import create_pydantic_serializer, create_pydantic_vec_schema
 
 from .angle import Angle, AngleOrDegrees
 from .bbox2 import BBox2
@@ -683,19 +685,23 @@ class Matrix3:
     def __get_pydantic_core_schema__(
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
-        _6_elements_schema = pydantic_core.core_schema.tuple_schema([pydantic_core.core_schema.float_schema()] * 6)
-        _9_elements_schema = pydantic_core.core_schema.tuple_schema([pydantic_core.core_schema.float_schema()] * 9)
+        _6_elements_schema = create_pydantic_vec_schema(6)
+        _9_elements_schema = create_pydantic_vec_schema(9)
         elements_schema = pydantic_core.core_schema.union_schema([_6_elements_schema, _9_elements_schema])
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(v),
             schema=elements_schema,
             serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
-                function=lambda v: list(v.elements)
+                function=cls._serialize_pydantic
             ),
         )
 
-        # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
-        cls.__pydantic_serializer__ = pydantic_core.SchemaSerializer(schema)
-
         return schema
+
+    @staticmethod
+    def _serialize_pydantic(value: Matrix3) -> Sequence[float]:
+        return list(value.elements)
+
+    # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+    __pydantic_serializer__: ClassVar[pydantic_core.SchemaSerializer] = create_pydantic_serializer(_serialize_pydantic)

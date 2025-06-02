@@ -7,12 +7,12 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Sequence
 from itertools import zip_longest
 from math import isclose, sqrt
-from typing import Any, Self, SupportsFloat, override
+from typing import Any, ClassVar, Self, SupportsFloat, override
 
 import pydantic
 import pydantic_core
 
-from ._internals import InstancePassthroughMeta
+from ._internals import InstancePassthroughMeta, create_pydantic_serializer, create_pydantic_vec_schema
 from .scalar import format_scalars
 from .string_formatting import NO_CLASS_OPTION, SHORT_FORM, parse_composite_format_spec
 
@@ -156,17 +156,21 @@ class VecBase(metaclass=InstancePassthroughMeta):
     def __get_pydantic_core_schema__(
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
-        py_schema = pydantic_core.core_schema.tuple_schema(
-            items_schema=[pydantic_core.core_schema.float_schema()] * cls.dimensions
-        )
+        py_schema = create_pydantic_vec_schema(cls.dimensions)
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(*v),
             schema=py_schema,
-            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(function=lambda v: tuple(v)),
+            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
+                function=cls._serialize_pydantic
+            ),
         )
 
-        # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
-        cls.__pydantic_serializer__ = pydantic_core.SchemaSerializer(schema)
-
         return schema
+
+    @staticmethod
+    def _serialize_pydantic(value: VecBase) -> tuple[float, ...]:
+        return tuple(value)
+
+    # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+    __pydantic_serializer__: ClassVar[pydantic_core.SchemaSerializer] = create_pydantic_serializer(_serialize_pydantic)

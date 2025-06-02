@@ -13,6 +13,7 @@ import numpy as np
 import pydantic
 import pydantic_core
 
+from ._internals import create_pydantic_serializer, create_pydantic_vec_schema
 from ._vecbase import VecBase
 from .string_formatting import (
     LONG_FORM,
@@ -232,9 +233,7 @@ class BBoxBase[VecT: VecBase, VecLikeT = VecT]:
     def __get_pydantic_core_schema__(
         cls, source: type[Any], handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.core_schema.CoreSchema:
-        vec_schema = pydantic_core.core_schema.tuple_schema(
-            [pydantic_core.core_schema.float_schema()] * cls.dimensions()
-        )
+        vec_schema = create_pydantic_vec_schema(cls.dimensions())
 
         schema = pydantic_core.core_schema.with_info_after_validator_function(
             function=lambda v, _: cls(*v),
@@ -245,14 +244,18 @@ class BBoxBase[VecT: VecBase, VecLikeT = VecT]:
                 ]
             ),
             serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(
-                function=lambda v: (tuple(v.start), tuple(v.end))
+                function=cls._serialize_pydantic
             ),
         )
 
-        # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
-        cls.__pydantic_serializer__ = pydantic_core.SchemaSerializer(schema)
-
         return schema
+
+    @staticmethod
+    def _serialize_pydantic(value: BBoxBase[VecT]) -> tuple[tuple[float, ...], tuple[float, ...]]:
+        return (tuple(value.start), tuple(value.end))
+
+    # Workaround for https://github.com/pydantic/pydantic/issues/7779#issuecomment-1775629521
+    __pydantic_serializer__: ClassVar[pydantic_core.SchemaSerializer] = create_pydantic_serializer(_serialize_pydantic)
 
 
 def _start_end_from_points[VecT: VecBase](

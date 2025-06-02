@@ -7,6 +7,8 @@ from __future__ import annotations
 from typing import override
 from weakref import WeakKeyDictionary
 
+import pydantic_core
+
 
 class InstancePassthroughMeta(type):
     """A metaclass that allows __init__() to accept an existing instance and *return* that same instance without
@@ -44,3 +46,17 @@ class InstancePassthroughMeta(type):
                     return kw
 
         return super().__call__(*args, **kwargs)
+
+
+def create_pydantic_vec_schema(dimensions: int):
+    return pydantic_core.core_schema.tuple_schema(items_schema=[pydantic_core.core_schema.float_schema()] * dimensions)
+
+
+def create_pydantic_serializer(
+    serializer: pydantic_core.core_schema.SerializerFunction,
+) -> pydantic_core.SchemaSerializer:
+    return pydantic_core.SchemaSerializer(
+        schema=pydantic_core.core_schema.any_schema(
+            serialization=pydantic_core.core_schema.plain_serializer_function_ser_schema(function=serializer)
+        )
+    )
