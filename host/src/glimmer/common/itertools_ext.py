@@ -13,8 +13,8 @@ Refs:
 """
 
 import itertools
-from collections.abc import Iterable, Iterator, Sequence
-from typing import overload
+from collections.abc import Generator, Iterable, Iterator, Mapping, Sequence
+from typing import Any, overload
 
 
 def first[T](iterable: Iterable[T]) -> T:
@@ -91,3 +91,14 @@ def extract_axes[T](keys: Iterable[Iterable[T]]) -> Iterable[Sequence[T]]:
     # - zip(*keys) when used on something like `[(a, 1), (b, 2), (c, 3)]` transposes it to `[(a, b, c), (1, 2, 3)]`.
     # - list(dict.fromkeys(v)) is almost the same as `set(v)` *except* `set()` does not preserve order while `dict.fromkeys` does.
     return tuple(tuple(dict.fromkeys(v)) for v in zip(*keys, strict=True))
+
+
+type IterableOrMappingTo[T] = Mapping[Any, T] | Iterable[T]
+
+
+def iterate_values[T](iterable: IterableOrMappingTo[T]) -> Generator[T]:
+    """If given a mapping, yields its values. If given any other iterable, yields its elements."""
+    if isinstance(iterable, Mapping):
+        yield from iterable.values()
+    else:
+        yield from iterable
