@@ -11,7 +11,7 @@ from glimmer.common.geometry import Vec2
 
 
 @dataclass(slots=True, kw_only=True)
-class PlacementInfo:
+class PositionFileItem:
     reference: str = ""
     value: str = ""
     package: str = ""
@@ -20,7 +20,7 @@ class PlacementInfo:
     side: Literal["top", "bottom"] = "top"
 
 
-def load_placement_file(path: Path) -> dict[str, PlacementInfo]:
+def load_position_file(path: Path) -> dict[str, PositionFileItem]:
     # # Ref     Val        Package                    PosX       PosY       Rot  Side
     # D1        LED_Small  LED_0603_1608Metric     37.5000    47.5000    0.0000  top
 
@@ -32,7 +32,7 @@ def load_placement_file(path: Path) -> dict[str, PlacementInfo]:
         parts = re.split(r"\s+", line)
         ref, val, package, x, y, rot, side = parts
 
-        results[ref] = PlacementInfo(
+        results[ref] = PositionFileItem(
             reference=ref,
             value=val,
             package=package,

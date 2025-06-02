@@ -2,15 +2,18 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from typing import Any, Literal, Self
+from copy import replace
+from dataclasses import dataclass
+from functools import cached_property
+from typing import Literal
 
 from glimmer.common.geometry import Angle, CameraPose, HasCameraPose, Matrix3, SpatialTransform, Vec2, Vec2Like
 from glimmer.vision import Annotator, ColorOrAuto
 
 from .board_pose import BoardPose
-from .placement_info import PlacementInfo
 
 
+@dataclass(kw_only=True, frozen=True)
 class PlacementPose:
     """A placement's pose describes a placement's position and orientation in world, board, local, and (optionally)
     image space.
@@ -35,72 +38,46 @@ class PlacementPose:
     know where to find a placement in machine coordinates.
     """
 
-    info: PlacementInfo
+    reference: str
+    local_position: Vec2
+    local_rotation: Angle
+    board_pose: BoardPose | None = None
 
-    board: SpatialTransform
-    """Matrices describing transformations from world to board space"""
+    def with_board_pose(self, board_pose: BoardPose):
+        """Creates a copy of this placement with the given board pose"""
+        if self.board_pose is board_pose:
+            return self
+        return replace(self, board_pose=board_pose)
 
-    local: SpatialTransform
-    """Matrices describing transformations from board to local space"""
-
-    board_local: SpatialTransform
-    """Matrices describing transformations from world to local space, a combination of `board` and `local`."""
-
-    def __init__(self, info: PlacementInfo, *, board_pose: BoardPose | SpatialTransform):
-        super().__init__()
-        self.info = info
-
-        if isinstance(board_pose, BoardPose):
-            self.board = board_pose.world
-        else:
-            self.board = board_pose
-
-        self.local = SpatialTransform(
-            forward=Matrix3.create_rotation(-self.rotation) @ Matrix3.create_translation(self.position).inverse()
+    @cached_property
+    def board(self) -> SpatialTransform:
+        """Matrices describing transformations from world to board space"""
+        return (
+            self.board_pose.world
+            if self.board_pose is not None
+            else SpatialTransform(forward=Matrix3.create_identity())
         )
 
-        self.board_local = SpatialTransform(forward=self.local.forward @ self.board.forward)
-
-    @classmethod
-    def create(
-        cls,
-        *,
-        position: Vec2Like | None = None,
-        rotation: float | None,
-        board_pose: BoardPose | SpatialTransform,
-        **kwargs,
-    ) -> Self:
-        """Creates a placement pose from `position`, `rotation`, and a `board_pose`.
-
-        This is a shortcut for creating a pose without needing to make a `PlacementInfo` first. Keyword arguments are
-        passed on to `PlacementInfo()`.
-        """
-        position = Vec2(position or (0, 0))
-        rotation = rotation if rotation is not None else 0
-
-        info_kwargs: dict[str, Any] = (
-            dict(
-                reference="",
-                value="",
-                package="",
-                side="top",
-                position=position,
-                rotation=rotation,
-            )
-            | kwargs
+    @cached_property
+    def local(self) -> SpatialTransform:
+        """Matrices describing transformations from board to local space"""
+        return SpatialTransform(
+            forward=Matrix3.create_rotation(-self.local_rotation)
+            @ Matrix3.create_translation(self.local_position).inverse()
         )
 
-        info = PlacementInfo(**info_kwargs)
-
-        return cls(info=info, board_pose=board_pose)
-
-    @property
-    def position(self) -> Vec2:
-        return self.info.position
+    @cached_property
+    def board_local(self) -> SpatialTransform:
+        """Matrices describing transformations from world to local space, a combination of `board` and `local`."""
+        return SpatialTransform(forward=self.local.forward @ self.board.forward)
 
     @property
-    def rotation(self) -> Angle:
-        return Angle(degrees=self.info.rotation)
+    def world_position(self) -> Vec2:
+        return self.board_local.reverse.map_origin()
+
+    @property
+    def world_rotation(self) -> Angle:
+        return self.board_local.reverse.map_direction(Angle(degrees=0))
 
     def world_to_local(self, v: Vec2Like) -> Vec2:
         """Maps a point from world to local space."""
@@ -117,12 +94,6 @@ class PlacementPose:
     def local_to_board(self, v: Vec2Like) -> Vec2:
         """Maps a point from local to board space."""
         return self.local.reverse.map_point(v)
-
-    def world_position(self) -> Vec2:
-        return self.board_local.reverse.map_origin()
-
-    def world_rotation(self) -> Angle:
-        return self.board_local.reverse.map_direction(Angle(degrees=0))
 
     def placement_to_image_transform(self, camera_pose: HasCameraPose | CameraPose) -> SpatialTransform:
         camera_pose = CameraPose.ensure_camera_pose(camera_pose)
@@ -143,11 +114,13 @@ class PlacementPose:
 
         match label:
             case "ref":
-                label_txt = self.info.reference
+                label_txt = self.reference
             case "position":
-                label_txt = f"{self.position.x:0.2f}, {self.position.y:0.2f}, {self.rotation.degrees:0.1f}°"
+                label_txt = (
+                    f"{self.local_position.x:0.2f}, {self.local_position.y:0.2f}, {self.local_rotation.degrees:0.1f}°"
+                )
             case "full":
-                label_txt = f"{self.info.reference}\n{self.info.value}\n{self.position.x:0.2f}, {self.position.y:0.2f}, {self.rotation.degrees:0.1f}°"
+                label_txt = f"{self.reference}\n{self.local_position.x:0.2f}, {self.local_position.y:0.2f}, {self.local_rotation.degrees:0.1f}°"
             case _:
                 label_txt = label
 

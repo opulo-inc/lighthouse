@@ -4,20 +4,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Protocol
 
 from glimmer.common import canvas2d, colormaps
 from glimmer.common.canvas2d import Color
 from glimmer.common.geometry import BBox2, CameraPose, Vec2
+from glimmer.common.itertools_ext import IterableOrMappingTo, iterate_values
 from glimmer.vision import Annotator, VisionImage
 
 from .board_pose import BoardPose
-from .placement_info import PlacementInfo
 from .placement_pose import PlacementPose
 
 
+@dataclass(kw_only=True, frozen=True)
 class BoardPosedPlacements:
     """Combines a `BoardPose` with a set of placements to map them into world space, allowing machine positioning based
     on placement locations.
@@ -28,32 +30,27 @@ class BoardPosedPlacements:
     """
 
     board_pose: BoardPose
-    placements: dict[str, PlacementPose]
+    placement_poses: dict[str, PlacementPose]
 
-    def __init__(self, *, board_pose: BoardPose, placements: Iterable[PlacementInfo] | Mapping[Any, PlacementInfo]):
-        super().__init__()
-        self.board_pose = board_pose
+    def __post_init__(self):
+        for p in self.placement_poses.values():
+            assert p.board_pose is self.board_pose, "all placements must have the same board pose"
 
-        if isinstance(placements, Mapping):
-            placements = placements.values()
+    @classmethod
+    def create(cls, board_pose: BoardPose, placement_poses: IterableOrMappingTo[PlacementPose]):
+        placement_poses = {p.reference: p.with_board_pose(board_pose) for p in iterate_values(placement_poses)}
+        return cls(board_pose=board_pose, placement_poses=placement_poses)
 
-        self.placements = {p.reference: PlacementPose(p, board_pose=self.board_pose) for p in placements}
-
-    def __getitem__(self, key: PlacementPose | PlacementInfo | str) -> PlacementPose:
-        return self.get_placement(key)
+    def __getitem__(self, key: str | PlacementPose) -> PlacementPose:
+        if isinstance(key, PlacementPose):
+            key = key.reference
+        return self.placement_poses[key]
 
     def __iter__(self) -> Iterator[PlacementPose]:
-        return iter(self.placements.values())
-
-    def get_placement(self, placement: PlacementPose | PlacementInfo | str) -> PlacementPose:
-        if isinstance(placement, PlacementPose):
-            placement = placement.info.reference
-        if isinstance(placement, PlacementInfo):
-            placement = placement.reference
-        return self.placements[placement]
+        return iter(self.placement_poses.values())
 
     def bbox(self, *, include_origin: bool = True) -> BBox2:
-        local_points = [p.position for p in self]
+        local_points = [p.local_position for p in self]
         if include_origin:
             local_points.append(Vec2(0, 0))
 
@@ -71,8 +68,8 @@ class BoardPosedPlacements:
     def draw_pose_and_bbox(self, *, annotator: Annotator, color: Color | None = None):
         color = color if color is not None else annotator.next_qualitative_color()
         b2i = self.board_pose.board_to_image_transform(annotator)
-        position = self.board_pose.position
-        rotation = self.board_pose.rotation
+        position = self.board_pose.world_position
+        rotation = self.board_pose.world_rotation
         bbox = self.bbox()
 
         annotator.draw_polyline(
@@ -117,14 +114,14 @@ class BoardPosedPlacements:
         self,
         *,
         robot: ICapturePlacementRobot,
-        placement: PlacementPose | PlacementInfo | str,
+        placement: PlacementPose | str,
         create_annotations: bool = True,
         save_as: canvas2d.FSPathLike | None = None,
         **kwargs,
     ) -> VisionImage:
         """Takes a picture of the given placement using the pick and place top camera."""
-        placement = self.get_placement(placement)
-        position = placement.world_position()
+        placement = self[placement]
+        position = placement.world_position
 
         robot.move(*position)
         img = robot.capture_image()
@@ -149,10 +146,10 @@ class BoardPosedPlacements:
         self,
         *,
         robot: ICapturePlacementRobot,
-        placements: Iterable[PlacementPose | PlacementInfo | str] | None = None,
+        placements: Iterable[PlacementPose | str] | None = None,
         create_annotations: bool = True,
         save_as: canvas2d.FSPathLike | None = None,
-    ) -> dict[str, tuple[PlacementInfo, VisionImage]]:
+    ) -> dict[str, tuple[PlacementPose, VisionImage]]:
         """Takes pictures of all placements or each given placement using the pick and place top camera."""
         results = {}
 
@@ -163,17 +160,15 @@ class BoardPosedPlacements:
             placements = self
 
         for n, placement_ in enumerate(placements):
-            placement = self.get_placement(placement_)
+            placement = self[placement_]
             ss = self.capture_placement(
                 robot=robot,
                 placement=placement,
                 create_annotations=create_annotations,
-                save_as=save_as.with_stem(f"{save_as.stem}-{placement.info.reference}")
-                if save_as is not None
-                else None,
+                save_as=save_as.with_stem(f"{save_as.stem}-{placement.reference}") if save_as is not None else None,
                 color=colormaps.nth(colormaps.qualitative_light(), n),
             )
-            results[placement.info.reference] = (placement, ss)
+            results[placement.reference] = (placement, ss)
 
         return results
 

@@ -5,24 +5,21 @@
 from glimmer.common.testing.image_diff import assert_images
 from glimmer.vision import Annotator
 
-from ._test_helpers import (
-    create_reference_board_pose,
-    load_fid1_reference_image,
-    load_reference_placements,
-)
+from . import reference_data
 from .board_pose import BoardPose
 from .board_posed_placements import BoardPosedPlacements
 
 
-def create_board_posed_placements():
-    return BoardPosedPlacements(
-        board_pose=create_reference_board_pose(),
-        placements=load_reference_placements(),
+def create_reference_board_posed_placements() -> BoardPosedPlacements:
+    board_pose = reference_data.create_board_pose()
+    return BoardPosedPlacements.create(
+        board_pose=board_pose,
+        placement_poses=reference_data.create_placement_poses(),
     )
 
 
 def test_bbox():
-    posed_placements = create_board_posed_placements()
+    posed_placements = create_reference_board_posed_placements()
     bb = posed_placements.bbox(include_origin=False)
     assert bb.left == 5.7500
     assert bb.right == 69.2500
@@ -31,7 +28,7 @@ def test_bbox():
 
 
 def test_bbox_include_origin():
-    posed_placements = create_board_posed_placements()
+    posed_placements = create_reference_board_posed_placements()
     bb = posed_placements.bbox(include_origin=True)
     assert bb.left == 0
     assert bb.right == 69.2500
@@ -40,12 +37,12 @@ def test_bbox_include_origin():
 
 
 def test_world_bbox():
-    posed_placements = BoardPosedPlacements(
+    posed_placements = BoardPosedPlacements.create(
         board_pose=BoardPose.create_from_position_and_rotation(
             position=(100, 100),
             rotation=90,
         ),
-        placements=load_reference_placements(),
+        placement_poses=reference_data.create_placement_poses(),
     )
     bb = posed_placements.world_bbox(include_origin=False)
     # Board is translated by 100,100 and rotated 90 deg (counter-clockwise)
@@ -65,11 +62,10 @@ def test_world_bbox():
 
 
 def test_draw_placements():
-    img = load_fid1_reference_image()
-    ann = Annotator(img)
+    ann = Annotator(reference_data.create_fiducial_image())
     ann.zoom(scale=0.2, center=(0, 0), space="camera")
 
-    posed_placements = create_board_posed_placements()
+    posed_placements = create_reference_board_posed_placements()
 
     posed_placements.draw_placements(annotator=ann)
 
@@ -77,11 +73,10 @@ def test_draw_placements():
 
 
 def test_draw_pose_and_bbox():
-    img = load_fid1_reference_image()
-    ann = Annotator(img)
+    ann = Annotator(reference_data.create_fiducial_image())
     ann.zoom(scale=0.05, center=(0, 0), space="camera")
 
-    posed_placements = create_board_posed_placements()
+    posed_placements = create_reference_board_posed_placements()
 
     posed_placements.draw_pose_and_bbox(annotator=ann)
 
@@ -89,11 +84,10 @@ def test_draw_pose_and_bbox():
 
 
 def test_draw():
-    img = load_fid1_reference_image()
-    ann = Annotator(img)
+    ann = Annotator(reference_data.create_fiducial_image())
     ann.zoom(scale=0.2, center=(0, 0), space="camera")
 
-    posed_placements = create_board_posed_placements()
+    posed_placements = create_reference_board_posed_placements()
 
     posed_placements.draw(annotator=ann)
 
@@ -101,12 +95,12 @@ def test_draw():
 
 
 def test_create_visualization():
-    posed_placements = BoardPosedPlacements(
+    posed_placements = BoardPosedPlacements.create(
         board_pose=BoardPose.create_from_position_and_rotation(
             position=(100, 100),
             rotation=120,
         ),
-        placements=load_reference_placements(),
+        placement_poses=reference_data.create_placement_poses(),
     )
 
     result = posed_placements.create_visualization()

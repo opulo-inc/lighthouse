@@ -13,13 +13,13 @@ from pathlib import Path
 from glimmer.common import logging
 from glimmer.common.geometry import AngleOrDegrees, Vec2Like
 from glimmer.simulator import BoardInfo, Simulator
-from glimmer.vision.annotation import Annotator
+from glimmer.vision import Annotator
 
-from ._test_helpers import load_reference_placements
+from . import reference_data
 from .board_pose_measurement import BoardPoseMeasurer
 from .board_posed_placements import BoardPosedPlacements
 from .calibration.simulated_robots import SimulatedCameraRobot
-from .placement_info import PlacementInfo
+from .placement_pose import PlacementPose
 
 
 @dataclass(kw_only=True)
@@ -30,7 +30,7 @@ class SimulatedRobot(SimulatedCameraRobot):
 def simulate_once(
     *,
     board: BoardInfo | str,
-    placements: dict[str, PlacementInfo],
+    placement_poses: dict[str, PlacementPose],
     fiducial_world_positions: dict[str, Vec2Like],
     board_position: Vec2Like = (0, 0),
     board_rotation: AngleOrDegrees = 0,
@@ -52,18 +52,18 @@ def simulate_once(
     measurer = BoardPoseMeasurer()
 
     for ref, world_pos in fiducial_world_positions.items():
-        placement = placements[ref]
+        placement = placement_poses[ref]
         measurer.measure_fiducial(
             ref=placement.reference,
             seeker=seeker,
-            board_position=placement.position,
+            board_position=placement.local_position,
             approx_world_position=world_pos,
         )
 
     pose = measurer.estimate_board_pose()
-    posed = BoardPosedPlacements(
+    posed = BoardPosedPlacements.create(
         board_pose=pose,
-        placements=placements,
+        placement_poses=placement_poses,
     )
 
     if save_as:
@@ -87,11 +87,11 @@ def _main():
 
     args = parser.parse_args()
 
-    placements = load_reference_placements()
+    placement_poses = reference_data.create_placement_poses()
 
     simulate_once(
         board="ftp",
-        placements=placements,
+        placement_poses=placement_poses,
         fiducial_world_positions={
             "FID1": tuple(args.fid_1),
             "FID2": tuple(args.fid_2),

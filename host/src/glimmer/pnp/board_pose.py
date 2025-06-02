@@ -4,6 +4,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cached_property
 
 from glimmer.common.geometry import (
     Angle,
@@ -18,7 +19,7 @@ from glimmer.common.geometry import (
 from glimmer.common.geometry.homography import estimate_affine_2d
 
 
-@dataclass(slots=True, frozen=True, kw_only=True)
+@dataclass(frozen=True, kw_only=True)
 class BoardPose:
     """A board's pose describes a board's position and orientation in world space.
 
@@ -71,6 +72,16 @@ class BoardPose:
             world=SpatialTransform(estimated),
         )
 
+    @cached_property
+    def world_position(self) -> Vec2:
+        """The board pose's position in world space. The position is the local origin (0, 0) mapped to world space."""
+        return self.board_to_world((0, 0))
+
+    @cached_property
+    def world_rotation(self) -> Angle:
+        """The board pose's total rotation around its local origin."""
+        return (self.board_to_world((1, 0)) - self.board_to_world((0, 0))).angle()
+
     def board_to_image_transform(self, camera_pose: CameraPose | HasCameraPose) -> SpatialTransform:
         """Returns a `SpatialTransform` for mapping *board* to *image* space.
 
@@ -89,13 +100,3 @@ class BoardPose:
     def world_to_board(self, v: Vec2Like) -> Vec2:
         """Shortcut to `self.world.forward.map.point()`"""
         return self.world.forward.map_point(v)
-
-    @property
-    def position(self) -> Vec2:
-        """The board pose's position in world space. The position is the local origin (0, 0) mapped to world space."""
-        return self.board_to_world((0, 0))
-
-    @property
-    def rotation(self) -> Angle:
-        """The board pose's total rotation around its local origin."""
-        return (self.board_to_world((1, 0)) - self.board_to_world((0, 0))).angle()

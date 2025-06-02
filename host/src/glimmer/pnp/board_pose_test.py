@@ -99,7 +99,7 @@ def test_create_from_corresponding_points_rotated():
         assert pose.world_to_board(world).is_close(board, rel=1e-07)
         assert pose.board_to_world(board).is_close(world, rel=1e-07)
 
-    assert pose.rotation.degrees == 90
+    assert pose.world_rotation.degrees == 90
 
 
 def test_board_to_image_transform():

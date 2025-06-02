@@ -1,23 +1,34 @@
 # Copyright (c) 2025 Opulo, Inc
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
-# Copyright (c) 2024 Opulo, Inc
-# Published under the Mozilla Public License
-# Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from glimmer.common import resources
-from glimmer.common.geometry import CameraPose, Matrix3, SpatialTransform, Vec2
+from glimmer.common.geometry import Angle, CameraPose, Matrix3, SpatialTransform, Vec2
 from glimmer.vision.image import VisionImage
 
 from .board_pose import BoardPose
-from .placement_info import load_placement_file
+from .placement_pose import PlacementPose
+from .position_file import PositionFileItem, load_position_file
 
 
-def load_reference_placements():
-    return load_placement_file(resources.datasets_path("placement-data/ftp-top.pos"))
+def create_position_file_items() -> dict[str, PositionFileItem]:
+    return load_position_file(resources.datasets_path("placement-data/ftp-top.pos"))
 
 
-def create_reference_board_pose():
+def create_placement_poses(board_pose: BoardPose | None = None):
+    items = create_position_file_items()
+    return {
+        k: PlacementPose(
+            reference=v.reference,
+            local_position=v.position,
+            local_rotation=Angle(degrees=v.rotation),
+            board_pose=board_pose,
+        )
+        for k, v in items.items()
+    }
+
+
+def create_board_pose():
     """A "real" board pose taken from an FTP board.
 
     | Ref    | Board position       | World position                         |
@@ -45,7 +56,7 @@ def create_reference_board_pose():
     )
 
 
-def create_reference_camera_pose(position: Vec2 | None = None):
+def create_camera_pose(position: Vec2 | None = None):
     if position is None:
         position = Vec2(392.655, 229.996)
     return CameraPose.create_from_camera_matrix(
@@ -55,8 +66,8 @@ def create_reference_camera_pose(position: Vec2 | None = None):
     )
 
 
-def load_fid1_reference_image():
+def create_fiducial_image():
     return VisionImage.load(
         resources.path("v3/top-camera/ftp/fid-1-x-392.655-y-229.996.webp"),
-        camera_pose=create_reference_camera_pose(),
+        camera_pose=create_camera_pose(),
     )

@@ -4,11 +4,11 @@
 
 from glimmer.common import resources
 
-from .placement_info import load_placement_file
+from .position_file import load_position_file
 
 
-def test_load_placement_file():
-    placements = load_placement_file(resources.datasets_path("placement-data/ftp-top.pos"))
+def test_load_position_file():
+    placements = load_position_file(resources.datasets_path("placement-data/ftp-top.pos"))
 
     assert len(placements) == 83
 
