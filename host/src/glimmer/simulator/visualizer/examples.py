@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.pnp._test_helpers import load_reference_placements
+from glimmer.pnp import reference_data
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.simulator.simulator import Simulator
 from glimmer.vision.image_grid_chart import ImageGridChart
@@ -110,19 +110,21 @@ def render_board_with_parts_example():
     sim = Simulator()
     v, m = sim.visualizer, sim.lumen
 
-    board = m.add_board("ftp", (250, 200), 15)
-    board_pose = board.pose()
+    m.add_board("ftp", (250, 200), 15)
 
-    placements = load_reference_placements()
-    posed_placements = BoardPosedPlacements(board_pose=board_pose, placements=placements)
+    position_file_items = reference_data.create_position_file_items()
+    posed_placements = BoardPosedPlacements(
+        board_pose=reference_data.create_board_pose(),
+        placement_poses=reference_data.create_placement_poses(),
+    )
 
     for placement in posed_placements:
-        if placement.info.reference.startswith("FID"):
+        if placement.reference.startswith("FID"):
             continue
         m.add_part(
-            placement.info.package,
-            position=placement.world_position(),
-            rotation=placement.world_rotation(),
+            position_file_items[placement.reference].package,
+            position=placement.world_position,
+            rotation=placement.world_rotation,
         )
 
     rendered = v.render_board()
