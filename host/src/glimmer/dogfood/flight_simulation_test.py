@@ -9,7 +9,7 @@ import numpy as np
 from glimmer.common.geometry import Vec2
 from glimmer.common.testing import OnFailFixture
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
-from glimmer.pnp.placement_info import PlacementInfo
+from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.simulator import PartInfo, Simulator
 
 from .flight_simulation import FlightSimulation
@@ -25,22 +25,25 @@ def test_check_board_placements_consistency(onfail: OnFailFixture):
     board = lumen.datum_board
 
     # Generate parts
-    parts_and_placements = [
-        (PartInfo.load("R_0603_1608Metric"), PlacementInfo(reference=f"R{int(x)}", position=Vec2(x, 0), rotation=r))
+    parts_and_poses = [
+        (
+            PartInfo.load("R_0603_1608Metric"),
+            PlacementPose(reference=f"R{int(x)}", local_position=Vec2(x, 0), local_rotation=r),
+        )
         for x, r in np.linspace([0, -360], [20, 360], num=10)
     ]
-    placement_poses = BoardPosedPlacements(
-        board_pose=board.pose(), placements=[placement for _, placement in parts_and_placements]
+    placement_poses = BoardPosedPlacements.create(
+        board_pose=board.pose(), placement_poses=[placement for _, placement in parts_and_poses]
     )
 
     # Add the parts directly to the simulator
-    for part, placement in parts_and_placements:
+    for part, placement in parts_and_poses:
         pose = placement_poses[placement.reference]
-        lumen.add_part(part, position=pose.world_position(), rotation=pose.world_rotation())
+        lumen.add_part(part, position=pose.world_position, rotation=pose.world_rotation)
 
     # Use JobSimulation to check the part placements.
     job_sim = FlightSimulation(simulator=simulator)
-    result = job_sim.check_board_placements(board=board, parts_and_placements=parts_and_placements)
+    result = job_sim.check_board_placements(board=board, parts_and_poses=parts_and_poses)
 
     onfail(result.save_images)
 

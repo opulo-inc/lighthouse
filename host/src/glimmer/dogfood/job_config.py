@@ -7,9 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal, SupportsFloat
 
-from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like
+from glimmer.common.geometry import Angle, AngleOrDegrees, Vec2, Vec2Like
 from glimmer.pnp.board_pose import BoardPose
-from glimmer.pnp.placement_info import PlacementInfo
 from glimmer.pnp.placement_pose import PlacementPose
 
 
@@ -33,19 +32,16 @@ class JobConfig:
             placements = {}
             for placement_data in board_data.pop("placements", []):
                 placement = PlacementConfig(
-                    info=PlacementInfo(
-                        reference=placement_data["reference"],
-                        value=placement_data["value"],
-                        package=placement_data.get("package", ""),
-                        position=Vec2(placement_data["position"]),
-                        rotation=placement_data["rotation"],
-                        side=placement_data.get("side", "top"),
-                    ),
+                    reference=placement_data["reference"],
+                    value=placement_data["value"],
+                    package=placement_data.get("package", ""),
+                    position=Vec2(placement_data["position"]),
+                    rotation=placement_data["rotation"],
                     part=placement_data.get("part"),
                     is_enabled=placement_data.get("is_enabled", True),
                     is_fiducial=placement_data.get("is_fiducial", False),
                 )
-                placements[placement.info.reference] = placement
+                placements[placement.reference] = placement
 
             board = BoardConfig(placements=placements, **board_data)
             inst.boards[board.name] = board
@@ -77,33 +73,32 @@ class BoardConfig:
     def fiducial_rough_pose(self, fiducial_reference: str) -> PlacementPose:
         rough_board_pose = self.rough_pose()
         fiducial_placement = self.placements[fiducial_reference]
-        return PlacementPose(fiducial_placement.info, board_pose=rough_board_pose)
+        return fiducial_placement.pose().with_board_pose(board_pose=rough_board_pose)
 
     def placeable_placements(self) -> dict[str, PlacementConfig]:
         return {ref: p for ref, p in self.placements.items() if p.is_placeable()}
 
-    def placeable_infos_and_parts(self) -> list[tuple[str, PlacementInfo]]:
-        return [
-            (p.part, p.info)
-            for p in self.placeable_placements().values()
-            if p.part
-            is not None  # NOTE: This part isn't strictly required, but the type checker doesn't know part can't be None.
-        ]
 
-
-@dataclass
+@dataclass(kw_only=True)
 class PlacementConfig:
-    info: PlacementInfo
+    reference: str
+    value: str
+    package: str | None
+    position: Vec2Like
+    rotation: AngleOrDegrees
     part: str | None
     is_enabled: bool = True
     is_fiducial: bool = False
 
-    @property
-    def reference(self) -> str:
-        return self.info.reference
-
     def is_placeable(self) -> bool:
         return self.part is not None and self.is_enabled and not self.is_fiducial
+
+    def pose(self) -> PlacementPose:
+        return PlacementPose(
+            reference=self.reference,
+            local_position=Vec2(self.position),
+            local_rotation=Angle(degrees=self.rotation),
+        )
 
 
 @dataclass

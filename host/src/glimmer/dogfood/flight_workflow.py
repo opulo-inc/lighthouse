@@ -42,8 +42,8 @@ class FlightWorkflow:
     async def _run_board(self, board_config: BoardConfig):
         board_pose = self.component.get_board_pose(board_config.name)
         placement_configs = board_config.placeable_placements()
-        placement_infos = {ref: p.info for ref, p in placement_configs.items()}
-        placement_poses = BoardPosedPlacements(board_pose=board_pose, placements=placement_infos)
+        placement_poses = {k: v.pose() for k, v in placement_configs.items()}
+        placement_poses = BoardPosedPlacements.create(board_pose=board_pose, placement_poses=placement_poses)
 
         self.component.on_board_started(board_name=board_config.name)
 
@@ -66,8 +66,8 @@ class FlightWorkflow:
         part_config = self.component.get_part_config(part_name)
         nozzle = part_config.nozzle
 
-        target_rotation = placement_pose.world_rotation()
-        target_position = placement_pose.world_position()
+        target_rotation = placement_pose.world_rotation
+        target_position = placement_pose.world_position
 
         report_context = dict(
             board_name=board_name, placement_reference=placement.reference, part_name=part_name, nozzle=nozzle

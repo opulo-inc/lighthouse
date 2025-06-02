@@ -31,7 +31,6 @@ from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Ve
 from glimmer.common.numpy_ext import Float64Array1D
 from glimmer.common.paths import PathLikeOrStr
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
-from glimmer.pnp.placement_info import PlacementInfo
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.vision import Annotation, Annotator, VisionImage
 
@@ -122,26 +121,26 @@ class FlightSimulation:
     def check_board_placements(
         self,
         board: sim.Board | JobBoardName,
-        parts_and_placements: Sequence[tuple[sim.PartInfo | JobPartName, PlacementInfo]],
+        parts_and_poses: Sequence[tuple[sim.PartInfo | JobPartName, PlacementPose]],
     ) -> CheckPlacementsResult:
         lumen: sim.Lumen = self.simulator.lumen
 
         if isinstance(board, str):
             board = self.boards[board]
 
-        parts_and_placements_ = [
+        parts_and_poses_ = [
             (part if isinstance(part, sim.PartInfo) else self.part_infos[part], placement)
-            for part, placement in parts_and_placements
+            for part, placement in parts_and_poses
         ]
 
-        expected_poses = BoardPosedPlacements(
+        expected_poses = BoardPosedPlacements.create(
             board_pose=board.pose(),
-            placements=[placement for _, placement in parts_and_placements],
+            placement_poses=[placement for _, placement in parts_and_poses],
         )
 
         items = {}
 
-        for part, placement in parts_and_placements_:
+        for part, placement in parts_and_poses_:
             reference = placement.reference
             expected_pose = expected_poses[reference]
 
@@ -149,10 +148,10 @@ class FlightSimulation:
             # This doesn't matter much right now, since at that point we'd consider the part to have failed anyway,
             # but could be something that comes up in the future. This could be replaced by somehow keeping track
             # of the context of a part placed in the simulator, but it's not worth all that for now.
-            actual_part = lumen.find_part_by_xy(expected_pose.world_position(), tolerance=1e-1)
+            actual_part = lumen.find_part_by_xy(expected_pose.world_position, tolerance=1e-1)
 
             items[placement.reference] = CheckPlacementsResultItem(
-                placement=placement,
+                reference=placement.reference,
                 expected_part=part,
                 actual_part=actual_part,
                 expected_pose=expected_pose,
@@ -225,7 +224,7 @@ class CheckPlacementsResult:
 
 @dataclass
 class CheckPlacementsResultItem:
-    placement: PlacementInfo
+    reference: str
     expected_part: sim.PartInfo
     actual_part: sim.Part | None
     expected_pose: PlacementPose
@@ -254,22 +253,22 @@ class CheckPlacementsResultItem:
     def positional_difference(self) -> Vec2 | None:
         if not self.actual_part:
             return None
-        return self.expected_pose.world_position() - self.actual_part.xy()
+        return self.expected_pose.world_position - self.actual_part.xy()
 
     @functools.cached_property
     def rotational_difference(self) -> Angle | None:
         if not self.actual_part:
             return None
-        return self.expected_pose.world_rotation() - self.actual_part.r()
+        return self.expected_pose.world_rotation - self.actual_part.r()
 
     @functools.cached_property
     def expected_obb(self) -> OBBox2:
         return OBBox2.create_from_bbox2(self.expected_part.bbox2()).replace(
-            center=self.expected_pose.world_position(), rotation=self.expected_pose.world_rotation()
+            center=self.expected_pose.world_position, rotation=self.expected_pose.world_rotation
         )
 
     def draw(self, annotator: Annotator):
-        reference = self.placement.reference
+        reference = self.reference
         error = self.error
         expected_obb = self.expected_obb
         actual_xy = self.actual_part.xy() if self.actual_part is not None else None
