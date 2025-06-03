@@ -392,10 +392,10 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture):
 
     pose = app.get_measured_board_pose("ftp")
     assert pose is not None
-    assert pose.position.is_close(Vec2(300, 200), 1e-3), (
+    assert pose.world_position.is_close(Vec2(300, 200), 1e-3), (
         "should have set the board position close to the simulated board position"
     )
-    assert pose.rotation.degrees == pytest.approx(0, 1e-1, 1e-1), (
+    assert pose.world_rotation.degrees == pytest.approx(0, 1e-1, 1e-1), (
         "should have set the board rotation close to the simulated board rotation"
     )
 
@@ -484,13 +484,13 @@ def test_flight_workflow_single_placement(app_factory: AppFactoryFixture):
     # Check simulator state and make sure a part was grabbed and placed.
 
     board_config = app.get_job_config().boards["ftp"]
-    parts_and_placements = [
-        ("LED_1", board_config.placements["D1"].info),
+    parts_and_poses = [
+        ("LED_1", board_config.placements["D1"].pose()),
     ]
 
     result = flight_sim.check_board_placements(
         "ftp",
-        parts_and_placements,
+        parts_and_poses,
     )
 
     result.assert_self()
@@ -537,7 +537,7 @@ def test_flight_workflow_full_job(config_name: str, app_factory: AppFactoryFixtu
 
     board_config = app.get_job_config().boards[config_name]
     parts_and_placements = [
-        (p.part, p.info) for p in board_config.placeable_placements().values() if p.part is not None
+        (p.part, p.pose()) for p in board_config.placeable_placements().values() if p.part is not None
     ]
 
     result = flight_sim.check_board_placements(
@@ -546,5 +546,4 @@ def test_flight_workflow_full_job(config_name: str, app_factory: AppFactoryFixtu
     )
 
     result.save_images()
-
     result.assert_self()
