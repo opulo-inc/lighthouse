@@ -9,12 +9,13 @@ import time
 import typing
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 import pydantic
 from ulid import ULID
 
-from glimmer.common import app_paths
+from glimmer.common import app_paths, json_seq
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.dataclasses_ext import DataclassInstance
 from glimmer.common.geometry import Angle, OBBox2, Vec2, Vec3
@@ -24,27 +25,46 @@ from glimmer.pnp.placement_pose import PlacementPose
 from .job_config import JobConfig
 
 
-@dataclass
+@dataclass(kw_only=True)
 class JobReport:
     config: JobConfig
 
     ulid: str = field(default_factory=lambda: str(ULID())[:10], init=False)
     timeline: list[TimelineItem] = field(default_factory=list, init=False)
 
+    def __post_init__(self):
+        self._save_config()
+
     def add(self, item: TimelineItem):
         n = len(self.timeline)
-        item = _save_image_attachments(item, lambda field_name: self.working_directory() / f"{n:03d}-{field_name}.png")
+        item = _save_image_attachments(
+            instance=item,
+            destination=self.path,
+            get_image_filename=lambda field_name: f"{n:03d}-{field_name}.png",
+        )
+        self._save_timeline_item(item)
         self.timeline.append(item)
 
-    def working_directory(self) -> Path:
+    @cached_property
+    def path(self) -> Path:
         path = app_paths.state() / "reports" / f"{self.ulid}"
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    def serialize(self):
-        adapter = pydantic.TypeAdapter(JobReport)
-        json_data = adapter.dump_json(self, indent=2, serialize_as_any=True)
+    def _serialize(self, type: type, value: typing.Any):
+        adapter = pydantic.TypeAdapter(type)
+        json_data = adapter.dump_json(value, indent=2, serialize_as_any=True)
         return json_data
+
+    def _save_config(self):
+        serialized = self._serialize(JobConfig, self.config)
+        config_dest = self.path / "config.json"
+        config_dest.write_bytes(serialized)
+
+    def _save_timeline_item(self, item: TimelineItem):
+        serialized = self._serialize(TimelineItem, item)
+        timeline_dest = self.path / "timeline.json"
+        json_seq.append(timeline_dest, serialized)
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -55,13 +75,16 @@ class TimelineItem:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class SavedImageAttachment:
-    path: Path
+    filename: str
+    # TODO: Include camera pose and such?
 
 
 type ImageAttachment = IImageBitmap | SupportsToImage | SavedImageAttachment
 
 
-def _save_image_attachments[T: DataclassInstance](instance: T, dest: Callable[[str], Path]) -> T:
+def _save_image_attachments[T: DataclassInstance](
+    instance: T, destination: Path, get_image_filename: Callable[[str], str]
+) -> T:
     hints = typing.get_type_hints(instance.__class__)
     for field_ in dataclasses.fields(instance):
         field_name = field_.name
@@ -70,9 +93,10 @@ def _save_image_attachments[T: DataclassInstance](instance: T, dest: Callable[[s
             value = getattr(instance, field_name)
 
             if not isinstance(value, SavedImageAttachment):
-                image_dest = dest(field_name)
+                filename = get_image_filename(field_name)
+                image_dest = destination / filename
                 value.to_image().save(image_dest)
-                instance = dataclasses.replace(instance, **{field_name: SavedImageAttachment(path=image_dest)})
+                instance = dataclasses.replace(instance, **{field_name: SavedImageAttachment(filename=filename)})
 
     return instance
 
