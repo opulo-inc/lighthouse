@@ -170,15 +170,14 @@ def test_part_aligner_align_once_no_op():
         create_part_detection_result(OBBox2((0, 0), (5, 10), 0)),
     ]
 
-    result = aligner.align_once(
+    step_result = aligner.align_once(
         target_rotation=0,
         nozzle_position=Vec2(0, 0),
         nozzle_rotation=0,
     )
 
-    assert result.delta_position == (0, 0)
-    assert result.delta_rotation.degrees == 0
-    assert aligner.results == [result]
+    assert step_result.delta_position == (0, 0)
+    assert step_result.delta_rotation.degrees == 0
     assert host.moves == [(0, 0, 0)]
 
 
@@ -209,9 +208,9 @@ def test_part_aligner_align_no_op():
 
     result = aligner.align(target_rotation=0)
 
-    assert result.delta_position == (0, 0)
-    assert result.delta_rotation.degrees == 0
-    assert aligner.results == [result]
+    assert len(result.steps) == 1
+    assert result.total_linear_motion == (0, 0)
+    assert result.total_rotational_motion.degrees == 0
     assert host.moves == [(0, 0, 0)]
 
 
@@ -230,12 +229,12 @@ def test_part_aligner_align_two_step():
 
     result = aligner.align(target_rotation=0)
 
-    # The final delta position should be (0, 0), as the second iteration will have moved the part to the center.
-    assert result.delta_position == (0, 0)
-    assert result.delta_rotation.degrees == 0
+    # The total linear motion should counteract the slightly off center position returned by the first measurement.
+    assert result.total_linear_motion == (-1, -2)
+    assert result.total_rotational_motion.degrees == 0
 
     # Should have done two iterations.
-    assert len(aligner.results) == 2
+    assert len(result.steps) == 2
     assert host.moves == [
         # first move to the initial measurement location.
         (0, 0, 0),
@@ -260,13 +259,13 @@ def test_part_aligner_align_exhaust():
 
     result = aligner.align(target_rotation=0)
 
-    # The final delta position should be (-5, -6), as it should contain any remaining displacement from the last
-    # measurement, which had the part offset by (5, 6).
-    assert result.delta_position == (-5, -6)
-    assert result.delta_rotation.degrees == 0
-
     # Should have done 3 iterations.
-    assert len(aligner.results) == 3
+    assert len(result.steps) == 3
+    assert result.steps[0].delta_position == (-1, -2)
+    assert result.steps[1].delta_position == (3, 4)
+    assert result.steps[2].delta_position == (-5, -6)
+
+    # Check host moves
     assert host.moves == [
         # first move to the initial measurement location.
         (0, 0, 0),
@@ -275,6 +274,11 @@ def test_part_aligner_align_exhaust():
         # second move to the adjusted part location and third measurement location.
         (2, 2, 0),
     ]
+
+    # The total linear motion should match the difference between the first and second measurement and also be the
+    # same as the last movement made by the machine.
+    assert result.total_linear_motion == (2, 2)
+    assert result.total_rotational_motion.degrees == 0
 
 
 def test_part_aligner_align_detection_failure():

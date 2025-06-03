@@ -100,7 +100,7 @@ def test_align_part_simple(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug
     result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
 
     if save_debug_image_name:
-        result.create_timeline_chart().save(save_debug_image_name)
+        result.save_chart(save_debug_image_name)
 
     # Check the resulting saved pose
     nozzle_state = pnp.state().nozzles["left"]
@@ -126,7 +126,7 @@ def test_align_part_with_offsets(lumen: sim.Lumen, homed_pnp: PickAndPlace, save
     result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
 
     if save_debug_image_name:
-        result.create_timeline_chart().save(save_debug_image_name)
+        result.save_chart(save_debug_image_name)
 
     # Check the resulting saved pose - it should reflect the offsets we introduced when attaching the part.
     nozzle_state = pnp.state().nozzles["left"]
@@ -161,7 +161,7 @@ def test_pick_align_place_simple(lumen: sim.Lumen, homed_pnp: PickAndPlace, save
     result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
 
     if save_debug_image_name:
-        result.create_timeline_chart().save(save_debug_image_name)
+        result.save_chart(save_debug_image_name)
 
     # Place
     pnp.place_posed_part("left", *place_xyz)
@@ -191,7 +191,7 @@ def test_pick_align_place_with_offsets(lumen: sim.Lumen, homed_pnp: PickAndPlace
     result = pnp.align_part(nozzle="left", detector=detector, target_rotation=45)
 
     if save_debug_image_name:
-        result.create_timeline_chart().save(save_debug_image_name)
+        result.save_chart(save_debug_image_name)
 
     # Place
     pnp.place_posed_part("left", *place_xyz)

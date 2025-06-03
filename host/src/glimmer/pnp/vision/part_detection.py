@@ -107,12 +107,12 @@ class _ResultCommon:
 
         return self.image.timeline.add(annotation=ann, key=key, label=f"{count} keypoints")
 
-    def create_timeline_chart(self) -> ImageGridChart:
+    def create_chart(self) -> ImageGridChart:
         self.create_annotations()
         return self.image.timeline.create_chart()
 
-    def save_timeline_chart(self, path: canvas2d.FSPathLike):
-        return self.create_timeline_chart().save(path)
+    def save_chart(self, path: canvas2d.FSPathLike):
+        return self.create_chart().save(path)
 
 
 @dataclass(kw_only=True)
@@ -171,14 +171,17 @@ class PartDetectionError(DetectionError):
         max_distance_from_center: float = 0,
     ):
         self.result = _ResultCommon(
-            image=image, contours=contours, corners=corners, max_distance_from_center=max_distance_from_center
+            image=image,
+            contours=contours,
+            corners=corners,
+            max_distance_from_center=max_distance_from_center,
         )
         super().__init__("could not detect part", image=image)
 
     @override
-    def create_timeline_chart(self) -> ImageGridChart:
+    def create_chart(self) -> ImageGridChart:
         self.result.create_annotations()
-        return super().create_timeline_chart()
+        return super().create_chart()
 
 
 def detect_part(

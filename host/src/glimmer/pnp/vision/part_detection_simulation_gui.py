@@ -52,9 +52,9 @@ def _main():
                 detector=detector,
                 simulator=simulator,
             )
-            chart = result.create_timeline_chart()
+            chart = result.create_chart()
         except PartDetectionError as err:
-            chart = err.create_timeline_chart()
+            chart = err.create_chart()
 
         cv2.imshow(win, VisionImage(chart.canvas).to_colorspace("BGRA").mat)
 

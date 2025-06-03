@@ -15,7 +15,7 @@ from glimmer.simulator import PartInfo, Simulator
 from glimmer.vision import VisionImage
 
 from .part_alignment_simulation import simulate_once
-from .vision.part_detection import PartDetectionError, PartDetector
+from .vision.part_detection import PartDetector
 
 
 def _main():
@@ -43,20 +43,17 @@ def _main():
             light_sensitivity=sensitivity,
         )
 
-        try:
-            aligner = simulate_once(
-                part=all_parts[show_part],
-                pick_offset=(pick_x, pick_y),
-                pick_rotation=pick_a,
-                nozzle_runout=((runout_x, runout_y, runout_r), runout_phase),
-                target_rotation=target_rotation,
-                detector=detector,
-                simulator=simulator,
-            )
-        except PartDetectionError:
-            return
+        result = simulate_once(
+            part=all_parts[show_part],
+            pick_offset=(pick_x, pick_y),
+            pick_rotation=pick_a,
+            nozzle_runout=((runout_x, runout_y, runout_r), runout_phase),
+            target_rotation=target_rotation,
+            detector=detector,
+            simulator=simulator,
+        )
 
-        chart = aligner.chart_results()
+        chart = result.create_chart()
 
         cv2.imshow(win, VisionImage(chart.canvas).to_colorspace("BGRA").mat)
 

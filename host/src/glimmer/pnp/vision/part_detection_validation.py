@@ -261,7 +261,7 @@ def try_one(input_: Input, *, save_timeline: bool = True) -> Result:
     pp_img = img.timeline.end() or img
 
     if save_timeline:
-        result.create_timeline_chart().save(f"results-{img.name}")
+        result.save_chart(f"results-{img.name}")
 
     result = Result(
         input=input_,

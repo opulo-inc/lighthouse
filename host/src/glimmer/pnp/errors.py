@@ -76,8 +76,8 @@ class DetectionError(PickAndPlaceError):
         self.image = image
         super().__init__(msg, *args)
 
-    def create_timeline_chart(self) -> ImageGridChart:
+    def create_chart(self) -> ImageGridChart:
         return self.image.timeline.create_chart()
 
-    def save_timeline_chart(self, path: canvas2d.FSPathLike):
-        return self.create_timeline_chart().save(path)
+    def save_chart(self, path: canvas2d.FSPathLike):
+        return self.create_chart().save(path)

@@ -46,7 +46,7 @@ def simulate_once(
         result = err
 
     if save_as:
-        result.save_timeline_chart(save_as)
+        result.save_chart(save_as)
         print(f"saved to {save_as}")
 
     return result

@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import argparse
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +15,7 @@ import numpy as np
 from glimmer.common import logging
 from glimmer.common.geometry import Angle, AngleOrDegrees, TupleXYR, Vec2Like
 from glimmer.common.geometry.vec2 import Vec2
+from glimmer.pnp.part_alignment import PartAlignmentResult
 from glimmer.simulator import Simulator
 
 from .calibration.simulated_robots import SimulatedNozzleRobot
@@ -40,8 +40,7 @@ def simulate_once(
     pick_rotation: AngleOrDegrees = 0,
     nozzle_runout: tuple[TupleXYR, float] = ((0, 0, 0), 0),
     simulator: Simulator | None = None,
-    save_as: Path | str | None = None,
-):
+) -> PartAlignmentResult | PartDetectionError:
     target_rotation = Angle(degrees=target_rotation)
 
     if simulator is None:
@@ -60,18 +59,13 @@ def simulate_once(
     )
 
     try:
-        aligner.align(
+        result = aligner.align(
             target_rotation=target_rotation,
         )
-
-        if save_as:
-            aligner.chart_results().save(save_as)
     except PartDetectionError as err:
-        if save_as:
-            err.save_timeline_chart(save_as)
-        raise
-
-    return aligner
+        return err
+    else:
+        return result
 
 
 def _main():
@@ -95,15 +89,16 @@ def _main():
     )
 
     if not args.pick_rotation_sweep:
-        simulate_once(
+        result = simulate_once(
             part=args.part,
             target_rotation=args.target_rotation,
             detector=detector,
             pick_rotation=args.pick_rotation,
             pick_offset=tuple(args.pick_offset),
             nozzle_runout=(tuple(args.runout_circle), args.runout_phase),
-            save_as=args.out,
         )
+
+        result.create_chart().save(args.out)
 
         logging.success(f"saved to {args.out}")
 
@@ -112,16 +107,15 @@ def _main():
     sweep_start, sweep_end = args.pick_rotation_sweep
     logging.info(f"sweeping from {sweep_start} to {sweep_end}, saving to {args.out}...")
     for pick_rotation in np.linspace(-sweep_start, sweep_end, num=20):
-        simulate_once(
+        result = simulate_once(
             part=args.part,
             target_rotation=args.target_rotation,
             detector=detector,
             pick_rotation=pick_rotation,
             pick_offset=tuple(args.pick_offset),
             nozzle_runout=(tuple(args.runout_circle), args.runout_phase),
-            save_as=args.out,
         )
-        time.sleep(0.1)
+        result.create_chart().save(args.out)
 
 
 if __name__ == "__main__":

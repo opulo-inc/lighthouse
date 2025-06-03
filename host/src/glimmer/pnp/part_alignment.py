@@ -47,17 +47,20 @@ Future work:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from functools import cached_property
+from dataclasses import dataclass, field
+from functools import cached_property, reduce
 from typing import Protocol
 
-from glimmer.common import colormaps, logging
+from loglady import Logger
+
+from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.geometry import Angle, AngleOrDegrees, Matrix3, OBBox2, Vec2, Vec2Like
-from glimmer.vision import Annotator, ImageGridChart, VisionImage
+from glimmer.vision import Annotator, Checkpoint, ImageGridChart, VisionImage
 
 from .vision.part_detection import PartDetectionFn, PartDetectionResult
 
 
+@dataclass(kw_only=True)
 class PartAligner:
     """Part aligner attempts to pose a part as close as possible to the target pose by iteratively:
 
@@ -74,39 +77,34 @@ class PartAligner:
     NOTE: All rotations are *counter-clockwise* in **camera**/**world** space. This matches KiCAD and the machine.
     """
 
-    def __init__(
-        self,
-        *,
-        move_fn: MoveFn,
-        capture_image_fn: SnapshotFn,
-        detect_fn: PartDetectionFn,
-    ):
-        """
-        Args:
-        - `move_fn(xy, a)` should move the nozzle to the given **camera space** x, y, and rotation.
-        - `capture_image_fn()` should return a `VisionImage` taken from the bottom camera.
-        - `detect_fn(img)` should typically be an instance of `PartDetector`.
-        """
-        super().__init__()
-        self.move_fn = move_fn
-        self.capture_image_fn = capture_image_fn
-        self.detect_fn = detect_fn
-        self.results: list[PartAlignmentResult] = []
-        self._log = logging.bind(prefix="part-aligner")
+    # TODO: Consider consolidating these function types into a single Robot protocol.
+    move_fn: MoveFn
+    """Should move the nozzle to the given **camera space** x, y, and rotation."""
+    capture_image_fn: SnapshotFn
+    """Should return a `VisionImage` taken from the bottom camera."""
+    detect_fn: PartDetectionFn
+    """Should typically be an instance of `PartDetector`."""
+
+    _log: Logger = field(default_factory=lambda: logging.bind(prefix="part-aligner"), init=False, repr=False)
 
     def align(
         self,
         target_rotation: AngleOrDegrees = 0,
         *,
         iterations: int = 3,
-        angular_tolerance: AngleOrDegrees = 0.1,
-        linear_tolerance: float = 0.01,
+        # NOTE: Stepper motors are typically 1.8 degrees per step, so accounting for image result and microstepping this
+        # is about as much as can be expected.
+        angular_tolerance: AngleOrDegrees = 0.2,
+        # NOTE: The typical bottom camera is about 0.03 mm per pixel, so this is about the best we can expect without
+        # attemping subpixel alignment.
+        linear_tolerance: float = 0.05,
     ) -> PartAlignmentResult:
         """Iteratively align the part.
 
         NOTE: Alignment always starts at position (0, 0) with the nozzle rotated to `target_rotation`.
         """
-        self.results = []
+
+        step_results: list[PartAlignmentStepResult] = []
 
         target_rotation = Angle(degrees=target_rotation)
         angular_tolerance = Angle(degrees=angular_tolerance)
@@ -115,35 +113,36 @@ class PartAligner:
 
         measure_position = Vec2(0, 0)
         nozzle_rotation = target_rotation
-        result = None
+        # result = None
 
         for n in range(1, iterations + 1):
             self._log.info(f"aligning (iteration {n}/{iterations})")
 
             self._log.debug(f"measuring at {measure_position::s} mm {nozzle_rotation::sh}")
 
-            result = self.align_once(
+            step_result = self.align_once(
                 target_rotation=target_rotation,
                 nozzle_position=measure_position,
                 nozzle_rotation=nozzle_rotation,
             )
+            step_results.append(step_result)
 
-            self._log.debug(f"{result.label()}")
+            self._log.debug(f"step complete. {step_result.label()}")
 
-            if result.is_below_tolerance(linear_tolerance=linear_tolerance, angular_tolerance=angular_tolerance):
+            if step_result.is_below_tolerance(linear_tolerance=linear_tolerance, angular_tolerance=angular_tolerance):
                 self._log.success(
                     f"remaining motion lower than tolerance of {linear_tolerance:0.3f} mm, {angular_tolerance:0.3z:sh}"
                 )
                 break
 
-            measure_position = result.next_nozzle_position
-            nozzle_rotation = result.next_nozzle_rotation
+            measure_position = step_result.next_nozzle_position
+            nozzle_rotation = step_result.next_nozzle_rotation
 
         else:
             self._log.info(f"alignment exhausted after {iterations} iterations")
 
-        assert result is not None
-        self._log.success(f"alignment complete, remaining motion: {result.label_motion()}")
+        result = PartAlignmentResult(steps=step_results)
+        self._log.success(f"alignment complete. {result.label()}")
         return result
 
     def align_once(
@@ -152,7 +151,7 @@ class PartAligner:
         target_rotation: AngleOrDegrees,
         nozzle_position: Vec2Like,  # NOTE: camera space!
         nozzle_rotation: AngleOrDegrees,
-    ) -> PartAlignmentResult:
+    ) -> PartAlignmentStepResult:
         """Perform a single alignment and measurement step."""
 
         target_rotation = Angle(degrees=target_rotation)
@@ -167,38 +166,14 @@ class PartAligner:
         detected = self.detect_fn(image)
 
         # Figure out a motion plan to align the pose
-        result = solve_alignment(
+        step_result = solve_alignment(
             detected=detected,
             target_rotation=target_rotation,
             nozzle_position=nozzle_position,
             nozzle_rotation=nozzle_rotation,
         )
-        self.results.append(result)
 
-        return result
-
-    @property
-    def result(self) -> PartAlignmentResult:
-        assert len(self.results), "must have run align() before calling result()"
-        return self.results[-1]
-
-    def chart_results(self) -> ImageGridChart:
-        images = [result.create_result_annotation() for result in self.results]
-
-        chart = ImageGridChart(
-            columns=1,
-            rows=len(images),
-            cell_size=(1280, 720),
-            row_labels=[f"{n}" for n in range(len(images))],
-            cell_have_labels=True,
-        )
-
-        for n, img in enumerate(images):
-            chart.draw_cell(0, n, image=img, label=img.label)
-
-        chart.draw()
-
-        return chart
+        return step_result
 
 
 class MoveFn(Protocol):
@@ -215,8 +190,89 @@ class SnapshotFn(Protocol):
     def __call__(self) -> VisionImage: ...
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, frozen=True)
 class PartAlignmentResult:
+    steps: list[PartAlignmentStepResult]
+
+    def label(self) -> str:
+        return (
+            f"iterations={len(self.steps)}, "
+            f"measured_size={self.measured_size::sh}, "
+            f"total_linear_motion={self.total_linear_motion::sh}, "
+            f"total_rotational_motion={self.total_rotational_motion::sh}, "
+            f"remaining_linear_motion={self.remaining_linear_motion::sh}, "
+            f"remaining_rotational_motion={self.remaining_rotational_motion::sh}"
+        )
+
+    @property
+    def total_motion(self) -> tuple[Vec2, Angle]:
+        return self.total_linear_motion, self.total_rotational_motion
+
+    @cached_property
+    def total_linear_motion(self) -> Vec2:
+        return reduce(lambda x, y: x + y, (step.delta_position for step in self.steps[:-1]), Vec2(0, 0))
+
+    @cached_property
+    def total_rotational_motion(self) -> Angle:
+        return reduce(lambda x, y: x + y, (step.delta_rotation for step in self.steps[:-1]), Angle(degrees=0))
+
+    @property
+    def remaining_motion(self) -> tuple[Vec2, Angle]:
+        return self.remaining_linear_motion, self.remaining_rotational_motion
+
+    @cached_property
+    def remaining_linear_motion(self) -> Vec2:
+        if len(self.steps) == 0:
+            return Vec2(0, 0)
+        return self.steps[-1].delta_position
+
+    @cached_property
+    def remaining_rotational_motion(self) -> Angle:
+        if len(self.steps) == 0:
+            return Angle(degrees=0)
+        return self.steps[-1].delta_rotation
+
+    @cached_property
+    def measured_obb(self) -> OBBox2:
+        return self.steps[-1].measured
+
+    @property
+    def measured_size(self) -> Vec2:
+        return self.measured_obb.size
+
+    @property
+    def images(self) -> list[VisionImage]:
+        return [step.image for step in self.steps]
+
+    @property
+    def original_images(self) -> list[Checkpoint]:
+        return [step.original_image for step in self.steps]
+
+    def create_chart(self) -> ImageGridChart:
+        images = [result.create_result_annotation() for result in self.steps]
+
+        chart = ImageGridChart(
+            columns=1,
+            rows=len(images),
+            cell_size=(1280, 720),
+            row_labels=[f"{n + 1}" for n in range(len(images))],
+            column_labels=["alignment iterations"],
+            cell_have_labels=True,
+        )
+
+        for n, img in enumerate(images):
+            chart.draw_cell(0, n, image=img, label=img.label)
+
+        chart.draw()
+
+        return chart
+
+    def save_chart(self, path: canvas2d.FSPathLike):
+        return self.create_chart().save(path)
+
+
+@dataclass(kw_only=True, frozen=True)
+class PartAlignmentStepResult:
     image: VisionImage
     detected: PartDetectionResult
 
@@ -238,7 +294,7 @@ class PartAlignmentResult:
         return f"measured={self.measured::sh}, target={self.target_rotation::sh}, {self.label_motion()})"
 
     def label_motion(self) -> str:
-        return f"Δθ={self.delta_rotation::sh} Δp={self.delta_position::sh}"
+        return f"Δp={self.delta_position::sh} Δθ={self.delta_rotation::sh}"
 
     def is_below_tolerance(self, linear_tolerance: float, angular_tolerance: AngleOrDegrees) -> bool:
         angular_tolerance = Angle(degrees=angular_tolerance).degrees
@@ -246,6 +302,10 @@ class PartAlignmentResult:
         return (
             abs(self.delta_rotation.degrees) < angular_tolerance and self.delta_position.magnitude() < linear_tolerance
         )
+
+    @property
+    def original_image(self) -> Checkpoint:
+        return self.image.timeline.start()
 
     @property
     def measured(self) -> OBBox2:
@@ -267,6 +327,7 @@ class PartAlignmentResult:
         m_dp = Matrix3.create_translation(self.delta_position)
         return self.obb_1.transform(m_dp)
 
+    @cached_property
     def rotational_motion_info(self) -> tuple[Vec2, Angle, Angle, float]:
         e = self.axis_of_rotation
         obb_0 = self.obb_0
@@ -279,6 +340,7 @@ class PartAlignmentResult:
 
         return e, t_0, t_1 - t_0, r
 
+    @cached_property
     def linear_motion_info(self):
         p_1 = self.obb_1.center
         p_2 = self.obb_2.center
@@ -348,9 +410,9 @@ class PartAlignmentResult:
         )
 
         # Motion path markers
-        start, end = self.linear_motion_info()
+        start, end = self.linear_motion_info
         ann.draw_arrow_marker(start, end, space="camera")
-        p, start, delta, r = self.rotational_motion_info()
+        p, start, delta, r = self.rotational_motion_info
         ann.draw_rotation_marker(p, start, delta, radius=r, draw_extension_lines=False, space="camera", color="last")
 
         return self.image.timeline.add(annotation=ann, key=key, label=self.label())
@@ -362,7 +424,7 @@ class PartAlignmentResult:
             return ann
 
         ann = self._make_annotator()
-        e, start, delta, r = self.rotational_motion_info()
+        e, start, delta, r = self.rotational_motion_info
 
         # Estimated orbit
         ann.draw_circle(
@@ -418,7 +480,7 @@ class PartAlignmentResult:
 
         # OBB after angular displacement
         ann.context.global_alpha = 0.9
-        p, start, delta, r = self.rotational_motion_info()
+        p, start, delta, r = self.rotational_motion_info
         ann.draw_rotation_marker(
             p,
             start,
@@ -453,7 +515,7 @@ def solve_alignment(
     target_rotation: Angle,
     nozzle_position: Vec2,
     nozzle_rotation: Angle,
-) -> PartAlignmentResult:
+) -> PartAlignmentStepResult:
     """Given a measured **pose** determine the motion (translation and rotation) needed to align it with a **target**
     pose."""
 
@@ -520,7 +582,7 @@ def solve_alignment(
     next_nozzle_position = nozzle_position + delta_p
     next_nozzle_rotation = nozzle_rotation + delta_theta
 
-    result = PartAlignmentResult(
+    result = PartAlignmentStepResult(
         image=detected.image,
         detected=detected,
         target_position=target_position,
