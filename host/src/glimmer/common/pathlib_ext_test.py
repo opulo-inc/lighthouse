@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from .paths import sanitize_filename, sanitize_path_name
+from .pathlib_ext import sanitize_filename, sanitize_path_name
 
 
 @pytest.mark.parametrize(
