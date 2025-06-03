@@ -178,10 +178,14 @@ a later point, more easily move to a different way of expressing this without to
 
 References:
 -   [statecharts]: A good introduction to statecharts and how they can be used to model complex workflows.
+-   [Co-routines as an alternative to state machines (2009)][bendersky-2009]: A good overview of the general idea of
+    using coroutines instead of state machines with a practical example of serial message framing.
 -   [Using Lua's coroutines in your game (2012)][fischer-2012]: Demonstrates using Lua coroutines for cutscenes,
     solving a similar use case to this.
 -   [State-based scripting in Uncharted 2: Among Thieves (2011)][naughty-dog-2011]: Shows a similar coroutine-based
     approach for implementing cutscenes and other scripted events in a game.
+-   [Cutscenes and coroutines in PICO-8][pico-8-cutscenes]: A more succint summary of the Lua coroutine approach, which
+    also links to [a further example][geckojsc-2016] of using the same approach for dialog.
 -   [Explicit continuations with Python coroutines (2018)][morestina-2018]: A low-level look at implementing
     suspend/resume with async/await in Python without `asyncio`.
 -   [How to pause/resume an asyncio app (2024)][m2-farzan-2024]: A more recent implementation of suspend/resume with
@@ -197,6 +201,9 @@ References:
 [morestina-2018]: https://morestina.net/blog/1253/continuations
 [m2-farzan-2024]: https://github.com/m2-farzan/asyncio-pause-resume
 [hass-2025]: https://developers.home-assistant.io/docs/data_entry_flow_index/
+[pico-8-cutscenes]: https://pico-8.fandom.com/wiki/CutscenesAndCoroutines
+[geckojsc-2016]: https://www.lexaloffle.com/bbs/?tid=3833
+[bendersky-2009]: https://eli.thegreenplace.net/2009/08/29/co-routines-as-an-alternative-to-state-machines/
 """
 
 from __future__ import annotations
