@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from glimmer.common.canvas2d import ImageBitmap
-from glimmer.common.paths import first_existing
+from glimmer.common.pathlib_ext import first_existing
 
 type Anchor = str | types.ModuleType | Path
 
@@ -38,7 +38,7 @@ def path(name: str, *, anchor: Anchor | None = None) -> Path:
     """Given a filename, tries to find it among the various resource directories. Raises a FileNotFoundError if the
     path isn't found in any resource directory."""
     resource_paths = all_paths(anchor)
-    result = first_existing(*(_maybe_join(p, name) for p in resource_paths))
+    result = first_existing(_maybe_join(p, name) for p in resource_paths)
 
     if result is None:
         msg = f"Could not find {name} in any of {', '.join(str(p) for p in resource_paths)}"

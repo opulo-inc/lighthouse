@@ -8,7 +8,7 @@ from pathlib import Path
 from ulid import ULID
 
 from glimmer.common import canvas2d, logging
-from glimmer.common.paths import UniquePath
+from glimmer.common.pathlib_ext import UniquePath
 
 
 def make_image_filename(

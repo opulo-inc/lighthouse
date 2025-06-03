@@ -29,7 +29,7 @@ import glimmer.simulator as sim
 from glimmer.common import colormaps
 from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like
 from glimmer.common.numpy_ext import Float64Array1D
-from glimmer.common.paths import PathLikeOrStr
+from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.vision import Annotation, Annotator, VisionImage
