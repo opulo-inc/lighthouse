@@ -5,6 +5,7 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import partial
 
 import numpy as np
 
@@ -13,7 +14,7 @@ from glimmer.common.geometry import CameraPose, Circle, SpatiallyMappedValue
 from glimmer.common.geometry.camera_pose import CameraPosedValue
 from glimmer.vision import Annotator, VisionImage
 
-from .fiducial_detection import detect_fiducials
+from .fiducial_detection import FiducialDetectionResult, detect_fiducials
 
 
 @dataclass(slots=True)
@@ -82,7 +83,7 @@ def load_fiducial_reference_dataset(name: str) -> FiducialReferenceDataSet:
     return FiducialReferenceDataSet(items, camera_pose)
 
 
-def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save_as: str | None = None, **kwargs):
+def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, **kwargs):
     run_results = FiducialDetectionRunResult(dataset=dataset, results=[])
 
     for ref in dataset.items:
@@ -93,15 +94,24 @@ def run_detect_fiducials_against_dataset(dataset: FiducialReferenceDataSet, save
             **kwargs,
         )
 
-        if save_as:
-            ann = Annotator(img.timeline.start())
-            ann.draw_circle_marker(*ref.known_px, space="image", label="ground truth")
-            if result:
-                for fid in result.fiducials:
-                    ann.draw_circle_marker(*fid.camera, space="camera", label=f"{fid.camera:0.2z:sh} mm")
-            img.timeline.add(annotation=ann, label="known")
-            ann.save(f"{save_as}-{ref.n}.webp")
+        img.timeline.add(
+            annotation=partial(create_ground_truth_annotation, img, result, ref),
+            label="ground truth comparison",
+            key="ground-truth",
+        )
+
         result = result.fiducials[0]
         run_results.results.append(result)
 
     return run_results
+
+
+def create_ground_truth_annotation(
+    img: VisionImage, result: FiducialDetectionResult | None, ref: FiducialReferenceData
+) -> Annotator:
+    ann = Annotator(img.timeline.start())
+    ann.draw_circle_marker(*ref.known_px, space="image", label="ground truth")
+    if result:
+        for fid in result.fiducials:
+            ann.draw_circle_marker(*fid.camera, space="camera", label=f"{fid.camera:0.2z:sh} mm")
+    return ann

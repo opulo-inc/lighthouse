@@ -32,4 +32,4 @@ def test_detect_fiducial_simple():
 
     assert r == pytest.approx(0.5, 1e-1, 1e-1)
 
-    assert_images("auto", result.create_timeline_chart())
+    assert_images("auto", result.create_chart())

@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol, override
 
+from glimmer.common import canvas2d
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle
 from glimmer.pnp.errors import DetectionError
@@ -39,15 +40,24 @@ class FiducialDetectionResult:
     image: VisionImage
     fiducials: list[CameraPosedValue[Circle]]
 
+    def __post_init__(self):
+        self.image.timeline.add(annotation=self._create_annotation, key="fiducials", label="fiducials")
+
     @property
     def fiducial(self) -> CameraPosedValue[Circle]:
         return self.fiducials[0]
 
-    def create_annotations(self) -> Annotation:
-        key = "fiducial-results"
-        if (ann := self.image.timeline.get_annotation(key)) is not None:
-            return ann
+    @property
+    def annotated_image(self) -> Annotation:
+        return self.image.timeline.get_annotation("fiducials")
 
+    def create_chart(self) -> ImageGridChart:
+        return self.image.timeline.create_chart()
+
+    def save_chart(self, path: canvas2d.FSPathLike):
+        return self.create_chart().save(path)
+
+    def _create_annotation(self):
         ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
         ann.draw_camera_pose()
@@ -56,11 +66,7 @@ class FiducialDetectionResult:
             l_n = f"{n}: " if len(self.fiducials) > 1 else ""
             ann.draw_circle_marker(*fiducial.camera, space="camera", label=f"{l_n}{fiducial.camera:0.2f:ds} mm")
 
-        return self.image.timeline.add(annotation=ann, key=key, label="fiducials")
-
-    def create_timeline_chart(self) -> ImageGridChart:
-        self.create_annotations()
-        return self.image.timeline.create_chart()
+        return ann
 
 
 def detect_fiducials(
@@ -80,7 +86,7 @@ def detect_fiducials(
     min_radius_px = radius_px * (1 - margin / 2)
     max_radius_px = radius_px * (1 + margin / 2)
 
-    groups = find_nested_circles(
+    circle_results = find_nested_circles(
         image,
         blur_ksize=19,
         min_radius=min_radius_px,
@@ -88,12 +94,12 @@ def detect_fiducials(
         canny_high_threshold=200,
     )
 
-    if not groups:
+    if circle_results is None or not circle_results.groups:
         msg = "no fiducials found"
         raise DetectionError(msg, image=image)
 
     # Grab the smallest circle in each group
-    smallest_circles = [group[-1] for group in groups]
+    smallest_circles = [group[-1] for group in circle_results.groups]
 
     # Sort fiducials by which are closest to the image center
     sorted_circles = sort_circles_by_distance_from_point_closest_first(smallest_circles, image.camera_pose.image_center)
