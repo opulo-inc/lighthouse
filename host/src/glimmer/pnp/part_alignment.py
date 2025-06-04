@@ -55,7 +55,7 @@ from loglady import Logger
 
 from glimmer.common import canvas2d, colormaps, format_units, logging
 from glimmer.common.geometry import Angle, AngleOrDegrees, Matrix3, OBBox2, Vec2, Vec2Like
-from glimmer.vision import Annotator, Checkpoint, ImageGridChart, VisionImage
+from glimmer.vision import Annotation, Annotator, Checkpoint, ImageGridChart, VisionImage
 
 from .vision.part_detection import PartDetectionFn, PartDetectionResult
 
@@ -140,7 +140,12 @@ class PartAligner:
         else:
             self._log.info(f"alignment exhausted after {iterations} iterations")
 
-        result = PartAlignmentResult(steps=step_results)
+        result = PartAlignmentResult(
+            steps=step_results,
+            target_rotation=target_rotation,
+            angular_tolerance=angular_tolerance,
+            linear_tolerance=linear_tolerance,
+        )
 
         self._log.success(f"alignment complete. {result.label()}")
         return result
@@ -193,16 +198,28 @@ class SnapshotFn(Protocol):
 @dataclass(kw_only=True, frozen=True)
 class PartAlignmentResult:
     steps: list[PartAlignmentStepResult]
+    target_rotation: Angle
+    angular_tolerance: AngleOrDegrees
+    linear_tolerance: float
 
     def label(self) -> str:
         return (
             f"iterations={len(self.steps)}, "
+            f"target_rotation={self.target_rotation::sh}, "
+            f"linear_tolerance={format_units.mm(self.linear_tolerance)}, "
+            f"angular_tolerance={self.angular_tolerance:0.3z:sh}, "
             f"measured_size={self.measured_size::sh}, "
+            f"measured_rotation={self.measured_rotation::sh}, "
             f"total_linear_motion={self.total_linear_motion::sh}, "
             f"total_rotational_motion={self.total_rotational_motion::sh}, "
             f"remaining_linear_motion={self.remaining_linear_motion::sh}, "
             f"remaining_rotational_motion={self.remaining_rotational_motion::sh}"
         )
+
+    @property
+    def final_step(self) -> PartAlignmentStepResult:
+        assert self.steps
+        return self.steps[-1]
 
     @property
     def total_motion(self) -> tuple[Vec2, Angle]:
@@ -224,21 +241,37 @@ class PartAlignmentResult:
     def remaining_linear_motion(self) -> Vec2:
         if len(self.steps) == 0:
             return Vec2(0, 0)
-        return self.steps[-1].delta_position
+        return self.final_step.delta_position
 
     @cached_property
     def remaining_rotational_motion(self) -> Angle:
         if len(self.steps) == 0:
             return Angle(degrees=0)
-        return self.steps[-1].delta_rotation
+        return self.final_step.delta_rotation
 
     @cached_property
     def measured_obb(self) -> OBBox2:
-        return self.steps[-1].measured
+        return self.final_step.measured
 
     @property
     def measured_size(self) -> Vec2:
         return self.measured_obb.size
+
+    @property
+    def measured_rotation(self) -> Angle:
+        return self.measured_obb.rotation
+
+    @property
+    def nozzle_position(self) -> Vec2:
+        return self.final_step.nozzle_position
+
+    @property
+    def nozzle_rotation(self) -> Angle:
+        return self.final_step.nozzle_rotation
+
+    @property
+    def annotated_image(self) -> Annotation:
+        return self.final_step.annotated_image
 
     @property
     def images(self) -> list[VisionImage]:
@@ -249,7 +282,7 @@ class PartAlignmentResult:
         return [step.original_image for step in self.steps]
 
     def create_chart(self) -> ImageGridChart:
-        images = [result.create_result_annotation() for result in self.steps]
+        images = [result.annotated_image for result in self.steps]
 
         chart = ImageGridChart(
             columns=1,
@@ -346,7 +379,11 @@ class PartAlignmentStepResult:
         p_2 = self.obb_2.center
         return p_1, p_2
 
-    def create_timeline_chart(self) -> ImageGridChart:
+    @cached_property
+    def annotated_image(self) -> Annotation:
+        return self.create_annotations()
+
+    def create_chart(self) -> ImageGridChart:
         self.create_annotations()
         return self.image.timeline.create_chart()
 
@@ -358,15 +395,13 @@ class PartAlignmentStepResult:
         return ann
 
     def create_annotations(self):
-        self.detected.create_keypoints_annotation()
-        return self.create_result_annotation()
-
-    def create_result_annotation(self):
         """Annotates this result in a 'standard' view, showing the detected part along with the motion path formed by
         the angular and linear displacement."""
         key = "alignment"
         if (ann := self.image.timeline.get_annotation(key)) is not None:
             return ann
+
+        self.detected.create_keypoints_annotation()
 
         obb = self.measured
         ann = self._make_annotator()

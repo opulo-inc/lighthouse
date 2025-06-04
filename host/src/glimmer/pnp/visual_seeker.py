@@ -186,8 +186,13 @@ class VisualSeekResult:
     def original_images(self) -> list[Checkpoint]:
         return [step.original_image for step in self.steps]
 
+    @property
+    def annotated_image(self) -> Annotation:
+        assert self.steps
+        return self.steps[-1].annotated_image
+
     def create_chart(self) -> ImageGridChart:
-        images = [result.result_annotation for result in self.steps]
+        images = [result.annotated_image for result in self.steps]
 
         chart = ImageGridChart(
             columns=1,
@@ -245,8 +250,8 @@ class VisualSeekStepResult:
     def next_position(self) -> Vec2:
         return self.position + self.offset
 
-    @property
-    def result_annotation(self) -> Annotation:
+    @cached_property
+    def annotated_image(self) -> Annotation:
         annotation = self.image.timeline.last_annotation()
         assert annotation is not None
         return annotation
