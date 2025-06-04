@@ -4,16 +4,33 @@
 
 """Extensions for dataclasses"""
 
+from __future__ import annotations
+
 import dataclasses
-from collections.abc import Sequence
-from dataclasses import MISSING, Field, fields
-from typing import Any, ClassVar, Protocol
+import typing
+from collections.abc import Mapping, Sequence
+from dataclasses import (
+    _MISSING_TYPE,  # pyright: ignore[reportPrivateUsage]
+    MISSING,
+    Field,
+    dataclass,
+    fields,
+)
+from types import MappingProxyType
+from typing import Any, ClassVar, Protocol, TypeAliasType
+
+# typedefs and aliases for dataclass stuff, since the standard library does not provide them and typeshed's are hidden.
 
 
 class DataclassInstance(Protocol):
-    """Typedef for dataclass instances, since there isn't one in the standard library."""
-
     __dataclass_fields__: ClassVar[dict[str, Field[Any]]]
+
+
+class DefaultFactory[T](Protocol):
+    def __call__(self) -> T: ...
+
+
+type MISSING_TYPE = _MISSING_TYPE
 
 
 def shallow_asdict(obj: DataclassInstance) -> dict[str, Any]:
@@ -44,3 +61,51 @@ def reset_fields(obj: DataclassInstance, *, exclude: Sequence[str] | None = None
             continue
 
         setattr(obj, field.name, default)
+
+
+def fields_with_type_hints(
+    dataclass_or_instance: DataclassInstance | type[DataclassInstance],
+) -> Mapping[str, FieldWithTypeHint]:
+    """Gets dataclass fields with their type hints reified - forward references are resolved."""
+    if isinstance(dataclass_or_instance, type):
+        dataclass = dataclass_or_instance
+    else:
+        dataclass = dataclass_or_instance.__class__
+
+    raw_fields = fields(dataclass)
+    hints = typing.get_type_hints(dataclass)
+    hinted_fields: dict[str, FieldWithTypeHint] = {}
+
+    for raw_field in raw_fields:
+        field_hint = hints.get(raw_field.name, raw_field.type)
+        hinted_field = FieldWithTypeHint(
+            name=raw_field.name,
+            type=field_hint,
+            default=raw_field.default,
+            default_factory=raw_field.default_factory,
+            init=raw_field.init,
+            repr=raw_field.repr,
+            hash=raw_field.hash,
+            compare=raw_field.compare,
+            metadata=raw_field.metadata,
+            kw_only=raw_field.kw_only,
+        )
+        hinted_fields[hinted_field.name] = hinted_field
+
+    return hinted_fields
+
+
+@dataclass
+class FieldWithTypeHint:
+    """A dataclass field with its reified type hint."""
+
+    name: str
+    type: type | TypeAliasType
+    default: Any | MISSING_TYPE
+    default_factory: DefaultFactory[Any] | MISSING_TYPE
+    init: bool
+    repr: bool
+    hash: bool | None
+    compare: bool
+    metadata: MappingProxyType[Any, Any]
+    kw_only: bool | MISSING_TYPE
