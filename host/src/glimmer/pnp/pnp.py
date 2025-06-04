@@ -463,12 +463,12 @@ class PickAndPlace:
             self._log.error(f"unable to calibrate xy, encountered unexpected error: {err.message}")
             raise
 
-        self._update_state(xy_offset=result.cumulative_offset, xy_calibrated=True)
+        self._update_state(xy_offset=result.total_motion, xy_calibrated=True)
 
         self._log.success(
             f"measured homing fiducial and calibrated x/y, "
-            f"refined position={result.next_measurement_position:0.3z:sh}, "
-            "total xy offset={result.cumulative_offset:0.2z:sh}",
+            f"refined position={result.final_position:0.3z:sh}, "
+            f"total xy offset={result.total_motion:0.2z:sh}",
         )
 
         return result

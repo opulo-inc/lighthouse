@@ -5,9 +5,8 @@
 
 import pytest
 
-from glimmer.common.geometry import Vec2
-from glimmer.common.geometry.camera_pose import CameraPose
-from glimmer.vision.image import VisionImage
+from glimmer.common.geometry import CameraPose, Vec2
+from glimmer.vision import VisionImage
 
 from .visual_seeker import VisualSeeker
 
@@ -43,9 +42,12 @@ def test_visual_seek_simple():
 
     result = seeker.seek(starting_position=Vec2(1, 1))
 
-    assert result.next_measurement_position == (5, 5), "should report that the final position is (5, 5)"
-    assert result.cumulative_offset == (4, 4), "should report that the overall offset from start to actual is (4, 4)"
+    assert result.final_position == (5, 5), "should report that the final position is (5, 5)"
+    assert result.total_motion == (4, 4), "should report that the total movement is (4, 4)"
     assert stub.position == (5, 5), "should end on the target position"
+    assert result.final_position == stub.position, (
+        "should report that the final position is the same as the stub position"
+    )
     assert stub.moves == [
         (1, 1),
         (5, 5),
@@ -66,10 +68,13 @@ def test_visual_seek_without_motion_comp_undershoot():
         apply_motion_compensation=False,
     )
 
-    assert result.cumulative_offset == (0.9984, 0.9984), (
-        "should report that the final cumulative offset is slightly less than 1"
+    assert result.total_motion == pytest.approx((0.99, 0.99), rel=tolerance), (
+        "should report that the total motion is slightly less than 1"
     )
     assert stub.position == pytest.approx((0.99, 0.99), rel=tolerance), "should end slightly below the target position"
+    assert result.final_position == stub.position, (
+        "should report that the final position is the same as the stub position"
+    )
     assert len(stub.moves) == 4, "should have used four iterations before falling below tolerance"
 
 
@@ -79,9 +84,12 @@ def test_visual_seek_with_motion_comp_undershoot():
 
     result = seeker.seek(starting_position=Vec2(0, 0))
 
-    assert result.next_measurement_position == (1, 1), "should report that the final position is (1, 1)"
-    assert result.cumulative_offset == (1, 1), "should report that the overall offset from start to actual is (1, 1)"
+    assert result.final_position == (1, 1), "should report that the final position is (1, 1)"
+    assert result.total_motion == (1, 1), "should report that the overall motion from start to end is (1, 1)"
     assert stub.position == (1, 1), "should end on the target position"
+    assert result.final_position == stub.position, (
+        "should report that the final position is the same as the stub position"
+    )
     assert len(stub.moves) > 2, "should take more than two iterations"
 
 
@@ -91,8 +99,11 @@ def test_visual_seek_with_motion_comp_overshoot():
 
     result = seeker.seek(starting_position=Vec2(0, 0))
 
-    assert result.next_measurement_position == (1, 1), "should report that the final position is (1, 1)"
-    assert result.cumulative_offset == (1, 1), "should report that the overall offset from start to actual is (1, 1)"
+    assert result.final_position == (1, 1), "should report that the final position is (1, 1)"
+    assert result.total_motion == (1, 1), "should report that the overall motion from start to end is (1, 1)"
+    assert result.final_position == stub.position, (
+        "should report that the final position is the same as the stub position"
+    )
     assert len(stub.moves) > 2, "should take more than two iterations"
 
 
@@ -115,4 +126,4 @@ def test_visual_seek_quadrants_with_compensation(target: Vec2, start: Vec2):
 
     result = seeker.seek(starting_position=start)
 
-    assert result.next_measurement_position == target
+    assert result.final_position == target

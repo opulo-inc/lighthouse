@@ -27,8 +27,8 @@ class BoardPoseMeasurer:
         self, *, ref: str, seeker: VisualSeeker, board_position: Vec2Like, approx_world_position: Vec2Like
     ) -> None | Vec2:
         result = seeker.seek(starting_position=approx_world_position)
-        self.add_measurement(ref, board_position=board_position, world_position=result.next_measurement_position)
-        return result.next_measurement_position
+        self.add_measurement(ref, board_position=board_position, world_position=result.final_position)
+        return result.final_position
 
     def add_measurement(self, ref: str, *, board_position: Vec2Like, world_position: Vec2Like):
         self.measurements[ref] = (Vec2(board_position), Vec2(world_position))

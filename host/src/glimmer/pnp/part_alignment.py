@@ -53,7 +53,7 @@ from typing import Protocol
 
 from loglady import Logger
 
-from glimmer.common import canvas2d, colormaps, logging
+from glimmer.common import canvas2d, colormaps, format_units, logging
 from glimmer.common.geometry import Angle, AngleOrDegrees, Matrix3, OBBox2, Vec2, Vec2Like
 from glimmer.vision import Annotator, Checkpoint, ImageGridChart, VisionImage
 
@@ -113,10 +113,9 @@ class PartAligner:
 
         measure_position = Vec2(0, 0)
         nozzle_rotation = target_rotation
-        # result = None
 
-        for n in range(1, iterations + 1):
-            self._log.info(f"aligning (iteration {n}/{iterations})")
+        for n in range(iterations):
+            self._log.info(f"aligning (iteration {n + 1}/{iterations})")
 
             self._log.debug(f"measuring at {measure_position::s} mm {nozzle_rotation::sh}")
 
@@ -131,7 +130,7 @@ class PartAligner:
 
             if step_result.is_below_tolerance(linear_tolerance=linear_tolerance, angular_tolerance=angular_tolerance):
                 self._log.success(
-                    f"remaining motion lower than tolerance of {linear_tolerance:0.3f} mm, {angular_tolerance:0.3z:sh}"
+                    f"remaining motion lower than tolerance of {format_units.mm(linear_tolerance)}, {angular_tolerance:0.3z:sh}"
                 )
                 break
 
@@ -142,6 +141,7 @@ class PartAligner:
             self._log.info(f"alignment exhausted after {iterations} iterations")
 
         result = PartAlignmentResult(steps=step_results)
+
         self._log.success(f"alignment complete. {result.label()}")
         return result
 

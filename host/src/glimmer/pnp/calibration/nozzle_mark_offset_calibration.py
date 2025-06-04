@@ -128,7 +128,7 @@ class NozzleMarkOffsetCalibrator:
             iterations=3,
         )
 
-        self.measured_mark_offset = result.cumulative_offset
+        self.measured_mark_offset = result.total_motion
         self.measured_nozzle_offset = self.initial_nozzle_offset + self.measured_mark_offset
 
         self._log.success(
