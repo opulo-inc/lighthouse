@@ -74,26 +74,18 @@ class _ResultCommon:
     corners: _PointsArray | None = field(default=None, repr=False)
     max_distance_from_center: float = 0
 
-    def create_annotations(self) -> tuple[Annotation, ...]:
-        return (self.create_keypoints_annotation(),)
+    def __post_init__(self):
+        self.image.timeline.add(annotation=self._create_keypoints_annotation, key="keypoints", label="keypoints")
 
-    def create_keypoints_annotation(self) -> Annotation:
-        key = "keypoints"
-        if (ann := self.image.timeline.get_annotation(key)) is not None:
-            return ann
-
+    def _create_keypoints_annotation(self):
         ann = Annotator(self.image)
         ann.darken(0.5)
 
-        count = 0
-
         if self.contours is not None:
-            count = len(self.contours)
             for contour in self.contours:
                 ann.draw_polyline(contour, closed=False, stroke_color="auto", thickness=1)
                 ann.draw_crosshairs(*contour.centroid, radius=3, color="last", thickness=1.5)
         if self.corners is not None:
-            count = len(self.corners)
             for x, y in self.corners:
                 ann.draw_circle(x, y, 2, fill_color="auto")
 
@@ -105,10 +97,12 @@ class _ResultCommon:
             space="image",
         )
 
-        return self.image.timeline.add(annotation=ann, key=key, label=f"{count} keypoints")
+        return ann
+
+    def annotated_image(self) -> Annotation:
+        return self.image.timeline.last_annotation()
 
     def create_chart(self) -> ImageGridChart:
-        self.create_annotations()
         return self.image.timeline.create_chart()
 
     def save_chart(self, path: canvas2d.FSPathLike):
@@ -118,6 +112,12 @@ class _ResultCommon:
 @dataclass(kw_only=True)
 class PartDetectionResult(_ResultCommon):
     obb: CameraPosedValue[OBBox2]
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.image.timeline.add(
+            annotation=self._create_annotation, key="detected-part", label=f"{self.obb.camera:0.2z:sh}"
+        )
 
     @classmethod
     def create(
@@ -143,15 +143,7 @@ class PartDetectionResult(_ResultCommon):
             max_distance_from_center=max_distance_from_center,
         )
 
-    @override
-    def create_annotations(self) -> tuple[Annotation, ...]:
-        return (*super().create_annotations(), self.create_result_annotation())
-
-    def create_result_annotation(self) -> Annotation:
-        key = "part"
-        if (ann := self.image.timeline.get_annotation(key)) is not None:
-            return ann
-
+    def _create_annotation(self):
         ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
         ann.zoom_px(1.5)
@@ -159,7 +151,7 @@ class PartDetectionResult(_ResultCommon):
 
         ann.draw_rotated_rect_marker(self.obb.camera, space="camera", color="#0f0")
 
-        return self.image.timeline.add(annotation=ann, key=key, label=f"{self.obb.camera:0.2z:sh}")
+        return ann
 
 
 class PartDetectionError(DetectionError):
@@ -177,11 +169,6 @@ class PartDetectionError(DetectionError):
             max_distance_from_center=max_distance_from_center,
         )
         super().__init__("could not detect part", image=image)
-
-    @override
-    def create_chart(self) -> ImageGridChart:
-        self.result.create_annotations()
-        return super().create_chart()
 
 
 def detect_part(
