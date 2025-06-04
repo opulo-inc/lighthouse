@@ -32,7 +32,7 @@ from glimmer.common.numpy_ext import Float64Array1D
 from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_pose import PlacementPose
-from glimmer.vision import Annotation, Annotator, VisionImage
+from glimmer.vision import Annotator, VisionImage
 
 type JobPartName = str
 type JobBoardName = str
@@ -195,6 +195,9 @@ class CheckPlacementsResult:
     max_positional_error: float
     max_rotational_error: float
 
+    def __post_init__(self):
+        self.board_view.timeline.add(annotation=self._create_annotation, label="results")
+
     def assert_self(self):
         for reference, item in self.items.items():
             assert item.error < 1.0, f"{reference} total error {item.error:0.2f} should be less than 1.0"
@@ -205,21 +208,22 @@ class CheckPlacementsResult:
     def mean_error(self) -> float:
         return float(np.mean(self.error()))
 
-    def create_annotations(self) -> Annotation:
-        key = "result"
-        if (ann := self.board_view.timeline.get_annotation(key)) is not None:
-            return ann
+    def annotated_image(self):
+        ann = self.board_view.timeline.last_annotation()
+        assert ann is not None
+        return ann
 
+    def _create_annotation(self) -> Annotator:
         ann = Annotator(self.board_view)
 
         for item in self.items.values():
             item.draw(annotator=ann)
 
-        return self.board_view.timeline.add_annotation(ann, key=key)
+        return ann
 
     def save_images(self, name: PathLikeOrStr = "result.png"):
         self.board_view.save(name)
-        self.create_annotations().save(name)
+        self.annotated_image().save(name)
 
 
 @dataclass
