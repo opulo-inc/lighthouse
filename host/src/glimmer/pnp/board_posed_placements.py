@@ -6,10 +6,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Protocol
 
-from glimmer.common import canvas2d, colormaps
+from glimmer.common import colormaps
 from glimmer.common.canvas2d import Color
 from glimmer.common.geometry import BBox2, CameraPose, Vec2
 from glimmer.common.itertools_ext import IterableOrMappingTo, iterate_values
@@ -115,8 +114,6 @@ class BoardPosedPlacements:
         *,
         robot: ICapturePlacementRobot,
         placement: PlacementPose | str,
-        create_annotations: bool = True,
-        save_as: canvas2d.FSPathLike | None = None,
         **kwargs,
     ) -> VisionImage:
         """Takes a picture of the given placement using the pick and place top camera."""
@@ -126,7 +123,7 @@ class BoardPosedPlacements:
         robot.move(*position)
         img = robot.capture_image()
 
-        if save_as or create_annotations:
+        def create_annotation():
             ann = Annotator(img)
             ann.darken(0.1)
             ann.draw_camera_pose()
@@ -135,10 +132,9 @@ class BoardPosedPlacements:
                 label="full",
                 **kwargs,
             )
-            img.timeline.add(annotation=ann, label="placement")
+            return ann
 
-        if save_as:
-            img.timeline.save_chart(save_as)
+        img.timeline.add(annotation=create_annotation, label=f"{placement.reference}")
 
         return img
 
@@ -148,13 +144,9 @@ class BoardPosedPlacements:
         robot: ICapturePlacementRobot,
         placements: Iterable[PlacementPose | str] | None = None,
         create_annotations: bool = True,
-        save_as: canvas2d.FSPathLike | None = None,
     ) -> dict[str, tuple[PlacementPose, VisionImage]]:
         """Takes pictures of all placements or each given placement using the pick and place top camera."""
         results = {}
-
-        if save_as is not None:
-            save_as = Path(save_as)
 
         if placements is None:
             placements = self
@@ -165,7 +157,6 @@ class BoardPosedPlacements:
                 robot=robot,
                 placement=placement,
                 create_annotations=create_annotations,
-                save_as=save_as.with_stem(f"{save_as.stem}-{placement.reference}") if save_as is not None else None,
                 color=colormaps.nth(colormaps.qualitative_light(), n),
             )
             results[placement.reference] = (placement, ss)
