@@ -121,7 +121,7 @@ def filter_circles_remove_similar_keep_smallest(
     circles: Sequence[TupleXYR],
     position_tolerance: float = 1,
     radius_tolerance: float = 1,
-) -> Sequence[TupleXYR]:
+) -> list[TupleXYR]:
     """Filters circles by removing similar circles and keeping the smallest of two similar circles.
 
     Similarity is determined by the `position_tolerance` and `radius_tolerance`.

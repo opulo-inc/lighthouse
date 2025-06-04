@@ -19,13 +19,13 @@ def test_find_concentric_circles_no_result():
 def test_find_concentric_circles_simple():
     img = load_fiducial_image()
 
-    result = find_nested_circles(image=img, create_annotations=True)
+    result = find_nested_circles(image=img)
 
     assert result is not None
 
     # should find one group with 4 circles for this test image
-    assert len(result) == 1
-    assert len(result[0]) == 4
+    assert len(result.groups) == 1
+    assert len(result.groups[0]) == 4
 
     ann = img.timeline.last_annotation()
     assert ann is not None
@@ -35,17 +35,13 @@ def test_find_concentric_circles_simple():
 def test_find_concentric_circles_multiple_groups():
     img = VisionImage.load(resources.path("v3/top-camera/misc/plated-through-hole.webp"))
 
-    result = find_nested_circles(
-        image=img,
-        min_radius=10,
-        create_annotations=True,
-    )
+    result = find_nested_circles(image=img, min_radius=10)
 
     assert result is not None
 
     # should find four groups with 2 circles each.
-    assert len(result) == 4
-    for group in result:
+    assert len(result.groups) == 4
+    for group in result.groups:
         assert len(group) == 2
 
     ann = img.timeline.last_annotation()
