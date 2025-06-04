@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from glimmer.common.geometry import TupleXYR
+from glimmer.vision.timeline import TimelineKey
 
 from .annotation import Annotator
 from .circles import (
@@ -33,6 +34,7 @@ class FindNestedCirclesResult:
     contours: list[Contour]
     unfiltered_circles: list[TupleXYR]
     filtered_circles: list[TupleXYR]
+    edges_timeline_key: TimelineKey
 
     def __post_init__(self):
         self.image.timeline.add(annotation=self._create_contours_annotation, label="contours")
@@ -41,27 +43,27 @@ class FindNestedCirclesResult:
         self.image.timeline.add(annotation=self._create_grouped_circles_annotation, label="grouped circles")
 
     def _create_contours_annotation(self):
-        ann = Annotator(self.image.timeline.start())
+        ann = Annotator(self.image.timeline.get(self.edges_timeline_key))
         ann.darken(0.7)
         ann.draw_polylines(self.contours, closed=True)
         return ann
 
     def _create_unfiltered_circles_annotation(self):
-        ann = Annotator(self.image.timeline.start())
+        ann = Annotator(self.image.timeline.get(self.edges_timeline_key))
         ann.darken(0.7)
         for n, (x, y, r) in enumerate(self.unfiltered_circles):
             ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
         return ann
 
     def _create_filtered_circles_annotation(self):
-        ann = Annotator(self.image.timeline.start())
+        ann = Annotator(self.image.timeline.get(self.edges_timeline_key))
         ann.darken(0.7)
         for n, (x, y, r) in enumerate(self.filtered_circles):
             ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
         return ann
 
     def _create_grouped_circles_annotation(self):
-        ann = Annotator(self.image.timeline.start())
+        ann = Annotator(self.image.timeline.get(self.edges_timeline_key))
         ann.darken(0.7)
         for n, group in enumerate(self.groups):
             color = ann.next_qualitative_color()
@@ -115,7 +117,7 @@ def find_nested_circles(
         low_threshold=int(canny_high_threshold * 0.3),
     )
 
-    image.timeline.add(label="edges")
+    edges_timeline_key = image.timeline.add(label="edges")
 
     # Step 2: Find circular contours
 
@@ -158,6 +160,7 @@ def find_nested_circles(
         contours=contours,
         unfiltered_circles=unfiltered_circles,
         filtered_circles=list(filtered_circles),
+        edges_timeline_key=edges_timeline_key,
     )
 
 
