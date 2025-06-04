@@ -26,4 +26,4 @@ def test_detect_nozzle_mark_simple():
     assert y == pytest.approx(0.01, rel=1e-3, abs=1e-2)
     assert r == pytest.approx(0.6, rel=1e-3, abs=1e-2)
 
-    assert_images("auto", result.create_timeline_chart())
+    assert_images("auto", result.create_chart())
