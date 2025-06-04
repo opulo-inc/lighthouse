@@ -391,7 +391,6 @@ class PickAndPlace:
         margin=0.25,
         uncalibrated_move: bool = False,
         iterations: int = 4,
-        save_timelines: bool = False,
     ) -> VisualSeekResult:
         detector = FiducialDetector(
             diameter_mm=diameter,
@@ -400,7 +399,6 @@ class PickAndPlace:
 
         seeker = self.create_fiducial_seeker(
             uncalibrated_move=uncalibrated_move,
-            save_timelines=save_timelines,
             detection_fn=detector,
         )
 
@@ -411,7 +409,6 @@ class PickAndPlace:
         *,
         detection_fn: FiducialDetectionFn | None = None,
         uncalibrated_move: bool = False,
-        save_timelines: bool = False,
     ) -> VisualSeeker:
         def move_fn(x: float, y: float):
             if uncalibrated_move:
@@ -429,14 +426,13 @@ class PickAndPlace:
             move_fn=move_fn,
             capture_image_fn=capture_fn,
             detection_fn=detection_fn,
-            save_timelines="fiducial.png" if save_timelines else False,
         )
 
     #
     # Calibration
     #
 
-    def calibrate_xy(self, *, iterations: int = 5, save_timelines: bool = False) -> VisualSeekResult:
+    def calibrate_xy(self, *, iterations: int = 5) -> VisualSeekResult:
         self._check(connected=True)
 
         rough_position = self.settings.homing_fiducial_position
@@ -453,7 +449,6 @@ class PickAndPlace:
                 expected_position=rough_position,
                 uncalibrated_move=True,
                 iterations=iterations,
-                save_timelines=save_timelines,
             )
 
         except DetectionError as err:
@@ -480,7 +475,7 @@ class PickAndPlace:
     def clear_xy_calibrated(self) -> None:
         self._update_state(xy_calibrated=False)
 
-    def calibrate_nozzle_offset(self, nozzle: str, *, save_timelines: bool = False) -> VisualSeekResult:
+    def calibrate_nozzle_offset(self, nozzle: str) -> VisualSeekResult:
         """Calibrates the given nozzle using the bottom camera.
 
         The accuracy of this depends on the bottom camera having a very precise position calibrated.
@@ -491,7 +486,7 @@ class PickAndPlace:
         rough_offset = robot.nozzle_offset()
 
         detector = NozzleDetector()
-        calibrator = NozzleOffsetCalibrator(robot=robot, nozzle_detector=detector, save_vision_timelines=save_timelines)
+        calibrator = NozzleOffsetCalibrator(robot=robot, nozzle_detector=detector)
 
         self._log.info(
             f"calibrating {nozzle} nozzle offset using the bottom camera, rough offset={rough_offset:0.2z:sh}"

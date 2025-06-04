@@ -47,7 +47,7 @@ def simulate_once(
     simulator.lumen.add_board(board, position=board_position, rotation=board_rotation)
     robot = SimulatedRobot(simulator_=simulator)
 
-    seeker = robot.create_fiducial_seeker(save_timelines=save_fiducial_timelines)
+    seeker = robot.create_fiducial_seeker()
 
     measurer = BoardPoseMeasurer()
 

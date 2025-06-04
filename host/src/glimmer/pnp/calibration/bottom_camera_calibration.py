@@ -50,14 +50,12 @@ class BottomCameraCalibrator:
         nozzle_detector: nozzle_detection.NozzleDetectionFn | None = None,
         seek_iterations: int = 3,
         pattern_size: float = 1,
-        save_vision_timelines: bool = True,
     ):
         super().__init__()
         self.robot = robot
         self.nozzle_detector = nozzle_detector if nozzle_detector is not None else nozzle_detection.NozzleDetector()
         self.seek_iterations = seek_iterations
         self.pattern_size = pattern_size
-        self.save_vision_timelines = save_vision_timelines
 
         self.measured_camera_position = None
         self.calculated_pose = None
@@ -75,7 +73,6 @@ class BottomCameraCalibrator:
             move_fn=self.robot.move,
             capture_image_fn=self.robot.capture_image,
             detection_fn=self.nozzle_detector,
-            save_timelines="bottom-camera-calibration.png" if self.save_vision_timelines else False,
         )
 
         starting_position = self.robot.camera_position()
@@ -111,17 +108,12 @@ class BottomCameraCalibrator:
 
         self._log.info(f"taking {len(coords)} measurements...")
 
-        for n, xy in enumerate(coords):
+        for xy in coords:
             self.robot.move(*xy)
-
-            save_as = f"bottom-camera-calibration-{n}.png" if self.save_vision_timelines else False
 
             image = self.robot.capture_image()
             self._image_size = image.width, image.height
             result = self.nozzle_detector(image)
-
-            if save_as:
-                image.timeline.save_chart(save_as)
 
             # HACK: Somewhat- perhaps there's a cleaner way to do this.
             # Unlike most cases of nozzle detection, we actually need the pixel result here. Since the image can be
@@ -224,7 +216,6 @@ def _main():
     robot = BottomCameraCalibrationRobot(pnp, "left")
     cal = BottomCameraCalibrator(
         robot,
-        save_vision_timelines=True,
     )
 
     with lumen:

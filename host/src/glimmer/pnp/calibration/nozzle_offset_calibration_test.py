@@ -25,10 +25,7 @@ def test_against_simulation(save_debug_images):
     # Tests against the simulator using the easiest case - the nozzle offset is already accurate.
     robot = SimulatedRobot.create_left()
 
-    cal = NozzleOffsetCalibrator(
-        robot=robot,
-        save_vision_timelines=save_debug_images,
-    )
+    cal = NozzleOffsetCalibrator(robot=robot)
 
     # Step 1 - seek camera center
     cal.step_2_seek_nozzle_to_camera_center()
@@ -47,10 +44,7 @@ def test_against_simulation_with_offset(save_debug_images):
     robot = SimulatedRobot.create_left()
     robot.nozzle_offset_ = Vec2(robot.nozzle_.offset) + Vec2(1, -1)
 
-    cal = NozzleOffsetCalibrator(
-        robot=robot,
-        save_vision_timelines=save_debug_images,
-    )
+    cal = NozzleOffsetCalibrator(robot=robot)
 
     # Step 1 - seek camera center
     cal.step_2_seek_nozzle_to_camera_center()

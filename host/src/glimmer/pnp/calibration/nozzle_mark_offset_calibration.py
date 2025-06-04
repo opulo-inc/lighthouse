@@ -77,13 +77,12 @@ class IRobot(Protocol):
 class NozzleMarkOffsetCalibrator:
     IRobot = IRobot
 
-    def __init__(self, robot: IRobot, mark_position: Vec3 | None = None, *, save_vision_timelines: bool = True):
+    def __init__(self, robot: IRobot, mark_position: Vec3 | None = None):
         super().__init__()
         self.robot = robot
         self.initial_nozzle_offset = robot.nozzle_offset()
         self.measured_mark_offset = None
         self.measured_nozzle_offset = None
-        self.save_vision_timelines = save_vision_timelines
 
         if mark_position is None:
             mark_position = robot.default_nozzle_mark_position()
@@ -141,9 +140,6 @@ class NozzleMarkOffsetCalibrator:
         mark_diameter = 1.0
 
         result = detect_nozzle_marks(image, diameter_mm=mark_diameter)
-
-        if self.save_vision_timelines:
-            result.create_timeline_chart().save("nozzle-mark.png")
 
         self._log.debug(f"found {len(result.marks)} marks")
 

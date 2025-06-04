@@ -18,17 +18,12 @@ class BaseSimulatedRobot(simulator.BaseSimulatedRobot):
 
 @dataclass(kw_only=True, slots=True)
 class SimulatedCameraRobot(simulator.SimulatedCameraRobot):
-    def create_fiducial_seeker(
-        self, *, detection_fn: FiducialDetectionFn | None = None, save_timelines: bool = False
-    ) -> VisualSeeker:
+    def create_fiducial_seeker(self, *, detection_fn: FiducialDetectionFn | None = None) -> VisualSeeker:
         if detection_fn is None:
             detection_fn = FiducialDetector()
 
         return create_fiducial_seeker(
-            move_fn=self.move_camera,
-            capture_image_fn=self.capture_top_image,
-            detection_fn=detection_fn,
-            save_timelines="fiducial.png" if save_timelines else False,
+            move_fn=self.move_camera, capture_image_fn=self.capture_top_image, detection_fn=detection_fn
         )
 
 

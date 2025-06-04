@@ -35,10 +35,7 @@ def test_against_simulation(save_debug_images):
     robot = SimulatedRobot.create_left()
     robot.nozzle_offset_ = robot.nozzle_.offset
 
-    cal = NozzleMarkOffsetCalibrator(
-        robot=robot,
-        save_vision_timelines=save_debug_images,
-    )
+    cal = NozzleMarkOffsetCalibrator(robot=robot)
 
     # Step 1 - move over mark position
     cal.step_1_move_nozzle_above_mark_position()
@@ -62,10 +59,7 @@ def test_against_simulation_with_offset(save_debug_images):
     robot = SimulatedRobot.create_left()
     robot.nozzle_offset_ = Vec2(robot.nozzle_.offset) + Vec2(1, -1)
 
-    cal = NozzleMarkOffsetCalibrator(
-        robot=robot,
-        save_vision_timelines=save_debug_images,
-    )
+    cal = NozzleMarkOffsetCalibrator(robot=robot)
 
     # Step 1 - move over mark position
     cal.step_1_move_nozzle_above_mark_position()

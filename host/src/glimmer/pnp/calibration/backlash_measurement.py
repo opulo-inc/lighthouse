@@ -266,7 +266,7 @@ class BacklashMeasurer:
         )
 
         if self.save_timeline:
-            result.create_timeline_chart().save(f"backlash-{name}.png")
+            result.create_chart().save(f"backlash-{name}.png")
 
         return result
 

@@ -59,13 +59,11 @@ class NozzleOffsetCalibrator:
         *,
         nozzle_detector: nozzle_detection.NozzleDetectionFn | None = None,
         seek_iterations: int = 3,
-        save_vision_timelines: bool = True,
     ):
         super().__init__()
         self.robot = robot
         self.nozzle_detector = nozzle_detector if nozzle_detector is not None else nozzle_detection.NozzleDetector()
         self.seek_iterations = seek_iterations
-        self.save_vision_timelines = save_vision_timelines
 
         self.measured_nozzle_offset = None
 
@@ -90,7 +88,6 @@ class NozzleOffsetCalibrator:
             move_fn=self.robot.move,
             capture_image_fn=self.robot.capture_image,
             detection_fn=self.nozzle_detector,
-            save_timelines="nozzle-offset-calibration.png" if self.save_vision_timelines else False,
         )
 
         self._log.info("finding nozzle offset...")

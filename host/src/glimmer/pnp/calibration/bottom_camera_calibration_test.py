@@ -42,7 +42,7 @@ class RobotStub(BottomCameraCalibrator.IRobot):
         self.saved_settings_ = settings
 
 
-def test_against_known_dataset(save_debug_images):
+def test_against_known_dataset():
     dataset = nozzle_detection_validation.load_dataset(["n045"])["n045"]
     central_gt = list(dataset.values())[6]
     central_gt_camera = central_gt.image.camera_pose
@@ -54,7 +54,6 @@ def test_against_known_dataset(save_debug_images):
         robot=robot,
         seek_iterations=1,
         pattern_size=4,  # NOTE: Reference dataset is taken with a 4 mm pattern size.
-        save_vision_timelines=save_debug_images,
     )
 
     # Step 1 - seek bottom camera by moving the nozzle to its center.
@@ -114,11 +113,7 @@ class SimulatedRobot(SimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
 def test_against_simulation(save_debug_images):
     robot = SimulatedRobot.create_left()
 
-    cal = BottomCameraCalibrator(
-        robot=robot,
-        seek_iterations=2,
-        save_vision_timelines=save_debug_images,
-    )
+    cal = BottomCameraCalibrator(robot=robot, seek_iterations=2)
 
     # Step 1 - seek bottom camera by moving the nozzle to its center.
     # The simulator's default bottom_camera_position is already 100% accurate, so it should capture one image
@@ -159,7 +154,6 @@ def test_against_simulation_off_center(save_debug_images):
         robot=robot,
         # NOTE: At least 2 iterations is needed to find the camera center.
         seek_iterations=2,
-        save_vision_timelines=save_debug_images,
     )
 
     cal.step_1_seek_nozzle_to_camera_center()
@@ -191,7 +185,6 @@ def test_against_simulation_with_nozzle_positional_error(save_debug_images):
     cal = BottomCameraCalibrator(
         robot=robot,
         seek_iterations=2,
-        save_vision_timelines=save_debug_images,
     )
 
     cal.step_1_seek_nozzle_to_camera_center()
@@ -225,7 +218,6 @@ def test_against_simulation_with_nozzle_runout(save_debug_images):
     cal = BottomCameraCalibrator(
         robot=robot,
         seek_iterations=2,
-        save_vision_timelines=save_debug_images,
     )
 
     cal.step_1_seek_nozzle_to_camera_center()
