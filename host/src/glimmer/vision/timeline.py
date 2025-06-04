@@ -349,7 +349,7 @@ class _LazyAnnotation:
         return Annotation(
             key=self.key,
             num=self.num,
-            label=None,
+            label=self.label,
             width=image.width,
             height=image.height,
             image=image,
