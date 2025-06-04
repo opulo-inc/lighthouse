@@ -220,8 +220,7 @@ def test_preflight_homing(app_factory: AppFactoryFixture, lumen_factory: LumenFa
     assert pnp.is_homed() is True, "should have mechanically homed"
     assert pnp.is_xy_calibrated() is True, "should have visually homed"
 
-    assert (image := app.get_visual_home_image()) is not None, "should have grabbed an image of the datum board"
-    image.timeline.save_chart("visual-home.png")
+    assert app.get_visual_home_image() is not None, "should have grabbed an image of the datum board"
 
     app.answer_preflight_workflow_prompt("cancel")
 
@@ -261,7 +260,7 @@ def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lum
     )
     left_image = app.get_nozzle_offset_calibration_image()
     assert left_image is not None, "should have grabbed an image of the left nozzle"
-    left_image.timeline.save_chart("left.png")
+    left_image.to_image().save("left.png")
 
     app.answer_preflight_workflow_prompt("yes")
     assert_preflight_prompt(app, preflight_prompts.confirm_nozzle_offset, ("yes", "retry", ...), dict(nozzle="right"))
@@ -271,7 +270,7 @@ def test_preflight_nozzle_offset_calibration(app_factory: AppFactoryFixture, lum
     )
     right_image = app.get_nozzle_offset_calibration_image()
     assert right_image is not None, "should have grabbed an image of the right nozzle"
-    right_image.timeline.save_chart("right.png")
+    right_image.to_image().save("right.png")
 
 
 def test_preflight_check_feeders(app_factory: AppFactoryFixture):
@@ -382,9 +381,7 @@ def test_preflight_check_board_poses(app_factory: AppFactoryFixture):
             dict(board_name="ftp", fiducial_name=fiducial_name),
         )
 
-        fid_image = app.get_fiducial_image()
-        assert fid_image is not None, f"should have grabbed an image of {fiducial_name}"
-        fid_image.timeline.save_chart(f"{fiducial_name}.png")
+        assert app.get_fiducial_image() is not None, f"should have grabbed an image of {fiducial_name}"
 
         app.answer_preflight_workflow_prompt("yes")
 

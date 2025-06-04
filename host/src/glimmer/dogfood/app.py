@@ -13,13 +13,13 @@ from typing import override
 
 import glimmer.app.settings
 from glimmer.common import itertools_ext
+from glimmer.common.canvas2d import SupportsToImage
 from glimmer.common.geometry import Angle, Vec2, Vec2Like, Vec3, Vec3Like
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.fiducial_detection import FiducialDetector
 from glimmer.pnp.vision.part_detection import PartDetector
-from glimmer.vision import VisionImage
 
 from . import flight_workflow, job_report, preflight_workflow
 from .externals import ILumen, ILumenFactory
@@ -196,13 +196,13 @@ class DogfoodApp:
     # does it just need to do so through the workflow? If the latter, we could move these to the workflow actions
     # except for jogging.
 
-    def get_visual_home_image(self) -> VisionImage | None:
+    def get_visual_home_image(self) -> SupportsToImage | None:
         return self._preflight.visual_home_image if self._preflight else None
 
-    def get_nozzle_offset_calibration_image(self) -> VisionImage | None:
+    def get_nozzle_offset_calibration_image(self) -> SupportsToImage | None:
         return self._preflight.nozzle_offset_calibration_image if self._preflight else None
 
-    def get_fiducial_image(self) -> VisionImage | None:
+    def get_fiducial_image(self) -> SupportsToImage | None:
         return self._preflight.fiducial_calibration_image if self._preflight else None
 
     def get_head_position(self) -> Vec2:
@@ -281,9 +281,9 @@ class _Preflight(preflight_workflow.IComponent):
     feeders: PhotonFeeders
     feeders_config: FeedersConfig
 
-    visual_home_image: VisionImage | None = field(init=False, default=None)
-    nozzle_offset_calibration_image: VisionImage | None = field(init=False, default=None)
-    fiducial_calibration_image: VisionImage | None = field(init=False, default=None)
+    visual_home_image: SupportsToImage | None = field(init=False, default=None)
+    nozzle_offset_calibration_image: SupportsToImage | None = field(init=False, default=None)
+    fiducial_calibration_image: SupportsToImage | None = field(init=False, default=None)
 
     fiducial_measurements: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(
         default_factory=lambda: defaultdict(dict), init=False
@@ -323,27 +323,14 @@ class _Preflight(preflight_workflow.IComponent):
     @override
     def visual_home(self):
         result = self.pnp.calibrate_xy()
-        self.visual_home_image = result.image
-        self.report.add(
-            job_report.VisuallyHomed(
-                image=result.create_timeline_chart(),
-                starting_position=result.starting_position,
-                final_position=result.next_measurement_position,
-            )
-        )
+        self.visual_home_image = result.annotated_image
+        self.report.add(job_report.VisuallyHomed.create_from_result(result))
 
     @override
     def calibrate_nozzle_offset(self, nozzle: str):
         result = self.pnp.calibrate_nozzle_offset(nozzle)
-        self.nozzle_offset_calibration_image = result.image
-        self.report.add(
-            job_report.CalibratedNozzleOffset(
-                nozzle=nozzle,
-                image=result.create_timeline_chart(),
-                starting_position=result.starting_position,
-                final_position=result.next_measurement_position,
-            )
-        )
+        self.nozzle_offset_calibration_image = result.annotated_image
+        self.report.add(job_report.CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle))
 
     @override
     def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> None:
@@ -360,18 +347,13 @@ class _Preflight(preflight_workflow.IComponent):
         # TODO: Handle errors here
         result = seeker.seek(starting_position=rough_position)
 
-        self.fiducial_calibration_image = result.image
-
-        world_position = result.next_measurement_position
-
+        world_position = result.final_position
         self.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
+
+        self.fiducial_calibration_image = result.annotated_image
         self.report.add(
-            job_report.MeasuredFiducial(
-                board_name=board_name,
-                fiducial_reference=fiducial_reference,
-                image=result.create_timeline_chart(),
-                starting_position=result.starting_position,
-                final_position=result.next_measurement_position,
+            job_report.MeasuredFiducial.create_from_result(
+                result=result, board_name=board_name, fiducial_reference=fiducial_reference
             )
         )
 
@@ -526,15 +508,11 @@ class _Flight(flight_workflow.IComponent):
             target_rotation=target_rotation,
         )
         self.report.add(
-            job_report.VisuallyAlignedPart(
+            job_report.VisuallyAlignedPart.create_from_result(
                 board_name=self.current_board_name or "",
                 placement_reference=self.current_placement_reference or "",
                 nozzle=nozzle,
-                target_rotation=result.target_rotation,
-                nozzle_position=result.nozzle_position,
-                nozzle_rotation=result.nozzle_rotation,
-                measured=result.measured,
-                image=result.create_timeline_chart(),
+                result=result,
             )
         )
 

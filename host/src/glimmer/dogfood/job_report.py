@@ -15,12 +15,16 @@ from pathlib import Path
 import pydantic
 from ulid import ULID
 
-from glimmer.common import app_paths, json_seq
+from glimmer.common import app_paths, dataclasses_ext, json_seq
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
-from glimmer.common.dataclasses_ext import DataclassInstance
+from glimmer.common.canvas2d.types import SupportsImageEncoding
 from glimmer.common.geometry import Angle, OBBox2, Vec2, Vec3
+from glimmer.common.geometry.camera_pose import CameraPose
 from glimmer.pnp.board_pose import BoardPose
+from glimmer.pnp.part_alignment import PartAlignmentResult
 from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.pnp.visual_seeker import VisualSeekResult
+from glimmer.vision import Checkpoint, VisionImage
 
 from .job_config import JobConfig
 
@@ -51,11 +55,6 @@ class JobReport:
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    def _serialize(self, type: type, value: typing.Any):
-        adapter = pydantic.TypeAdapter(type)
-        json_data = adapter.dump_json(value, indent=2, serialize_as_any=True)
-        return json_data
-
     def _save_config(self):
         serialized = self._serialize(JobConfig, self.config)
         config_dest = self.path / "config.json"
@@ -65,6 +64,11 @@ class JobReport:
         serialized = self._serialize(TimelineItem, item)
         timeline_dest = self.path / "timeline.json"
         json_seq.append(timeline_dest, serialized)
+
+    def _serialize(self, type: type, value: typing.Any):
+        adapter = pydantic.TypeAdapter(type)
+        json_data = adapter.dump_json(value, indent=2, serialize_as_any=True)
+        return json_data
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -76,29 +80,66 @@ class TimelineItem:
 @dataclass(frozen=True, kw_only=True, slots=True)
 class SavedImageAttachment:
     filename: str
-    # TODO: Include camera pose and such?
+    camera_pose: CameraPose | None = None
 
 
 type ImageAttachment = IImageBitmap | SupportsToImage | SavedImageAttachment
 
 
-def _save_image_attachments[T: DataclassInstance](
+def _save_image_attachments[T: dataclasses_ext.DataclassInstance](
     instance: T, destination: Path, get_image_filename: Callable[[str], str]
 ) -> T:
-    hints = typing.get_type_hints(instance.__class__)
-    for field_ in dataclasses.fields(instance):
-        field_name = field_.name
-        field_type = hints.get(field_name, field_.type)
-        if field_type is ImageAttachment:
+    replacements = {}
+
+    fields = dataclasses_ext.fields_with_type_hints(instance)
+
+    for field_name, field_ in fields.items():
+        field_type = field_.type
+
+        if field_type == ImageAttachment:
             value = getattr(instance, field_name)
+            filename = get_image_filename(field_name)
+            new_value = _save_image_attachment(value, destination, filename)
+            replacements[field_name] = new_value
 
-            if not isinstance(value, SavedImageAttachment):
-                filename = get_image_filename(field_name)
-                image_dest = destination / filename
-                value.to_image().save(image_dest)
-                instance = dataclasses.replace(instance, **{field_name: SavedImageAttachment(filename=filename)})
+        elif field_type == list[ImageAttachment]:
+            values = getattr(instance, field_name)
+            new_values = []
+            for n, value in enumerate(values):
+                n_field_name = f"{field_name}-{n:03d}"
+                filename = get_image_filename(n_field_name)
+                new_value = _save_image_attachment(value, destination, filename)
+                new_values.append(new_value)
+            replacements[field_name] = new_values
 
-    return instance
+        else:
+            continue
+
+    if not replacements:
+        return instance
+
+    return dataclasses.replace(instance, **replacements)
+
+
+def _save_image_attachment(value: ImageAttachment, destination: Path, filename: str):
+    camera_pose = None
+
+    match value:
+        case SavedImageAttachment():
+            return value
+        case VisionImage() | Checkpoint():
+            camera_pose = value.camera_pose
+        case SupportsImageEncoding():
+            pass
+        case SupportsToImage():
+            value = value.to_image()
+        case _:
+            pass
+
+    image_dest = destination / filename
+    value.save(image_dest)
+
+    return SavedImageAttachment(filename=filename, camera_pose=camera_pose)
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -109,18 +150,43 @@ class MechanicallyHomed(TimelineItem):
 @dataclass(frozen=True, kw_only=True, slots=True)
 class VisuallyHomed(TimelineItem):
     type: str = field(init=False, default="visually_homed")
-    image: ImageAttachment
     starting_position: Vec2
     final_position: Vec2
+    total_motion: Vec2
+    result_chart: ImageAttachment
+    original_images: list[ImageAttachment]
+
+    @classmethod
+    def create_from_result(cls, result: VisualSeekResult) -> VisuallyHomed:
+        return cls(
+            starting_position=result.starting_position,
+            final_position=result.final_position,
+            total_motion=result.total_motion,
+            result_chart=result.create_chart(),
+            original_images=list(result.original_images),
+        )
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class CalibratedNozzleOffset(TimelineItem):
     type: str = field(init=False, default="calibrated_nozzle_offset")
     nozzle: str
-    image: ImageAttachment
     starting_position: Vec2
     final_position: Vec2
+    total_motion: Vec2
+    result_chart: ImageAttachment
+    original_images: list[ImageAttachment]
+
+    @classmethod
+    def create_from_result(cls, result: VisualSeekResult, nozzle: str) -> CalibratedNozzleOffset:
+        return cls(
+            nozzle=nozzle,
+            starting_position=result.starting_position,
+            final_position=result.final_position,
+            total_motion=result.total_motion,
+            result_chart=result.create_chart(),
+            original_images=list(result.original_images),
+        )
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -135,9 +201,23 @@ class MeasuredFiducial(TimelineItem):
     type: str = field(init=False, default="measured_fiducial")
     board_name: str
     fiducial_reference: str
-    image: ImageAttachment
     starting_position: Vec2
     final_position: Vec2
+    total_motion: Vec2
+    result_chart: ImageAttachment
+    original_images: list[ImageAttachment]
+
+    @classmethod
+    def create_from_result(cls, result: VisualSeekResult, board_name: str, fiducial_reference: str) -> MeasuredFiducial:
+        return cls(
+            board_name=board_name,
+            fiducial_reference=fiducial_reference,
+            starting_position=result.starting_position,
+            final_position=result.final_position,
+            total_motion=result.total_motion,
+            result_chart=result.create_chart(),
+            original_images=list(result.original_images),
+        )
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -203,11 +283,47 @@ class VisuallyAlignedPart(TimelineItem):
     board_name: str
     placement_reference: str
     nozzle: str
-    image: ImageAttachment
+
     target_rotation: Angle
+    angular_tolerance: Angle
+    linear_tolerance: float
+
+    total_linear_motion: Vec2
+    total_rotational_motion: Angle
+    remaining_linear_motion: Vec2
+    remaining_rotational_motion: Angle
+    measured_obb: OBBox2
     nozzle_position: Vec2
     nozzle_rotation: Angle
-    measured: OBBox2
+
+    result_chart: ImageAttachment
+    original_images: list[ImageAttachment]
+
+    @classmethod
+    def create_from_result(
+        cls,
+        result: PartAlignmentResult,
+        board_name: str,
+        placement_reference: str,
+        nozzle: str,
+    ) -> VisuallyAlignedPart:
+        return cls(
+            board_name=board_name,
+            placement_reference=placement_reference,
+            nozzle=nozzle,
+            target_rotation=result.target_rotation,
+            angular_tolerance=Angle(degrees=result.angular_tolerance),
+            linear_tolerance=result.linear_tolerance,
+            total_linear_motion=result.total_linear_motion,
+            total_rotational_motion=result.total_rotational_motion,
+            remaining_linear_motion=result.remaining_linear_motion,
+            remaining_rotational_motion=result.remaining_rotational_motion,
+            measured_obb=result.measured_obb,
+            nozzle_position=result.nozzle_position,
+            nozzle_rotation=result.nozzle_rotation,
+            result_chart=result.create_chart(),
+            original_images=list(result.original_images),
+        )
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
