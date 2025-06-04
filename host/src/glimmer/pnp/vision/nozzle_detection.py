@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol, override
 
+from glimmer.common import canvas2d
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import CameraPosedValue, Circle, Vec2
 from glimmer.common.geometry.circle import TupleXYR
@@ -47,6 +48,9 @@ class NozzleDetectionResult:
     tip: CameraPosedValue[Circle]
     circles: Sequence[Circle]
 
+    def __post_init__(self):
+        self.image.timeline.add(annotation=self._create_annotation, key="nozzle", label="nozzle")
+
     @classmethod
     def create(cls, *, image: VisionImage, circles: Sequence[TupleXYR]):
         tip_px = Circle(circles[-1])
@@ -56,11 +60,7 @@ class NozzleDetectionResult:
 
         return cls(image=image, tip=tip, circles=camera_circles)
 
-    def create_annotations(self) -> Annotation:
-        key = "nozzle-results"
-        if (ann := self.image.timeline.get_annotation(key)) is not None:
-            return ann
-
+    def _create_annotation(self):
         ann = Annotator(self.image.timeline.start())
         ann.darken(0.5)
         ann.draw_camera_pose()
@@ -70,11 +70,17 @@ class NozzleDetectionResult:
 
         ann.draw_circle_marker(*self.tip.camera, space="camera", label=f"{self.tip.camera:0.2f:ds} mm", color="#0f0")
 
-        return self.image.timeline.add(annotation=ann, key=key, label="nozzle")
+        return ann
 
-    def create_timeline_chart(self) -> ImageGridChart:
-        self.create_annotations()
+    @property
+    def annotated_image(self) -> Annotation:
+        return self.image.timeline.get_annotation("nozzle")
+
+    def create_chart(self) -> ImageGridChart:
         return self.image.timeline.create_chart()
+
+    def save_chart(self, path: canvas2d.FSPathLike):
+        return self.create_chart().save(path)
 
 
 def detect_nozzle(
@@ -105,7 +111,7 @@ def detect_nozzle(
         threshold_distribution=1.0 - (light_sensitivity * 0.14),
     )
 
-    circle_groups = find_nested_circles(
+    circle_results = find_nested_circles(
         image,
         min_radius=min_radius,
         max_radius=max_radius,
@@ -117,17 +123,19 @@ def detect_nozzle(
         grouping_radial_tolerance_factor=1.02,
     )
 
-    if not circle_groups:
+    if circle_results is None or not circle_results.groups:
         msg = "could not detect nozzle tip - no circular regions found"
         raise DetectionError(msg, image=image)
 
     # If there's more than one group of circles, use heuristics to determine which is the nozzle. The first heuristic
     # is that if one group has many more circles than all others, that is most likely the nozzle. This heuristic can
     # leave more than one group if there are multiple groups with the same number of circles.
-    if len(circle_groups) > 1:
+    if len(circle_results.groups) > 1:
         # Eliminate all groups with fewer circles than the group with the most circles.
-        max_group_size = max(len(g) for g in circle_groups)
-        circle_groups = [g for g in circle_groups if len(g) >= max_group_size]
+        max_group_size = max(len(g) for g in circle_results.groups)
+        circle_groups = [g for g in circle_results.groups if len(g) >= max_group_size]
+    else:
+        circle_groups = circle_results.groups
 
     # If there's still more than one group, use the second heuristic: the remaining group closest to the camera center
     # is most likely the nozzle.
@@ -142,7 +150,6 @@ def detect_nozzle(
     circles = circle_groups[0]
 
     if not circles:
-        # TODO: It might be nice to include the unfiltered circles for debugging purposes.
         msg = "could not detect nozzle tip - no circular regions remain after filtering"
         raise DetectionError(msg, image=image)
 
