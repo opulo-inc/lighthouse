@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import weakref
-from collections.abc import Generator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, overload, override
 
@@ -15,15 +15,19 @@ from ulid import ULID
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
+from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.geometry import CameraPose
+from glimmer.common.lazy_dict import LazyDict
 
 from . import _opencv_image
 from .image_grid_chart import ImageGridChart
 from .save_helpers import log_image_save, make_image_filename
 
-type _TimelineItem = Checkpoint | Annotation
-type _TimelineKey = str | int
-type _AnnotationLike = canvas2d.IImageBitmap | canvas2d.SupportsToImage
+type TimelineItem = Checkpoint | Annotation
+type TimelineKey = str | int
+type ImageOrSupportsToImage = canvas2d.IImageBitmap | canvas2d.SupportsToImage
+type LazyImageOrSupportsToImage = Callable[[], ImageOrSupportsToImage]
+type AnnotationImageLike = LazyImageOrSupportsToImage | ImageOrSupportsToImage
 
 if TYPE_CHECKING:
     from .image import VisionImage
@@ -34,12 +38,12 @@ class Timeline:
     different stages of image processing and analysis."""
 
     _image: weakref.ReferenceType[VisionImage]
-    _items: dict[_TimelineKey, _TimelineItem]
+    _items: LazyDict[TimelineKey, TimelineItem]
 
     def __init__(self, image: VisionImage):
         super().__init__()
         self._image = weakref.ref(image)
-        self._items = {}
+        self._items = LazyDict()
 
     def _image_or_raise(self) -> VisionImage:
         # NOTE: image a weakref to avoid GC reference cycles.
@@ -54,27 +58,27 @@ class Timeline:
         self,
         *,
         annotation: None = None,
-        key: _TimelineKey | None = None,
+        key: TimelineKey | None = None,
         label: str | None = None,
         overwrite: bool = False,
-    ) -> Checkpoint: ...
+    ) -> TimelineKey: ...
     @overload
     def add(
         self,
         *,
-        annotation: _AnnotationLike,
-        key: _TimelineKey | None = None,
+        annotation: AnnotationImageLike,
+        key: TimelineKey | None = None,
         label: str | None = None,
         overwrite: bool = False,
-    ) -> Annotation: ...
+    ) -> TimelineKey: ...
     def add(
         self,
         *,
-        annotation: _AnnotationLike | None = None,
-        key: _TimelineKey | None = None,
+        annotation: AnnotationImageLike | None = None,
+        key: TimelineKey | None = None,
         label: str | None = None,
         overwrite: bool = False,
-    ) -> Checkpoint | Annotation:
+    ) -> TimelineKey:
         """Add a checkpoint or annotation."""
         if annotation is not None:
             return self.add_annotation(annotation, key=key, label=label, overwrite=overwrite)
@@ -85,15 +89,13 @@ class Timeline:
     #
 
     def add_checkpoint(
-        self, *, key: _TimelineKey | None = None, label: str | None = None, overwrite: bool = False
-    ) -> Checkpoint:
+        self, *, key: TimelineKey | None = None, label: str | None = None, overwrite: bool = False
+    ) -> TimelineKey:
         if key is None:
             key = len(self)
 
         if not overwrite and key in self:
-            checkpoint = self.get_checkpoint(key)
-            assert checkpoint is not None
-            return checkpoint
+            return key
 
         image = self._image_or_raise()
 
@@ -110,18 +112,22 @@ class Timeline:
 
         self._items[key] = checkpoint
 
-        return checkpoint
+        return key
 
-    def get_checkpoint(self, key: _TimelineKey) -> Checkpoint | None:
-        checkpoint = self._items.get(key)
+    def get_checkpoint(self, key: TimelineKey) -> Checkpoint:
+        checkpoint = self.get(key)
         if not isinstance(checkpoint, Checkpoint):
-            return None
+            msg = f"Expected Checkpoint, got {type(checkpoint).__name__} for key {key!r}"
+            raise TypeError(msg)
         return checkpoint
 
-    def checkpoints(self) -> Mapping[_TimelineKey, Checkpoint]:
+    def checkpoint_keys(self) -> tuple[TimelineKey, ...]:
+        return tuple(key for key, value in self._items.lazy_items() if isinstance(value, Checkpoint))
+
+    def checkpoints(self) -> Mapping[TimelineKey, Checkpoint]:
         return {key: value for key, value in self._items.items() if isinstance(value, Checkpoint)}
 
-    def restore(self, key_or_checkpoint: _TimelineKey | Checkpoint) -> None:
+    def restore(self, key_or_checkpoint: TimelineKey | Checkpoint) -> None:
         checkpoint = key_or_checkpoint if isinstance(key_or_checkpoint, Checkpoint) else self[key_or_checkpoint]
         assert isinstance(checkpoint, Checkpoint)
 
@@ -132,16 +138,21 @@ class Timeline:
 
     def start(self) -> Checkpoint:
         """Gets the very first checkpoint, creating it if necessary."""
-        if (checkpoint := self.get_checkpoint("start")) is not None:
-            return checkpoint
-        return self.add_checkpoint(key="start", label="start")
+        if "start" in self.checkpoint_keys():
+            return self.get_checkpoint("start")
+
+        key = self.add_checkpoint(key="start", label="start")
+        checkpoint = self.get_checkpoint(key)
+
+        assert checkpoint is not None, "checkpoint should have been created"
+        return checkpoint
 
     def end(self) -> Checkpoint | VisionImage:
         """Returns the last checkpoint or the current image."""
-        checkpoints = self.checkpoints()
-        if not checkpoints:
+        keys = self.checkpoint_keys()
+        if not keys:
             return self._image_or_raise()
-        return list(checkpoints.values())[-1]
+        return self.get_checkpoint(keys[-1])
 
     #
     # Annotations
@@ -149,50 +160,60 @@ class Timeline:
 
     def add_annotation(
         self,
-        annotation: _AnnotationLike,
+        annotation: AnnotationImageLike,
         *,
-        key: _TimelineKey | None = None,
+        key: TimelineKey | None = None,
         label: str | None = None,
         overwrite: bool = False,
-    ) -> Annotation:
+    ) -> TimelineKey:
         if key is None:
             key = len(self)
 
         if not overwrite and key in self:
-            entry = self.get_annotation(key)
-            assert entry is not None
-            return entry
+            return key
 
-        if not isinstance(annotation, canvas2d.SupportsImageEncoding):
-            annotation = canvas2d.ImageBitmap(annotation)
+        if callable(annotation):
+            entry = _LazyAnnotation(
+                num=len(self),
+                key=key,
+                label=label,
+                fn=annotation,
+            )
 
-        entry = Annotation(
-            num=len(self),
-            key=key,
-            label=label,
-            width=annotation.width,
-            height=annotation.height,
-            image=annotation,
-        )
+        else:
+            if not isinstance(annotation, canvas2d.SupportsImageEncoding):
+                annotation = canvas2d.ImageBitmap(annotation)
+
+            entry = Annotation(
+                num=len(self),
+                key=key,
+                label=label,
+                width=annotation.width,
+                height=annotation.height,
+                image=annotation,
+            )
 
         self._items[key] = entry
 
-        return entry
+        return key
 
-    def get_annotation(self, key) -> Annotation | None:
-        annotation = self._items.get(key)
+    def get_annotation(self, key) -> Annotation:
+        annotation = self.get(key)
         if not isinstance(annotation, Annotation):
-            return None
+            msg = f"Expected Annotation, got {type(annotation).__name__} for key {key!r}"
+            raise TypeError(msg)
         return annotation
 
-    def annotations(self) -> Mapping[_TimelineKey, Annotation]:
+    def annotations(self) -> Mapping[TimelineKey, Annotation]:
         return {key: value for key, value in self._items.items() if isinstance(value, Annotation)}
 
-    def last_annotation(self) -> Annotation | None:
-        annotations = self.annotations()
-        if not annotations:
-            return None
-        return list(annotations.values())[-1]
+    def annotation_keys(self) -> tuple[TimelineKey, ...]:
+        return tuple(key for key, value in self._items.lazy_items() if isinstance(value, Annotation | _LazyAnnotation))
+
+    def last_annotation(self) -> Annotation:
+        keys = self.annotation_keys()
+        assert keys
+        return self.get_annotation(keys[-1])
 
     #
     # Saving / rendering
@@ -254,23 +275,17 @@ class Timeline:
     # Collection methods
     #
 
-    def has(self, key: _TimelineKey) -> bool:
+    def has(self, key: TimelineKey) -> bool:
         return key in self._items
 
     __contains__ = has
 
-    def get(self, key: _TimelineKey) -> _TimelineItem:
+    def get(self, key: TimelineKey) -> TimelineItem:
         return self._items[key]
 
     __getitem__ = get
 
-    def set(self, key: _TimelineKey, value: _TimelineItem, *, overwrite: bool = False) -> bool:
-        if key in self and not overwrite:
-            return False
-        self._items[key] = value
-        return True
-
-    def __iter__(self) -> Generator[_TimelineItem]:
+    def __iter__(self) -> Generator[TimelineItem]:
         yield from self._items.values()
 
     def __len__(self):
@@ -279,7 +294,7 @@ class Timeline:
 
 @dataclass(frozen=True, kw_only=True)
 class _BaseTimelineItem(ImageEncodingWithToImageMixin):
-    key: _TimelineKey
+    key: TimelineKey
     label: str | None
     num: int
     width: int
@@ -298,7 +313,7 @@ class _BaseTimelineItem(ImageEncodingWithToImageMixin):
         log_image_save(filename)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Checkpoint(_BaseTimelineItem):
     mat: MatLike
     colorspace: _opencv_image.Colorspace
@@ -311,11 +326,31 @@ class Checkpoint(_BaseTimelineItem):
 
 @dataclass(frozen=True, kw_only=True)
 class Annotation(_BaseTimelineItem):
-    key: _TimelineKey
-    num: int
-    label: str | None
-    image: canvas2d.IImageBitmap
+    image: IImageBitmap
 
     @override
     def to_image(self) -> canvas2d.IImageBitmap:
         return self.image
+
+
+@dataclass(frozen=True, kw_only=True)
+class _LazyAnnotation:
+    key: TimelineKey
+    label: str | None
+    num: int
+    fn: LazyImageOrSupportsToImage
+
+    def __call__(self) -> Annotation:
+        image = self.fn()
+
+        if not isinstance(image, canvas2d.SupportsImageEncoding):
+            image = canvas2d.ImageBitmap(image)
+
+        return Annotation(
+            key=self.key,
+            num=self.num,
+            label=None,
+            width=image.width,
+            height=image.height,
+            image=image,
+        )
