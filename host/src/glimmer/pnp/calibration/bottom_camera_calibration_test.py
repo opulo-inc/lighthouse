@@ -116,7 +116,7 @@ def test_against_simulation(save_debug_images):
 
     cal = BottomCameraCalibrator(
         robot=robot,
-        seek_iterations=1,
+        seek_iterations=2,
         save_vision_timelines=save_debug_images,
     )
 
@@ -157,7 +157,8 @@ def test_against_simulation_off_center(save_debug_images):
 
     cal = BottomCameraCalibrator(
         robot=robot,
-        seek_iterations=1,
+        # NOTE: At least 2 iterations is needed to find the camera center.
+        seek_iterations=2,
         save_vision_timelines=save_debug_images,
     )
 
@@ -176,7 +177,7 @@ def test_against_simulation_off_center(save_debug_images):
 
 
 @pytest.mark.slow
-def test_against_simulation_with_nozzle_positonal_error(save_debug_images):
+def test_against_simulation_with_nozzle_positional_error(save_debug_images):
     # Tests the case of the nozzle having some positional error - for example, when manually calibrating the nozzle
     # offset some amount of positional error will be introduced. This error will stack and affect the camera position
     # results.

@@ -54,6 +54,7 @@ def test_against_simulation_with_offset(save_debug_images):
 
     # Step 1 - seek camera center
     cal.step_2_seek_nozzle_to_camera_center()
+
     assert robot.nozzle_.xy().is_close(robot.lumen_.bottom_camera.xy(), 1e-3)
     assert cal.measured_nozzle_offset is not None
     assert cal.measured_nozzle_offset.is_close(robot.nozzle_.offset, 1e-3)

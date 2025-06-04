@@ -18,6 +18,7 @@ from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection
+from glimmer.pnp.visual_seeker import VisualSeekResult
 from glimmer.vision import VisionImage
 
 
@@ -61,6 +62,8 @@ class BottomCameraCalibrator:
         self.measured_camera_position = None
         self.calculated_pose = None
 
+        self.initial_seek_result: VisualSeekResult | None
+        self.pattern_results: list[nozzle_detection.NozzleDetectionResult] = []
         self._image_size = (0, 0)
         self._world_positions: list[Vec2] = []
         self._image_positions: list[Vec2] = []
@@ -79,12 +82,12 @@ class BottomCameraCalibrator:
 
         self._log.info(f"finding bottom camera center using nozzle starting at {starting_position:0.3z:s}")
 
-        result = seeker.seek(
+        self.initial_seek_result = seeker.seek(
             starting_position=starting_position,
             iterations=self.seek_iterations,
         )
 
-        self.measured_camera_position = result.next_measurement_position
+        self.measured_camera_position = self.initial_seek_result.final_position
 
         self._log.success(f"found bottom camera center at {self.measured_camera_position:0.3z:s}")
 
@@ -128,6 +131,7 @@ class BottomCameraCalibrator:
                 result.image.camera_pose.image_center - result.tip.image.xy
             )
 
+            self.pattern_results.append(result)
             self._image_positions.append(adjusted_xy_px)
             self._world_positions.append(xy)
 

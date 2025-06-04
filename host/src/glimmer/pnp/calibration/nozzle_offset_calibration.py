@@ -67,17 +67,16 @@ class NozzleOffsetCalibrator:
         self.seek_iterations = seek_iterations
         self.save_vision_timelines = save_vision_timelines
 
-        self.measured_nozzle_position = None
         self.measured_nozzle_offset = None
 
-        self.results: list[VisualSeekResult] = []
+        self._seek_result: VisualSeekResult | None
 
         self._log = logging.bind(prefix="nozzle-offset-calibration")
 
     @property
     def result(self) -> VisualSeekResult:
-        assert len(self.results), "must have run calibration before calling result()"
-        return self.results[-1]
+        assert self._seek_result is not None, "must have run calibration before calling result()"
+        return self._seek_result
 
     def step_1_clear_rotational_motion(self):
         # Move the nozzle through its whole range of motion (-180° to 180°) to work out any issues with the pneumatic
@@ -102,31 +101,20 @@ class NozzleOffsetCalibrator:
             iterations=self.seek_iterations,
         )
 
-        self.results.append(result)
+        self._seek_result = result
 
-        self.measured_nozzle_position = self.robot.camera_position() + result.measured_offset
-        self.measured_nozzle_offset = self.measured_nozzle_position - self.robot.head_position()
+        # With the nozzle now centered in the camera's view, the nozzle offset is the difference between the camera's
+        # position and the robot's head position.
+        self.measured_nozzle_offset = self.robot.camera_position() - self.robot.head_position()
 
         self._log.success(
-            f"nozzle located at {self.measured_nozzle_position:0.3z:s} with a total offset of {self.measured_nozzle_offset:0.3z:s}",
+            f"nozzle offset measured as {self.measured_nozzle_offset:0.3z:s}",
         )
 
-        return self.measured_nozzle_position
-
-    def measure_nozzle(self, image: VisionImage, save_as: str):
-        result = nozzle_detection.detect_nozzle(
-            image,
-        )
-
-        if self.save_vision_timelines:
-            result.create_timeline_chart().save(save_as)
-
-        self._log.debug(f"found nozzle at {result.tip.camera:0.3z:sh}")
-
-        return result.tip
+        return self.measured_nozzle_offset
 
     def step_3_apply_results(self):
-        if self.measured_nozzle_position is None or self.measured_nozzle_offset is None:
+        if self.measured_nozzle_offset is None:
             msg = "nozzle not measured"
             raise NotCalibratedError(msg)
 
