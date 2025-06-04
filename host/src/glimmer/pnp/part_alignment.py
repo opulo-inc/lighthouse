@@ -323,6 +323,9 @@ class PartAlignmentStepResult:
     next_nozzle_position: Vec2  # in camera space
     next_nozzle_rotation: Angle  # in camera space
 
+    def __post_init__(self):
+        self.image.timeline.add(annotation=self._create_result_annotation, key="result", label=self.label())
+
     def label(self) -> str:
         return f"measured={self.measured::sh}, target={self.target_rotation::sh}, {self.label_motion()})"
 
@@ -381,10 +384,10 @@ class PartAlignmentStepResult:
 
     @cached_property
     def annotated_image(self) -> Annotation:
-        return self.create_annotations()
+        return self.image.timeline.get_annotation("result")
 
     def create_chart(self) -> ImageGridChart:
-        self.create_annotations()
+        self._create_result_annotation()
         return self.image.timeline.create_chart()
 
     def _make_annotator(self) -> Annotator:
@@ -394,14 +397,9 @@ class PartAlignmentStepResult:
         ann.draw_camera_pose()
         return ann
 
-    def create_annotations(self):
+    def _create_result_annotation(self):
         """Annotates this result in a 'standard' view, showing the detected part along with the motion path formed by
         the angular and linear displacement."""
-        key = "alignment"
-        if (ann := self.image.timeline.get_annotation(key)) is not None:
-            return ann
-
-        self.detected.create_keypoints_annotation()
 
         obb = self.measured
         ann = self._make_annotator()
@@ -450,14 +448,10 @@ class PartAlignmentStepResult:
         p, start, delta, r = self.rotational_motion_info
         ann.draw_rotation_marker(p, start, delta, radius=r, draw_extension_lines=False, space="camera", color="last")
 
-        return self.image.timeline.add(annotation=ann, key=key, label=self.label())
+        return ann
 
     def create_orbit_annotation(self):
         """Annotates a specialized view showing the estimated axis of rotation and expected part orbit."""
-        key = "alignment-orbit"
-        if (ann := self.image.timeline.get_annotation(key)) is not None:
-            return ann
-
         ann = self._make_annotator()
         e, start, delta, r = self.rotational_motion_info
 
@@ -488,14 +482,10 @@ class PartAlignmentStepResult:
             label="nozzle",
         )
 
-        return self.image.timeline.add(annotation=ann, key=key, label=f"{self.label()} (orbit view)")
+        return ann
 
     def create_onionskin_annotation(self):
         """Similar to annotate_result, but shows the part's pose at each step of the motion path"""
-        key = "alignment-onionskin"
-        if (ann := self.image.timeline.get_annotation(key)) is not None:
-            return ann
-
         ann = self._make_annotator()
         obb_0 = self.obb_0
         obb_1 = self.obb_1
@@ -542,7 +532,7 @@ class PartAlignmentStepResult:
             reticle=False,
         )
 
-        return self.image.timeline.add(annotation=ann, key=key, label=f"{self.label()} (onionskin view)")
+        return ann
 
 
 def solve_alignment(
