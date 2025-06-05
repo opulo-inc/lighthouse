@@ -201,6 +201,7 @@ export type CameraIOState = {
 export type CameraName = "top" | "bottom" | "vision";
 
 export type CameraIOActions = {
+    initialize: () => void;
     getState: () => Promise<CameraIOState>;
     listDevices: () => Promise<DeviceInfo[]>;
     setSettings: (camera: CameraName, settings: CameraSettings) => Promise<void> | void;
@@ -212,16 +213,6 @@ export type CameraIOActions = {
 export type CameraIOStore = CameraIOState & CameraIOActions;
 
 export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
-    subscribeOnConnect<[CameraIOState]>(
-        "cameraio.on_state_changed",
-        ([state]) => {
-            set(state);
-        },
-        async () => {
-            await get().getState();
-        },
-    );
-
     const setControls = throttle(async (camera: CameraName, controls: ControlValues) => {
         await connectionCall("cameraio.set_controls", { camera, controls });
     }, 100);
@@ -231,6 +222,17 @@ export const cameraioStore = create<CameraIOStore>(({ get, set }) => {
         bottom: makeCameraState(),
         vision: makeCameraState(),
         devices: [],
+        initialize: () => {
+            subscribeOnConnect<[CameraIOState]>(
+                "cameraio.on_state_changed",
+                ([state]) => {
+                    set(state);
+                },
+                async () => {
+                    await get().getState();
+                },
+            );
+        },
         getState: async () => {
             set(await connectionCall<CameraIOState>("cameraio.get_state"));
             return get();

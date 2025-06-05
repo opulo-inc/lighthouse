@@ -15,6 +15,7 @@ export type GCodeIOState = {
 };
 
 export type GCodeIOActions = {
+    initialize: () => void;
     getState: () => Promise<GCodeIOState>;
     connect: (port: string) => Promise<boolean>;
     send: (command: string) => Promise<string>;
@@ -24,20 +25,22 @@ export type GCodeIOStore = GCodeIOState & GCodeIOActions;
 
 export const gcodeioStore = create<GCodeIOStore>(({ get, set }) => {
     // When the client connects to the host successfully, set up our RPC event listener and request the state.
-    subscribeOnConnect<[GCodeIOState]>(
-        "gcodeio.on_state_changed",
-        ([state]) => {
-            set(state);
-        },
-        async () => {
-            await get().getState();
-        },
-    );
 
     return {
         connected: false,
         port: null,
         error: null,
+        initialize: () => {
+            subscribeOnConnect<[GCodeIOState]>(
+                "gcodeio.on_state_changed",
+                ([state]) => {
+                    set(state);
+                },
+                async () => {
+                    await get().getState();
+                },
+            );
+        },
         connect: async (port) => {
             set({ connected: false, error: null });
             try {

@@ -18,6 +18,14 @@ import "@glimmer/workbenches/project";
 import "@glimmer/workbenches/scripts";
 import "@glimmer/workbenches/settings";
 
+import { cameraioStore } from "@glimmer/stores/cameraio";
+import { gcodeioStore } from "@glimmer/stores/gcodeio";
+import { hostStore } from "@glimmer/stores/host";
+import { motionStore } from "@glimmer/stores/motion";
+import { photonioStore } from "@glimmer/stores/photonio";
+import { pnpStore } from "@glimmer/stores/pnp";
+import { projectStore } from "@glimmer/stores/project";
+import { settingsStore } from "@glimmer/stores/settings";
 import "../components/connecting-to-host";
 import "../components/debug";
 import "../components/shell";
@@ -44,7 +52,19 @@ export class GlApp extends GlimmerElement {
     );
 
     override connectedCallback(): void {
-        void initializeWithDefaultConnection().connect();
+        (async () => {
+            await initializeWithDefaultConnection().connect();
+            projectStore.get().initialize();
+            cameraioStore.get().initialize();
+            gcodeioStore.get().initialize();
+            hostStore.get().initialize();
+            motionStore.get().initialize();
+            photonioStore.get().initialize();
+            pnpStore.get().initialize();
+            settingsStore.get().initialize();
+        })().catch((error) => {
+            console.error(error);
+        });
 
         this._buildRoutes();
 

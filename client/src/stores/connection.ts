@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { later } from "@glimmer/common/async";
 import type { IDisposable } from "@glimmer/common/disposable";
 import {
     Connection,
@@ -13,7 +14,7 @@ import {
 } from "@glimmer/common/jsonrpc";
 import type { NotificationCallback } from "@glimmer/common/jsonrpc/types";
 import { relativeWebSocketURL } from "@glimmer/common/websocket";
-import { create } from "@glimmer/common/yrsa";
+import { create, type Unsubscribe } from "@glimmer/common/yrsa";
 
 declare global {
     interface Window {
@@ -110,19 +111,31 @@ export function connectionCall<T>(...args: Parameters<IConnection["call"]>) {
 /**
  * Listen for the client to connect to the host over RPC.
  *
- * The listener is called when the "connected" state changes from false to true. It's called with the Connection so
- * that the listener can easily set up further subscriptions to RPC notifications. Additionally, the listener can
- * return a Disposable that will be automatically cleaned up whenever re-connection happens.
+ * The listener is called when the "connected" state changes from false to true, or, if the connected state is already
+ * true, it will be called immediately.
+ *
+ * It's called with the Connection so that the listener can easily set up further subscriptions to RPC notifications.
+ *
+ * Additionally, the listener can return a Disposable that will be automatically cleaned up whenever re-connection happens.
  */
 export function onConnect(listener: (connection: IConnection) => Promise<IDisposable | void> | IDisposable | void) {
     let disposable: IDisposable | null = null;
-
-    return selectConnected.subscribe(async (state, previous) => {
+    const callback = async (state: boolean, previous: boolean) => {
         if (state && !previous) {
             disposable?.dispose();
             disposable = (await listener(getConnection())) ?? null;
         }
-    });
+    };
+
+    // If we're already connected, call the listener.
+    // TODO: It might make sense to eventually push this kind of logic into the Event/Emitter types
+    if (selectConnected.get()) {
+        later(async () => {
+            await callback(true, false);
+        });
+    }
+
+    return selectConnected.subscribe(callback);
 }
 
 /**
@@ -134,7 +147,7 @@ export function subscribeOnConnect<T>(
     name: string,
     callback: NotificationCallback<T>,
     onConnectCallback?: (connection: IConnection) => Promise<void> | void,
-) {
+): Unsubscribe {
     return onConnect(async (connection) => {
         const dispose = connection.subscribe(name, callback);
         await onConnectCallback?.(connection);

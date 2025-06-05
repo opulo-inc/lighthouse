@@ -28,13 +28,14 @@ export type PhotonIOState = {
 };
 
 export type PhotonIOActions = {
+    initialize: () => void;
     getState: () => Promise<PhotonIOState>;
     scan: (startAddr: number, endAddr: number) => Promise<ScanResult>;
     identify: (uuid: string) => Promise<void>;
     getUuid: (addr: number) => Promise<string | null>;
     getAddress: (uuid: string) => Promise<number | null>;
     getProtocolVersion: (addr: number) => Promise<number | null>;
-    initialize: (addr: number, uuid: string) => Promise<void>;
+    initializeFeeder: (addr: number, uuid: string) => Promise<void>;
     feed: (addr: number, distance: number) => Promise<number>;
     getFeedStatus: (addr: number) => Promise<boolean>;
     setSelected: (addr: number) => void;
@@ -44,17 +45,6 @@ export type PhotonIOActions = {
 export type PhotonIOStore = PhotonIOState & PhotonIOActions;
 
 export const photonioStore = create<PhotonIOStore>(({ get, set }) => {
-    // When the client connects to the host successfully, set up our RPC event listener and request the state.
-    subscribeOnConnect<[PhotonIOState]>(
-        "photonio.on_state_changed",
-        ([state]) => {
-            set(state);
-        },
-        async () => {
-            await get().getState();
-        },
-    );
-
     // React to changes in the machine's connection state and reflect it here.
     gcodeio.selectConnected.subscribe((connected) => set({ connected }));
 
@@ -65,7 +55,18 @@ export const photonioStore = create<PhotonIOStore>(({ get, set }) => {
         feeders: {},
 
         // Actions
-
+        initialize: () => {
+            // When the client connects to the host successfully, set up our RPC event listener and request the state.
+            subscribeOnConnect<[PhotonIOState]>(
+                "photonio.on_state_changed",
+                ([state]) => {
+                    set(state);
+                },
+                async () => {
+                    await get().getState();
+                },
+            );
+        },
         getState: async (): Promise<PhotonIOState> => {
             set(await connectionCall<PhotonIOState>("photonio.get_state"));
             return get();
@@ -82,7 +83,7 @@ export const photonioStore = create<PhotonIOStore>(({ get, set }) => {
         getUuid: async (addr) => await connectionCall("photonio.get_uuid", [addr]),
         getAddress: async (uuid) => await connectionCall("photoio.get_address", [uuid]),
         getProtocolVersion: async (addr) => await connectionCall("photonio.get_protocol_version", [addr]),
-        initialize: async (addr, uuid) => await connectionCall("photonio.initialize", [addr, uuid]),
+        initializeFeeder: async (addr, uuid) => await connectionCall("photonio.initialize", [addr, uuid]),
         feed: async (addr, distance) => await connectionCall("photonio.feed", [addr, distance]),
         getFeedStatus: async (addr: number) => await connectionCall("photonio.feed_status", [addr]),
         setSelected: (addr) => set({ selectedAddr: addr }),

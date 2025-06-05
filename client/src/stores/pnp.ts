@@ -24,6 +24,7 @@ export type NozzleState = {
 };
 
 export type PNPActions = {
+    initialize: () => void;
     getState: () => Promise<PNPState>;
     uncalibratedMove: (x: number, y: number, safe_z?: boolean) => Promise<[number, number]>;
     move: (x: number, y: number, safe_z?: boolean) => Promise<[number, number]>;
@@ -38,17 +39,6 @@ export type PNPActions = {
 };
 
 export const pnpStore = create<PNPState & PNPActions>(({ get, set }) => {
-    // When the client connects to the host successfully, set up our RPC event listener and request the state.
-    subscribeOnConnect<[PNPState]>(
-        "pnp.on_state_changed",
-        ([state]) => {
-            set(state);
-        },
-        async () => {
-            await get().getState();
-        },
-    );
-
     return {
         connected: false,
         homed: false,
@@ -67,6 +57,18 @@ export const pnpStore = create<PNPState & PNPActions>(({ get, set }) => {
                 rotation: 0,
                 has_part: false,
             },
+        },
+        initialize: () => {
+            // When the client connects to the host successfully, set up our RPC event listener and request the state.
+            subscribeOnConnect<[PNPState]>(
+                "pnp.on_state_changed",
+                ([state]) => {
+                    set(state);
+                },
+                async () => {
+                    await get().getState();
+                },
+            );
         },
         getState: async (): Promise<PNPState> => {
             set(await connectionCall<PNPState>("pnp.get_state"));

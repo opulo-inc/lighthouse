@@ -35,6 +35,7 @@ export interface MotionState extends ControllerState {
 }
 
 export type MotionActions = {
+    initialize: () => void;
     getState: () => Promise<MotionState>;
     readFirmwareInfo: () => Promise<string>;
     readDebugInfo: () => Promise<string>;
@@ -55,17 +56,6 @@ export type MotionActions = {
 export type MotionStore = MotionState & MotionActions;
 
 export const motionStore = create<MotionStore>(({ get, set }) => {
-    // When the client connects to the host successfully, set up our RPC event listener and request the state.
-    subscribeOnConnect<[MotionState]>(
-        "motion.on_state_changed",
-        ([state]) => {
-            set(state);
-        },
-        async () => {
-            await get().getState();
-        },
-    );
-
     return {
         connected: false,
         axes: {},
@@ -80,6 +70,18 @@ export const motionStore = create<MotionStore>(({ get, set }) => {
         // Actions
         // Note: many of the RPC methods will cause the server to send a `motion.on_stage_changed` notification
         // so there's typically no need to call set() after call(), since the event listener above will call set().
+        initialize: () => {
+            // When the client connects to the host successfully, set up our RPC event listener and request the state.
+            subscribeOnConnect<[MotionState]>(
+                "motion.on_state_changed",
+                ([state]) => {
+                    set(state);
+                },
+                async () => {
+                    await get().getState();
+                },
+            );
+        },
         getState: async (): Promise<MotionState> => {
             set(await connectionCall<MotionState>("motion.get_state"));
             return get();

@@ -39,6 +39,7 @@ export type SettingsState = {
 };
 
 export type SettingsActions = {
+    initialize: () => void;
     getAllSections: () => Promise<SettingsSections>;
     getSection: <T = SettingsSection>(name: string) => Promise<T>;
     setSection: (name: string, section: SettingsSection) => Promise<SettingsSection>;
@@ -53,17 +54,6 @@ export const settingsStore = create<SettingsStore>(({ get, set }) => {
         set({ sections: dst });
         return dst;
     };
-
-    // When the client connects to the host successfully, set up our RPC event listener and request the status.
-    subscribeOnConnect<[SettingsState]>(
-        "settings.on_changed",
-        ([state]) => {
-            mergeSections(state.sections);
-        },
-        async () => {
-            await get().getAllSections();
-        },
-    );
 
     return {
         sections: {
@@ -81,6 +71,18 @@ export const settingsStore = create<SettingsStore>(({ get, set }) => {
             },
         },
         /* Actions */
+        initialize: () => {
+            // When the client connects to the host successfully, set up our RPC event listener and request the status.
+            subscribeOnConnect<[SettingsState]>(
+                "settings.on_changed",
+                ([state]) => {
+                    mergeSections(state.sections);
+                },
+                async () => {
+                    await get().getAllSections();
+                },
+            );
+        },
         getAllSections: async (): Promise<SettingsSections> => {
             return mergeSections(await connectionCall<SettingsSections>("settings.get"));
         },

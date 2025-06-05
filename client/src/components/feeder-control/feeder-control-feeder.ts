@@ -144,7 +144,7 @@ export class GlFeederControlFeeder extends GlimmerElement {
     }
 
     private async _handleInitialize() {
-        return await this._action(async ({ address, uuid }, { initialize }) => {
+        return await this._action(async ({ address, uuid }, { initializeFeeder: initialize }) => {
             if (!uuid) {
                 return;
             }

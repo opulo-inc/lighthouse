@@ -49,6 +49,7 @@ export type HostState = {
 };
 
 export type HostActions = {
+    initialize: () => void;
     getSystemInfo: () => Promise<SystemInfo>;
     getMethods: () => Promise<Methods>;
 };
@@ -75,6 +76,7 @@ export const hostStore = create<HostStore>(({ get, set }) => {
     return {
         systemInfo: null,
         methods: null,
+        initialize: () => {},
         getSystemInfo,
         getMethods,
     };
