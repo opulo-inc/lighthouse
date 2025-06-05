@@ -13,7 +13,12 @@ import skia
 from glimmer.common import resources
 from glimmer.common.testing.image_diff import assert_images
 
-from .skia import SkiaCanvas, SkiaImageBitmap, measure_text
+from .skia import (
+    SkiaCanvas,
+    SkiaImageBitmap,
+    _force_rgba,  # pyright: ignore[reportPrivateUsage],
+    measure_text,
+)
 from .types import ImageMIMETypeOrAlias, SupportsImageData, TextBaseline
 
 
@@ -23,8 +28,7 @@ def red_4x4_path():
 
 def create_skia_image():
     img = skia.Image.open(os.fspath(red_4x4_path()))
-    if img.colorType() != skia.kRGBA_8888_ColorType:
-        img = img.convert(colorType=skia.kRGBA_8888_ColorType)
+    img = _force_rgba(img)
     return img
 
 
@@ -199,7 +203,8 @@ class TestSkiaCanvasContext:
         ctx.stroke_style = (0, 0, 1, 1)
         ctx.stroke()
 
-        assert_images("auto", canvas)
+        # NOTE: Higher tolerance here since this can vary a bit by platform.
+        assert_images("auto", canvas, tolerance=500)
 
     def test_css_colors(self):
         canvas = SkiaCanvas(4, 4)
