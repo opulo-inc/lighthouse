@@ -7,11 +7,9 @@ import pytest
 from .pytest_context import add_function_context
 from .pytest_fixture_report import stash_report
 from .pytest_onfail import onfail
+from .pytest_time_stub import time_stub
 
-__all__ = [
-    "add_function_context",
-    "onfail",
-]
+__all__ = ["add_function_context", "onfail", "time_stub"]
 
 
 @pytest.hookimpl(wrapper=True, tryfirst=True)
