@@ -16,7 +16,7 @@ def test_read_empty():
 def test_read_single_sequence():
     src = BytesIO(b'\x1e{"hello": "world"}')
     sequences = json_seq.read(src)
-    assert list(sequences) == [b'{"hello": "world"}\n']
+    assert list(sequences) == [b'{"hello": "world"}']
 
 
 def test_read_multiple_sequences():
