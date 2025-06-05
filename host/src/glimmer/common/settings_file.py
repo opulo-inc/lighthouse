@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, MutableMapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import pydantic
 import tomlkit
@@ -20,6 +20,13 @@ from glimmer.common.pydantic_ext import model_validate_default
 type SettingsSection = tomlkit.items.Table
 type SettingsSectionLike = SettingsSection | Mapping[str, Any]
 type SettingsData = tomlkit.TOMLDocument
+
+
+class MissingType:
+    pass
+
+
+MISSING: Final[MissingType] = MissingType()
 
 
 class SettingsFile:
@@ -43,12 +50,12 @@ class SettingsFile:
         # poor Raspberry Pi SD card.
         _save_to_file(self._data, self.path, self._log)
 
-    def get_section(self, name: str, default: SettingsSectionLike | None = None) -> SettingsSection:
+    def get_section(self, name: str, default: SettingsSectionLike | MissingType = MISSING) -> SettingsSection:
         if not self._loaded:
             self.load()
 
         result = self._data.get(name, default)
-        if result is None:
+        if result is MISSING:
             raise SettingsSectionNotFoundError(name)
 
         return _ensure_table(result)
@@ -87,10 +94,13 @@ class SettingsFile:
         *,
         section: str,
         model: type[T],
-        default: T | None = None,
+        default: T | MissingType = MISSING,
     ) -> tuple[T, pydantic.ValidationError | None]:
-        data = self.get_section(section, {}).unwrap()
-        default = default if default is not None else model()
+        default_data = {} if default is not MISSING else MISSING
+        data = self.get_section(section, default_data).unwrap()
+
+        if isinstance(default, MissingType):
+            return model.model_validate(data), None
 
         return model_validate_default(model, data, default)
 
