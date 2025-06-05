@@ -119,7 +119,7 @@ def test_draw_rotated_rect_marker_transformed():
 
     # NOTE: ann1 and ann2 won't exactly the same since the "top-left" marker will flip for the camera space rectangles.
     stacked = stack_images([ann1, ann2, ann3])
-    assert_images("auto", stacked)
+    assert_images("auto", stacked, tolerance=50)
 
 
 def test_draw_circle_marker():

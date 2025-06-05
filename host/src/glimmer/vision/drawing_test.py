@@ -23,7 +23,8 @@ def create_drawing(w=200, h=200) -> Drawing:
 
 def check_drawing(drawing: Drawing):
     drawing.context.canvas.save("output.png")
-    image_diff.assert_images("auto", drawing.context.canvas)
+    # NOTE: Higher tolerance since these can vary a bit by platform.
+    image_diff.assert_images("auto", drawing.context.canvas, tolerance=100)
 
 
 STROKE_ONLY = DrawingKw(stroke_color="#f00", thickness=5)
