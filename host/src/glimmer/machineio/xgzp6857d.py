@@ -39,10 +39,13 @@ class PressureRange(enum.IntEnum):
 
 
 class XGZP6857D:
-    def __init__(self, i2c: II2CIO, pressure_range: PressureRange = PressureRange.K_RAW):
+    def __init__(
+        self, i2c: II2CIO, pressure_range: PressureRange = PressureRange.K_RAW, measurement_time: float = 0.02
+    ):
         super().__init__()
         self.i2c = i2c
         self.pressure_range = pressure_range
+        self.measurement_time = measurement_time
 
     def read_pressure(self) -> float:
         """Read the current pressure from the device. The result is in Pascals."""
@@ -57,7 +60,7 @@ class XGZP6857D:
         # Wait 20ms for the measurement according to datasheet. Alternatively, we
         # could readback the 0x30 register and check for bit 3 to be clear, but by
         # the time Marlin does all that it'll probably have been 20ms anyway, so, 🤷‍♀️
-        time.sleep(0.02)
+        time.sleep(self.measurement_time)
 
         # The result is a 24-bit value measurement stored across three registers,
         # and the chip's i2c protocol makes us read them one at a time.

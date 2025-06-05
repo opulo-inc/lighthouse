@@ -9,7 +9,7 @@ from .i2cio import I2CIOStub
 from .xgzp6857d import XGZP6857D, PressureRange
 
 
-def test_read_pressure():
+def test_read_pressure(time_stub):
     i2c = I2CIOStub()
     sensor = XGZP6857D(i2c)
 
@@ -43,7 +43,7 @@ def test_read_pressure():
     assert i2c.requests[3] == (0x6D, bytes([0x08]))
 
 
-def test_read_pressure_negative():
+def test_read_pressure_negative(time_stub):
     i2c = I2CIOStub()
     sensor = XGZP6857D(i2c)
 
@@ -59,7 +59,7 @@ def test_read_pressure_negative():
     assert resp == -8388542
 
 
-def test_read_converted():
+def test_read_converted(time_stub):
     i2c = I2CIOStub()
     sensor = XGZP6857D(i2c, PressureRange.K_1_TO_2_KPA)
 

@@ -163,7 +163,7 @@ def test_fatal_error_cleanup(serialio: SerialTextIOStub, connection: SerialGCode
         _ = p4.result()
 
 
-def test_busy_reset(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
+def test_busy_reset(time_stub, serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Check that the reply timeout gets reset properly as long as the machine
     # sends "busy" messages.
     connection._reply_timeout = Timeout(0.1)  # pyright: ignore [reportPrivateUsage]
@@ -172,19 +172,22 @@ def test_busy_reset(serialio: SerialTextIOStub, connection: SerialGCodeIOConnect
     serialio.wait_for_writer()
 
     for _ in range(3):
-        time.sleep(0.05)
+        time.sleep(0.05)  # Wait less than the timeout
         serialio.responses.put("echo:busy: processing")
+
     serialio.responses.put("ok")
 
     assert p1.result() == ""
 
 
-def test_reply_timeout(serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
+def test_reply_timeout(time_stub, serialio: SerialTextIOStub, connection: SerialGCodeIOConnection):
     # Check that the reply timeout causes a fatal error.
     connection._reply_timeout = Timeout(0.01)  # pyright: ignore [reportPrivateUsage]
 
     p1 = connection.send("G0")
     serialio.wait_for_writer()
+
+    time.sleep(1)  # Wait longer than the timeout
 
     with pytest.raises(promise.CancelledError):
         _ = p1.result()
