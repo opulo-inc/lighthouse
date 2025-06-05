@@ -11,8 +11,9 @@ from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import override
 
-import glimmer.app.settings
-from glimmer.common import itertools_ext
+from loglady import Logger
+
+from glimmer.common import app_paths, itertools_ext, logging
 from glimmer.common.canvas2d import SupportsToImage
 from glimmer.common.geometry import Angle, Vec2, Vec2Like, Vec3, Vec3Like
 from glimmer.pnp.board_pose import BoardPose
@@ -22,20 +23,18 @@ from glimmer.pnp.vision.fiducial_detection import FiducialDetector
 from glimmer.pnp.vision.part_detection import PartDetector
 
 from . import flight_workflow, job_report, preflight_workflow
-from .externals import ILumen, ILumenFactory
+from .externals import ILumen
 from .feeders_config import FeedersConfig
 from .job_config import BoardConfig, JobConfig, PartConfig
 from .photon_feeders import PhotonFeeders
 
 
 @dataclass
-class DogfoodApp:
-    lumen_factory: InitVar[ILumenFactory]
-    settings_path: InitVar[Path] = Path("./dogfood-settings.toml")
-    job_config_path: InitVar[Path] = Path("./dogfood-job.toml")
-    feeders_config_path: InitVar[Path] = Path("./dogfood-feeders.toml")
+class DogfoodActivity:
+    lumen: ILumen
+    job_config_path: InitVar[Path | None] = None
+    feeders_config_path: InitVar[Path | None] = None
 
-    _lumen: ILumen = field(init=False)
     _job_config: JobConfig = field(init=False)
     _job_report: job_report.JobReport = field(init=False)
 
@@ -49,50 +48,43 @@ class DogfoodApp:
     _flight_workflow_runner: flight_workflow.FlightWorkflowRunner | None = field(init=False, default=None)
     _flight_workflow: flight_workflow.FlightWorkflow | None = field(init=False, default=None)
 
+    _log: Logger = field(default_factory=lambda: logging.bind(prefix="app"), init=False, repr=False)
+
     # CONSTRUCTION
 
-    def __post_init__(
-        self, lumen_factory: ILumenFactory, settings_path: Path, job_config_path: Path, feeders_config_path: Path
-    ):
-        # TODO: We're re-using Settings from the main app, which is kind of gross. If these settings make sense in various
-        # contexts (Glimmer, Leash, Dogfood, etc.), they should probably be moved to a common location. If not, each context
-        # should have its own settings class. This ties in the naming for `ILumen` as well.
+    def __post_init__(self, job_config_path: Path | None, feeders_config_path: Path | None):
+        self._load_configs(job_config_path, feeders_config_path)
+        self._feeders = PhotonFeeders(photonio=self.lumen.machineio.photonio())
+        self._job_report = job_report.JobReport(config=self._job_config)
 
-        settings = glimmer.app.settings.load_settings(settings_path)
-        self._lumen = lumen_factory(settings)
-        self._feeders = PhotonFeeders(photonio=self._lumen.machineio.photonio())
+    def _load_configs(self, job_config_path: Path | None, feeders_config_path: Path | None):
+        if job_config_path is None:
+            job_config_path = app_paths.config() / "dogfood-job.toml"
 
-        with feeders_config_path.open("rb") as fp:
-            tomldata = tomllib.load(fp)
-        self._feeders_config = FeedersConfig.create_from_tomldata(tomldata)
+        self._log.info(f"loading job configuration from {job_config_path}...")
 
         with job_config_path.open("rb") as fp:
             tomldata = tomllib.load(fp)
+
         self._job_config = JobConfig.create_from_tomldata(tomldata)
-        self._job_report = job_report.JobReport(config=self._job_config)
 
-    #
-    # Startup phase
-    #
+        if feeders_config_path is None:
+            feeders_config_path = app_paths.config() / "dogfood-feeders.toml"
 
-    def startup(self):
-        """Connects to the machine, sets up feeders."""
-        # NOTE: Dogfood connects to the machine immediately on startup, which is different from the main app and leash.
-        # this means the machine (or simulator) must be physically connected before starting the app. This is done to
-        # keep Dogfood's complexity low.
-        self._lumen.connect()
-        self.initialize_feeders()
+        self._log.info(f"loading feeder configuration from {feeders_config_path}...")
 
-    def initialize_feeders(self):
-        self._feeders.create_feeders(self._feeders_config)
-        self._feeders.initialize_feeders()
+        with feeders_config_path.open("rb") as fp:
+            tomldata = tomllib.load(fp)
+
+        self._feeders_config = FeedersConfig.create_from_tomldata(tomldata)
+
+        self._log.success("job and feeder configurations loaded")
 
     #
     # Shutdown phase
     #
 
     def shutdown(self):
-        self._lumen.disconnect()
         if self._preflight_workflow_runner is not None:
             self._preflight_workflow_runner.cancel()
         if self._flight_workflow_runner is not None:
@@ -141,6 +133,10 @@ class DogfoodApp:
     def set_feeders_config_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3Like):
         self._feeders_config.feeders[feeder_name].pick_xyz = pick_xyz
 
+    def initialize_feeders(self):
+        self._feeders.create_feeders(self._feeders_config)
+        self._feeders.initialize_feeders()
+
     def start_preflight_workflow(self) -> None:
         runner = self._preflight_workflow_runner
         if runner is not None and runner.done():
@@ -154,7 +150,7 @@ class DogfoodApp:
         self.initialize_feeders()
 
         self._preflight = _Preflight(
-            pnp=self._lumen.pnp,
+            pnp=self.lumen.pnp,
             config=self._job_config,
             report=self._job_report,
             feeders=self._feeders,
@@ -192,7 +188,7 @@ class DogfoodApp:
 
     # NOTE: None of the machine movement methods check that we're still in preflight, so it's possible to call them
     # whenever. This is just done to keep Dogfood simple.
-    # TODO: How much of these should be exposed at the app level? Does the UI ever need to call these directly or
+    # TODO: How much of these should be exposed at the this level? Does the UI ever need to call these directly or
     # does it just need to do so through the workflow? If the latter, we could move these to the workflow actions
     # except for jogging.
 
@@ -206,18 +202,18 @@ class DogfoodApp:
         return self._preflight.fiducial_calibration_image if self._preflight else None
 
     def get_head_position(self) -> Vec2:
-        return self._lumen.pnp.head_position()
+        return self.lumen.pnp.head_position()
 
     def jog_head(self, d_xy: Vec2Like):
-        self._lumen.pnp.move_xy_relative(*d_xy, safe_z=True)
+        self.lumen.pnp.move_xy_relative(*d_xy, safe_z=True)
 
     def get_nozzle_position(self, nozzle: str) -> Vec3:
-        return self._lumen.pnp.nozzle_position(nozzle)
+        return self.lumen.pnp.nozzle_position(nozzle)
 
     def jog_nozzle(self, nozzle: str, d_xyz: Vec3Like):
         d_xyz = Vec3(d_xyz)
-        self._lumen.pnp.move_nozzle_xy_relative(nozzle, *d_xyz.xy, safe_z=True)
-        self._lumen.pnp.move_nozzle_z_relative(nozzle, d_xyz.z)
+        self.lumen.pnp.move_nozzle_xy_relative(nozzle, *d_xyz.xy, safe_z=True)
+        self.lumen.pnp.move_nozzle_z_relative(nozzle, d_xyz.z)
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
 
@@ -238,10 +234,6 @@ class DogfoodApp:
 
         # TODO: Check invariants - make sure board poses are set, feeders are available, etc.
 
-        # board_poses = {
-        #     board_name: self.get_measured_board_pose(board_name) or self.get_rough_board_pose(board_name)
-        #     for board_name in self._job_config.enabled_boards()
-        # }
         board_poses = preflight.board_poses
 
         self._flight_workflow = flight_workflow.FlightWorkflow(
@@ -249,7 +241,7 @@ class DogfoodApp:
                 report=self._job_report,
                 config=self._job_config,
                 board_poses=board_poses,
-                pnp=self._lumen.pnp,
+                pnp=self.lumen.pnp,
                 feeders=self._feeders,
             ),
         )

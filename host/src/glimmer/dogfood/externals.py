@@ -7,10 +7,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Protocol
 
-import glimmer.app.settings
 import glimmer.cameraio
 import glimmer.machineio
 import glimmer.pnp
@@ -23,9 +21,3 @@ class ILumen(Protocol):
     machineio: glimmer.machineio.IMachineIO
     cameraio: glimmer.cameraio.ICameraIO
     pnp: glimmer.pnp.PickAndPlace
-
-    def connect(self): ...
-    def disconnect(self): ...
-
-
-type ILumenFactory = Callable[[glimmer.app.settings.GlimmerSettings], ILumen]
