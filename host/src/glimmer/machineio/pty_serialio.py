@@ -111,7 +111,6 @@ class VirtualSerialPortIO(ISerialTextIO):
     @override
     def flush(self):
         self._checkClosed()
-        os.fsync(self.fd)
 
     @override
     def close(self):

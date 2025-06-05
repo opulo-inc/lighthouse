@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 
 from glimmer.common.threading.looping import LoopingThread
+from glimmer.common.threading.promise import CancelledError
 from glimmer.machineio.pty_serialio import (
     VirtualSerialPort,
     VirtualSerialPortIO,
@@ -64,8 +65,12 @@ class BackgroundShell:
             thread.start()
             try:
                 yield instance
+
             finally:
                 thread.stop()
+                # re-raise any exceptions seen in the thread.
+                with suppress(CancelledError):
+                    thread.result()
 
     @contextmanager
     def create_client_serialio(self, *, read_timeout: float = 0.01) -> Generator[PySerialTextIO]:
