@@ -15,7 +15,7 @@ from .rs485io import IRS485IO
 class IMachineIO(Protocol):
     """A simple container for machine-related IO instances."""
 
-    # NOTE: getters are used instead of plain attributes since pyright limits how subclassees can override mutable
+    # NOTE: getters are used instead of plain attributes since pyright limits how subclasses can override mutable
     # attributes, making it impossible to have more specific types for these on subclasses. Using getters lets pyright
     # see this as readonly, allowing them to be covariant.
     # See: https://github.com/microsoft/pyright/issues/7840
