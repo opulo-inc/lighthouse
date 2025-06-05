@@ -46,7 +46,7 @@ class VirtualStreamer(ICameraStreamer):
         _ = app.add_routes(self._manager.routes())
         runner = WebAppRunner(app, log=self._log, port=self.config.port)
 
-        self._thread: RunnerThread = RunnerThread(runner, name=f"cameraio:{self.name}")
+        self._thread: RunnerThread = RunnerThread(runner, name_=f"cameraio:{self.name}")
         self._thread.promise.add_settled_callback(lambda promise: self._on_stream_stopped(promise.error))
 
     @override

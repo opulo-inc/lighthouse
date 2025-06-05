@@ -5,6 +5,7 @@
 import asyncio
 from asyncio.runners import _cancel_all_tasks  # type: ignore
 from contextlib import suppress
+from dataclasses import dataclass, field
 from typing import override
 
 from glimmer.common.threading import BaseThread
@@ -12,31 +13,15 @@ from glimmer.common.threading import BaseThread
 from .types import CoroutineLike, EitherFuture
 
 
+@dataclass
 class RunnerThread(BaseThread):
     """A basic worker thread that handles running an asyncio event loop.
 
     Largely based on asyncio.Runner, just re-arranged for threading.
     """
 
-    loop: asyncio.AbstractEventLoop
-    _main_task: asyncio.Task | None = None
-
-    def __init__(
-        self,
-        fn,
-        args=(),
-        kwargs=None,
-        *,
-        name: str | None = None,
-        daemon: bool = False,
-        loop: asyncio.AbstractEventLoop | None = None,
-    ):
-        super().__init__(fn, args, kwargs, name=name, daemon=daemon)
-
-        if loop is None:
-            loop = asyncio.new_event_loop()
-
-        self.loop = loop
+    loop: asyncio.AbstractEventLoop = field(default_factory=asyncio.new_event_loop, repr=False)
+    _main_task: asyncio.Task | None = field(init=False, default=None, repr=False)
 
     @override
     def _main(self):

@@ -151,7 +151,7 @@ def create_dispatcher_thread(dispatcher: AbstractDispatcher, *, name: str):
     """Convenience method to make a simple WorkerThread for a given Dispatcher."""
     thread = LoopingThread(
         dispatcher.dispatch_one,
-        name=name,
+        name_=name,
     )
 
     # When the thread is stopped, queue a dummy call to wake up the thread if it's waiting on queue.get() and allow it

@@ -4,6 +4,7 @@
 
 import threading
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import InitVar, dataclass, field
 from types import MappingProxyType
 from typing import Any, override
 
@@ -12,6 +13,7 @@ from .promise import InvalidStateError, Promise
 _active_threads: dict[int, "BaseThread"] = {}
 
 
+@dataclass()
 class BaseThread:
     """A wrapper over threading.Thread with helpful behaviors:
 
@@ -20,33 +22,37 @@ class BaseThread:
     - with statement support
     """
 
-    __start_called: bool = False
-    _fn: Callable
-    _args: Iterable[Any]
-    _kwargs: Mapping[str, Any]
-    _thread: threading.Thread
-    promise: Promise
+    fn: InitVar[Callable]
+    args: InitVar[tuple[Any, ...]] = ()
+    kwargs: InitVar[Mapping[str, Any] | None] = None
+    name_: InitVar[str | None] = None
+    daemon: InitVar[bool] = False
 
-    def __init__(self, fn, args=(), kwargs=None, *, name: str | None = None, daemon: bool = False):
-        super().__init__()
+    promise: Promise = field(init=False, default_factory=Promise)
+    _fn: Callable = field(init=False)
+    _args: Iterable[Any] = field(init=False)
+    _kwargs: Mapping[str, Any] = field(init=False)
+    _thread: threading.Thread = field(init=False)
+    _start_called: bool = field(init=False, default=False, repr=False)
+
+    def __post_init__(self, fn, args, kwargs, name_, daemon):
         self._fn = fn
         self._args = args
-        self._kwargs = kwargs if kwargs is not None else {}
+        self._kwargs = kwargs or {}
 
-        if name is None:
-            name = getattr(self._fn, "__qualname__", getattr(self._fn, "__name__", repr(self._fn)))
+        if name_ is None:
+            name_ = getattr(self._fn, "__qualname__", getattr(self._fn, "__name__", repr(self._fn)))
 
         self._thread = threading.Thread(
             target=self.__bootstrap,
-            name=name,
+            name=name_,
             daemon=daemon,
         )
-        self.promise = Promise()
 
     def __del__(self):
         # TODO: Check for unhandled promise rejection
-        del self.promise
-        del self._thread
+        self.promise = None  # type: ignore
+        self._thread = None  # type: ignore
 
     @property
     def name(self) -> str:
@@ -103,10 +109,10 @@ class BaseThread:
             del self._fn, self._args, self._kwargs
 
     def start(self):
-        if self.__start_called:
+        if self._start_called:
             msg = "Thread can only be started once"
             raise RuntimeError(msg)
-        self.__start_called = True
+        self._start_called = True
         self._thread.start()
 
     def stop(self, timeout: float | None = None):
@@ -131,7 +137,7 @@ class BaseThread:
             raise TimeoutError(msg)
 
     def __check_started(self):
-        if not self.__start_called:
+        if not self._start_called:
             msg = "Thread.result() will deadlock when Thread.start() has not been called"
             raise RuntimeError(msg)
 
@@ -159,11 +165,11 @@ class BaseThread:
         daemon = self._thread.daemon
 
         status = "not started"
-        if self.__start_called:
+        if self._start_called:
             status = "starting"
-        if self.__start_called and self.is_alive:
+        if self._start_called and self.is_alive:
             status = "running"
-        if self.__start_called and not self.is_alive:
+        if self._start_called and not self.is_alive:
             status = "stopped"
 
         return (

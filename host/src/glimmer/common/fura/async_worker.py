@@ -110,7 +110,7 @@ def create_async_worker(fura: Fura, name: str) -> AsyncWorkerContext:
 
     thread = RunnerThread(
         _run,
-        name=name,
+        name_=name,
     )
     worker = AsyncWorker(thread)
 

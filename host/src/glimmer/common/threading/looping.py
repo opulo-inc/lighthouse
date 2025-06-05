@@ -4,22 +4,23 @@
 
 
 import threading
+from dataclasses import dataclass, field
 from typing import override
 
 from .base import BaseThread
 
 
+@dataclass
 class LoopingThread(BaseThread):
     """Runs the given function in a loop in a separate thread, until stop()
     is called or the thread's promise is settled."""
 
-    _not_paused: threading.Event
+    _not_paused: threading.Event = field(init=False, default_factory=threading.Event, repr=False)
 
-    def __init__(self, fn, args=(), kwargs=None, *, name: str | None = None, daemon: bool = False):
-        super().__init__(fn=fn, args=args, kwargs=kwargs, name=name, daemon=daemon)
-        self._not_paused = threading.Event()
+    def __post_init__(self, fn, args, kwargs, name_, daemon):
+        """Initialize the LoopingThread with a function to run in a loop."""
+        super().__post_init__(fn, args, kwargs, name_, daemon)
         self._not_paused.set()
-
         # Make sure the thread gets resumed when the promise is settled.
         self.promise.add_settled_callback(lambda _: self.resume())
 
