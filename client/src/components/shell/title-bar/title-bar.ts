@@ -24,6 +24,7 @@ export class GlTitleBar extends GlimmerElement {
             <slot name="start"></slot>
             <slot name="center"></slot>
             <div class="spacer"></div>
-            <slot></slot>`;
+            <slot></slot>
+            <slot name="end"></slot>`;
     }
 }
