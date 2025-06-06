@@ -26,6 +26,7 @@ suite("range", function () {
         assert.equal(el.step, 2);
         assert.equal(el.value, 48);
     });
+
     test("getFormData() compatibility", async function () {
         const form = await fixture<HTMLFormElement>(
             html`<form>

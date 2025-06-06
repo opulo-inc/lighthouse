@@ -13,6 +13,7 @@ suite("string", function () {
         assert.equal(stripEnd("hello????", "?"), "hello");
         assert.equal(stripEnd("hello!?!?", "!?"), "hello");
     });
+
     test("stripStart()", function () {
         assert.equal(stripStart("?hello", "?"), "hello");
         assert.equal(stripStart("????hello", "?"), "hello");

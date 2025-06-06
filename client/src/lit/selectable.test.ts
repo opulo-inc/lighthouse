@@ -48,6 +48,7 @@ suite("lit.selectable", function () {
             // But there should be three items
             assert.lengthOf(el.items, 3);
         });
+
         test("initial [selected] set", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection selected="2">
@@ -63,6 +64,7 @@ suite("lit.selectable", function () {
             assert.instanceOf(el.selectedItem, TestSelectable);
             assert.isTrue(el.items[1]?.selected);
         });
+
         test("initial [selected] set on child item", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection>
@@ -77,6 +79,7 @@ suite("lit.selectable", function () {
             assert.strictEqual(el.selectedItem, el.items[1]);
             assert.isTrue(el.items[1]?.selected);
         });
+
         test("click()", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection>
@@ -105,6 +108,7 @@ suite("lit.selectable", function () {
             assert.isTrue(el.items[2]?.selected);
             assert.isFalse(el.items[1]?.selected);
         });
+
         test(".selected", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection>
@@ -128,6 +132,7 @@ suite("lit.selectable", function () {
             assert.isTrue(el.items[2]?.selected);
             assert.isFalse(el.items[1]?.selected);
         });
+
         test(".selectedItem", async function () {
             const el = await fixture<TestSingleSelection>(
                 html`<test-single-selection>
@@ -152,6 +157,7 @@ suite("lit.selectable", function () {
             assert.isFalse(el.items[1]?.selected);
         });
     });
+
     suite("HasMultiSelection", function () {
         test("nothing selected", async function () {
             const el = await fixture<TestMultiSelection>(
@@ -169,6 +175,7 @@ suite("lit.selectable", function () {
             // But there should be three items
             assert.lengthOf(el.items, 3);
         });
+
         test("initial [selected] set", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection selected="2">
@@ -183,6 +190,7 @@ suite("lit.selectable", function () {
             assert.sameMembers(el.selectedItems, [el.items[1]]);
             assert.isTrue(el.items[1]?.selected);
         });
+
         test("initial [selected] set on children", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection>
@@ -200,6 +208,7 @@ suite("lit.selectable", function () {
             assert.isTrue(el.items[1]?.selected);
             assert.isTrue(el.items[2]?.selected);
         });
+
         test("click()", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection>
@@ -225,6 +234,7 @@ suite("lit.selectable", function () {
             assert.sameMembers(el.selectedItems, [el.items[2]]);
             assert.isFalse(el.items[1]?.selected);
         });
+
         test(".selected", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection>
@@ -247,6 +257,7 @@ suite("lit.selectable", function () {
             assert.isTrue(el.items[2]?.selected);
             assert.isFalse(el.items[1]?.selected);
         });
+
         test(".selectedItems", async function () {
             const el = await fixture<TestMultiSelection>(
                 html`<test-multi-selection>

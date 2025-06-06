@@ -14,6 +14,7 @@ suite("combobox", function () {
         assert.equal(el.name, "");
         assert.equal(el.role, "combobox");
     });
+
     test("getFormData() compatibility", async function () {
         const form = await fixture<HTMLFormElement>(
             html`<form>

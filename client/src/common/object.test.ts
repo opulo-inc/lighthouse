@@ -31,6 +31,7 @@ suite("object", function () {
         assert.equal(getByPath(example, "a.ac.acb"), undefined);
         assert.equal(getByPath(example, "a.ac.acb", "hello"), "hello");
     });
+
     test("setByPath()", function () {
         const example = {
             a: {
@@ -53,6 +54,7 @@ suite("object", function () {
         setByPath(example, "a.ac.acb", "moop");
         assert.equal(example.a.ac.acb, "moop");
     });
+
     test("unflatten()", function () {
         const example = {
             "a.aa": 3,

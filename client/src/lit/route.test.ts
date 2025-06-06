@@ -30,6 +30,7 @@ suite("lit.RouteController", function () {
         const el = await fixture<TestRoute>(html`<test-route></test-route>`);
         await expect(el).shadowDom.equals("");
     });
+
     test(".fallback", async function () {
         const setup = (e: TestRoute) => {
             e.router.fallback = {
@@ -42,6 +43,7 @@ suite("lit.RouteController", function () {
         const el = await fixture<TestRoute>(html`<test-route .setup=${setup}></test-route>`);
         await expect(el).shadowDom.equals("fallback");
     });
+
     test("simple", async function () {
         const setup = (e: TestRoute) => {
             e.router.fallback = {
@@ -70,6 +72,7 @@ suite("lit.RouteController", function () {
         await el.router.goto("/route-b");
         await expect(el).shadowDom.equals("route-b");
     });
+
     test("RouteParams", async function () {
         const setup = (e: TestRoute) => {
             e.router.add("/route-a", {
@@ -89,6 +92,7 @@ suite("lit.RouteController", function () {
         await el.router.goto("/route-a", { a: "hello", b: "you!" });
         await expect(el).shadowDom.equals("route-a: hello you!");
     });
+
     test(".source", async function () {
         const source = new LocationHashSource();
         const setup = (e: TestRoute) => {

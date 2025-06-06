@@ -53,6 +53,7 @@ suite("lit.IsFormAssociated", function () {
             assert.instanceOf(el.labels, NodeList);
             assert.lengthOf(el.labels, 0);
         });
+
         test(".label from parent", async function () {
             const { el } = await setupBare();
             const label = await fixture(html`<label>${el}</label>`);
@@ -60,6 +61,7 @@ suite("lit.IsFormAssociated", function () {
             assert.lengthOf(el.labels, 1);
             assert.strictEqual(el.labels[0], label);
         });
+
         test(".label from for=id", async function () {
             const { el } = await setupBare();
             el.id = "test-element";
@@ -70,6 +72,7 @@ suite("lit.IsFormAssociated", function () {
             assert.lengthOf(el.labels, 1);
             assert.strictEqual(el.labels[0], label);
         });
+
         test(".labels", async function () {
             const { el } = await setupBare();
             el.id = "test-element";
@@ -90,22 +93,26 @@ suite("lit.IsFormAssociated", function () {
             const { el } = await setupBare();
             assert.equal(el.name, "", "should be empty string by default");
         });
+
         test("attribute", async function () {
             const { el } = await setupBare();
             el.setAttribute("name", "test-field");
             assert.equal(el.name, "test-field", "should reflect the name attribute");
         });
+
         test("empty", async function () {
             const { el } = await setupBare();
             el.name = "";
             assert.isTrue(el.hasAttribute("name"));
             assert.equal(el.getAttribute("name"), "");
         });
+
         test("sync", async function () {
             const { el } = await setupBare();
             el.name = "test-field";
             assert.equal(el.getAttribute("name"), "test-field", "should set name synchronously");
         });
+
         test("update", async function () {
             const { el } = await setupBare();
             const spy = sinon.spy(el, "requestUpdate");
@@ -119,6 +126,7 @@ suite("lit.IsFormAssociated", function () {
             const { el } = await setupBare();
             assert.isFalse(el.disabled, "should be false by default");
         });
+
         test("attribute", async function () {
             const { el } = await setupBare();
             el.setAttribute("disabled", "");
@@ -127,11 +135,13 @@ suite("lit.IsFormAssociated", function () {
             el.disabled = false;
             assert.isFalse(el.hasAttribute("disabled"), "should remove the disabled attribute when set to false");
         });
+
         test("sync", async function () {
             const { el } = await setupBare();
             el.disabled = true;
             assert.isTrue(el.hasAttribute("disabled"), "should set disabled synchronously");
         });
+
         test("update", async function () {
             const { el } = await setupBare();
             const spy = sinon.spy(el, "requestUpdate");
@@ -147,6 +157,7 @@ suite("lit.IsFormAssociated", function () {
             const data = new FormData(form);
             assert.lengthOf(Array.from(data.entries()), 0, "should not add form data without a name");
         });
+
         test("sync", async function () {
             const { el, form } = await setupWrapped();
             el.name = "field";
@@ -165,6 +176,7 @@ suite("lit.IsFormAssociated", function () {
             el.formDisabledCallback(false);
             assert.isFalse(el.disabled);
         });
+
         test("fieldset", async function () {
             const { el } = await setupBare();
             await fixture(html`<fieldset disabled>${el}</fieldset>`);

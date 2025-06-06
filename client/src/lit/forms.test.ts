@@ -161,6 +161,7 @@ suite("lit.forms", function () {
             });
         });
     });
+
     suite(".predicates", function () {
         async function makeFixtures() {
             return {
