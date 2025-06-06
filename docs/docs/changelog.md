@@ -4,6 +4,110 @@
 
 ## Pre-release sprints
 
+## June 6th, 2025
+
+This sprint continued the work on the "Dogfood" use case, expanding on the functionality built during the last sprint and getting the host side built up enough to begin work on the client. The host side can now run in "dogfood" mode with RPCs wired up to talk to the big `DogfoodActivity` instance. The activity's preflight and flight workflows have been improved with clearer implementations and much better tests. The new job reporting functionality keeps track of events that happen during these workflows and "saves as it goes" so that there is always _some_ record of what happened during a job. We also now have tests using the `ring-light` board, which is the board we intend to use during real testing.
+
+Underneath these shiny new features is a variety of improvements to various bits in the codebase, one of the more significant ones is lazy annotations for `VisionImage`, which makes it a lot easier for various vision operations and result types to add annotations without fear of wasting CPU cycles.
+
+Next sprint will shift focus to the client, wiring up the basic interfaces for interacting with the `DogfoodActivity`.
+
+Dogfood:
+
+-   Initial pass at running dogfood as a full application:
+    -   Glimmer's host can now be launched into "dogfood" mode with `python3 -m glimmer.dogfood` where it starts up similar to the normal Glimmer app but with the limited dogfood-focused functionality. This starts familiar `cameraio` and `rpc` workers alongside an `activity` worker, which handles setting up `machineio` and the `DogfoodActivity` and exposes a limited set of RPCs for the client.
+    -   added `AppRunner`, `activity_worker`, `cameraio_worker`, and `rpc_worker` along with `settings` and `__main__.py`. Mostly based on existing code from `glimmer.app`.
+    -   Re-worked `DogfoodApp` into `DogfoodActivity` and made it where it doesn't have to worry about connecting to the machine.
+-   Added job reporting:
+    -   Created `JobReport` and `TimelineItem` types along with a variety of `TimelineItem` subclasses for the various things that happen during a job.
+    -   Updated preflight and flight workflow actions to add entries into the job report.
+    -   Added `ImageAttachment`s so that job reports can save both the annotated result images and the original images captured by the camera for `VisualSeekResult`s and `PartAlignmentResult`s.
+    -   Added job report serialization and saving using JSON text sequences (from `glimmer.common.json_seq`). This allows the job report to save items as they are added to the timeline, ensuring that the report is saved even in the event of a hard crash.
+    -   Updated `PhotonFeeders` return a `FeedResult` instead of just a pick location so that more details can be stored in the job report.
+-   Improved how preflight & flight workflows are implemented and tested:
+    -   Added `_workflow.py` helpers and created from common bits between `flight_workflow.py` and `preflight_workflow.py`.
+    -   Updated `flight_workflow` and `preflight_workflow` to use the new `_workflow` helpers.
+    -   Reworked the preflight and flight `IAction` types into `IComponent`, removing the need for the workflow class to keep a bunch of state.
+    -   Reworked how `prompt`/`report` work by utilizing the new `suspend()` global provided by `SuspendResumeHelper`, making them simpler to implement and easier to understand.
+    -   Reworked workflows to use enumerated prompts/reports instead of bare strings, making it a bit easier to test.
+-   Added tests using the `right-light` board, since that's the board we'll be using for dogfooding!
+-   Other improvements:
+    -   Updated flight workflow to use the part's configured nozzle for picking/placing.
+    -   Fixed up `test_preflight_check_feeders()` to check preflight's completion correctly.
+    -   Updated various bits of `dogfood` to use new `PlacementPose`/`BoardPose` stuff.
+    -   Updated `flight_simulation` to use lazy annotations.
+
+Pick and Place:
+
+-   Re-worked `BoardPose`, `PlacementPose`, `PlacementInfo`, and `BoardPosedPlacements`:
+    -   Moved `placement_info` to `position_file` and reduced its scope to only reading data from `.pos` files.
+    -   Renamed `PlacementInfo` to `PositionFileItem` to better reflect its purpose.
+    -   Removed usage `PlacementInfo` throughout `PlacementPose` and friends.
+    -   Reworked `PlacementPose` and `BoardPose` to be well-behaved dataclasses.
+    -   Moved `_test_helpers.py` to `reference_data.py` to better reflect its purpose.
+-   Improvements to `part_alignment` and `visual_seeker`'s result types:
+    -   Moved `PartAlignmentResult` to `PartAlignmentStepResult`, added new `PartAlignmentResult` type to hold a list of alignment step results.
+    -   Updated `visual_seeker` to match the new pattern for results & step results established by `part_alignment`.
+    -   Added `annotated_image` to `PartAlignmentResult` and `VisualSeekerResult`.
+-   Update the various `*_detection` modules to use the new lazy annotations feature. This ended up cleaning up a bit of code, and allowed removing `save_vision_timelines`/`save_timelines` arguments throughout `glimmer.pnp`, since lazy annotations along with the various `Result` classes make it much easier to handle that from calling code.
+
+MachineIO:
+
+-   Export `MachineIOStub` from `glimmer.machineio`.
+
+PhotonIO:
+
+-   Fixed up `photonio` test assertion to match the more specific error message introduced when we updated the exception messages.
+-   Updated `serial_gcodeio_connection_test` and `xgzp6857d_test` to use the new `time_stub` helper to avoid actual `time.sleep()` calls in tests, making their tests faster.
+
+Simulator:
+
+-   Fixed issues that were causing tests to silently fail on Linux:
+    -   Removed `os.fsync()` usage in `pty_serialio.py` since it's invalid to use on a `pty`.
+    -   Fixed `background_shell.py` to properly re-raise exceptions from the background thread.
+-   Fixed simulator's `Nozzle.attach_part()` to use the tip's xy instead of the nozzle's xy.
+-   Added `ring-light` board and `SOT-353_SC-70-5` part, used for testing the `ring-light` job.
+-   Updated the visualizer to label nozzles in bottom view.
+
+Vision:
+
+-   Added support for "lazy" image annotations. This allows using `img.timeline.add(annotation=callable)` to defer the CPU intensive task of creating annotation until they're actually needed.
+-   Added `FindNestedCirclesResult` to `nested_circles.py` to encapsulate the results of the nested circles detection to better take advantage of lazy annotations.
+-   Raised image comparison tolerance for tests to accommodate variance across platforms.
+
+Common:
+
+-   Improvements to `SuspendResumeHelper`:
+    -   Changed `SuspendResumeHelper`'s initialization to take a `Coroutine` rather that using `start_task()`, this means `self._task` is never `None`, making much of the code easier.
+    -   Renamed introspection methods to better match asyncio counterparts (`done()`, `suspended()`, `complete()`, etc).
+    -   Added `suspend()` global function.
+-   Added new helpers:
+    -   Added `lazy_dict` with a dictionary that has lazily-evaluated values, this is used to implement lazy annotations.
+    -   Added `json_seq` module for JSON text sequence reading and writing, this is used by job reports.
+    -   Added `io_ext` with helpers for doing basic I/O operations like `write_text`, `append_text`, etc., this is used by job reports.
+    -   Added `glimmer.common.app_paths` module for wrangling application paths (`~/.config/glimmer`, etc)., this is used by settings, job reports, and other parts of the job that need to handle application data.
+    -   Renamed `glimmer.common.paths` to `glimmer.common.pathlib_ext` to better represent its purpose.
+-   Fixed up all `geometry` types to serialize via Pydantic even when `Any` and `serialize_as_any` are used.
+    -   Added pydantic support for `OBBox2` and `SpatialTransform` types.
+    -   Renamed `glimmer.common.pydantic` to `glimmer.common.pydantic_ext`.
+    -   Added `pydantic_ext.mixin_pydantic_custom_type_as_dict()` helper for wrangling custom type serialization with Pydantic.
+    -   Added `dataclasses_ext.fields_with_type_hints()` helper, this is used to get fully resolved type hints on dataclass fields. This is used by job reporting.
+    -   Added `pytest_time_stub` helper with `time_stub` pytest fixture, used to mock `time.sleep` and friends in tests.
+-   Other changes:
+    -   Fixed issue in `skia_test` where a failed color conversion was causing tests to fail on Linux.
+    -   Re-worked `glimmer.common.threading` classes to use `dataclasses`.
+    -   Changed `SettingsFile.get_section_as_model()` to throw an error if the section is not found and no default is explicitly set.
+
+Client:
+
+-   Added top-level `GlDogfoodApp` element.
+-   Updated client stores to delay subscribing to RPCs until explicitly requested via `store.initialize()`, which is called by `GlApp`, this allows `GlDogfoodApp` and `GlApp` to better coexist peacefully.
+
+Other:
+
+-   Switched from `hatch` to `nox` and `uv` for running package scripts. Hatch was lovely, but `uv` has improved to the point where it makes more sense for us to use it directly.
+-   Updated host dependencies.
+
 ## May 23rd, 2025
 
 This sprint marks the start of our dive into _[dogfooding](https://en.wikipedia.org/wiki/Eating_your_own_dog_food)_- creating a vertical slice of Glimmer that we can use to run one of our own placement jobs. The new `glimmer.dogfood` package aims to pull together a functionally limited version of Glimmer's key functionality that can run placement jobs for the Lumen's ring light PCBs. This is, as expected, largely wiring up or reworking existing functionality and gluing things together. Parts of `PickAndPlace`, especially the recent `Job` stuff, were moved and repurposed for dogfood. The new code and functionality mostly focuses around "workflows": the "preflight" workflow for checking the job configuration before starting a job and the "flight" workflow for actually running the job one step at a time. This sprint culminated with a full test case that runs through both preflight and flight using the simulator and checks the resulting placements. The upcoming sprint will focus on job reports and creating "runner" for the dogfood app so that it can handle RPCs and such.
