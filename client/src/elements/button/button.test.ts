@@ -10,7 +10,7 @@ import { GlButton } from "./button";
 
 suite("button", function () {
     test("basics", async function () {
-        const el = await fixture<GlButton>(html`<gl-button></gl-button>`);
+        const el = await fixture<GlButton>(html`<gl-button>button</gl-button>`);
         assert.instanceOf(el, GlButton);
 
         const button = el.renderRoot.querySelector("button");
@@ -19,7 +19,7 @@ suite("button", function () {
     });
 
     test("click", async function () {
-        const el = await fixture<GlButton>(html`<gl-button></gl-button>`);
+        const el = await fixture<GlButton>(html`<gl-button>button</gl-button>`);
         assert.instanceOf(el, GlButton);
         const clickEvent = eventSpy(el, "click");
 
@@ -28,7 +28,7 @@ suite("button", function () {
     });
 
     test("disabled", async function () {
-        const el = await fixture<GlButton>(html`<gl-button disabled></gl-button>`);
+        const el = await fixture<GlButton>(html`<gl-button disabled>button</gl-button>`);
         assert.instanceOf(el, GlButton);
         const clickEvent = eventSpy(el, "click");
 
@@ -41,7 +41,7 @@ suite("button", function () {
     });
 
     test("loading", async function () {
-        const el = await fixture<GlButton>(html`<gl-button loading></gl-button>`);
+        const el = await fixture<GlButton>(html`<gl-button loading>button</gl-button>`);
         assert.instanceOf(el, GlButton);
         const clickEvent = eventSpy(el, "click");
 

@@ -4,7 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-import { sendMouse } from "@web/test-runner-commands";
+import { resetMouse, sendMouse } from "@web/test-runner-commands";
 
 /**
  * Testing helper to simulate clicking on the given element.
@@ -16,6 +16,7 @@ export async function click(element: HTMLElement) {
     const position = getElementCenter(element);
     await sendMouse({ type: "move", position: position });
     await sendMouse({ type: "click", position: position, button: "left" });
+    await resetMouse();
 }
 
 function getElementCenter(element: HTMLElement): [number, number] {
