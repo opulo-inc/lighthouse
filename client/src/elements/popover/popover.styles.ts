@@ -21,9 +21,9 @@ export default css`
         width: max-content;
         margin: 0;
         padding: 0;
+        border: none;
 
         background: transparent;
-        border: none;
 
         transition:
             opacity var(--duration),

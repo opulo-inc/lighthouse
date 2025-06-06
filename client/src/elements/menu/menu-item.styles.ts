@@ -26,12 +26,12 @@ export default css`
         min-width: 8ch;
         padding-block: var(--padding-block, 0);
         padding-inline: var(--padding-inline, 0);
+        border: 1px solid transparent;
+        border-radius: var(--radius-s);
 
         color: var(--fg, inherit);
 
         background: var(--bg, inherit);
-        border: 1px solid transparent;
-        border-radius: var(--radius-s);
     }
 
     [part="base"] {

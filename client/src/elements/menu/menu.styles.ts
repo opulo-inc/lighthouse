@@ -15,10 +15,10 @@ export default css`
         box-sizing: border-box;
         width: fit-content;
         padding: var(--padding-inline, 0) var(--padding-block, 0);
-
-        background: var(--input-bg);
         border: 1px solid transparent;
         border-radius: var(--radius-s);
+
+        background: var(--input-bg);
     }
 
     :host(:focus-visible) {

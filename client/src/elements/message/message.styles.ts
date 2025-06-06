@@ -15,12 +15,12 @@ export default css`
 
         width: fit-content;
         padding: var(--message-padding);
+        border: 1px solid transparent;
+        border-radius: var(--message-radius);
 
         color: var(--message-fg);
 
         background: var(--variant-bg);
-        border: 1px solid transparent;
-        border-radius: var(--message-radius);
     }
 
     [part="body"] {

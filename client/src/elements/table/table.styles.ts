@@ -21,12 +21,11 @@ export default css`
 
         max-width: 100%;
         margin-block: var(--spacing-5);
+        border-color: transparent;
+        border-width: 0;
 
         font-size: var(--font-size-m);
         color: var(--fg);
-
-        border-color: transparent;
-        border-width: 0;
 
         & tr {
             border-color: var(--border-color);
@@ -46,12 +45,12 @@ export default css`
         td {
             min-width: 2rem;
             padding: var(--cell-padding);
+            border-color: inherit;
+            border-style: inherit;
 
             font-weight: inherit;
 
             background: transparent;
-            border-color: inherit;
-            border-style: inherit;
 
             &:not([align]) {
                 text-align: left;

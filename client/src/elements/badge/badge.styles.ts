@@ -19,14 +19,14 @@ export default css`
         box-sizing: border-box;
         width: max-content;
         padding: var(--spacing-2) var(--spacing-2);
+        border: 1px solid var(--border-color, transparent);
+        border-radius: var(--radius-m);
 
         font-size: var(--font-size-s);
         line-height: 1;
         color: var(--fg);
 
         background: var(--bg);
-        border: 1px solid var(--border-color, transparent);
-        border-radius: var(--radius-m);
     }
 
     :host,

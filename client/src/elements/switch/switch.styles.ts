@@ -51,10 +51,10 @@ export default css`
         aspect-ratio: 1.75/1;
         height: var(--switch-height);
         padding: var(--switch-padding);
-
-        background: var(--bg);
         border: 2px solid var(--border);
         border-radius: var(--radius-pill);
+
+        background: var(--bg);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
 
@@ -66,8 +66,8 @@ export default css`
     [part="knob"] {
         aspect-ratio: 1/1;
         height: 100%;
-        background: var(--knob);
         border-radius: 50%;
+        background: var(--knob);
     }
 
     [part="knob-spacer"] {

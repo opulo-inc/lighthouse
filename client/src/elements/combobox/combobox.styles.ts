@@ -49,11 +49,11 @@ export default css`
 
         height: var(--height);
         padding: var(--padding);
-
-        background: var(--bg);
         border: 1px solid transparent;
         border-bottom: var(--border-bottom, 1px solid transparent);
         border-radius: var(--border-radius, none);
+
+        background: var(--bg);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
     }
@@ -136,10 +136,10 @@ export default css`
 
         box-sizing: border-box;
         padding: var(--spacing-2);
-
-        background: var(--input-bg);
         border: 1px solid transparent;
         border-radius: var(--radius-s);
+
+        background: var(--input-bg);
     }
 
     .no-items {

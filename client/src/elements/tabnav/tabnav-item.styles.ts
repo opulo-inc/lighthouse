@@ -22,11 +22,11 @@ export default css`
 
         height: 100%;
         padding: var(--spacing-2) var(--spacing-3);
+        border-bottom: 2px solid var(--bg);
 
         color: var(--fg);
 
         background: transparent;
-        border-bottom: 2px solid var(--bg);
 
         transition: var(--duration-s) border;
     }

@@ -11,7 +11,7 @@ export default css`
         --max-width: unset;
         --max-height: unset;
         --backdrop-opacity: 0.1;
-        --backdrop-color: rgba(46 16 101 / var(--backdrop-opacity));
+        --backdrop-color: rgb(46 16 101 / var(--backdrop-opacity));
         --animation-duration: var(--duration-s);
         --backdrop-animation-duration: var(--duration-xs);
         --viewport-padding: 16px;
@@ -32,11 +32,11 @@ export default css`
         max-height: 100lvh;
         margin: 0;
         padding: var(--viewport-padding);
+        border: none;
 
         color: inherit;
 
         background-color: transparent;
-        border: none;
         outline: none;
     }
 
@@ -55,7 +55,6 @@ export default css`
         height: auto;
         max-height: var(--max-height);
         margin: auto;
-
         border-radius: var(--radius-s);
     }
 

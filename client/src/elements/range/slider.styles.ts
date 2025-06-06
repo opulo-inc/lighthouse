@@ -60,9 +60,9 @@ export default css`
 
         width: 100%;
         height: var(--track-size);
+        border-radius: var(--radius-pill);
 
         background: var(--track-bg);
-        border-radius: var(--radius-pill);
     }
 
     [part="track-fill"] {
@@ -96,9 +96,9 @@ export default css`
             height: var(--tick-height);
             margin-top: calc(var(--tick-height) * -0.5);
             margin-left: calc(var(--tick-width) * -0.5);
+            border-radius: var(--radius-pill);
 
             background: var(--track-bg);
-            border-radius: var(--radius-pill);
         }
     }
 
@@ -121,10 +121,10 @@ export default css`
         aspect-ratio: 1/1;
         height: var(--handle-size);
         margin-left: var(--handle-size-neg-half);
-
-        background: var(--handle-fg);
         border: var(--handle-border-size) solid var(--handle-bg);
         border-radius: 50%;
+
+        background: var(--handle-fg);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
     }

@@ -54,11 +54,11 @@ export default css`
         width: 100%;
         height: var(--height);
         padding: var(--padding);
-
-        background: var(--bg);
         border: 1px solid transparent;
         border-bottom: var(--border-bottom, 1px solid transparent);
         border-radius: var(--border-radius, none);
+
+        background: var(--bg);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
     }

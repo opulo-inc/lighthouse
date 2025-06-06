@@ -27,9 +27,9 @@ export default css`
                     aspect-ratio: 1 / 1;
                     min-width: unset;
                     padding: 5px;
+                    border-radius: 50%;
 
                     background-color: var(--color, black);
-                    border-radius: 50%;
 
                     &[selected] {
                         outline: 2px solid var(--color-primary-500);

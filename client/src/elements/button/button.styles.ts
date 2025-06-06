@@ -54,13 +54,13 @@ export default css`
         box-sizing: border-box;
         width: fit-content;
         height: var(--height);
+        border: var(--border);
+        border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
+            var(--border-radius-left);
 
         color: inherit;
 
         background: var(--bg);
-        border: var(--border);
-        border-radius: var(--border-radius-left) var(--border-radius-right) var(--border-radius-right)
-            var(--border-radius-left);
         outline: var(--outline, none);
         outline-offset: var(--outline-offset);
     }
@@ -224,7 +224,7 @@ export default css`
     :host(:not(:disabled).hover) {
         --fg: var(--hover-fg);
         --bg: var(--hover-bg);
-        --border: var(--hover-border, --border);
+        --border: var(--hover-border, var(--border));
 
         z-index: 1;
     }

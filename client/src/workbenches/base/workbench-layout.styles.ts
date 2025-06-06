@@ -29,7 +29,6 @@ export default css`
 
         height: 100%;
         padding: var(--spacing-3);
-
         border-right: 1px solid var(--shell-bg);
     }
 

@@ -40,9 +40,9 @@ export default css`
 
         width: 100%;
         height: 100%;
-
-        background: var(--shell-main-bg);
         border: 1px solid var(--color-black);
         border-top-left-radius: var(--radius-m);
+
+        background: var(--shell-main-bg);
     }
 `;

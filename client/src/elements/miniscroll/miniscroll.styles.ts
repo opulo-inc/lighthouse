@@ -9,7 +9,7 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         --scroll-shadow-strength: 0.4;
-        --_scroll-shadow-color: rgba(0 0 0 / var(--scroll-shadow-strength));
+        --_scroll-shadow-color: rgb(0 0 0 / var(--scroll-shadow-strength));
         --_scroll-shadow-transform-first: none;
         --_scroll-shadow-transform-last: none;
         --_scroll-shadow-display: none;

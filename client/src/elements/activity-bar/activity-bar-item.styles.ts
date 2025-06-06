@@ -17,11 +17,10 @@ export default css`
         aspect-ratio: 1/1;
         width: var(--activity-bar-item-size);
         height: var(--activity-bar-item-size);
+        border: 2px solid transparent;
 
         font-size: var(--font-size-xl);
         color: var(--color-gray-600);
-
-        border: 2px solid transparent;
     }
 
     :host(:not([disabled]):hover) {
@@ -30,8 +29,8 @@ export default css`
     }
 
     :host([selected]) {
-        color: var(--color-white);
         border-left: 2px solid var(--color-white);
+        color: var(--color-white);
     }
 
     :host([disabled]) {

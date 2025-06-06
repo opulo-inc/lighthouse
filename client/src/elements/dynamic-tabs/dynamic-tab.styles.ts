@@ -17,9 +17,9 @@ export default css`
 
         height: 100%;
         padding: var(--spacing-2) var(--spacing-3);
+        border-radius: var(--radius-s);
 
         background: transparent;
-        border-radius: var(--radius-s);
 
         transition: var(--duration-s) background;
     }

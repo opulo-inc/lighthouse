@@ -34,12 +34,12 @@ export default css`
         padding-block: var(--padding-block, 0);
         padding-inline: var(--padding-inline, 0);
         padding-inline-start: calc(var(--padding-inline, 0) + var(--local-indent));
+        border-radius: var(--radius-s);
 
         color: var(--fg);
         text-decoration: none;
 
         background: var(--bg, inherit);
-        border-radius: var(--radius-s);
 
         & slot {
             display: block;

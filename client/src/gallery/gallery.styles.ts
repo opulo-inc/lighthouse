@@ -16,7 +16,7 @@ export default css`
 
     nav {
         overflow-y: scroll;
-        background: rgba(25 25 25 / 100%);
+        background: rgb(25 25 25 / 100%);
     }
 
     nav,

@@ -16,10 +16,10 @@ export default css`
         display: flex;
 
         width: fit-content;
-
-        background: var(--bg);
         border: 1px solid var(--border-color);
         border-radius: var(--radius-m);
+
+        background: var(--bg);
     }
 
     [part="base"] {
@@ -35,7 +35,6 @@ export default css`
         align-items: center;
 
         padding: var(--padding);
-
         border-bottom: var(--divider);
     }
 
