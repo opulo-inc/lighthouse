@@ -5,14 +5,15 @@
  */
 
 import { useSelector } from "@glimmer/common/yrsa";
+import "@glimmer/components/connecting-to-host";
+import "@glimmer/components/shell";
 import { GlimmerElement, type GlActivityBar } from "@glimmer/elements";
 import { LocationHashSource, RouteController, cache, element, html, query } from "@glimmer/lit";
 import { connectionStore, initializeWithDefaultConnection, type ConnectionState } from "@glimmer/stores/connection";
-import appStyles from "./dogfood-app.styles";
 
-import "../components/connecting-to-host";
-import "../components/debug";
-import "../components/shell";
+import appStyles from "./dogfood-app.styles";
+import { dogfoodStore } from "./stores/dogfood";
+import "./views/dogfood-job-config";
 
 @element
 export class GlDogfoodApp extends GlimmerElement {
@@ -26,7 +27,12 @@ export class GlDogfoodApp extends GlimmerElement {
     );
 
     override connectedCallback(): void {
-        void initializeWithDefaultConnection().connect();
+        (async () => {
+            await initializeWithDefaultConnection().connect();
+            dogfoodStore.get().initialize();
+        })().catch((error) => {
+            console.error(error);
+        });
 
         this._buildRoutes();
 
@@ -42,7 +48,7 @@ export class GlDogfoodApp extends GlimmerElement {
 
         this._router.add("/default", {
             render() {
-                return html`<div>Hello!</div>`;
+                return html`<gl-dogfood-job-config></gl-dogfood-job-config>`;
             },
         });
     }
