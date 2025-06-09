@@ -224,7 +224,7 @@ export default css`
     :host(:not(:disabled).hover) {
         --fg: var(--hover-fg);
         --bg: var(--hover-bg);
-        --border: var(--hover-border, var(--border));
+        --border: var(--hover-border);
 
         z-index: 1;
     }
