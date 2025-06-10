@@ -17,6 +17,7 @@ Refs:
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import importlib
 import itertools
@@ -28,16 +29,18 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from glimmer import __about__
 from glimmer.common.canvas2d import ImageBitmap
 from glimmer.common.pathlib_ext import first_existing
 
 type Anchor = str | types.ModuleType | Path
 
 
-def path(name: str, *, anchor: Anchor | None = None) -> Path:
+def path(name: str, *, anchor: Anchor | None = None, include_ancestors: bool = True) -> Path:
     """Given a filename, tries to find it among the various resource directories. Raises a FileNotFoundError if the
     path isn't found in any resource directory."""
-    resource_paths = all_paths(anchor)
+    resource_paths = all_paths(anchor=anchor, include_ancestors=include_ancestors)
+
     result = first_existing(_maybe_join(p, name) for p in resource_paths)
 
     if result is None:
@@ -47,14 +50,18 @@ def path(name: str, *, anchor: Anchor | None = None) -> Path:
     return result
 
 
+def package_root() -> Path:
+    return Path(__about__.__spec__.origin).parent
+
+
 def package_path(child: str | None = None, *, anchor: Anchor | None = None) -> Path:
-    """Returns the path to the current module/package's directory."""
+    """Returns a path relative to the the package's directory."""
     root = resolve_anchor(anchor)
     return _maybe_join(root, child)
 
 
 def resources_path(child: str | None = None, anchor: Anchor | None = None) -> Path:
-    """Returns the path to the current module/package's resources/ folder."""
+    """Returns the path relative to the package's `resources/` directory."""
     return _maybe_join(package_path("resources", anchor=anchor), child)
 
 
@@ -64,17 +71,42 @@ def datasets_path(child: str | None = None):
     Datasets are currently stored in the project's top-level `dataset` directory, though that may change in the future- if
     managing the dataset within the same repo with git-lfs proves to be too painful, we may split it into its own repository
     or move it to Digitalocean storage.
+
+    NOTE: This should only be called in tests, where we can be certain that the git root is available.
     """
     return _maybe_join(_find_git_root() / "datasets", child)
 
 
-def all_paths(anchor: Anchor | None = None) -> list[Path]:
+def ancestor_paths(anchor: Anchor | None = None) -> list[Path]:
+    """Returns a list of paths to anchor's directory and its parent directories, up to the package root."""
+    root = package_root()
     anchor = resolve_anchor(anchor)
-    return [
-        package_path(anchor=anchor),
-        resources_path(anchor=anchor),
-        datasets_path(),
-    ]
+    paths = [anchor]
+
+    cwd = anchor
+    for p in itertools.chain((cwd,), cwd.parents):
+        paths.append(p)
+        if p == root:
+            break
+
+    return paths
+
+
+def all_paths(*, anchor: Anchor | None = None, include_ancestors: bool = True) -> list[Path]:
+    anchor = resolve_anchor(anchor)
+
+    paths = [anchor]
+
+    if include_ancestors:
+        paths.extend(ancestor_paths(anchor=anchor))
+
+    for path in list(paths):
+        paths.append(resources_path(anchor=path))
+
+    with contextlib.suppress(FileNotFoundError):
+        paths.append(datasets_path())
+
+    return paths
 
 
 def git_root() -> Path:
