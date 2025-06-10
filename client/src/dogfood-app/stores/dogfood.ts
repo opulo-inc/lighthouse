@@ -7,6 +7,29 @@
 import { create } from "@glimmer/common/yrsa";
 import { connectionCall, onConnect } from "@glimmer/stores/connection";
 
+export type UIState = {
+    config: Config;
+    current_activity: string;
+    preflight_prompt: PreflightPrompt | null;
+    flight_progress: FlightProgressReport | null;
+};
+
+export type PreflightPrompt = {
+    message: string;
+    options: string[];
+    context: Record<string, string>;
+};
+
+export type FlightProgressReport = {
+    message: string;
+    context: Record<string, string>;
+};
+
+export type Config = {
+    job: JobConfig;
+    feeders: FeedersConfig;
+};
+
 export type JobConfig = {
     boards: Record<string, BoardConfig>;
     parts: Record<string, PartConfig>;
@@ -57,84 +80,79 @@ export type FeederConfig = {
     feed_distance_mm: number;
 };
 
-export type DogfoodState = {
-    jobConfig: JobConfig;
-    feedersConfig: FeedersConfig;
-};
+export type DogfoodState = UIState;
 
 export type DogfoodActions = {
     initialize: () => void;
-    getJobConfig: () => Promise<JobConfig>;
-    setJobBoardEnabled: (board_name: string, enabled: boolean) => Promise<void>;
-    setJobBoardPlacementEnabled: (board_name: string, placement_name: string, enabled: boolean) => Promise<void>;
-    getFeedersConfig: () => Promise<FeedersConfig>;
-    setFeedersConfigFeederEnabled: (feeder_name: string, enabled: boolean) => Promise<void>;
-    setFeedersConfigFeederPart: (feeder_name: string, part_name: string) => Promise<void>;
-    setFeedersConfigFeederPickXYZ: (feeder_name: string, pick_xyz: [number, number, number]) => Promise<void>;
+    getUIState: () => Promise<UIState>;
+    setBoardEnabled: (board_name: string, enabled: boolean) => Promise<void>;
+    setPlacementEnabled: (board_name: string, placement_name: string, enabled: boolean) => Promise<void>;
+    setFeederEnabled: (feeder_name: string, enabled: boolean) => Promise<void>;
+    setFeederPart: (feeder_name: string, part_name: string) => Promise<void>;
+    setFeederPickXYZ: (feeder_name: string, pick_xyz: [number, number, number]) => Promise<void>;
 };
 
 export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set }) => {
     return {
-        jobConfig: {
-            boards: {},
-            parts: {},
-            use_visual_home: true,
-            use_visual_nozzle_calibration: true,
+        config: {
+            job: {
+                boards: {},
+                parts: {},
+                use_visual_home: true,
+                use_visual_nozzle_calibration: true,
+            },
+            feeders: {
+                feeders: {},
+            },
         },
-        feedersConfig: {
-            feeders: {},
-        },
+        current_activity: "",
+        preflight_prompt: null,
+        flight_progress: null,
         initialize: () => {
             onConnect(async () => {
-                await get().getJobConfig();
-                await get().getFeedersConfig();
+                await get().getUIState();
             });
         },
-        getJobConfig: async () => {
-            const response = await connectionCall<JobConfig>("dogfood.get_job_config");
-            set({ jobConfig: response });
+        getUIState: async () => {
+            const response = await connectionCall<UIState>("dogfood.get_ui_state");
+            set(response);
             return response;
         },
-        setJobBoardEnabled: async (board_name: string, enabled: boolean) => {
-            await connectionCall("dogfood.set_job_board_enabled", {
+        setBoardEnabled: async (board_name: string, enabled: boolean) => {
+            await connectionCall("dogfood.default.set_board_enabled", {
                 board_name,
                 enabled,
             });
-            await get().getJobConfig();
+            await get().getUIState();
         },
-        setJobBoardPlacementEnabled: async (board_name: string, placement_reference: string, enabled: boolean) => {
-            await connectionCall("dogfood.set_job_board_placement_enabled", {
+        setPlacementEnabled: async (board_name: string, placement_reference: string, enabled: boolean) => {
+            await connectionCall("dogfood.default.set_placement_enabled", {
                 board_name,
                 placement_reference,
                 enabled,
             });
-            await get().getJobConfig();
+            await get().getUIState();
         },
-        getFeedersConfig: async () => {
-            const response = await connectionCall<FeedersConfig>("dogfood.get_feeders_config");
-            set({ feedersConfig: response });
-            return response;
-        },
-        setFeedersConfigFeederEnabled: async (feeder_name: string, enabled: boolean) => {
-            await connectionCall("dogfood.set_feeders_config_feeder_enabled", {
+        setFeederEnabled: async (feeder_name: string, enabled: boolean) => {
+            await connectionCall("dogfood.default.set_feeder_enabled", {
                 feeder_name,
                 enabled,
             });
-            await get().getFeedersConfig();
+            await get().getUIState();
         },
-        setFeedersConfigFeederPart: async (feeder_name: string, part_name: string) => {
-            await connectionCall("dogfood.set_feeders_config_feeder_part", {
+        setFeederPart: async (feeder_name: string, part_name: string) => {
+            await connectionCall("dogfood.default.set_feeder_part", {
                 feeder_name,
                 part_name,
             });
-            await get().getFeedersConfig();
+            await get().getUIState();
         },
-        setFeedersConfigFeederPickXYZ: async (feeder_name: string, pick_xyz: [number, number, number]) => {
-            await connectionCall("dogfood.set_feeders_config_feeder_pick_xyz", {
+        setFeederPickXYZ: async (feeder_name: string, pick_xyz: [number, number, number]) => {
+            await connectionCall("dogfood.set_feeder_pick_xyz", {
                 feeder_name,
                 pick_xyz,
             });
-            await get().getFeedersConfig();
+            await get().getUIState();
         },
     };
 });

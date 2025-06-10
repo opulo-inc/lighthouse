@@ -17,18 +17,14 @@ import styles from "./dogfood-job-config.styles";
 export class GlDogfoodJobConfig extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
-    private _jobConfig = useSelector(
+    private _config = useSelector(
         this,
-        dogfoodStore.select(({ jobConfig }) => jobConfig),
+        dogfoodStore.select(({ config }) => config),
     );
-    private _feedersConfig = useSelector(
-        this,
-        dogfoodStore.select(({ feedersConfig }) => feedersConfig),
-    );
-
     override render() {
-        const jobConfig = this._jobConfig.get();
-        const feedersConfig = this._feedersConfig.get();
+        const config = this._config.get();
+        const jobConfig = config.job;
+        const feedersConfig = config.feeders;
 
         const boardTables = Object.values(jobConfig.boards).map((boardConfig) => this._renderBoardTable(boardConfig));
 
@@ -160,7 +156,7 @@ export class GlDogfoodJobConfig extends GlimmerElement {
         if (!boardName || !action) {
             return;
         }
-        await dogfoodStore.get().setJobBoardEnabled(boardName, checked);
+        await dogfoodStore.get().setBoardEnabled(boardName, checked);
     };
 
     private _handleBoardPlacementAction = async (e: ButtonClickEvent) => {
@@ -174,7 +170,7 @@ export class GlDogfoodJobConfig extends GlimmerElement {
         if (!boardName || !placementRef || !action) {
             return;
         }
-        await dogfoodStore.get().setJobBoardPlacementEnabled(boardName, placementRef, checked);
+        await dogfoodStore.get().setPlacementEnabled(boardName, placementRef, checked);
     };
 
     private _renderFeedersTable(feedersConfig: FeedersConfig) {
@@ -236,7 +232,7 @@ export class GlDogfoodJobConfig extends GlimmerElement {
         if (!feederName || !action) {
             return;
         }
-        await dogfoodStore.get().setFeedersConfigFeederEnabled(feederName, checked);
+        await dogfoodStore.get().setFeederEnabled(feederName, checked);
     };
 
     private _renderPartsTable(jobConfig: JobConfig) {
