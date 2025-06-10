@@ -9,7 +9,7 @@ from typing import override
 
 import pytest
 
-from ._workflow import IWorkflow, WorkflowRunner, suspend
+from .workflow import IWorkflow, WorkflowRunner, suspend
 
 
 @dataclass
