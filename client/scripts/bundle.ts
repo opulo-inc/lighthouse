@@ -4,18 +4,14 @@
     Full text available at: https://www.mozilla.org/en-US/MPL/
 */
 
-import fs from "node:fs";
-import { fileURLToPath } from "url";
-
 import esbuild, { type BuildOptions } from "esbuild";
+import { copy } from "esbuild-plugin-copy";
 import { GlimmerGalleryPlugin } from "./esbuild-plugins/glimmer-gallery.ts";
 
 export async function bundle(minify = false, options = {}) {
-    ensureDist();
-
     const mergedOptions: BuildOptions = {
-        entryPoints: ["src/main.ts"],
-        outfile: "dist/glimmer.js",
+        entryPoints: [{ out: "glimmer", in: "src/main.ts" }],
+        outdir: "dist",
         bundle: true,
         format: "esm",
         target: "es2022",
@@ -26,15 +22,14 @@ export async function bundle(minify = false, options = {}) {
             ".js": "ts",
             ".css": "text",
         },
-        plugins: [GlimmerGalleryPlugin],
+        plugins: [
+            GlimmerGalleryPlugin,
+            copy({
+                assets: [{ from: "www/**/*", to: "." }],
+            }),
+        ],
         ...options,
     };
-    return { options: mergedOptions, context: await esbuild.context(mergedOptions) };
-}
-
-function ensureDist() {
-    const dir = fileURLToPath(new URL("../dist", import.meta.url));
-    if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir);
-    }
+    const context = await esbuild.context(mergedOptions);
+    return { options: mergedOptions, context };
 }

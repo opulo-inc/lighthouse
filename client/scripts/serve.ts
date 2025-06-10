@@ -6,18 +6,18 @@
 
 import { bundle } from "./bundle.ts";
 
-let { options, context } = await bundle(false, { outfile: "www/glimmer.js" });
+let { options, context } = await bundle(false);
 
 await context.watch();
 
 let { hosts, port } = await context.serve({
-    servedir: "./www",
+    servedir: "./dist",
 });
 
 const urls = hosts.map((host) => `- http://${host}:${port}`);
 
 console.log(`\
-Watching and building to ${options.outfile}
+Watching and building to ${options.outdir}
 
 Serving at:
 ${urls.join("\n")}

@@ -8,7 +8,7 @@ import { bundle } from "./bundle.ts";
 
 let { options, context } = await bundle(true);
 
-console.log(`Building to ${options.outfile}`);
+console.log(`Building to ${options.outdir}`);
 let result = await context.rebuild();
 
 console.log(`Build complete!`);
