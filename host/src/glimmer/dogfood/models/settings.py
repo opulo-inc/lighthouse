@@ -13,7 +13,7 @@ from glimmer.common.settings_file import SettingsFile
 from glimmer.machineio.lumen_machineio import LumenMachineIOSettings
 from glimmer.pnp.types import PickAndPlaceSettings
 
-_DEFAULT_SETTINGS_PATH = app_paths.config() / "dogfood-settings.toml"
+_DEFAULT_SETTINGS_PATH = app_paths.config() / "dogfood" / "settings.toml"
 
 
 class Settings(pydantic.BaseModel):

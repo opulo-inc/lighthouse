@@ -26,16 +26,18 @@ from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.pnp.visual_seeker import VisualSeekResult
 from glimmer.vision import Checkpoint, VisionImage
 
+from .config import Config
 from .job_config import JobConfig
 
 
 @dataclass(kw_only=True)
 class JobReport:
-    config: JobConfig
+    config: Config
 
     ulid: str = field(default_factory=lambda: str(ULID())[:10], init=False)
     timeline: list[TimelineItem] = field(default_factory=list, init=False)
 
+    # TODO: Make "config" it's own timeline item.
     def __post_init__(self):
         self._save_config()
 
