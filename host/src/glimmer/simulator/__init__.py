@@ -7,7 +7,8 @@ from .fixtures import (
     VirtualSerialSimulatorFixture,
     VirtualSerialSimulatorGCodeIOFixture,
     VirtualSerialSimulatorIOFixture,
-    VirtualSimulatorSimulatorShellFixture,
+    VirtualSerialSimulatorMachineIOFixture,
+    VirtualSerialSimulatorShellFixture,
 )
 from .models import (
     Board,
@@ -27,6 +28,7 @@ from .shells import (
     CameraIOShell,
     GCodeSerialShell,
     GCodeShell,
+    MachineIOShell,
     MJPEGStreamShell,
     SimulatedCameraRobot,
     SimulatedNozzleRobot,
@@ -46,6 +48,7 @@ __all__ = [
     "GCodeShell",
     "Lumen",
     "MJPEGStreamShell",
+    "MachineIOShell",
     "Nozzle",
     "Part",
     "PartInfo",
@@ -59,7 +62,8 @@ __all__ = [
     "VirtualSerialSimulatorFixture",
     "VirtualSerialSimulatorGCodeIOFixture",
     "VirtualSerialSimulatorIOFixture",
-    "VirtualSimulatorSimulatorShellFixture",
+    "VirtualSerialSimulatorMachineIOFixture",
+    "VirtualSerialSimulatorShellFixture",
     "Visualizer",
     "get_running_instance",
 ]

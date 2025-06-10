@@ -2,6 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from dataclasses import dataclass
 from typing import Protocol, override
 
 from glimmer.photonio.photonio import PhotonIO
@@ -27,33 +28,30 @@ class IMachineIO(Protocol):
     def motion(self) -> IMotionController: ...
 
 
+@dataclass(kw_only=True)
 class MachineIOStub(IMachineIO):
-    def __init__(
-        self, *, gcodeio: IGCodeIO, i2cio: II2CIO, rs485io: IRS485IO, photonio: PhotonIO, motion: IMotionController
-    ) -> None:
-        super().__init__()
-        self._gcodeio: IGCodeIO = gcodeio
-        self._i2cio: II2CIO = i2cio
-        self._rs485io: IRS485IO = rs485io
-        self._photonio: PhotonIO = photonio
-        self._motion: IMotionController = motion
+    gcodeio_: IGCodeIO
+    i2cio_: II2CIO
+    rs485io_: IRS485IO
+    photonio_: PhotonIO
+    motion_: IMotionController
 
     @override
     def gcodeio(self) -> IGCodeIO:
-        return self._gcodeio
+        return self.gcodeio_
 
     @override
     def i2cio(self) -> II2CIO:
-        return self._i2cio
+        return self.i2cio_
 
     @override
     def rs485io(self) -> IRS485IO:
-        return self._rs485io
+        return self.rs485io_
 
     @override
     def photonio(self) -> PhotonIO:
-        return self._photonio
+        return self.photonio_
 
     @override
     def motion(self) -> IMotionController:
-        return self._motion
+        return self.motion_

@@ -6,6 +6,7 @@ from .background_shell import BackgroundShell
 from .cameraio_shell import CameraIOShell
 from .gcode_serial_shell import GCodeSerialShell
 from .gcode_shell import GCodeShell
+from .machineio_shell import MachineIOShell
 from .mjpeg_stream_shell import MJPEGStreamShell
 from .robot_shells import BaseSimulatedRobot, SimulatedCameraRobot, SimulatedNozzleRobot
 from .virtual_serial_shell import VirtualSerialShell
@@ -17,6 +18,7 @@ __all__ = [
     "GCodeSerialShell",
     "GCodeShell",
     "MJPEGStreamShell",
+    "MachineIOShell",
     "SimulatedCameraRobot",
     "SimulatedNozzleRobot",
     "VirtualSerialShell",
