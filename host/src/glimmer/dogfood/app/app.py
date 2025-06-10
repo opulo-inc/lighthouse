@@ -1,0 +1,88 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from loglady import Logger
+
+from glimmer.common import logging
+from glimmer.dogfood.core.activity import EmptyActivity, IActivity
+from glimmer.dogfood.models import Config, ILumen
+
+from .activity_context import ActivityContext
+from .default_activity import DefaultActivity
+from .flight_activity import FlightActivity
+from .flight_workflow import ProgressReport
+from .preflight_activity import PreflightActivity
+from .preflight_workflow import Prompt
+
+
+@dataclass
+class DogfoodApp:
+    context: ActivityContext
+
+    activity: IActivity = field(init=False, default_factory=EmptyActivity)
+    log: Logger = field(default_factory=lambda: logging.bind(prefix="app"), init=False, repr=False)
+
+    def __post_init__(self):
+        self.context.activity_manager = self
+
+    @classmethod
+    def create(cls, lumen: ILumen, config_path: str | Path | None = None):
+        context = ActivityContext.create_from_config_path(
+            lumen=lumen,
+            config_path=config_path,
+        )
+        return cls(context=context)
+
+    def startup(self) -> None:
+        self.log.info("starting up...")
+        self.change_activity("default")
+        self.log.success("startup complete")
+
+    def shutdown(self) -> None:
+        self.log.info("shutting down...")
+        self.activity.exit()
+        self.log.success("shutdown complete")
+
+    def change_activity(self, destination: str) -> None:
+        match destination:
+            case "default":
+                activity_type = DefaultActivity
+            case "preflight":
+                activity_type = PreflightActivity
+            case "flight":
+                activity_type = FlightActivity
+            case _:
+                msg = f"Unknown activity: {destination}"
+                raise ValueError(msg)
+        self._change_activity(activity_type)
+
+    def _change_activity(self, activity_type: type[DefaultActivity | PreflightActivity | FlightActivity]) -> None:
+        last_activity = self.activity.__class__.__name__
+        next_activity = activity_type.__name__
+        self.activity.exit()
+        self.activity = activity_type(context=self.context)
+        self.activity.enter()
+        self.log.info(f"changed activity from {last_activity} to {next_activity}")
+
+    def get_ui_state(self) -> UIState:
+        return UIState(
+            config=self.context.config,
+            current_activity=self.activity.__class__.__name__,
+            preflight_prompt=self.activity.get_prompt() if isinstance(self.activity, PreflightActivity) else None,
+            flight_progress=self.activity.get_progress() if isinstance(self.activity, FlightActivity) else None,
+        )
+
+
+# TODO: Maybe move into a separate module? rename it viewmodel?
+@dataclass
+class UIState:
+    config: Config
+    current_activity: str = "default"
+    preflight_prompt: Prompt | None = None
+    flight_progress: ProgressReport | None = None

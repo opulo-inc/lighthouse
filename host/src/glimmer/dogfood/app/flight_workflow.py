@@ -10,12 +10,11 @@ from types import EllipsisType
 from typing import Protocol
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
+from glimmer.dogfood.core.workflow import WorkflowRunner, suspend
+from glimmer.dogfood.models import BoardConfig, PartConfig, PlacementConfig
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_pose import PlacementPose
-
-from ._workflow import WorkflowRunner, suspend
-from .job_config import BoardConfig, PartConfig, PlacementConfig
 
 
 @dataclass

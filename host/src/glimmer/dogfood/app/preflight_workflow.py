@@ -12,7 +12,7 @@ from itertools import zip_longest
 from types import EllipsisType
 from typing import Literal, Protocol
 
-from ._workflow import WorkflowError, WorkflowRunner, suspend
+from glimmer.dogfood.core.workflow import WorkflowError, WorkflowRunner, suspend
 
 
 @dataclass(kw_only=True)
