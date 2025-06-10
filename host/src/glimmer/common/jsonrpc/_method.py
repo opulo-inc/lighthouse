@@ -38,7 +38,7 @@ class Method:
         super().__init__()
         self._fn = fn
         self.name = name if name is not None else fn.__name__
-        self._signature = inspect.signature(self._fn)
+        self._signature = inspect.signature(self._fn, follow_wrapped=True, eval_str=True)
         self.param_style = _check_param_style(self._fn, self._signature)
         self._model = _model_from_signature(
             name=self.name,
