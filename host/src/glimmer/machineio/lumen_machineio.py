@@ -10,9 +10,9 @@ from typing import override
 import pydantic
 
 from glimmer.common import logging
-from glimmer.machineio.gcodeio import GCodeIOError
 from glimmer.photonio.photonio import PhotonIO
 
+from .gcodeio import GCodeIOError
 from .lumen_motion_controller import LumenMotionController, LumenMotionControllerSettings
 from .machineio import IMachineIO
 from .marlin_i2cio import MarlinI2CIO
@@ -83,9 +83,9 @@ class LumenMachineIO(IMachineIO):
         from glimmer import simulator
 
         # Check if the simulator is running.
-        if port := simulator.get_running_instance():
-            self._log.success(f"found simulator serial port at {port}")
-            return port
+        if instance := simulator.get_running_instance():
+            self._log.success(f"found simulator, using virtual port at {instance.port}")
+            return instance.port
 
         # Next, check for the port specified in settings.
         port = self.settings.port
