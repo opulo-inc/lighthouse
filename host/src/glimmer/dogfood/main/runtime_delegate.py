@@ -31,7 +31,7 @@ class DogfoodRuntimeDelegate(IRuntimeDelegate):
         self.log.info("setting up workers...")
 
         # CameraIO worker
-        cameraio_context = create_async_worker(fura, "cameraio")
+        cameraio_context = create_thread_worker(fura, "cameraio")
         cameraio = cameraio_worker.setup(cameraio_context, settings=settings.cameraio)
 
         # Main application worker, which currently includes the everything down to serial communication.

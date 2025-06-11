@@ -32,11 +32,11 @@ def setup(worker: IWorkerContext, settings: CameraIOSettings) -> ICameraIO:
 
     worker.register_command("cameraio.get_state", cameraio.state)
     worker.register_command("cameraio.list_devices", cameraio.list_devices)
-    worker.register_command("cameraio.set_settings", cameraio.set_camera_settings)
-    worker.register_command("cameraio.set_config", cameraio.set_camera_config)
-    worker.register_command("cameraio.set_controls", cameraio.set_camera_controls)
-    worker.register_command("cameraio.set_transforms", cameraio.set_camera_transforms)
-    worker.register_command("cameraio.get_snapshot", cameraio.take_snapshot)
+    worker.register_command("cameraio.set_camera_settings", cameraio.set_camera_settings)
+    worker.register_command("cameraio.set_camera_config", cameraio.set_camera_config)
+    worker.register_command("cameraio.set_camera_controls", cameraio.set_camera_controls)
+    worker.register_command("cameraio.set_camera_transforms", cameraio.set_camera_transforms)
+    worker.register_command("cameraio.take_snapshot", cameraio.take_snapshot)
     cameraio.on_state_changed(lambda state: worker.fire_event("cameraio.on_state_changed", state))
 
     return CameraIOViaFuraAdapter(worker.execute_command)
@@ -54,7 +54,7 @@ class CameraIOViaFuraAdapter(ICameraIO):
 
     @override
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls:
-        return self.execute_command("cameraio.set_controls", camera=camera, controls=controls).result()
+        return self.execute_command("cameraio.set_camera_controls", camera=camera, controls=controls).result()
 
     @override
     def take_snapshot(self, camera: CameraName) -> IImageBitmap:
