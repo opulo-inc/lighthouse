@@ -11,16 +11,17 @@ import { classMap, element, html } from "@glimmer/lit";
 import { useSelector } from "@glimmer/common/yrsa";
 import { renderTable } from "@glimmer/workbenches/base";
 import { dogfoodStore, type BoardConfig, type FeedersConfig, type JobConfig } from "../stores/dogfood";
-import styles from "./dogfood-job-config.styles";
+import styles from "./dogfood-default-activity.styles";
 
 @element
-export class GlDogfoodJobConfig extends GlimmerElement {
+export class GlDogfoodDefaultActivity extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles, tableStyles];
 
     private _config = useSelector(
         this,
         dogfoodStore.select(({ config }) => config),
     );
+
     override render() {
         const config = this._config.get();
         const jobConfig = config.job;
@@ -36,6 +37,13 @@ export class GlDogfoodJobConfig extends GlimmerElement {
                     <gl-tabnav-item value="feeders" icon="measuring_tape">Feeders</gl-tabnav-item>
                     <gl-tabnav-item value="parts" icon="memory">Parts</gl-tabnav-item>
                 </gl-tabnav>
+                <gl-button
+                    slot="actions"
+                    variant="accent"
+                    icon="list_alt_check"
+                    @click=${this._handleStartPreflightClick}
+                    >Start Preflight</gl-button
+                >
             </gl-workbench-header>
             <gl-tab-panel name="placements">
                 <gl-stack grow="1" padding="3" spacing="2"> ${boardTables} </gl-stack>
@@ -48,6 +56,10 @@ export class GlDogfoodJobConfig extends GlimmerElement {
             </gl-tab-panel>
         </gl-tab-group>`;
     }
+
+    private _handleStartPreflightClick = async () => {
+        await dogfoodStore.get().startPreflight();
+    };
 
     private _renderBoardTable(boardConfig: BoardConfig) {
         const propertiesTable = renderTable({

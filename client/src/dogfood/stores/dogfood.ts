@@ -9,7 +9,7 @@ import { connectionCall, onConnect } from "@glimmer/stores/connection";
 
 export type UIState = {
     config: Config;
-    current_activity: string;
+    current_activity: "empty" | "default" | "preflight" | "flight";
     preflight_prompt: PreflightPrompt | null;
     flight_progress: FlightProgressReport | null;
 };
@@ -90,6 +90,8 @@ export type DogfoodActions = {
     setFeederEnabled: (feeder_name: string, enabled: boolean) => Promise<void>;
     setFeederPart: (feeder_name: string, part_name: string) => Promise<void>;
     setFeederPickXYZ: (feeder_name: string, pick_xyz: [number, number, number]) => Promise<void>;
+    startPreflight: () => Promise<void>;
+    preflightCancel: () => Promise<void>;
 };
 
 export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set }) => {
@@ -105,19 +107,21 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
                 feeders: {},
             },
         },
-        current_activity: "",
+        current_activity: "empty",
         preflight_prompt: null,
         flight_progress: null,
         initialize: () => {
             onConnect(async () => {
                 await get().getUIState();
             });
+            // TODO: UI state should be an event, since it can change outside of our control.
         },
         getUIState: async () => {
             const response = await connectionCall<UIState>("dogfood.get_ui_state");
             set(response);
             return response;
         },
+        /* Default activity */
         setBoardEnabled: async (board_name: string, enabled: boolean) => {
             await connectionCall("dogfood.default.set_board_enabled", {
                 board_name,
@@ -148,10 +152,19 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
             await get().getUIState();
         },
         setFeederPickXYZ: async (feeder_name: string, pick_xyz: [number, number, number]) => {
-            await connectionCall("dogfood.set_feeder_pick_xyz", {
+            await connectionCall("dogfood.default.set_feeder_pick_xyz", {
                 feeder_name,
                 pick_xyz,
             });
+            await get().getUIState();
+        },
+        startPreflight: async () => {
+            await connectionCall("dogfood.default.start_preflight", {});
+            await get().getUIState();
+        },
+        /* Preflight activity */
+        preflightCancel: async () => {
+            await connectionCall("dogfood.preflight.cancel", {});
             await get().getUIState();
         },
     };

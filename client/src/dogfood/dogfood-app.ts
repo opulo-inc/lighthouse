@@ -7,13 +7,15 @@
 import { useSelector } from "@glimmer/common/yrsa";
 import "@glimmer/components/connecting-to-host";
 import "@glimmer/components/shell";
-import { GlimmerElement, type GlActivityBar } from "@glimmer/elements";
-import { LocationHashSource, RouteController, cache, element, html, query } from "@glimmer/lit";
+import { GlimmerElement } from "@glimmer/elements";
+import { LocationHashSource, RouteController, element, html } from "@glimmer/lit";
 import { connectionStore, initializeWithDefaultConnection, type ConnectionState } from "@glimmer/stores/connection";
+
+import "./activities/dogfood-default-activity";
+import "./activities/dogfood-preflight-activity";
 
 import appStyles from "./dogfood-app.styles";
 import { dogfoodStore } from "./stores/dogfood";
-import "./views/dogfood-job-config";
 
 @element
 export class GlDogfoodApp extends GlimmerElement {
@@ -24,6 +26,11 @@ export class GlDogfoodApp extends GlimmerElement {
     private _connectionState = useSelector(
         this,
         connectionStore.select(({ state, error }) => ({ state, error })),
+    );
+
+    private _currentActivity = useSelector(
+        this,
+        dogfoodStore.select(({ current_activity }) => current_activity),
     );
 
     override connectedCallback(): void {
@@ -56,6 +63,24 @@ export class GlDogfoodApp extends GlimmerElement {
     override render() {
         const { state, error } = this._connectionState.get();
 
+        if (state != "ready") {
+            return html`<gl-theme>
+                <gl-connecting-to-host .state=${state} .error=${error}></gl-connecting-to-host>
+            </gl-theme>`;
+        }
+
+        return html`<gl-theme>${this._renderShell()}</gl-theme>`;
+    }
+
+    private _renderShell() {
+        return html`<gl-shell>
+            ${this._renderTitlebar()}
+            <div style="display: contents" slot="main">${this._renderActivity()}</div>
+        </gl-shell>`;
+    }
+
+    private _renderTitlebar() {
+        const { state } = this._connectionState.get();
         const stateIcons: Record<ConnectionState["state"], string> = {
             none: "signal_wifi_bad",
             ready: "wifi",
@@ -63,35 +88,26 @@ export class GlDogfoodApp extends GlimmerElement {
             closed: "signal_wifi_bad",
         };
 
-        const main = html`<div style="display: contents" slot="main">${cache(this._router.outlet())}</div>`;
-
-        const titlebar = html`<gl-title-bar slot="title-bar" icon="pets">
+        return html`<gl-title-bar slot="title-bar" icon="pets">
             <div slot="title">Dogfood</div>
             <gl-icon>${stateIcons[state ?? "none"]}</gl-icon>
         </gl-title-bar>`;
-
-        const activitybar = html`<gl-activity-bar
-            slot="activity-bar"
-            selected=${this._router.current}
-            @change=${this._handleActivityChange}>
-            <gl-activity-bar-item value="/default" icon="widgets" title="Default"></gl-activity-bar-item>
-        </gl-activity-bar>`;
-
-        const shell = html`<gl-shell>${titlebar} ${activitybar} ${main}</gl-shell>`;
-
-        return html`<gl-theme>
-            ${cache(
-                state == "ready"
-                    ? shell
-                    : html`<gl-connecting-to-host .state=${state} .error=${error}></gl-connecting-to-host>`,
-            )}
-        </gl-theme>`;
     }
 
-    @query("gl-activity-bar")
-    private _activityBar!: GlActivityBar;
+    private _renderActivity() {
+        const currentActivity = this._currentActivity.get();
 
-    private _handleActivityChange(e: Event) {
-        void this._router.goto(this._activityBar.selected ?? "");
+        switch (currentActivity) {
+            case "default":
+                return html`<gl-dogfood-default-activity></gl-dogfood-default-activity>`;
+            case "preflight":
+                return html`<gl-dogfood-preflight-activity></gl-dogfood-preflight-activity>`;
+            case "flight":
+                return html`<div>Flight (TODO)</div>`;
+            default:
+                return html`<div>
+                    Hrm, something went wrong- current activity is ${currentActivity} which isn't handled by the UI.
+                </div>`;
+        }
     }
 }
