@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -22,19 +22,19 @@ from .features import canny_edge
 from .filters import blur_gaussian
 from .image import VisionImage
 
-# TODO: find_nested_circles should return a dataclass with additional information, and it should absorb the
-# annotation code within find_nested_circles.
 NestedCircleGroups = list[list[TupleXYR]]
 
 
 @dataclass(kw_only=True, frozen=True)
 class FindNestedCirclesResult:
     image: VisionImage
-    groups: list[list[TupleXYR]]
-    contours: list[Contour]
-    unfiltered_circles: list[TupleXYR]
-    filtered_circles: list[TupleXYR]
-    edges_timeline_key: TimelineKey
+
+    groups: list[list[TupleXYR]] = field(default_factory=list)
+    contours: list[Contour] = field(default_factory=list)
+    unfiltered_circles: list[TupleXYR] = field(default_factory=list)
+    filtered_circles: list[TupleXYR] = field(default_factory=list)
+
+    _edges_timeline_key: TimelineKey
 
     def __post_init__(self):
         self.image.timeline.add(annotation=self._create_contours_annotation, label="contours")
@@ -43,27 +43,27 @@ class FindNestedCirclesResult:
         self.image.timeline.add(annotation=self._create_grouped_circles_annotation, label="grouped circles")
 
     def _create_contours_annotation(self):
-        ann = Annotator(self.image.timeline.get(self.edges_timeline_key))
+        ann = Annotator(self.image.timeline.get(self._edges_timeline_key))
         ann.darken(0.7)
         ann.draw_polylines(self.contours, closed=True)
         return ann
 
     def _create_unfiltered_circles_annotation(self):
-        ann = Annotator(self.image.timeline.get(self.edges_timeline_key))
+        ann = Annotator(self.image.timeline.get(self._edges_timeline_key))
         ann.darken(0.7)
         for n, (x, y, r) in enumerate(self.unfiltered_circles):
             ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
         return ann
 
     def _create_filtered_circles_annotation(self):
-        ann = Annotator(self.image.timeline.get(self.edges_timeline_key))
+        ann = Annotator(self.image.timeline.get(self._edges_timeline_key))
         ann.darken(0.7)
         for n, (x, y, r) in enumerate(self.filtered_circles):
             ann.draw_circle_marker(x, y, r, label=f"{n}", fill_alpha=0)
         return ann
 
     def _create_grouped_circles_annotation(self):
-        ann = Annotator(self.image.timeline.get(self.edges_timeline_key))
+        ann = Annotator(self.image.timeline.get(self._edges_timeline_key))
         ann.darken(0.7)
         for n, group in enumerate(self.groups):
             color = ann.next_qualitative_color()
@@ -80,10 +80,11 @@ def find_nested_circles(
     min_circularity: float = 0.9,
     blur_ksize: int = 7,
     canny_high_threshold: int = 200,
+    canny_aperture_size: int = 3,
     circle_filter_position_tolerance: float = 10,
     circle_filter_radius_tolerance: float = 10,
     grouping_radial_tolerance_factor: float = 1.01,
-) -> FindNestedCirclesResult | None:
+) -> FindNestedCirclesResult:
     """Find nested circles within an image.
 
     Parameters:
@@ -96,6 +97,8 @@ def find_nested_circles(
     - `canny_high_threshold` adjusts the high threshold for canny edge detection, which is used to find contours. This
       technique appears to be robust across a wide range of thresholds, so this shouldn't need to be tweaked. Lower
       thresholds may slow things down as it will yield more contours that have to be filtered.
+    - `canny_aperture_size` is the aperture size for the Sobel operator used in canny edge detection. Higher values will
+      cause nearby contours to be merged, which can improve detection but may reduce accuracy.
     - `circle_filter_position_tolerance` controls how similar circles are combined. Below `10` or so, this doesn't have
       a massive impact on accuracy, but it can make performance slightly better by reducing the number of circles to be
       processed. Above `10` or so, accuracy begins to suffer.
@@ -115,24 +118,29 @@ def find_nested_circles(
         image,
         high_threshold=canny_high_threshold,
         low_threshold=int(canny_high_threshold * 0.3),
+        aperture_size=canny_aperture_size,
     )
 
     edges_timeline_key = image.timeline.add(label="edges")
 
     # Step 2: Find circular contours
 
-    min_perimeter = _circumference(min_radius)
-    max_perimeter = _circumference(max_radius)
+    min_area = _area(min_radius)
+    max_area = _area(max_radius)
 
     contours = find_contours(
         image,
-        min_hull_perimeter=min_perimeter,
-        max_hull_perimeter=max_perimeter,
+        min_hull_area=min_area,
+        max_hull_area=max_area,
         min_hull_circularity=min_circularity,
     )
 
     if not contours:
-        return None
+        return FindNestedCirclesResult(
+            image=image,
+            contours=contours,
+            _edges_timeline_key=edges_timeline_key,
+        )
 
     # Step 3: Construct circles from contours
 
@@ -160,9 +168,9 @@ def find_nested_circles(
         contours=contours,
         unfiltered_circles=unfiltered_circles,
         filtered_circles=list(filtered_circles),
-        edges_timeline_key=edges_timeline_key,
+        _edges_timeline_key=edges_timeline_key,
     )
 
 
-def _circumference(radius: float) -> float:
-    return 2 * np.pi * radius
+def _area(radius: float) -> float:
+    return np.pi * radius**2

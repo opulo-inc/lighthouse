@@ -123,7 +123,7 @@ def detect_nozzle(
         grouping_radial_tolerance_factor=1.02,
     )
 
-    if circle_results is None or not circle_results.groups:
+    if not circle_results.groups:
         msg = "could not detect nozzle tip - no circular regions found"
         raise DetectionError(msg, image=image)
 

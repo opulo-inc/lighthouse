@@ -13,7 +13,7 @@ from .nested_circles import find_nested_circles
 def test_find_concentric_circles_no_result():
     img = VisionImage.load(resources.path("images/red-4x4.png"))
     result = find_nested_circles(img)
-    assert result is None
+    assert len(result.groups) == 0
 
 
 def test_find_concentric_circles_simple():
