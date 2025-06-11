@@ -18,8 +18,7 @@ from .activity_context import ActivityContext
 from .default_activity import DefaultActivity
 from .flight_activity import FlightActivity
 from .flight_workflow import ProgressReport
-from .preflight_activity import PreflightActivity
-from .preflight_workflow import Prompt
+from .preflight_activity import PreflightActivity, PreflightUIState
 
 type Activity = EmptyActivity | DefaultActivity | PreflightActivity | FlightActivity
 type ActivityType = type[EmptyActivity | DefaultActivity | PreflightActivity | FlightActivity]
@@ -76,11 +75,22 @@ class DogfoodApp:
         self.log.info(f"changed activity from {last_activity} to {next_activity}")
 
     def get_ui_state(self) -> UIState:
+        flight_progress: ProgressReport | None = None
+        preflight = PreflightUIState()
+
+        match self.activity:
+            case PreflightActivity():
+                preflight = self.activity.get_ui_state()
+            case FlightActivity():
+                flight_progress = self.activity.get_progress()
+            case _:
+                pass
+
         return UIState(
             config=self.context.config,
             current_activity=cast(ActivityName, self.activity.name),
-            preflight_prompt=self.activity.get_prompt() if isinstance(self.activity, PreflightActivity) else None,
-            flight_progress=self.activity.get_progress() if isinstance(self.activity, FlightActivity) else None,
+            flight_progress=flight_progress,
+            preflight=preflight,
         )
 
 
@@ -89,8 +99,8 @@ class DogfoodApp:
 class UIState:
     config: Config
     current_activity: ActivityName = "empty"
-    preflight_prompt: Prompt | None = None
     flight_progress: ProgressReport | None = None
+    preflight: PreflightUIState = field(default_factory=lambda: PreflightUIState())
 
 
 @dataclass
