@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .dotrun import get_running_instance
+from .dotrun import RunningInstance, get_running_instance
 from .fixtures import (
     VirtualSerialSimulatorFixture,
     VirtualSerialSimulatorGCodeIOFixture,
@@ -54,6 +54,7 @@ __all__ = [
     "PartInfo",
     "Photon",
     "PhotonFeeder",
+    "RunningInstance",
     "SimulatedCameraRobot",
     "SimulatedNozzleRobot",
     "Simulator",
