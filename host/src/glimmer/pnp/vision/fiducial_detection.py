@@ -80,6 +80,7 @@ def detect_fiducials(
     preprocess_image(
         image,
         threshold_distribution=1.0 - (light_sensitivity * 0.1),
+        crop_size="square",
     )
 
     radius_px = image.camera_pose.mm_to_px(diameter_mm / 2)
@@ -89,12 +90,13 @@ def detect_fiducials(
     circle_results = find_nested_circles(
         image,
         blur_ksize=19,
+        canny_aperture_size=5,
         min_radius=min_radius_px,
         max_radius=max_radius_px,
         canny_high_threshold=200,
     )
 
-    if circle_results is None or not circle_results.groups:
+    if not circle_results.groups:
         msg = "no fiducials found"
         raise DetectionError(msg, image=image)
 
