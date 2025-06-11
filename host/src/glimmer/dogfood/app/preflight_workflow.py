@@ -199,12 +199,10 @@ class PreflightWorkflowRunner(WorkflowRunner[PreflightWorkflow]):
         if not self.suspended():
             raise NoPromptError()
 
-        if answer == "cancel":
-            self.cancel()
-            return None
-
         self.workflow.answer_prompt(answer)
         self.advance()
+
+        return self.current_prompt
 
     def skip_all(self):
         """Skips all remaining prompts, if they're skippable. If an un-skippable prompt is encountered, UnskippablePromptError is raised."""

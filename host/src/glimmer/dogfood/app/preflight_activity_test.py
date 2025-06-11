@@ -54,7 +54,7 @@ def test_homing(activity_factory: ActivityFactoryFixture):
 
     assert activity.get_visual_home_image() is not None, "should have grabbed an image of the datum board"
 
-    activity.answer_prompt("cancel")
+    activity.cancel()
 
     # Restart the preflight workflow. Now that the machine is homed, it shouldn't require it to be done again.
     activity = activity_factory(PreflightActivity, config_path="empty")

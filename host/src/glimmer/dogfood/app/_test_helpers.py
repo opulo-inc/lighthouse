@@ -7,14 +7,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, override
 
 import pytest
 
 import glimmer.simulator
 from glimmer.cameraio import ICameraIO
 from glimmer.common import resources
-from glimmer.dogfood.core.activity import IActivity
+from glimmer.dogfood.core.activity import IActivity, IActivityManager
 from glimmer.dogfood.models import ILumen
 from glimmer.machineio import IMachineIO
 from glimmer.pnp.pnp import PickAndPlace
@@ -62,16 +62,26 @@ def lumen_shell(virtual_serial_simulator_machineio) -> LumenShell:
 
 @pytest.fixture
 def context_factory(lumen_shell: LumenShell):
+    manager = ActivityManagerStub()
+
     def factory(config_path: Path | str) -> ActivityContext:
         if isinstance(config_path, str):
             config_path = resources.path(f"configs/{config_path}")
 
-        return ActivityContext.create_from_config_path(
+        context = ActivityContext.create_from_config_path(
             lumen=lumen_shell,
             config_path=config_path,
         )
+        context.activity_manager = manager
+        return context
 
     return factory
+
+
+class ActivityManagerStub(IActivityManager[str]):
+    @override
+    def change_activity(self, destination: str) -> None:
+        pass
 
 
 @pytest.fixture
