@@ -93,7 +93,6 @@ def test_preflight_nozzle_offset_calibration(activity_factory: ActivityFactoryFi
     )
     left_image = activity.get_nozzle_offset_calibration_image()
     assert left_image is not None, "should have grabbed an image of the left nozzle"
-    left_image.to_image().save("left.png")
 
     activity.answer_prompt("yes")
     assert_prompt(activity, PromptMessage.confirm_nozzle_offset, ("yes", "retry", ...), dict(nozzle="right"))
@@ -103,7 +102,6 @@ def test_preflight_nozzle_offset_calibration(activity_factory: ActivityFactoryFi
     )
     right_image = activity.get_nozzle_offset_calibration_image()
     assert right_image is not None, "should have grabbed an image of the right nozzle"
-    right_image.to_image().save("right.png")
 
 
 def test_preflight_check_feeders(activity_factory: ActivityFactoryFixture):
