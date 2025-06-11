@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import override
+from typing import ClassVar, override
 
 from glimmer.common.geometry import Vec3Like
 from glimmer.dogfood.core.activity import IActivity
@@ -15,6 +15,7 @@ from .activity_context import ActivityContext
 
 @dataclass
 class DefaultActivity(IActivity):
+    name: ClassVar[str] = "default"
     context: ActivityContext
 
     @override

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import override
+from typing import ClassVar, override
 
 from glimmer.common import itertools_ext
 from glimmer.common.canvas2d import SupportsToImage
@@ -32,6 +32,7 @@ from .preflight_workflow import IComponent, PreflightWorkflow, PreflightWorkflow
 
 @dataclass
 class PreflightActivity(IActivity):
+    name: ClassVar[str] = "preflight"
     context: ActivityContext
 
     _workflow: PreflightWorkflow = field(init=False)
@@ -61,6 +62,9 @@ class PreflightActivity(IActivity):
     def skip(self) -> None:
         self._runner.skip_all()
 
+    def cancel(self) -> None:
+        self.context.activity_manager.change_activity("default")
+
     def get_visual_home_image(self) -> SupportsToImage | None:
         return self._actions.visual_home_image
 
@@ -79,6 +83,10 @@ class PreflightActivity(IActivity):
         self.context.lumen.pnp.move_nozzle_z_relative(nozzle, d_xyz.z)
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
+
+    def start_flight(self) -> None:
+        # TODO: Check that preflight is complete before starting flight.
+        self.context.activity_manager.change_activity("flight")
 
 
 @dataclass(kw_only=True)

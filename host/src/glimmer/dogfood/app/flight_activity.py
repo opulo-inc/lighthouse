@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import override
+from typing import ClassVar, override
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.dogfood.core.activity import IActivity
@@ -33,6 +33,7 @@ from .flight_workflow import FlightWorkflow, FlightWorkflowRunner, IComponent, P
 
 @dataclass
 class FlightActivity(IActivity):
+    name: ClassVar[str] = "flight"
     context: ActivityContext
 
     _workflow: FlightWorkflow = field(init=False)
@@ -61,7 +62,7 @@ class FlightActivity(IActivity):
         return self._runner.current_progress
 
     def cancel(self) -> None:
-        self._runner.cancel()
+        self.context.activity_manager.change_activity("default")
 
 
 @dataclass(kw_only=True)

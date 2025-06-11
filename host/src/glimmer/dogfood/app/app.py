@@ -6,11 +6,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import ClassVar, Literal, cast, override
 
 from loglady import Logger
 
 from glimmer.common import logging
-from glimmer.dogfood.core.activity import EmptyActivity, IActivity
+from glimmer.dogfood.core.activity import IActivity
 from glimmer.dogfood.models import Config, ILumen
 
 from .activity_context import ActivityContext
@@ -20,12 +21,16 @@ from .flight_workflow import ProgressReport
 from .preflight_activity import PreflightActivity
 from .preflight_workflow import Prompt
 
+type Activity = EmptyActivity | DefaultActivity | PreflightActivity | FlightActivity
+type ActivityType = type[EmptyActivity | DefaultActivity | PreflightActivity | FlightActivity]
+type ActivityName = Literal["empty", "default", "preflight", "flight"]
+
 
 @dataclass
 class DogfoodApp:
     context: ActivityContext
 
-    activity: IActivity = field(init=False, default_factory=EmptyActivity)
+    activity: Activity = field(init=False, default_factory=lambda: EmptyActivity())
     log: Logger = field(default_factory=lambda: logging.bind(prefix="app"), init=False, repr=False)
 
     def __post_init__(self):
@@ -73,7 +78,7 @@ class DogfoodApp:
     def get_ui_state(self) -> UIState:
         return UIState(
             config=self.context.config,
-            current_activity=self.activity.__class__.__name__,
+            current_activity=cast(ActivityName, self.activity.name),
             preflight_prompt=self.activity.get_prompt() if isinstance(self.activity, PreflightActivity) else None,
             flight_progress=self.activity.get_progress() if isinstance(self.activity, FlightActivity) else None,
         )
@@ -83,6 +88,19 @@ class DogfoodApp:
 @dataclass
 class UIState:
     config: Config
-    current_activity: str = "default"
+    current_activity: ActivityName = "empty"
     preflight_prompt: Prompt | None = None
     flight_progress: ProgressReport | None = None
+
+
+@dataclass
+class EmptyActivity(IActivity):
+    name: ClassVar[str] = "empty"
+
+    @override
+    def enter(self) -> None:
+        pass
+
+    @override
+    def exit(self) -> None:
+        pass
