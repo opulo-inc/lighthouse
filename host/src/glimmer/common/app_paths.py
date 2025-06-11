@@ -19,7 +19,9 @@ _XDG_DATA_HOME: Path = Path(os.environ.get("XDG_DATA_HOME", _HOME / ".local" / "
 _XDG_CONFIG_HOME: Path = Path(os.environ.get("XDG_CONFIG_HOME", _HOME / ".config")).absolute()
 _XDG_STATE_HOME: Path = Path(os.environ.get("XDG_STATE_HOME", _HOME / ".local" / "state")).absolute()
 _XDG_CACHE_HOME: Path = Path(os.environ.get("_XDG_CACHE_HOME", _HOME / ".cache")).absolute()
-_XDG_RUNTIME_DIR: Path = Path(os.environ.get("XDG_RUNTIME_DIR", "/var/run")).absolute()
+# NOTE: We don't fallback to /var/run if XDG_RUNTIME_DIR is not set, as it is rarely writeable by non-root users. This
+# is similar to the behavior of `GLib`: https://docs.gtk.org/glib/func.get_user_runtime_dir.html
+_XDG_RUNTIME_DIR: Path = Path(os.environ.get("XDG_RUNTIME_DIR", _XDG_CACHE_HOME)).absolute()
 
 _APP_DATA: Path = _XDG_DATA_HOME / NAME
 _APP_CONFIG: Path = _XDG_CONFIG_HOME / NAME
