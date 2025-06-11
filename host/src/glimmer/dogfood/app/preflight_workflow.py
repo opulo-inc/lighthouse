@@ -38,7 +38,7 @@ class PreflightWorkflow:
         if self.component.must_visual_home() or await self._prompt_yes_skip(PromptMessage.ask_visual_home):
             while True:
                 self.component.visual_home()
-                if await self._prompt_yes_skip(PromptMessage.confirm_visually_homed):
+                if await self._prompt_confirm_retry(PromptMessage.confirm_visually_homed):
                     break
 
         self.visual_home_checked = True
@@ -48,7 +48,7 @@ class PreflightWorkflow:
                 while True:
                     self.component.calibrate_nozzle_offset(nozzle)
 
-                    confirmed = await self._prompt_yes_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
+                    confirmed = await self._prompt_confirm_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
 
                     if confirmed:
                         break
@@ -74,7 +74,7 @@ class PreflightWorkflow:
 
                     self.component.move_to_feeder_pick_xyz(feeder_name)
 
-                await self._prompt_continue(PromptMessage.confirm_feeder_location, feeder_name=feeder_name)
+                await self._prompt_confirm(PromptMessage.confirm_feeder_location, feeder_name=feeder_name)
 
                 self.component.save_feeder_pick_xyz(feeder_name)
 
@@ -91,7 +91,7 @@ class PreflightWorkflow:
                 while True:
                     self.component.measure_board_fiducial(board_name, fiducial_name)
 
-                    confirmed = await self._prompt_yes_retry(
+                    confirmed = await self._prompt_confirm_retry(
                         PromptMessage.confirm_fiducial_location,
                         board_name=board_name,
                         fiducial_name=fiducial_name,
@@ -129,11 +129,14 @@ class PreflightWorkflow:
     async def _prompt_continue(self, message: PromptMessage, **context: str):
         return await self._prompt_bool(message, ("continue",), "continue", **context)
 
-    async def _prompt_yes_skip(self, message: PromptMessage, **context: str):
-        return await self._prompt_bool(message, ("yes", "skip"), "yes", **context)
+    async def _prompt_confirm(self, message: PromptMessage, **context: str):
+        return await self._prompt_bool(message, ("confirm",), "confirm", **context)
 
-    async def _prompt_yes_retry(self, message: PromptMessage, **context: str):
-        return await self._prompt_bool(message, ("yes", "retry"), "yes", **context)
+    async def _prompt_confirm_retry(self, message: PromptMessage, **context: str):
+        return await self._prompt_bool(message, ("retry", "confirm"), "confirm", **context)
+
+    async def _prompt_yes_skip(self, message: PromptMessage, **context: str):
+        return await self._prompt_bool(message, ("skip", "yes"), "yes", **context)
 
     async def _prompt_retry(self, message: PromptMessage, **context: str):
         return await self._prompt_bool(message, ("retry",), "retry", **context)
