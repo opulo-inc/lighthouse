@@ -92,6 +92,9 @@ class Lumen(ILumen):
     pnp: PickAndPlace
 
 
+# TODO: Move this into core or something.
+
+
 @dataclass(kw_only=True)
 class ActivityCommandBinder:
     prefix: str
