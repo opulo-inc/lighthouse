@@ -12,6 +12,7 @@ from pathlib import Path
 from loglady import Logger
 
 from glimmer.common import logging
+from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
 from glimmer.dogfood.core.activity import INamedActivityManager, UnsetActivityManager
 from glimmer.dogfood.models import Config, ILumen, JobReport, PhotonFeeders
@@ -26,6 +27,7 @@ class ActivityContext:
 
     job_report: JobReport = field(init=False, repr=False)
     feeders: PhotonFeeders = field(init=False)
+    on_state_changed: Emitter = field(init=False, repr=False, default_factory=Emitter)
 
     # TODO: Consider moving these to a `Job` class or something.
     fiducial_measurements: dict[str, dict[str, tuple[Vec2, Vec2]]] = field(

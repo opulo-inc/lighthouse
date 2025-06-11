@@ -17,6 +17,10 @@ class Event[**T](Protocol):
     def __call__(self, listener: EventCallback[T]) -> RemoveListener: ...
 
 
+class FireEvent[**T](Protocol):
+    def __call__(self, *args: T.args, **kwargs: T.kwargs) -> None: ...
+
+
 class Emitter[**T]:
     _listeners: set[EventCallback]
 
@@ -25,7 +29,7 @@ class Emitter[**T]:
         self._listeners = set()
 
     @classmethod
-    def pair(cls) -> tuple[Event[T], Callable[T, None]]:
+    def pair(cls) -> tuple[Event[T], FireEvent[T]]:
         """Convenience constructor that returns a Event and a function to fire the event."""
         emitter = cls()
         return emitter.event, emitter.fire

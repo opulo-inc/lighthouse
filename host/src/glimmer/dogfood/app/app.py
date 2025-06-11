@@ -11,6 +11,7 @@ from typing import ClassVar, Literal, cast, override
 from loglady import Logger
 
 from glimmer.common import logging
+from glimmer.common.events import Emitter
 from glimmer.dogfood.core.activity import IActivity
 from glimmer.dogfood.models import Config, ILumen
 
@@ -31,9 +32,11 @@ class DogfoodApp:
 
     activity: Activity = field(init=False, default_factory=lambda: EmptyActivity())
     log: Logger = field(default_factory=lambda: logging.bind(prefix="app"), init=False, repr=False)
+    on_ui_state_changed: Emitter[UIState] = field(init=False, repr=False, default_factory=Emitter)
 
     def __post_init__(self):
         self.context.activity_manager = self
+        self.context.on_state_changed.event(self._handle_state_changed)
 
     @classmethod
     def create(cls, lumen: ILumen, config_path: str | Path | None = None):
@@ -73,6 +76,10 @@ class DogfoodApp:
         self.activity = activity_type(context=self.context)
         self.activity.enter()
         self.log.info(f"changed activity from {last_activity} to {next_activity}")
+        self._handle_state_changed()
+
+    def _handle_state_changed(self) -> None:
+        self.on_ui_state_changed.fire(self.get_ui_state())
 
     def get_ui_state(self) -> UIState:
         flight_progress: ProgressReport | None = None

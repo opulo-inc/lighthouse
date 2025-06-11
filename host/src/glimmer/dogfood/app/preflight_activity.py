@@ -60,10 +60,12 @@ class PreflightActivity(IActivity):
         # TODO: Avoid running this during enter, maybe do it during the workflow itself.
         self.context.initialize_feeders()
         self._runner.advance()
+        self.context.on_state_changed.fire()
 
     @override
     def exit(self) -> None:
         self._runner.cancel()
+        self.context.on_state_changed.fire()
 
     def get_ui_state(self) -> PreflightUIState:
         return PreflightUIState(
@@ -80,10 +82,13 @@ class PreflightActivity(IActivity):
         return self._runner.current_prompt
 
     def answer_prompt(self, response: str) -> Prompt | None:
-        self._runner.answer_prompt(response)
+        prompt = self._runner.answer_prompt(response)
+        self.context.on_state_changed.fire()
+        return prompt
 
     def skip(self) -> None:
         self._runner.skip_all()
+        self.context.on_state_changed.fire()
 
     def cancel(self) -> None:
         self.context.activity_manager.change_activity("default")
@@ -103,11 +108,13 @@ class PreflightActivity(IActivity):
 
     def jog_head(self, d_xy: Vec2Like):
         self.context.lumen.pnp.move_xy_relative(*d_xy, safe_z=True)
+        self.context.on_state_changed.fire()
 
     def jog_nozzle(self, nozzle: str, d_xyz: Vec3Like):
         d_xyz = Vec3(d_xyz)
         self.context.lumen.pnp.move_nozzle_xy_relative(nozzle, *d_xyz.xy, safe_z=True)
         self.context.lumen.pnp.move_nozzle_z_relative(nozzle, d_xyz.z)
+        self.context.on_state_changed.fire()
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
 

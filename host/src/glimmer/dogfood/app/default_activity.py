@@ -28,18 +28,23 @@ class DefaultActivity(IActivity):
 
     def set_board_enabled(self, *, board_name: str, enabled: bool):
         self.context.config.job.boards[board_name].is_enabled = enabled
+        self.context.on_state_changed.fire()
 
     def set_placement_enabled(self, *, board_name: str, placement_reference: str, enabled: bool):
         self.context.config.job.boards[board_name].placements[placement_reference].is_enabled = enabled
+        self.context.on_state_changed.fire()
 
     def set_feeder_enabled(self, *, feeder_name: str, enabled: bool):
         self.context.config.feeders.feeders[feeder_name].is_enabled = enabled
+        self.context.on_state_changed.fire()
 
     def set_feeder_part(self, *, feeder_name: str, part_name: str):
         self.context.config.feeders.feeders[feeder_name].part_name = part_name
+        self.context.on_state_changed.fire()
 
     def set_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3Like):
         self.context.config.feeders.feeders[feeder_name].pick_xyz = pick_xyz
+        self.context.on_state_changed.fire()
 
     def start_preflight(self) -> None:
         self.context.activity_manager.change_activity("preflight")

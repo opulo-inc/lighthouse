@@ -49,6 +49,7 @@ class FlightActivity(IActivity):
     def enter(self) -> None:
         self.context.initialize_feeders()
         self._runner.advance()
+        self.context.on_state_changed.fire()
 
     @override
     def exit(self) -> None:
@@ -56,6 +57,7 @@ class FlightActivity(IActivity):
 
     def advance(self) -> ProgressReport | None:
         self._runner.advance()
+        self.context.on_state_changed.fire()
         return self._runner.current_progress
 
     def get_progress(self) -> ProgressReport | None:

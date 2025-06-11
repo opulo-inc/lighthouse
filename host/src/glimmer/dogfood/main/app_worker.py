@@ -45,6 +45,7 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
     worker.listen("on_stop", shutdown)
 
     worker.register_command("dogfood.get_ui_state", app.get_ui_state)
+    app.on_ui_state_changed.event(lambda state: worker.fire_event("dogfood.on_ui_state_changed", state))
 
     binder = ActivityCommandBinder.create(
         prefix="dogfood.default",
@@ -53,6 +54,7 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
         activity_type=DefaultActivity,
     )
     binder(DefaultActivity.set_board_enabled)
+    binder(DefaultActivity.set_placement_enabled)
     binder(DefaultActivity.set_feeder_enabled)
     binder(DefaultActivity.set_feeder_part)
     binder(DefaultActivity.set_feeder_pick_xyz)
