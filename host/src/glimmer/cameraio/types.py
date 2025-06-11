@@ -95,7 +95,7 @@ class CameraConfig(pydantic.BaseModel):
     # with little gain, so they're all just together here.
     type: Literal["null", "external", "virtual", "ustreamer"] = "null"
 
-    # HTTP settings
+    # HTTP/external settings
     url: str | None = None
 
     # Ustreamer/virtual settings

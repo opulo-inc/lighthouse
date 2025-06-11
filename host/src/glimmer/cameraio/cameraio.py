@@ -120,14 +120,26 @@ class CameraIO(ICameraIO):
         )
 
     def startup(self):
-        devices = self.list_devices()
+        from glimmer import simulator
 
-        if devices:
-            self._log.info("camera devices found:")
-            for device in devices:
-                self._log.info(f"- {device.path}: {device.name}")
+        if instance := simulator.get_running_instance():
+            self._log.success(
+                "found simulator, using simulated cameras",
+                top=instance.top_camera_url,
+                bottom=instance.bottom_camera_url,
+            )
+            self._settings.top = CameraSettings(config=CameraConfig(type="external", url=instance.top_camera_url))
+            self._settings.bottom = CameraSettings(config=CameraConfig(type="external", url=instance.bottom_camera_url))
+
         else:
-            self._log.warning("no camera devices found")
+            devices = self.list_devices()
+
+            if devices:
+                self._log.info("camera devices found:")
+                for device in devices:
+                    self._log.info(f"- {device.path}: {device.name}")
+            else:
+                self._log.warning("no camera devices found")
 
         self.apply_settings()
         self._start_streams()
