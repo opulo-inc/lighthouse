@@ -37,7 +37,7 @@ class VisualSeeker:
     measure_fn: MeasureFn
 
     _motion_comp: MotionCompensation = field(default_factory=lambda: MotionCompensation(), init=False)
-    _log: Logger = field(default_factory=lambda: logging.bind(prefix="part-aligner"), init=False, repr=False)
+    _log: Logger = field(default_factory=lambda: logging.bind(prefix="visual-seeker"), init=False, repr=False)
 
     def seek(
         self,
