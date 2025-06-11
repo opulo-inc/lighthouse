@@ -43,10 +43,22 @@ class MJPEGStreamShell:
         finally:
             mjpeg_streams.stop()
 
+    @property
+    def top_camera_url(self) -> str:
+        return self.mjpeg_streams.url("top")
+
+    @property
+    def bottom_camera_url(self) -> str:
+        return self.mjpeg_streams.url("bottom")
+
+    @property
+    def overview_camera_url(self) -> str:
+        return self.mjpeg_streams.url("overview")
+
     def update(self):
         overview = self.simulator.visualizer.render_overview()
         top = self.simulator.visualizer.render_top()
-        bottom = self.simulator.visualizer.render_top()
+        bottom = self.simulator.visualizer.render_bottom()
         self.mjpeg_streams.send_frame("overview", overview.encode("jpg"), copy=True)
         self.mjpeg_streams.send_frame("top", top.encode("jpg"), copy=True)
         self.mjpeg_streams.send_frame("bottom", bottom.encode("jpg"), copy=True)
