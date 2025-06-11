@@ -21,35 +21,31 @@ class PreflightWorkflow:
     current_prompt: Prompt | None = field(default=None, init=False)
     prompt_answer: PromptAnswer | None = field(default=None, init=False)
 
+    mechanical_home_checked: bool = False
     visual_home_checked: bool = False
     nozzle_offsets_checked: bool = False
-    board_poses_checked: bool = False
-    feeders_checked: set[str] = field(default_factory=set)
-
-    # TODO: This should be an enum or a least a fully fleshed type.
-    state: tuple[str, ...] | str = "not_started"
+    feeders_checked: bool = False
+    boards_checked: bool = False
+    complete: bool = False
 
     async def run(self):
-        self.state = "running"
-
         if self.component.must_mechanical_home():
             await self._prompt_continue(PromptMessage.ask_physical_home)
-            self.state = "running_physical_home"
             self.component.mechanical_home()
 
-        if self.component.must_visual_home() or await self._prompt_yes_skip(PromptMessage.ask_visual_home):
-            self.state = "checking_visual_home"
+        self.mechanical_home_checked = True
 
+        if self.component.must_visual_home() or await self._prompt_yes_skip(PromptMessage.ask_visual_home):
             while True:
                 self.component.visual_home()
                 if await self._prompt_yes_skip(PromptMessage.confirm_visually_homed):
                     break
 
+        self.visual_home_checked = True
+
         if await self._prompt_yes_skip(PromptMessage.ask_check_nozzle_offsets):
             for nozzle in ("left", "right"):
                 while True:
-                    self.state = ("checking_nozzle_offsets", nozzle)
-
                     self.component.calibrate_nozzle_offset(nozzle)
 
                     confirmed = await self._prompt_yes_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
@@ -57,10 +53,10 @@ class PreflightWorkflow:
                     if confirmed:
                         break
 
+        self.nozzle_offsets_checked = True
+
         if self.component.must_check_feeders() or await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
             for feeder_name in self.component.get_feeders_to_check():
-                self.state = ("checking_feeder", feeder_name)
-
                 while True:
                     if self.component.check_feeder_present(feeder_name):
                         break
@@ -82,11 +78,9 @@ class PreflightWorkflow:
 
                 self.component.save_feeder_pick_xyz(feeder_name)
 
-                self.feeders_checked.add(feeder_name)
+        self.feeders_checked = True
 
         for board_name, fiducial_names in self.component.get_boards_and_fiducials_to_check().items():
-            self.state = ("checking_board", board_name)
-
             should_check = await self._prompt_yes_skip(PromptMessage.ask_check_boards, board_name=board_name)
 
             if not should_check:
@@ -95,8 +89,6 @@ class PreflightWorkflow:
 
             for fiducial_name in fiducial_names:
                 while True:
-                    self.state = ("checking_fiducial", board_name, fiducial_name)
-
                     self.component.measure_board_fiducial(board_name, fiducial_name)
 
                     confirmed = await self._prompt_yes_retry(
@@ -109,7 +101,8 @@ class PreflightWorkflow:
 
             self.component.save_board_pose(board_name)
 
-        self.state = "done"
+        self.boards_checked = True
+        self.complete = True
 
     def answer_prompt(self, answer: PromptAnswer | str):
         if self.current_prompt is None:

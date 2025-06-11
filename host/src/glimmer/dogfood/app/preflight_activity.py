@@ -31,6 +31,17 @@ from .preflight_workflow import IComponent, PreflightWorkflow, PreflightWorkflow
 
 
 @dataclass
+class PreflightUIState:
+    prompt: Prompt | None = None
+    mechanical_home_checked: bool = False
+    visual_home_checked: bool = False
+    nozzle_offsets_checked: bool = False
+    feeders_checked: bool = False
+    boards_checked: bool = False
+    complete: bool = False
+
+
+@dataclass
 class PreflightActivity(IActivity):
     name: ClassVar[str] = "preflight"
     context: ActivityContext
@@ -46,12 +57,24 @@ class PreflightActivity(IActivity):
 
     @override
     def enter(self) -> None:
+        # TODO: Avoid running this during enter, maybe do it during the workflow itself.
         self.context.initialize_feeders()
         self._runner.advance()
 
     @override
     def exit(self) -> None:
         self._runner.cancel()
+
+    def get_ui_state(self) -> PreflightUIState:
+        return PreflightUIState(
+            prompt=self._runner.current_prompt,
+            mechanical_home_checked=self._workflow.mechanical_home_checked,
+            visual_home_checked=self._workflow.visual_home_checked,
+            nozzle_offsets_checked=self._workflow.nozzle_offsets_checked,
+            feeders_checked=self._workflow.feeders_checked,
+            boards_checked=self._workflow.boards_checked,
+            complete=self._workflow.complete,
+        )
 
     def get_prompt(self) -> Prompt | None:
         return self._runner.current_prompt
@@ -65,11 +88,15 @@ class PreflightActivity(IActivity):
     def cancel(self) -> None:
         self.context.activity_manager.change_activity("default")
 
-    def get_visual_home_image(self) -> SupportsToImage | None:
-        return self._actions.visual_home_image
+    def get_visual_home_image(self) -> str | None:
+        if (image := self._actions.visual_home_image) is None:
+            return None
+        return image.to_image().to_data_url("image/png")
 
-    def get_nozzle_offset_calibration_image(self) -> SupportsToImage | None:
-        return self._actions.nozzle_offset_calibration_image
+    def get_nozzle_offset_calibration_image(self) -> str | None:
+        if (image := self._actions.nozzle_offset_calibration_image) is None:
+            return None
+        return image.to_image().to_data_url("image/png")
 
     def get_fiducial_image(self) -> SupportsToImage | None:
         return self._actions.fiducial_calibration_image
