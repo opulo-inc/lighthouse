@@ -5,5 +5,5 @@
 */
 
 export { GlApp } from "@glimmer/app";
-export { GlDogfoodApp } from "@glimmer/dogfood-app";
+export { GlDogfoodApp } from "@glimmer/dogfood";
 export { GlGallery } from "@glimmer/gallery";
