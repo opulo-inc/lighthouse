@@ -80,7 +80,11 @@ def _setup_command_bridge(
 def _create_command_relay(context: IWorkerContext, command_name: str, command_fn: Callable[..., Any]):
     @functools.wraps(command_fn)
     async def relay(*args, **kwargs):
-        return await context.execute_command(command_name, *args, **kwargs)
+        try:
+            return await context.execute_command(command_name, *args, **kwargs)
+        except Exception:
+            log.exception(f"Exception occurred while executing command {command_name}")
+            raise
 
     return relay
 
