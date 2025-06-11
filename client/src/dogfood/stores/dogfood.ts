@@ -108,6 +108,7 @@ export type DogfoodActions = {
     preflightCancel: () => Promise<void>;
     preflightAnswerPrompt: (response: string) => Promise<void>;
     preflightGetVisualHomeImage: () => Promise<string | null>;
+    preflightGetNozzleOffsetCalibrationImage: () => Promise<string | null>;
 };
 
 export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set }) => {
@@ -198,6 +199,9 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         },
         preflightGetVisualHomeImage: async () => {
             return await connectionCall<string | null>("dogfood.preflight.get_visual_home_image");
+        },
+        preflightGetNozzleOffsetCalibrationImage: async () => {
+            return await connectionCall<string | null>("dogfood.preflight.get_nozzle_offset_calibration_image");
         },
     };
 });

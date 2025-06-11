@@ -6,4 +6,43 @@
 
 import { css } from "@glimmer/lit";
 
-export default css``;
+export default css`
+    main {
+        width: 100%;
+        min-width: var(--size-container-5);
+        max-width: var(--size-container-6);
+        padding: var(--spacing-3);
+        display: grid;
+        place-items: center;
+
+        .prompt {
+            width: 100%;
+
+            p {
+                min-height: var(--spacing-8);
+            }
+        }
+    }
+
+    .prompt-image figure {
+        display: grid;
+        place-items: center;
+
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        margin: 0;
+
+        background: var(--color-purple-300);
+
+        &.loading {
+            content: "loading...";
+        }
+
+        img {
+            width: 100%;
+            max-width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+    }
+`;

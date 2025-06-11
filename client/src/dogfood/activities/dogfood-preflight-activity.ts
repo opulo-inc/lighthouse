@@ -5,7 +5,7 @@
  */
 
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
-import { element, html } from "@glimmer/lit";
+import { element, html, nothing, until, type TemplateResult } from "@glimmer/lit";
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { useSelector } from "@glimmer/common/yrsa";
@@ -27,16 +27,13 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         return html` <gl-workbench-layout>
             <gl-workbench-header slot="header">
                 <span slot="title">Preflight</span>
-                <gl-button slot="actions" variant="danger" icon="cancel" @click=${this._handleCancelClick}>
-                    Cancel
-                </gl-button>
             </gl-workbench-header>
             <gl-sidenav slot="nav">
                 ${this._renderStepItem("Mechanical home", state.mechanical_home_checked, true)}
                 ${this._renderStepItem("Visual home", state.visual_home_checked, state.mechanical_home_checked)}
-                ${this._renderStepItem("Nozzle offsets", state.nozzle_offsets_checked, state.nozzle_offsets_checked)}
-                ${this._renderStepItem("Check feeders", state.feeders_checked, state.feeders_checked)}
-                ${this._renderStepItem("Check boards", state.boards_checked, state.boards_checked)}
+                ${this._renderStepItem("Nozzle offsets", state.nozzle_offsets_checked, state.visual_home_checked)}
+                ${this._renderStepItem("Check feeders", state.feeders_checked, state.nozzle_offsets_checked)}
+                ${this._renderStepItem("Check boards", state.boards_checked, state.feeders_checked)}
                 ${this._renderStepItem("Complete", state.complete, state.boards_checked)}
             </gl-sidenav>
             <main>${this._renderPrompt(state)}</main>
@@ -49,9 +46,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         return html`<gl-sidenav-item inert icon=${icon} ?selected=${selected}>${name}</gl-sidenav-item>`;
     }
 
-    private async _handleCancelClick() {
-        await dogfoodStore.get().preflightCancel();
-    }
+    private _visualHomeImage = new ActivityImage();
 
     private _renderPrompt(state: PreflightUIState) {
         const promptMessage = getPreflightPromptMessage(state.prompt);
@@ -59,23 +54,38 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
 
         const buttons = promptOptions.map((option) => this._renderPromptButton(option));
 
+        let image: TemplateResult | typeof nothing = nothing;
+
+        if (state.prompt?.message == "confirm_visually_homed") {
+            image = html`<div class="prompt-image">
+                ${this._visualHomeImage.render(dogfoodStore.get().preflightGetVisualHomeImage)}
+            </div>`;
+        }
+        if (state.prompt?.message == "confirm_nozzle_offset") {
+            image = html`<div class="prompt-image">
+                ${this._visualHomeImage.render(dogfoodStore.get().preflightGetNozzleOffsetCalibrationImage)}
+            </div>`;
+        }
+
         return html`
-            <gl-center>
-                <gl-stack>
-                    <p>${promptMessage}</p>
-                    <gl-button-group align="right" @--button-click=${this._handlePromptButtonClick}>
-                        <gl-button quiet variant="danger">Cancel</gl-button>
-                        ${buttons}
-                    </gl-button-group>
-                </gl-stack>
-            </gl-center>
+            <gl-stack align-content="space-between" class="prompt">
+                <p>${promptMessage}</p>
+                ${image}
+                <gl-button-group align="right" @--button-click=${this._handlePromptButtonClick}>
+                    <gl-button quiet variant="ghost" @--button-click=${this._handleCancelClick}>Cancel</gl-button>
+                    ${buttons}
+                </gl-button-group>
+            </gl-stack>
         `;
+    }
+
+    private async _handleCancelClick(e: ButtonClickEvent) {
+        e.stopPropagation();
+        await dogfoodStore.get().preflightCancel();
     }
 
     private _renderPromptButton(option: string) {
         switch (option) {
-            case "cancel":
-                return html`<gl-button quiet variant="danger" name="cancel">Cancel</gl-button>`;
             case "yes":
                 return html`<gl-button variant="success" name="yes">Yes</gl-button>`;
             case "confirm":
@@ -85,7 +95,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
             case "skip":
                 return html`<gl-button variant="secondary" name="skip">Skip</gl-button>`;
             case "retry":
-                return html`<gl-button name="retry">Retry</gl-button>`;
+                return html`<gl-button variant="accent" name="retry">Retry</gl-button>`;
             default:
                 return html`<gl-button name=${option}>${uppercaseFirstLetter(option)}</gl-button>`;
         }
@@ -97,5 +107,26 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         } = event;
 
         await dogfoodStore.get().preflightAnswerPrompt(name);
+    }
+}
+
+class ActivityImage {
+    private _content: Promise<TemplateResult | typeof nothing> | null = null;
+
+    public render(getDataUrl: () => Promise<string | null> | null) {
+        if (this._content == null) {
+            this._content = (async () => {
+                console.log("fetching image data url", getDataUrl);
+                if (!getDataUrl) {
+                    return nothing;
+                }
+                const dataUrl = await getDataUrl();
+                if (!dataUrl) {
+                    return nothing;
+                }
+                return html`<figure><img .src=${dataUrl} /></figure>`;
+            })();
+        }
+        return html`${until(this._content, html`<figure class="loading"></figure>`)} `;
     }
 }
