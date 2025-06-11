@@ -32,7 +32,7 @@ class MJPEGMultiStream:
     def __init__(self, starting_port=9010):
         super().__init__()
         self._next_port = starting_port
-        self._instances: dict[str, tuple[RunnerThread, MJPEGStream]] = {}
+        self._instances: dict[str, tuple[RunnerThread, WebAppRunner, MJPEGStream]] = {}
 
     def add(self, name: str, *, port: int | None = None):
         assert name not in self._instances
@@ -48,14 +48,14 @@ class MJPEGMultiStream:
         runner = WebAppRunner(app, log=log, port=port)
         thread = RunnerThread(runner)
 
-        self._instances[name] = (thread, manager)
+        self._instances[name] = (thread, runner, manager)
 
     def start(self):
-        for thread, _ in self._instances.values():
+        for thread, _, _ in self._instances.values():
             thread.start()
 
     def stop(self):
-        for thread, _ in self._instances.values():
+        for thread, _, _ in self._instances.values():
             thread.stop()
 
     def send_frame(self, name: str, frame: ByteString, *, copy: bool = False):
@@ -64,6 +64,10 @@ class MJPEGMultiStream:
             frame_copy[:] = frame
             frame = frame_copy
 
-        thread, manager = self._instances[name]
+        thread, _, manager = self._instances[name]
 
         thread.run_in_loop(manager.send_frame(frame))
+
+    def url(self, name: str) -> str:
+        _, runner, _ = self._instances[name]
+        return f"http://{runner.host}:{runner.port}"
