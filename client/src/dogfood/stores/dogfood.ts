@@ -5,7 +5,7 @@
  */
 
 import { create } from "@glimmer/common/yrsa";
-import { connectionCall, onConnect } from "@glimmer/stores/connection";
+import { connectionCall, subscribeOnConnect } from "@glimmer/stores/connection";
 
 export type UIState = {
     config: Config;
@@ -15,6 +15,7 @@ export type UIState = {
 };
 
 export type PreflightUIState = {
+    action: string;
     mechanical_home_checked: boolean;
     visual_home_checked: boolean;
     nozzle_offsets_checked: boolean;
@@ -127,6 +128,7 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         current_activity: "empty",
         flight_progress: null,
         preflight: {
+            action: "",
             mechanical_home_checked: false,
             visual_home_checked: false,
             nozzle_offsets_checked: false,
@@ -137,9 +139,15 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         },
         /* actions */
         initialize: () => {
-            onConnect(async () => {
-                await get().getUIState();
-            });
+            subscribeOnConnect<[UIState]>(
+                "dogfood.on_ui_state_changed",
+                ([ui_state]) => {
+                    set(ui_state);
+                },
+                async () => {
+                    await get().getUIState();
+                },
+            );
             // TODO: UI state should be an event, since it can change outside of our control.
         },
         getUIState: async () => {
@@ -153,7 +161,6 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
                 board_name,
                 enabled,
             });
-            await get().getUIState();
         },
         setPlacementEnabled: async (board_name: string, placement_reference: string, enabled: boolean) => {
             await connectionCall("dogfood.default.set_placement_enabled", {
@@ -161,41 +168,34 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
                 placement_reference,
                 enabled,
             });
-            await get().getUIState();
         },
         setFeederEnabled: async (feeder_name: string, enabled: boolean) => {
             await connectionCall("dogfood.default.set_feeder_enabled", {
                 feeder_name,
                 enabled,
             });
-            await get().getUIState();
         },
         setFeederPart: async (feeder_name: string, part_name: string) => {
             await connectionCall("dogfood.default.set_feeder_part", {
                 feeder_name,
                 part_name,
             });
-            await get().getUIState();
         },
         setFeederPickXYZ: async (feeder_name: string, pick_xyz: [number, number, number]) => {
             await connectionCall("dogfood.default.set_feeder_pick_xyz", {
                 feeder_name,
                 pick_xyz,
             });
-            await get().getUIState();
         },
         startPreflight: async () => {
             await connectionCall("dogfood.default.start_preflight", {});
-            await get().getUIState();
         },
         /* Preflight activity */
         preflightCancel: async () => {
             await connectionCall("dogfood.preflight.cancel", {});
-            await get().getUIState();
         },
         preflightAnswerPrompt: async (response: string) => {
             await connectionCall("dogfood.preflight.answer_prompt", { response });
-            await get().getUIState();
         },
         preflightGetVisualHomeImage: async () => {
             return await connectionCall<string | null>("dogfood.preflight.get_visual_home_image");
@@ -216,8 +216,8 @@ export function getPreflightPromptMessage(prompt: PreflightPrompt | null): strin
 }
 
 const humanPreflightPrompts: Record<string, (context: PreflightPromptContext) => string> = {
-    ask_physical_home: (context: PreflightPromptContext) =>
-        "Machine must be physically homed. Confirm that the nozzles are at a safe position before continuing.",
+    ask_mechanical_home: (context: PreflightPromptContext) =>
+        "Machine must be mechanically homed. Confirm that the nozzles are at a safe position before continuing.",
     ask_visual_home: (context: PreflightPromptContext) =>
         "The machine has been visually homed. Do you want to redo it?",
     confirm_visually_homed: (context: PreflightPromptContext) =>
