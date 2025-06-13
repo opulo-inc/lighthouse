@@ -27,6 +27,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         return html` <gl-workbench-layout>
             <gl-workbench-header slot="header">
                 <span slot="title">Preflight</span>
+                <span slot="tabs">action: ${state.action}</span>
             </gl-workbench-header>
             <gl-sidenav slot="nav">
                 ${this._renderStepItem("Mechanical home", state.mechanical_home_checked, true)}
@@ -47,6 +48,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 
     private _visualHomeImage = new ActivityImage();
+    private _nozzleOffsetImage = new ActivityImage();
 
     private _renderPrompt(state: PreflightUIState) {
         const promptMessage = getPreflightPromptMessage(state.prompt);
@@ -63,7 +65,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         }
         if (state.prompt?.message == "confirm_nozzle_offset") {
             image = html`<div class="prompt-image">
-                ${this._visualHomeImage.render(dogfoodStore.get().preflightGetNozzleOffsetCalibrationImage)}
+                ${this._nozzleOffsetImage.render(dogfoodStore.get().preflightGetNozzleOffsetCalibrationImage)}
             </div>`;
         }
 
@@ -110,23 +112,28 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 }
 
+// TODO: This is pretty janky, but it works for now. A better solution would have the host send over a URL to the image
+// instead of a big-ass data URL.
 class ActivityImage {
     private _content: Promise<TemplateResult | typeof nothing> | null = null;
 
     public render(getDataUrl: () => Promise<string | null> | null) {
-        if (this._content == null) {
-            this._content = (async () => {
-                console.log("fetching image data url", getDataUrl);
-                if (!getDataUrl) {
-                    return nothing;
-                }
+        this._content = (async () => {
+            console.log("fetching image data url", getDataUrl);
+            if (!getDataUrl) {
+                return nothing;
+            }
+            try {
                 const dataUrl = await getDataUrl();
                 if (!dataUrl) {
                     return nothing;
                 }
                 return html`<figure><img .src=${dataUrl} /></figure>`;
-            })();
-        }
+            } catch (error) {
+                console.error("Error fetching image data URL:", error);
+                return nothing;
+            }
+        })();
         return html`${until(this._content, html`<figure class="loading"></figure>`)} `;
     }
 }
