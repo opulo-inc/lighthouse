@@ -18,7 +18,7 @@ from glimmer.dogfood.models import Config, ILumen
 from .activity_context import ActivityContext
 from .default_activity import DefaultActivity
 from .flight_activity import FlightActivity
-from .flight_workflow import ProgressReport
+from .flight_workflow import Progress
 from .preflight_activity import PreflightActivity, PreflightUIState
 
 type Activity = EmptyActivity | DefaultActivity | PreflightActivity | FlightActivity
@@ -82,7 +82,7 @@ class DogfoodApp:
         self.on_ui_state_changed.fire(self.get_ui_state())
 
     def get_ui_state(self) -> UIState:
-        flight_progress: ProgressReport | None = None
+        flight_progress: Progress | None = None
         preflight = PreflightUIState()
 
         match self.activity:
@@ -106,7 +106,7 @@ class DogfoodApp:
 class UIState:
     config: Config
     current_activity: ActivityName = "empty"
-    flight_progress: ProgressReport | None = None
+    flight_progress: Progress | None = None
     preflight: PreflightUIState = field(default_factory=lambda: PreflightUIState())
 
 
