@@ -441,7 +441,7 @@ class PickAndPlace:
         self._update_state(xy_calibrated=False, xy_offset=Vec2(0, 0))
 
         if not self.state().homed:
-            self._log.info("homing axes before seeking fiducial")
+            self._log.info("machine must be mechanically homed before seeking fiducial")
             self.home()
 
         try:
