@@ -34,8 +34,11 @@ def assert_prompt(
 def test_create(activity_factory: ActivityFactoryFixture):
     activity = activity_factory(PreflightActivity, config_path="ftp")
 
+    uistate = activity.get_ui_state()
+    assert uistate.action == "prompt:suspend"
+
     # entering the activity should start the workflow
-    assert_prompt(activity, PromptMessage.ask_physical_home)
+    assert_prompt(activity, PromptMessage.ask_mechanical_home)
 
 
 def test_homing(activity_factory: ActivityFactoryFixture):
@@ -45,7 +48,7 @@ def test_homing(activity_factory: ActivityFactoryFixture):
     assert pnp.is_homed() is False
     assert pnp.is_xy_calibrated() is False
 
-    assert_prompt(activity, PromptMessage.ask_physical_home, ("continue",))
+    assert_prompt(activity, PromptMessage.ask_mechanical_home, ("continue",))
 
     activity.answer_prompt("continue")
 
@@ -54,9 +57,15 @@ def test_homing(activity_factory: ActivityFactoryFixture):
 
     assert activity.get_visual_home_image() is not None, "should have grabbed an image of the datum board"
 
-    activity.cancel()
 
-    # Restart the preflight workflow. Now that the machine is homed, it shouldn't require it to be done again.
+def test_homing_not_required(activity_factory: ActivityFactoryFixture):
+    activity = activity_factory(PreflightActivity, config_path="empty")
+    pnp = activity.context.lumen.pnp
+
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    # # Restart the preflight workflow. Now that the machine is homed, it shouldn't require it to be done.
     activity = activity_factory(PreflightActivity, config_path="empty")
 
     assert_prompt(activity, PromptMessage.ask_visual_home, ("skip", "yes"))

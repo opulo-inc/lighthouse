@@ -11,6 +11,7 @@ from typing import ClassVar, override
 from glimmer.common import itertools_ext
 from glimmer.common.canvas2d import SupportsToImage
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
+from glimmer.dogfood.core import workflow
 from glimmer.dogfood.core.activity import IActivity
 from glimmer.dogfood.models import FeedersConfig, JobConfig, PhotonFeeders
 from glimmer.dogfood.models.job_report import (
@@ -23,16 +24,18 @@ from glimmer.dogfood.models.job_report import (
     VisuallyHomed,
 )
 from glimmer.pnp.board_pose import BoardPose
+from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.fiducial_detection import FiducialDetector
 
+from . import preflight_workflow
 from .activity_context import ActivityContext
-from .preflight_workflow import IComponent, PreflightWorkflow, PreflightWorkflowRunner, Prompt
 
 
 @dataclass
 class PreflightUIState:
-    prompt: Prompt | None = None
+    action: str | None = None
+    prompt: preflight_workflow.Prompt | None = None
     mechanical_home_checked: bool = False
     visual_home_checked: bool = False
     nozzle_offsets_checked: bool = False
@@ -46,75 +49,81 @@ class PreflightActivity(IActivity):
     name: ClassVar[str] = "preflight"
     context: ActivityContext
 
-    _workflow: PreflightWorkflow = field(init=False)
-    _runner: PreflightWorkflowRunner = field(init=False)
-    _actions: _Actions = field(init=False)
+    _workflow_model: _WorkflowModel = field(init=False)
+    _workflow_state: preflight_workflow.State = field(init=False, default_factory=preflight_workflow.State)
+    _workflow: preflight_workflow.Workflow = field(init=False)
+    _workflow_runner: preflight_workflow.Runner = field(init=False)
 
     def __post_init__(self):
-        self._actions = _Actions(context=self.context)
-        self._workflow = PreflightWorkflow(component=self._actions)
-        self._runner = PreflightWorkflowRunner(self._workflow)
+        self._workflow_model = _WorkflowModel(state=self._workflow_state, context=self.context)
+        self._workflow = preflight_workflow.Workflow(model=self._workflow_model)
+        self._workflow_runner = preflight_workflow.Runner(self._workflow)
 
     @override
     def enter(self) -> None:
-        # TODO: Avoid running this during enter, maybe do it during the workflow itself.
-        self.context.initialize_feeders()
-        self._runner.advance()
-        self.context.on_state_changed.fire()
+        self._workflow_state.on_changed(lambda state: self.context.on_state_changed.fire())
+        self._step()
 
     @override
     def exit(self) -> None:
-        self._runner.cancel()
+        self._workflow_runner.cancel()
         self.context.on_state_changed.fire()
 
     def get_ui_state(self) -> PreflightUIState:
+        state = self._workflow_model.state
+        last_action = self._workflow_runner.last_action
+
         return PreflightUIState(
-            prompt=self._runner.current_prompt,
-            mechanical_home_checked=self._workflow.mechanical_home_checked,
-            visual_home_checked=self._workflow.visual_home_checked,
-            nozzle_offsets_checked=self._workflow.nozzle_offsets_checked,
-            feeders_checked=self._workflow.feeders_checked,
-            boards_checked=self._workflow.boards_checked,
-            complete=self._workflow.complete,
+            action=last_action.name if last_action else None,
+            prompt=state.prompt,
+            mechanical_home_checked=state.mechanical_home_checked,
+            visual_home_checked=state.visual_home_checked,
+            nozzle_offsets_checked=state.nozzle_offsets_checked,
+            feeders_checked=state.feeders_checked,
+            boards_checked=state.boards_checked,
+            complete=state.complete,
         )
 
-    def get_prompt(self) -> Prompt | None:
-        return self._runner.current_prompt
+    def _step(self) -> workflow.IAction | None:
+        # Step through the workflow, running any action methods until we reach a prompt or the end of the workflow.
+        # Stepping through this way lets us update the UI state before and after each action, which could be
+        # long-running function.
+        action = None
+        for action in self._workflow_runner.continue_until_prompt():
+            self._workflow_model.state.action = action.name
 
-    def answer_prompt(self, response: str) -> Prompt | None:
-        prompt = self._runner.answer_prompt(response)
-        self.context.on_state_changed.fire()
-        return prompt
+        return action
 
-    def skip(self) -> None:
-        self._runner.skip_all()
-        self.context.on_state_changed.fire()
+    def get_prompt(self) -> preflight_workflow.Prompt | None:
+        return self._workflow_state.prompt
+
+    def answer_prompt(self, response: str) -> preflight_workflow.Prompt | None:
+        self._workflow_model.answer_prompt(response)
+        self._step()
 
     def cancel(self) -> None:
         self.context.activity_manager.change_activity("default")
 
     def get_visual_home_image(self) -> str | None:
-        if (image := self._actions.visual_home_image) is None:
+        if (image := self._workflow_model.visual_home_image) is None:
             return None
         return image.to_image().to_data_url("image/png")
 
     def get_nozzle_offset_calibration_image(self) -> str | None:
-        if (image := self._actions.nozzle_offset_calibration_image) is None:
+        if (image := self._workflow_model.nozzle_offset_calibration_image) is None:
             return None
         return image.to_image().to_data_url("image/png")
 
     def get_fiducial_image(self) -> SupportsToImage | None:
-        return self._actions.fiducial_calibration_image
+        return self._workflow_model.fiducial_calibration_image
 
     def jog_head(self, d_xy: Vec2Like):
         self.context.lumen.pnp.move_xy_relative(*d_xy, safe_z=True)
-        self.context.on_state_changed.fire()
 
     def jog_nozzle(self, nozzle: str, d_xyz: Vec3Like):
         d_xyz = Vec3(d_xyz)
         self.context.lumen.pnp.move_nozzle_xy_relative(nozzle, *d_xyz.xy, safe_z=True)
         self.context.lumen.pnp.move_nozzle_z_relative(nozzle, d_xyz.z)
-        self.context.on_state_changed.fire()
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
 
@@ -124,7 +133,8 @@ class PreflightActivity(IActivity):
 
 
 @dataclass(kw_only=True)
-class _Actions(IComponent):
+class _WorkflowModel(preflight_workflow.IModel):
+    state: preflight_workflow.State
     context: ActivityContext
 
     visual_home_image: SupportsToImage | None = field(init=False, default=None)
@@ -171,23 +181,33 @@ class _Actions(IComponent):
     def must_visual_home(self) -> bool:
         return not self.pnp.is_xy_calibrated()
 
+    @workflow.action
     @override
     def mechanical_home(self):
         self.pnp.home()
         self.report.add(MechanicallyHomed())
 
+    @workflow.action
     @override
-    def visual_home(self):
-        result = self.pnp.calibrate_xy()
+    def visual_home(self) -> bool:
+        try:
+            result = self.pnp.calibrate_xy()
+        except (PickAndPlaceError, DetectionError):
+            return False
+
         self.visual_home_image = result.annotated_image
         self.report.add(VisuallyHomed.create_from_result(result))
 
+        return True
+
+    @workflow.action
     @override
     def calibrate_nozzle_offset(self, nozzle: str):
         result = self.pnp.calibrate_nozzle_offset(nozzle)
         self.nozzle_offset_calibration_image = result.annotated_image
         self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle))
 
+    @workflow.action
     @override
     def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> None:
         rough_pose = self.job_config.boards[board_name].fiducial_rough_pose(fiducial_reference)
@@ -213,6 +233,7 @@ class _Actions(IComponent):
             )
         )
 
+    @workflow.action
     @override
     def save_board_pose(self, board_name: str):
         measurements = self.context.fiducial_measurements.get(board_name, {})
@@ -230,6 +251,13 @@ class _Actions(IComponent):
 
         self.report.add(MeasuredBoardPose(board_name=board_name, board_pose=board_pose))
 
+    @workflow.action
+    @override
+    def initialize_feeders(self) -> bool:
+        self.context.initialize_feeders()
+        return True
+
+    @workflow.action
     @override
     def check_feeder_present(self, feeder_name: str) -> bool:
         feeder = self.feeders.feeders[feeder_name]
@@ -240,11 +268,13 @@ class _Actions(IComponent):
         # if it's not already present, try to initialize it and check again.
         return feeder.initialize()
 
+    @workflow.action
     @override
     def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool:
         feeder = self.feeders.feeders[feeder_name]
         return feeder.pick_xyz is not None
 
+    @workflow.action
     @override
     def move_to_feeder_pick_xyz(self, feeder_name: str):
         # TODO: Use the specific nozzle for the part/feeder instead of always using the left nozzle.
@@ -255,6 +285,7 @@ class _Actions(IComponent):
         self.pnp.move_nozzle_xy("left", *xyz.xy, safe_z=True)
         self.pnp.move_nozzle_z("left", xyz.z)
 
+    @workflow.action
     @override
     def save_feeder_pick_xyz(self, feeder_name: str):
         feeder_config = self.feeders_config.feeders[feeder_name]

@@ -6,64 +6,80 @@ from __future__ import annotations
 
 import enum
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import zip_longest
 from types import EllipsisType
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol, override
 
-from glimmer.dogfood.core.workflow import WorkflowError, WorkflowRunner, suspend
+from glimmer.common.events import Emitter, Event
+from glimmer.dogfood.core import workflow
 
 
 @dataclass(kw_only=True)
-class PreflightWorkflow:
-    component: IComponent
-    current_prompt: Prompt | None = field(default=None, init=False)
-    prompt_answer: PromptAnswer | None = field(default=None, init=False)
-
-    mechanical_home_checked: bool = False
-    visual_home_checked: bool = False
-    nozzle_offsets_checked: bool = False
-    feeders_checked: bool = False
-    boards_checked: bool = False
-    complete: bool = False
+class Workflow:
+    model: IModel
 
     async def run(self):
-        if self.component.must_mechanical_home():
-            await self._prompt_continue(PromptMessage.ask_physical_home)
-            self.component.mechanical_home()
+        await self.run_mechanical_home()
+        await self.run_visual_home()
+        await self.run_nozzle_offsets_calibration()
+        await self.run_feeder_checks()
+        await self.run_board_checks()
+        self.model.set_complete()
 
-        self.mechanical_home_checked = True
+    __call__ = run
 
-        if self.component.must_visual_home() or await self._prompt_yes_skip(PromptMessage.ask_visual_home):
+    async def run_mechanical_home(self):
+        if self.model.must_mechanical_home():
+            await self._prompt_continue(PromptMessage.ask_mechanical_home)
+            await self.model.mechanical_home()
+
+        self.model.set_mechanical_home_checked()
+
+    async def run_visual_home(self):
+        if not self.model.must_visual_home() and not await self._prompt_yes_skip(PromptMessage.ask_visual_home):
+            return
+
+        while True:
+            result = await self.model.visual_home()
+
+            if not result:
+                await self._prompt_retry(PromptMessage.retry_visual_home)
+                continue
+
+            if await self._prompt_confirm_retry(PromptMessage.confirm_visually_homed):
+                break
+
+        self.model.set_visual_home_checked()
+
+    async def run_nozzle_offsets_calibration(self):
+        if not await self._prompt_yes_skip(PromptMessage.ask_check_nozzle_offsets):
+            return
+
+        for nozzle in ("left", "right"):
             while True:
-                self.component.visual_home()
-                if await self._prompt_confirm_retry(PromptMessage.confirm_visually_homed):
+                await self.model.calibrate_nozzle_offset(nozzle)
+
+                confirmed = await self._prompt_confirm_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
+
+                if confirmed:
                     break
 
-        self.visual_home_checked = True
+        self.model.set_nozzle_offsets_checked()
 
-        if await self._prompt_yes_skip(PromptMessage.ask_check_nozzle_offsets):
-            for nozzle in ("left", "right"):
+    async def run_feeder_checks(self):
+        await self.model.initialize_feeders()
+
+        if self.model.must_check_feeders() or await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
+            for feeder_name in self.model.get_feeders_to_check():
                 while True:
-                    self.component.calibrate_nozzle_offset(nozzle)
-
-                    confirmed = await self._prompt_confirm_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
-
-                    if confirmed:
-                        break
-
-        self.nozzle_offsets_checked = True
-
-        if self.component.must_check_feeders() or await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
-            for feeder_name in self.component.get_feeders_to_check():
-                while True:
-                    if self.component.check_feeder_present(feeder_name):
+                    if await self.model.check_feeder_present(feeder_name):
                         break
 
                     await self._prompt_retry(PromptMessage.ask_feeder_not_present, feeder_name=feeder_name)
 
-                has_pick_xyz = self.component.check_feeder_has_pick_xyz(feeder_name)
+                has_pick_xyz = await self.model.check_feeder_has_pick_xyz(feeder_name)
 
                 if has_pick_xyz:
                     should_check = await self._prompt_yes_skip(
@@ -72,24 +88,25 @@ class PreflightWorkflow:
                     if not should_check:
                         continue
 
-                    self.component.move_to_feeder_pick_xyz(feeder_name)
+                    await self.model.move_to_feeder_pick_xyz(feeder_name)
 
                 await self._prompt_confirm(PromptMessage.confirm_feeder_location, feeder_name=feeder_name)
 
-                self.component.save_feeder_pick_xyz(feeder_name)
+                await self.model.save_feeder_pick_xyz(feeder_name)
 
-        self.feeders_checked = True
+        self.model.set_feeders_checked()
 
-        for board_name, fiducial_names in self.component.get_boards_and_fiducials_to_check().items():
+    async def run_board_checks(self):
+        for board_name, fiducial_names in self.model.get_boards_and_fiducials_to_check().items():
             should_check = await self._prompt_yes_skip(PromptMessage.ask_check_boards, board_name=board_name)
 
             if not should_check:
-                self.component.save_board_pose(board_name)
+                await self.model.save_board_pose(board_name)
                 continue
 
             for fiducial_name in fiducial_names:
                 while True:
-                    self.component.measure_board_fiducial(board_name, fiducial_name)
+                    await self.model.measure_board_fiducial(board_name, fiducial_name)
 
                     confirmed = await self._prompt_confirm_retry(
                         PromptMessage.confirm_fiducial_location,
@@ -99,27 +116,12 @@ class PreflightWorkflow:
                     if confirmed:
                         break
 
-            self.component.save_board_pose(board_name)
+            await self.model.save_board_pose(board_name)
 
-        self.boards_checked = True
-        self.complete = True
+        self.model.set_boards_checked()
 
-    def answer_prompt(self, answer: PromptAnswer | str):
-        if self.current_prompt is None:
-            raise NoPromptError()
-
-        if answer not in self.current_prompt.options:
-            raise InvalidAnswerError()
-
-        self.prompt_answer = answer
-        self.current_prompt = None
-
-    async def _prompt(self, message: PromptMessage, options: PromptOptions, **context: str) -> PromptAnswer:
-        self.prompt_answer = None
-        self.current_prompt = Prompt(message, options, context)
-        await suspend()
-        assert self.prompt_answer is not None, "prompt_answer should be set after suspend"
-        return self.prompt_answer
+    async def _prompt(self, message: PromptMessage, options: PromptOptions, **context: str) -> PromptAnswer | None:
+        return await self.model.prompt(message, options, **context)
 
     async def _prompt_bool(
         self, message: PromptMessage, options: PromptOptions, true_option: PromptOption, **context: str
@@ -142,29 +144,124 @@ class PreflightWorkflow:
         return await self._prompt_bool(message, ("retry",), "retry", **context)
 
 
-class IComponent(Protocol):
+@dataclass()
+class Runner(workflow.Runner[Workflow, workflow.IEvent, workflow.HandlerAction]):
+    def continue_until_prompt(self) -> Generator[workflow.HandlerAction]:
+        yield from self.continue_until(lambda a: workflow.ishandleraction(a, name="prompt:suspend"))
+
+
+class IModel(Protocol):
+    state: State
+
+    @workflow.action
+    def prompt(
+        self, message: PromptMessage, options: PromptOptions, **context: str
+    ) -> Generator[None, None, PromptAnswer | None]:
+        self.state.prompt = Prompt(message, options, context)
+
+        yield
+
+        answer = self.state.prompt_answer
+
+        if answer not in self.state.prompt.options:
+            raise InvalidAnswerError()
+
+        self.state.prompt = None
+        self.state.prompt_answer = None
+
+        return answer
+
+    def answer_prompt(self, answer: PromptAnswer | str):
+        if self.state.prompt is None:
+            msg = "No prompt to answer"
+            raise InvalidAnswerError(msg)
+
+        if answer not in self.state.prompt.options:
+            msg = f"Invalid answer {answer!r} for prompt {self.state.prompt!r}"
+            raise InvalidAnswerError(msg)
+
+        self.state.prompt_answer = answer
+
+    def set_mechanical_home_checked(self):
+        self.state.mechanical_home_checked = True
+
+    def set_visual_home_checked(self):
+        self.state.visual_home_checked = True
+
+    def set_nozzle_offsets_checked(self):
+        self.state.nozzle_offsets_checked = True
+
+    def set_feeders_checked(self):
+        self.state.feeders_checked = True
+
+    def set_boards_checked(self):
+        self.state.boards_checked = True
+
+    def set_complete(self):
+        self.state.complete = True
+
     def get_boards_and_fiducials_to_check(self) -> Mapping[str, Sequence[str]]: ...
     def get_feeders_to_check(self) -> Sequence[str]: ...
     def must_mechanical_home(self) -> bool: ...
     def must_visual_home(self) -> bool: ...
     def must_check_feeders(self) -> bool: ...
 
-    def mechanical_home(self): ...
-    def visual_home(self): ...
-    def calibrate_nozzle_offset(self, nozzle: str): ...
+    async def mechanical_home(self): ...
+    async def visual_home(self) -> bool: ...
+    async def calibrate_nozzle_offset(self, nozzle: str): ...
 
-    def check_feeder_present(self, feeder_name: str) -> bool: ...
-    def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool: ...
-    def move_to_feeder_pick_xyz(self, feeder_name: str): ...
-    def save_feeder_pick_xyz(self, feeder_name: str): ...
+    async def initialize_feeders(self) -> bool: ...
+    async def check_feeder_present(self, feeder_name: str) -> bool: ...
+    async def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool: ...
+    async def move_to_feeder_pick_xyz(self, feeder_name: str): ...
+    async def save_feeder_pick_xyz(self, feeder_name: str): ...
 
-    def measure_board_fiducial(self, board_name: str, fiducial_reference: str): ...
-    def save_board_pose(self, board_name: str): ...
+    async def measure_board_fiducial(self, board_name: str, fiducial_reference: str): ...
+    async def save_board_pose(self, board_name: str): ...
+
+
+@dataclass(kw_only=True)
+class State:
+    action: str | None = None
+    prompt: Prompt | None = None
+    prompt_answer: PromptAnswer | None = field(default=None, init=False)
+
+    mechanical_home_checked: bool = False
+    visual_home_checked: bool = False
+    nozzle_offsets_checked: bool = False
+    feeders_checked: bool = False
+    boards_checked: bool = False
+    complete: bool = False
+
+    on_changed: Event[State] = field(init=False, repr=False)
+    _on_changed: Emitter = field(repr=False, default_factory=Emitter)
+
+    def __post_init__(self):
+        self.on_changed = self._on_changed.event
+
+    @override
+    def __setattr__(self, name: str, value: Any) -> None:
+        super().__setattr__(name, value)
+        if hasattr(self, "_on_changed"):
+            self._on_changed.fire(self)
+
+
+@dataclass
+class Prompt:
+    message: PromptMessage
+    options: PromptOptions
+    context: dict[str, str] | None = field(default=None)
+
+
+type PromptOption = Literal["cancel", "yes", "confirm", "skip", "retry", "continue"]
+type PromptOptions = tuple[PromptOption, ...]
+type PromptAnswer = PromptOption
 
 
 class PromptMessage(enum.StrEnum):
-    ask_physical_home = enum.auto()
+    ask_mechanical_home = enum.auto()
     ask_visual_home = enum.auto()
+    retry_visual_home = enum.auto()
     confirm_visually_homed = enum.auto()
     ask_check_nozzle_offsets = enum.auto()
     confirm_nozzle_offset = enum.auto()
@@ -177,51 +274,7 @@ class PromptMessage(enum.StrEnum):
     confirm_fiducial_location = enum.auto()
 
 
-type PromptOption = Literal["cancel", "yes", "confirm", "skip", "retry", "continue"]
-type PromptOptions = tuple[PromptOption, ...]
-type PromptAnswer = PromptOption
-
-
-@dataclass
-class Prompt:
-    message: PromptMessage
-    options: PromptOptions
-    context: dict[str, str] | None = field(default=None)
-
-
-@dataclass()
-class PreflightWorkflowRunner(WorkflowRunner[PreflightWorkflow]):
-    @property
-    def current_prompt(self) -> Prompt | None:
-        return self.workflow.current_prompt
-
-    def answer_prompt(self, answer: str | PromptAnswer) -> Prompt | None:
-        if not self.suspended():
-            raise NoPromptError()
-
-        self.workflow.answer_prompt(answer)
-        self.advance()
-
-        return self.current_prompt
-
-    def skip_all(self):
-        """Skips all remaining prompts, if they're skippable. If an un-skippable prompt is encountered, UnskippablePromptError is raised."""
-        while (prompt := self.current_prompt) is not None:
-            if "skip" not in prompt.options:
-                msg = f"unskippable prompt {prompt.message!r} with options {prompt.options!r}"
-                raise UnskippablePromptError(msg)
-            self.answer_prompt("skip")
-
-
-class NoPromptError(WorkflowError):
-    """Attempted to answer a workflow prompt but there is no current prompt."""
-
-
-class UnskippablePromptError(WorkflowError):
-    """Attempted to skip a workflow prompt that is not skippable."""
-
-
-class InvalidAnswerError(WorkflowError):
+class InvalidAnswerError(Exception):
     """Answer to workflow prompt is invalid."""
 
 

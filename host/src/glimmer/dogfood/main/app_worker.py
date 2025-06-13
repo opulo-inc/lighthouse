@@ -68,7 +68,6 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
     )
     binder(PreflightActivity.get_prompt)
     binder(PreflightActivity.answer_prompt)
-    binder(PreflightActivity.skip)
     binder(PreflightActivity.cancel)
     binder(PreflightActivity.get_visual_home_image)
     binder(PreflightActivity.get_nozzle_offset_calibration_image)
