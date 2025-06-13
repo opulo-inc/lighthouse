@@ -4,6 +4,88 @@
 
 ## Pre-release sprints
 
+## June 13, 2025
+
+Dogfood:
+
+-   Reorganized various bits:
+    -   Added `DogfoodApp` to manage activities.
+    -   Moved non-dogfood-specific code into `glimmer.dogfood.core`.
+    -   Moved all domain-logic and value types into `glimmer.dogfood.models`.
+    -   Moved all of the workers and "runtime" logic into `glimmer.dogfood.main`.
+-   Refactored `DogfoodActivity`:
+    -   Split `DogfoodActivity` into `DefaultActivity`, `FlightActivity`, and `PreflightActivity`.
+    -   Added `ActivityContext` to manage shared state between contexts.
+    -   Added `DogfoodApp` to manage app state and activities.
+-   Re-worked the basic `_workflow` module into a more sophisticated framework `glimmer.dogfood.core.workflow`, which better handles introspection and execution of workflows, especially with long-running actions.
+    -   Updated flight and preflight workflows and activities to use the new workflow framework.
+-   Started wiring up unidirectional data flow for UI state:
+    -   Added `app.UIState` for collecting all UI state.
+    -   Added `PreflightUIState` for collecting preflight UI state and wired it up to `app.UIState`.
+    -   Wired up state change events throughout activities.
+-   Tweaked the preflight workflow:
+    -   Removed the special-case "cancel" answer, instead just handle `cancel` via the activity.
+    -   Tweaked prompt options to better align with the messages shown to the user.
+    -   Removed unnecessary image save in `preflight_activity_test`.
+-   Updated the `cameraio` worker to use a `ThreadWorker` instead of an `AsyncWorker`, since it's not supposed to run in an asyncio loop.
+
+Pick and Place:
+
+-   Updated `fiducial_detection` to use the `canny_aperture_size` parameter for `detect_nested_circles` to help join nearby contours, leading to better detection.
+-   Fixed goofy log message in `pnp.calibrate_xy()`.
+-   Fixed `visual_seeker`'s log name.
+
+CameraIO:
+
+-   Updated `cameraio` to support automatic discovery of the simulator and its simulated camera feeds.
+-   Added `MJPEGMultiStream.url()` for fetching the URL of a specific stream.
+
+Simulator:
+
+-   Added `machineio_shell`, making it easier to test full machine functionality in tests.
+-   Expanded `simulator.dotrun` to store more information about the running instance, specifically the URLs to the simulated camera streams. Also updated it to use `app_paths.runtime()` instead of `/tmp` to store the runfile.
+-   Added `MJPEGStreamShell.top_camera_url`, `MJPEGStreamShell.bottom_camera_url`, and `MJPEGStreamShell.overview_camera_url`.
+
+Vision:
+
+-   Updated `nested_circles`, added the `canny_aperture_size` parameter, changed from using contour perimeter to contour area for filtering, and made it where it always returns a result instead of sometimes returning None.
+
+Common:
+
+-   Reworked `SuspendResumeHelper` to have less edge cases, less surprising behavior, and better accommodations for usage with `workflow`. Added comprehensive tests.
+-   Updated the `rpc` <-> `fura` bridge to log exceptions when executing commands fail.
+-   Updated `app_paths.runtime()` to fallback to `cache()` if the environment variable isn't set, matching `glib`'s behavior.
+-   Added `resources.ancestor_paths()` and `resources.package_root()` helpers.
+-   Updated `jsonrpc.Method` to eagerly resolve forward type annotations.
+
+Other:
+
+-   Added `coverage.py` to project dependencies.
+
+Client:
+
+-   Implemented basic `dogfoodStore` for interacting with the host's `DogfoodApp` and `UIState`.
+-   Implemented basic view for the default activity.
+    -   Displays the job configuration - including boards, placements, and parts.
+    -   Supports enabling and disabling placements/boards.
+-   Started implementation of the view for the preflight activity:
+    -   Displays overall progress.
+    -   Displays the current prompt and options.
+    -   Supports responding to prompts.
+    -   Supports displaying the visual home and nozzle calibration images, although the implementation is janky.
+-   Fixed a few issues with `<gl-button>`:
+    -   Fixed button hover style.
+    -   Fixed test failing due to empty element.
+-   Gardening:
+    -   Updated dependencies.
+    -   Fixed up tests with lint issues introduced by new eslint version.
+    -   Fixed up styles affected by changes to stylelint config.
+    -   Fixed up `serve.ts` where the return type of `context.serve` changed.
+    -   Updated typescript config to target `es2024` and Baseline 2025 features.
+    -   Removed set operations, since they're now available in all major browsers.
+    -   Re-worked client build scripts so that `dist/` is used as the output _and_ serving directory.
+
+
 ## June 6th, 2025
 
 This sprint continued the work on the "Dogfood" use case, expanding on the functionality built during the last sprint and getting the host side built up enough to begin work on the client. The host side can now run in "dogfood" mode with RPCs wired up to talk to the big `DogfoodActivity` instance. The activity's preflight and flight workflows have been improved with clearer implementations and much better tests. The new job reporting functionality keeps track of events that happen during these workflows and "saves as it goes" so that there is always _some_ record of what happened during a job. We also now have tests using the `ring-light` board, which is the board we intend to use during real testing.
