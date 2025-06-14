@@ -22,14 +22,20 @@ export class GlPanel extends GlimmerElement {
 
     override render() {
         const hasTitle = this.title || this._slots.has("title");
-        const hasIcon = !!this.icon;
+        const hasIconSlot = this._slots.has("icon");
+        const hasIconAttribute = !!this.icon;
+        const hasIcon = hasIconAttribute || hasIconSlot;
         const hasActions = this._slots.has("actions");
         const hasHeader = hasTitle || hasIcon || hasActions;
         const hasFooter = this._slots.has("footer");
 
+        const iconFromSlot = hasIconSlot ? html`<slot name="icon" part="icon"></slot>` : null;
+        const iconFromProperty = hasIconAttribute ? html`<gl-icon part="icon">${this.icon}</gl-icon>` : null;
+        const icon = iconFromSlot ?? iconFromProperty ?? nothing;
+
         const header = hasHeader
             ? html`<div part="header">
-                  ${this.icon ? html`<gl-icon part="icon">${this.icon}</gl-icon>` : nothing}
+                  ${icon}
                   <div part="title"><slot name="title">${this.title}</slot></div>
                   <div class="spacer"></div>
                   <div part="actions"><slot name="actions"></slot></div>
