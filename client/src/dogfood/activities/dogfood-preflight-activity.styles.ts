@@ -15,8 +15,9 @@ export default css`
         display: grid;
         place-items: center;
 
-        .prompt {
+        .step {
             width: 100%;
+            border-color: transparent;
 
             p {
                 min-height: var(--spacing-8);
@@ -24,7 +25,7 @@ export default css`
         }
     }
 
-    .prompt-image figure {
+    .step-image figure {
         display: grid;
         place-items: center;
 

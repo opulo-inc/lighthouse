@@ -205,36 +205,3 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         },
     };
 });
-
-export function getPreflightPromptMessage(prompt: PreflightPrompt | null): string {
-    if (!prompt) {
-        return "Prompt is empty.";
-    }
-    const message_fn = humanPreflightPrompts[prompt.message] ?? ((_) => `Unknown prompt ${prompt.message}`);
-
-    return message_fn(prompt.context);
-}
-
-const humanPreflightPrompts: Record<string, (context: PreflightPromptContext) => string> = {
-    ask_mechanical_home: (context: PreflightPromptContext) =>
-        "Machine must be mechanically homed. Confirm that the nozzles are at a safe position before continuing.",
-    ask_visual_home: (context: PreflightPromptContext) =>
-        "The machine has been visually homed. Do you want to redo it?",
-    confirm_visually_homed: (context: PreflightPromptContext) =>
-        "The machine has visually homed. Check that the homing fiducial is centered.",
-    ask_check_nozzle_offsets: (context: PreflightPromptContext) => "Would you like to check the nozzle offsets?",
-    confirm_nozzle_offset: (context: PreflightPromptContext) =>
-        `The ${context["nozzle"]} nozzle offset has been measured. Check that the nozzle is centered.`,
-    ask_check_feeders: (context: PreflightPromptContext) => "Would you like to check the feeders?",
-    ask_feeder_not_present: (context: PreflightPromptContext) =>
-        `Feeder ${context["feeder"]} is not present, check it and retry to continue.`,
-    ask_check_feeder_location: (context: PreflightPromptContext) =>
-        `Would you like to check the pick location for ${context["feeder"]}?`,
-    confirm_feeder_location: (context: PreflightPromptContext) =>
-        `Confirm that ${context["nozzle"]} is above the pick location for ${context["feeder"]}.`,
-    ask_check_boards: (context: PreflightPromptContext) => "Would you like to check the board locations?",
-    ask_check_board_pose: (context: PreflightPromptContext) =>
-        `Would you like check the location for ${context["board"]}?`,
-    confirm_fiducial_location: (context: PreflightPromptContext) =>
-        `Confirm that fiducial ${context["fiducial_reference"]} for ${context["board"]} is centered.`,
-};
