@@ -11,7 +11,7 @@ from .runner import Runner
 
 
 @dataclass
-class ExampleWorkflowState:
+class WorkflowState:
     started: bool = False
     finished: bool = False
     count: int = 0
@@ -22,7 +22,7 @@ class ExampleWorkflowState:
 
 @dataclass
 class Model:
-    state: ExampleWorkflowState = field(default_factory=ExampleWorkflowState)
+    state: WorkflowState = field(default_factory=WorkflowState)
 
     def set_started(self) -> None:
         self.state.started = True
@@ -32,9 +32,9 @@ class Model:
 
     @action
     def increment_count(self) -> int:
-        print("entered increment_count")
         self.state.count += 1
-        return self.state.count
+        result = self.state.count
+        return result
 
     async def should_exit(self) -> bool:
         return await self.prompt(message="Should exit?")
@@ -44,7 +44,6 @@ class Model:
         self.state.prompt_message = message
         yield
         assert self.state.prompt_response is not None, "expected prompt response to be set"
-        print("prompt response:", self.state.prompt_response)
         return self.state.prompt_response
 
     @action
@@ -56,17 +55,16 @@ class Model:
         return self.state.should_error
 
 
-async def example_workflow(actions: Model) -> None:
-    actions.set_started()
+async def example_workflow(model: Model) -> None:
+    model.set_started()
 
-    while not await actions.should_exit():
-        print("in while loop")
-        await actions.increment_count()
+    while not await model.should_exit():
+        await model.increment_count()
 
-        if await actions.should_error():
+        if await model.should_error():
             raise RuntimeError()
 
-    actions.set_finished()
+    model.set_finished()
 
 
 @dataclass
@@ -80,24 +78,24 @@ class ExampleWorkflow:
 
 
 def test_example_workflow(request):
-    actions = Model()
-    workflow = ExampleWorkflow(actions)
+    model = Model()
+    workflow = ExampleWorkflow(model)
     runner = Runner(workflow)
     request.addfinalizer(runner.cancel)
 
-    assert not actions.state.started
+    assert not model.state.started
 
     action = runner.start()
-    assert actions.state.started
+    assert model.state.started
 
     assert ishandleraction(action, name="prompt:enter")
-    assert actions.state.prompt_message == "default message"
+    assert model.state.prompt_message == "default message"
 
     action = runner.continue_once()
     assert ishandleraction(action, name="prompt:suspend")
 
-    assert actions.state.prompt_message == "Should exit?"
-    actions.state.prompt_response = False
+    assert model.state.prompt_message == "Should exit?"
+    model.state.prompt_response = False
 
     action = runner.continue_once()
     assert ishandleraction(action, name="prompt:exit")
@@ -113,7 +111,7 @@ def test_example_workflow(request):
     assert ishandleraction(action, name="prompt:enter")
     action = runner.continue_once()
     assert ishandleraction(action, name="prompt:suspend")
-    actions.state.prompt_response = True
+    model.state.prompt_response = True
     action = runner.continue_once()
     assert ishandleraction(action, name="prompt:exit")
 
