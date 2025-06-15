@@ -81,11 +81,13 @@ class Workflow:
         self.model.set_context(nozzle=nozzle, camera="bottom", jogger=nozzle)
 
         while True:
-            await self.model.calibrate_nozzle_offset(nozzle)
+            result = await self.model.calibrate_nozzle_offset(nozzle)
 
-            confirmed = await self._prompt_confirm_retry(PromptMessage.confirm_nozzle_offset)
+            if not result:
+                await self._prompt_retry(PromptMessage.retry_calibrate_nozzle_offset)
+                continue
 
-            if confirmed:
+            if await self._prompt_confirm_retry(PromptMessage.confirm_nozzle_offset):
                 break
 
     async def check_feeders(self):
@@ -142,7 +144,11 @@ class Workflow:
             self.model.set_context(board_name=board_name, fiducial_name=fiducial_name, jogger="head", camera="top")
 
             while True:
-                await self.model.measure_board_fiducial(board_name, fiducial_name)
+                result = await self.model.measure_board_fiducial(board_name, fiducial_name)
+
+                if not result:
+                    await self._prompt_retry(PromptMessage.retry_fiducial_location)
+                    continue
 
                 confirmed = await self._prompt_confirm_retry(PromptMessage.confirm_fiducial_location)
                 if confirmed:
@@ -207,16 +213,16 @@ class IModel(Protocol):
 
     async def mechanical_home(self): ...
     async def visual_home(self) -> bool: ...
-    async def calibrate_nozzle_offset(self, nozzle: str): ...
+    async def calibrate_nozzle_offset(self, nozzle: str) -> bool: ...
 
     async def initialize_feeders(self) -> bool: ...
     async def check_feeder_present(self, feeder_name: str) -> bool: ...
     async def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool: ...
-    async def move_to_feeder_pick_xyz(self, feeder_name: str): ...
-    async def save_feeder_pick_xyz(self, feeder_name: str): ...
+    async def move_to_feeder_pick_xyz(self, feeder_name: str) -> None: ...
+    async def save_feeder_pick_xyz(self, feeder_name: str) -> None: ...
 
-    async def measure_board_fiducial(self, board_name: str, fiducial_reference: str): ...
-    async def save_board_pose(self, board_name: str): ...
+    async def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> bool: ...
+    async def save_board_pose(self, board_name: str) -> None: ...
 
 
 class BaseModel(IModel):
@@ -284,6 +290,7 @@ class BaseModel(IModel):
 @dataclass(kw_only=True)
 class State:
     current_action: str | None = None
+    current_detection_error: str | None = None
 
     prompt_message: PromptMessage | None = None
     prompt_options: PromptOptions | None = None
@@ -315,6 +322,7 @@ class PromptMessage(enum.StrEnum):
     retry_visual_home = enum.auto()
     confirm_visually_homed = enum.auto()
     ask_check_nozzle_offsets = enum.auto()
+    retry_calibrate_nozzle_offset = enum.auto()
     confirm_nozzle_offset = enum.auto()
     ask_check_feeders = enum.auto()
     ask_feeder_not_present = enum.auto()
@@ -322,6 +330,7 @@ class PromptMessage(enum.StrEnum):
     confirm_feeder_location = enum.auto()
     ask_check_boards = enum.auto()
     ask_check_board_pose = enum.auto()
+    retry_fiducial_location = enum.auto()
     confirm_fiducial_location = enum.auto()
 
 

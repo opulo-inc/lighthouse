@@ -166,9 +166,14 @@ class _WorkflowModel(preflight_workflow.BaseModel):
     @workflow.action
     @override
     def visual_home(self) -> bool:
+        self.state.current_detection_error = None
+
         try:
             result = self.pnp.calibrate_xy()
-        except (PickAndPlaceError, DetectionError):
+
+        except (PickAndPlaceError, DetectionError) as err:
+            # TODO: This should still be added to the report.
+            self.state.current_detection_error = str(err)
             return False
 
         self.report.add(VisuallyHomed.create_from_result(result))
@@ -178,15 +183,26 @@ class _WorkflowModel(preflight_workflow.BaseModel):
 
     @workflow.action
     @override
-    def calibrate_nozzle_offset(self, nozzle: str):
-        result = self.pnp.calibrate_nozzle_offset(nozzle)
+    def calibrate_nozzle_offset(self, nozzle: str) -> bool:
+        self.state.current_detection_error = None
+
+        try:
+            result = self.pnp.calibrate_nozzle_offset(nozzle)
+        except (PickAndPlaceError, DetectionError) as err:
+            # TODO: This should still be added to the report.
+            self.state.current_detection_error = str(err)
+            return False
 
         self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle))
         self.context.set_vision_snapshot(result.annotated_image)
 
+        return True
+
     @workflow.action
     @override
-    def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> None:
+    def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> bool:
+        self.state.current_detection_error = None
+
         rough_pose = self.job_config.boards[board_name].fiducial_rough_pose(fiducial_reference)
         board_position = rough_pose.local_position
 
@@ -198,7 +214,13 @@ class _WorkflowModel(preflight_workflow.BaseModel):
         seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
 
         # TODO: Handle errors here
-        result = seeker.seek(starting_position=rough_position)
+        try:
+            result = seeker.seek(starting_position=rough_position)
+
+        except (PickAndPlaceError, DetectionError) as err:
+            # TODO: This should still be added to the report.
+            self.state.current_detection_error = str(err)
+            return False
 
         world_position = result.final_position
         self.context.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
@@ -209,6 +231,8 @@ class _WorkflowModel(preflight_workflow.BaseModel):
             )
         )
         self.context.set_vision_snapshot(result.annotated_image)
+
+        return True
 
     @workflow.action
     @override
