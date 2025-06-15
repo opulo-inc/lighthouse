@@ -16,6 +16,7 @@ export type UIState = {
 
 export type PreflightUIState = {
     current_action: string | null;
+    current_detection_error?: string | null;
 
     prompt_message?: string;
     prompt_options?: string[];

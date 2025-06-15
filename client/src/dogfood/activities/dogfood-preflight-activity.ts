@@ -96,6 +96,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
             current_fiducial_name,
             current_jogger,
             current_camera,
+            current_detection_error,
         } = { ...state, ...{} };
 
         let title = prompt_message ?? "unknown";
@@ -111,6 +112,10 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 title = "Visual home";
                 content = html`The machine has already been visually homed. Would you like to redo it?`;
                 break;
+            case "retry_visual_home":
+                title = `Visual home`;
+                content = html`Unable to locate the homing fiducial, adjust machine position and retry.`;
+                break;
             case "confirm_visually_homed":
                 title = "Confirm visual home";
                 content = html`The machine has visually homed. The homing fiducial should be centered in the camera
@@ -120,6 +125,10 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 // TODO: This should show the current offsets.
                 title = "Nozzle offsets";
                 content = html`Would you like to check the nozzle offsets?`;
+                break;
+            case "retry_calibrate_nozzle_offset":
+                title = `${current_nozzle} nozzle offset`;
+                content = html`Unable to locate nozzle, adjust machine position and retry.`;
                 break;
             case "confirm_nozzle_offset":
                 // TODO: This should have an image, a jogger, and should show the measured offset.
@@ -156,9 +165,14 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 content = html`Would you like to check the location of <code>${current_board_name}</code>?`;
                 break;
             case "confirm_fiducial_location":
-                title = `Check ${current_board_name} : ${current_fiducial_name}`;
+                title = `Locate ${current_board_name} : ${current_fiducial_name}`;
                 content = html`Fiducial <code>${current_fiducial_name}</code> for
                     <code>${current_board_name}</code> should be centered in the camera view.`;
+                break;
+            case "retry_fiducial_location":
+                title = `Locate ${current_board_name} : ${current_fiducial_name}`;
+                content = html`Unable to locate fiducial <code>${current_fiducial_name}</code> for
+                    <code>${current_board_name}</code>, adjust machine position and retry.`;
                 break;
         }
 
@@ -168,15 +182,27 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
             options: prompt_options,
             camera: current_camera,
             jogger: current_jogger,
+            error: current_detection_error,
         });
     }
 
-    private _renderPromptStepHelper({ title, content, options, jogger, camera }: PromptStep) {
+    private _renderPromptStepHelper({ title, content, options, jogger, error, camera }: PromptStep) {
+        const errorTmpl = error
+            ? html`<gl-message variant="danger" icon="error">
+                  <code>${error}</code>
+              </gl-message>`
+            : nothing;
+
         return html`<gl-panel class="step prompt">
             <div slot="title">${title}</div>
             <slot>
+                ${errorTmpl}
                 <p>${content}</p>
-                ${camera ? html`<gl-dogfood-camera-preview live="${camera}"></gl-dogfood-camera-preview>` : nothing}
+                ${camera
+                    ? html`<gl-dogfood-camera-preview
+                          live="${camera}"
+                          ?show-live=${!!error}></gl-dogfood-camera-preview>`
+                    : nothing}
             </slot>
             ${this._renderStepButtons(options)}
         </gl-panel>`;
@@ -225,6 +251,7 @@ type PromptStep = {
     title: string;
     content: TemplateResult | string;
     options: string[] | undefined;
+    error: string | null | undefined;
     camera: CameraName | null | undefined;
     jogger: "head" | "left" | "right" | null | undefined;
 };
