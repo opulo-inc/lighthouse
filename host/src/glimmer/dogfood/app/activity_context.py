@@ -12,6 +12,7 @@ from pathlib import Path
 from loglady import Logger
 
 from glimmer.common import logging
+from glimmer.common.canvas2d.types import SupportsToImage
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
 from glimmer.dogfood.core.activity import INamedActivityManager, UnsetActivityManager
@@ -59,3 +60,6 @@ class ActivityContext:
             for board in board_configs.values()
             if board.is_enabled and board.name not in board_poses
         }
+
+    def set_vision_snapshot(self, snapshot: SupportsToImage):
+        self.lumen.cameraio.set_vision_snapshot(snapshot.to_image())
