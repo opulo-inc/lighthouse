@@ -5,12 +5,15 @@
  */
 
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
-import { element, html, type TemplateResult } from "@glimmer/lit";
+import { element, html, nothing, type TemplateResult } from "@glimmer/lit";
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { useSelector } from "@glimmer/common/yrsa";
-import { dogfoodStore, type PreflightPrompt, type PreflightUIState } from "../stores/dogfood";
+import { dogfoodStore, type PreflightUIState } from "../stores/dogfood";
 import styles from "./dogfood-preflight-activity.styles";
+
+import type { CameraName } from "@glimmer/stores/cameraio";
+import "./camera-preview";
 
 @element
 export class GlDogfoodPreflightActivity extends GlimmerElement {
@@ -20,14 +23,13 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         this,
         dogfoodStore.select(({ preflight }) => preflight),
     );
-
     override render() {
         const state = this._state.get();
 
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header">
                 <span slot="title">Preflight</span>
-                <span slot="tabs">action: ${state.action}</span>
+                <span slot="tabs">action: ${state.current_action}</span>
             </gl-workbench-header>
             <gl-sidenav slot="nav">
                 ${this._renderSideNavItem("Mechanical home", state.mechanical_home_checked, true)}
@@ -49,18 +51,20 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
 
     private _renderStep(state: PreflightUIState) {
         // TODO: Add a variable to the UI state to determine which step to show.
-        if (state.action == "prompt:suspend") {
-            return this._renderPromptStep(state.prompt);
+        if (state.current_action == "prompt:suspend") {
+            return this._renderPromptStep(state);
         } else {
-            return this._renderBusyStep(state.action);
+            return this._renderBusyStep(state);
         }
     }
 
-    private _renderBusyStep(action: string) {
-        const [name, state] = action.split(":", 2);
+    private _renderBusyStep(state: PreflightUIState) {
+        const current_action = state.current_action ?? "unknown:unknown";
+
+        const [action_name, action_state] = current_action.split(":", 2);
 
         let content = html`Unknown state <code>${state}</code>`;
-        switch (state) {
+        switch (action_state) {
             case "enter":
                 content = html`Starting...`;
                 break;
@@ -73,7 +77,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         }
 
         return html`<gl-panel icon="progress_activity" class="step busy">
-            <div slot="title">${name}</div>
+            <div slot="title">${action_name}</div>
             <gl-icon slot="icon" spin></gl-icon>
             <slot>
                 <p>${content}</p>
@@ -82,21 +86,22 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         </gl-panel>`;
     }
 
-    private _renderPromptStep(prompt: PreflightPrompt | null) {
-        const message = prompt?.message;
-        const options = prompt?.options || [];
-        const context = prompt?.context ?? {};
+    private _renderPromptStep(state: PreflightUIState) {
+        const {
+            prompt_message,
+            prompt_options,
+            current_nozzle,
+            current_feeder_name,
+            current_board_name,
+            current_fiducial_name,
+            current_jogger,
+            current_camera,
+        } = { ...state, ...{} };
 
-        let title = message ?? "unknown";
-        let content = html`unknown prompt: ${title}`;
+        let title = prompt_message ?? "unknown";
+        let content = html`unknown prompt: ${prompt_message}`;
 
-        // TODO: Make these real properties on both the host and client.
-        const nozzle = context["nozzle"] ?? "unknown";
-        const feeder = context["feeder_name"] ?? "unknown";
-        const board = context["board_name"] ?? "unknown";
-        const fiducial = context["fiducial_reference"] ?? "unknown";
-
-        switch (message) {
+        switch (prompt_message) {
             case "ask_mechanical_home":
                 title = "Visual home";
                 content = html`Machine must be mechanically homed. Confirm that the nozzles are at a safe position
@@ -107,21 +112,20 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 content = html`The machine has already been visually homed. Would you like to redo it?`;
                 break;
             case "confirm_visually_homed":
-                // TODO: This should have an image and a jogger.
                 title = "Confirm visual home";
                 content = html`The machine has visually homed. The homing fiducial should be centered in the camera
                 view.`;
                 break;
             case "ask_check_nozzle_offsets":
-                title = "Nozzle offsets";
                 // TODO: This should show the current offsets.
+                title = "Nozzle offsets";
                 content = html`Would you like to check the nozzle offsets?`;
                 break;
             case "confirm_nozzle_offset":
-                title = `Confirm ${nozzle} nozzle offset`;
                 // TODO: This should have an image, a jogger, and should show the measured offset.
-                content = html`The ${nozzle} nozzle offset has been measured and it should be centered in the camera
-                view.`;
+                title = `Confirm ${current_nozzle} nozzle offset`;
+                content = html`The ${current_nozzle} nozzle offset has been measured and it should be centered in the
+                camera view.`;
                 break;
             case "ask_check_feeders":
                 title = "Check feeders";
@@ -129,42 +133,50 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 break;
             case "ask_feeder_not_present":
                 title = "Feeder not present";
-                content = html`Feeder <code>${feeder}</code> is not present, check it and retry to continue.`;
+                content = html`Feeder <code>${current_feeder_name}</code> is not present, check it and retry to
+                    continue.`;
                 break;
             case "ask_check_feeder_location":
-                title = `Check ${feeder}`;
-                content = html`Would you like to check the pick location for <code>${feeder}</code>?`;
+                title = `Check ${current_feeder_name}`;
+                content = html`Would you like to check the pick location for <code>${current_feeder_name}</code>?`;
                 break;
             case "confirm_feeder_location":
-                title = `Check ${feeder} pick location`;
-                // TODO: This should have a jogger and display the current pick location.
-                content = html`Move the ${nozzle} nozzle over the the pick location for feeder <code>${feeder}</code>.`;
+                // TODO: This should display the current pick location.
+                title = `Check ${current_feeder_name} pick location`;
+                content = html`Move the ${current_nozzle} nozzle over the the pick location for feeder
+                    <code>${current_feeder_name}</code>.`;
                 break;
             case "ask_check_boards":
                 title = "Check boards";
                 content = html`Would you like to check the board locations?`;
                 break;
             case "ask_check_board":
-                title = `Check ${board}`;
                 // TODO: This should show the current board pose
-                content = html`Would you like to check the location of <code>${board}</code>?`;
+                title = `Check ${current_board_name}`;
+                content = html`Would you like to check the location of <code>${current_board_name}</code>?`;
                 break;
             case "confirm_fiducial_location":
-                title = `Check ${board} : ${fiducial}`;
-                // TODO: This should show the the position, an image, and a jogger.
-                content = html`Fiducial <code>${fiducial}</code> for <code>${board}</code> should be centered in the
-                    camera view.`;
+                title = `Check ${current_board_name} : ${current_fiducial_name}`;
+                content = html`Fiducial <code>${current_fiducial_name}</code> for
+                    <code>${current_board_name}</code> should be centered in the camera view.`;
                 break;
         }
 
-        return this._renderBasicPromptStep(title, content, options);
+        return this._renderPromptStepHelper({
+            title,
+            content,
+            options: prompt_options,
+            camera: current_camera,
+            jogger: current_jogger,
+        });
     }
 
-    private _renderBasicPromptStep(title: string, content: TemplateResult, options: string[]) {
+    private _renderPromptStepHelper({ title, content, options, jogger, camera }: PromptStep) {
         return html`<gl-panel class="step prompt">
             <div slot="title">${title}</div>
             <slot>
                 <p>${content}</p>
+                ${camera ? html`<gl-dogfood-camera-preview live="${camera}"></gl-dogfood-camera-preview>` : nothing}
             </slot>
             ${this._renderStepButtons(options)}
         </gl-panel>`;
@@ -209,28 +221,10 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 }
 
-// TODO: This is pretty janky, but it works for now. A better solution would have the host send over a URL to the image
-// instead of a big-ass data URL.
-// class ActivityImage {
-//     private _content: Promise<TemplateResult | typeof nothing> | null = null;
-
-//     public render(getDataUrl: () => Promise<string | null> | null) {
-//         this._content = (async () => {
-//             console.log("fetching image data url", getDataUrl);
-//             if (!getDataUrl) {
-//                 return nothing;
-//             }
-//             try {
-//                 const dataUrl = await getDataUrl();
-//                 if (!dataUrl) {
-//                     return nothing;
-//                 }
-//                 return html`<figure><img .src=${dataUrl} /></figure>`;
-//             } catch (error) {
-//                 console.error("Error fetching image data URL:", error);
-//                 return nothing;
-//             }
-//         })();
-//         return html`${until(this._content, html`<figure class="loading"></figure>`)} `;
-//     }
-// }
+type PromptStep = {
+    title: string;
+    content: TemplateResult | string;
+    options: string[] | undefined;
+    camera: CameraName | null | undefined;
+    jogger: "head" | "left" | "right" | null | undefined;
+};
