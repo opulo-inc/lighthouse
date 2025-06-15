@@ -20,6 +20,7 @@ from glimmer.machineio import IMachineIO
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
 from glimmer.simulator import MachineIOShell
+from glimmer.simulator.shells.cameraio_shell import CameraIOShell
 
 from .activity_context import ActivityContext
 
@@ -31,11 +32,11 @@ class LumenShell(ILumen):
     cameraio: ICameraIO
     pnp: PickAndPlace
 
-    @classmethod
-    def create_from_machineio_shell(cls, machineio: MachineIOShell) -> LumenShell:
-        machineio.simulator.reset()
+    cameraio_shell: CameraIOShell
 
-        cameraio = glimmer.simulator.CameraIOShell(simulator_=machineio.simulator)
+    @classmethod
+    def create(cls, *, machineio: MachineIOShell, cameraio: CameraIOShell) -> LumenShell:
+        machineio.simulator.reset()
 
         settings = create_settings_from_simulator(machineio.simulator)
 
@@ -49,6 +50,7 @@ class LumenShell(ILumen):
             simulator=machineio.simulator,
             machineio=machineio,
             cameraio=pnp.cameraio,
+            cameraio_shell=cameraio,
             pnp=pnp,
         )
 
@@ -56,8 +58,13 @@ class LumenShell(ILumen):
 
 
 @pytest.fixture
-def lumen_shell(virtual_serial_simulator_machineio) -> LumenShell:
-    return LumenShell.create_from_machineio_shell(virtual_serial_simulator_machineio)
+def cameraio_shell(virtual_serial_simulator_machineio) -> CameraIOShell:
+    return glimmer.simulator.CameraIOShell(simulator_=virtual_serial_simulator_machineio.simulator)
+
+
+@pytest.fixture
+def lumen_shell(virtual_serial_simulator_machineio, cameraio_shell) -> LumenShell:
+    return LumenShell.create(machineio=virtual_serial_simulator_machineio, cameraio=cameraio_shell)
 
 
 @pytest.fixture
