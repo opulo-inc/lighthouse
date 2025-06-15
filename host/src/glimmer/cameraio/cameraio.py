@@ -10,6 +10,7 @@ from typing import Literal, Protocol, override
 import pydantic
 
 from glimmer.cameraio.types import CameraControls
+from glimmer.cameraio.virtual_streamer import VirtualStreamer
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.simple_observable_state import SimpleObservableState
@@ -50,6 +51,9 @@ class ICameraIO(Protocol):
     def state(self) -> CameraIOState: ...
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
     def take_snapshot(self, camera: CameraName) -> IImageBitmap: ...
+    def set_vision_snapshot(self, snapshot: IImageBitmap): ...
+
+    # TODO: Having the virtual vision camera here is pretty icky, it should probably just be its own module/worker.
 
 
 class CameraIOStub(ICameraIO):
@@ -80,6 +84,10 @@ class CameraIOStub(ICameraIO):
             raise SnapshotError()
 
         return snapshot
+
+    @override
+    def set_vision_snapshot(self, snapshot: IImageBitmap):
+        raise NotImplementedError
 
 
 class CameraIO(ICameraIO):
@@ -115,8 +123,8 @@ class CameraIO(ICameraIO):
     def update_state(self):
         self._update_state(
             top=self.top_camera.state(),
-            bottom=self.top_camera.state(),
-            vision=self.top_camera.state(),
+            bottom=self.bottom_camera.state(),
+            vision=self.vision_stream.state(),
         )
 
     def startup(self):
@@ -202,6 +210,12 @@ class CameraIO(ICameraIO):
     def take_snapshot(self, camera: CameraName) -> IImageBitmap:
         camera_ = self.get_camera(camera)
         return camera_.take_snapshot()
+
+    @override
+    def set_vision_snapshot(self, snapshot: IImageBitmap):
+        streamer = self.vision_stream.camera._streamer
+        assert isinstance(streamer, VirtualStreamer)
+        streamer.send_frame(snapshot.encode("jpeg", quality=80))
 
     def _start_streams(self):
         self._log.info("starting streams...")

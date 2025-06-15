@@ -37,6 +37,11 @@ def setup(worker: IWorkerContext, settings: CameraIOSettings) -> ICameraIO:
     worker.register_command("cameraio.set_camera_controls", cameraio.set_camera_controls)
     worker.register_command("cameraio.set_camera_transforms", cameraio.set_camera_transforms)
     worker.register_command("cameraio.take_snapshot", cameraio.take_snapshot)
+
+    # HACK: Using a lambda because the RPC worker tries to create a request model for IImageBitmap which fails and breaks things.
+    # The lambda disables checking.
+    worker.register_command("cameraio.set_vision_snapshot", lambda snapshot: cameraio.set_vision_snapshot(snapshot))
+
     cameraio.on_state_changed(lambda state: worker.fire_event("cameraio.on_state_changed", state))
 
     return CameraIOViaFuraAdapter(worker.execute_command)
@@ -59,3 +64,7 @@ class CameraIOViaFuraAdapter(ICameraIO):
     @override
     def take_snapshot(self, camera: CameraName) -> IImageBitmap:
         return self.execute_command("cameraio.take_snapshot", camera=camera).result()
+
+    @override
+    def set_vision_snapshot(self, snapshot: IImageBitmap):
+        return self.execute_command("cameraio.set_vision_snapshot", snapshot=snapshot).result()
