@@ -11,8 +11,9 @@ type UntypedEventListenerMap = Record<string, EventListenerOrEventListenerObject
 type TypedEventListenerMap = {
     [K in keyof GlobalEventHandlersEventMap]?: (event: GlobalEventHandlersEventMap[K]) => any;
 };
+
 /**
- * Similar to styleMap and classMap, this applies a map of event handlers to
+ * Similar to spreadProps, styleMap, classMap, this applies a map of event handlers to
  * the element.
  *
  * This is loosely based on Spectrum's `SpreadDirective` and OpenWC's `spreadEvents`. Unlike those, it does not
