@@ -7,12 +7,11 @@ from __future__ import annotations
 import enum
 import re
 from collections.abc import Generator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from itertools import zip_longest
 from types import EllipsisType
-from typing import Any, Literal, Protocol, override
+from typing import Literal, Protocol, TypeIs, override
 
-from glimmer.common.events import Emitter, Event
 from glimmer.dogfood.core import workflow
 
 
@@ -21,25 +20,43 @@ class Workflow:
     model: IModel
 
     async def run(self):
-        await self.run_mechanical_home()
-        await self.run_visual_home()
-        await self.run_nozzle_offsets_calibration()
-        await self.run_feeder_checks()
-        await self.run_board_checks()
+        self.model.set_context()
+
+        await self.check_mechanical_home()
+        self.model.set_mechanical_home_checked()
+
+        await self.check_visual_home()
+        self.model.set_visual_home_checked()
+
+        await self.check_nozzles()
+        self.model.set_nozzle_offsets_checked()
+
+        await self.check_feeders()
+        self.model.set_feeders_checked()
+
+        await self.check_boards()
+        self.model.set_boards_checked()
+
         self.model.set_complete()
 
     __call__ = run
 
-    async def run_mechanical_home(self):
-        if self.model.must_mechanical_home():
-            await self._prompt_continue(PromptMessage.ask_mechanical_home)
-            await self.model.mechanical_home()
+    async def check_mechanical_home(self):
+        self.model.set_context()
 
-        self.model.set_mechanical_home_checked()
+        if not self.model.must_mechanical_home():
+            return
 
-    async def run_visual_home(self):
+        await self._prompt_continue(PromptMessage.ask_mechanical_home)
+        await self.model.mechanical_home()
+
+    async def check_visual_home(self):
+        self.model.set_context()
+
         if not self.model.must_visual_home() and not await self._prompt_yes_skip(PromptMessage.ask_visual_home):
             return
+
+        self.model.set_context(camera="top", jogger="head")
 
         while True:
             result = await self.model.visual_home()
@@ -51,97 +68,108 @@ class Workflow:
             if await self._prompt_confirm_retry(PromptMessage.confirm_visually_homed):
                 break
 
-        self.model.set_visual_home_checked()
+    async def check_nozzles(self):
+        self.model.set_context()
 
-    async def run_nozzle_offsets_calibration(self):
         if not await self._prompt_yes_skip(PromptMessage.ask_check_nozzle_offsets):
             return
 
         for nozzle in ("left", "right"):
+            await self.check_nozzle_offset(nozzle)
+
+    async def check_nozzle_offset(self, nozzle: str):
+        self.model.set_context(nozzle=nozzle, camera="bottom", jogger=nozzle)
+
+        while True:
+            await self.model.calibrate_nozzle_offset(nozzle)
+
+            confirmed = await self._prompt_confirm_retry(PromptMessage.confirm_nozzle_offset)
+
+            if confirmed:
+                break
+
+    async def check_feeders(self):
+        self.model.set_context()
+
+        await self.model.initialize_feeders()
+
+        if not self.model.must_check_feeders() and not await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
+            return
+
+        for feeder_name in self.model.get_feeders_to_check():
+            await self.check_feeder(feeder_name)
+
+    async def check_feeder(self, feeder_name: str):
+        self.model.set_context(nozzle="left", jogger="left", feeder_name=feeder_name)
+
+        while True:
+            if await self.model.check_feeder_present(feeder_name):
+                break
+
+            await self._prompt_retry(PromptMessage.ask_feeder_not_present)
+
+        has_pick_xyz = await self.model.check_feeder_has_pick_xyz(feeder_name)
+
+        if has_pick_xyz:
+            should_check = await self._prompt_yes_skip(PromptMessage.ask_check_feeder_location)
+            if not should_check:
+                return
+
+            await self.model.move_to_feeder_pick_xyz(feeder_name)
+
+        # TODO: Get the nozzle from the part config
+        self.model.set_context(nozzle="left", jogger="left", feeder_name=feeder_name)
+        await self._prompt_confirm(PromptMessage.confirm_feeder_location)
+
+        await self.model.save_feeder_pick_xyz(feeder_name)
+
+    async def check_boards(self):
+        self.model.set_context()
+
+        for board_name, fiducial_names in self.model.get_boards_and_fiducials_to_check().items():
+            await self.check_board(board_name, fiducial_names)
+
+    async def check_board(self, board_name: str, fiducial_names: Sequence[str]):
+        self.model.set_context(board_name=board_name)
+
+        should_check = await self._prompt_yes_skip(PromptMessage.ask_check_boards)
+
+        if not should_check:
+            await self.model.save_board_pose(board_name)
+            return
+
+        for fiducial_name in fiducial_names:
+            self.model.set_context(board_name=board_name, fiducial_name=fiducial_name, jogger="head", camera="top")
+
             while True:
-                await self.model.calibrate_nozzle_offset(nozzle)
+                await self.model.measure_board_fiducial(board_name, fiducial_name)
 
-                confirmed = await self._prompt_confirm_retry(PromptMessage.confirm_nozzle_offset, nozzle=nozzle)
-
+                confirmed = await self._prompt_confirm_retry(PromptMessage.confirm_fiducial_location)
                 if confirmed:
                     break
 
-        self.model.set_nozzle_offsets_checked()
+        await self.model.save_board_pose(board_name)
 
-    async def run_feeder_checks(self):
-        await self.model.initialize_feeders()
+    async def _prompt(self, message: PromptMessage, options: PromptOptions) -> PromptAnswer | None:
+        return await self.model.prompt(message, options)
 
-        if self.model.must_check_feeders() or await self._prompt_yes_skip(PromptMessage.ask_check_feeders):
-            for feeder_name in self.model.get_feeders_to_check():
-                while True:
-                    if await self.model.check_feeder_present(feeder_name):
-                        break
+    async def _prompt_bool(self, message: PromptMessage, options: PromptOptions, true_option: PromptOption):
+        return await self._prompt(message, options) == true_option
 
-                    await self._prompt_retry(PromptMessage.ask_feeder_not_present, feeder_name=feeder_name)
+    async def _prompt_continue(self, message: PromptMessage):
+        return await self._prompt_bool(message, ("continue",), "continue")
 
-                has_pick_xyz = await self.model.check_feeder_has_pick_xyz(feeder_name)
+    async def _prompt_confirm(self, message: PromptMessage):
+        return await self._prompt_bool(message, ("confirm",), "confirm")
 
-                if has_pick_xyz:
-                    should_check = await self._prompt_yes_skip(
-                        PromptMessage.ask_check_feeder_location, feeder_name=feeder_name
-                    )
-                    if not should_check:
-                        continue
+    async def _prompt_confirm_retry(self, message: PromptMessage):
+        return await self._prompt_bool(message, ("retry", "confirm"), "confirm")
 
-                    await self.model.move_to_feeder_pick_xyz(feeder_name)
+    async def _prompt_yes_skip(self, message: PromptMessage):
+        return await self._prompt_bool(message, ("skip", "yes"), "yes")
 
-                await self._prompt_confirm(PromptMessage.confirm_feeder_location, feeder_name=feeder_name)
-
-                await self.model.save_feeder_pick_xyz(feeder_name)
-
-        self.model.set_feeders_checked()
-
-    async def run_board_checks(self):
-        for board_name, fiducial_names in self.model.get_boards_and_fiducials_to_check().items():
-            should_check = await self._prompt_yes_skip(PromptMessage.ask_check_boards, board_name=board_name)
-
-            if not should_check:
-                await self.model.save_board_pose(board_name)
-                continue
-
-            for fiducial_name in fiducial_names:
-                while True:
-                    await self.model.measure_board_fiducial(board_name, fiducial_name)
-
-                    confirmed = await self._prompt_confirm_retry(
-                        PromptMessage.confirm_fiducial_location,
-                        board_name=board_name,
-                        fiducial_name=fiducial_name,
-                    )
-                    if confirmed:
-                        break
-
-            await self.model.save_board_pose(board_name)
-
-        self.model.set_boards_checked()
-
-    async def _prompt(self, message: PromptMessage, options: PromptOptions, **context: str) -> PromptAnswer | None:
-        return await self.model.prompt(message, options, **context)
-
-    async def _prompt_bool(
-        self, message: PromptMessage, options: PromptOptions, true_option: PromptOption, **context: str
-    ):
-        return await self._prompt(message, options, **context) == true_option
-
-    async def _prompt_continue(self, message: PromptMessage, **context: str):
-        return await self._prompt_bool(message, ("continue",), "continue", **context)
-
-    async def _prompt_confirm(self, message: PromptMessage, **context: str):
-        return await self._prompt_bool(message, ("confirm",), "confirm", **context)
-
-    async def _prompt_confirm_retry(self, message: PromptMessage, **context: str):
-        return await self._prompt_bool(message, ("retry", "confirm"), "confirm", **context)
-
-    async def _prompt_yes_skip(self, message: PromptMessage, **context: str):
-        return await self._prompt_bool(message, ("skip", "yes"), "yes", **context)
-
-    async def _prompt_retry(self, message: PromptMessage, **context: str):
-        return await self._prompt_bool(message, ("retry",), "retry", **context)
+    async def _prompt_retry(self, message: PromptMessage):
+        return await self._prompt_bool(message, ("retry",), "retry")
 
 
 @dataclass()
@@ -151,54 +179,25 @@ class Runner(workflow.Runner[Workflow, workflow.IEvent, workflow.HandlerAction])
 
 
 class IModel(Protocol):
-    state: State
+    async def prompt(self, message: PromptMessage, options: PromptOptions) -> PromptAnswer: ...
 
-    @workflow.action
-    def prompt(
-        self, message: PromptMessage, options: PromptOptions, **context: str
-    ) -> Generator[None, None, PromptAnswer | None]:
-        self.state.prompt = Prompt(message, options, context)
+    def set_context(
+        self,
+        camera: Literal["top", "bottom"] | None = None,
+        jogger: str | None = None,
+        nozzle: str | None = None,
+        board_name: str | None = None,
+        feeder_name: str | None = None,
+        fiducial_name: str | None = None,
+    ): ...
+    def set_current_action(self, action: str): ...
 
-        yield
-
-        answer = self.state.prompt_answer
-
-        if answer not in self.state.prompt.options:
-            raise InvalidAnswerError()
-
-        self.state.prompt = None
-        self.state.prompt_answer = None
-
-        return answer
-
-    def answer_prompt(self, answer: PromptAnswer | str):
-        if self.state.prompt is None:
-            msg = "No prompt to answer"
-            raise InvalidAnswerError(msg)
-
-        if answer not in self.state.prompt.options:
-            msg = f"Invalid answer {answer!r} for prompt {self.state.prompt!r}"
-            raise InvalidAnswerError(msg)
-
-        self.state.prompt_answer = answer
-
-    def set_mechanical_home_checked(self):
-        self.state.mechanical_home_checked = True
-
-    def set_visual_home_checked(self):
-        self.state.visual_home_checked = True
-
-    def set_nozzle_offsets_checked(self):
-        self.state.nozzle_offsets_checked = True
-
-    def set_feeders_checked(self):
-        self.state.feeders_checked = True
-
-    def set_boards_checked(self):
-        self.state.boards_checked = True
-
-    def set_complete(self):
-        self.state.complete = True
+    def set_mechanical_home_checked(self) -> None: ...
+    def set_visual_home_checked(self) -> None: ...
+    def set_nozzle_offsets_checked(self) -> None: ...
+    def set_feeders_checked(self) -> None: ...
+    def set_boards_checked(self) -> None: ...
+    def set_complete(self) -> None: ...
 
     def get_boards_and_fiducials_to_check(self) -> Mapping[str, Sequence[str]]: ...
     def get_feeders_to_check(self) -> Sequence[str]: ...
@@ -220,11 +219,82 @@ class IModel(Protocol):
     async def save_board_pose(self, board_name: str): ...
 
 
+class BaseModel(IModel):
+    state: State
+
+    @workflow.action
+    @override
+    def prompt(self, message: PromptMessage, options: PromptOptions) -> Generator[None, None, PromptAnswer | None]:
+        self.state.prompt_options = options
+        self.state.prompt_message = message
+
+        yield
+
+        return _check_answer_and_clear_prompt(self.state)
+
+    def answer_prompt(self, answer: PromptAnswer | str):
+        _check_and_set_prompt_answer(self.state, answer)
+
+    @override
+    def set_current_action(self, action: str | None):
+        self.state.current_action = action
+
+    @override
+    def set_context(
+        self,
+        camera: Literal["top", "bottom"] | None = None,
+        jogger: str | None = None,
+        nozzle: str | None = None,
+        board_name: str | None = None,
+        feeder_name: str | None = None,
+        fiducial_name: str | None = None,
+    ):
+        self.state.current_camera = camera
+        self.state.current_jogger = jogger
+        self.state.current_nozzle = nozzle
+        self.state.current_board_name = board_name
+        self.state.current_feeder_name = feeder_name
+        self.state.current_fiducial_name = fiducial_name
+
+    @override
+    def set_mechanical_home_checked(self):
+        self.state.mechanical_home_checked = True
+
+    @override
+    def set_visual_home_checked(self):
+        self.state.visual_home_checked = True
+
+    @override
+    def set_nozzle_offsets_checked(self):
+        self.state.nozzle_offsets_checked = True
+
+    @override
+    def set_feeders_checked(self):
+        self.state.feeders_checked = True
+
+    @override
+    def set_boards_checked(self):
+        self.state.boards_checked = True
+
+    @override
+    def set_complete(self):
+        self.state.complete = True
+
+
 @dataclass(kw_only=True)
 class State:
-    action: str | None = None
-    prompt: Prompt | None = None
-    prompt_answer: PromptAnswer | None = field(default=None, init=False)
+    current_action: str | None = None
+
+    prompt_message: PromptMessage | None = None
+    prompt_options: PromptOptions | None = None
+    prompt_answer: PromptAnswer | None = None
+
+    current_nozzle: str | None = None
+    current_feeder_name: str | None = None
+    current_board_name: str | None = None
+    current_fiducial_name: str | None = None
+    current_jogger: str | None = None
+    current_camera: Literal["top", "bottom"] | None = None
 
     mechanical_home_checked: bool = False
     visual_home_checked: bool = False
@@ -232,25 +302,6 @@ class State:
     feeders_checked: bool = False
     boards_checked: bool = False
     complete: bool = False
-
-    on_changed: Event[State] = field(init=False, repr=False)
-    _on_changed: Emitter = field(repr=False, default_factory=Emitter)
-
-    def __post_init__(self):
-        self.on_changed = self._on_changed.event
-
-    @override
-    def __setattr__(self, name: str, value: Any) -> None:
-        super().__setattr__(name, value)
-        if hasattr(self, "_on_changed"):
-            self._on_changed.fire(self)
-
-
-@dataclass
-class Prompt:
-    message: PromptMessage
-    options: PromptOptions
-    context: dict[str, str] | None = field(default=None)
 
 
 type PromptOption = Literal["cancel", "yes", "confirm", "skip", "retry", "continue"]
@@ -278,39 +329,82 @@ class InvalidAnswerError(Exception):
     """Answer to workflow prompt is invalid."""
 
 
+def _check_prompt_answer(
+    answer: PromptAnswer | str | None, *, message: PromptMessage | None, options: PromptOptions | None
+) -> TypeIs[PromptAnswer]:
+    if message is None:
+        msg = "No prompt to answer"
+        raise InvalidAnswerError(msg)
+
+    if not options:
+        msg = "No valid options"
+        raise InvalidAnswerError(msg)
+
+    if answer is None:
+        msg = "Expected an answer, got None"
+        raise InvalidAnswerError(msg)
+
+    if answer not in options:
+        msg = f"Invalid answer {answer!r} for prompt {message!r}, expected one of {', '.join(options)}"
+        raise InvalidAnswerError(msg)
+
+    return True
+
+
+def _check_and_set_prompt_answer(state: State, answer: PromptAnswer | str):
+    if not _check_prompt_answer(answer, message=state.prompt_message, options=state.prompt_options):
+        raise AssertionError()
+    state.prompt_answer = answer
+
+
+def _check_answer_and_clear_prompt(state: State):
+    answer = state.prompt_answer
+
+    if not _check_prompt_answer(answer, message=state.prompt_message, options=state.prompt_options):
+        raise AssertionError()
+
+    state.prompt_message = None
+    state.prompt_options = None
+    state.prompt_answer = None
+
+    return answer
+
+
 def assert_prompt(
-    prompt: Prompt | None,
+    state: State,
     match_message: PromptMessage | str,
     match_options: tuple[PromptOption | str | EllipsisType, ...] = (),
     match_context: dict[str, str | EllipsisType] | None = None,
 ) -> None:
     __tracebackhide__ = True
 
-    assert prompt is not None, "expected prompt, got None"
-    message, options, context = prompt.message, prompt.options, prompt.context
+    assert state.prompt_message is not None, "expected prompt, got None"
+    message, options = state.prompt_message, state.prompt_options
 
     assert message == match_message, f"prompt message {message!r} did not match {match_message!r}"
 
     if match_options:
         options_message_common = f"expected options to be {match_options!r}, got {options!r}"
 
-        for match_option, option in zip_longest(match_options, options):
+        assert options, f"{options_message_common}, actual is empty"
+
+        for n, (match_option, option) in enumerate(zip_longest(match_options, options)):
             if match_option is ...:
                 break
 
             assert match_option is not None, f"{options_message_common}, expected is shorter"
             assert option is not None, f"{options_message_common}, expected is longer"
             assert re.search(match_option, option), (
-                f"{options_message_common}, option {option!r} did not match {match_option!r}"
+                f"{options_message_common}, expected options[{n}] to be {match_option!r} but got {option!r}"
             )
 
-    if match_context is not None:
-        options_context_common = f"expected context to be {match_context!r}, got {context!r}"
-        context = context or {}
+    if match_context:
+        for key, match_value in match_context.items():
+            assert hasattr(state, key), f"state does not have a property named {key!r}"
+            value = getattr(state, key)
 
-        for key, value in match_context.items():
-            assert key in context, f"{options_context_common}, missing key {key!r}"
-            if value is not ...:
-                assert context[key] == value, (
-                    f"{options_context_common}, key {key!r} had value {context[key]!r}, expected {value!r}"
-                )
+            if match_value is ...:
+                assert value is not None, f"expected {key} to not be None"
+                continue
+
+            assert value == match_value, f"expected {key} to be {match_value!r}, got {value!r}"

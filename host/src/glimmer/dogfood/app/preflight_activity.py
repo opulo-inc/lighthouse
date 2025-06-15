@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, override
 
 from glimmer.common import itertools_ext
-from glimmer.common.canvas2d import SupportsToImage
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
 from glimmer.dogfood.core import workflow
 from glimmer.dogfood.core.activity import IActivity
@@ -32,16 +32,9 @@ from . import preflight_workflow
 from .activity_context import ActivityContext
 
 
-@dataclass
-class PreflightUIState:
-    action: str | None = None
-    prompt: preflight_workflow.Prompt | None = None
-    mechanical_home_checked: bool = False
-    visual_home_checked: bool = False
-    nozzle_offsets_checked: bool = False
-    feeders_checked: bool = False
-    boards_checked: bool = False
-    complete: bool = False
+@dataclass(kw_only=True)
+class PreflightUIState(preflight_workflow.State):
+    pass
 
 
 @dataclass
@@ -49,9 +42,9 @@ class PreflightActivity(IActivity):
     name: ClassVar[str] = "preflight"
     context: ActivityContext
 
-    _workflow_model: _WorkflowModel = field(init=False)
-    _workflow_state: preflight_workflow.State = field(init=False, default_factory=preflight_workflow.State)
     _workflow: preflight_workflow.Workflow = field(init=False)
+    _workflow_state: preflight_workflow.State = field(init=False, default_factory=preflight_workflow.State)
+    _workflow_model: _WorkflowModel = field(init=False)
     _workflow_runner: preflight_workflow.Runner = field(init=False)
 
     def __post_init__(self):
@@ -61,61 +54,48 @@ class PreflightActivity(IActivity):
 
     @override
     def enter(self) -> None:
-        self._workflow_state.on_changed(lambda state: self.context.on_state_changed.fire())
+        self._notify_state_changed()
         self._step()
 
     @override
     def exit(self) -> None:
         self._workflow_runner.cancel()
-        self.context.on_state_changed.fire()
+        self._notify_state_changed()
 
     def get_ui_state(self) -> PreflightUIState:
         state = self._workflow_model.state
-        last_action = self._workflow_runner.last_action
+        return PreflightUIState(**dataclasses.asdict(state))
 
-        return PreflightUIState(
-            action=last_action.name if last_action else None,
-            prompt=state.prompt,
-            mechanical_home_checked=state.mechanical_home_checked,
-            visual_home_checked=state.visual_home_checked,
-            nozzle_offsets_checked=state.nozzle_offsets_checked,
-            feeders_checked=state.feeders_checked,
-            boards_checked=state.boards_checked,
-            complete=state.complete,
-        )
+    def _notify_state_changed(self):
+        self.context.on_state_changed.fire()
 
     def _step(self) -> workflow.IAction | None:
         # Step through the workflow, running any action methods until we reach a prompt or the end of the workflow.
         # Stepping through this way lets us update the UI state before and after each action, which could be
         # long-running function.
         action = None
+
         for action in self._workflow_runner.continue_until_prompt():
-            self._workflow_model.state.action = action.name
+            # HACK/TODO: This is a little gross because it calls directly into the model to set some state. Ideally,
+            # setting the "current_action" state property would be handled internally as the model works through its
+            # actions.
+            self._workflow_model.set_current_action(action.name)
+            self._notify_state_changed()
+
+        # TODO: Figure out a better way to communicate this.
+        if self._workflow_runner.complete():
+            action = None
+            self._workflow_model.set_current_action(None)
+            self._notify_state_changed()
 
         return action
 
-    def get_prompt(self) -> preflight_workflow.Prompt | None:
-        return self._workflow_state.prompt
-
-    def answer_prompt(self, response: str) -> preflight_workflow.Prompt | None:
+    def answer_prompt(self, response: str) -> None:
         self._workflow_model.answer_prompt(response)
         self._step()
 
     def cancel(self) -> None:
         self.context.activity_manager.change_activity("default")
-
-    def get_visual_home_image(self) -> str | None:
-        if (image := self._workflow_model.visual_home_image) is None:
-            return None
-        return image.to_image().to_data_url("image/png")
-
-    def get_nozzle_offset_calibration_image(self) -> str | None:
-        if (image := self._workflow_model.nozzle_offset_calibration_image) is None:
-            return None
-        return image.to_image().to_data_url("image/png")
-
-    def get_fiducial_image(self) -> SupportsToImage | None:
-        return self._workflow_model.fiducial_calibration_image
 
     def jog_head(self, d_xy: Vec2Like):
         self.context.lumen.pnp.move_xy_relative(*d_xy, safe_z=True)
@@ -132,14 +112,10 @@ class PreflightActivity(IActivity):
         self.context.activity_manager.change_activity("flight")
 
 
-@dataclass(kw_only=True)
-class _WorkflowModel(preflight_workflow.IModel):
+@dataclass(kw_only=True, slots=True)
+class _WorkflowModel(preflight_workflow.BaseModel):
     state: preflight_workflow.State
     context: ActivityContext
-
-    visual_home_image: SupportsToImage | None = field(init=False, default=None)
-    nozzle_offset_calibration_image: SupportsToImage | None = field(init=False, default=None)
-    fiducial_calibration_image: SupportsToImage | None = field(init=False, default=None)
 
     @property
     def job_config(self) -> JobConfig:
@@ -195,8 +171,8 @@ class _WorkflowModel(preflight_workflow.IModel):
         except (PickAndPlaceError, DetectionError):
             return False
 
-        self.visual_home_image = result.annotated_image
         self.report.add(VisuallyHomed.create_from_result(result))
+        self.context.set_vision_snapshot(result.annotated_image)
 
         return True
 
@@ -204,8 +180,9 @@ class _WorkflowModel(preflight_workflow.IModel):
     @override
     def calibrate_nozzle_offset(self, nozzle: str):
         result = self.pnp.calibrate_nozzle_offset(nozzle)
-        self.nozzle_offset_calibration_image = result.annotated_image
+
         self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle))
+        self.context.set_vision_snapshot(result.annotated_image)
 
     @workflow.action
     @override
@@ -226,12 +203,12 @@ class _WorkflowModel(preflight_workflow.IModel):
         world_position = result.final_position
         self.context.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
 
-        self.fiducial_calibration_image = result.annotated_image
         self.report.add(
             MeasuredFiducial.create_from_result(
                 result=result, board_name=board_name, fiducial_reference=fiducial_reference
             )
         )
+        self.context.set_vision_snapshot(result.annotated_image)
 
     @workflow.action
     @override
