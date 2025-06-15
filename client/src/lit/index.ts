@@ -8,10 +8,10 @@ export * from "./aliases";
 export { DisposableController } from "./disposable";
 export { HasElementInternals, internals } from "./element-internals";
 export {
-    IsFormAssociated,
     getFormState,
     getFormValidity,
     getFormValue,
+    IsFormAssociated,
     onReportValidity,
     updateFormValidity,
     updateFormValue,
@@ -19,7 +19,7 @@ export {
     type FormRestoreState,
     type FormValue,
 } from "./form-associated";
-export { SlotPresenceController, defaultSlot } from "./has-slot";
+export { defaultSlot, SlotPresenceController } from "./has-slot";
 export {
     KeyboardFocusEvent,
     KeyboardNavigationController,
@@ -38,4 +38,6 @@ export {
 } from "./route";
 export { HasMultiSelection, HasSingleOrMultiSelection, HasSingleSelection, IsSelectable } from "./selectable";
 export { attribute, booleanAttribute, dotProperty, element, numberAttribute } from "./shortcuts";
+export { spreadEvents } from "./spread-events";
+export { spreadProps } from "./spread-props";
 export { applyStyleMap } from "./style-map";
