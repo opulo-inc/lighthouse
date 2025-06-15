@@ -14,6 +14,7 @@ import { connectionStore, initializeWithDefaultConnection, type ConnectionState 
 import "./activities/dogfood-default-activity";
 import "./activities/dogfood-preflight-activity";
 
+import { cameraioStore } from "@glimmer/stores/cameraio";
 import appStyles from "./dogfood-app.styles";
 import { dogfoodStore } from "./stores/dogfood";
 
@@ -37,6 +38,7 @@ export class GlDogfoodApp extends GlimmerElement {
         (async () => {
             await initializeWithDefaultConnection().connect();
             dogfoodStore.get().initialize();
+            cameraioStore.get().initialize();
         })().catch((error) => {
             console.error(error);
         });
