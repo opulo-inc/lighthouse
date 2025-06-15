@@ -19,6 +19,7 @@ class CameraIOShell(ICameraIO):
 
     simulator_: Simulator
     state_: CameraIOState = field(default_factory=CameraIOState)
+    vision_snapshot_: IImageBitmap | None = None
 
     @override
     def state(self) -> CameraIOState:
@@ -37,3 +38,7 @@ class CameraIOShell(ICameraIO):
                 return self.simulator_.visualizer.render_bottom()
             case _:
                 raise SnapshotError()
+
+    @override
+    def set_vision_snapshot(self, snapshot: IImageBitmap):
+        self.vision_snapshot_ = snapshot
