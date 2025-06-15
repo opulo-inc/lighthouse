@@ -15,23 +15,25 @@ export type UIState = {
 };
 
 export type PreflightUIState = {
-    action: string;
+    current_action: string | null;
+
+    prompt_message?: string;
+    prompt_options?: string[];
+
+    current_nozzle?: "left" | "right";
+    current_feeder_name?: string;
+    current_board_name?: string;
+    current_fiducial_name?: string;
+    current_jogger?: "head" | "left" | "right";
+    current_camera?: "top" | "bottom";
+
     mechanical_home_checked: boolean;
     visual_home_checked: boolean;
     nozzle_offsets_checked: boolean;
     feeders_checked: boolean;
     boards_checked: boolean;
     complete: boolean;
-    prompt: PreflightPrompt | null;
 };
-
-export type PreflightPrompt = {
-    message: string;
-    options: string[];
-    context: PreflightPromptContext;
-};
-
-type PreflightPromptContext = Record<string, string>;
 
 export type FlightProgressReport = {
     message: string;
@@ -128,7 +130,7 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         current_activity: "empty",
         flight_progress: null,
         preflight: {
-            action: "",
+            current_action: "",
             mechanical_home_checked: false,
             visual_home_checked: false,
             nozzle_offsets_checked: false,
