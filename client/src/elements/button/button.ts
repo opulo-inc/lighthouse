@@ -142,6 +142,14 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
     trailingIcon: string | undefined = undefined;
 
     /**
+     * An icon to display inside the button, *after* any text inside the button, when it's checked.
+     *
+     * Shown in place of the trailing icon.
+     */
+    @attribute()
+    checkedTrailingIcon: string | undefined = undefined;
+
+    /**
      * Mark this button as loading.
      *
      * Loading buttons show a spinning indicator to the user and also prevent
@@ -194,7 +202,8 @@ export class GlButton extends IsInvoker(IsFormAssociated(GlimmerElement)) {
 
         const iconName = this.checked ? (this.checkedIcon ?? this.icon) : this.icon;
         const icon = iconName ? html`<gl-icon>${iconName}</gl-icon>` : nothing;
-        const trailingIcon = this.trailingIcon ? html`<gl-icon>${this.trailingIcon}</gl-icon>` : nothing;
+        const trailingIconName = this.checked ? (this.checkedTrailingIcon ?? this.trailingIcon) : this.trailingIcon;
+        const trailingIcon = trailingIconName ? html`<gl-icon>${trailingIconName}</gl-icon>` : nothing;
         const iconOnly = (icon || trailingIcon) && !this._slots.has();
 
         const spinner = this.loading ? html`<gl-icon spin></gl-icon>` : nothing;
