@@ -12,6 +12,7 @@ import { LocationHashSource, RouteController, element, html } from "@glimmer/lit
 import { connectionStore, initializeWithDefaultConnection, type ConnectionState } from "@glimmer/stores/connection";
 
 import "./activities/default-activity";
+import "./activities/flight-activity";
 import "./activities/preflight-activity";
 
 import { cameraioStore } from "@glimmer/stores/cameraio";
@@ -105,7 +106,7 @@ export class GlDogfoodApp extends GlimmerElement {
             case "preflight":
                 return html`<gl-dogfood-preflight-activity></gl-dogfood-preflight-activity>`;
             case "flight":
-                return html`<div>Flight (TODO)</div>`;
+                return html`<gl-dogfood-flight-activity></gl-dogfood-flight-activity>`;
             default:
                 return html`<div>
                     Hrm, something went wrong- current activity is ${currentActivity} which isn't handled by the UI.

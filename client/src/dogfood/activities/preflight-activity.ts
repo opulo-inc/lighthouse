@@ -30,7 +30,6 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header">
                 <span slot="title">Preflight</span>
-                <span slot="tabs">action: ${state.current_action}</span>
             </gl-workbench-header>
             <gl-sidenav slot="nav">
                 ${this._renderSideNavItem("Mechanical home", state.mechanical_home_checked, true)}
