@@ -83,10 +83,12 @@ class PreflightActivity(IActivity):
             self._notify_state_changed()
 
         # TODO: Figure out a better way to communicate this.
-        if self._workflow_runner.complete():
-            action = None
+        if self._workflow_state.complete:
             self._workflow_model.set_current_action(None)
-            self._notify_state_changed()
+            self.context.activity_manager.change_activity("flight")
+        elif self._workflow_state.cancelled:
+            self._workflow_model.set_current_action(None)
+            self.context.activity_manager.change_activity("default")
 
         return action
 
@@ -132,10 +134,6 @@ class PreflightActivity(IActivity):
         self._notify_state_changed()
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
-
-    def start_flight(self) -> None:
-        # TODO: Check that preflight is complete before starting flight.
-        self.context.activity_manager.change_activity("flight")
 
 
 @dataclass(kw_only=True, slots=True)

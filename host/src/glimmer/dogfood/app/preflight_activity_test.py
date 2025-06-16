@@ -268,8 +268,7 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
 
         activity.answer_prompt("confirm")
 
-    assert activity.get_ui_state().complete is True, "should have completed the preflight workflow"
-
+    # Should have saved the board pose
     pose = context.board_poses.get("ftp")
     assert pose is not None
     assert pose.world_position.is_close(Vec2(300, 200), 1e-3), (
@@ -278,3 +277,9 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
     assert pose.world_rotation.degrees == pytest.approx(0, 1e-1, 1e-1), (
         "should have set the board rotation close to the simulated board rotation"
     )
+
+    # Should now ask to start flight
+    assert_prompt(activity, PromptMessage.ask_start_flight, ("continue",))
+    activity.answer_prompt("continue")
+
+    assert activity.get_ui_state().complete is True, "should have completed the preflight workflow"

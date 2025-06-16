@@ -20,7 +20,7 @@ from glimmer.dogfood.core import workflow
 class Workflow:
     model: IModel
 
-    async def run(self):
+    async def run(self) -> None:
         self.model.set_context()
 
         await self.check_mechanical_home()
@@ -38,7 +38,7 @@ class Workflow:
         await self.check_boards()
         self.model.set_boards_checked()
 
-        self.model.set_complete()
+        await self.check_flight()
 
     __call__ = run
 
@@ -157,6 +157,13 @@ class Workflow:
 
         await self.model.save_board_pose(board_name)
 
+    async def check_flight(self):
+        if await self._prompt_continue(PromptMessage.ask_start_flight):
+            self.model.set_complete()
+            return
+
+        self.model.set_cancelled()
+
     async def _prompt(self, message: PromptMessage, options: PromptOptions) -> PromptAnswer | None:
         return await self.model.prompt(message, options)
 
@@ -207,6 +214,7 @@ class IModel(Protocol):
     def set_feeders_checked(self) -> None: ...
     def set_boards_checked(self) -> None: ...
     def set_complete(self) -> None: ...
+    def set_cancelled(self) -> None: ...
 
     def get_boards_and_fiducials_to_check(self) -> Mapping[str, Sequence[str]]: ...
     def get_feeders_to_check(self) -> Sequence[str]: ...
@@ -292,6 +300,10 @@ class BaseModel(IModel):
     def set_complete(self):
         self.state.complete = True
 
+    @override
+    def set_cancelled(self):
+        self.state.cancelled = True
+
 
 @dataclass(kw_only=True)
 class State:
@@ -320,6 +332,7 @@ class State:
     feeders_checked: bool = False
     boards_checked: bool = False
     complete: bool = False
+    cancelled: bool = False
 
 
 type NozzleName = Literal["left", "right"]
@@ -346,6 +359,7 @@ class PromptMessage(enum.StrEnum):
     ask_check_board_pose = enum.auto()
     retry_fiducial_location = enum.auto()
     confirm_fiducial_location = enum.auto()
+    ask_start_flight = enum.auto()
 
 
 class InvalidAnswerError(Exception):

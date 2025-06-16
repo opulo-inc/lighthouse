@@ -64,7 +64,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
 
         const [action_name, action_state] = current_action.split(":", 2);
 
-        let content = html`Unknown state <code>${state}</code>`;
+        let content: TemplateResult | typeof nothing = nothing;
         switch (action_state) {
             case "enter":
                 content = html`Starting...`;
@@ -75,6 +75,9 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
             case "exit":
                 content = html`Finishing...`;
                 break;
+            default:
+                console.log(state);
+                content = html`Unknown state <code>${current_action}</code>`;
         }
 
         return html`<gl-panel icon="progress_activity" class="step busy">
@@ -205,6 +208,10 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 title = `Locate ${current_board_name} : ${current_fiducial_name}`;
                 content = html`Unable to locate fiducial <code>${current_fiducial_name}</code> for
                     <code>${current_board_name}</code>, adjust machine position and retry.`;
+                break;
+            case "ask_start_flight":
+                title = "Ready for takeoff?";
+                content = html`<p>All preflight checks have been completed. Start job?</p>`;
                 break;
         }
 
