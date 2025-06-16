@@ -80,7 +80,6 @@ class PreflightActivity(IActivity):
             # setting the "current_action" state property would be handled internally as the model works through its
             # actions.
             self._workflow_model.set_current_action(action.name)
-            self._workflow_state.was_jogged = False
             self._notify_state_changed()
 
         # TODO: Figure out a better way to communicate this.
@@ -188,10 +187,11 @@ class _WorkflowModel(preflight_workflow.BaseModel):
     @workflow.action
     @override
     def visual_home(self) -> bool:
+        was_jogged = self.state.was_jogged
         self.state.current_detection_error = None
 
         try:
-            result = self.pnp.calibrate_xy()
+            result = self.pnp.calibrate_xy(use_current_position=was_jogged)
 
         except (PickAndPlaceError, DetectionError) as err:
             # TODO: This should still be added to the report.
@@ -200,6 +200,7 @@ class _WorkflowModel(preflight_workflow.BaseModel):
 
         finally:
             self.state.last_measurement_position = self.pnp.head_position()
+            self.state.was_jogged = False
 
         self.report.add(VisuallyHomed.create_from_result(result))
         self.context.set_vision_snapshot(result.annotated_image)
@@ -209,10 +210,11 @@ class _WorkflowModel(preflight_workflow.BaseModel):
     @workflow.action
     @override
     def calibrate_nozzle_offset(self, nozzle: str) -> bool:
+        was_jogged = self.state.was_jogged
         self.state.current_detection_error = None
 
         try:
-            result = self.pnp.calibrate_nozzle_offset(nozzle)
+            result = self.pnp.calibrate_nozzle_offset(nozzle, use_current_position=was_jogged)
 
         except (PickAndPlaceError, DetectionError) as err:
             # TODO: This should still be added to the report.
@@ -221,6 +223,7 @@ class _WorkflowModel(preflight_workflow.BaseModel):
 
         finally:
             self.state.last_measurement_position = self.pnp.nozzle_position(nozzle).xy
+            self.state.was_jogged = False
 
         self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle))
         self.context.set_vision_snapshot(result.annotated_image)
@@ -230,13 +233,13 @@ class _WorkflowModel(preflight_workflow.BaseModel):
     @workflow.action
     @override
     def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> bool:
+        was_jogged = self.state.was_jogged
         self.state.current_detection_error = None
 
         rough_pose = self.job_config.boards[board_name].fiducial_rough_pose(fiducial_reference)
         board_position = rough_pose.local_position
 
-        # TODO: Allow using the head position instead of the rough fiducial position
-        rough_position = rough_pose.world_position
+        rough_position = rough_pose.world_position if not was_jogged else self.pnp.head_position()
 
         # TODO: pull diameter, light sensitivity, and iterations from configuration
         detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
@@ -253,6 +256,7 @@ class _WorkflowModel(preflight_workflow.BaseModel):
 
         finally:
             self.state.last_measurement_position = self.pnp.head_position()
+            self.state.was_jogged = False
 
         world_position = result.final_position
         self.context.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
