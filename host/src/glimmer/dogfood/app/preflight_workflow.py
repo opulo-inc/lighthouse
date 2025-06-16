@@ -12,6 +12,7 @@ from itertools import zip_longest
 from types import EllipsisType
 from typing import Literal, Protocol, TypeIs, override
 
+from glimmer.common.geometry import Vec2Like
 from glimmer.dogfood.core import workflow
 
 
@@ -77,7 +78,7 @@ class Workflow:
         for nozzle in ("left", "right"):
             await self.check_nozzle_offset(nozzle)
 
-    async def check_nozzle_offset(self, nozzle: str):
+    async def check_nozzle_offset(self, nozzle: NozzleName):
         self.model.set_context(nozzle=nozzle, camera="bottom", jogger=nozzle)
 
         while True:
@@ -189,9 +190,9 @@ class IModel(Protocol):
 
     def set_context(
         self,
-        camera: Literal["top", "bottom"] | None = None,
-        jogger: str | None = None,
-        nozzle: str | None = None,
+        camera: CameraName | None = None,
+        jogger: JoggerName | None = None,
+        nozzle: NozzleName | None = None,
         board_name: str | None = None,
         feeder_name: str | None = None,
         fiducial_name: str | None = None,
@@ -248,9 +249,9 @@ class BaseModel(IModel):
     @override
     def set_context(
         self,
-        camera: Literal["top", "bottom"] | None = None,
-        jogger: str | None = None,
-        nozzle: str | None = None,
+        camera: CameraName | None = None,
+        jogger: JoggerName | None = None,
+        nozzle: NozzleName | None = None,
         board_name: str | None = None,
         feeder_name: str | None = None,
         fiducial_name: str | None = None,
@@ -296,12 +297,17 @@ class State:
     prompt_options: PromptOptions | None = None
     prompt_answer: PromptAnswer | None = None
 
-    current_nozzle: str | None = None
+    current_nozzle: NozzleName | None = None
     current_feeder_name: str | None = None
     current_board_name: str | None = None
     current_fiducial_name: str | None = None
-    current_jogger: str | None = None
-    current_camera: Literal["top", "bottom"] | None = None
+    current_jogger: JoggerName | None = None
+    current_camera: CameraName | None = None
+
+    # TODO: This technically shouldn't be here, as the workflow nor the base model needs to know about this, however,
+    # the activity's implementation of IModel does.
+    last_measurement_position: Vec2Like | None = None
+    was_jogged: bool = False
 
     mechanical_home_checked: bool = False
     visual_home_checked: bool = False
@@ -311,6 +317,9 @@ class State:
     complete: bool = False
 
 
+type NozzleName = Literal["left", "right"]
+type JoggerName = Literal["left", "right", "head"]
+type CameraName = Literal["top", "bottom"]
 type PromptOption = Literal["cancel", "yes", "confirm", "skip", "retry", "continue"]
 type PromptOptions = tuple[PromptOption, ...]
 type PromptAnswer = PromptOption
