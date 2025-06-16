@@ -85,11 +85,20 @@ export type JobConfig = {
 export type BoardConfig = {
     name: string;
     is_enabled: boolean;
+    fiducials: Record<string, FiducialConfig>;
     placements: Record<string, PlacementConfig>;
     rough_position: [number, number];
     rough_rotation: number; // TODO: Is this correct?
 
     use_visual_positioning: boolean;
+};
+
+export type FiducialConfig = {
+    reference: string;
+    position: [number, number];
+    diameter: number;
+    light_sensitivity: number;
+    is_enabled: boolean;
 };
 
 export type PlacementConfig = {
@@ -131,7 +140,8 @@ export type DogfoodActions = {
     initialize: () => void;
     getUIState: () => Promise<UIState>;
     setBoardEnabled: (board_name: string, enabled: boolean) => Promise<void>;
-    setPlacementEnabled: (board_name: string, placement_name: string, enabled: boolean) => Promise<void>;
+    setFiducialEnabled: (board_name: string, fiducial_name: string, enabled: boolean) => Promise<void>;
+    setPlacementEnabled: (board_name: string, placement_reference: string, enabled: boolean) => Promise<void>;
     setFeederEnabled: (feeder_name: string, enabled: boolean) => Promise<void>;
     setFeederPart: (feeder_name: string, part_name: string) => Promise<void>;
     setFeederPickXYZ: (feeder_name: string, pick_xyz: [number, number, number]) => Promise<void>;
@@ -207,6 +217,13 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         setBoardEnabled: async (board_name: string, enabled: boolean) => {
             await connectionCall("dogfood.default.set_board_enabled", {
                 board_name,
+                enabled,
+            });
+        },
+        setFiducialEnabled: async (board_name: string, fiducial_name: string, enabled: boolean) => {
+            await connectionCall("dogfood.default.set_fiducial_enabled", {
+                board_name,
+                fiducial_name,
                 enabled,
             });
         },

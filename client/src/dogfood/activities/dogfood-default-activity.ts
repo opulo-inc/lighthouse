@@ -104,9 +104,51 @@ export class GlDogfoodDefaultActivity extends GlimmerElement {
             <gl-stack horizontal spacing="1" slot="actions">Actions</gl-stack>
             <gl-stack vertical>
                 <gl-stack grow="1"> ${propertiesTable} </gl-stack>
+                <gl-stack grow="1"> ${this._renderFiducialsTable(boardConfig)} </gl-stack>
                 <gl-stack grow="1"> ${this._renderPlacementsTable(boardConfig)} </gl-stack>
             </gl-stack>
         `;
+    }
+    private _renderFiducialsTable(boardConfig: BoardConfig) {
+        return renderTable({
+            headers: [
+                "#",
+                "Ref",
+                { text: "X", align: "right" },
+                { text: "Y", align: "right" },
+                { text: "Diameter", align: "right" },
+                { text: "Enabled", align: "right" },
+            ],
+            body: Object.values(boardConfig.fiducials).map((fiducial, index) => {
+                const isEnabled = fiducial.is_enabled;
+                return html`<tr
+                    class=${classMap({ placement: true, "status-active": isEnabled, "status-inactive": !isEnabled })}>
+                    <td>${index + 1}</td>
+                    <td>${fiducial.reference}</td>
+                    <td align="right">
+                        <code>${fiducial.position[0].toFixed(2)}</code>
+                    </td>
+                    <td align="right">
+                        <code>${fiducial.position[1].toFixed(2)}</code>
+                    </td>
+                    <td align="right">
+                        <code>${fiducial.diameter.toFixed(2)}</code>
+                    </td>
+                    <td align="right">
+                        <gl-button
+                            data-board-name="${boardConfig.name}"
+                            data-fiducial-name="${fiducial.reference}"
+                            name="enabled"
+                            toggle
+                            icon="check_box_outline_blank"
+                            checked-icon="check"
+                            ?checked=${isEnabled}
+                            ?disabled=${!boardConfig.is_enabled}></gl-button>
+                    </td>
+                </tr> `;
+            }),
+            buttonClickHandler: this._handleBoardFiducialAction,
+        });
     }
 
     private _renderPlacementsTable(boardConfig: BoardConfig) {
@@ -169,6 +211,19 @@ export class GlDogfoodDefaultActivity extends GlimmerElement {
             return;
         }
         await dogfoodStore.get().setBoardEnabled(boardName, checked);
+    };
+    private _handleBoardFiducialAction = async (e: ButtonClickEvent) => {
+        const {
+            source: {
+                name: action,
+                dataset: { fiducialName, boardName },
+                checked,
+            },
+        } = e;
+        if (!boardName || !fiducialName || !action) {
+            return;
+        }
+        await dogfoodStore.get().setFiducialEnabled(boardName, fiducialName, checked);
     };
 
     private _handleBoardPlacementAction = async (e: ButtonClickEvent) => {
