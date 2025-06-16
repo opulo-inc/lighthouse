@@ -12,8 +12,8 @@ import { useSelector } from "@glimmer/common/yrsa";
 import { dogfoodStore, type PreflightUIState } from "../stores/dogfood";
 import styles from "./dogfood-preflight-activity.styles";
 
-import type { CameraName } from "@glimmer/stores/cameraio";
 import "./camera-preview";
+import "./jogger";
 
 @element
 export class GlDogfoodPreflightActivity extends GlimmerElement {
@@ -23,6 +23,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         this,
         dogfoodStore.select(({ preflight }) => preflight),
     );
+
     override render() {
         const state = this._state.get();
 
@@ -87,17 +88,8 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 
     private _renderPromptStep(state: PreflightUIState) {
-        const {
-            prompt_message,
-            prompt_options,
-            current_nozzle,
-            current_feeder_name,
-            current_board_name,
-            current_fiducial_name,
-            current_jogger,
-            current_camera,
-            current_detection_error,
-        } = { ...state, ...{} };
+        const { prompt_message, current_nozzle, current_feeder_name, current_board_name, current_fiducial_name } =
+            state;
 
         let title = prompt_message ?? "unknown";
         let content = html`unknown prompt: ${prompt_message}`;
@@ -176,35 +168,37 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 break;
         }
 
-        return this._renderPromptStepHelper({
-            title,
-            content,
-            options: prompt_options,
-            camera: current_camera,
-            jogger: current_jogger,
-            error: current_detection_error,
-        });
+        return this._renderPromptStepHelper(
+            {
+                title,
+                content,
+            },
+            state,
+        );
     }
 
-    private _renderPromptStepHelper({ title, content, options, jogger, error, camera }: PromptStep) {
-        const errorTmpl = error
-            ? html`<gl-message variant="danger" icon="error">
-                  <code>${error}</code>
-              </gl-message>`
-            : nothing;
+    private _renderPromptStepHelper({ title, content }: PromptStep, state: PreflightUIState) {
+        const { current_jogger, current_camera, prompt_options, current_detection_error, was_jogged } = state;
+
+        const showLiveCamera = !!current_detection_error || was_jogged;
 
         return html`<gl-panel class="step prompt">
             <div slot="title">${title}</div>
-            <slot>
-                ${errorTmpl}
-                <p>${content}</p>
-                ${camera
-                    ? html`<gl-dogfood-camera-preview
-                          live="${camera}"
-                          ?show-live=${!!error}></gl-dogfood-camera-preview>`
+            <gl-stack>
+                ${current_detection_error
+                    ? html`<gl-message variant="danger" icon="error">
+                          <code>${current_detection_error}</code>
+                      </gl-message>`
                     : nothing}
-            </slot>
-            ${this._renderStepButtons(options)}
+                <p>${content}</p>
+                ${current_camera
+                    ? html`<gl-dogfood-camera-preview
+                          live="${current_camera}"
+                          ?show-live=${showLiveCamera}></gl-dogfood-camera-preview>`
+                    : nothing}
+                ${current_jogger ? html`<gl-dogfood-jogger which=${current_jogger}></gl-dogfood-jogger>` : nothing}
+            </gl-stack>
+            ${this._renderStepButtons(prompt_options)}
         </gl-panel>`;
     }
 
@@ -250,8 +244,4 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
 type PromptStep = {
     title: string;
     content: TemplateResult | string;
-    options: string[] | undefined;
-    error: string | null | undefined;
-    camera: CameraName | null | undefined;
-    jogger: "head" | "left" | "right" | null | undefined;
 };
