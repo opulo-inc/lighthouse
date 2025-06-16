@@ -20,9 +20,6 @@ export default css`
         --placeholder-fg: var(--input-placeholder-fg);
         --disabled-fg: var(--input-disabled-fg);
         --disabled-bg: var(--input-disabled-bg);
-        --focus-color: var(--focus-color);
-        --focus-outline: var(--focus-outline);
-        --error-outline: var(--error-outline);
 
         overflow-x: hidden;
         display: block;

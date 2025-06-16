@@ -20,10 +20,6 @@ export default css`
         --placeholder-fg: var(--input-placeholder-fg);
         --disabled-fg: var(--input-disabled-fg);
         --disabled-bg: var(--input-disabled-bg);
-        --focus-color: var(--focus-color);
-
-        --focus-outline: 1px solid var(--focus-color);
-        --error-outline: 1px solid var(--error-msg-bg, transparent);
 
         display: block;
         flex: 1;
