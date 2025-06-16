@@ -11,7 +11,7 @@ import { classMap, element, html } from "@glimmer/lit";
 import { useSelector } from "@glimmer/common/yrsa";
 import { renderTable } from "@glimmer/workbenches/base";
 import { dogfoodStore, type BoardConfig, type FeedersConfig, type JobConfig } from "../stores/dogfood";
-import styles from "./dogfood-default-activity.styles";
+import styles from "./default-activity.styles";
 
 @element
 export class GlDogfoodDefaultActivity extends GlimmerElement {

@@ -11,11 +11,11 @@ import { GlimmerElement } from "@glimmer/elements";
 import { LocationHashSource, RouteController, element, html } from "@glimmer/lit";
 import { connectionStore, initializeWithDefaultConnection, type ConnectionState } from "@glimmer/stores/connection";
 
-import "./activities/dogfood-default-activity";
-import "./activities/dogfood-preflight-activity";
+import "./activities/default-activity";
+import "./activities/preflight-activity";
 
 import { cameraioStore } from "@glimmer/stores/cameraio";
-import appStyles from "./dogfood-app.styles";
+import appStyles from "./app.styles";
 import { dogfoodStore } from "./stores/dogfood";
 
 @element

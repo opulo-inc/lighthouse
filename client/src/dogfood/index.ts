@@ -4,4 +4,4 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
-export { GlDogfoodApp } from "./dogfood-app";
+export { GlDogfoodApp } from "./app";

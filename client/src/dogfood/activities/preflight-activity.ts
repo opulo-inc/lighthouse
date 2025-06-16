@@ -10,7 +10,7 @@ import { element, html, nothing, type TemplateResult } from "@glimmer/lit";
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { useSelector } from "@glimmer/common/yrsa";
 import { dogfoodStore, type PreflightUIState } from "../stores/dogfood";
-import styles from "./dogfood-preflight-activity.styles";
+import styles from "./preflight-activity.styles";
 
 import "./camera-preview";
 import "./jogger";
