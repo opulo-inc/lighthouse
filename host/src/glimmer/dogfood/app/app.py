@@ -101,7 +101,7 @@ class DogfoodApp:
                 pass
 
         return UIState(
-            config=self.context.config,
+            config=self.context.job.config,
             machine=machine,
             current_activity=cast(ActivityName, self.activity.name),
             flight_progress=flight_progress,
