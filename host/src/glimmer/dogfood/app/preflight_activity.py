@@ -9,11 +9,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, override
 
-from glimmer.common import itertools_ext
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
 from glimmer.dogfood.core import workflow
 from glimmer.dogfood.core.activity import IActivity
-from glimmer.dogfood.models import FeedersConfig, JobConfig, PhotonFeeders
+from glimmer.dogfood.models import PhotonFeeders
+from glimmer.dogfood.models.job import Job
 from glimmer.dogfood.models.job_report import (
     CalibratedNozzleOffset,
     JobReport,
@@ -23,7 +23,6 @@ from glimmer.dogfood.models.job_report import (
     SetFeederPickXYZ,
     VisuallyHomed,
 )
-from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.fiducial_detection import FiducialDetector
@@ -142,12 +141,8 @@ class _WorkflowModel(preflight_workflow.BaseModel):
     context: ActivityContext
 
     @property
-    def job_config(self) -> JobConfig:
-        return self.context.config.job
-
-    @property
-    def feeders_config(self) -> FeedersConfig:
-        return self.context.config.feeders
+    def job(self) -> Job:
+        return self.context.job
 
     @property
     def feeders(self) -> PhotonFeeders:
@@ -159,11 +154,12 @@ class _WorkflowModel(preflight_workflow.BaseModel):
 
     @property
     def report(self) -> JobReport:
-        return self.context.job_report
+        return self.job.report
 
     @override
     def get_boards_and_fiducials_to_check(self) -> Mapping[str, Sequence[str]]:
-        return self.context.get_boards_and_fiducials_to_check()
+        boards = self.job.enabled_boards_without_measured_pose
+        return {board.name: list(board.enabled_fiducials.keys()) for board in boards.values()}
 
     @override
     def get_feeders_to_check(self) -> Sequence[str]:
@@ -239,13 +235,15 @@ class _WorkflowModel(preflight_workflow.BaseModel):
         was_jogged = self.state.was_jogged
         self.state.current_detection_error = None
 
-        rough_pose = self.job_config.boards[board_name].fiducial_rough_pose(fiducial_reference)
-        board_position = rough_pose.local_position
+        fiducial = self.job.boards[board_name].config.fiducials[fiducial_reference]
+        rough_pose = self.job.boards[board_name].get_rough_fiducial_pose(fiducial_reference)
 
         rough_position = rough_pose.world_position if not was_jogged else self.pnp.head_position()
 
-        # TODO: pull diameter, light sensitivity, and iterations from configuration
-        detector = FiducialDetector(diameter_mm=1.0, light_sensitivity=0.5)
+        detector = FiducialDetector(
+            diameter_mm=fiducial.diameter,
+            light_sensitivity=fiducial.light_sensitivity,
+        )
         seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
 
         try:
@@ -261,8 +259,11 @@ class _WorkflowModel(preflight_workflow.BaseModel):
             self.state.was_jogged = False
 
         world_position = result.final_position
-        self.context.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
 
+        self.job.boards[board_name].add_fiducial_measurement(
+            fiducial_name=fiducial_reference,
+            world_position=world_position,
+        )
         self.report.add(
             MeasuredFiducial.create_from_result(
                 result=result, board_name=board_name, fiducial_reference=fiducial_reference
@@ -275,20 +276,8 @@ class _WorkflowModel(preflight_workflow.BaseModel):
     @workflow.action
     @override
     def save_board_pose(self, board_name: str):
-        measurements = self.context.fiducial_measurements.get(board_name, {})
-
-        if not measurements:
-            return
-
-        board_points, world_points = itertools_ext.transpose(measurements.values())
-        board_pose = BoardPose.create_from_corresponding_points(
-            board_points=board_points,
-            world_points=world_points,
-        )
-
-        self.context.board_poses[board_name] = board_pose
-
-        self.report.add(MeasuredBoardPose(board_name=board_name, board_pose=board_pose))
+        pose = self.job.boards[board_name].calculate_pose()
+        self.report.add(MeasuredBoardPose(board_name=board_name, board_pose=pose))
 
     @workflow.action
     @override
@@ -327,7 +316,8 @@ class _WorkflowModel(preflight_workflow.BaseModel):
     @workflow.action
     @override
     def save_feeder_pick_xyz(self, feeder_name: str):
-        feeder_config = self.feeders_config.feeders[feeder_name]
+        feeders_config = self.job.config.feeders
+        feeder_config = feeders_config.feeders[feeder_name]
         feeder = self.feeders.feeders[feeder_name]
 
         pick_xyz = self.pnp.nozzle_position("left")

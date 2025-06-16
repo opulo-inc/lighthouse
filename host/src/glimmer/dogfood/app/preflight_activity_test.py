@@ -128,7 +128,7 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
 
 def test_check_feeders(activity_factory: ActivityFactoryFixture):
     context = activity_factory.create_context("preflight-feeders")
-    feeders_config = context.config.feeders
+    feeders_config = context.job.config.feeders
 
     pnp = context.lumen.pnp
     pnp.set_homed()
@@ -219,7 +219,7 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
 
     # The third feeder in the config is disabled, so it should skip it. For this set of configuration, there's no boards
     # so it'll skip to the end.
-    assert activity.get_ui_state().current_action is None, "should have completed the preflight workflow"
+    assert_prompt(activity, PromptMessage.ask_start_flight, ("continue",))
 
 
 def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_shell):
@@ -268,8 +268,12 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
 
         activity.answer_prompt("confirm")
 
-    # Should have saved the board pose
-    pose = context.board_poses.get("ftp")
+    # Should have saved fiducial measurements and the board pose
+    board = context.job.boards["ftp"]
+
+    assert board.fiducial_measurements, "should have saved fiducial measurements for the board"
+
+    pose = board.measured_pose
     assert pose is not None
     assert pose.world_position.is_close(Vec2(300, 200), 1e-3), (
         "should have set the board position close to the simulated board position"
