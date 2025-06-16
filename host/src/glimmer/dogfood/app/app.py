@@ -152,9 +152,9 @@ class MachineUIState:
                 offset=pnp_settings.nozzles["left"].offset,
             ),
             right_nozzle=MachineNozzleUIState(
-                position=pnp_state.nozzles["left"].position,
-                rotation=pnp_state.nozzles["left"].rotation.degrees,
-                offset=pnp_settings.nozzles["left"].offset,
+                position=pnp_state.nozzles["right"].position,
+                rotation=pnp_state.nozzles["right"].rotation.degrees,
+                offset=pnp_settings.nozzles["right"].offset,
             ),
         )
 
