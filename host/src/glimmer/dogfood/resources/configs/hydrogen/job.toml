@@ -55,29 +55,20 @@ name = "hydrogen"
 rough_position = [300, 200]
 rough_rotation = 0
 
-[[boards.placements]]
+[[boards.fiducials]]
 reference = "FID1"
-value = "Fid"
-package = "Fid_THT"
 position = [-2.050, -4.6000]
-rotation = 0.0000
-is_fiducial = true
+diameter = 1.0000
 
-[[boards.placements]]
+[[boards.fiducials]]
 reference = "FID2"
-value = "Fid"
-package = "Fid_THT"
 position = [-2.050, -17.9000]
-rotation = 0.0000
-is_fiducial = true
+diameter = 1.0000
 
-[[boards.placements]]
+[[boards.fiducials]]
 reference = "FID3"
-value = "Fid"
-package = "Fid_THT"
 position = [-68.300, -4.6000]
-rotation = 0.0000
-is_fiducial = true
+diameter = 1.0000
 
 [[boards.placements]]
 reference = "C1"

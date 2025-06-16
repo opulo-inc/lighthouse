@@ -295,9 +295,6 @@ class BaseModel(IModel):
 
 @dataclass(kw_only=True)
 class State:
-    current_action: str | None = None
-    current_detection_error: str | None = None
-
     prompt_message: PromptMessage | None = None
     prompt_options: PromptOptions | None = None
     prompt_answer: PromptAnswer | None = None
@@ -310,8 +307,10 @@ class State:
     current_jogger_z: bool = False
     current_camera: CameraName | None = None
 
-    # TODO: This technically shouldn't be here, as the workflow nor the base model needs to know about this, however,
+    # TODO: This technically shouldn't be here, as the workflow nor the base model needs to know about these, however,
     # the activity's implementation of IModel does.
+    current_action: str | None = None
+    current_detection_error: str | None = None
     last_measurement_position: Vec2Like | None = None
     was_jogged: bool = False
 

@@ -57,7 +57,7 @@ class ActivityContext:
         board_configs = self.config.job.enabled_boards()
         board_poses = self.board_poses
         return {
-            board.name: [fiducial.reference for fiducial in board.fiducials()]
+            board.name: [fiducial.reference for fiducial in board.fiducials.values() if fiducial.is_enabled]
             for board in board_configs.values()
             if board.is_enabled and board.name not in board_poses
         }

@@ -45,7 +45,7 @@ class Workflow:
     async def run_board(self, board_config: BoardConfig):
         board_pose = self.model.get_board_pose(board_config.name)
         placement_configs = board_config.placeable_placements()
-        placement_poses = {k: v.pose() for k, v in placement_configs.items()}
+        placement_poses = {k: v.local_pose() for k, v in placement_configs.items()}
         placement_poses = BoardPosedPlacements.create(board_pose=board_pose, placement_poses=placement_poses)
 
         self.model.on_board_started(board_name=board_config.name)

@@ -112,7 +112,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     # Check simulator state and make sure a part was grabbed and placed.
     board_config = context.config.job.boards["ftp"]
     parts_and_poses = [
-        ("LED_1", board_config.placements["D1"].pose()),
+        ("LED_1", board_config.placements["D1"].local_pose()),
     ]
 
     result = flight_sim.check_board_placements(
@@ -164,7 +164,7 @@ def test_flight_workflow_full_job(config_name: str, activity_factory: ActivityFa
 
     board_config = context.config.job.boards[config_name]
     parts_and_placements = [
-        (p.part, p.pose()) for p in board_config.placeable_placements().values() if p.part is not None
+        (p.part, p.local_pose()) for p in board_config.placeable_placements().values() if p.part is not None
     ]
 
     result = flight_sim.check_board_placements(

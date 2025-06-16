@@ -35,6 +35,21 @@ name = "ring-light"
 rough_position = [300, 200]
 rough_rotation = 0
 
+[[boards.fiducials]]
+reference = "FID1"
+position = [15.7500, 31.0000]
+diameter = 1.0000
+
+[[boards.fiducials]]
+reference = "FID2"
+position = [9.2500, 15.2500]
+diameter = 1.0000
+
+[[boards.fiducials]]
+reference = "FID3"
+position = [31.0000, 15.4000]
+diameter = 1.0000
+
 [[boards.placements]]
 reference = "C1"
 value = "100nF"
@@ -170,30 +185,6 @@ package = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
 position = [30.6066, 30.6066]
 rotation = -45.0000
 part = "WS2812B"
-
-[[boards.placements]]
-reference = "FID1"
-value = "Fiducial"
-package = "Fiducial_1mm_Mask2mm"
-position = [15.7500, 31.0000]
-rotation = 0.0000
-is_fiducial = true
-
-[[boards.placements]]
-reference = "FID2"
-value = "Fiducial"
-package = "Fiducial_1mm_Mask2mm"
-position = [9.2500, 15.2500]
-rotation = 0.0000
-is_fiducial = true
-
-[[boards.placements]]
-reference = "FID3"
-value = "Fiducial"
-package = "Fiducial_1mm_Mask2mm"
-position = [31.0000, 15.4000]
-rotation = 0.0000
-is_fiducial = true
 
 [[boards.placements]]
 reference = "R1"

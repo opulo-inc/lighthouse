@@ -54,6 +54,7 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
         activity_type=DefaultActivity,
     )
     binder(DefaultActivity.set_board_enabled)
+    binder(DefaultActivity.set_fiducial_enabled)
     binder(DefaultActivity.set_placement_enabled)
     binder(DefaultActivity.set_feeder_enabled)
     binder(DefaultActivity.set_feeder_part)

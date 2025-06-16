@@ -72,7 +72,7 @@ def test_homing_not_required(activity_factory: ActivityFactoryFixture):
     assert_prompt(activity, PromptMessage.ask_visual_home, ("skip", "yes"))
 
 
-def test_preflight_nozzle_offset_calibration(activity_factory: ActivityFactoryFixture, cameraio_shell):
+def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell):
     context = activity_factory.create_context("empty")
 
     pnp = context.lumen.pnp
@@ -126,7 +126,7 @@ def test_preflight_nozzle_offset_calibration(activity_factory: ActivityFactoryFi
     assert left_image != right_image, "should have grabbed different images for the left and right nozzles"
 
 
-def test_preflight_check_feeders(activity_factory: ActivityFactoryFixture):
+def test_check_feeders(activity_factory: ActivityFactoryFixture):
     context = activity_factory.create_context("preflight-feeders")
     feeders_config = context.config.feeders
 
@@ -222,7 +222,7 @@ def test_preflight_check_feeders(activity_factory: ActivityFactoryFixture):
     assert activity.get_ui_state().current_action is None, "should have completed the preflight workflow"
 
 
-def test_preflight_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_shell):
+def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_shell):
     context = activity_factory.create_context("preflight-boards")
 
     pnp = context.lumen.pnp

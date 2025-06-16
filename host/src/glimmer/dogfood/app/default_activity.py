@@ -30,6 +30,10 @@ class DefaultActivity(IActivity):
         self.context.config.job.boards[board_name].is_enabled = enabled
         self.context.on_state_changed.fire()
 
+    def set_fiducial_enabled(self, *, board_name: str, fiducial_name: str, enabled: bool):
+        self.context.config.job.boards[board_name].fiducials[fiducial_name].is_enabled = enabled
+        self.context.on_state_changed.fire()
+
     def set_placement_enabled(self, *, board_name: str, placement_reference: str, enabled: bool):
         self.context.config.job.boards[board_name].placements[placement_reference].is_enabled = enabled
         self.context.on_state_changed.fire()

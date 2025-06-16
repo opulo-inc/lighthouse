@@ -19,6 +19,21 @@ name = "ftp"
 rough_position = [300, 200]
 rough_rotation = 0
 
+[[boards.fiducials]]
+reference = "FID1"
+position = [62.5000, 5.0000]
+diameter = 1.0000
+
+[[boards.fiducials]]
+reference = "FID2"
+position = [12.5000, 70.0000]
+diameter = 1.0000
+
+[[boards.fiducials]]
+reference = "FID3"
+position = [62.5000, 70.0000]
+diameter = 1.0000
+
 [[boards.placements]]
 reference = "D1"
 value = "LED_Small"
@@ -338,30 +353,6 @@ package = "LED_0603_1608Metric"
 part = "LED_1"
 position = [11.2500, 53.0000]
 rotation = 90.0000
-
-[[boards.placements]]
-reference = "FID1"
-value = "Fiducial"
-package = "Fiducial_1mm_Mask3mm"
-position = [62.5000, 5.0000]
-rotation = 0.0000
-is_fiducial = true
-
-[[boards.placements]]
-reference = "FID2"
-value = "Fiducial"
-package = "Fiducial_1mm_Mask3mm"
-position = [12.5000, 70.0000]
-rotation = 0.0000
-is_fiducial = true
-
-[[boards.placements]]
-reference = "FID3"
-value = "Fiducial"
-package = "Fiducial_1mm_Mask3mm"
-position = [62.5000, 70.0000]
-rotation = 0.0000
-is_fiducial = true
 
 [[boards.placements]]
 reference = "R1"

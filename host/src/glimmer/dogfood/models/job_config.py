@@ -39,11 +39,21 @@ class JobConfig:
                     rotation=placement_data["rotation"],
                     part=placement_data.get("part"),
                     is_enabled=placement_data.get("is_enabled", True),
-                    is_fiducial=placement_data.get("is_fiducial", False),
                 )
                 placements[placement.reference] = placement
 
-            board = BoardConfig(placements=placements, **board_data)
+            fiducials = {}
+            for fiducial_data in board_data.pop("fiducials", []):
+                fiducial = FiducialConfig(
+                    reference=fiducial_data["reference"],
+                    position=Vec2(fiducial_data["position"]),
+                    is_enabled=fiducial_data.get("is_enabled", True),
+                    light_sensitivity=fiducial_data.get("light_sensitivity", 0.5),
+                    diameter=fiducial_data.get("diameter", 1.0),
+                )
+                fiducials[fiducial.reference] = fiducial
+
+            board = BoardConfig(placements=placements, fiducials=fiducials, **board_data)
             inst.boards[board.name] = board
 
         return inst
@@ -57,13 +67,12 @@ class BoardConfig:
     name: str = ""
     is_enabled: bool = True
     placements: dict[str, PlacementConfig] = field(default_factory=dict)
+    fiducials: dict[str, FiducialConfig] = field(default_factory=dict)
+
     rough_position: Vec2Like | None = None
     rough_rotation: AngleOrDegrees | None = None
 
     use_visual_positioning: bool = True
-
-    def fiducials(self) -> list[PlacementConfig]:
-        return [p for p in self.placements.values() if p.is_fiducial]
 
     def rough_pose(self) -> BoardPose:
         assert self.rough_position is not None
@@ -72,11 +81,27 @@ class BoardConfig:
 
     def fiducial_rough_pose(self, fiducial_reference: str) -> PlacementPose:
         rough_board_pose = self.rough_pose()
-        fiducial_placement = self.placements[fiducial_reference]
-        return fiducial_placement.pose().with_board_pose(board_pose=rough_board_pose)
+        fiducial_placement = self.fiducials[fiducial_reference]
+        return fiducial_placement.local_pose().with_board_pose(board_pose=rough_board_pose)
 
     def placeable_placements(self) -> dict[str, PlacementConfig]:
         return {ref: p for ref, p in self.placements.items() if p.is_placeable()}
+
+
+@dataclass(kw_only=True)
+class FiducialConfig:
+    reference: str
+    position: Vec2Like
+    is_enabled: bool = True
+    light_sensitivity: float = 0.5
+    diameter: float = 1.0
+
+    def local_pose(self) -> PlacementPose:
+        return PlacementPose(
+            reference=self.reference,
+            local_position=Vec2(self.position),
+            local_rotation=Angle(degrees=0),
+        )
 
 
 @dataclass(kw_only=True)
@@ -88,12 +113,11 @@ class PlacementConfig:
     rotation: AngleOrDegrees
     part: str | None
     is_enabled: bool = True
-    is_fiducial: bool = False
 
     def is_placeable(self) -> bool:
-        return self.part is not None and self.is_enabled and not self.is_fiducial
+        return self.part is not None and self.is_enabled
 
-    def pose(self) -> PlacementPose:
+    def local_pose(self) -> PlacementPose:
         return PlacementPose(
             reference=self.reference,
             local_position=Vec2(self.position),
