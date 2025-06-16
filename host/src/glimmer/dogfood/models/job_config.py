@@ -7,9 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal, SupportsFloat
 
-from glimmer.common.geometry import Angle, AngleOrDegrees, Vec2, Vec2Like
-from glimmer.pnp.board_pose import BoardPose
-from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like
 
 
 @dataclass
@@ -58,6 +56,7 @@ class JobConfig:
 
         return inst
 
+    @property
     def enabled_boards(self) -> dict[str, BoardConfig]:
         return {name: board for name, board in self.boards.items() if board.is_enabled}
 
@@ -74,19 +73,6 @@ class BoardConfig:
 
     use_visual_positioning: bool = True
 
-    def rough_pose(self) -> BoardPose:
-        assert self.rough_position is not None
-        assert self.rough_rotation is not None
-        return BoardPose.create_from_position_and_rotation(position=self.rough_position, rotation=self.rough_rotation)
-
-    def fiducial_rough_pose(self, fiducial_reference: str) -> PlacementPose:
-        rough_board_pose = self.rough_pose()
-        fiducial_placement = self.fiducials[fiducial_reference]
-        return fiducial_placement.local_pose().with_board_pose(board_pose=rough_board_pose)
-
-    def placeable_placements(self) -> dict[str, PlacementConfig]:
-        return {ref: p for ref, p in self.placements.items() if p.is_placeable()}
-
 
 @dataclass(kw_only=True)
 class FiducialConfig:
@@ -95,13 +81,6 @@ class FiducialConfig:
     is_enabled: bool = True
     light_sensitivity: float = 0.5
     diameter: float = 1.0
-
-    def local_pose(self) -> PlacementPose:
-        return PlacementPose(
-            reference=self.reference,
-            local_position=Vec2(self.position),
-            local_rotation=Angle(degrees=0),
-        )
 
 
 @dataclass(kw_only=True)
@@ -114,15 +93,9 @@ class PlacementConfig:
     part: str | None
     is_enabled: bool = True
 
+    @property
     def is_placeable(self) -> bool:
         return self.part is not None and self.is_enabled
-
-    def local_pose(self) -> PlacementPose:
-        return PlacementPose(
-            reference=self.reference,
-            local_position=Vec2(self.position),
-            local_rotation=Angle(degrees=self.rotation),
-        )
 
 
 @dataclass
@@ -134,6 +107,7 @@ class PartConfig:
     use_visual_align: bool = True
     nozzle: Literal["left", "right"] = "left"
 
+    @property
     def diameter(self):
         if isinstance(self.size, SupportsFloat):
             return self.size
