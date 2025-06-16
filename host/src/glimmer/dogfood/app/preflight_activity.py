@@ -335,4 +335,5 @@ class _WorkflowModel(preflight_workflow.BaseModel):
         feeder_config.pick_xyz = pick_xyz
         feeder.pick_xyz = pick_xyz
 
+        self.state.was_jogged = False
         self.report.add(SetFeederPickXYZ(feeder_name=feeder_name, pick_xyz=pick_xyz))
