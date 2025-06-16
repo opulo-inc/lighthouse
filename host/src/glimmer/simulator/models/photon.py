@@ -50,9 +50,6 @@ class Photon:
         self.feeders[:] = [PhotonFeeder(_parent=self, addr=n) for n in range(51)]
         self._floor_programming_feeder = None
 
-    def set_feeder_present(self, addr: int, *, present: bool = True):
-        self.feeders[addr].present = present
-
     def set_all_feeders_present(self, *, present: bool = True):
         for feeder in self.feeders:
             feeder.present = present
@@ -111,9 +108,13 @@ class Photon:
         return None
 
 
+type LastFeedStatus = Literal["success", "invalid_length", "couldnt_reach", "unknown_error"]
+
+
 @dataclass(kw_only=True)
 class PhotonFeeder:
-    _parent: Photon
+    _parent: Photon = field(repr=False)
+
     uuid: bytes = b""
     addr: int
     present: bool = True
@@ -128,7 +129,7 @@ class PhotonFeeder:
     part_rotation_in_tape: AngleOrDegrees = 0
     tape_distance_needed_to_spawn_part: int = 40
 
-    last_feed_status: Literal["success", "invalid_length", "couldnt_reach", "unknown_error"] = "success"
+    last_feed_status: LastFeedStatus = "success"
     program_floor_address_status: bool = False
 
     def __post_init__(self):

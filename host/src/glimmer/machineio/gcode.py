@@ -4,8 +4,12 @@
 
 """Code G-code encoding and parsing"""
 
+import shlex
 from decimal import Decimal
 from typing import override
+
+from glimmer.common.geometry import Angle, Vec2, Vec3
+from glimmer.common.geometry.angle import AngleOrDegrees
 
 
 def encode(**pairs) -> str:
@@ -38,6 +42,47 @@ def encode(**pairs) -> str:
         encoded.append(f"{k.upper()}{v_processed}")
 
     return " ".join(encoded)
+
+
+def encode_extended(command: str, **params) -> str:
+    """Encodes an extended G-code command."""
+    if not params:
+        return f"{command}"
+
+    return f"{command} {encode_extended_params(**params)}"
+
+
+def encode_extended_params(**params) -> str:
+    args = []
+
+    for k, v in params.items():
+        v_processed: str = ""
+        match v:
+            case True:
+                v_processed = "1"
+            case False:
+                v_processed = "0"
+            case int():
+                v_processed = f"{v}"
+            case float() | Decimal():
+                v_processed = f"{v:0.6f}"
+            case str():
+                v_processed = shlex.quote(v)
+            case Vec2():
+                v_processed = f"{v.x:0.6f},{v.y:0.6f}"
+            case Vec3():
+                v_processed = f"{v.x:0.6f},{v.y:0.6f},{v.z:0.6f}"
+            case Angle():
+                v_processed = f"{v.degrees:0.6f}"
+            case None:
+                continue
+            case _:
+                msg = f"Unsupported type {type(v)}"
+                raise ValueError(msg)
+
+        args.append(f"{k}={v_processed}")
+
+    return " ".join(args)
 
 
 class Command:
@@ -86,6 +131,38 @@ class Command:
     def string(self, k: str, default: str | None = None) -> str:
         return self._get(k, default)
 
+    def bool(self, k: str, default: bool | None = None) -> bool:
+        v = self._get(k, "1" if default else "0").lower()
+        return v in ("1", "true", "yes")
+
+    def vec2(self, k: str, default: Vec2 | None = None) -> Vec2:
+        v = self._get(k, default)
+
+        if isinstance(v, Vec2):
+            return v
+
+        x, y = map(float, v.split(","))
+
+        return Vec2(x, y)
+
+    def vec3(self, k: str, default: Vec3 | None = None) -> Vec3:
+        v = self._get(k, default)
+
+        if isinstance(v, Vec3):
+            return v
+
+        x, y, z = map(float, v.split(","))
+
+        return Vec3(x, y, z)
+
+    def angle(self, k: str, default: AngleOrDegrees | None = None) -> Angle:
+        v = self._get(k, default)
+
+        if isinstance(v, Angle):
+            return v
+
+        return Angle(degrees=float(v))
+
     def __contains__(self, key: str):
         return key.upper() in self.params
 
@@ -126,7 +203,13 @@ def parse(line: str):
     is_extended_command = len(cmd) > 2 and not cmd[1].isdigit()
 
     if is_msg_command:
-        message = raw_params
+        # Basic string unescaping for message commands. Extended commands have more sophisticated parsing.
+        if raw_params.startswith('"'):
+            # Remove quotes from the message
+            split = shlex.split(raw_params)
+            message = split[0] if split else raw_params
+        else:
+            message = raw_params
     elif is_standard_command:
         params = _parse_standard_params(raw_params)
     elif is_extended_command:
@@ -152,18 +235,21 @@ def _parse_standard_params(raw_params: str):
 
 def _parse_extended_params(raw_params: str):
     """Parses extended G-code parameters like THING=123"""
-    parts = raw_params.split(" ")
+    s = shlex.shlex(raw_params, posix=True, punctuation_chars=True)
+    s.whitespace_split = True
+    s.commenters = "#;"
+
     params = {}
 
-    if not parts:
-        return params
-
-    for p in parts:
-        if "=" not in p:
+    for part in s:
+        print(part)
+        # If no equals sign, treat it as a boolean flag
+        if "=" not in part:
+            params[part.upper()] = "1"
             continue
-
-        c, val = p.split("=", 1)
-        params[c.upper()] = val
+        # If there is an equals sign, split it into key and value
+        key, val = part.split("=", 1)
+        params[key.upper()] = val
 
     return params
 

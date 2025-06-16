@@ -7,13 +7,15 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal, cast
 
 from loglady import Logger
 
 from glimmer.common import logging
+from glimmer.common.geometry.vec2 import Vec2
 from glimmer.machineio import gcode
-from glimmer.simulator.models import Lumen, Photon
+from glimmer.simulator.models import Lumen, PartInfo, Photon
+from glimmer.simulator.models.photon import LastFeedStatus
 from glimmer.simulator.simulator import Simulator
 
 
@@ -97,6 +99,8 @@ class GCodeShell:
             return
 
         match cmd.cmd:
+            # Standard Marlin-flavored GCode commands
+
             case "M115":
                 self.cmd_firmware_info(cmd)
             case "G0" | "G1":
@@ -142,8 +146,15 @@ class GCodeShell:
             case "M400":
                 # Finish moves.
                 self._reply(ok=True)
+
+            # Extended Marlin commands
+
             case "M485":
                 self.cmd_rs485(cmd)
+
+            # Special, simulator-specific commands
+
+            # Special states
             case "SIMULATE_ERROR":
                 self._reply("error:This is a simulated error")
             case "SIMULATE_BUSY":
@@ -151,42 +162,130 @@ class GCodeShell:
                     time.sleep(self.keepalive)
                     self._reply(f"busy: waiting {self.keepalive:.2f}s {n + 1}/3")
                 self._reply(ok=True)
-            case "SIMULATE_PRESSURE":
-                which = cmd.string("which")
+
+            # Pressure sensors
+            case "SET_PRESSURE":
+                addr = cmd.string("which")
                 value = cmd.int("value")
-                if which == "left":
+                if addr == "left":
                     self.lumen.left_nozzle.set_pressure(value)
                     self._log.success(f"Set left pressure to {value}")
                 else:
                     self.lumen.right_nozzle.set_pressure(value)
                     self._log.success(f"Set right pressure to {value}")
                 self._reply(ok=True)
-            case "REMOVE_FEEDER":
-                which = cmd.int("which")
-                self.photon.set_feeder_present(which, present=False)
-                self._log.success(f"Removed feeder {which}")
+
+            case "GET_PRESSURE":
+                addr = cmd.string("which")
+                if addr == "left":
+                    value = self.lumen.left_nozzle.pressure()
+                else:
+                    value = self.lumen.right_nozzle.pressure()
+
+                self._reply(f"value={value}", ok=True)
+
+            # Boards
+            case "LIST_BOARDS":
+                boards = self.lumen.boards
+                params: dict[str, Any] = dict(count=len(boards))
+                for n, board in enumerate(boards):
+                    params[f"board[{n}].name"] = board.info.name
+                    params[f"board[{n}].position"] = board.position
+                    params[f"board[{n}].rotation"] = board.rotation
+                resp = gcode.encode_extended_params(**params)
+                self._reply(resp, ok=True)
+
+            case "ADD_BOARD":
+                name = cmd.string("name")
+                position = cmd.vec2("position", Vec2(0, 0))
+                rotation = cmd.angle("rotation", 0)
+                board = self.lumen.add_board(name, position=position, rotation=rotation)
+                self._log.success("Added board", board=board)
+                resp = gcode.encode_extended_params(board=len(self.lumen.boards))
+                self._reply(resp, ok=True)
+
+            case "REMOVE_BOARD":
+                index = cmd.int("board", 0)
+                self.lumen.boards.pop(index)
+                self._log.success("Removed board", board=index)
                 self._reply(ok=True)
-            case "REMOVE_ALL_FEEDERS":
-                self.photon.set_all_feeders_present(present=False)
-                self._log.success("Removed all feeders")
+
+            # Photon feeders
+            case "PHOTON_RESET":
+                self.photon.reset()
+                self._reply(resp="photon reset", ok=True)
+
+            case "PHOTON_SET_ALL_FEEDERS_PRESENT":
+                present = cmd.bool("present", True)
+                self.photon.set_all_feeders_present(present=present)
+                self._log.success(f"Set all feeders present to {present}")
                 self._reply(ok=True)
-            case "ADD_FEEDER":
-                which = cmd.int("which")
-                self.photon.set_feeder_present(which, present=True)
-                self._log.success(f"Added feeder {which}")
+
+            case "PHOTON_GET_FEEDER":
+                addr = cmd.int("addr", 1)
+                feeder = self.photon.feeders[addr]
+                part = feeder.part
+
+                if isinstance(part, str):
+                    part = PartInfo.load(part)
+
+                resp = gcode.encode_extended_params(
+                    uuid=feeder.uuid.hex(),
+                    addr=feeder.addr,
+                    present=feeder.present,
+                    initialized=feeder.initialized,
+                    is_moving=feeder.is_moving,
+                    tape_position=feeder.tape_position,
+                    last_tape_position=feeder.last_tape_position,
+                    pick_xyz=feeder.pick_xyz,
+                    part_name=part.name if part else "",
+                    part_width=part.width if part else "",
+                    part_height=part.height if part else "",
+                    part_thickness=part.thickness if part else "",
+                    part_rotation_in_tape=feeder.part_rotation_in_tape,
+                    tape_distance_needed_to_spawn_part=feeder.tape_distance_needed_to_spawn_part,
+                )
+                self._reply(resp=resp, ok=True)
+
+            case "PHOTON_SET_FEEDER":
+                addr = cmd.int("addr", 1)
+                feeder = self.photon.feeders[addr]
+
+                if "uuid" in cmd:
+                    feeder.uuid = bytes.fromhex(cmd.string("uuid"))
+                if "present" in cmd:
+                    feeder.present = cmd.bool("present", True)
+                if "initialized" in cmd:
+                    feeder.initialized = cmd.bool("initialized", True)
+                if "pick_xyz" in cmd:
+                    feeder.pick_xyz = cmd.vec3("pick_xyz")
+                if "part_name" in cmd or "part" in cmd:
+                    part_name = cmd.string("part_name", cmd.string("part", ""))
+                    if part_name:
+                        feeder.part = part_name
+                    else:
+                        feeder.part = None
+                if "part_rotation_in_tape" in cmd:
+                    feeder.part_rotation_in_tape = cmd.float("part_rotation_in_tape")
+                if "tape_distance_needed_to_spawn_part" in cmd:
+                    feeder.tape_distance_needed_to_spawn_part = cmd.int("tape_distance_needed_to_spawn_part")
+                if "last_feed_status" in cmd:
+                    feeder.last_feed_status = cast(LastFeedStatus, cmd.string("last_feed_status", "success"))
+
+                self._log.success("Updated feeder", feeder=feeder)
                 self._reply(ok=True)
-            case "ADD_ALL_FEEDERS":
-                self.photon.set_all_feeders_present(present=True)
-                self._log.success("Added all feeders")
-                self._reply(ok=True)
-            case "START_FEEDER_FLOOR_PROGRAMMING":
+
+            case "PHOTON_START_FLOOR_PROGRAMMING":
                 self.photon.start_floor_programming()
-                self._reply(ok=True)
                 self._log.success("Started floor programming")
-            case "STOP_FEEDER_FLOOR_PROGRAMMING":
+                self._reply(resp="programming=1", ok=True)
+
+            case "PHOTON_STOP_FLOOR_PROGRAMMING":
                 self.photon.stop_floor_programming()
-                self._reply(ok=True)
                 self._log.success("Stopped floor programming")
+                self._reply(resp="programming=0", ok=True)
+
+            # Unknown command
             case _:
                 self._log.warning("Unknown command.")
                 self._reply(f'Unknown command: "{line}"', ok=True)
