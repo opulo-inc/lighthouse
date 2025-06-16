@@ -68,8 +68,8 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
     )
     binder(PreflightActivity.answer_prompt)
     binder(PreflightActivity.cancel)
-    binder(PreflightActivity.jog_head)
-    binder(PreflightActivity.jog_nozzle)
+    binder(PreflightActivity.jog_xy)
+    binder(PreflightActivity.jog_xyz)
     binder(PreflightActivity.jog_feeder)
 
     binder = ActivityCommandBinder.create(

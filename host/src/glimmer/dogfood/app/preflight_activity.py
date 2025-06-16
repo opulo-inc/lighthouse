@@ -80,6 +80,7 @@ class PreflightActivity(IActivity):
             # setting the "current_action" state property would be handled internally as the model works through its
             # actions.
             self._workflow_model.set_current_action(action.name)
+            self._workflow_state.was_jogged = False
             self._notify_state_changed()
 
         # TODO: Figure out a better way to communicate this.
@@ -97,13 +98,34 @@ class PreflightActivity(IActivity):
     def cancel(self) -> None:
         self.context.activity_manager.change_activity("default")
 
-    def jog_head(self, d_xy: Vec2Like):
-        self.context.lumen.pnp.move_xy_relative(*d_xy, safe_z=True)
+    def jog_xy(self, which: preflight_workflow.JoggerName, xy: Vec2Like):
+        pnp = self.context.lumen.pnp
 
-    def jog_nozzle(self, nozzle: str, d_xyz: Vec3Like):
-        d_xyz = Vec3(d_xyz)
-        self.context.lumen.pnp.move_nozzle_xy_relative(nozzle, *d_xyz.xy, safe_z=True)
-        self.context.lumen.pnp.move_nozzle_z_relative(nozzle, d_xyz.z)
+        match which:
+            case "left" | "right":
+                pnp.move_nozzle_xy(which, *xy, safe_z=True)
+            case "head":
+                pnp.move_xy(*xy, safe_z=True)
+
+        self._workflow_state.was_jogged = True
+
+        self._notify_state_changed()
+
+    def jog_xyz(self, which: preflight_workflow.JoggerName, xyz: Vec3Like):
+        pnp = self.context.lumen.pnp
+
+        xyz = Vec3(xyz)
+
+        match which:
+            case "left" | "right":
+                pnp.move_nozzle_xy(which, *xyz.xy, safe_z=True)
+                pnp.move_nozzle_z(which, xyz.z)
+            case "head":
+                pnp.move_xy(*xyz.xy, safe_z=True)
+
+        self._workflow_state.was_jogged = True
+
+        self._notify_state_changed()
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
 
@@ -176,6 +198,9 @@ class _WorkflowModel(preflight_workflow.BaseModel):
             self.state.current_detection_error = str(err)
             return False
 
+        finally:
+            self.state.last_measurement_position = self.pnp.head_position()
+
         self.report.add(VisuallyHomed.create_from_result(result))
         self.context.set_vision_snapshot(result.annotated_image)
 
@@ -188,10 +213,14 @@ class _WorkflowModel(preflight_workflow.BaseModel):
 
         try:
             result = self.pnp.calibrate_nozzle_offset(nozzle)
+
         except (PickAndPlaceError, DetectionError) as err:
             # TODO: This should still be added to the report.
             self.state.current_detection_error = str(err)
             return False
+
+        finally:
+            self.state.last_measurement_position = self.pnp.nozzle_position(nozzle).xy
 
         self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle))
         self.context.set_vision_snapshot(result.annotated_image)
@@ -221,6 +250,9 @@ class _WorkflowModel(preflight_workflow.BaseModel):
             # TODO: This should still be added to the report.
             self.state.current_detection_error = str(err)
             return False
+
+        finally:
+            self.state.last_measurement_position = self.pnp.head_position()
 
         world_position = result.final_position
         self.context.fiducial_measurements[board_name][fiducial_reference] = (board_position, world_position)
