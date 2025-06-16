@@ -176,8 +176,8 @@ def test_preflight_check_feeders(activity_factory: ActivityFactoryFixture):
     assert pick_xyz is not None, "should have a pick location for photon:1"
     assert pnp.nozzle_position("left") == Vec3(pick_xyz)
 
-    # Jog the position slightly, save it, and re-check.
-    activity.jog_xy("left", (1, 2, 3))
+    # Jog the position, save it, and re-check.
+    activity.jog_xyz("left", Vec3(pick_xyz) + Vec3(1, 2, 3))
     jogged_xyz = pnp.nozzle_position("left")
 
     pick_xyz = feeders_config.feeders["photon:1"].pick_xyz
@@ -209,7 +209,7 @@ def test_preflight_check_feeders(activity_factory: ActivityFactoryFixture):
         current_feeder_name="photon:2",
     )
 
-    activity.jog_xyz("left", (3, 2, 1))
+    activity.jog_xyz("left", Vec3(pick_xyz) + Vec3(3, 2, 1))
     jogged_xyz = pnp.nozzle_position("left")
     activity.answer_prompt("confirm")
 
