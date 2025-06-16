@@ -10,7 +10,8 @@ from typing import ClassVar, override
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.dogfood.core import workflow
 from glimmer.dogfood.core.activity import IActivity
-from glimmer.dogfood.models import BoardConfig, FeedersConfig, JobConfig, PartConfig, PhotonFeeders
+from glimmer.dogfood.models import PartConfig, PhotonFeeders
+from glimmer.dogfood.models.job import Board, Job, PlaceablePlacement
 from glimmer.dogfood.models.job_report import (
     FedPart,
     FinishedBoard,
@@ -23,8 +24,6 @@ from glimmer.dogfood.models.job_report import (
     StartedPlacement,
     VisuallyAlignedPart,
 )
-from glimmer.pnp.board_pose import BoardPose
-from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.part_detection import PartDetector
 
@@ -83,12 +82,8 @@ class _WorkflowModel(flight_workflow.IModel):
     context: ActivityContext
 
     @property
-    def job_config(self) -> JobConfig:
-        return self.context.config.job
-
-    @property
-    def feeders_config(self) -> FeedersConfig:
-        return self.context.config.feeders
+    def job(self) -> Job:
+        return self.context.job
 
     @property
     def feeders(self) -> PhotonFeeders:
@@ -100,50 +95,46 @@ class _WorkflowModel(flight_workflow.IModel):
 
     @property
     def report(self) -> JobReport:
-        return self.context.job_report
+        return self.job.report
 
     current_board_name: str | None = field(default=None, init=False)
     current_placement_reference: str | None = field(default=None, init=False)
     last_feeder_name: str | None = field(default=None, init=False)
 
     @override
-    def get_board_configs(self) -> dict[str, BoardConfig]:
-        return self.job_config.enabled_boards()
+    def get_boards(self) -> dict[str, Board]:
+        return self.job.enabled_boards
 
     @override
-    def get_board_pose(self, board_name: str) -> BoardPose:
-        if board_pose := self.context.board_poses.get(board_name):
-            return board_pose
-        # If the board pose is not measured, use the rough pose.
-        return self.job_config.boards[board_name].rough_pose()
+    def on_board_started(self, board: Board) -> None:
+        self.current_board_name = board.name
+        self.report.add(StartedBoard(board_name=board.name, board_pose=board.pose))
 
     @override
-    def get_part_config(self, part_name: str) -> PartConfig:
-        return self.job_config.parts[part_name]
+    def on_board_finished(self, board: Board) -> None:
+        self.report.add(FinishedBoard(board_name=board.name))
 
     @override
-    def on_board_started(self, board_name: str) -> None:
-        self.current_board_name = board_name
-        self.report.add(StartedBoard(board_name=board_name, board_pose=self.get_board_pose(board_name)))
-
-    @override
-    def on_board_finished(self, board_name: str) -> None:
-        self.report.add(FinishedBoard(board_name=board_name))
-
-    @override
-    def on_placement_started(self, board_name: str, placement_reference: str, placement_pose: PlacementPose) -> None:
-        self.current_board_name = board_name
-        self.current_placement_reference = placement_reference
+    def on_placement_started(self, placement: PlaceablePlacement) -> None:
+        self.current_board_name = placement.board_name
+        self.current_placement_reference = placement.reference
         self.report.add(
             StartedPlacement(
-                board_name=board_name, placement_reference=placement_reference, placement_pose=placement_pose
+                board_name=placement.board_name,
+                placement_reference=placement.reference,
+                placement_pose=placement.pose,
             )
         )
 
     @override
-    def on_placement_finished(self, board_name: str, placement_reference: str) -> None:
+    def on_placement_finished(self, placement: PlaceablePlacement) -> None:
         self.current_placement_reference = None
-        self.report.add(FinishedPlacement(board_name=board_name, placement_reference=placement_reference))
+        self.report.add(
+            FinishedPlacement(
+                board_name=placement.board_name,
+                placement_reference=placement.reference,
+            )
+        )
 
     @workflow.action
     @override
@@ -183,7 +174,7 @@ class _WorkflowModel(flight_workflow.IModel):
     @override
     def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> None:
         detector = PartDetector(
-            part_diameter_mm=part_config.diameter(),
+            part_diameter_mm=part_config.diameter,
             light_sensitivity=part_config.light_sensitivity,
         )
 

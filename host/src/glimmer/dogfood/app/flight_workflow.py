@@ -13,10 +13,8 @@ from typing import Any, Protocol, override
 from glimmer.common.events import Emitter, Event
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.dogfood.core import workflow
-from glimmer.dogfood.models import BoardConfig, PartConfig, PlacementConfig
-from glimmer.pnp.board_pose import BoardPose
-from glimmer.pnp.board_posed_placements import BoardPosedPlacements
-from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.dogfood.models import PartConfig
+from glimmer.dogfood.models.job import Board, PlaceablePlacement
 
 
 @dataclass
@@ -26,13 +24,16 @@ class Workflow:
 
     async def run(self) -> None:
         # Work through the job one board at a time.
-        board_configs = self.model.get_board_configs()
+        boards = self.model.get_boards()
 
-        for n, (board_name, board_config) in enumerate(board_configs.items(), 1):
+        for n, board in enumerate(boards.values(), 1):
             await self.model.report_progress(
-                ProgressMessage.on_board, board_name=board_name, n=str(n), count=str(len(board_configs))
+                ProgressMessage.on_board,
+                board_name=board.name,
+                n=str(n),
+                count=str(len(boards)),
             )
-            await self.run_board(board_config=board_config)
+            await self.run_board(board)
 
         # Finally, park the machine
         await self.model.report_progress(ProgressMessage.parking)
@@ -42,58 +43,56 @@ class Workflow:
 
     __call__ = run
 
-    async def run_board(self, board_config: BoardConfig):
-        board_pose = self.model.get_board_pose(board_config.name)
-        placement_configs = board_config.placeable_placements()
-        placement_poses = {k: v.local_pose() for k, v in placement_configs.items()}
-        placement_poses = BoardPosedPlacements.create(board_pose=board_pose, placement_poses=placement_poses)
+    async def run_board(self, board: Board):
+        placements = board.placeable_placements
 
-        self.model.on_board_started(board_name=board_config.name)
+        self.model.on_board_started(board)
 
-        for n, (reference, placement_config) in enumerate(placement_configs.items(), 1):
+        for n, (reference, placement) in enumerate(placements.items(), 1):
             await self.model.report_progress(
                 ProgressMessage.on_placement,
-                board_name=board_config.name,
+                board_name=board.name,
                 placement_reference=reference,
                 n=str(n),
-                count=str(len(placement_configs)),
+                count=str(len(placements)),
             )
-            placement_pose = placement_poses[reference]
-            await self.run_placement(board_config.name, placement_config, placement_pose)
 
-        self.model.on_board_finished(board_config.name)
+            await self.run_placement(placement)
 
-    async def run_placement(self, board_name: str, placement: PlacementConfig, placement_pose: PlacementPose):
-        part_name = placement.part
-        assert part_name is not None
-        part_config = self.model.get_part_config(part_name)
-        nozzle = part_config.nozzle
+        self.model.on_board_finished(board)
 
-        target_rotation = placement_pose.world_rotation
-        target_position = placement_pose.world_position
+    async def run_placement(self, placement: PlaceablePlacement):
+        part = placement.part
+        nozzle = part.nozzle
+
+        target_rotation = placement.pose.world_rotation
+        target_position = placement.pose.world_position
 
         report_context = dict(
-            board_name=board_name, placement_reference=placement.reference, part_name=part_name, nozzle=nozzle
+            board_name=placement.board_name,
+            placement_reference=placement.reference,
+            part_name=part.name,
+            nozzle=nozzle,
         )
 
-        self.model.on_placement_started(
-            board_name=board_name, placement_reference=placement.reference, placement_pose=placement_pose
-        )
+        self.model.on_placement_started(placement)
 
         # Feed
         await self.model.report_progress(ProgressMessage.feeding_part, **report_context)
-        pick_xyz = await self.model.feed_part(part_name)
+
+        pick_xyz = await self.model.feed_part(part.name)
 
         # Pick
         await self.model.report_progress(
             ProgressMessage.picking_part, **(report_context | dict(pick_xyz=f"{pick_xyz::sh}"))
         )
+
         await self.model.pick(nozzle, pick_xyz)
 
         # Align
-        if part_config.use_visual_align:
+        if placement.part.use_visual_align:
             await self.model.report_progress(ProgressMessage.visually_aligning_part, **report_context)
-            await self.model.visual_align(nozzle=nozzle, part_config=part_config, target_rotation=target_rotation)
+            await self.model.visual_align(nozzle=nozzle, part_config=part, target_rotation=target_rotation)
         else:
             await self.model.report_progress(ProgressMessage.nonvisually_aligning_part, **report_context)
             await self.model.nonvisual_align(nozzle=nozzle, target_rotation=target_rotation)
@@ -102,7 +101,7 @@ class Workflow:
         await self.model.report_progress(ProgressMessage.placing_part, **report_context)
         await self.model.place(nozzle, target_position)
 
-        self.model.on_placement_finished(board_name=board_name, placement_reference=placement.reference)
+        self.model.on_placement_finished(placement)
 
 
 @dataclass
@@ -119,9 +118,7 @@ class IModel(Protocol):
         self.state.progress = Progress(message=message, context=context)
         yield
 
-    def get_board_configs(self) -> dict[str, BoardConfig]: ...
-    def get_board_pose(self, board_name: str) -> BoardPose: ...
-    def get_part_config(self, part_name: str) -> PartConfig: ...
+    def get_boards(self) -> dict[str, Board]: ...
 
     async def park(self) -> None: ...
     async def feed_part(self, part_name: str) -> Vec3: ...
@@ -130,12 +127,10 @@ class IModel(Protocol):
     async def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> None: ...
     async def place(self, nozzle: str, xy: Vec2) -> None: ...
 
-    def on_board_started(self, board_name: str) -> None: ...
-    def on_board_finished(self, board_name: str) -> None: ...
-    def on_placement_started(
-        self, board_name: str, placement_reference: str, placement_pose: PlacementPose
-    ) -> None: ...
-    def on_placement_finished(self, board_name: str, placement_reference: str) -> None: ...
+    def on_board_started(self, board: Board) -> None: ...
+    def on_board_finished(self, board: Board) -> None: ...
+    def on_placement_started(self, placement: PlaceablePlacement) -> None: ...
+    def on_placement_finished(self, placement: PlaceablePlacement) -> None: ...
 
 
 @dataclass(kw_only=True)

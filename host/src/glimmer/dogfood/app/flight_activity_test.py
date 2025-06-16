@@ -110,9 +110,9 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     )
 
     # Check simulator state and make sure a part was grabbed and placed.
-    board_config = context.config.job.boards["ftp"]
+    board = context.job.boards["ftp"]
     parts_and_poses = [
-        ("LED_1", board_config.placements["D1"].local_pose()),
+        ("LED_1", board.get_local_placement_pose("D1")),
     ]
 
     result = flight_sim.check_board_placements(
@@ -126,7 +126,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     # Check the job report
 
     # should have: board start, placement start, feed, pick, align, place, placement finish
-    assert len(context.job_report.timeline) == 7
+    assert len(context.job.report.timeline) == 7
 
 
 @pytest.mark.parametrize("config_name", ["ftp", "ring-light"])
@@ -162,10 +162,8 @@ def test_flight_workflow_full_job(config_name: str, activity_factory: ActivityFa
 
     # Check placements.
 
-    board_config = context.config.job.boards[config_name]
-    parts_and_placements = [
-        (p.part, p.local_pose()) for p in board_config.placeable_placements().values() if p.part is not None
-    ]
+    board = context.job.boards[config_name]
+    parts_and_placements = [(p.part.name, p.local_pose) for p in board.placeable_placements.values()]
 
     result = flight_sim.check_board_placements(
         config_name,
