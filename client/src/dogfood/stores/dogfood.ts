@@ -47,6 +47,7 @@ export type PreflightUIState = {
     current_board_name?: string;
     current_fiducial_name?: string;
     current_jogger?: PreflightJoggerName;
+    current_jogger_z?: boolean;
     current_camera?: "top" | "bottom";
 
     last_measurement_position?: Vec2 | null;
@@ -139,7 +140,7 @@ export type DogfoodActions = {
     preflightAnswerPrompt: (response: string) => Promise<void>;
     preflightJogXY: (which: PreflightJoggerName, xy: [number, number]) => Promise<void>;
     preflightJogXYZ: (which: PreflightJoggerName, xyz: [number, number, number]) => Promise<void>;
-    preflightJogHomeZ: (which: PreflightJoggerName) => Promise<void>;
+    preflightJogSafeZ: () => Promise<void>;
 };
 
 export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set }) => {
@@ -250,8 +251,8 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         preflightJogXYZ: async (which: PreflightJoggerName, xyz: [number, number, number]) => {
             await connectionCall("dogfood.preflight.jog_xyz", { which, xyz });
         },
-        preflightJogHomeZ: async (which: PreflightJoggerName) => {
-            await connectionCall("dogfood.preflight.jog_home_z", { which });
+        preflightJogSafeZ: async () => {
+            await connectionCall("dogfood.preflight.jog_safe_z", {});
         },
     };
 });

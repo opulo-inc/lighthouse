@@ -178,7 +178,14 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 
     private _renderPromptStepHelper({ title, content }: PromptStep, state: PreflightUIState) {
-        const { current_jogger, current_camera, prompt_options, current_detection_error, was_jogged } = state;
+        const {
+            current_jogger,
+            current_jogger_z,
+            current_camera,
+            prompt_options,
+            current_detection_error,
+            was_jogged,
+        } = state;
 
         const showLiveCamera = !!current_detection_error || was_jogged;
 
@@ -196,7 +203,11 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                           live="${current_camera}"
                           ?show-live=${showLiveCamera}></gl-dogfood-camera-preview>`
                     : nothing}
-                ${current_jogger ? html`<gl-dogfood-jogger which=${current_jogger}></gl-dogfood-jogger>` : nothing}
+                ${current_jogger
+                    ? html`<gl-dogfood-jogger
+                          which=${current_jogger}
+                          ?enable-z=${current_jogger_z}></gl-dogfood-jogger>`
+                    : nothing}
             </gl-stack>
             ${this._renderStepButtons(prompt_options)}
         </gl-panel>`;

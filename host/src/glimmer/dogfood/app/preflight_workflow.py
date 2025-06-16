@@ -103,7 +103,7 @@ class Workflow:
             await self.check_feeder(feeder_name)
 
     async def check_feeder(self, feeder_name: str):
-        self.model.set_context(nozzle="left", jogger="left", feeder_name=feeder_name)
+        self.model.set_context(nozzle="left", feeder_name=feeder_name)
 
         while True:
             if await self.model.check_feeder_present(feeder_name):
@@ -121,7 +121,7 @@ class Workflow:
             await self.model.move_to_feeder_pick_xyz(feeder_name)
 
         # TODO: Get the nozzle from the part config
-        self.model.set_context(nozzle="left", jogger="left", feeder_name=feeder_name)
+        self.model.set_context(nozzle="left", jogger="left", jogger_z=True, feeder_name=feeder_name)
         await self._prompt_confirm(PromptMessage.confirm_feeder_location)
 
         await self.model.save_feeder_pick_xyz(feeder_name)
@@ -190,8 +190,10 @@ class IModel(Protocol):
 
     def set_context(
         self,
+        *,
         camera: CameraName | None = None,
         jogger: JoggerName | None = None,
+        jogger_z: bool = False,
         nozzle: NozzleName | None = None,
         board_name: str | None = None,
         feeder_name: str | None = None,
@@ -249,8 +251,10 @@ class BaseModel(IModel):
     @override
     def set_context(
         self,
+        *,
         camera: CameraName | None = None,
         jogger: JoggerName | None = None,
+        jogger_z: bool = False,
         nozzle: NozzleName | None = None,
         board_name: str | None = None,
         feeder_name: str | None = None,
@@ -258,6 +262,7 @@ class BaseModel(IModel):
     ):
         self.state.current_camera = camera
         self.state.current_jogger = jogger
+        self.state.current_jogger_z = jogger_z
         self.state.current_nozzle = nozzle
         self.state.current_board_name = board_name
         self.state.current_feeder_name = feeder_name
@@ -302,6 +307,7 @@ class State:
     current_board_name: str | None = None
     current_fiducial_name: str | None = None
     current_jogger: JoggerName | None = None
+    current_jogger_z: bool = False
     current_camera: CameraName | None = None
 
     # TODO: This technically shouldn't be here, as the workflow nor the base model needs to know about this, however,

@@ -38,25 +38,24 @@ export class GlDogfoodJogger extends GlimmerElement {
         })),
     );
 
-    // private _axes = useSelector(
-    //     this,
-    //     motionStore.select(({ axes }) => axes),
-    // );
-
     protected override render() {
         const { which } = this;
         const positions = this._positions.get();
 
+        let title;
         let position;
         switch (which) {
             case "left":
                 position = positions.left;
+                title = "Left nozzle";
                 break;
             case "right":
                 position = positions.right;
+                title = "Right nozzle";
                 break;
             default:
                 position = positions.head;
+                title = "Head";
                 break;
         }
 
@@ -64,7 +63,7 @@ export class GlDogfoodJogger extends GlimmerElement {
 
         return html`
             <gl-panel>
-                <div slot="title">Jog ${which}</div>
+                <div slot="title">${title}</div>
                 <form
                     @submit=${this._handleFormSubmit}
                     @change=${this._handleFormChange}
@@ -86,9 +85,9 @@ export class GlDogfoodJogger extends GlimmerElement {
                             </gl-stack>
                             ${this.enableZ
                                 ? html` <gl-stack spacing="2">
-                                      <gl-button quiet data-axis="z" data-action="jog-up" icon="north"></gl-button>
-                                      <gl-button quiet data-axis="z" data-action="jog-home" icon="home"></gl-button>
-                                      <gl-button quiet data-axis="z" data-action="jog-down" icon="south"></gl-button>
+                                      <gl-button quiet data-axis="z" data-action="jog-z-up" icon="north"></gl-button>
+                                      <gl-button quiet data-axis="z" data-action="jog-z-home" icon="home"></gl-button>
+                                      <gl-button quiet data-axis="z" data-action="jog-z-down" icon="south"></gl-button>
                                   </gl-stack>`
                                 : nothing}
                             <gl-stack spacing="2" class="inputs" flex="1">
@@ -188,11 +187,11 @@ export class GlDogfoodJogger extends GlimmerElement {
                 return await this._stepXY(1, -1);
             case "jog-sw":
                 return await this._stepXY(-1, -1);
-            case "jog-up":
+            case "jog-z-up":
                 return await this._stepZ(1);
-            case "jog-down":
+            case "jog-z-down":
                 return await this._stepZ(-1);
-            case "jog-home":
+            case "jog-z-home":
                 return await this._homeZ();
         }
     }
@@ -225,12 +224,12 @@ export class GlDogfoodJogger extends GlimmerElement {
     }
 
     private async _stepZ(z: number) {
-        this._stepField("x", z);
+        this._stepField("z", z);
         await this._jog();
     }
 
     private async _homeZ() {
-        await dogfoodStore.get().preflightJogHomeZ(this.which);
+        await dogfoodStore.get().preflightJogSafeZ();
     }
 
     private _stepField(fieldName: string, direction: number) {

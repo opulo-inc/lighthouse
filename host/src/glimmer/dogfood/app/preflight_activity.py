@@ -107,7 +107,6 @@ class PreflightActivity(IActivity):
                 pnp.move_xy(*xy, safe_z=True)
 
         self._workflow_state.was_jogged = True
-
         self._notify_state_changed()
 
     def jog_xyz(self, which: preflight_workflow.JoggerName, xyz: Vec3Like):
@@ -117,13 +116,19 @@ class PreflightActivity(IActivity):
 
         match which:
             case "left" | "right":
-                pnp.move_nozzle_xy(which, *xyz.xy, safe_z=True)
+                pnp.move_nozzle_xy(which, *xyz.xy, safe_z=False)
                 pnp.move_nozzle_z(which, xyz.z)
             case "head":
                 pnp.move_xy(*xyz.xy, safe_z=True)
 
         self._workflow_state.was_jogged = True
+        self._notify_state_changed()
 
+    def jog_safe_z(self):
+        pnp = self.context.lumen.pnp
+        pnp.move_safe_z()
+
+        self._workflow_state.was_jogged = True
         self._notify_state_changed()
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
