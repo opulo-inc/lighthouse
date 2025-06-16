@@ -247,10 +247,9 @@ class _WorkflowModel(preflight_workflow.BaseModel):
         rough_position = rough_pose.world_position if not was_jogged else self.pnp.head_position()
 
         # TODO: pull diameter, light sensitivity, and iterations from configuration
-        detector = FiducialDetector(diameter_mm=1.1, light_sensitivity=0.8)
+        detector = FiducialDetector(diameter_mm=1.0, light_sensitivity=0.5)
         seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
 
-        # TODO: Handle errors here
         try:
             result = seeker.seek(starting_position=rough_position)
 
