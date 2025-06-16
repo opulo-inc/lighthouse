@@ -213,7 +213,8 @@ class CameraIO(ICameraIO):
 
     @override
     def set_vision_snapshot(self, snapshot: IImageBitmap):
-        streamer = self.vision_stream.camera._streamer
+        # TODO: Having the virtual vision camera here is pretty icky, it should probably just be its own module/worker.
+        streamer = self.vision_stream.camera._streamer  # pyright: ignore[reportPrivateUsage]
         assert isinstance(streamer, VirtualStreamer)
         streamer.send_frame(snapshot.encode("jpeg", quality=80))
 

@@ -50,3 +50,7 @@ class CameraIOViaFuraAdapter(ICameraIO):
     @override
     def take_snapshot(self, camera: CameraName) -> IImageBitmap:
         return self._execute_command("cameraio.take_snapshot", camera=camera).result()
+
+    @override
+    def set_vision_snapshot(self, snapshot: IImageBitmap):
+        return self._execute_command("cameraio.set_vision_snapshot", snapshot=snapshot).result()
