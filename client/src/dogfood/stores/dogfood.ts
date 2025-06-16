@@ -9,9 +9,30 @@ import { connectionCall, subscribeOnConnect } from "@glimmer/stores/connection";
 
 export type UIState = {
     config: Config;
+    machine: MachineUIState;
     current_activity: "empty" | "default" | "preflight" | "flight";
     flight_progress: FlightProgressReport | null;
     preflight: PreflightUIState;
+};
+
+type Vec3 = [number, number, number];
+type Vec2 = [number, number];
+
+export type MachineUIState = {
+    connected: boolean;
+    mechanically_homed: boolean;
+    visually_homed: boolean;
+    homing_fiducial_position: Vec2;
+    bottom_camera_position: Vec2;
+    head_position: Vec2;
+    left_nozzle: MachineNozzleUIState;
+    right_nozzle: MachineNozzleUIState;
+};
+
+export type MachineNozzleUIState = {
+    position: Vec3;
+    rotation: number;
+    offset: Vec2;
 };
 
 export type PreflightUIState = {
@@ -25,8 +46,11 @@ export type PreflightUIState = {
     current_feeder_name?: string;
     current_board_name?: string;
     current_fiducial_name?: string;
-    current_jogger?: "head" | "left" | "right";
+    current_jogger?: PreflightJoggerName;
     current_camera?: "top" | "bottom";
+
+    last_measurement_position?: Vec2 | null;
+    was_jogged?: boolean;
 
     mechanical_home_checked: boolean;
     visual_home_checked: boolean;
@@ -35,6 +59,8 @@ export type PreflightUIState = {
     boards_checked: boolean;
     complete: boolean;
 };
+
+export type PreflightJoggerName = "head" | "left" | "right";
 
 export type FlightProgressReport = {
     message: string;
@@ -111,8 +137,9 @@ export type DogfoodActions = {
     startPreflight: () => Promise<void>;
     preflightCancel: () => Promise<void>;
     preflightAnswerPrompt: (response: string) => Promise<void>;
-    preflightGetVisualHomeImage: () => Promise<string | null>;
-    preflightGetNozzleOffsetCalibrationImage: () => Promise<string | null>;
+    preflightJogXY: (which: PreflightJoggerName, xy: [number, number]) => Promise<void>;
+    preflightJogXYZ: (which: PreflightJoggerName, xyz: [number, number, number]) => Promise<void>;
+    preflightJogHomeZ: (which: PreflightJoggerName) => Promise<void>;
 };
 
 export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set }) => {
@@ -130,6 +157,24 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         },
         current_activity: "empty",
         flight_progress: null,
+        machine: {
+            connected: false,
+            mechanically_homed: false,
+            visually_homed: false,
+            homing_fiducial_position: [0, 0],
+            bottom_camera_position: [0, 0],
+            head_position: [0, 0],
+            left_nozzle: {
+                position: [0, 0, 0],
+                rotation: 0,
+                offset: [0, 0],
+            },
+            right_nozzle: {
+                position: [0, 0, 0],
+                rotation: 0,
+                offset: [0, 0],
+            },
+        },
         preflight: {
             current_action: "",
             mechanical_home_checked: false,
@@ -138,7 +183,6 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
             feeders_checked: false,
             boards_checked: false,
             complete: false,
-            prompt: null,
         },
         /* actions */
         initialize: () => {
@@ -200,11 +244,14 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         preflightAnswerPrompt: async (response: string) => {
             await connectionCall("dogfood.preflight.answer_prompt", { response });
         },
-        preflightGetVisualHomeImage: async () => {
-            return await connectionCall<string | null>("dogfood.preflight.get_visual_home_image");
+        preflightJogXY: async (which: PreflightJoggerName, xy: [number, number]) => {
+            await connectionCall("dogfood.preflight.jog_xy", { which, xy });
         },
-        preflightGetNozzleOffsetCalibrationImage: async () => {
-            return await connectionCall<string | null>("dogfood.preflight.get_nozzle_offset_calibration_image");
+        preflightJogXYZ: async (which: PreflightJoggerName, xyz: [number, number, number]) => {
+            await connectionCall("dogfood.preflight.jog_xyz", { which, xyz });
+        },
+        preflightJogHomeZ: async (which: PreflightJoggerName) => {
+            await connectionCall("dogfood.preflight.jog_home_z", { which });
         },
     };
 });
