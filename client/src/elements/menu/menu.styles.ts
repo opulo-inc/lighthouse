@@ -18,7 +18,9 @@ export default css`
         border: 1px solid transparent;
         border-radius: var(--radius-s);
 
-        background: var(--input-bg);
+        --bg: var(--input-bg);
+
+        background: var(--bg);
     }
 
     :host(:focus-visible) {
@@ -27,7 +29,7 @@ export default css`
 
     :host([horizontal]) {
         --_menu-item-align: center;
-
+        --_menu-item-min-width: min-content;
         flex-direction: row;
     }
 `;

@@ -23,7 +23,7 @@ export default css`
         flex-direction: column;
         gap: var(--spacing, 0);
 
-        min-width: 8ch;
+        min-width: var(--_menu-item-min-width, 8ch);
         padding-block: var(--padding-block, 0);
         padding-inline: var(--padding-inline, 0);
         border: 1px solid transparent;
