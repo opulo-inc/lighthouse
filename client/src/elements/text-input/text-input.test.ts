@@ -170,4 +170,16 @@ suite("text-input", function () {
             c: "",
         });
     });
+
+    test("value and valueAsNumber setter", async function () {
+        const el = await fixture<GlTextInput>(html`<gl-text-input type="number" value="123"></gl-text-input>`);
+
+        el.valueAsNumber = 456;
+        assert.equal(el.value, "456", "should update the value synchronously");
+        assert.equal(el.valueAsNumber, 456, "should update the value synchronously");
+
+        el.value = "789";
+        assert.equal(el.value, "789", "should update the value synchronously");
+        assert.equal(el.valueAsNumber, 789, "should update the value synchronously");
+    });
 });
