@@ -12,8 +12,11 @@ from loglady import Logger
 
 from glimmer.common import logging
 from glimmer.common.events import Emitter
+from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.geometry.vec3 import Vec3
 from glimmer.dogfood.core.activity import IActivity
 from glimmer.dogfood.models import Config, ILumen
+from glimmer.pnp.types import PickAndPlaceSettings, PickAndPlaceState
 
 from .activity_context import ActivityContext
 from .default_activity import DefaultActivity
@@ -82,6 +85,10 @@ class DogfoodApp:
         self.on_ui_state_changed.fire(self.get_ui_state())
 
     def get_ui_state(self) -> UIState:
+        pnp = self.context.lumen.pnp
+
+        machine = MachineUIState.create(pnp.state(), pnp.settings)
+
         flight_progress: Progress | None = None
         preflight = PreflightUIState()
 
@@ -95,6 +102,7 @@ class DogfoodApp:
 
         return UIState(
             config=self.context.config,
+            machine=machine,
             current_activity=cast(ActivityName, self.activity.name),
             flight_progress=flight_progress,
             preflight=preflight,
@@ -102,12 +110,60 @@ class DogfoodApp:
 
 
 # TODO: Maybe move into a separate module? rename it viewmodel?
-@dataclass
+@dataclass(frozen=True, slots=True)
 class UIState:
     config: Config
     current_activity: ActivityName = "empty"
+    machine: MachineUIState = field(default_factory=lambda: MachineUIState())
     flight_progress: Progress | None = None
     preflight: PreflightUIState = field(default_factory=lambda: PreflightUIState())
+
+
+@dataclass(frozen=True, slots=True)
+class MachineUIState:
+    connected: bool = False
+    mechanically_homed: bool = False
+    visually_homed: bool = False
+
+    homing_fiducial_position: Vec2 = field(default_factory=lambda: Vec2(0, 0))
+    bottom_camera_position: Vec2 = field(default_factory=lambda: Vec2(0, 0))
+
+    top_camera_pixels_per_mm: float = 0.0
+    bottom_camera_pixels_per_mm: float = 0.0
+
+    head_position: Vec2 = field(default_factory=lambda: Vec2(0, 0))
+    left_nozzle: MachineNozzleUIState = field(default_factory=lambda: MachineNozzleUIState())
+    right_nozzle: MachineNozzleUIState = field(default_factory=lambda: MachineNozzleUIState())
+
+    @classmethod
+    def create(cls, pnp_state: PickAndPlaceState, pnp_settings: PickAndPlaceSettings) -> MachineUIState:
+        return cls(
+            connected=pnp_state.connected,
+            mechanically_homed=pnp_state.homed,
+            visually_homed=pnp_state.xy_calibrated,
+            homing_fiducial_position=pnp_settings.homing_fiducial_position,
+            bottom_camera_position=pnp_settings.bottom_camera.position,
+            top_camera_pixels_per_mm=pnp_settings.top_camera.pixels_per_mm,
+            bottom_camera_pixels_per_mm=pnp_settings.bottom_camera.pixels_per_mm,
+            head_position=pnp_state.head_position,
+            left_nozzle=MachineNozzleUIState(
+                position=pnp_state.nozzles["left"].position,
+                rotation=pnp_state.nozzles["left"].rotation.degrees,
+                offset=pnp_settings.nozzles["left"].offset,
+            ),
+            right_nozzle=MachineNozzleUIState(
+                position=pnp_state.nozzles["left"].position,
+                rotation=pnp_state.nozzles["left"].rotation.degrees,
+                offset=pnp_settings.nozzles["left"].offset,
+            ),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MachineNozzleUIState:
+    position: Vec3 = field(default_factory=lambda: Vec3(0, 0, 0))
+    rotation: float = 0.0
+    offset: Vec2 = field(default_factory=lambda: Vec2(0, 0))
 
 
 @dataclass

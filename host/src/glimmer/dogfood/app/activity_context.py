@@ -41,6 +41,7 @@ class ActivityContext:
     def __post_init__(self):
         self.job_report = JobReport(config=self.config)
         self.feeders = PhotonFeeders(photonio=self.lumen.machineio.photonio())
+        self.lumen.pnp.on_state_changed(lambda _: self.on_state_changed.fire())
 
     @classmethod
     def create_from_config_path(cls, *, lumen: ILumen, config_path: Path | str | None = None) -> ActivityContext:
