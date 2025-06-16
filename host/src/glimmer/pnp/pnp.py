@@ -432,12 +432,22 @@ class PickAndPlace:
     # Calibration
     #
 
-    def calibrate_xy(self, *, iterations: int = 5) -> VisualSeekResult:
+    def _machine_position(self):
+        motion_position = self.motion.state().position
+        return Vec2(motion_position["x"], motion_position["y"])
+
+    def calibrate_xy(self, *, use_current_position: bool = False, iterations: int = 5) -> VisualSeekResult:
         self._check(connected=True)
 
-        rough_position = self.settings.homing_fiducial_position
+        nominal_position = self.settings.homing_fiducial_position
+        starting_position = nominal_position if not use_current_position else self._machine_position()
 
-        self._log.info(f"calibrating xy via homing fiducial, rough position={rough_position:0.2z:sh}")
+        self._log.info(
+            "calibrating xy via homing fiducial",
+            nominal_position=nominal_position,
+            starting_position=starting_position,
+        )
+
         self._update_state(xy_calibrated=False, xy_offset=Vec2(0, 0))
 
         if not self.state().homed:
@@ -446,7 +456,7 @@ class PickAndPlace:
 
         try:
             result = self.seek_fiducial(
-                expected_position=rough_position,
+                expected_position=starting_position,
                 uncalibrated_move=True,
                 iterations=iterations,
             )
@@ -458,12 +468,18 @@ class PickAndPlace:
             self._log.error(f"unable to calibrate xy, encountered unexpected error: {err.message}")
             raise
 
-        self._update_state(xy_offset=result.total_motion, xy_calibrated=True)
+        machine_position = self._machine_position()
+
+        offset = machine_position - nominal_position
+
+        self._update_state(xy_offset=offset, xy_calibrated=True)
 
         self._log.success(
-            f"measured homing fiducial and calibrated x/y, "
-            f"refined position={result.final_position:0.3z:sh}, "
-            f"total xy offset={result.total_motion:0.2z:sh}",
+            "measured homing fiducial and calibrated x/y",
+            xy_offset=offset,
+            machine_position=machine_position,
+            refined_position=result.final_position,
+            total_motion=result.total_motion,
         )
 
         return result
@@ -475,35 +491,50 @@ class PickAndPlace:
     def clear_xy_calibrated(self) -> None:
         self._update_state(xy_calibrated=False)
 
-    def calibrate_nozzle_offset(self, nozzle: str) -> VisualSeekResult:
+    def calibrate_nozzle_offset(self, nozzle: str, *, use_current_position: bool = False) -> VisualSeekResult:
         """Calibrates the given nozzle using the bottom camera.
 
         The accuracy of this depends on the bottom camera having a very precise position calibrated.
         """
         self._check(nozzle=nozzle, homed=True, xy_calibrated=True)
 
-        robot = NozzleOffsetCalibrationRobot(self, nozzle=nozzle)
+        if use_current_position:
+            # TODO: This is kinda gross, but it works for now. Ideally we could pass this to the robot.
+            rough_offset = self.bottom_camera_position() - self.head_position()
+            self.settings.nozzles[nozzle].offset = rough_offset
+
+        robot = NozzleOffsetCalibrationRobot(pnp=self, nozzle=nozzle)
         rough_offset = robot.nozzle_offset()
 
         detector = NozzleDetector()
         calibrator = NozzleOffsetCalibrator(robot=robot, nozzle_detector=detector)
 
         self._log.info(
-            f"calibrating {nozzle} nozzle offset using the bottom camera, rough offset={rough_offset:0.2z:sh}"
+            f"calibrating {nozzle} nozzle offset using the bottom camera",
+            rough_offset=rough_offset,
         )
 
         try:
             calibrator.step_1_clear_rotational_motion()
             calibrator.step_2_seek_nozzle_to_camera_center()
             calibrator.step_3_apply_results()
+
         except DetectionError as err:
             self._log.error(f"unable to calibrate nozzle offset, failed to find nozzle tip: {err.message}")
             raise
+
         except PickAndPlaceError as err:
             self._log.error(f"unable to calibrate nozzle offset, encountered unexpected error: {err.message}")
             raise
 
-        self._log.success(f"calibrated {nozzle} nozzle offset as {robot.nozzle_offset():0.3z:sh}")
+        offset = self.settings.nozzles[nozzle].offset
+
+        self._log.success(f"calibrated {nozzle} nozzle offset", saved_offset=offset)
+
+        # TODO: These offsets should really be stored in the state instead of the settings. This calls _update_state()
+        # so that the nozzle positions can be re-calculated.
+        self._update_state()
+
         return calibrator.result
 
     #
