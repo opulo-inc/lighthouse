@@ -94,6 +94,15 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         let title = prompt_message ?? "unknown";
         let content = html`unknown prompt: ${prompt_message}`;
 
+        // TODO: The activity should expose the current nozzle offsets.
+        const machineState = dogfoodStore.get().machine;
+        // TODO: The activity should expose the current feeder parts and locations.
+        const feeders = dogfoodStore.get().config.feeders.feeders;
+        const current_feeder_part = current_feeder_name ? (feeders[current_feeder_name]?.part_name ?? "") : "";
+        const current_feeder_pick_xyz = current_feeder_name
+            ? (feeders[current_feeder_name]?.pick_xyz ?? [0, 0, 0])
+            : [0, 0, 0];
+
         switch (prompt_message) {
             case "ask_mechanical_home":
                 title = "Visual home";
@@ -114,9 +123,19 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 view.`;
                 break;
             case "ask_check_nozzle_offsets":
-                // TODO: This should show the current offsets.
                 title = "Nozzle offsets";
-                content = html`Would you like to check the nozzle offsets?`;
+                content = html`<p>Would you like to check the nozzle offsets?</p>
+                    <p>Current offsets are:</p>
+                    <div class="nozzle-offsets">
+                        <label>Left</label>
+                        <span>${machineState.left_nozzle.offset[0].toFixed(2)}</span>
+                        <span>${machineState.left_nozzle.offset[1].toFixed(2)}</span>
+                        <span>mm</span>
+                        <label>Right</label>
+                        <span>${machineState.right_nozzle.offset[0].toFixed(2)}</span>
+                        <span>${machineState.right_nozzle.offset[1].toFixed(2)}</span>
+                        <span>mm</span>
+                    </div>`;
                 break;
             case "retry_calibrate_nozzle_offset":
                 title = `${current_nozzle} nozzle offset`;
@@ -130,7 +149,22 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 break;
             case "ask_check_feeders":
                 title = "Check feeders";
-                content = html`Would you like to check the feeders?`;
+                // TODO: This should re-use the view from the feeders page of the default activity.
+                content = html`
+                    <p>Would you like to check the feeders?</p>
+                    <div class="pick-locations">
+                        ${Object.values(feeders).map(
+                            (feeder) => html`
+                                <label>${feeder.name}</label>
+                                <span>${feeder.part_name}</span>
+                                <span>${(feeder.pick_xyz ?? [0, 0, 0])[0].toFixed(2)}</span>
+                                <span>${(feeder.pick_xyz ?? [0, 0, 0])[1].toFixed(2)}</span>
+                                <span>${(feeder.pick_xyz ?? [0, 0, 0])[2].toFixed(2)}</span>
+                                <span>mm</span>
+                            `,
+                        )}
+                    </div>
+                `;
                 break;
             case "ask_feeder_not_present":
                 title = "Feeder not present";
@@ -139,7 +173,13 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 break;
             case "ask_check_feeder_location":
                 title = `Check ${current_feeder_name}`;
-                content = html`Would you like to check the pick location for <code>${current_feeder_name}</code>?`;
+                content = html`<p>Would you like to check the pick location for <code>${current_feeder_name}</code>?</p>
+                    <dl>
+                        <dt>Part</dt>
+                        <dd>${current_feeder_part}</dd>
+                        <dt>Pick XYZ</dt>
+                        <dd>${current_feeder_pick_xyz.map((v) => v.toFixed(2)).join(", ")}</dd>
+                    </dl>`;
                 break;
             case "confirm_feeder_location":
                 // TODO: This should display the current pick location.

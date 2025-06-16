@@ -22,6 +22,36 @@ export default css`
             p {
                 min-height: var(--spacing-8);
             }
+
+            .nozzle-offsets {
+                display: grid;
+                width: fit-content;
+                grid-template-columns: 1fr 1fr 1fr min-content;
+                column-gap: var(--spacing-4);
+
+                label {
+                    font-weight: var(--font-weight-bold);
+                }
+
+                span {
+                    text-align: right;
+                }
+            }
+
+            .pick-locations {
+                display: grid;
+                width: fit-content;
+                grid-template-columns: 1fr 1fr 1fr 1fr 1fr min-content;
+                column-gap: var(--spacing-4);
+
+                label {
+                    font-weight: var(--font-weight-bold);
+                }
+
+                span {
+                    text-align: right;
+                }
+            }
         }
     }
 
