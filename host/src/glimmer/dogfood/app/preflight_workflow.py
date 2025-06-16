@@ -158,6 +158,8 @@ class Workflow:
         await self.model.save_board_pose(board_name)
 
     async def check_flight(self):
+        self.model.set_context()
+
         if await self._prompt_continue(PromptMessage.ask_start_flight):
             self.model.set_complete()
             return
