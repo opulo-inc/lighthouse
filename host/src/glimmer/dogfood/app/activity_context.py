@@ -10,7 +10,7 @@ from pathlib import Path
 from loglady import Logger
 
 from glimmer.common import logging
-from glimmer.common.canvas2d.types import SupportsToImage
+from glimmer.common.canvas2d.types import IImageBitmap, SupportsToImage
 from glimmer.common.events import Emitter
 from glimmer.dogfood.core.activity import INamedActivityManager, UnsetActivityManager
 from glimmer.dogfood.models import Config, ILumen, PhotonFeeders
@@ -43,5 +43,7 @@ class ActivityContext:
         self.feeders.create_feeders(self.job.config.feeders)
         self.feeders.initialize_feeders()
 
-    def set_vision_snapshot(self, snapshot: SupportsToImage):
-        self.lumen.cameraio.set_vision_snapshot(snapshot.to_image())
+    def set_vision_snapshot(self, snapshot: SupportsToImage | IImageBitmap):
+        if isinstance(snapshot, SupportsToImage):
+            snapshot = snapshot.to_image()
+        self.lumen.cameraio.set_vision_snapshot(snapshot)

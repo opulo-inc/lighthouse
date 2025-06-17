@@ -9,26 +9,24 @@ from types import EllipsisType
 import pytest
 
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.dogfood.models.preflight._prompt import assert_prompt as preflight_assert_prompt
+from glimmer.dogfood.models.preflight.types import PromptMessage as M
 
 from ._test_helpers import ActivityFactoryFixture
 from .preflight_activity import PreflightActivity
-from .preflight_workflow import PromptMessage
-from .preflight_workflow import assert_prompt as preflight_assert_prompt
 
 
 def assert_prompt(
     activity: PreflightActivity,
     match_message: str,
-    match_options: tuple[PromptMessage | str | EllipsisType, ...] = (),
-    **match_context: str | EllipsisType,
+    match_options: tuple[M | str | EllipsisType, ...] = (),
 ):
     __tracebackhide__ = True
     state = activity.get_ui_state()
     return preflight_assert_prompt(
-        state,
+        state.prompt,
         match_message=match_message,
         match_options=match_options,
-        match_context=match_context,
     )
 
 
@@ -36,10 +34,11 @@ def test_create(activity_factory: ActivityFactoryFixture):
     activity = activity_factory(PreflightActivity, config_path="ftp")
 
     uistate = activity.get_ui_state()
-    assert uistate.current_action == "prompt:suspend"
+    assert uistate.action is not None
+    assert uistate.action.name == "prompt:suspend"
 
     # entering the activity should start the workflow
-    assert_prompt(activity, PromptMessage.ask_mechanical_home)
+    assert_prompt(activity, M.ask_mechanical_home)
 
 
 def test_homing(activity_factory: ActivityFactoryFixture, cameraio_shell):
@@ -49,14 +48,39 @@ def test_homing(activity_factory: ActivityFactoryFixture, cameraio_shell):
     assert pnp.is_homed() is False
     assert pnp.is_xy_calibrated() is False
 
-    assert_prompt(activity, PromptMessage.ask_mechanical_home, ("continue",))
+    assert_prompt(activity, M.ask_mechanical_home, ("continue",))
 
     activity.answer_prompt("continue")
 
     assert pnp.is_homed() is True, "should have mechanically homed"
     assert pnp.is_xy_calibrated() is True, "should have visually homed"
-
     assert cameraio_shell.vision_snapshot_ is not None, "should have grabbed an image of the datum board"
+
+    assert_prompt(activity, M.confirm_visually_homed, ("retry", "confirm"))
+
+    # Check ui state
+    uistate = activity.get_ui_state()
+    assert uistate.steps.check_mechanical_home == "complete"
+    assert uistate.steps.check_visual_home == "pending"
+    assert uistate.jogger
+    assert uistate.jogger.name == "head"
+    assert uistate.jogger.axes == "xy"
+    assert uistate.jogger.was_jogged is False
+    assert uistate.measurement
+    assert uistate.measurement.camera == "top"
+    assert uistate.measurement.error is None
+    assert uistate.measurement.position is not None
+    assert uistate.measurement.has_image is True
+
+    # Confirm visual home & check ui state
+    activity.answer_prompt("confirm")
+    assert pnp.is_xy_calibrated() is True, "should have confirmed visual home"
+
+    uistate = activity.get_ui_state()
+    assert uistate.steps.check_visual_home == "complete"
+    assert uistate.steps.check_nozzles == "pending"
+    assert uistate.jogger is None, "should have cleared the jogger after visual home"
+    assert uistate.measurement is None, "should have cleared the measurement after visual home"
 
 
 def test_homing_not_required(activity_factory: ActivityFactoryFixture):
@@ -66,10 +90,19 @@ def test_homing_not_required(activity_factory: ActivityFactoryFixture):
     pnp.set_homed()
     pnp.set_xy_calibrated()
 
-    # # Restart the preflight workflow. Now that the machine is homed, it shouldn't require it to be done.
+    # Restart the preflight workflow. Now that the machine is homed, it shouldn't require it to be done.
     activity = activity_factory(PreflightActivity, config_path="empty")
 
-    assert_prompt(activity, PromptMessage.ask_visual_home, ("skip", "yes"))
+    assert_prompt(activity, M.ask_visual_home, ("skip", "yes"))
+
+    # Answering "skip" should skip to the nozzle offset check
+    activity.answer_prompt("skip")
+
+    uistate = activity.get_ui_state()
+    assert uistate.steps.check_visual_home == "skipped"
+    assert uistate.steps.check_nozzles == "pending"
+    assert uistate.jogger is None, "should not have a jogger after skipping visual home"
+    assert uistate.measurement is None, "should not have a measurement after skipping visual home"
 
 
 def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell):
@@ -90,18 +123,28 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     activity = activity_factory.create_activity(PreflightActivity)
 
     # skip visual home
-    assert_prompt(activity, PromptMessage.ask_visual_home)
+    assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
 
-    assert_prompt(activity, PromptMessage.ask_check_nozzle_offsets, ("skip", "yes"))
+    assert_prompt(activity, M.ask_check_nozzle_offsets, ("skip", "yes"))
     activity.answer_prompt("yes")
 
     assert_prompt(
         activity,
-        PromptMessage.confirm_nozzle_offset,
+        M.confirm_nozzle_offset,
         ("retry", "confirm"),
-        current_nozzle="left",
     )
+    uistate = activity.get_ui_state()
+    assert uistate.prompt_context.nozzle == "left"
+    assert uistate.jogger
+    assert uistate.jogger.name == "left"
+    assert uistate.jogger.axes == "xy"
+    assert uistate.jogger.was_jogged is False
+    assert uistate.measurement
+    assert uistate.measurement.camera == "bottom"
+    assert uistate.measurement.error is None
+    assert uistate.measurement.position is not None
+    assert uistate.measurement.has_image is True
 
     assert pnp.settings.nozzles["left"].offset.is_close(original_left_offset, 1e-3), (
         "should have calibrated left nozzle offset back to the true offset"
@@ -113,10 +156,13 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     activity.answer_prompt("confirm")
     assert_prompt(
         activity,
-        PromptMessage.confirm_nozzle_offset,
+        M.confirm_nozzle_offset,
         ("retry", "confirm"),
-        current_nozzle="right",
     )
+    uistate = activity.get_ui_state()
+    assert uistate.prompt_context.nozzle == "right"
+    assert uistate.jogger
+    assert uistate.jogger.name == "right"
 
     assert pnp.settings.nozzles["right"].offset.is_close(original_right_offset, 1e-3), (
         "should have calibrated right nozzle offset back to the true offset"
@@ -141,35 +187,41 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
     activity = activity_factory.create_activity(PreflightActivity)
 
     # skip visual home and nozzle offsets
-    assert_prompt(activity, PromptMessage.ask_visual_home)
+    assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
-    assert_prompt(activity, PromptMessage.ask_check_nozzle_offsets)
+    assert_prompt(activity, M.ask_check_nozzle_offsets)
     activity.answer_prompt("skip")
 
     # Should immediately go to checking photon:1, as it's enabled but not present.
     assert_prompt(
         activity,
-        PromptMessage.ask_feeder_not_present,
+        M.ask_feeder_not_present,
         ("retry",),
-        current_feeder_name="photon:1",
     )
+    uistate = activity.get_ui_state()
+    assert uistate.prompt_context.feeder_name == "photon:1"
 
     # Add photon:1 to the simulator. It should now be present, so it should advance to checking the pick xyz
     sim_photon.feeders[1].present = True
     activity.answer_prompt("retry")
     assert_prompt(
         activity,
-        PromptMessage.ask_check_feeder_location,
+        M.ask_check_feeder_location,
         ("skip", "yes"),
-        current_feeder_name="photon:1",
     )
     activity.answer_prompt("yes")
     assert_prompt(
         activity,
-        PromptMessage.confirm_feeder_location,
+        M.confirm_feeder_location,
         ("confirm",),
-        current_feeder_name="photon:1",
     )
+
+    uistate = activity.get_ui_state()
+    assert uistate.jogger, "should have a jogger for the feeder pick location check"
+    assert uistate.jogger.name == "left"
+    assert uistate.jogger.axes == "xyz"
+    assert uistate.jogger.was_jogged is False
+    assert uistate.measurement is None, "should not have a measurement for the feeder check"
 
     # Should have moved to the pick location for photon:1
     pick_xyz = feeders_config.feeders["photon:1"].pick_xyz
@@ -191,23 +243,15 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
     assert Vec3(pick_xyz) == jogged_xyz, "the feeder pick location should have been updated"
 
     # It should now be checking the second feeder.
-    assert_prompt(
-        activity,
-        PromptMessage.ask_feeder_not_present,
-        ("retry",),
-        current_feeder_name="photon:2",
-    )
+    assert_prompt(activity, M.ask_feeder_not_present, ("retry",))
+    uistate = activity.get_ui_state()
+    assert uistate.prompt_context.feeder_name == "photon:2"
 
     # Add photon:2 to the simulator. Since there's no pick location set, it should proceed past the "check location"
     # prompt to the "set location" prompt.
     sim_photon.feeders[2].present = True
     activity.answer_prompt("retry")
-    assert_prompt(
-        activity,
-        PromptMessage.confirm_feeder_location,
-        ("confirm",),
-        current_feeder_name="photon:2",
-    )
+    assert_prompt(activity, M.confirm_feeder_location, ("confirm",))
 
     activity.jog_xyz("left", Vec3(pick_xyz) + Vec3(3, 2, 1))
     jogged_xyz = pnp.nozzle_position("left")
@@ -219,7 +263,7 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
 
     # The third feeder in the config is disabled, so it should skip it. For this set of configuration, there's no boards
     # so it'll skip to the end.
-    assert_prompt(activity, PromptMessage.ask_start_flight, ("continue",))
+    assert_prompt(activity, M.ask_start_flight, ("continue",))
 
 
 def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_shell):
@@ -237,33 +281,40 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
     activity = activity_factory.create_activity(PreflightActivity)
 
     # skip visual home, nozzle offsets, and feeders.
-    assert_prompt(activity, PromptMessage.ask_visual_home)
+    assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
-    assert_prompt(activity, PromptMessage.ask_check_nozzle_offsets)
+    assert_prompt(activity, M.ask_check_nozzle_offsets)
     activity.answer_prompt("skip")
-    assert_prompt(activity, PromptMessage.ask_check_feeders)
+    assert_prompt(activity, M.ask_check_feeders)
     activity.answer_prompt("skip")
 
     # Should now be checking the board pose for the first board (ftp).
     assert_prompt(
         activity,
-        PromptMessage.ask_check_boards,
+        M.ask_check_board_pose,
         ("skip", "yes"),
-        current_board_name="ftp",
     )
+    uistate = activity.get_ui_state()
+    assert uistate.prompt_context.board_name == "ftp"
+
     activity.answer_prompt("yes")
 
     # Should now be confirming the fiducial locations.
     for n in range(1, 4):
         fiducial_name = f"FID{n}"
-        assert_prompt(
-            activity,
-            PromptMessage.confirm_fiducial_location,
-            ("retry", "confirm", ...),
-            current_board_name="ftp",
-            current_fiducial_name=fiducial_name,
-        )
 
+        assert_prompt(activity, M.confirm_fiducial_location, ("retry", "confirm", ...))
+        uistate = activity.get_ui_state()
+        assert uistate.prompt_context.board_name == "ftp"
+        assert uistate.prompt_context.fiducial_name == fiducial_name
+        assert uistate.jogger
+        assert uistate.jogger.name == "head"
+        assert uistate.jogger.axes == "xy"
+        assert uistate.measurement
+        assert uistate.measurement.camera == "top"
+        assert uistate.measurement.error is None
+        assert uistate.measurement.position is not None
+        assert uistate.measurement.has_image is True
         assert cameraio_shell.vision_snapshot_ is not None, f"should have grabbed an image of {fiducial_name}"
 
         activity.answer_prompt("confirm")
@@ -283,7 +334,4 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
     )
 
     # Should now ask to start flight
-    assert_prompt(activity, PromptMessage.ask_start_flight, ("continue",))
-    activity.answer_prompt("continue")
-
-    assert activity.get_ui_state().complete is True, "should have completed the preflight workflow"
+    assert_prompt(activity, M.ask_start_flight, ("continue",))

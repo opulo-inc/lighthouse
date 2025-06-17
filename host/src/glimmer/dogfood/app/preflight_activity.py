@@ -4,35 +4,20 @@
 
 from __future__ import annotations
 
-import dataclasses
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, override
 
+from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
-from glimmer.dogfood.core import workflow
+from glimmer.dogfood.app.activity_context import ActivityContext
 from glimmer.dogfood.core.activity import IActivity
-from glimmer.dogfood.models import PhotonFeeders
-from glimmer.dogfood.models.job import Job
-from glimmer.dogfood.models.job_report import (
-    CalibratedNozzleOffset,
-    JobReport,
-    MeasuredBoardPose,
-    MeasuredFiducial,
-    MechanicallyHomed,
-    SetFeederPickXYZ,
-    VisuallyHomed,
-)
-from glimmer.pnp.errors import DetectionError, PickAndPlaceError
-from glimmer.pnp.pnp import PickAndPlace
-from glimmer.pnp.vision.fiducial_detection import FiducialDetector
-
-from . import preflight_workflow
-from .activity_context import ActivityContext
+from glimmer.dogfood.models.preflight.preflight import Preflight
+from glimmer.dogfood.models.preflight.preflight import State as PreflightState
+from glimmer.dogfood.models.preflight.types import JoggerName, Provider
 
 
 @dataclass(kw_only=True)
-class PreflightUIState(preflight_workflow.State):
+class PreflightUIState(PreflightState):
     pass
 
 
@@ -40,65 +25,52 @@ class PreflightUIState(preflight_workflow.State):
 class PreflightActivity(IActivity):
     name: ClassVar[str] = "preflight"
     context: ActivityContext
+    ui_state: PreflightUIState = field(default_factory=PreflightUIState)
 
-    _workflow: preflight_workflow.Workflow = field(init=False)
-    _workflow_state: preflight_workflow.State = field(init=False, default_factory=preflight_workflow.State)
-    _workflow_model: _WorkflowModel = field(init=False)
-    _workflow_runner: preflight_workflow.Runner = field(init=False)
+    _preflight: Preflight = field(init=False, repr=False)
 
     def __post_init__(self):
-        self._workflow_model = _WorkflowModel(state=self._workflow_state, context=self.context)
-        self._workflow = preflight_workflow.Workflow(model=self._workflow_model)
-        self._workflow_runner = preflight_workflow.Runner(self._workflow)
+        self._preflight = Preflight(
+            provider=Provider(
+                job=self.context.job,
+                feeders=self.context.feeders,
+                pnp=self.context.lumen.pnp,
+                set_vision_snapshot=self.context.set_vision_snapshot,
+                initialize_feeders=self.context.initialize_feeders,
+            )
+        )
+        self._preflight.on_state_changed.event(self._handle_preflight_state_changed)
 
-    @override
-    def enter(self) -> None:
-        self._notify_state_changed()
-        self._step()
-
-    @override
-    def exit(self) -> None:
-        self._workflow_runner.cancel()
-        self._notify_state_changed()
-
-    def get_ui_state(self) -> PreflightUIState:
-        state = self._workflow_model.state
-        return PreflightUIState(**dataclasses.asdict(state))
+    def _handle_preflight_state_changed(self, state: PreflightState) -> None:
+        self.ui_state = PreflightUIState(**shallow_asdict(state))
+        self.context.on_state_changed.fire()
 
     def _notify_state_changed(self):
         self.context.on_state_changed.fire()
 
-    def _step(self) -> workflow.IAction | None:
-        # Step through the workflow, running any action methods until we reach a prompt or the end of the workflow.
-        # Stepping through this way lets us update the UI state before and after each action, which could be
-        # long-running function.
-        action = None
+    def get_ui_state(self) -> PreflightUIState:
+        return self.ui_state
 
-        for action in self._workflow_runner.continue_until_prompt():
-            # HACK/TODO: This is a little gross because it calls directly into the model to set some state. Ideally,
-            # setting the "current_action" state property would be handled internally as the model works through its
-            # actions.
-            self._workflow_model.set_current_action(action.name)
-            self._notify_state_changed()
+    @override
+    def enter(self) -> None:
+        self._preflight.start_workflow()
+        self._notify_state_changed()
 
-        # TODO: Figure out a better way to communicate this.
-        if self._workflow_state.complete:
-            self._workflow_model.set_current_action(None)
-            self.context.activity_manager.change_activity("flight")
-        elif self._workflow_state.cancelled:
-            self._workflow_model.set_current_action(None)
-            self.context.activity_manager.change_activity("default")
-
-        return action
+    @override
+    def exit(self) -> None:
+        self._preflight.cancel_workflow()
+        self._notify_state_changed()
 
     def answer_prompt(self, response: str) -> None:
-        self._workflow_model.answer_prompt(response)
-        self._step()
+        self._preflight.answer_prompt(response)
 
     def cancel(self) -> None:
+        self._preflight.cancel_workflow()
         self.context.activity_manager.change_activity("default")
 
-    def jog_xy(self, which: preflight_workflow.JoggerName, xy: Vec2Like):
+    # TODO: Consider moving these into the preflight entity.
+
+    def jog_xy(self, which: JoggerName, xy: Vec2Like):
         pnp = self.context.lumen.pnp
 
         match which:
@@ -107,10 +79,9 @@ class PreflightActivity(IActivity):
             case "head":
                 pnp.move_xy(*xy, safe_z=True)
 
-        self._workflow_state.was_jogged = True
-        self._notify_state_changed()
+        self._preflight.on_jog(jogger=which)
 
-    def jog_xyz(self, which: preflight_workflow.JoggerName, xyz: Vec3Like):
+    def jog_xyz(self, which: JoggerName, xyz: Vec3Like):
         pnp = self.context.lumen.pnp
 
         xyz = Vec3(xyz)
@@ -122,208 +93,12 @@ class PreflightActivity(IActivity):
             case "head":
                 pnp.move_xy(*xyz.xy, safe_z=True)
 
-        self._workflow_state.was_jogged = True
-        self._notify_state_changed()
+        self._preflight.on_jog(jogger=which)
 
     def jog_safe_z(self):
         pnp = self.context.lumen.pnp
         pnp.move_safe_z()
 
-        self._workflow_state.was_jogged = True
-        self._notify_state_changed()
+        self._preflight.on_jog(jogger="head")
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
-
-
-@dataclass(kw_only=True, slots=True)
-class _WorkflowModel(preflight_workflow.BaseModel):
-    state: preflight_workflow.State
-    context: ActivityContext
-
-    @property
-    def job(self) -> Job:
-        return self.context.job
-
-    @property
-    def feeders(self) -> PhotonFeeders:
-        return self.context.feeders
-
-    @property
-    def pnp(self) -> PickAndPlace:
-        return self.context.lumen.pnp
-
-    @property
-    def report(self) -> JobReport:
-        return self.job.report
-
-    @override
-    def get_boards_and_fiducials_to_check(self) -> Mapping[str, Sequence[str]]:
-        boards = self.job.enabled_boards_without_measured_pose
-        return {board.name: list(board.enabled_fiducials.keys()) for board in boards.values()}
-
-    @override
-    def get_feeders_to_check(self) -> Sequence[str]:
-        return [feeder.name for feeder in self.feeders.enabled_feeders()]
-
-    @override
-    def must_check_feeders(self) -> bool:
-        return any(self.feeders.enabled_but_not_ready_feeders())
-
-    @override
-    def must_mechanical_home(self) -> bool:
-        return not self.pnp.is_homed()
-
-    @override
-    def must_visual_home(self) -> bool:
-        return not self.pnp.is_xy_calibrated()
-
-    @workflow.action
-    @override
-    def mechanical_home(self):
-        self.pnp.home()
-        self.report.add(MechanicallyHomed())
-
-    @workflow.action
-    @override
-    def visual_home(self) -> bool:
-        was_jogged = self.state.was_jogged
-        self.state.current_detection_error = None
-
-        try:
-            result = self.pnp.calibrate_xy(use_current_position=was_jogged)
-
-        except (PickAndPlaceError, DetectionError) as err:
-            # TODO: This should still be added to the report.
-            self.state.current_detection_error = str(err)
-            return False
-
-        finally:
-            self.state.last_measurement_position = self.pnp.head_position()
-            self.state.was_jogged = False
-
-        self.report.add(VisuallyHomed.create_from_result(result))
-        self.context.set_vision_snapshot(result.annotated_image)
-
-        return True
-
-    @workflow.action
-    @override
-    def calibrate_nozzle_offset(self, nozzle: str) -> bool:
-        was_jogged = self.state.was_jogged
-        self.state.current_detection_error = None
-
-        try:
-            result = self.pnp.calibrate_nozzle_offset(nozzle, use_current_position=was_jogged)
-
-        except (PickAndPlaceError, DetectionError) as err:
-            # TODO: This should still be added to the report.
-            self.state.current_detection_error = str(err)
-            return False
-
-        finally:
-            self.state.last_measurement_position = self.pnp.nozzle_position(nozzle).xy
-            self.state.was_jogged = False
-
-        self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle))
-        self.context.set_vision_snapshot(result.annotated_image)
-
-        return True
-
-    @workflow.action
-    @override
-    def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> bool:
-        was_jogged = self.state.was_jogged
-        self.state.current_detection_error = None
-
-        fiducial = self.job.boards[board_name].config.fiducials[fiducial_reference]
-        rough_pose = self.job.boards[board_name].get_rough_fiducial_pose(fiducial_reference)
-
-        rough_position = rough_pose.world_position if not was_jogged else self.pnp.head_position()
-
-        detector = FiducialDetector(
-            diameter_mm=fiducial.diameter,
-            light_sensitivity=fiducial.light_sensitivity,
-        )
-        seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
-
-        try:
-            result = seeker.seek(starting_position=rough_position)
-
-        except (PickAndPlaceError, DetectionError) as err:
-            # TODO: This should still be added to the report.
-            self.state.current_detection_error = str(err)
-            return False
-
-        finally:
-            self.state.last_measurement_position = self.pnp.head_position()
-            self.state.was_jogged = False
-
-        world_position = result.final_position
-
-        self.job.boards[board_name].add_fiducial_measurement(
-            fiducial_name=fiducial_reference,
-            world_position=world_position,
-        )
-        self.report.add(
-            MeasuredFiducial.create_from_result(
-                result=result, board_name=board_name, fiducial_reference=fiducial_reference
-            )
-        )
-        self.context.set_vision_snapshot(result.annotated_image)
-
-        return True
-
-    @workflow.action
-    @override
-    def save_board_pose(self, board_name: str):
-        pose = self.job.boards[board_name].calculate_pose()
-        self.report.add(MeasuredBoardPose(board_name=board_name, board_pose=pose))
-
-    @workflow.action
-    @override
-    def initialize_feeders(self) -> bool:
-        self.context.initialize_feeders()
-        return True
-
-    @workflow.action
-    @override
-    def check_feeder_present(self, feeder_name: str) -> bool:
-        feeder = self.feeders.feeders[feeder_name]
-
-        if feeder.is_present():
-            return True
-
-        # if it's not already present, try to initialize it and check again.
-        return feeder.initialize()
-
-    @workflow.action
-    @override
-    def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool:
-        feeder = self.feeders.feeders[feeder_name]
-        return feeder.pick_xyz is not None
-
-    @workflow.action
-    @override
-    def move_to_feeder_pick_xyz(self, feeder_name: str):
-        # TODO: Use the specific nozzle for the part/feeder instead of always using the left nozzle.
-        feeder = self.feeders.feeders[feeder_name]
-        if (xyz := feeder.pick_xyz) is None:
-            return
-
-        self.pnp.move_nozzle_xy("left", *xyz.xy, safe_z=True)
-        self.pnp.move_nozzle_z("left", xyz.z)
-
-    @workflow.action
-    @override
-    def save_feeder_pick_xyz(self, feeder_name: str):
-        feeders_config = self.job.config.feeders
-        feeder_config = feeders_config.feeders[feeder_name]
-        feeder = self.feeders.feeders[feeder_name]
-
-        pick_xyz = self.pnp.nozzle_position("left")
-
-        feeder_config.pick_xyz = pick_xyz
-        feeder.pick_xyz = pick_xyz
-
-        self.state.was_jogged = False
-        self.report.add(SetFeederPickXYZ(feeder_name=feeder_name, pick_xyz=pick_xyz))
