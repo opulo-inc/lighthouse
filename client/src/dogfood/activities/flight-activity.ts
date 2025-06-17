@@ -6,11 +6,13 @@
 
 import { GlimmerElement } from "@glimmer/elements";
 import tableStyles from "@glimmer/elements/table/table.styles";
-import { element, html } from "@glimmer/lit";
+import { element, html, nothing } from "@glimmer/lit";
 
 import { useSelector } from "@glimmer/common/yrsa";
 import { dogfoodStore } from "../stores/dogfood";
 import styles from "./default-activity.styles";
+
+import "./camera-preview";
 
 @element
 export class GlDogfoodFlightActivity extends GlimmerElement {
@@ -23,6 +25,9 @@ export class GlDogfoodFlightActivity extends GlimmerElement {
 
     override render() {
         const state = this._state.get();
+        if (!state) {
+            return nothing;
+        }
 
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header">
@@ -32,13 +37,27 @@ export class GlDogfoodFlightActivity extends GlimmerElement {
                 </gl-button>
             </gl-workbench-header>
             <main>
-                <p>This is where I'd put the flight view, IF I HAD ONE.</p>
-                <pre>${JSON.stringify(state)}</pre>
+                <gl-dogfood-camera-preview live="bottom" show-live></gl-dogfood-camera-preview>
+                <dl>
+                    <dt>Message</dt>
+                    <dd>${state.message}</dd>
+                </dl>
+                ${Object.entries(state.context).map(([key, value]) => {
+                    return html`<dl>
+                        <dt>${key}</dt>
+                        <dd>${value}</dd>
+                    </dl>`;
+                })}
+                <gl-button variant="success" @click=${this._handleAdvanceClick}>Advance</gl-button>
             </main>
         </gl-workbench-layout>`;
     }
 
-    private _handleCancelClick() {
-        // TODO
+    private async _handleAdvanceClick() {
+        await dogfoodStore.get().flightAdvance();
+    }
+
+    private async _handleCancelClick() {
+        await dogfoodStore.get().flightCancel();
     }
 }

@@ -151,6 +151,9 @@ export type DogfoodActions = {
     preflightJogXY: (which: PreflightJoggerName, xy: [number, number]) => Promise<void>;
     preflightJogXYZ: (which: PreflightJoggerName, xyz: [number, number, number]) => Promise<void>;
     preflightJogSafeZ: () => Promise<void>;
+    flightCancel: () => Promise<void>;
+    flightAdvance: () => Promise<void>;
+    flightGetProgress: () => Promise<FlightProgressReport>;
 };
 
 export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set }) => {
@@ -270,6 +273,15 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         },
         preflightJogSafeZ: async () => {
             await connectionCall("dogfood.preflight.jog_safe_z", {});
+        },
+        flightCancel: async () => {
+            await connectionCall("dogfood.flight.cancel", {});
+        },
+        flightAdvance: async () => {
+            await connectionCall("dogfood.flight.advance", {});
+        },
+        flightGetProgress: async () => {
+            return await connectionCall("dogfood.flight.get_progress", {});
         },
     };
 });
