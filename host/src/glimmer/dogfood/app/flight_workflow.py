@@ -62,46 +62,59 @@ class Workflow:
         self.model.on_board_finished(board)
 
     async def run_placement(self, placement: PlaceablePlacement):
-        part = placement.part
-        nozzle = part.nozzle
-
-        target_rotation = placement.pose.world_rotation
-        target_position = placement.pose.world_position
-
         report_context = dict(
             board_name=placement.board_name,
             placement_reference=placement.reference,
-            part_name=part.name,
-            nozzle=nozzle,
+            part_name=placement.part.name,
+            nozzle=placement.part.nozzle,
         )
 
         self.model.on_placement_started(placement)
 
-        # Feed
+        await self.feed_and_pick(placement.part, report_context)
+
+        continue_placement = await self.align(placement, report_context)
+
+        if continue_placement:
+            await self.place(placement, report_context)
+        else:
+            # TODO: Have a callback for on_align_failed
+            await self.discard(placement)
+
+        self.model.on_placement_finished(placement)
+
+    async def feed_and_pick(self, part: PartConfig, report_context: dict[str, str]):
         await self.model.report_progress(ProgressMessage.feeding_part, **report_context)
 
         pick_xyz = await self.model.feed_part(part.name)
 
-        # Pick
         await self.model.report_progress(
             ProgressMessage.picking_part, **(report_context | dict(pick_xyz=f"{pick_xyz::sh}"))
         )
 
-        await self.model.pick(nozzle, pick_xyz)
+        await self.model.pick(part.nozzle, pick_xyz)
 
-        # Align
+    async def align(self, placement: PlaceablePlacement, report_context: dict[str, str]) -> bool:
+        part = placement.part
+        nozzle = part.nozzle
+        target_rotation = placement.pose.world_rotation
+
         if placement.part.use_visual_align:
             await self.model.report_progress(ProgressMessage.visually_aligning_part, **report_context)
-            await self.model.visual_align(nozzle=nozzle, part_config=part, target_rotation=target_rotation)
-        else:
-            await self.model.report_progress(ProgressMessage.nonvisually_aligning_part, **report_context)
-            await self.model.nonvisual_align(nozzle=nozzle, target_rotation=target_rotation)
+            return await self.model.visual_align(nozzle=nozzle, part_config=part, target_rotation=target_rotation)
 
-        # Place
+        await self.model.report_progress(ProgressMessage.nonvisually_aligning_part, **report_context)
+        return await self.model.nonvisual_align(nozzle=nozzle, target_rotation=target_rotation)
+
+    async def place(self, placement: PlaceablePlacement, report_context: dict[str, str]):
+        nozzle = placement.part.nozzle
+        target_position = placement.pose.world_position
+
         await self.model.report_progress(ProgressMessage.placing_part, **report_context)
         await self.model.place(nozzle, target_position)
 
-        self.model.on_placement_finished(placement)
+    async def discard(self, placement: PlaceablePlacement):
+        await self.model.discard(placement.part.nozzle)
 
 
 @dataclass
@@ -123,9 +136,10 @@ class IModel(Protocol):
     async def park(self) -> None: ...
     async def feed_part(self, part_name: str) -> Vec3: ...
     async def pick(self, nozzle: str, xyz: Vec3) -> None: ...
-    async def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> None: ...
-    async def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> None: ...
+    async def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> bool: ...
+    async def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> bool: ...
     async def place(self, nozzle: str, xy: Vec2) -> None: ...
+    async def discard(self, nozzle: str) -> None: ...
 
     def on_board_started(self, board: Board) -> None: ...
     def on_board_finished(self, board: Board) -> None: ...

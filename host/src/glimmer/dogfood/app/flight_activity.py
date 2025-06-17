@@ -24,6 +24,7 @@ from glimmer.dogfood.models.job_report import (
     StartedPlacement,
     VisuallyAlignedPart,
 )
+from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.part_detection import PartDetector
 
@@ -63,6 +64,7 @@ class FlightActivity(IActivity):
         action = None
         for action in self._workflow_runner.continue_until_report_progress():
             self._workflow_model.state.action = action.name
+            self.context.on_state_changed.fire()
         return action
 
     def advance(self) -> flight_workflow.Progress | None:
@@ -172,18 +174,28 @@ class _WorkflowModel(flight_workflow.IModel):
 
     @workflow.action
     @override
-    def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> None:
+    def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> bool:
         detector = PartDetector(
             part_diameter_mm=part_config.diameter,
             light_sensitivity=part_config.light_sensitivity,
         )
 
-        # TODO: Check result/errors
-        result = self.pnp.align_part(
-            nozzle=nozzle,
-            detector=detector,
-            target_rotation=target_rotation,
-        )
+        try:
+            result = self.pnp.align_part(
+                nozzle=nozzle,
+                detector=detector,
+                target_rotation=target_rotation,
+            )
+        except DetectionError as err:
+            err.save_chart("failed.png")
+            # TODO: This should be added to the report and to the job.
+            self.context.log.error(msg="Failed to visually align part", nozzle=nozzle, part=part_config)
+            return False
+        except PickAndPlaceError:
+            # TODO: This should be added to the report and to the job.
+            self.context.log.error(msg="Failed to visually align part", nozzle=nozzle, part=part_config)
+            return False
+
         self.report.add(
             VisuallyAlignedPart.create_from_result(
                 board_name=self.current_board_name or "",
@@ -193,9 +205,13 @@ class _WorkflowModel(flight_workflow.IModel):
             )
         )
 
+        self.context.set_vision_snapshot(result.annotated_image)
+
+        return True
+
     @workflow.action
     @override
-    def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> None:
+    def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> bool:
         self.pnp.rotate_nozzle(nozzle=nozzle, rotation=target_rotation)
         self.pnp.capture_unaligned_part_pose(nozzle=nozzle)
         self.report.add(
@@ -208,6 +224,7 @@ class _WorkflowModel(flight_workflow.IModel):
                 nozzle_rotation=self.pnp.nozzle_rotation("left"),
             )
         )
+        return True
 
     @workflow.action
     @override
@@ -228,3 +245,9 @@ class _WorkflowModel(flight_workflow.IModel):
                 place_xyz=xyz,
             )
         )
+
+    @workflow.action
+    @override
+    def discard(self, nozzle: str) -> None:
+        self.pnp.discard_part(nozzle=nozzle)
+        # TODO: Add to report

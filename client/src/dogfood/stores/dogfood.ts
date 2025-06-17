@@ -65,7 +65,7 @@ export type PreflightJoggerName = "head" | "left" | "right";
 
 export type FlightProgressReport = {
     message: string;
-    context: FlightProgressReportContext;
+    context?: FlightProgressReportContext;
 };
 
 type FlightProgressReportContext = Record<string, string>;

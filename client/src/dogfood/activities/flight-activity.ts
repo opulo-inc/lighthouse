@@ -28,6 +28,7 @@ export class GlDogfoodFlightActivity extends GlimmerElement {
         if (!state) {
             return nothing;
         }
+        const context = state.context ?? {};
 
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header">
@@ -42,7 +43,7 @@ export class GlDogfoodFlightActivity extends GlimmerElement {
                     <dt>Message</dt>
                     <dd>${state.message}</dd>
                 </dl>
-                ${Object.entries(state.context).map(([key, value]) => {
+                ${Object.entries(context).map(([key, value]) => {
                     return html`<dl>
                         <dt>${key}</dt>
                         <dd>${value}</dd>
