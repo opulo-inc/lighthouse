@@ -8,7 +8,7 @@ import { isNumber } from "@glimmer/common/types";
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlButton, GlimmerElement, GlMenu, GlTextInput } from "@glimmer/elements";
 import { attribute, booleanAttribute, element, html, ifDefined, live, nothing, property, query } from "@glimmer/lit";
-import { dogfoodStore, type PreflightJoggerName } from "../stores/dogfood";
+import { dogfoodStore, type JoggerName } from "../stores/dogfood";
 import styles from "./jogger.styles";
 
 type JogStep = "0.01" | "0.1" | "1" | "5" | "10" | "20" | "50";
@@ -18,7 +18,7 @@ export class GlDogfoodJogger extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
-    public which: PreflightJoggerName = "head";
+    public which: JoggerName = "head";
 
     @booleanAttribute()
     public enableZ = false;
@@ -269,7 +269,7 @@ export class GlDogfoodJogger extends GlimmerElement {
 }
 
 export class JogEvent extends Event {
-    constructor(public which: PreflightJoggerName) {
+    constructor(public which: JoggerName) {
         super("--jog", { bubbles: true, composed: true });
     }
 }

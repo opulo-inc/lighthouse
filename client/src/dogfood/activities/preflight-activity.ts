@@ -9,7 +9,7 @@ import { element, html, nothing, type TemplateResult } from "@glimmer/lit";
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { useSelector } from "@glimmer/common/yrsa";
-import { dogfoodStore, type PreflightUIState } from "../stores/dogfood";
+import { dogfoodStore, type PreflightUIState, type StepStatus } from "../stores/dogfood";
 import styles from "./preflight-activity.styles";
 
 import "./camera-preview";
@@ -26,32 +26,47 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
 
     override render() {
         const state = this._state.get();
+        const { steps } = state;
 
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header">
                 <span slot="title">Preflight</span>
             </gl-workbench-header>
             <gl-sidenav slot="nav">
-                ${this._renderSideNavItem("Mechanical home", state.mechanical_home_checked, true)}
-                ${this._renderSideNavItem("Visual home", state.visual_home_checked, state.mechanical_home_checked)}
-                ${this._renderSideNavItem("Nozzle offsets", state.nozzle_offsets_checked, state.visual_home_checked)}
-                ${this._renderSideNavItem("Check feeders", state.feeders_checked, state.nozzle_offsets_checked)}
-                ${this._renderSideNavItem("Check boards", state.boards_checked, state.feeders_checked)}
-                ${this._renderSideNavItem("Complete", state.complete, state.boards_checked)}
+                ${this._renderSideNavItem("Mechanical home", steps.check_mechanical_home)}
+                ${this._renderSideNavItem("Visual home", steps.check_visual_home)}
+                ${this._renderSideNavItem("Check nozzles", steps.check_nozzles)}
+                ${this._renderSideNavItem("Check feeders", steps.check_feeders)}
+                ${this._renderSideNavItem("Check boards", steps.check_boards)}
+                ${this._renderSideNavItem("Complete", steps.check_flight)}
             </gl-sidenav>
             <main>${this._renderStep(state)}</main>
         </gl-workbench-layout>`;
     }
 
-    private _renderSideNavItem(name: string, state: boolean, previousStepState: boolean = true) {
-        const icon = state ? "check_box" : "check_box_outline_blank";
-        const selected = !state && previousStepState;
+    private _renderSideNavItem(name: string, state: StepStatus) {
+        let icon = "check_box_outline_blank";
+        switch (state) {
+            case "complete":
+                icon = "check_box";
+                break;
+            case "not_run":
+                icon = "check_box_outline_blank";
+                break;
+            case "skipped":
+                icon = "fast_forward";
+                break;
+            case "pending":
+                icon = "check_indeterminate_small";
+                break;
+        }
+        const selected = state == "pending";
         return html`<gl-sidenav-item inert icon=${icon} ?selected=${selected}>${name}</gl-sidenav-item>`;
     }
 
     private _renderStep(state: PreflightUIState) {
         // TODO: Add a variable to the UI state to determine which step to show.
-        if (state.current_action == "prompt:suspend") {
+        if (state.action?.name == "prompt:suspend") {
             return this._renderPromptStep(state);
         } else {
             return this._renderBusyStep(state);
@@ -59,7 +74,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 
     private _renderBusyStep(state: PreflightUIState) {
-        const current_action = state.current_action ?? "unknown:unknown";
+        const current_action = state.action?.name ?? "unknown:unknown";
 
         const [action_name, action_state] = current_action.split(":", 2);
 
@@ -90,22 +105,21 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 
     private _renderPromptStep(state: PreflightUIState) {
-        const { prompt_message, current_nozzle, current_feeder_name, current_board_name, current_fiducial_name } =
-            state;
+        const { prompt, prompt_context } = state;
+        const { feeder_name, nozzle, board_name, fiducial_name } = prompt_context ?? {};
 
-        let title = prompt_message ?? "unknown";
-        let content = html`unknown prompt: ${prompt_message}`;
+        let title = prompt.message ?? "unknown";
+        let content = html`unknown prompt: ${prompt.message}`;
 
         // TODO: The activity should expose the current nozzle offsets.
         const machineState = dogfoodStore.get().machine;
+
         // TODO: The activity should expose the current feeder parts and locations.
         const feeders = dogfoodStore.get().config.feeders.feeders;
-        const current_feeder_part = current_feeder_name ? (feeders[current_feeder_name]?.part_name ?? "") : "";
-        const current_feeder_pick_xyz = current_feeder_name
-            ? (feeders[current_feeder_name]?.pick_xyz ?? [0, 0, 0])
-            : [0, 0, 0];
+        const current_feeder_part = feeder_name ? (feeders[feeder_name]?.part_name ?? "") : "";
+        const current_feeder_pick_xyz = feeder_name ? (feeders[feeder_name]?.pick_xyz ?? [0, 0, 0]) : [0, 0, 0];
 
-        switch (prompt_message) {
+        switch (prompt.message) {
             case "ask_mechanical_home":
                 title = "Visual home";
                 content = html`Machine must be mechanically homed. Confirm that the nozzles are at a safe position
@@ -140,14 +154,14 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                     </div>`;
                 break;
             case "retry_calibrate_nozzle_offset":
-                title = `${current_nozzle} nozzle offset`;
+                title = `${nozzle} nozzle offset`;
                 content = html`Unable to locate nozzle, adjust machine position and retry.`;
                 break;
             case "confirm_nozzle_offset":
                 // TODO: This should have an image, a jogger, and should show the measured offset.
-                title = `Confirm ${current_nozzle} nozzle offset`;
-                content = html`The ${current_nozzle} nozzle offset has been measured and it should be centered in the
-                camera view.`;
+                title = `Confirm ${nozzle} nozzle offset`;
+                content = html`The ${nozzle} nozzle offset has been measured and it should be centered in the camera
+                view.`;
                 break;
             case "ask_check_feeders":
                 title = "Check feeders";
@@ -170,12 +184,11 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 break;
             case "ask_feeder_not_present":
                 title = "Feeder not present";
-                content = html`Feeder <code>${current_feeder_name}</code> is not present, check it and retry to
-                    continue.`;
+                content = html`Feeder <code>${feeder_name}</code> is not present, check it and retry to continue.`;
                 break;
             case "ask_check_feeder_location":
-                title = `Check ${current_feeder_name}`;
-                content = html`<p>Would you like to check the pick location for <code>${current_feeder_name}</code>?</p>
+                title = `Check ${feeder_name}`;
+                content = html`<p>Would you like to check the pick location for <code>${feeder_name}</code>?</p>
                     <dl>
                         <dt>Part</dt>
                         <dd>${current_feeder_part}</dd>
@@ -185,28 +198,28 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 break;
             case "confirm_feeder_location":
                 // TODO: This should display the current pick location.
-                title = `Check ${current_feeder_name} pick location`;
-                content = html`Move the ${current_nozzle} nozzle over the the pick location for feeder
-                    <code>${current_feeder_name}</code>.`;
+                title = `Check ${feeder_name} pick location`;
+                content = html`Move the ${nozzle} nozzle over the the pick location for feeder
+                    <code>${feeder_name}</code>.`;
                 break;
             case "ask_check_boards":
                 title = "Check boards";
                 content = html`Would you like to check the board locations?`;
                 break;
-            case "ask_check_board":
+            case "ask_check_board_pose":
                 // TODO: This should show the current board pose
-                title = `Check ${current_board_name}`;
-                content = html`Would you like to check the location of <code>${current_board_name}</code>?`;
+                title = `Check ${board_name}`;
+                content = html`Would you like to check the location of <code>${board_name}</code>?`;
                 break;
             case "confirm_fiducial_location":
-                title = `Locate ${current_board_name} : ${current_fiducial_name}`;
-                content = html`Fiducial <code>${current_fiducial_name}</code> for
-                    <code>${current_board_name}</code> should be centered in the camera view.`;
+                title = `Locate ${board_name} : ${fiducial_name}`;
+                content = html`Fiducial <code>${fiducial_name}</code> for <code>${board_name}</code> should be centered
+                    in the camera view.`;
                 break;
             case "retry_fiducial_location":
-                title = `Locate ${current_board_name} : ${current_fiducial_name}`;
-                content = html`Unable to locate fiducial <code>${current_fiducial_name}</code> for
-                    <code>${current_board_name}</code>, adjust machine position and retry.`;
+                title = `Locate ${board_name} : ${fiducial_name}`;
+                content = html`Unable to locate fiducial <code>${fiducial_name}</code> for <code>${board_name}</code>,
+                    adjust machine position and retry.`;
                 break;
             case "ask_start_flight":
                 title = "Ready for takeoff?";
@@ -224,38 +237,30 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 
     private _renderPromptStepHelper({ title, content }: PromptStep, state: PreflightUIState) {
-        const {
-            current_jogger,
-            current_jogger_z,
-            current_camera,
-            prompt_options,
-            current_detection_error,
-            was_jogged,
-        } = state;
+        const { prompt, measurement, jogger } = state;
 
-        const showLiveCamera = !!current_detection_error || was_jogged;
+        const showLiveCamera = !measurement || !!measurement?.error || jogger?.was_jogged;
+        const enableJoggerZ = jogger?.axes == "xyz";
 
         return html`<gl-panel class="step prompt">
             <div slot="title">${title}</div>
             <gl-stack>
-                ${current_detection_error
+                ${measurement?.error
                     ? html`<gl-message variant="danger" icon="error">
-                          <code>${current_detection_error}</code>
+                          <code>${measurement?.error}</code>
                       </gl-message>`
                     : nothing}
                 <p>${content}</p>
-                ${current_camera
+                ${measurement?.camera
                     ? html`<gl-dogfood-camera-preview
-                          live="${current_camera}"
+                          live="${measurement.camera}"
                           ?show-live=${showLiveCamera}></gl-dogfood-camera-preview>`
                     : nothing}
-                ${current_jogger
-                    ? html`<gl-dogfood-jogger
-                          which=${current_jogger}
-                          ?enable-z=${current_jogger_z}></gl-dogfood-jogger>`
+                ${jogger?.name
+                    ? html`<gl-dogfood-jogger which=${jogger.name} ?enable-z=${enableJoggerZ}></gl-dogfood-jogger>`
                     : nothing}
             </gl-stack>
-            ${this._renderStepButtons(prompt_options)}
+            ${this._renderStepButtons(prompt.options ?? [])}
         </gl-panel>`;
     }
 

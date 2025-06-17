@@ -36,32 +36,61 @@ export type MachineNozzleUIState = {
 };
 
 export type PreflightUIState = {
-    current_action: string | null;
-    current_detection_error?: string | null;
-
-    prompt_message?: string;
-    prompt_options?: string[];
-
-    current_nozzle?: "left" | "right";
-    current_feeder_name?: string;
-    current_board_name?: string;
-    current_fiducial_name?: string;
-    current_jogger?: PreflightJoggerName;
-    current_jogger_z?: boolean;
-    current_camera?: "top" | "bottom";
-
-    last_measurement_position?: Vec2 | null;
-    was_jogged?: boolean;
-
-    mechanical_home_checked: boolean;
-    visual_home_checked: boolean;
-    nozzle_offsets_checked: boolean;
-    feeders_checked: boolean;
-    boards_checked: boolean;
-    complete: boolean;
+    prompt: PromptState;
+    prompt_context: PromptContext;
+    action: Action | null;
+    steps: Steps;
+    checked_nozzles: string[];
+    checked_feeders: string[];
+    checked_boards: string[];
+    jogger: Jogger | null;
+    measurement: Measurement | null;
 };
 
-export type PreflightJoggerName = "head" | "left" | "right";
+export type PromptState = {
+    message?: string | null;
+    options?: string[] | null;
+};
+
+export type PromptContext = {
+    nozzle?: string | null;
+    board_name?: string | null;
+    feeder_name?: string | null;
+    fiducial_name?: string | null;
+};
+
+export type Action = {
+    name: string;
+    function_name?: string;
+    state?: string;
+    context?: Record<string, any>;
+};
+
+export type Steps = {
+    check_mechanical_home: StepStatus;
+    check_visual_home: StepStatus;
+    check_nozzles: StepStatus;
+    check_feeders: StepStatus;
+    check_boards: StepStatus;
+    check_flight: StepStatus;
+};
+
+export type StepStatus = "not_run" | "pending" | "complete" | "skipped";
+
+export type JoggerName = "left" | "right" | "head";
+
+export type Jogger = {
+    name: JoggerName;
+    axes: "xy" | "xyz";
+    was_jogged: boolean;
+};
+
+export type Measurement = {
+    camera: "bottom" | "top";
+    position: [number, number];
+    error: string | null;
+    has_image: boolean;
+};
 
 export type FlightProgressReport = {
     message: string;
@@ -148,8 +177,8 @@ export type DogfoodActions = {
     startPreflight: () => Promise<void>;
     preflightCancel: () => Promise<void>;
     preflightAnswerPrompt: (response: string) => Promise<void>;
-    preflightJogXY: (which: PreflightJoggerName, xy: [number, number]) => Promise<void>;
-    preflightJogXYZ: (which: PreflightJoggerName, xyz: [number, number, number]) => Promise<void>;
+    preflightJogXY: (which: JoggerName, xy: [number, number]) => Promise<void>;
+    preflightJogXYZ: (which: JoggerName, xyz: [number, number, number]) => Promise<void>;
     preflightJogSafeZ: () => Promise<void>;
     flightCancel: () => Promise<void>;
     flightAdvance: () => Promise<void>;
@@ -190,13 +219,22 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
             },
         },
         preflight: {
-            current_action: "",
-            mechanical_home_checked: false,
-            visual_home_checked: false,
-            nozzle_offsets_checked: false,
-            feeders_checked: false,
-            boards_checked: false,
-            complete: false,
+            prompt: {},
+            prompt_context: {},
+            action: null,
+            steps: {
+                check_mechanical_home: "not_run",
+                check_visual_home: "not_run",
+                check_nozzles: "not_run",
+                check_feeders: "not_run",
+                check_boards: "not_run",
+                check_flight: "not_run",
+            },
+            checked_nozzles: [],
+            checked_feeders: [],
+            checked_boards: [],
+            jogger: null,
+            measurement: null,
         },
         /* actions */
         initialize: () => {
@@ -265,10 +303,10 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         preflightAnswerPrompt: async (response: string) => {
             await connectionCall("dogfood.preflight.answer_prompt", { response });
         },
-        preflightJogXY: async (which: PreflightJoggerName, xy: [number, number]) => {
+        preflightJogXY: async (which: JoggerName, xy: [number, number]) => {
             await connectionCall("dogfood.preflight.jog_xy", { which, xy });
         },
-        preflightJogXYZ: async (which: PreflightJoggerName, xyz: [number, number, number]) => {
+        preflightJogXYZ: async (which: JoggerName, xyz: [number, number, number]) => {
             await connectionCall("dogfood.preflight.jog_xyz", { which, xyz });
         },
         preflightJogSafeZ: async () => {
