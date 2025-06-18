@@ -113,7 +113,7 @@ export type FeederToCheck = {
 export type CheckBoardsState = {
     boards: Record<string, BoardToCheck>;
     board?: BoardToCheck | null;
-    fiducial_name?: string | null;
+    fiducial?: FiducialToCheck | null;
 };
 
 export type BoardToCheck = {
@@ -123,6 +123,13 @@ export type BoardToCheck = {
     rough_pose: any; // TODO: Add type for board pose
     measured_pose: any;
     was_checked: boolean;
+};
+
+export type FiducialToCheck = {
+    board_name: string;
+    name: string;
+    diameter: number;
+    light_sensitivity: number;
 };
 
 export type FlightProgressReport = {
@@ -213,6 +220,7 @@ export type DogfoodActions = {
     preflightJogXY: (which: JoggerName, xy: [number, number]) => Promise<void>;
     preflightJogXYZ: (which: JoggerName, xyz: [number, number, number]) => Promise<void>;
     preflightJogSafeZ: () => Promise<void>;
+    preflightSetFiducialDetectionOptions: (options: { diameter: number; light_sensitivity: number }) => Promise<void>;
     flightCancel: () => Promise<void>;
     flightAdvance: () => Promise<void>;
     flightGetProgress: () => Promise<FlightProgressReport>;
@@ -350,6 +358,10 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         preflightJogSafeZ: async () => {
             await connectionCall("dogfood.preflight.jog_safe_z", {});
         },
+        preflightSetFiducialDetectionOptions: async ({ diameter, light_sensitivity }) => {
+            await connectionCall("dogfood.preflight.set_fiducial_detection_options", { diameter, light_sensitivity });
+        },
+        /* Flight activity */
         flightCancel: async () => {
             await connectionCall("dogfood.flight.cancel", {});
         },

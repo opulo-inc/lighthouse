@@ -5,13 +5,14 @@
  */
 
 import { ButtonClickEvent, GlimmerElement } from "@glimmer/elements";
-import { element, html, nothing, type TemplateResult } from "@glimmer/lit";
+import { element, html, live, nothing, type TemplateResult } from "@glimmer/lit";
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { useSelector } from "@glimmer/common/yrsa";
 import { dogfoodStore, type PreflightUIState, type ProgressionStatus } from "../stores/dogfood";
 import styles from "./preflight-activity.styles";
 
+import { getFormData } from "@glimmer/lit/forms";
 import "./camera-preview";
 import "./jogger";
 
@@ -114,7 +115,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         const feeder_name = check_feeders.feeder?.name ?? "unknown";
         const feeder_nozzle = check_feeders.feeder?.nozzle ?? "unknown";
         const board_name = check_boards.board?.name ?? "unknown";
-        const fiducial_name = check_boards.fiducial_name ?? "unknown";
+        const fiducial_name = check_boards.fiducial?.name ?? "unknown";
 
         console.log(state);
 
@@ -239,6 +240,37 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         const showLiveCamera = !measurement || !!measurement?.error || jogger?.was_jogged;
         const enableJoggerZ = jogger?.axes == "xyz";
 
+        // TODO: This should be moved to a separate component.
+        const fiducial = state.check_boards.fiducial;
+        const fiducialControls = fiducial
+            ? html`<gl-panel title="Fiducial">
+                  <form @change=${this._handleFiducialChange} @submit=${(e: Event) => e.preventDefault()}>
+                      <gl-stack>
+                          <gl-field label="Diameter">
+                              <gl-text-input
+                                  name="diameter"
+                                  type="number"
+                                  .value=${live(fiducial.diameter)}
+                                  min="0"
+                                  max="100"
+                                  step="0.1">
+                                  <span slot="suffix">mm</span>
+                              </gl-text-input>
+                          </gl-field>
+                          <gl-field label="Light sensitivity">
+                              <gl-text-input
+                                  name="light_sensitivity"
+                                  type="number"
+                                  .value=${live(fiducial.light_sensitivity)}
+                                  min="0"
+                                  max="10"
+                                  step="0.01"></gl-text-input>
+                          </gl-field>
+                      </gl-stack>
+                  </form>
+              </gl-panel>`
+            : nothing;
+
         return html`<gl-panel class="step prompt">
             <div slot="title">${title}</div>
             <gl-stack>
@@ -253,12 +285,26 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                           live="${measurement.camera}"
                           ?show-live=${showLiveCamera}></gl-dogfood-camera-preview>`
                     : nothing}
-                ${jogger?.name
-                    ? html`<gl-dogfood-jogger which=${jogger.name} ?enable-z=${enableJoggerZ}></gl-dogfood-jogger>`
-                    : nothing}
+                <gl-stack horizontal>
+                    ${jogger?.name
+                        ? html`<gl-dogfood-jogger which=${jogger.name} ?enable-z=${enableJoggerZ}></gl-dogfood-jogger>`
+                        : nothing}
+                    ${fiducialControls}
+                </gl-stack>
             </gl-stack>
             ${this._renderStepButtons(prompt.options ?? [])}
         </gl-panel>`;
+    }
+
+    private async _handleFiducialChange(e: Event) {
+        const form = (e.target as HTMLElement).closest("form");
+        if (!form || !form.reportValidity) {
+            return;
+        }
+        const formData = getFormData(form, { convertNumbers: true });
+        const options = { diameter: 1, light_sensitivity: 0.5, ...formData };
+
+        await dogfoodStore.get().preflightSetFiducialDetectionOptions(options);
     }
 
     private async _handleCancelClick(e: ButtonClickEvent) {
