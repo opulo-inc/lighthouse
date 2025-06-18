@@ -17,7 +17,7 @@ from glimmer.dogfood.models.preflight._workflow_actions import WorkflowActions
 
 from ._prompt import Prompt
 from ._prompt import State as PromptState
-from ._workflow import Workflow
+from ._workflow_steps import WorkflowSteps
 from .types import IProvider, State
 
 
@@ -28,15 +28,15 @@ class WorkflowManager:
 
     runner: _WorkflowRunner = field(init=False, repr=False)
     prompt: Prompt = field(repr=False, default_factory=Prompt)
-    delegate: WorkflowActions = field(init=False, repr=False)
+    actions: WorkflowActions = field(init=False, repr=False)
 
     on_state_changed: Emitter[State] = field(init=False, repr=False, default_factory=Emitter)
 
     def __post_init__(self):
-        self.delegate = WorkflowActions(provider=self.provider, state=self.state)
-        self.delegate.on_state_changed.event(lambda _: self.notify_state_changed())
+        self.actions = WorkflowActions(provider=self.provider, state=self.state)
+        self.actions.on_state_changed.event(lambda _: self.notify_state_changed())
 
-        self.runner = _WorkflowRunner(workflow=Workflow(actions=self.delegate, prompt=self.prompt))
+        self.runner = _WorkflowRunner(workflow=WorkflowSteps(actions=self.actions, prompt=self.prompt))
         self.runner.on_action.event(self._handle_on_action)
 
     def notify_state_changed(self):
@@ -69,7 +69,7 @@ class WorkflowManager:
 
 
 @dataclass()
-class _WorkflowRunner(workflow.Runner[Workflow, workflow.IEvent, workflow.HandlerAction]):
+class _WorkflowRunner(workflow.Runner[WorkflowSteps, workflow.IEvent, workflow.HandlerAction]):
     on_action: Emitter[workflow.IAction | None] = field(init=False, repr=False, default_factory=Emitter)
 
     @override

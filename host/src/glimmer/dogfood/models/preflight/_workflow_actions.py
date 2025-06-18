@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import override
@@ -34,8 +34,18 @@ from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.fiducial_detection import FiducialDetector
 
-from ._workflow import IActions
-from .types import CameraName, IProvider, Jogger, Measurement, NozzleName, PromptContext, State
+from ._workflow_steps import IActions
+from .types import (
+    BoardToCheck,
+    CameraName,
+    FeederToCheck,
+    IProvider,
+    Jogger,
+    Measurement,
+    NozzleName,
+    NozzleToCheck,
+    State,
+)
 
 
 @dataclass(kw_only=True)
@@ -65,123 +75,353 @@ class WorkflowActions(IActions):
     def pnp(self) -> PickAndPlace:
         return self.provider.pnp
 
-    # Accessors
+    #
+    # Check mechanical home step
+    #
 
+    @workflow.action
     @override
-    def get_boards_and_fiducials_to_check(self) -> Mapping[str, Sequence[str]]:
-        boards = self.job.enabled_boards_without_measured_pose
-        return {board.name: list(board.enabled_fiducials.keys()) for board in boards.values()}
+    def on_start_check_mechanical_home(self) -> None:
+        self.state.progression.check_mechanical_home = "pending"
+        self.notify_state_changed()
 
+    @workflow.action
     @override
-    def get_feeders_to_check(self) -> Sequence[str]:
-        return [feeder.name for feeder in self.feeders.enabled_feeders()]
-
-    @override
-    def must_check_feeders(self) -> bool:
-        return any(self.feeders.enabled_but_not_ready_feeders())
+    def on_finish_check_mechanical_home(self, *, skipped: bool) -> None:
+        self.state.progression.check_mechanical_home = "skipped" if skipped else "complete"
+        self.state.progression.check_visual_home = "pending"
+        self.notify_state_changed()
 
     @override
     def must_mechanical_home(self) -> bool:
         return not self.pnp.is_homed()
-
-    @override
-    def must_visual_home(self) -> bool:
-        return not self.pnp.is_xy_calibrated()
-
-    # Callbacks
-
-    @workflow.action
-    @override
-    def set_prompt_context(
-        self,
-        nozzle: str | None = None,
-        board_name: str | None = None,
-        feeder_name: str | None = None,
-        fiducial_name: str | None = None,
-    ) -> None:
-        self.state.prompt_context = PromptContext(
-            nozzle=nozzle,
-            board_name=board_name,
-            feeder_name=feeder_name,
-            fiducial_name=fiducial_name,
-        )
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_mechanical_home_checked(self, *, skipped: bool) -> None:
-        self.state.steps.check_mechanical_home = "skipped" if skipped else "complete"
-        self.state.steps.check_visual_home = "pending"
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_visual_home_checked(self, *, skipped: bool) -> None:
-        self.state.steps.check_visual_home = "skipped" if skipped else "complete"
-        self.state.steps.check_nozzles = "pending"
-        self._clear_measurement()
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_nozzle_offset_checked(self, *, nozzle: NozzleName, skipped: bool) -> None:
-        if not skipped:
-            self.state.checked_nozzles.add(nozzle)
-        self._clear_measurement()
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_nozzles_checked(self, *, skipped: bool) -> None:
-        self.state.steps.check_nozzles = "skipped" if skipped else "complete"
-        self.state.steps.check_feeders = "pending"
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_feeder_checked(self, *, feeder_name: str, skipped: bool) -> None:
-        if not skipped:
-            self.state.checked_feeders.add(feeder_name)
-        self._clear_measurement()
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_feeders_checked(self, *, skipped: bool) -> None:
-        self.state.steps.check_feeders = "skipped" if skipped else "complete"
-        self.state.steps.check_boards = "pending"
-        self._clear_measurement()
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_board_checked(self, *, board_name: str, skipped: bool) -> None:
-        if not skipped:
-            self.state.checked_boards.add(board_name)
-        self._clear_measurement()
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_boards_checked(self, *, skipped: bool) -> None:
-        self.state.steps.check_boards = "skipped" if skipped else "complete"
-        self.state.steps.check_flight = "pending"
-        self._clear_measurement()
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def on_flight_checked(self, *, continue_: bool) -> None:
-        self.state.steps.check_flight = "complete" if continue_ else "skipped"
-        self.notify_state_changed()
-
-    # Actions
 
     @workflow.action
     @override
     def mechanical_home(self):
         self.pnp.home()
         self.report.add(MechanicallyHomed())
+
+    #
+    # Check visual home step
+    #
+
+    @workflow.action
+    @override
+    def on_start_check_visual_home(self) -> None:
+        self.state.progression.check_visual_home = "pending"
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_check_visual_home(self, *, skipped: bool = False) -> None:
+        self.state.progression.check_visual_home = "skipped" if skipped else "complete"
+        self._clear_measurement()
+        self.notify_state_changed()
+
+    @override
+    def must_visual_home(self) -> bool:
+        return not self.pnp.is_xy_calibrated()
+
+    @workflow.action
+    @override
+    def visual_home(self) -> bool:
+        with self._measurement_context(camera="top", jogger=Jogger.create_head_xy()) as ctx:
+            try:
+                result = self.pnp.calibrate_xy(use_current_position=ctx.was_jogged)
+
+            except (PickAndPlaceError, DetectionError) as err:
+                # TODO: This should still be added to the report.
+                ctx.error = err
+                return False
+
+            else:
+                ctx.image = result.annotated_image
+                ctx.position = result.final_position
+                self.report.add(VisuallyHomed.create_from_result(result))
+                return True
+
+    #
+    # Check nozzles step
+    #
+
+    @workflow.action
+    @override
+    def on_start_check_nozzles(self) -> None:
+        self.state.progression.check_nozzles = "pending"
+        self.state.check_nozzles.nozzles = {
+            "left": NozzleToCheck(name="left", offset=self.pnp.settings.nozzles["left"].offset),
+            "right": NozzleToCheck(name="right", offset=self.pnp.settings.nozzles["right"].offset),
+        }
+        self.notify_state_changed()
+
+    @override
+    def nozzles_to_check(self) -> Mapping[NozzleName, NozzleToCheck]:
+        return self.state.check_nozzles.nozzles
+
+    @workflow.action
+    @override
+    def on_start_check_nozzle(self, nozzle: NozzleToCheck) -> None:
+        self.state.check_nozzles.nozzle = nozzle
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def calibrate_nozzle_offset(self, nozzle: NozzleToCheck) -> bool:
+        with self._measurement_context(camera="bottom", jogger=Jogger.create_nozzle_xy(nozzle.name)) as ctx:
+            try:
+                result = self.pnp.calibrate_nozzle_offset(nozzle.name, use_current_position=ctx.was_jogged)
+
+            except (PickAndPlaceError, DetectionError) as err:
+                # TODO: This should still be added to the report.
+                ctx.error = err
+                return False
+
+            else:
+                ctx.image = result.annotated_image
+                ctx.position = result.final_position
+                self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle.name))
+
+        return True
+
+    @workflow.action
+    @override
+    def on_finish_check_nozzle(self, nozzle: NozzleToCheck, *, skipped: bool = False) -> None:
+        nozzle.offset = self.pnp.settings.nozzles[nozzle.name].offset
+        nozzle.was_checked = not skipped
+        self.state.check_nozzles.nozzles[nozzle.name] = nozzle
+        self.state.check_nozzles.nozzle = None
+
+        self._clear_measurement()
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_check_nozzles(self, *, skipped: bool) -> None:
+        self.state.progression.check_nozzles = "skipped" if skipped else "complete"
+        self.state.check_nozzles.nozzle = None
+        self.notify_state_changed()
+
+    #
+    # Check feeders step
+    #
+
+    @workflow.action
+    @override
+    def on_start_check_feeders(self) -> None:
+        self.state.progression.check_feeders = "pending"
+        self.provider.initialize_feeders()
+        self.state.check_feeders.feeders = {
+            feeder.name: FeederToCheck(
+                name=feeder.name,
+                is_present=feeder.is_present(),
+                pick_xyz=feeder.pick_xyz,
+                part_name=feeder.part_name,
+                # TODO: The nozzle should be easier to get
+                nozzle=self.job.config.job.parts[feeder.part_name].nozzle,
+            )
+            for feeder in self.feeders.enabled_feeders()
+            if feeder.part_name is not None
+        }
+        print(self.state.check_feeders.feeders, self.feeders)
+        self.notify_state_changed()
+
+    @override
+    def feeders_to_check(self) -> Mapping[str, FeederToCheck]:
+        return self.state.check_feeders.feeders
+
+    @workflow.action
+    @override
+    def on_start_check_feeder(self, feeder: FeederToCheck) -> None:
+        self.state.check_feeders.feeder = feeder
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def refresh_feeder_present(self, feeder: FeederToCheck) -> bool:
+        actual_feeder = self.feeders.feeders[feeder.name]
+
+        feeder.is_present = actual_feeder.initialize()
+
+        self.state.check_feeders.feeders[feeder.name] = feeder
+        self.notify_state_changed()
+        return feeder.is_present
+
+    @workflow.action
+    @override
+    def move_to_feeder_pick_xyz(self, feeder: FeederToCheck):
+        xyz = feeder.pick_xyz or self.pnp.nozzle_position(feeder.nozzle)
+
+        self.state.jogger = Jogger.create_nozzle_xyz(nozzle=feeder.nozzle)
+        self.notify_state_changed()
+
+        self.pnp.move_nozzle_xy(feeder.nozzle, *xyz.xy, safe_z=True)
+        self.pnp.move_nozzle_z(feeder.nozzle, xyz.z)
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def save_feeder_pick_xyz(self, feeder: FeederToCheck):
+        feeders_config = self.job.config.feeders
+        feeder_config = feeders_config.feeders[feeder.name]
+        actual_feeder = self.feeders.feeders[feeder.name]
+
+        pick_xyz = self.pnp.nozzle_position("left")
+
+        # TODO: This should probably be handled by a feeders model/domain.
+        feeder.pick_xyz = pick_xyz
+        feeder_config.pick_xyz = pick_xyz
+        actual_feeder.pick_xyz = pick_xyz
+
+        self.report.add(SetFeederPickXYZ(feeder_name=feeder.name, pick_xyz=pick_xyz))
+        self.state.check_feeders.feeders[feeder.name] = feeder
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_check_feeder(self, feeder: FeederToCheck, *, skipped: bool = False) -> None:
+        feeder.was_checked = not skipped
+        self.state.check_feeders.feeders[feeder.name] = feeder
+        self.state.check_feeders.feeder = None
+        self._clear_measurement()
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_check_feeders(self, *, skipped: bool = False) -> None:
+        self.state.progression.check_feeders = "skipped" if skipped else "complete"
+        self.state.check_feeders.feeder = None
+        self._clear_measurement()
+        self.notify_state_changed()
+
+    #
+    # Check boards step
+    #
+
+    @workflow.action
+    @override
+    def on_start_check_boards(self) -> None:
+        self.state.progression.check_boards = "pending"
+        self.state.check_boards.boards = {
+            board.name: BoardToCheck(
+                name=board.name,
+                fiducials=list(board.enabled_fiducials.keys()),
+                rough_pose=board.rough_pose,
+                measured_pose=board.measured_pose,
+            )
+            for board in self.job.enabled_boards.values()
+        }
+        self.notify_state_changed()
+
+    @override
+    def boards_to_check(self) -> Mapping[str, BoardToCheck]:
+        return self.state.check_boards.boards
+
+    @workflow.action
+    @override
+    def on_start_check_board(self, board: BoardToCheck) -> None:
+        self.state.check_boards.board = board
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def measure_board_fiducial(self, board: BoardToCheck, fiducial_name: str) -> bool:
+        self.state.check_boards.fiducial_name = fiducial_name
+        self.notify_state_changed()
+
+        actual_board = self.job.boards[board.name]
+        fiducial_config = actual_board.config.fiducials[fiducial_name]
+        rough_pose = actual_board.get_rough_fiducial_pose(fiducial_name)
+        rough_position = rough_pose.world_position
+
+        detector = FiducialDetector(
+            diameter_mm=fiducial_config.diameter,
+            light_sensitivity=fiducial_config.light_sensitivity,
+        )
+        seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
+
+        with self._measurement_context("top", Jogger.create_head_xy()) as ctx:
+            starting_position = rough_position if not ctx.was_jogged else self.pnp.head_position()
+
+            try:
+                result = seeker.seek(starting_position=starting_position)
+
+            except (PickAndPlaceError, DetectionError) as err:
+                # TODO: This should still be added to the report.
+                ctx.error = err
+                return False
+
+            world_position = result.final_position
+            ctx.image = result.annotated_image
+            ctx.position = world_position
+
+        self.job.boards[board.name].add_fiducial_measurement(
+            fiducial_name=fiducial_name,
+            world_position=world_position,
+        )
+        self.report.add(
+            MeasuredFiducial.create_from_result(
+                result=result,
+                board_name=board.name,
+                fiducial_name=fiducial_name,
+            )
+        )
+
+        return True
+
+    @workflow.action
+    @override
+    def save_board_pose(self, board: BoardToCheck):
+        actual_board = self.job.boards[board.name]
+
+        if actual_board.can_calculate_pose():
+            pose = actual_board.calculate_pose()
+        else:
+            pose = actual_board.rough_pose
+            # TODO: This should be added to the report as a different type.
+
+        self.report.add(MeasuredBoardPose(board_name=board.name, board_pose=pose))
+
+        board.measured_pose = pose
+        self.state.check_boards.boards[board.name] = board
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_check_board(self, board: BoardToCheck, *, skipped: bool = False) -> None:
+        board.was_checked = not skipped
+        self.state.check_boards.boards[board.name] = board
+        self.state.check_boards.board = None
+        self._clear_measurement()
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_check_boards(self, *, skipped: bool = False) -> None:
+        self.state.progression.check_boards = "skipped" if skipped else "complete"
+        self.state.check_boards.board = None
+        self._clear_measurement()
+        self.notify_state_changed()
+
+    #
+    # Review step
+    #
+
+    @workflow.action
+    @override
+    def on_start_review(self) -> None:
+        self.state.progression.check_flight = "pending"
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_review(self, *, continue_: bool) -> None:
+        self.state.progression.check_flight = "complete" if continue_ else "skipped"
+        self.notify_state_changed()
+
+    #
+    # Helpers
+    #
 
     @contextmanager
     def _measurement_context(self, camera: CameraName, jogger: Jogger):
@@ -219,153 +459,6 @@ class WorkflowActions(IActions):
     def _clear_measurement(self):
         self.state.jogger = None
         self.state.measurement = None
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def visual_home(self) -> bool:
-        with self._measurement_context(camera="top", jogger=Jogger.create_head_xy()) as ctx:
-            try:
-                result = self.pnp.calibrate_xy(use_current_position=ctx.was_jogged)
-
-            except (PickAndPlaceError, DetectionError) as err:
-                # TODO: This should still be added to the report.
-                ctx.error = err
-                return False
-
-            else:
-                ctx.image = result.annotated_image
-                ctx.position = result.final_position
-                self.report.add(VisuallyHomed.create_from_result(result))
-                return True
-
-    @workflow.action
-    @override
-    def calibrate_nozzle_offset(self, nozzle: NozzleName) -> bool:
-        with self._measurement_context(camera="bottom", jogger=Jogger.create_nozzle_xy(nozzle)) as ctx:
-            try:
-                result = self.pnp.calibrate_nozzle_offset(nozzle, use_current_position=ctx.was_jogged)
-
-            except (PickAndPlaceError, DetectionError) as err:
-                # TODO: This should still be added to the report.
-                ctx.error = err
-                return False
-
-            else:
-                ctx.image = result.annotated_image
-                ctx.position = result.final_position
-                self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle))
-
-        return True
-
-    @workflow.action
-    @override
-    def measure_board_fiducial(self, board_name: str, fiducial_reference: str) -> bool:
-        fiducial = self.job.boards[board_name].config.fiducials[fiducial_reference]
-        rough_pose = self.job.boards[board_name].get_rough_fiducial_pose(fiducial_reference)
-        rough_position = rough_pose.world_position
-
-        detector = FiducialDetector(
-            diameter_mm=fiducial.diameter,
-            light_sensitivity=fiducial.light_sensitivity,
-        )
-        seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
-
-        with self._measurement_context("top", Jogger.create_head_xy()) as ctx:
-            starting_position = rough_position if not ctx.was_jogged else self.pnp.head_position()
-
-            try:
-                result = seeker.seek(starting_position=starting_position)
-
-            except (PickAndPlaceError, DetectionError) as err:
-                # TODO: This should still be added to the report.
-                ctx.error = err
-                return False
-
-            world_position = result.final_position
-            ctx.image = result.annotated_image
-            ctx.position = world_position
-
-        self.job.boards[board_name].add_fiducial_measurement(
-            fiducial_name=fiducial_reference,
-            world_position=world_position,
-        )
-        self.report.add(
-            MeasuredFiducial.create_from_result(
-                result=result, board_name=board_name, fiducial_reference=fiducial_reference
-            )
-        )
-
-        return True
-
-    @workflow.action
-    @override
-    def save_board_pose(self, board_name: str):
-        pose = self.job.boards[board_name].calculate_pose()
-        self.report.add(MeasuredBoardPose(board_name=board_name, board_pose=pose))
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def initialize_feeders(self) -> bool:
-        self.provider.initialize_feeders()
-        return True
-
-    @workflow.action
-    @override
-    def check_feeder_present(self, feeder_name: str) -> bool:
-        feeder = self.feeders.feeders[feeder_name]
-
-        if feeder.is_present():
-            return True
-
-        # if it's not already present, try to initialize it and check again.
-        result = feeder.initialize()
-
-        self.notify_state_changed()
-        return result
-
-    @workflow.action
-    @override
-    def check_feeder_has_pick_xyz(self, feeder_name: str) -> bool:
-        feeder = self.feeders.feeders[feeder_name]
-        return feeder.pick_xyz is not None
-
-    @workflow.action
-    @override
-    def move_to_feeder_pick_xyz(self, feeder_name: str):
-        feeder = self.feeders.feeders[feeder_name]
-
-        xyz = feeder.pick_xyz
-        assert xyz is not None, "feeder must have a pick XYZ defined"
-
-        # TODO: The feeder should keep this information handy.
-        if feeder.part_name and (part := self.job.config.job.parts.get(feeder.part_name)) is not None:
-            nozzle = part.nozzle
-        else:
-            nozzle = "left"
-
-        self.state.jogger = Jogger.create_nozzle_xyz(nozzle=nozzle)
-        self.notify_state_changed()
-
-        self.pnp.move_nozzle_xy(nozzle, *xyz.xy, safe_z=True)
-        self.pnp.move_nozzle_z(nozzle, xyz.z)
-        self.notify_state_changed()
-
-    @workflow.action
-    @override
-    def save_feeder_pick_xyz(self, feeder_name: str):
-        feeders_config = self.job.config.feeders
-        feeder_config = feeders_config.feeders[feeder_name]
-        feeder = self.feeders.feeders[feeder_name]
-
-        pick_xyz = self.pnp.nozzle_position("left")
-
-        # TODO: This should probably be handled by a feeders model/domain.
-        feeder_config.pick_xyz = pick_xyz
-        feeder.pick_xyz = pick_xyz
-
-        self.report.add(SetFeederPickXYZ(feeder_name=feeder_name, pick_xyz=pick_xyz))
         self.notify_state_changed()
 
 
