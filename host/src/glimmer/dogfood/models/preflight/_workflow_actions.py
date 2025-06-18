@@ -462,7 +462,12 @@ class WorkflowActions(IActions):
     @contextmanager
     def _measurement_context(self, camera: CameraName, jogger: Jogger):
         was_jogged = self._start_measurement(jogger=jogger)
-        ctx = _MeasurementContext(was_jogged=was_jogged, camera=camera, jogger=jogger)
+        ctx = _MeasurementContext(
+            was_jogged=was_jogged,
+            camera=camera,
+            jogger=jogger,
+            starting_head_position=self.pnp.head_position(),
+        )
 
         try:
             yield ctx
@@ -490,6 +495,12 @@ class WorkflowActions(IActions):
         self.state.jogger = context.jogger
         self.state.measurement = context.to_measurement()
 
+        # If there was a measurement error, move back to the initial position. This is less jarring when retrying,
+        # as the visual seek can end up moving far from the starting position and then the user has to manually jog back
+        # to where they were.
+        if context.error is not None and context.starting_head_position is not None:
+            self.pnp.move_xy(*context.starting_head_position)
+
         self.notify_state_changed()
 
     def _clear_measurement(self):
@@ -506,6 +517,7 @@ class _MeasurementContext:
     image: SupportsToImage | None = None
     error: PickAndPlaceError | DetectionError | None = None
     position: Vec2 | None = None
+    starting_head_position: Vec2 | None = None
 
     @property
     def image_or_error_image(self) -> IImageBitmap | SupportsToImage | None:
