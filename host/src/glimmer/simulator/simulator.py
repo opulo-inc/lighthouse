@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from glimmer.common.pathlib_ext import PathLikeOrStr
+
 from .models import Lumen
 from .visualizer import Visualizer
 
@@ -21,3 +23,10 @@ class Simulator:
 
     def reset(self):
         self.lumen.reset()
+
+    def load_config(self, path: PathLikeOrStr, *, reset_first: bool = True) -> None:
+        # NOTE: late import to avoid circular dependency issues- this method is really here as a helpful shortcut,
+        # so we can tolerate some layering violations. :)
+        from glimmer.simulator.shells.configfile_shell import load_config
+
+        load_config(self, path, reset_first=reset_first)

@@ -2,18 +2,33 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import argparse
 import os
+from pathlib import Path
 
 from glimmer.common import logging
 
 from .dotrun import RunningInstance, set_running_instance
+from .shells.configfile_shell import load_config
 from .shells.mjpeg_stream_shell import MJPEGStreamShell
 from .shells.virtual_serial_shell import VirtualSerialShell
 from .simulator import Simulator
 
 
 def _main():
+    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help="optional TOML config file to load. See ConfigFileShell for details.",
+    )
+    args = parser.parse_args()
+
     simulator = Simulator()
+
+    if args.config:
+        load_config(simulator, args.config)
+        logging.success(f"Loaded config from {args.config}")
 
     try:
         with (
