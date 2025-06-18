@@ -30,6 +30,7 @@ def assert_progress(
     )
 
 
+@pytest.mark.slow
 def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixture):
     config_path = resources.path("configs/ftp")
 
@@ -126,6 +127,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     assert len(context.job.report.timeline) == 7
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("config_name", ["ftp", "ring-light"])
 def test_flight_workflow_full_job(config_name: str, activity_factory: ActivityFactoryFixture):
     config_path = resources.path(f"configs/{config_name}")
