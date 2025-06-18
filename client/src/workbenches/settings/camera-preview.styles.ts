@@ -10,6 +10,7 @@ export default css`
     [part="base"] {
         overflow: hidden;
         display: grid;
+        grid-template-rows: 100%;
         place-items: center;
 
         aspect-ratio: 16/9;
@@ -21,7 +22,7 @@ export default css`
     img {
         width: 100%;
         max-width: 100%;
-        height: auto;
+        height: 100%;
         object-fit: contain;
     }
 `;

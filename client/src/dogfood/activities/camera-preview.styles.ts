@@ -7,6 +7,10 @@
 import { css } from "@glimmer/lit";
 
 export default css`
+    :host {
+        width: 100%;
+    }
+
     gl-button-group {
         width: 100%;
 
@@ -21,10 +25,18 @@ export default css`
     }
     div {
         display: grid;
-        place-content: center;
 
         > * {
             grid-area: 1 / 1;
+        }
+
+        gl-settings-workbench-camera-preview {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+        }
+
+        gl-button-group {
+            z-index: 1;
         }
     }
 `;

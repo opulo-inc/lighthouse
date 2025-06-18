@@ -6,7 +6,7 @@
 
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
-import { attribute, booleanAttribute, element, html } from "@glimmer/lit";
+import { attribute, booleanAttribute, cache, element, html } from "@glimmer/lit";
 import { cameraioStore, type CameraName } from "@glimmer/stores/cameraio";
 
 import styles from "./camera-preview.styles";
@@ -33,7 +33,13 @@ export class GlDogfoodCameraPreview extends GlimmerElement {
 
         return html`
             <div>
-                <gl-settings-workbench-camera-preview which="${camera}"></gl-settings-workbench-camera-preview>
+                ${cache(
+                    showLive
+                        ? html`<gl-settings-workbench-camera-preview
+                              which="${live ?? "top"}"></gl-settings-workbench-camera-preview>`
+                        : html`<gl-settings-workbench-camera-preview
+                              which="vision"></gl-settings-workbench-camera-preview>`,
+                )}
                 <gl-button-group align="right">
                     <gl-button
                         variant="ghost"
