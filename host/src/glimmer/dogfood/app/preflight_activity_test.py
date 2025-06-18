@@ -105,6 +105,34 @@ def test_homing_not_required(activity_factory: ActivityFactoryFixture):
     assert uistate.measurement is None, "should not have a measurement after skipping visual home"
 
 
+def test_finish_into_flight(activity_factory: ActivityFactoryFixture):
+    activity = activity_factory(PreflightActivity, config_path="empty")
+    pnp = activity.context.lumen.pnp
+
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    activity = activity_factory(PreflightActivity, config_path="empty")
+
+    assert_prompt(activity, M.ask_visual_home, ("skip", ...))
+    activity.answer_prompt("skip")
+    assert_prompt(activity, M.ask_check_nozzle_offsets, ("skip", ...))
+    activity.answer_prompt("skip")
+    assert_prompt(activity, M.ask_check_feeders, ("skip", ...))
+    activity.answer_prompt("skip")
+
+    assert_prompt(activity, M.ask_start_flight, ("continue", ...))
+    uistate = activity.get_ui_state()
+    assert uistate.progression.check_flight == "pending"
+    assert uistate.completed is False
+    assert uistate.cancelled is False
+
+    activity.answer_prompt("continue")
+
+    # Should have changed the activity to flight
+    assert activity_factory.current_activity_name == "flight"
+
+
 def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell):
     context = activity_factory.create_context("empty")
 

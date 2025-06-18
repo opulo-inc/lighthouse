@@ -54,14 +54,16 @@ class WorkflowManager:
         self.notify_state_changed()
 
     def cancel(self) -> None:
-        self.runner.cancel()
-        self.state.action = None
+        if not self.runner.complete():
+            self.runner.cancel()
+
         self.notify_state_changed()
 
     def answer_prompt(self, answer: str) -> PromptState:
         self.prompt.answer(answer)
         for _ in self._continue_until_prompt():
             pass
+
         return self.prompt.state
 
     def _continue_until_prompt(self) -> Generator[workflow.HandlerAction]:

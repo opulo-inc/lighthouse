@@ -45,6 +45,14 @@ class PreflightActivity(IActivity):
         self.ui_state = PreflightUIState(**shallow_asdict(state))
         self.context.on_state_changed.fire()
 
+    def _handle_workflow_finished(self, *, continue_: bool) -> None:
+        if continue_:
+            self.context.log.warning("Preflight completed, moving to flight activity.")
+            self.context.activity_manager.change_activity("flight")
+        else:
+            self.context.log.warning("Preflight was cancelled, returning to default activity.")
+            self.context.activity_manager.change_activity("default")
+
     def _notify_state_changed(self):
         self.context.on_state_changed.fire()
 
@@ -58,11 +66,15 @@ class PreflightActivity(IActivity):
 
     @override
     def exit(self) -> None:
-        self._preflight.cancel_workflow()
+        self._preflight.cleanup_workflow()
         self._notify_state_changed()
 
     def answer_prompt(self, response: str) -> None:
         self._preflight.answer_prompt(response)
+
+        state = self._preflight.state
+        if state.completed or state.cancelled:
+            self._handle_workflow_finished(continue_=state.completed)
 
     def cancel(self) -> None:
         self._preflight.cancel_workflow()

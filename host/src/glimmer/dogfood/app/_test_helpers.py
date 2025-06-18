@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol, override
+from typing import Protocol, cast, override
 
 import pytest
 
@@ -85,10 +85,13 @@ def context_factory(lumen_shell: LumenShell):
     return factory
 
 
+@dataclass
 class ActivityManagerStub(IActivityManager[str]):
+    current_activity: str = "unset"
+
     @override
     def change_activity(self, destination: str) -> None:
-        pass
+        self.current_activity = destination
 
 
 @pytest.fixture
@@ -115,6 +118,11 @@ class ActivityFactoryFixture:
     context: ActivityContext | None = None
 
     _activities: list[IActivity] = field(default_factory=list, init=False)
+
+    @property
+    def current_activity_name(self) -> str:
+        assert self.context is not None
+        return cast(ActivityManagerStub, self.context.activity_manager).current_activity
 
     def cleanup(self):
         for activity in self._activities:

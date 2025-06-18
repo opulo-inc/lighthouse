@@ -46,6 +46,9 @@ type Action = HandlerAction | IAction
 
 @dataclass(kw_only=True)
 class State:
+    completed: bool = False
+    cancelled: bool = False
+
     prompt: PromptState = field(default_factory=PromptState)
     action: Action | None = None
 

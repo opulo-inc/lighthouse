@@ -37,6 +37,9 @@ class Preflight:
     def cancel_workflow(self) -> None:
         return self._workflow_manager.cancel()
 
+    def cleanup_workflow(self) -> None:
+        self._workflow_manager.cancel()
+
     def answer_prompt(self, answer: str) -> PromptState | None:
         return self._workflow_manager.answer_prompt(answer)
 

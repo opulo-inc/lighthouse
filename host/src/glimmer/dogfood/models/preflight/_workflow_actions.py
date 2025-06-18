@@ -417,6 +417,8 @@ class WorkflowActions(IActions):
     @override
     def on_finish_review(self, *, continue_: bool) -> None:
         self.state.progression.check_flight = "complete" if continue_ else "skipped"
+        self.state.completed = continue_
+        self.state.cancelled = not continue_
         self.notify_state_changed()
 
     #
