@@ -2,14 +2,17 @@
 name = "photon:1"
 photon_address = 1
 is_enabled = true
+part_name = "part1"
 pick_xyz = [1, 2, 3]
 
 [[feeders]]
 name = "photon:2"
 photon_address = 2
+part_name = "part2"
 is_enabled = true
 
 [[feeders]]
 name = "photon:3"
 photon_address = 2
+part_name = "part3"
 is_enabled = false

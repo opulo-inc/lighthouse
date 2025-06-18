@@ -1,0 +1,15 @@
+[[parts]]
+name = "part1"
+thickness = 1
+size = 1
+
+[[parts]]
+name = "part2"
+nozzle = "right"
+thickness = 1
+size = 1
+
+[[parts]]
+name = "part3"
+thickness = 1
+size = 1
