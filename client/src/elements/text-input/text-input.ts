@@ -117,10 +117,6 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     @attribute({ reflect: false })
     set value(value: string) {
         this._value = value;
-        // synchronously update the input value, otherwise things like valueAsNumber will return the old value.
-        if (this.hasUpdated && this._input) {
-            this._input.value = value;
-        }
         this[updateFormValue]();
     }
     get value(): string {
@@ -128,7 +124,7 @@ export class GlTextInput extends IsFormAssociated(GlimmerElement) {
     }
 
     get valueAsNumber(): number {
-        return this._input.valueAsNumber;
+        return parseFloat(this._value);
     }
     set valueAsNumber(value: number) {
         this._input.valueAsNumber = value;
