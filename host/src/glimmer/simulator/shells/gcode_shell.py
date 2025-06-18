@@ -18,6 +18,8 @@ from glimmer.simulator.models import Lumen, PartInfo, Photon
 from glimmer.simulator.models.photon import LastFeedStatus
 from glimmer.simulator.simulator import Simulator
 
+from .configfile_shell import load_config
+
 
 @dataclass(kw_only=True)
 class GCodeShell:
@@ -154,7 +156,7 @@ class GCodeShell:
 
             # Special, simulator-specific commands
 
-            # Special states
+            # Special Marlin states
             case "SIMULATE_ERROR":
                 self._reply("error:This is a simulated error")
             case "SIMULATE_BUSY":
@@ -162,6 +164,25 @@ class GCodeShell:
                     time.sleep(self.keepalive)
                     self._reply(f"busy: waiting {self.keepalive:.2f}s {n + 1}/3")
                 self._reply(ok=True)
+
+            # Reset simulator
+            case "RESET_SIMULATOR":
+                self.simulator.reset()
+                self._log.success("Simulator reset")
+                self._reply(ok=True)
+
+            # Load config
+            case "LOAD_SIMULATOR_CONFIG":
+                path = cmd.string("path", "")
+                reset = cmd.bool("reset", True)
+
+                if not path:
+                    self._reply("error:no path provided", ok=True)
+                else:
+                    self._log.info(f"loading config from {path}...")
+                    load_config(self.simulator, path, reset_first=reset)
+                    self._log.success(f"Loaded config from {path}")
+                    self._reply(ok=True)
 
             # Pressure sensors
             case "SET_PRESSURE":
@@ -208,6 +229,17 @@ class GCodeShell:
                 index = cmd.int("board", 0)
                 self.lumen.boards.pop(index)
                 self._log.success("Removed board", board=index)
+                self._reply(ok=True)
+
+            case "REMOVE_ALL_BOARDS":
+                self.lumen.boards.clear()
+                self._log.success("Removed all boards")
+                self._reply(ok=True)
+
+            # Parts
+            case "REMOVE_ALL_PARTS":
+                self.lumen.parts.clear()
+                self._log.success("Removed all parts")
                 self._reply(ok=True)
 
             # Photon feeders
