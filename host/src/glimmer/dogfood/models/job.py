@@ -72,9 +72,12 @@ class Board:
     def pose(self) -> BoardPose:
         return self.measured_pose if self.measured_pose else self.rough_pose
 
+    def can_calculate_pose(self) -> bool:
+        return len(self.fiducial_measurements) >= 2
+
     def calculate_pose(self) -> BoardPose:
-        if len(self.fiducial_measurements) < 3:
-            msg = "At least 3 fiducial measurements are required to calculate the board pose."
+        if not self.can_calculate_pose():
+            msg = "At least 2 fiducial measurements are required to calculate the board pose."
             raise ValueError(msg)
 
         board_points, world_points = itertools_ext.transpose(
