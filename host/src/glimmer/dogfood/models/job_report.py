@@ -202,7 +202,7 @@ class SetFeederPickXYZ(TimelineItem):
 class MeasuredFiducial(TimelineItem):
     type: str = field(init=False, default="measured_fiducial")
     board_name: str
-    fiducial_reference: str
+    fiducial_name: str
     starting_position: Vec2
     final_position: Vec2
     total_motion: Vec2
@@ -210,10 +210,10 @@ class MeasuredFiducial(TimelineItem):
     original_images: list[ImageAttachment]
 
     @classmethod
-    def create_from_result(cls, result: VisualSeekResult, board_name: str, fiducial_reference: str) -> MeasuredFiducial:
+    def create_from_result(cls, result: VisualSeekResult, board_name: str, fiducial_name: str) -> MeasuredFiducial:
         return cls(
             board_name=board_name,
-            fiducial_reference=fiducial_reference,
+            fiducial_name=fiducial_name,
             starting_position=result.starting_position,
             final_position=result.final_position,
             total_motion=result.total_motion,
