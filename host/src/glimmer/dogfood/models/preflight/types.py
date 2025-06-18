@@ -11,23 +11,15 @@ from typing import Literal, Protocol
 
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.geometry import Vec2
+from glimmer.common.geometry.vec3 import Vec3
 from glimmer.dogfood.core.workflow import HandlerAction, IAction
 from glimmer.dogfood.models.job import Job
 from glimmer.dogfood.models.photon_feeders import PhotonFeeders
+from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.pnp import PickAndPlace
 
 from ._prompt import InvalidAnswerError as PromptInvalidAnswerError
 from ._prompt import State as PromptState
-
-type NozzleName = Literal["left", "right"]
-type JoggerName = Literal["left", "right", "head"]
-type JoggerAxes = Literal["xy", "xyz"]
-type CameraName = Literal["top", "bottom"]
-type PromptOption = Literal["cancel", "yes", "confirm", "skip", "retry", "continue"]
-type PromptOptions = tuple[PromptOption, ...]
-type PromptAnswer = PromptOption
-type StepStatus = Literal["not_run", "pending", "complete", "skipped"]
-type Action = HandlerAction | IAction
 
 InvalidAnswerError = PromptInvalidAnswerError
 
@@ -49,39 +41,41 @@ class Provider(IProvider):
     initialize_feeders: Callable[[], None]
 
 
+type Action = HandlerAction | IAction
+
+
 @dataclass(kw_only=True)
 class State:
     prompt: PromptState = field(default_factory=PromptState)
     action: Action | None = None
 
-    # Steps/progression
-    steps: Steps = field(default_factory=lambda: Steps())
-    checked_nozzles: set[NozzleName] = field(default_factory=set)
-    checked_feeders: set[str] = field(default_factory=set)
-    checked_boards: set[str] = field(default_factory=set)
+    # Progression
+    progression: Progression = field(default_factory=lambda: Progression())
 
-    # Step context
-    prompt_context: PromptContext = field(default_factory=lambda: PromptContext())
+    # Common step state
     jogger: Jogger | None = None
     measurement: Measurement | None = None
 
+    # Step-specific state
+    check_nozzles: CheckNozzlesState = field(default_factory=lambda: CheckNozzlesState())
+    check_feeders: CheckFeedersState = field(default_factory=lambda: CheckFeedersState())
+    check_boards: CheckBoardsState = field(default_factory=lambda: CheckBoardsState())
 
-@dataclass(kw_only=True)
-class Steps:
-    check_mechanical_home: StepStatus = field(default="not_run")
-    check_visual_home: StepStatus = field(default="not_run")
-    check_nozzles: StepStatus = field(default="not_run")
-    check_feeders: StepStatus = field(default="not_run")
-    check_boards: StepStatus = field(default="not_run")
-    check_flight: StepStatus = field(default="not_run")
+
+type ProgressionStatus = Literal["not_run", "pending", "complete", "skipped"]
 
 
 @dataclass(kw_only=True)
-class PromptContext:
-    nozzle: str | None = None
-    board_name: str | None = None
-    feeder_name: str | None = None
-    fiducial_name: str | None = None
+class Progression:
+    check_mechanical_home: ProgressionStatus = field(default="not_run")
+    check_visual_home: ProgressionStatus = field(default="not_run")
+    check_nozzles: ProgressionStatus = field(default="not_run")
+    check_feeders: ProgressionStatus = field(default="not_run")
+    check_boards: ProgressionStatus = field(default="not_run")
+    check_flight: ProgressionStatus = field(default="not_run")
+
+
+type CameraName = Literal["top", "bottom"]
 
 
 @dataclass(kw_only=True)
@@ -90,6 +84,11 @@ class Measurement:
     position: Vec2
     error: str | None = None
     has_image: bool = False
+
+
+type NozzleName = Literal["left", "right"]
+type JoggerName = Literal["left", "right", "head"]
+type JoggerAxes = Literal["xy", "xyz"]
 
 
 @dataclass(kw_only=True)
@@ -109,6 +108,56 @@ class Jogger:
     @classmethod
     def create_nozzle_xyz(cls, nozzle: NozzleName):
         return cls(name=nozzle, axes="xyz")
+
+
+@dataclass(kw_only=True)
+class CheckNozzlesState:
+    nozzles: dict[NozzleName, NozzleToCheck] = field(default_factory=dict)
+    nozzle: NozzleToCheck | None = None
+
+
+@dataclass(kw_only=True)
+class NozzleToCheck:
+    name: NozzleName
+    offset: Vec2 | None = None
+    was_checked: bool = False
+
+
+@dataclass(kw_only=True)
+class CheckFeedersState:
+    feeders: dict[str, FeederToCheck] = field(default_factory=dict)
+    feeder: FeederToCheck | None = None
+    nozzle: NozzleName | None = None
+
+
+@dataclass(kw_only=True)
+class FeederToCheck:
+    name: str
+    is_present: bool = False
+    pick_xyz: Vec3 | None = None
+    part_name: str
+    nozzle: NozzleName = "left"
+    was_checked: bool = False
+
+    def must_check(self) -> bool:
+        return self.pick_xyz is None or not self.is_present
+
+
+@dataclass(kw_only=True)
+class CheckBoardsState:
+    boards: dict[str, BoardToCheck] = field(default_factory=dict)
+    board: BoardToCheck | None = None
+    fiducial_name: str | None = None
+
+
+@dataclass(kw_only=True)
+class BoardToCheck:
+    name: str
+    fiducials: list[str] = field(default_factory=list)
+    measured_fiducials: set[str] = field(default_factory=set)
+    rough_pose: BoardPose
+    measured_pose: BoardPose | None = None
+    was_checked: bool = False
 
 
 class PromptMessage(enum.StrEnum):
