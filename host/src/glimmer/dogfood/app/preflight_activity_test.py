@@ -60,8 +60,8 @@ def test_homing(activity_factory: ActivityFactoryFixture, cameraio_shell):
 
     # Check ui state
     uistate = activity.get_ui_state()
-    assert uistate.steps.check_mechanical_home == "complete"
-    assert uistate.steps.check_visual_home == "pending"
+    assert uistate.progression.check_mechanical_home == "complete"
+    assert uistate.progression.check_visual_home == "pending"
     assert uistate.jogger
     assert uistate.jogger.name == "head"
     assert uistate.jogger.axes == "xy"
@@ -77,8 +77,8 @@ def test_homing(activity_factory: ActivityFactoryFixture, cameraio_shell):
     assert pnp.is_xy_calibrated() is True, "should have confirmed visual home"
 
     uistate = activity.get_ui_state()
-    assert uistate.steps.check_visual_home == "complete"
-    assert uistate.steps.check_nozzles == "pending"
+    assert uistate.progression.check_visual_home == "complete"
+    assert uistate.progression.check_nozzles == "pending"
     assert uistate.jogger is None, "should have cleared the jogger after visual home"
     assert uistate.measurement is None, "should have cleared the measurement after visual home"
 
@@ -99,8 +99,8 @@ def test_homing_not_required(activity_factory: ActivityFactoryFixture):
     activity.answer_prompt("skip")
 
     uistate = activity.get_ui_state()
-    assert uistate.steps.check_visual_home == "skipped"
-    assert uistate.steps.check_nozzles == "pending"
+    assert uistate.progression.check_visual_home == "skipped"
+    assert uistate.progression.check_nozzles == "pending"
     assert uistate.jogger is None, "should not have a jogger after skipping visual home"
     assert uistate.measurement is None, "should not have a measurement after skipping visual home"
 
@@ -135,7 +135,8 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
         ("retry", "confirm"),
     )
     uistate = activity.get_ui_state()
-    assert uistate.prompt_context.nozzle == "left"
+    assert uistate.check_nozzles.nozzle
+    assert uistate.check_nozzles.nozzle.name == "left"
     assert uistate.jogger
     assert uistate.jogger.name == "left"
     assert uistate.jogger.axes == "xy"
@@ -160,7 +161,8 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
         ("retry", "confirm"),
     )
     uistate = activity.get_ui_state()
-    assert uistate.prompt_context.nozzle == "right"
+    assert uistate.check_nozzles.nozzle
+    assert uistate.check_nozzles.nozzle.name == "right"
     assert uistate.jogger
     assert uistate.jogger.name == "right"
 
@@ -199,7 +201,8 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
         ("retry",),
     )
     uistate = activity.get_ui_state()
-    assert uistate.prompt_context.feeder_name == "photon:1"
+    assert uistate.check_feeders.feeder
+    assert uistate.check_feeders.feeder.name == "photon:1"
 
     # Add photon:1 to the simulator. It should now be present, so it should advance to checking the pick xyz
     sim_photon.feeders[1].present = True
@@ -245,7 +248,8 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
     # It should now be checking the second feeder.
     assert_prompt(activity, M.ask_feeder_not_present, ("retry",))
     uistate = activity.get_ui_state()
-    assert uistate.prompt_context.feeder_name == "photon:2"
+    assert uistate.check_feeders.feeder
+    assert uistate.check_feeders.feeder.name == "photon:2"
 
     # Add photon:2 to the simulator. Since there's no pick location set, it should proceed past the "check location"
     # prompt to the "set location" prompt.
@@ -295,7 +299,8 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
         ("skip", "yes"),
     )
     uistate = activity.get_ui_state()
-    assert uistate.prompt_context.board_name == "ftp"
+    assert uistate.check_boards.board
+    assert uistate.check_boards.board.name == "ftp"
 
     activity.answer_prompt("yes")
 
@@ -305,8 +310,9 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
 
         assert_prompt(activity, M.confirm_fiducial_location, ("retry", "confirm", ...))
         uistate = activity.get_ui_state()
-        assert uistate.prompt_context.board_name == "ftp"
-        assert uistate.prompt_context.fiducial_name == fiducial_name
+        assert uistate.check_boards.board
+        assert uistate.check_boards.board.name == "ftp"
+        assert uistate.check_boards.fiducial_name == fiducial_name
         assert uistate.jogger
         assert uistate.jogger.name == "head"
         assert uistate.jogger.axes == "xy"
