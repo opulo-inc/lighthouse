@@ -9,7 +9,7 @@ import { element, html, nothing, type TemplateResult } from "@glimmer/lit";
 
 import { uppercaseFirstLetter } from "@glimmer/common/string";
 import { useSelector } from "@glimmer/common/yrsa";
-import { dogfoodStore, type PreflightUIState, type StepStatus } from "../stores/dogfood";
+import { dogfoodStore, type PreflightUIState, type ProgressionStatus } from "../stores/dogfood";
 import styles from "./preflight-activity.styles";
 
 import "./camera-preview";
@@ -26,25 +26,25 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
 
     override render() {
         const state = this._state.get();
-        const { steps } = state;
+        const { progression } = state;
 
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header">
                 <span slot="title">Preflight</span>
             </gl-workbench-header>
             <gl-sidenav slot="nav">
-                ${this._renderSideNavItem("Mechanical home", steps.check_mechanical_home)}
-                ${this._renderSideNavItem("Visual home", steps.check_visual_home)}
-                ${this._renderSideNavItem("Check nozzles", steps.check_nozzles)}
-                ${this._renderSideNavItem("Check feeders", steps.check_feeders)}
-                ${this._renderSideNavItem("Check boards", steps.check_boards)}
-                ${this._renderSideNavItem("Complete", steps.check_flight)}
+                ${this._renderSideNavItem("Mechanical home", progression.check_mechanical_home)}
+                ${this._renderSideNavItem("Visual home", progression.check_visual_home)}
+                ${this._renderSideNavItem("Check nozzles", progression.check_nozzles)}
+                ${this._renderSideNavItem("Check feeders", progression.check_feeders)}
+                ${this._renderSideNavItem("Check boards", progression.check_boards)}
+                ${this._renderSideNavItem("Complete", progression.check_flight)}
             </gl-sidenav>
             <main>${this._renderStep(state)}</main>
         </gl-workbench-layout>`;
     }
 
-    private _renderSideNavItem(name: string, state: StepStatus) {
+    private _renderSideNavItem(name: string, state: ProgressionStatus) {
         let icon = "check_box_outline_blank";
         switch (state) {
             case "complete":
@@ -105,19 +105,18 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
     }
 
     private _renderPromptStep(state: PreflightUIState) {
-        const { prompt, prompt_context } = state;
-        const { feeder_name, nozzle, board_name, fiducial_name } = prompt_context ?? {};
+        const { prompt, check_feeders, check_boards, check_nozzles } = state;
 
         let title = prompt.message ?? "unknown";
         let content = html`unknown prompt: ${prompt.message}`;
 
-        // TODO: The activity should expose the current nozzle offsets.
-        const machineState = dogfoodStore.get().machine;
+        const nozzle_name = check_nozzles.nozzle?.name ?? "unknown";
+        const feeder_name = check_feeders.feeder?.name ?? "unknown";
+        const feeder_nozzle = check_feeders.feeder?.nozzle ?? "unknown";
+        const board_name = check_boards.board?.name ?? "unknown";
+        const fiducial_name = check_boards.fiducial_name ?? "unknown";
 
-        // TODO: The activity should expose the current feeder parts and locations.
-        const feeders = dogfoodStore.get().config.feeders.feeders;
-        const current_feeder_part = feeder_name ? (feeders[feeder_name]?.part_name ?? "") : "";
-        const current_feeder_pick_xyz = feeder_name ? (feeders[feeder_name]?.pick_xyz ?? [0, 0, 0]) : [0, 0, 0];
+        console.log(state);
 
         switch (prompt.message) {
             case "ask_mechanical_home":
@@ -143,33 +142,32 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 content = html`<p>Would you like to check the nozzle offsets?</p>
                     <p>Current offsets are:</p>
                     <div class="nozzle-offsets">
-                        <label>Left</label>
-                        <span>${machineState.left_nozzle.offset[0].toFixed(2)}</span>
-                        <span>${machineState.left_nozzle.offset[1].toFixed(2)}</span>
-                        <span>mm</span>
-                        <label>Right</label>
-                        <span>${machineState.right_nozzle.offset[0].toFixed(2)}</span>
-                        <span>${machineState.right_nozzle.offset[1].toFixed(2)}</span>
-                        <span>mm</span>
+                        ${Object.values(check_nozzles.nozzles).map(
+                            (nozzle) => html`
+                                <label>${uppercaseFirstLetter(nozzle.name)}</label>
+                                <span>${(nozzle.offset ?? [0, 0])[0].toFixed(2)}</span>
+                                <span>${(nozzle.offset ?? [0, 0])[1].toFixed(2)}</span>
+                                <span>mm</span>
+                            `,
+                        )}
                     </div>`;
                 break;
             case "retry_calibrate_nozzle_offset":
-                title = `${nozzle} nozzle offset`;
+                title = `${check_nozzles.nozzle?.name ?? "unknown"} nozzle offset`;
                 content = html`Unable to locate nozzle, adjust machine position and retry.`;
                 break;
             case "confirm_nozzle_offset":
-                // TODO: This should have an image, a jogger, and should show the measured offset.
-                title = `Confirm ${nozzle} nozzle offset`;
-                content = html`The ${nozzle} nozzle offset has been measured and it should be centered in the camera
-                view.`;
+                // TODO: This should show the measured offset.
+                title = `Confirm ${nozzle_name} nozzle offset`;
+                content = html`The ${nozzle_name} nozzle offset has been measured and it should be centered in the
+                camera view.`;
                 break;
             case "ask_check_feeders":
                 title = "Check feeders";
-                // TODO: This should re-use the view from the feeders page of the default activity.
                 content = html`
                     <p>Would you like to check the feeders?</p>
                     <div class="pick-locations">
-                        ${Object.values(feeders).map(
+                        ${Object.values(check_feeders.feeders).map(
                             (feeder) => html`
                                 <label>${feeder.name}</label>
                                 <span>${feeder.part_name}</span>
@@ -191,15 +189,14 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 content = html`<p>Would you like to check the pick location for <code>${feeder_name}</code>?</p>
                     <dl>
                         <dt>Part</dt>
-                        <dd>${current_feeder_part}</dd>
+                        <dd>${check_feeders.feeder?.part_name}</dd>
                         <dt>Pick XYZ</dt>
-                        <dd>${current_feeder_pick_xyz.map((v) => v.toFixed(2)).join(", ")}</dd>
+                        <dd>${(check_feeders.feeder?.pick_xyz ?? [0, 0, 0]).map((v) => v.toFixed(2)).join(", ")}</dd>
                     </dl>`;
                 break;
             case "confirm_feeder_location":
-                // TODO: This should display the current pick location.
                 title = `Check ${feeder_name} pick location`;
-                content = html`Move the ${nozzle} nozzle over the the pick location for feeder
+                content = html`Move the ${feeder_nozzle} nozzle over the the pick location for feeder
                     <code>${feeder_name}</code>.`;
                 break;
             case "ask_check_boards":

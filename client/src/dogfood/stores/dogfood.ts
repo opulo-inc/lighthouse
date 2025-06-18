@@ -37,26 +37,18 @@ export type MachineNozzleUIState = {
 
 export type PreflightUIState = {
     prompt: PromptState;
-    prompt_context: PromptContext;
     action: Action | null;
-    steps: Steps;
-    checked_nozzles: string[];
-    checked_feeders: string[];
-    checked_boards: string[];
+    progression: Progression;
     jogger: Jogger | null;
     measurement: Measurement | null;
+    check_nozzles: CheckNozzlesState;
+    check_feeders: CheckFeedersState;
+    check_boards: CheckBoardsState;
 };
 
 export type PromptState = {
     message?: string | null;
     options?: string[] | null;
-};
-
-export type PromptContext = {
-    nozzle?: string | null;
-    board_name?: string | null;
-    feeder_name?: string | null;
-    fiducial_name?: string | null;
 };
 
 export type Action = {
@@ -66,16 +58,16 @@ export type Action = {
     context?: Record<string, any>;
 };
 
-export type Steps = {
-    check_mechanical_home: StepStatus;
-    check_visual_home: StepStatus;
-    check_nozzles: StepStatus;
-    check_feeders: StepStatus;
-    check_boards: StepStatus;
-    check_flight: StepStatus;
+export type Progression = {
+    check_mechanical_home: ProgressionStatus;
+    check_visual_home: ProgressionStatus;
+    check_nozzles: ProgressionStatus;
+    check_feeders: ProgressionStatus;
+    check_boards: ProgressionStatus;
+    check_flight: ProgressionStatus;
 };
 
-export type StepStatus = "not_run" | "pending" | "complete" | "skipped";
+export type ProgressionStatus = "not_run" | "pending" | "complete" | "skipped";
 
 export type JoggerName = "left" | "right" | "head";
 
@@ -90,6 +82,47 @@ export type Measurement = {
     position: [number, number];
     error: string | null;
     has_image: boolean;
+};
+
+export type CheckNozzlesState = {
+    nozzles: Record<string, NozzleToCheck>;
+    nozzle?: NozzleToCheck | null;
+};
+
+export type NozzleToCheck = {
+    name: "left" | "right";
+    offset: [number, number] | null;
+    was_checked: boolean;
+};
+
+export type CheckFeedersState = {
+    feeders: Record<string, FeederToCheck>;
+    feeder?: FeederToCheck | null;
+    nozzle?: "left" | "right" | null;
+};
+
+export type FeederToCheck = {
+    name: string;
+    is_present: boolean;
+    pick_xyz: [number, number, number] | null;
+    part_name: string | null;
+    nozzle: "left" | "right";
+    was_checked: boolean;
+};
+
+export type CheckBoardsState = {
+    boards: Record<string, BoardToCheck>;
+    board?: BoardToCheck | null;
+    fiducial_name?: string | null;
+};
+
+export type BoardToCheck = {
+    name: string;
+    fiducials: string[];
+    measured_fiducials: string[];
+    rough_pose: any; // TODO: Add type for board pose
+    measured_pose: any;
+    was_checked: boolean;
 };
 
 export type FlightProgressReport = {
@@ -220,9 +253,8 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         },
         preflight: {
             prompt: {},
-            prompt_context: {},
             action: null,
-            steps: {
+            progression: {
                 check_mechanical_home: "not_run",
                 check_visual_home: "not_run",
                 check_nozzles: "not_run",
@@ -230,11 +262,17 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
                 check_boards: "not_run",
                 check_flight: "not_run",
             },
-            checked_nozzles: [],
-            checked_feeders: [],
-            checked_boards: [],
             jogger: null,
             measurement: null,
+            check_nozzles: {
+                nozzles: {},
+            },
+            check_feeders: {
+                feeders: {},
+            },
+            check_boards: {
+                boards: {},
+            },
         },
         /* actions */
         initialize: () => {
