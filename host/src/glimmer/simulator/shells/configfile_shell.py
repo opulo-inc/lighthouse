@@ -141,7 +141,10 @@ class Config(pydantic.BaseModel):
         return cls.create_from_tomldata(data)
 
     @classmethod
-    def create_from_tomldata(cls, tomldata: dict[str, Any]) -> Config:
+    def create_from_tomldata(cls, tomldata: tomlkit.TOMLDocument | dict[str, Any]) -> Config:
+        # NOTE: Unwrap before handing over to pydantic, since it can barf at tomlkit's TOMLDocument type.
+        if isinstance(tomldata, tomlkit.TOMLDocument):
+            tomldata = tomldata.unwrap()
         return cls.model_validate(tomldata)
 
 
