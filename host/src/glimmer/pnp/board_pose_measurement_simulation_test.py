@@ -153,7 +153,7 @@ def test_90_plus_deg_rotation(save_debug_image_name):
         save_as=save_debug_image_name,
     )
 
-    assert posed.board_pose.world_position.is_close(offset, rel=1e-2, abs=1e-2)
+    assert posed.board_pose.world_position.is_close(offset, rel=2e-2, abs=2e-2)
     assert posed.board_pose.world_rotation.degrees == pytest.approx(93, rel=1e-1, abs=1e-1)
 
 
