@@ -2,7 +2,7 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""Helper for setting up, running, and evaluating Dogfood's work in the simulator.
+"""Helper for evaluating Dogfood's work in the simulator.
 
 A general idea here is that this shouldn't have any insight into how the job itself is configured,
 represented, or executed. This should treat the whole thing as a black box, and really only focus on
@@ -21,30 +21,28 @@ import functools
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from math import inf
+from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 
 import glimmer.simulator as sim
-from glimmer.common import colormaps
-from glimmer.common.geometry import Angle, AngleOrDegrees, ImageSize, OBBox2, Vec2, Vec2Like
+from glimmer.common import colormaps, resources
+from glimmer.common.geometry import Angle, ImageSize, OBBox2, Vec2
 from glimmer.common.numpy_ext import Float64Array1D
 from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.pnp.board_posed_placements import BoardPosedPlacements
 from glimmer.pnp.placement_pose import PlacementPose
+from glimmer.simulator.shells import configfile_shell
 from glimmer.vision import Annotator, VisionImage
 
 type JobPartName = str
 type JobBoardName = str
-type JobFeederName = str
 
 
 @dataclass(kw_only=True)
 class FlightSimulation:
     simulator: sim.Simulator
-
-    feeder_configs: list[SimulatedFeederConfig] = field(default_factory=list)
-    board_configs: list[SimulatedBoardConfig] = field(default_factory=list)
 
     part_infos: dict[JobPartName, sim.PartInfo] = field(default_factory=dict)
     """mapping of job parts to simulated parts"""
@@ -52,54 +50,48 @@ class FlightSimulation:
     boards: dict[JobBoardName, sim.Board] = field(default_factory=dict)
     """mapping of simulated boards by job name"""
 
-    feeders: dict[JobFeederName, sim.PhotonFeeder] = field(default_factory=dict)
-    """mapping of simulated feeders by job name"""
-
     max_positional_error: float = 0.5
     max_rotational_error: float = 5
 
-    @property
-    def simulated_lumen(self) -> sim.Lumen:
-        return self.simulator.lumen
-
-    @property
-    def simulated_photon(self) -> sim.Photon:
-        return self.simulator.lumen.photon
+    @classmethod
+    def load(cls, *, simulator: sim.Simulator, path: Path | str):
+        tomldata = resources.read_toml(path)
+        return cls.create_from_tomldata(simulator=simulator, tomldata=tomldata)
 
     @classmethod
     def create_from_tomldata(cls, *, simulator: sim.Simulator, tomldata: dict[str, Any]):
+        # Load up the part info
         part_infos: dict[JobPartName, sim.PartInfo] = {
-            job_part: sim.PartInfo.load(sim_part) for job_part, sim_part in tomldata["parts"].items()
+            job_part_name: sim.PartInfo.load(sim_part_name)
+            for job_part_name, sim_part_name in tomldata["flight"]["parts"].items()
         }
-        feeder_configs = [SimulatedFeederConfig(**data) for data in tomldata.get("feeders", [])]
-        board_configs = [SimulatedBoardConfig(**data) for data in tomldata.get("boards", [])]
+
+        # Update any feeder configs to use the real part name if they're using job part names. This makes it a little
+        # easier to write the config files.
+        for feeder in tomldata["simulator"].get("photon_feeders", []):
+            if not (part_name := feeder.get("part")):
+                continue
+            if part_name not in part_infos:
+                continue
+            feeder["part"] = part_infos[part_name].name
+
+        # Now, load and apply the simulator config.
+        sim_config = configfile_shell.Config.create_from_tomldata(tomldata["simulator"])
+        configfile_shell.apply_config(simulator, sim_config, reset_first=True)
+
+        # Finally finish loading the flight simulation data. This is done after the simulator config is applied, so
+        # that the boards have been created.
+        boards = {
+            job_board_name: simulator.lumen.boards[index]
+            for job_board_name, index in tomldata["flight"].get("boards", {}).items()
+        }
 
         instance = cls(
             simulator=simulator,
             part_infos=part_infos,
-            feeder_configs=feeder_configs,
-            board_configs=board_configs,
-            boards={},
+            boards=boards,
         )
         return instance
-
-    def setup_simulator(self):
-        for config in self.board_configs:
-            board = self.simulator.lumen.add_board(
-                config.simulator_name,
-                position=config.position,
-                rotation=config.rotation,
-            )
-            self.boards[config.job_name] = board
-
-        for config in self.feeder_configs:
-            feeder = self.simulated_photon.feeders[config.photon_address]
-            feeder.present = True
-            feeder.initialized = True
-            feeder.part = self.part_infos[config.job_part]
-            feeder.part_rotation_in_tape = config.rotation_in_tape
-            feeder.tape_distance_needed_to_spawn_part = int(config.tape_pitch_mm * 10)
-            self.feeders[config.job_name] = feeder
 
     def render_board(self, board: sim.Board | JobBoardName, render_size: ImageSize = (2000, 2000)) -> VisionImage:
         simulator = self.simulator
@@ -168,23 +160,6 @@ class FlightSimulation:
             max_positional_error=self.max_positional_error,
             max_rotational_error=self.max_positional_error,
         )
-
-
-@dataclass(kw_only=True)
-class SimulatedBoardConfig:
-    job_name: JobBoardName
-    simulator_name: str
-    position: Vec2Like = (0, 0)
-    rotation: AngleOrDegrees = 0
-
-
-@dataclass(kw_only=True)
-class SimulatedFeederConfig:
-    job_name: JobFeederName
-    job_part: JobPartName
-    photon_address: int
-    rotation_in_tape: AngleOrDegrees = 0
-    tape_pitch_mm: float = 4.0
 
 
 @dataclass

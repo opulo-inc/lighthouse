@@ -1,0 +1,19 @@
+[flight.parts]
+LED_1 = "LED_0603_1608Metric"
+R_1 = "R_0603_1608Metric"
+
+[flight.boards]
+"ftp" = 0
+
+[[simulator.boards]]
+name = "ftp"
+position = [300, 200]
+rotation = 0
+
+[[simulator.photon_feeders]]
+address = 1
+part = "LED_1"
+
+[[simulator.photon_feeders]]
+address = 2
+part = "R_1"

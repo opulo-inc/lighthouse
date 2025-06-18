@@ -1,0 +1,29 @@
+[flight.parts]
+"R-0805-330R" = "R_0603_1608Metric"
+"C-0805-100N" = "C_0805_2012Metric"
+"WS2812B" = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+"74AHCT1G32" = "SOT-353_SC-70-5"
+
+[flight.boards]
+"ring-light" = 0
+
+[[simulator.boards]]
+name = "ring-light"
+position = [300, 200]
+rotation = 0
+
+[[simulator.photon_feeders]]
+part = "R_0603_1608Metric"
+address = 1
+
+[[simulator.photon_feeders]]
+part = "C_0805_2012Metric"
+address = 2
+
+[[simulator.photon_feeders]]
+part = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+address = 3
+
+[[simulator.photon_feeders]]
+part = "SOT-353_SC-70-5"
+address = 4

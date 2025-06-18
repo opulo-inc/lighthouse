@@ -36,10 +36,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     # Setup the simulator for testing the full job. This adds the board and feeders to the simulator among other things.
     # The simulator config file sets up the board and feeder positions to match the rough positions in the job config,
     # so we can skip the preflight workflow.
-    flight_sim = FlightSimulation.create_from_tomldata(
-        simulator=activity_factory.simulator, tomldata=resources.read_toml(config_path / "simulation.toml")
-    )
-    flight_sim.setup_simulator()
+    flight_sim = FlightSimulation.load(simulator=activity_factory.simulator, path=config_path / "simulator.toml")
 
     # Setup the context and start the activity.
     context = activity_factory.create_context(config_path)
@@ -136,10 +133,7 @@ def test_flight_workflow_full_job(config_name: str, activity_factory: ActivityFa
     # Setup the simulator for testing the full job. This adds the board and feeders to the simulator among other things.
     # The simulator config file sets up the board and feeder positions to match the rough positions in the job config,
     # so we can skip the preflight workflow.
-    flight_sim = FlightSimulation.create_from_tomldata(
-        simulator=activity_factory.simulator, tomldata=resources.read_toml(config_path / "simulation.toml")
-    )
-    flight_sim.setup_simulator()
+    flight_sim = FlightSimulation.load(simulator=activity_factory.simulator, path=config_path / "simulator.toml")
 
     # Setup the context and start the activity.
     context = activity_factory.create_context(config_path)
