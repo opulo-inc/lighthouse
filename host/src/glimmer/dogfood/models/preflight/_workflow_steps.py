@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from ._prompt import IPrompt
-from .types import BoardToCheck, FeederToCheck, NozzleName, NozzleToCheck, PromptMessage
+from .types import BoardToCheck, FeederToCheck, FiducialToCheck, NozzleName, NozzleToCheck, PromptMessage
 
 M = PromptMessage
 
@@ -147,21 +147,28 @@ class WorkflowSteps:
             await self.actions.on_finish_check_board(board, skipped=True)
             return
 
-        for fiducial_name in board.fiducials:
-            # TODO: This should allow manually setting fiducial locations in case detection doesn't work.
-            while True:
-                result = await self.actions.measure_board_fiducial(board, fiducial_name)
-
-                if not result:
-                    await self.p.retry(M.retry_fiducial_location)
-                    continue
-
-                confirmed = await self.p.confirm_or_retry(M.confirm_fiducial_location)
-                if confirmed:
-                    break
+        for fiducial in board.fiducials.values():
+            await self.check_fiducial(fiducial)
 
         await self.actions.save_board_pose(board)
         await self.actions.on_finish_check_board(board)
+
+    async def check_fiducial(self, fiducial: FiducialToCheck):
+        await self.actions.on_start_check_fiducial(fiducial)
+
+        # TODO: This should allow manually setting fiducial locations in case detection doesn't work.
+        while True:
+            result = await self.actions.measure_board_fiducial(fiducial)
+
+            if not result:
+                await self.p.retry(M.retry_fiducial_location)
+                continue
+
+            confirmed = await self.p.confirm_or_retry(M.confirm_fiducial_location)
+            if confirmed:
+                break
+
+        await self.actions.on_finish_check_fiducial(fiducial)
 
     async def review(self):
         await self.actions.on_start_review()
@@ -199,9 +206,11 @@ class IActions(Protocol):
     def boards_to_check(self) -> Mapping[str, BoardToCheck]: ...
     async def on_start_check_boards(self) -> None: ...
     async def on_start_check_board(self, board: BoardToCheck) -> None: ...
+    async def on_start_check_fiducial(self, fiducial: FiducialToCheck) -> None: ...
+    async def on_finish_check_fiducial(self, fiducial: FiducialToCheck) -> None: ...
     async def on_finish_check_board(self, board: BoardToCheck, *, skipped: bool = False) -> None: ...
     async def on_finish_check_boards(self, *, skipped: bool) -> None: ...
-    async def measure_board_fiducial(self, board: BoardToCheck, fiducial_name: str) -> bool: ...
+    async def measure_board_fiducial(self, fiducial: FiducialToCheck) -> bool: ...
     async def save_board_pose(self, board: BoardToCheck) -> None: ...
 
     async def on_start_review(self) -> None: ...

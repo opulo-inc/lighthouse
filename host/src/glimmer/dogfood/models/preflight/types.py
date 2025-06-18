@@ -150,16 +150,24 @@ class FeederToCheck:
 class CheckBoardsState:
     boards: dict[str, BoardToCheck] = field(default_factory=dict)
     board: BoardToCheck | None = None
-    fiducial_name: str | None = None
+    fiducial: FiducialToCheck | None = None
 
 
 @dataclass(kw_only=True)
 class BoardToCheck:
     name: str
-    fiducials: list[str] = field(default_factory=list)
-    measured_fiducials: set[str] = field(default_factory=set)
+    fiducials: dict[str, FiducialToCheck] = field(default_factory=dict)
     rough_pose: BoardPose
     measured_pose: BoardPose | None = None
+    was_checked: bool = False
+
+
+@dataclass(kw_only=True)
+class FiducialToCheck:
+    board_name: str
+    name: str
+    light_sensitivity: float
+    diameter: float
     was_checked: bool = False
 
 

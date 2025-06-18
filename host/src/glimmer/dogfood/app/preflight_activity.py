@@ -114,3 +114,6 @@ class PreflightActivity(IActivity):
         self._preflight.on_jog(jogger="head")
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
+
+    def set_fiducial_detection_options(self, *, diameter: float, light_sensitivity: float) -> None:
+        self._preflight.set_fiducial_detection_options(diameter=diameter, light_sensitivity=light_sensitivity)

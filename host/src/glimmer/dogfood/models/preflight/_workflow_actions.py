@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import override
 
+from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.events import Emitter
 from glimmer.common.geometry import Vec2
@@ -39,6 +40,7 @@ from .types import (
     BoardToCheck,
     CameraName,
     FeederToCheck,
+    FiducialToCheck,
     IProvider,
     Jogger,
     Measurement,
@@ -305,7 +307,15 @@ class WorkflowActions(IActions):
         self.state.check_boards.boards = {
             board.name: BoardToCheck(
                 name=board.name,
-                fiducials=list(board.enabled_fiducials.keys()),
+                fiducials={
+                    fiducial_name: FiducialToCheck(
+                        board_name=board.name,
+                        name=fiducial_name,
+                        diameter=fiducial.diameter,
+                        light_sensitivity=fiducial.light_sensitivity,
+                    )
+                    for fiducial_name, fiducial in board.enabled_fiducials.items()
+                },
                 rough_pose=board.rough_pose,
                 measured_pose=board.measured_pose,
             )
@@ -325,23 +335,47 @@ class WorkflowActions(IActions):
 
     @workflow.action
     @override
-    def measure_board_fiducial(self, board: BoardToCheck, fiducial_name: str) -> bool:
-        self.state.check_boards.fiducial_name = fiducial_name
+    def on_start_check_fiducial(self, fiducial: FiducialToCheck) -> None:
+        self.state.check_boards.fiducial = fiducial
         self.notify_state_changed()
 
-        actual_board = self.job.boards[board.name]
-        fiducial_config = actual_board.config.fiducials[fiducial_name]
-        rough_pose = actual_board.get_rough_fiducial_pose(fiducial_name)
+    @workflow.action
+    @override
+    def on_finish_check_fiducial(self, fiducial: FiducialToCheck) -> None:
+        self.state.check_boards.fiducial = None
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def measure_board_fiducial(self, fiducial: FiducialToCheck) -> bool:
+        job_board = self.job.boards[fiducial.board_name]
+
+        # NOTE: This is kind gross right now because fiducial can be mutated outside of the normal flow by the user
+        # changing the light sensitivity or diameter. This assertion is a trap in the event that we end up re-assigning
+        # the fiducial instead of mutating it. If we switch to immutable state or a valuetype for fiducial, this will
+        # break.
+        assert fiducial is self.state.check_boards.fiducial
+
+        rough_pose = job_board.get_rough_fiducial_pose(fiducial.name)
         rough_position = rough_pose.world_position
 
         detector = FiducialDetector(
-            diameter_mm=fiducial_config.diameter,
-            light_sensitivity=fiducial_config.light_sensitivity,
+            diameter_mm=fiducial.diameter,
+            light_sensitivity=fiducial.light_sensitivity,
         )
         seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
 
         with self._measurement_context("top", Jogger.create_head_xy()) as ctx:
             starting_position = rough_position if not ctx.was_jogged else self.pnp.head_position()
+
+            logging.info(
+                "measuring board fiducial",
+                board=fiducial.board_name,
+                fiducial=fiducial.name,
+                diameter_mm=fiducial.diameter,
+                light_sensitivity=fiducial.light_sensitivity,
+                starting_position=starting_position,
+            )
 
             try:
                 result = seeker.seek(starting_position=starting_position)
@@ -355,15 +389,15 @@ class WorkflowActions(IActions):
             ctx.image = result.annotated_image
             ctx.position = world_position
 
-        self.job.boards[board.name].add_fiducial_measurement(
-            fiducial_name=fiducial_name,
+        job_board.add_fiducial_measurement(
+            fiducial_name=fiducial.name,
             world_position=world_position,
         )
         self.report.add(
             MeasuredFiducial.create_from_result(
                 result=result,
-                board_name=board.name,
-                fiducial_name=fiducial_name,
+                board_name=fiducial.board_name,
+                fiducial_name=fiducial.name,
             )
         )
 

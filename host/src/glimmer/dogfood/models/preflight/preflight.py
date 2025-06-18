@@ -47,3 +47,10 @@ class Preflight:
         if self.state.jogger is not None:
             self.state.jogger.was_jogged = True
         self._notify_state_changed()
+
+    def set_fiducial_detection_options(self, *, diameter: float, light_sensitivity: float) -> None:
+        fiducial = self.state.check_boards.fiducial
+        assert fiducial is not None
+        fiducial.light_sensitivity = light_sensitivity
+        fiducial.diameter = diameter
+        self._notify_state_changed()

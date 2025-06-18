@@ -73,6 +73,7 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
     binder(PreflightActivity.jog_xyz)
     binder(PreflightActivity.jog_safe_z)
     binder(PreflightActivity.jog_feeder)
+    binder(PreflightActivity.set_fiducial_detection_options)
 
     binder = ActivityCommandBinder.create(
         prefix="dogfood.flight",

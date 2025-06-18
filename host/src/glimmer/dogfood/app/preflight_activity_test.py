@@ -340,7 +340,9 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
         uistate = activity.get_ui_state()
         assert uistate.check_boards.board
         assert uistate.check_boards.board.name == "ftp"
-        assert uistate.check_boards.fiducial_name == fiducial_name
+        assert uistate.check_boards.fiducial is not None
+        assert uistate.check_boards.fiducial.board_name == "ftp"
+        assert uistate.check_boards.fiducial.name == fiducial_name
         assert uistate.jogger
         assert uistate.jogger.name == "head"
         assert uistate.jogger.axes == "xy"
@@ -369,3 +371,57 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
 
     # Should now ask to start flight
     assert_prompt(activity, M.ask_start_flight, ("continue",))
+
+
+def test_check_fiducial_change_parameters(activity_factory: ActivityFactoryFixture, cameraio_shell):
+    context = activity_factory.create_context("preflight-boards")
+
+    pnp = context.lumen.pnp
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    # Add the board to the simulator.
+    sim_lumen = activity_factory.simulator.lumen
+    sim_lumen.add_board("ftp", position=(300, 200), rotation=0)
+
+    # start the activity
+    activity = activity_factory.create_activity(PreflightActivity)
+
+    # skip visual home, nozzle offsets, and feeders.
+    assert_prompt(activity, M.ask_visual_home)
+    activity.answer_prompt("skip")
+    assert_prompt(activity, M.ask_check_nozzle_offsets)
+    activity.answer_prompt("skip")
+    assert_prompt(activity, M.ask_check_feeders)
+    activity.answer_prompt("skip")
+
+    # Should now be checking the board pose for the first board (ftp).
+    assert_prompt(activity, M.ask_check_board_pose)
+    activity.answer_prompt("yes")
+    # Should now be confirming the fiducial locations.
+    assert_prompt(activity, M.confirm_fiducial_location)
+
+    uistate = activity.get_ui_state()
+    assert uistate.check_boards.fiducial is not None
+    assert uistate.check_boards.fiducial.board_name == "ftp"
+    assert uistate.check_boards.fiducial.name == "FID1"
+    assert uistate.check_boards.fiducial.light_sensitivity == 0.5
+    assert uistate.check_boards.fiducial.diameter == 1.0
+
+    # Modify the fiducial detection parameters, make sure they stick after a retry. This should cause it to fail to
+    # detect the fiducial, and prompt to retry.
+    activity.set_fiducial_detection_options(light_sensitivity=0.1, diameter=2.0)
+    uistate = activity.get_ui_state()
+    assert uistate.check_boards.fiducial is not None
+    assert uistate.check_boards.fiducial.light_sensitivity == 0.1
+    assert uistate.check_boards.fiducial.diameter == 2.0
+
+    activity.answer_prompt("retry")
+    assert_prompt(activity, M.retry_fiducial_location)
+
+    uistate = activity.get_ui_state()
+    assert uistate.check_boards.fiducial is not None
+    assert uistate.check_boards.fiducial.board_name == "ftp"
+    assert uistate.check_boards.fiducial.name == "FID1"
+    assert uistate.check_boards.fiducial.light_sensitivity == 0.1
+    assert uistate.check_boards.fiducial.diameter == 2.0
