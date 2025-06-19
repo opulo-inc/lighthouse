@@ -157,11 +157,17 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 title = `${check_nozzles.nozzle?.name ?? "unknown"} nozzle offset`;
                 content = html`Unable to locate nozzle, adjust machine position and retry.`;
                 break;
-            case "confirm_nozzle_offset":
+            case "confirm_nozzle_calibration":
                 // TODO: This should show the measured offset.
                 title = `Confirm ${nozzle_name} nozzle offset`;
                 content = html`The ${nozzle_name} nozzle offset has been measured and it should be centered in the
                 camera view.`;
+                break;
+            case "confirm_nozzle_on_datum":
+                // TODO: This should show the measured offset.
+                title = `Confirm ${nozzle_name} nozzle offset`;
+                content = html`The ${nozzle_name} nozzle should now be centered directly above the homing fiducial. If
+                not, jog to adjust the offset.`;
                 break;
             case "ask_check_feeders":
                 title = "Check feeders";

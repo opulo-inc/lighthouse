@@ -201,6 +201,7 @@ class WorkflowActions(IActions):
         datum_xy = self.pnp.settings.homing_fiducial_position
         datum_z = self.pnp.settings.workplane_z + 1
 
+        self._clear_measurement()
         self.state.jogger = Jogger.create_nozzle_xyz(nozzle=nozzle.name)
         self.pnp.move_nozzle_xy(nozzle.name, *datum_xy, safe_z=True)
         self.pnp.move_nozzle_z(nozzle.name, datum_z)
