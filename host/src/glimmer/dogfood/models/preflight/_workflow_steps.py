@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Literal, Protocol, cast
 
 from ._prompt import IPrompt
 from .types import BoardToCheck, FeederToCheck, FiducialToCheck, NozzleName, NozzleToCheck, PromptMessage
@@ -156,17 +156,22 @@ class WorkflowSteps:
     async def check_fiducial(self, fiducial: FiducialToCheck):
         await self.actions.on_start_check_fiducial(fiducial)
 
-        # TODO: This should allow manually setting fiducial locations in case detection doesn't work.
         while True:
             result = await self.actions.measure_board_fiducial(fiducial)
 
             if not result:
-                await self.p.retry(M.retry_fiducial_location)
-                continue
+                resp = await self.p.manual_or_retry(M.retry_fiducial_location)
+            else:
+                resp = await self.p.manual_or_retry_or_confirm(M.confirm_fiducial_location)
 
-            confirmed = await self.p.confirm_or_retry(M.confirm_fiducial_location)
-            if confirmed:
-                break
+            match resp:
+                case "retry":
+                    continue
+                case "manual":
+                    await self.actions.manually_set_fiducial_location(fiducial)
+                    break
+                case "confirm":
+                    break
 
         await self.actions.on_finish_check_fiducial(fiducial)
 
@@ -211,6 +216,7 @@ class IActions(Protocol):
     async def on_finish_check_board(self, board: BoardToCheck, *, skipped: bool = False) -> None: ...
     async def on_finish_check_boards(self, *, skipped: bool) -> None: ...
     async def measure_board_fiducial(self, fiducial: FiducialToCheck) -> bool: ...
+    async def manually_set_fiducial_location(self, fiducial: FiducialToCheck) -> None: ...
     async def save_board_pose(self, board: BoardToCheck) -> None: ...
 
     async def on_start_review(self) -> None: ...
@@ -235,3 +241,12 @@ class _PromptHelper:
 
     async def retry(self, message: PromptMessage):
         return await self.prompt.bool(message, ("retry",), "retry")
+
+    async def manual_or_retry(self, message: PromptMessage) -> Literal["manual", "retry"]:
+        # TODO: It's probably possible to have prompt be generic against options, obviating the need for cast.
+        response = await self.prompt.prompt(message, ("manual", "retry"))
+        return cast(Literal["manual", "retry"], response)
+
+    async def manual_or_retry_or_confirm(self, message: PromptMessage) -> Literal["manual", "retry", "confirm"]:
+        response = await self.prompt.prompt(message, ("manual", "retry", "confirm"))
+        return cast(Literal["manual", "retry", "confirm"], response)

@@ -223,6 +223,15 @@ class MeasuredFiducial(TimelineItem):
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class ManuallyLocatedFiducial(TimelineItem):
+    type: str = field(init=False, default="manually_located_fiducial")
+    board_name: str
+    fiducial_name: str
+    starting_position: Vec2
+    final_position: Vec2
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class MeasuredBoardPose(TimelineItem):
     type: str = field(init=False, default="measured_board_pose")
     board_name: str

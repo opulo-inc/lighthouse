@@ -425,3 +425,45 @@ def test_check_fiducial_change_parameters(activity_factory: ActivityFactoryFixtu
     assert uistate.check_boards.fiducial.name == "FID1"
     assert uistate.check_boards.fiducial.light_sensitivity == 0.1
     assert uistate.check_boards.fiducial.diameter == 2.0
+
+
+def test_check_fiducial_manually_set_position(activity_factory: ActivityFactoryFixture, cameraio_shell):
+    context = activity_factory.create_context("preflight-boards")
+
+    pnp = context.lumen.pnp
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+
+    # Add the board to the simulator.
+    sim_lumen = activity_factory.simulator.lumen
+    sim_lumen.add_board("ftp", position=(300, 200), rotation=0)
+
+    # start the activity
+    activity = activity_factory.create_activity(PreflightActivity)
+
+    # skip visual home, nozzle offsets, and feeders.
+    assert_prompt(activity, M.ask_visual_home)
+    activity.answer_prompt("skip")
+    assert_prompt(activity, M.ask_check_nozzle_offsets)
+    activity.answer_prompt("skip")
+    assert_prompt(activity, M.ask_check_feeders)
+    activity.answer_prompt("skip")
+
+    # Should now be checking the board pose for the first board (ftp).
+    assert_prompt(activity, M.ask_check_board_pose)
+    activity.answer_prompt("yes")
+    # Should now be confirming the fiducial locations.
+    assert_prompt(activity, M.confirm_fiducial_location)
+
+    uistate = activity.get_ui_state()
+    assert uistate.check_boards.fiducial is not None
+    assert uistate.check_boards.fiducial.board_name == "ftp"
+    assert uistate.check_boards.fiducial.name == "FID1"
+
+    # Jog the machine and then manually set the fiducial position.
+    activity.jog_xy("head", Vec2(100, 100))
+    activity.answer_prompt("manual")
+
+    # Check that it saved the manual position
+    board = context.job.boards["ftp"]
+    assert board.fiducial_measurements["FID1"].world_position == (100, 100), "should have saved the manual position"

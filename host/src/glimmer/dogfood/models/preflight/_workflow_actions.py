@@ -25,6 +25,7 @@ from glimmer.dogfood.models.job import Job
 from glimmer.dogfood.models.job_report import (
     CalibratedNozzleOffset,
     JobReport,
+    ManuallyLocatedFiducial,
     MeasuredBoardPose,
     MeasuredFiducial,
     MechanicallyHomed,
@@ -343,6 +344,7 @@ class WorkflowActions(IActions):
     @override
     def on_finish_check_fiducial(self, fiducial: FiducialToCheck) -> None:
         self.state.check_boards.fiducial = None
+        self._clear_measurement()
         self.notify_state_changed()
 
     @workflow.action
@@ -402,6 +404,28 @@ class WorkflowActions(IActions):
         )
 
         return True
+
+    @workflow.action
+    @override
+    def manually_set_fiducial_location(self, fiducial: FiducialToCheck) -> None:
+        job_board = self.job.boards[fiducial.board_name]
+        assert fiducial is self.state.check_boards.fiducial
+        rough_pose = job_board.get_rough_fiducial_pose(fiducial.name)
+        rough_position = rough_pose.world_position
+        final_position = self.pnp.head_position()
+
+        job_board.add_fiducial_measurement(
+            fiducial_name=fiducial.name,
+            world_position=final_position,
+        )
+        self.report.add(
+            ManuallyLocatedFiducial(
+                board_name=fiducial.board_name,
+                fiducial_name=fiducial.name,
+                starting_position=rough_position,
+                final_position=final_position,
+            )
+        )
 
     @workflow.action
     @override
