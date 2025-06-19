@@ -173,6 +173,7 @@ class VisuallyHomed(TimelineItem):
 class CalibratedNozzleOffset(TimelineItem):
     type: str = field(init=False, default="calibrated_nozzle_offset")
     nozzle: str
+    offset: Vec2
     starting_position: Vec2
     final_position: Vec2
     total_motion: Vec2
@@ -180,15 +181,23 @@ class CalibratedNozzleOffset(TimelineItem):
     original_images: list[ImageAttachment]
 
     @classmethod
-    def create_from_result(cls, result: VisualSeekResult, nozzle: str) -> CalibratedNozzleOffset:
+    def create_from_result(cls, result: VisualSeekResult, nozzle: str, offset: Vec2) -> CalibratedNozzleOffset:
         return cls(
             nozzle=nozzle,
+            offset=offset,
             starting_position=result.starting_position,
             final_position=result.final_position,
             total_motion=result.total_motion,
             result_chart=result.create_chart(),
             original_images=list(result.original_images),
         )
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class SavedNozzleOffset(TimelineItem):
+    type: str = field(init=False, default="saved_nozzle_offset")
+    nozzle: str
+    offset: Vec2
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)

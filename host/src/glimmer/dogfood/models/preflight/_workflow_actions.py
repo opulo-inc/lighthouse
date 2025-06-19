@@ -15,6 +15,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import override
 
+from loglady import Logger
+
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.events import Emitter
@@ -58,6 +60,8 @@ class WorkflowActions(IActions):
     # TODO: Consider making state immutable.
     state: State = field(repr=False)
     on_state_changed: Emitter[State] = field(init=False, repr=False, default_factory=Emitter)
+
+    _log: Logger = field(init=False, repr=False, default_factory=lambda: logging.bind(prefix="preflight.actions"))
 
     def notify_state_changed(self):
         self.on_state_changed.fire(self.state)
@@ -181,20 +185,55 @@ class WorkflowActions(IActions):
                 return False
 
             else:
+                # TODO: pnp.calibrate_nozzle_offset should return offset in the result so we don't have to dig for it.
+                nozzle.offset = self.pnp.settings.nozzles[nozzle.name].offset
                 ctx.image = result.annotated_image
                 ctx.position = result.final_position
-                self.report.add(CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle.name))
+                self.report.add(
+                    CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle.name, offset=nozzle.offset)
+                )
 
         return True
 
     @workflow.action
     @override
-    def on_finish_check_nozzle(self, nozzle: NozzleToCheck, *, skipped: bool = False) -> None:
+    def move_nozzle_to_datum(self, nozzle: NozzleToCheck) -> None:
+        datum_xy = self.pnp.settings.homing_fiducial_position
+        datum_z = self.pnp.settings.workplane_z + 1
+
+        self.state.jogger = Jogger.create_nozzle_xyz(nozzle=nozzle.name)
+        self.pnp.move_nozzle_xy(nozzle.name, *datum_xy, safe_z=True)
+        self.pnp.move_nozzle_z(nozzle.name, datum_z)
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def save_nozzle_offset(self, nozzle: NozzleToCheck) -> None:
+        if self.state.jogger is not None and self.state.jogger.was_jogged:
+            datum_xy: Vec2 = self.pnp.settings.homing_fiducial_position
+            calibrated_offset = self.pnp.settings.nozzles[nozzle.name].offset
+            manual_offset = datum_xy - self.pnp.head_position()
+
+            self._log.info(
+                "manually setting nozzle offset",
+                nozzle=nozzle.name,
+                calibrated_offset=calibrated_offset,
+                manual_offset=manual_offset,
+            )
+
+            self.pnp.settings.nozzles[nozzle.name].offset = manual_offset
+
         nozzle.offset = self.pnp.settings.nozzles[nozzle.name].offset
-        nozzle.was_checked = not skipped
+        self.state.check_nozzles.nozzles[nozzle.name] = nozzle
+        self.state.jogger = None
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_check_nozzle(self, nozzle: NozzleToCheck, *, skipped: bool = False) -> None:
+        nozzle.was_checked = True
         self.state.check_nozzles.nozzles[nozzle.name] = nozzle
         self.state.check_nozzles.nozzle = None
-
         self._clear_measurement()
         self.notify_state_changed()
 
@@ -370,7 +409,7 @@ class WorkflowActions(IActions):
         with self._measurement_context("top", Jogger.create_head_xy()) as ctx:
             starting_position = rough_position if not ctx.was_jogged else self.pnp.head_position()
 
-            logging.info(
+            self._log.info(
                 "measuring board fiducial",
                 board=fiducial.board_name,
                 fiducial=fiducial.name,
@@ -413,6 +452,13 @@ class WorkflowActions(IActions):
         rough_pose = job_board.get_rough_fiducial_pose(fiducial.name)
         rough_position = rough_pose.world_position
         final_position = self.pnp.head_position()
+
+        self._log.info(
+            "manually setting fiducial location",
+            board=fiducial.board_name,
+            fiducial=fiducial.name,
+            position=final_position,
+        )
 
         job_board.add_fiducial_measurement(
             fiducial_name=fiducial.name,

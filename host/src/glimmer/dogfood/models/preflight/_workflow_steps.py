@@ -78,6 +78,7 @@ class WorkflowSteps:
     async def check_nozzle_offset(self, nozzle: NozzleToCheck):
         await self.actions.on_start_check_nozzle(nozzle=nozzle)
 
+        # Visual calibration
         while True:
             result = await self.actions.calibrate_nozzle_offset(nozzle)
 
@@ -85,8 +86,14 @@ class WorkflowSteps:
                 await self.p.retry(M.retry_calibrate_nozzle_offset)
                 continue
 
-            if await self.p.confirm_or_retry(M.confirm_nozzle_offset):
+            if await self.p.confirm_or_retry(M.confirm_nozzle_calibration):
                 break
+
+        # Checking against the homing fiducial/datum board.
+        await self.actions.move_nozzle_to_datum(nozzle)
+        await self.p.confirm(M.confirm_nozzle_on_datum)
+
+        await self.actions.save_nozzle_offset(nozzle)
 
         await self.actions.on_finish_check_nozzle(nozzle=nozzle, skipped=False)
 
@@ -198,6 +205,8 @@ class IActions(Protocol):
     async def on_finish_check_nozzle(self, nozzle: NozzleToCheck, *, skipped: bool = False) -> None: ...
     async def on_finish_check_nozzles(self, *, skipped: bool) -> None: ...
     async def calibrate_nozzle_offset(self, nozzle: NozzleToCheck) -> bool: ...
+    async def move_nozzle_to_datum(self, nozzle: NozzleToCheck) -> None: ...
+    async def save_nozzle_offset(self, nozzle: NozzleToCheck) -> None: ...
 
     def feeders_to_check(self) -> Mapping[str, FeederToCheck]: ...
     async def on_start_check_feeders(self) -> None: ...

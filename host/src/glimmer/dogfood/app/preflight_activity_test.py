@@ -140,6 +140,7 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     pnp.set_homed()
     pnp.set_xy_calibrated()
 
+    datum_position = pnp.settings.homing_fiducial_position
     original_left_offset, original_right_offset = (
         pnp.settings.nozzles["left"].offset,
         pnp.settings.nozzles["right"].offset,
@@ -159,7 +160,7 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
 
     assert_prompt(
         activity,
-        M.confirm_nozzle_offset,
+        M.confirm_nozzle_calibration,
         ("retry", "confirm"),
     )
     uistate = activity.get_ui_state()
@@ -178,14 +179,29 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     assert pnp.settings.nozzles["left"].offset.is_close(original_left_offset, 1e-3), (
         "should have calibrated left nozzle offset back to the true offset"
     )
-
     left_image = cameraio_shell.vision_snapshot_
     assert left_image is not None, "should have grabbed an image of the left nozzle"
 
+    # should now move the nozzle to the datum board to check the calibration
     activity.answer_prompt("confirm")
     assert_prompt(
         activity,
-        M.confirm_nozzle_offset,
+        M.confirm_nozzle_on_datum,
+        ("confirm",),
+    )
+    assert pnp.nozzle_position("left").is_close(datum_position)
+
+    # confirming should save the offset and move to the right nozzle.
+    activity.answer_prompt("confirm")
+    assert pnp.settings.nozzles["left"].offset.is_close(original_left_offset, 1e-3), (
+        "should not have changed the offset if not jogged during the datum check"
+    )
+
+    # Right nozzle check.
+
+    assert_prompt(
+        activity,
+        M.confirm_nozzle_calibration,
         ("retry", "confirm"),
     )
     uistate = activity.get_ui_state()
@@ -200,6 +216,23 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     right_image = cameraio_shell.vision_snapshot_
     assert right_image is not None, "should have grabbed an image of the right nozzle"
     assert left_image != right_image, "should have grabbed different images for the left and right nozzles"
+
+    # should now move the nozzle to the datum board to check the calibration
+    activity.answer_prompt("confirm")
+    assert_prompt(
+        activity,
+        M.confirm_nozzle_on_datum,
+        ("confirm",),
+    )
+    assert pnp.nozzle_position("right").is_close(datum_position)
+
+    # Jogging and then confirming should update the offset.
+    delta = Vec2(1, 2)
+    activity.jog_xy("right", datum_position + delta)
+    activity.answer_prompt("confirm")
+    assert pnp.settings.nozzles["right"].offset.is_close(original_right_offset - delta, 1e-3), (
+        "have changed the offset if jogged during the datum check"
+    )
 
 
 def test_check_feeders(activity_factory: ActivityFactoryFixture):
