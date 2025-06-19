@@ -36,11 +36,15 @@ class WorkflowSteps:
     async def check_mechanical_home(self):
         await self.actions.on_start_check_mechanical_home()
 
-        if not self.actions.must_mechanical_home():
+        if self.actions.must_mechanical_home():
+            continue_ = await self.p.continue_(M.ask_mechanical_home)
+        else:
+            continue_ = await self.p.yes_or_skip(M.ask_redo_mechanical_home)
+
+        if not continue_:
             await self.actions.on_finish_check_mechanical_home(skipped=True)
             return
 
-        await self.p.continue_(M.ask_mechanical_home)
         await self.actions.mechanical_home()
         await self.actions.on_finish_check_mechanical_home(skipped=False)
 

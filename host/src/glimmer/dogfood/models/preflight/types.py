@@ -173,6 +173,7 @@ class FiducialToCheck:
 
 class PromptMessage(enum.StrEnum):
     ask_mechanical_home = enum.auto()
+    ask_redo_mechanical_home = enum.auto()
     ask_visual_home = enum.auto()
     retry_visual_home = enum.auto()
     confirm_visually_homed = enum.auto()

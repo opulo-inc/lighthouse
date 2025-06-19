@@ -93,6 +93,10 @@ def test_homing_not_required(activity_factory: ActivityFactoryFixture):
     # Restart the preflight workflow. Now that the machine is homed, it shouldn't require it to be done.
     activity = activity_factory(PreflightActivity, config_path="empty")
 
+    assert_prompt(activity, M.ask_redo_mechanical_home, ("skip", "yes"))
+
+    # Answering "skip" should go to the visual home check
+    activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home, ("skip", "yes"))
 
     # Answering "skip" should skip to the nozzle offset check

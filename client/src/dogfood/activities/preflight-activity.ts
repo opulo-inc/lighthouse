@@ -125,6 +125,11 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 content = html`Machine must be mechanically homed. Confirm that the nozzles are at a safe position
                 before continuing.`;
                 break;
+            case "ask_redo_mechanical_home":
+                title = "Visual home";
+                content = html`The machine has already been mechanically homed, would you like to redo it? If so, ensure
+                the nozzles are at a safe position before continuing.`;
+                break;
             case "ask_visual_home":
                 title = "Visual home";
                 content = html`The machine has already been visually homed. Would you like to redo it?`;
