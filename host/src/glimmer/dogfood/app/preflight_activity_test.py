@@ -336,7 +336,7 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
     for n in range(1, 4):
         fiducial_name = f"FID{n}"
 
-        assert_prompt(activity, M.confirm_fiducial_location, ("retry", "confirm", ...))
+        assert_prompt(activity, M.confirm_fiducial_location, ("manual", "retry", "confirm", ...))
         uistate = activity.get_ui_state()
         assert uistate.check_boards.board
         assert uistate.check_boards.board.name == "ftp"
