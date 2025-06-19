@@ -118,6 +118,8 @@ def test_finish_into_flight(activity_factory: ActivityFactoryFixture):
 
     activity = activity_factory(PreflightActivity, config_path="empty")
 
+    assert_prompt(activity, M.ask_redo_mechanical_home, ("skip", ...))
+    activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home, ("skip", ...))
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_nozzle_offsets, ("skip", ...))
@@ -155,7 +157,9 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     # start the activity
     activity = activity_factory.create_activity(PreflightActivity)
 
-    # skip visual home
+    # skip homing
+    assert_prompt(activity, M.ask_redo_mechanical_home)
+    activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
 
@@ -253,7 +257,9 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
     # start the activity
     activity = activity_factory.create_activity(PreflightActivity)
 
-    # skip visual home and nozzle offsets
+    # skip homing and nozzle offsets
+    assert_prompt(activity, M.ask_redo_mechanical_home)
+    activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_nozzle_offsets)
@@ -349,7 +355,9 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
     # start the activity
     activity = activity_factory.create_activity(PreflightActivity)
 
-    # skip visual home, nozzle offsets, and feeders.
+    # skip homing, nozzle offsets, and feeders.
+    assert_prompt(activity, M.ask_redo_mechanical_home)
+    activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_nozzle_offsets)
@@ -424,7 +432,9 @@ def test_check_fiducial_change_parameters(activity_factory: ActivityFactoryFixtu
     # start the activity
     activity = activity_factory.create_activity(PreflightActivity)
 
-    # skip visual home, nozzle offsets, and feeders.
+    # skip homing, nozzle offsets, and feeders.
+    assert_prompt(activity, M.ask_redo_mechanical_home)
+    activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_nozzle_offsets)
@@ -478,7 +488,9 @@ def test_check_fiducial_manually_set_position(activity_factory: ActivityFactoryF
     # start the activity
     activity = activity_factory.create_activity(PreflightActivity)
 
-    # skip visual home, nozzle offsets, and feeders.
+    # skip homing, nozzle offsets, and feeders.
+    assert_prompt(activity, M.ask_redo_mechanical_home)
+    activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_nozzle_offsets)
