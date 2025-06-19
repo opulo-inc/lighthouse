@@ -89,7 +89,6 @@ export class GlDogfoodCameraPreview extends GlimmerElement {
     }
 
     private _drawCrosshair(ctx: CanvasRenderingContext2D) {
-        console.log("drawing crosshair");
         const width = ctx.canvas.width;
         const height = ctx.canvas.height;
 
