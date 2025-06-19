@@ -11,32 +11,45 @@ export default css`
         width: 100%;
     }
 
-    gl-button-group {
-        width: 100%;
-
-        gl-button {
-            --fg: var(--color-cyan-600);
-            --focus-color: var(--fg);
-
-            &[checked] {
-                --fg: var(--color-pink-600);
-            }
-        }
-    }
-    div {
+    .base {
         display: grid;
 
         > * {
             grid-area: 1 / 1;
         }
 
-        gl-settings-workbench-camera-preview {
-            width: 100%;
-            aspect-ratio: 16 / 9;
+        .image-container {
+            display: grid;
+
+            > * {
+                grid-area: 1 / 1;
+            }
+
+            canvas {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                aspect-ratio: 16 / 9;
+            }
+
+            gl-settings-workbench-camera-preview {
+                width: 100%;
+                aspect-ratio: 16 / 9;
+            }
         }
 
         gl-button-group {
-            z-index: 1;
+            z-index: 2;
+            width: 100%;
+
+            gl-button[name="camera"] {
+                --fg: var(--color-cyan-600);
+                --focus-color: var(--fg);
+
+                &[checked] {
+                    --fg: var(--color-pink-600);
+                }
+            }
         }
     }
 `;
