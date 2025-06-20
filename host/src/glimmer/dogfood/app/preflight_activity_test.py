@@ -9,7 +9,7 @@ from types import EllipsisType
 import pytest
 
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.models.preflight._prompt import assert_prompt as preflight_assert_prompt
+from glimmer.dogfood.models import prompt
 from glimmer.dogfood.models.preflight.types import PromptMessage as M
 
 from ._test_helpers import ActivityFactoryFixture
@@ -23,7 +23,7 @@ def assert_prompt(
 ):
     __tracebackhide__ = True
     state = activity.get_ui_state()
-    return preflight_assert_prompt(
+    return prompt.assert_prompt(
         state.prompt,
         match_message=match_message,
         match_options=match_options,

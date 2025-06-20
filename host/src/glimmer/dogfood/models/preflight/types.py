@@ -10,18 +10,18 @@ from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
-from glimmer.common.geometry import Vec2
-from glimmer.common.geometry.vec3 import Vec3
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.core.workflow import HandlerAction, IAction
+from glimmer.dogfood.models import prompt
 from glimmer.dogfood.models.job import Job
 from glimmer.dogfood.models.photon_feeders import PhotonFeeders
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.pnp import PickAndPlace
 
-from ._prompt import InvalidAnswerError as PromptInvalidAnswerError
-from ._prompt import State as PromptState
-
-InvalidAnswerError = PromptInvalidAnswerError
+InvalidAnswerError = prompt.InvalidAnswerError
+PromptState = prompt.State
+Prompt = prompt.Prompt
+IPrompt = prompt.IPrompt
 
 
 class IProvider(Protocol):
@@ -49,8 +49,8 @@ class State:
     completed: bool = False
     cancelled: bool = False
 
-    prompt: PromptState = field(default_factory=PromptState)
     action: Action | None = None
+    prompt: PromptState = field(default_factory=PromptState)
 
     # Progression
     progression: Progression = field(default_factory=lambda: Progression())

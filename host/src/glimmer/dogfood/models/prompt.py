@@ -3,7 +3,6 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 """Generic, reusable prompt model for workflows."""
-# TODO: Move this into dogfood.core.workflow?
 
 from __future__ import annotations
 

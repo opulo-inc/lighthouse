@@ -3,7 +3,6 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-from ._prompt import assert_prompt
 from .preflight import Preflight
 from .types import IProvider, Provider, State
 
@@ -12,5 +11,4 @@ __all__ = [
     "Preflight",
     "Provider",
     "State",
-    "assert_prompt",
 ]

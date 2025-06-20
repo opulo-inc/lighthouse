@@ -10,10 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from glimmer.common.events import Emitter
-from glimmer.dogfood.models.preflight.types import JoggerName
 
 from ._workflow_manager import WorkflowManager
-from .types import IProvider, PromptState, State
+from .types import IProvider, JoggerName, PromptState, State
 
 
 @dataclass(kw_only=True)
@@ -40,7 +39,7 @@ class Preflight:
     def cleanup_workflow(self) -> None:
         self._workflow_manager.cancel()
 
-    def answer_prompt(self, answer: str) -> PromptState | None:
+    def answer_prompt(self, answer: str) -> PromptState:
         return self._workflow_manager.answer_prompt(answer)
 
     def on_jog(self, jogger: JoggerName) -> None:

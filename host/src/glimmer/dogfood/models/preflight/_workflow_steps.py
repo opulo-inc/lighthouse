@@ -8,10 +8,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal, Protocol, cast
 
-from ._prompt import IPrompt
-from .types import BoardToCheck, FeederToCheck, FiducialToCheck, NozzleName, NozzleToCheck, PromptMessage
-
-M = PromptMessage
+from .types import BoardToCheck, FeederToCheck, FiducialToCheck, IPrompt, NozzleName, NozzleToCheck
+from .types import PromptMessage as M
 
 
 @dataclass(kw_only=True)
@@ -240,26 +238,26 @@ class IActions(Protocol):
 class _PromptHelper:
     prompt: IPrompt
 
-    async def continue_(self, message: PromptMessage):
+    async def continue_(self, message: M):
         return await self.prompt.bool(message, ("continue",), "continue")
 
-    async def confirm(self, message: PromptMessage):
+    async def confirm(self, message: M):
         return await self.prompt.bool(message, ("confirm",), "confirm")
 
-    async def confirm_or_retry(self, message: PromptMessage):
+    async def confirm_or_retry(self, message: M):
         return await self.prompt.bool(message, ("retry", "confirm"), "confirm")
 
-    async def yes_or_skip(self, message: PromptMessage):
+    async def yes_or_skip(self, message: M):
         return await self.prompt.bool(message, ("skip", "yes"), "yes")
 
-    async def retry(self, message: PromptMessage):
+    async def retry(self, message: M):
         return await self.prompt.bool(message, ("retry",), "retry")
 
-    async def manual_or_retry(self, message: PromptMessage) -> Literal["manual", "retry"]:
+    async def manual_or_retry(self, message: M) -> Literal["manual", "retry"]:
         # TODO: It's probably possible to have prompt be generic against options, obviating the need for cast.
         response = await self.prompt.prompt(message, ("manual", "retry"))
         return cast(Literal["manual", "retry"], response)
 
-    async def manual_or_retry_or_confirm(self, message: PromptMessage) -> Literal["manual", "retry", "confirm"]:
+    async def manual_or_retry_or_confirm(self, message: M) -> Literal["manual", "retry", "confirm"]:
         response = await self.prompt.prompt(message, ("manual", "retry", "confirm"))
         return cast(Literal["manual", "retry", "confirm"], response)

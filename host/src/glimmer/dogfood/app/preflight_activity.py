@@ -11,9 +11,9 @@ from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
 from glimmer.dogfood.app.activity_context import ActivityContext
 from glimmer.dogfood.core.activity import IActivity
-from glimmer.dogfood.models.preflight.preflight import Preflight
-from glimmer.dogfood.models.preflight.preflight import State as PreflightState
-from glimmer.dogfood.models.preflight.types import JoggerName, Provider
+from glimmer.dogfood.models.preflight import Preflight, Provider
+from glimmer.dogfood.models.preflight import State as PreflightState
+from glimmer.dogfood.models.preflight.types import JoggerName
 
 
 @dataclass(kw_only=True)
@@ -41,9 +41,12 @@ class PreflightActivity(IActivity):
         )
         self._preflight.on_state_changed.event(self._handle_preflight_state_changed)
 
+    def _notify_state_changed(self):
+        self.context.on_state_changed.fire()
+
     def _handle_preflight_state_changed(self, state: PreflightState) -> None:
         self.ui_state = PreflightUIState(**shallow_asdict(state))
-        self.context.on_state_changed.fire()
+        self._notify_state_changed()
 
     def _handle_workflow_finished(self, *, continue_: bool) -> None:
         if continue_:
@@ -52,9 +55,6 @@ class PreflightActivity(IActivity):
         else:
             self.context.log.warning("Preflight was cancelled, returning to default activity.")
             self.context.activity_manager.change_activity("default")
-
-    def _notify_state_changed(self):
-        self.context.on_state_changed.fire()
 
     def get_ui_state(self) -> PreflightUIState:
         return self.ui_state

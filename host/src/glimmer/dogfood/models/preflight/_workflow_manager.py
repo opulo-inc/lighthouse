@@ -13,12 +13,10 @@ from typing import override
 
 from glimmer.common.events import Emitter
 from glimmer.dogfood.core import workflow
-from glimmer.dogfood.models.preflight._workflow_actions import WorkflowActions
 
-from ._prompt import Prompt
-from ._prompt import State as PromptState
+from ._workflow_actions import WorkflowActions
 from ._workflow_steps import WorkflowSteps
-from .types import IProvider, State
+from .types import IProvider, Prompt, PromptState, State
 
 
 @dataclass(kw_only=True)
