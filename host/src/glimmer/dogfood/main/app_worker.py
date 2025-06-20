@@ -82,7 +82,6 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
         activity_type=FlightActivity,
     )
     binder(FlightActivity.advance)
-    binder(FlightActivity.get_progress)
     binder(FlightActivity.cancel)
 
 

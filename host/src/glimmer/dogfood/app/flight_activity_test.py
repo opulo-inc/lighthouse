@@ -10,11 +10,11 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.dogfood.core.flight_simulation import FlightSimulation
+from glimmer.dogfood.models.flight import ProgressMessage as M
+from glimmer.dogfood.models.flight import assert_progress as flight_assert_progress
 
 from ._test_helpers import ActivityFactoryFixture
 from .flight_activity import FlightActivity
-from .flight_workflow import ProgressMessage
-from .flight_workflow import assert_progress as assert_flight_progress
 
 
 def assert_progress(
@@ -23,8 +23,8 @@ def assert_progress(
     **match_context: str | EllipsisType,
 ):
     __tracebackhide__ = True
-    return assert_flight_progress(
-        activity.get_progress(),
+    return flight_assert_progress(
+        activity.get_ui_state(),
         match_message=match_message,
         match_context=match_context,
     )
@@ -41,6 +41,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
 
     # Setup the context and start the activity.
     context = activity_factory.create_context(config_path)
+    context.initialize_feeders()
 
     pnp = context.lumen.pnp
     pnp.set_homed()
@@ -50,20 +51,20 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
 
     assert_progress(
         activity,
-        ProgressMessage.on_board,
+        M.on_board,
         board_name="ftp",
     )
     activity.advance()
     assert_progress(
         activity,
-        ProgressMessage.on_placement,
+        M.on_placement,
         board_name="ftp",
         placement_reference="D1",
     )
     activity.advance()
     assert_progress(
         activity,
-        ProgressMessage.feeding_part,
+        M.feeding_part,
         board_name="ftp",
         placement_reference="D1",
         part_name="LED_1",
@@ -72,7 +73,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     activity.advance()
     assert_progress(
         activity,
-        ProgressMessage.picking_part,
+        M.picking_part,
         board_name="ftp",
         placement_reference="D1",
         part_name="LED_1",
@@ -82,7 +83,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     activity.advance()
     assert_progress(
         activity,
-        ProgressMessage.visually_aligning_part,
+        M.visually_aligning_part,
         board_name="ftp",
         placement_reference="D1",
         part_name="LED_1",
@@ -91,7 +92,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     activity.advance()
     assert_progress(
         activity,
-        ProgressMessage.placing_part,
+        M.placing_part,
         board_name="ftp",
         placement_reference="D1",
         part_name="LED_1",
@@ -102,7 +103,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     activity.advance()
     assert_progress(
         activity,
-        ProgressMessage.on_placement,
+        M.on_placement,
         board_name="ftp",
         placement_reference="D2",
     )
@@ -119,7 +120,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     )
 
     result.assert_self()
-    result.save_images()
+    # result.save_images()
 
     # Check the job report
 
@@ -139,6 +140,7 @@ def test_flight_workflow_full_job(config_name: str, activity_factory: ActivityFa
 
     # Setup the context and start the activity.
     context = activity_factory.create_context(config_path)
+    context.initialize_feeders()
 
     pnp = context.lumen.pnp
     pnp.set_homed()
@@ -147,14 +149,13 @@ def test_flight_workflow_full_job(config_name: str, activity_factory: ActivityFa
     activity = activity_factory(FlightActivity)
 
     # Check that the flight work has started.
-    assert_progress(activity, ProgressMessage.on_board, board_name=config_name)
+    assert_progress(activity, M.on_board, board_name=config_name)
 
     # Continue the job all the way until the end.
-    while True:
-        status = activity.advance()
-        assert status is not None
-        if status.message == ProgressMessage.done:
-            break
+    while not activity.get_ui_state().complete:
+        # if activity.get_ui_state().prompt.message == "placing_part":
+        #     return
+        activity.advance()
 
     # Check placements.
 

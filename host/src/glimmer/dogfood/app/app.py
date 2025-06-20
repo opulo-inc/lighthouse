@@ -20,8 +20,7 @@ from glimmer.pnp.types import PickAndPlaceSettings, PickAndPlaceState
 
 from .activity_context import ActivityContext
 from .default_activity import DefaultActivity
-from .flight_activity import FlightActivity
-from .flight_workflow import Progress
+from .flight_activity import FlightActivity, FlightUIState
 from .preflight_activity import PreflightActivity, PreflightUIState
 
 type Activity = EmptyActivity | DefaultActivity | PreflightActivity | FlightActivity
@@ -89,14 +88,14 @@ class DogfoodApp:
 
         machine = MachineUIState.create(pnp.state(), pnp.settings)
 
-        flight_progress: Progress | None = None
+        flight = FlightUIState()
         preflight = PreflightUIState()
 
         match self.activity:
             case PreflightActivity():
                 preflight = self.activity.get_ui_state()
             case FlightActivity():
-                flight_progress = self.activity.get_progress()
+                flight = self.activity.get_ui_state()
             case _:
                 pass
 
@@ -104,7 +103,7 @@ class DogfoodApp:
             config=self.context.job.config,
             machine=machine,
             current_activity=cast(ActivityName, self.activity.name),
-            flight_progress=flight_progress,
+            flight=flight,
             preflight=preflight,
         )
 
@@ -115,7 +114,7 @@ class UIState:
     config: Config
     current_activity: ActivityName = "empty"
     machine: MachineUIState = field(default_factory=lambda: MachineUIState())
-    flight_progress: Progress | None = None
+    flight: FlightUIState = field(default_factory=lambda: FlightUIState())
     preflight: PreflightUIState = field(default_factory=lambda: PreflightUIState())
 
 
