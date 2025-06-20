@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from glimmer.machineio.pty_serialio import (
     VirtualSerialPort,
     VirtualSerialPortIO,
-    create_virtual_serial_port,
 )
 from glimmer.simulator.simulator import Simulator
 
@@ -19,7 +18,7 @@ from .gcode_serial_shell import GCodeSerialShell
 from .gcode_shell import GCodeShell
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, frozen=True)
 class VirtualSerialShell:
     """Creates and listens on a virtual serial port for GCode commands and relays those through GCodeShell. This is
     essentially a full simulator for the Marlin-based Lumen motherboard.
@@ -40,14 +39,14 @@ class VirtualSerialShell:
         if simulator is None:
             simulator = Simulator()
 
-        with create_virtual_serial_port() as port:
-            io = port.create_server_io(read_timeout=read_timeout)
+        with VirtualSerialPort.create(read_timeout=read_timeout) as port:
             gcode_shell = GCodeShell(simulator=simulator)
-            serial_shell = GCodeSerialShell(io=io, gcode_shell=gcode_shell)
+            serial_shell = GCodeSerialShell(io=port.server_io, gcode_shell=gcode_shell)
+
             yield cls(
                 simulator=simulator,
                 port=port,
-                serialio=io,
+                serialio=port.server_io,
                 gcode_shell=gcode_shell,
                 serial_shell=serial_shell,
             )

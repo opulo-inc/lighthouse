@@ -10,6 +10,7 @@ import pty
 import selectors
 import termios
 import tty
+import warnings
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -18,29 +19,42 @@ from typing import override
 from .serialio import ISerialTextIO
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, frozen=True)
 class VirtualSerialPort:
     server_fd: int
     client_fd: int
-    client_tty: str
+    server_io: VirtualSerialPortIO
 
-    def create_server_io(self, read_timeout: float | None = 1) -> VirtualSerialPortIO:
-        return VirtualSerialPortIO(self.server_fd, read_timeout=read_timeout)
+    def __post_init__(self):
+        tty.setraw(self.server_fd, termios.TCSANOW)
+        tty.setraw(self.client_fd, termios.TCSANOW)
 
+    @property
+    def client_tty(self) -> str:
+        return os.ttyname(self.client_fd)
 
-@contextmanager
-def create_virtual_serial_port() -> Generator[VirtualSerialPort]:
-    server_fd, client_fd = pty.openpty()
-    client_tty = os.ttyname(client_fd)
+    @classmethod
+    @contextmanager
+    def create(cls, read_timeout: float | None = 1) -> Generator[VirtualSerialPort]:
+        port = cls._create(read_timeout=read_timeout)
+        try:
+            yield port
+        finally:
+            port.close()
 
-    tty.setraw(server_fd, termios.TCSANOW)
-    tty.setraw(client_fd, termios.TCSANOW)
+    @classmethod
+    def _create(cls, read_timeout: float | None = 1):
+        server_fd, client_fd = pty.openpty()
+        io = VirtualSerialPortIO(server_fd, read_timeout=read_timeout)
+        inst = cls(server_fd=server_fd, client_fd=client_fd, server_io=io)
+        return inst
 
-    try:
-        yield VirtualSerialPort(server_fd=server_fd, client_fd=client_fd, client_tty=client_tty)
-    finally:
+    def close(self):
         with contextlib.suppress(OSError):
-            os.close(server_fd)
+            self.server_io.close()
+        # explicitly close the server fd as well. at this point, nothing else should be referencing it.
+        with contextlib.suppress(OSError):
+            os.close(self.server_fd)
 
 
 class VirtualSerialPortIO(ISerialTextIO):
@@ -55,6 +69,15 @@ class VirtualSerialPortIO(ISerialTextIO):
         self._read_timeout: float | None = read_timeout
         self._selector = selectors.DefaultSelector()
         self._selector.register(self.fd, selectors.EVENT_READ)
+
+    @override
+    def __del__(self):
+        if not self.closed:
+            warnings.warn(
+                f"{self.__class__.__name__}:{id(self)} was not explicitly closed. Since pty file descriptor numbers can be re-used, this is bad!",
+                stacklevel=1,
+            )
+        super().__del__()
 
     @property
     @override
