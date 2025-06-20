@@ -10,7 +10,7 @@ import { element, html, nothing } from "@glimmer/lit";
 
 import { useSelector } from "@glimmer/common/yrsa";
 import { dogfoodStore } from "../stores/dogfood";
-import styles from "./default-activity.styles";
+import styles from "./flight-activity.styles";
 
 import "./camera-preview";
 
@@ -20,7 +20,7 @@ export class GlDogfoodFlightActivity extends GlimmerElement {
 
     private _state = useSelector(
         this,
-        dogfoodStore.select(({ flight_progress }) => flight_progress),
+        dogfoodStore.select(({ flight }) => flight),
     );
 
     override render() {
@@ -38,18 +38,22 @@ export class GlDogfoodFlightActivity extends GlimmerElement {
                 </gl-button>
             </gl-workbench-header>
             <main>
-                <gl-dogfood-camera-preview live="bottom" show-live></gl-dogfood-camera-preview>
-                <dl>
-                    <dt>Message</dt>
-                    <dd>${state.message}</dd>
-                </dl>
-                ${Object.entries(context).map(([key, value]) => {
-                    return html`<dl>
-                        <dt>${key}</dt>
-                        <dd>${value}</dd>
-                    </dl>`;
-                })}
-                <gl-button variant="success" @click=${this._handleAdvanceClick}>Advance</gl-button>
+                <gl-panel class="step" icon="flight" title=${state.prompt.message ?? "unknown"}>
+                    <gl-stack horizontal>
+                        <gl-dogfood-camera-preview live="bottom"></gl-dogfood-camera-preview>
+                        <div class="context">
+                            ${Object.entries(context).map(([key, value]) => {
+                                return html`<dl>
+                                    <dt>${key}</dt>
+                                    <dd>${value}</dd>
+                                </dl>`;
+                            })}
+                        </div>
+                        <gl-button-group align="right">
+                            <gl-button variant="success" @click=${this._handleAdvanceClick}>Advance</gl-button>
+                        </gl-button-group>
+                    </gl-stack>
+                </gl-panel>
             </main>
         </gl-workbench-layout>`;
     }

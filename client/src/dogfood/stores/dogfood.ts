@@ -11,8 +11,8 @@ export type UIState = {
     config: Config;
     machine: MachineUIState;
     current_activity: "empty" | "default" | "preflight" | "flight";
-    flight_progress: FlightProgressReport | null;
     preflight: PreflightUIState;
+    flight: FlightUIState;
 };
 
 type Vec3 = [number, number, number];
@@ -132,13 +132,6 @@ export type FiducialToCheck = {
     light_sensitivity: number;
 };
 
-export type FlightProgressReport = {
-    message: string;
-    context?: FlightProgressReportContext;
-};
-
-type FlightProgressReportContext = Record<string, string>;
-
 export type Config = {
     job: JobConfig;
     feeders: FeedersConfig;
@@ -203,6 +196,13 @@ export type FeederConfig = {
     feed_distance_mm: number;
 };
 
+export type FlightUIState = {
+    complete: boolean;
+    action: Action | null;
+    prompt: PromptState;
+    context: Record<string, string> | null;
+};
+
 export type DogfoodState = UIState;
 
 export type DogfoodActions = {
@@ -223,7 +223,6 @@ export type DogfoodActions = {
     preflightSetFiducialDetectionOptions: (options: { diameter: number; light_sensitivity: number }) => Promise<void>;
     flightCancel: () => Promise<void>;
     flightAdvance: () => Promise<void>;
-    flightGetProgress: () => Promise<FlightProgressReport>;
 };
 
 export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set }) => {
@@ -240,7 +239,6 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
             },
         },
         current_activity: "empty",
-        flight_progress: null,
         machine: {
             connected: false,
             mechanically_homed: false,
@@ -281,6 +279,12 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
             check_boards: {
                 boards: {},
             },
+        },
+        flight: {
+            complete: false,
+            action: null,
+            prompt: {},
+            context: null,
         },
         /* actions */
         initialize: () => {
