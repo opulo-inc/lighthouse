@@ -266,7 +266,6 @@ class WorkflowActions(IActions):
             for feeder in self.feeders.enabled_feeders()
             if feeder.part_name is not None
         }
-        print(self.state.check_feeders.feeders, self.feeders)
         self.notify_state_changed()
 
     @override
