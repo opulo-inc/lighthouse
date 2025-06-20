@@ -25,21 +25,23 @@ export default css`
                 grid-area: 1 / 1;
             }
 
+            gl-settings-workbench-camera-preview {
+                z-index: 1;
+                width: 100%;
+                aspect-ratio: 16 / 9;
+            }
+
             canvas {
+                z-index: 2;
                 width: 100%;
                 height: 100%;
                 object-fit: cover;
                 aspect-ratio: 16 / 9;
             }
-
-            gl-settings-workbench-camera-preview {
-                width: 100%;
-                aspect-ratio: 16 / 9;
-            }
         }
 
         gl-button-group {
-            z-index: 2;
+            z-index: 3;
             width: 100%;
 
             gl-button[name="camera"] {
