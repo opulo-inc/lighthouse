@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from glimmer.common import itertools_ext
+from glimmer.common import itertools_ext, logging
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
@@ -83,6 +83,11 @@ class Board:
         board_points, world_points = itertools_ext.transpose(
             (m.board_position, m.world_position) for m in self.fiducial_measurements.values()
         )
+
+        logging.info("calculating board pose", board_points=board_points, world_points=world_points)
+        # TODO: Check that the board pose makes physical sense - that is, the pose should only describe
+        # translation and rotation and a *very* small amount of near-uniform scale. It shouldn't really have any skew
+        # or perspective.
 
         self.measured_pose = BoardPose.create_from_corresponding_points(
             board_points=board_points,
