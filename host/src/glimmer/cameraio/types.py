@@ -123,7 +123,6 @@ class CameraConfig(pydantic.BaseModel):
             case "virtual":
                 assert self.port is not None, "virtual cameras must have a port"
             case "ustreamer":
-                assert self.device is not None, "ustreamer cameras must have a device"
                 assert self.port is not None, "ustreamer camera must have a port"
 
         return self

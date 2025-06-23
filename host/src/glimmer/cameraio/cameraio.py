@@ -128,27 +128,8 @@ class CameraIO(ICameraIO):
         )
 
     def startup(self):
-        from glimmer import simulator
-
-        if instance := simulator.get_running_instance():
-            self._log.success(
-                "found simulator, using simulated cameras",
-                top=instance.top_camera_url,
-                bottom=instance.bottom_camera_url,
-            )
-            self._settings.top = CameraSettings(config=CameraConfig(type="external", url=instance.top_camera_url))
-            self._settings.bottom = CameraSettings(config=CameraConfig(type="external", url=instance.bottom_camera_url))
-
-        else:
-            devices = self.list_devices()
-
-            if devices:
-                self._log.info("camera devices found:")
-                for device in devices:
-                    self._log.info(f"- {device.path}: {device.name}")
-            else:
-                self._log.warning("no camera devices found")
-
+        self._autoconfig_simulator_cameras()
+        self._autoconfig_usb_cameras()
         self.apply_settings()
         self._start_streams()
 
@@ -157,6 +138,45 @@ class CameraIO(ICameraIO):
         for cam in self.cameras():
             cam.stop_streaming()
         self._log.info("streams stopped")
+
+    def _autoconfig_simulator_cameras(self):
+        from glimmer import simulator
+
+        if not (instance := simulator.get_running_instance()):
+            return
+
+        self._log.success(
+            "found simulator, using simulated cameras",
+            top=instance.top_camera_url,
+            bottom=instance.bottom_camera_url,
+        )
+        self._settings.top = CameraSettings(config=CameraConfig(type="external", url=instance.top_camera_url))
+        self._settings.bottom = CameraSettings(config=CameraConfig(type="external", url=instance.bottom_camera_url))
+
+    def _autoconfig_usb_cameras(self):
+        # TODO: This part is very lumen-specific, maybe it makes sense elsewhere?
+        if not (devices := self.list_devices()):
+            self._log.warning("no camera devices found")
+            return
+
+        self._log.info("camera devices found:")
+        for device in devices:
+            self._log.info(f"- {device.path}: {device.name}")
+
+        self._autoconfig_one_usb_camera(devices, self._settings.top.config, "top")
+        self._autoconfig_one_usb_camera(devices, self._settings.bottom.config, "bottom")
+
+    def _autoconfig_one_usb_camera(self, devices: list[DeviceInfo], config: CameraConfig, name: str):
+        if config.type == "ustreamer" and not config.device:
+            for device in devices:
+                if name in device.name.lower():
+                    config.device = device.path
+                    self._log.success(f"automatically assigned {device.path} ({device.name}) to {name} camera")
+                    break
+        if not config.device:
+            self._log.error(f"no device configured for {name} camera and no device could be automatically assigned")
+            config.type = "null"
+        return config
 
     def apply_settings(self):
         self._log.info("applying settings...")
