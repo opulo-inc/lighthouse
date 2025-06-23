@@ -87,7 +87,7 @@ def detect_nozzle(
     image: VisionImage,
     *,
     min_radius: float = 1,  # pixels
-    max_radius: float = 700,  # pixels
+    max_radius: float = 500,  # pixels
     min_circularity: float = 0.9,
     light_sensitivity: float = 0.5,
     blur_ksize: int = 7,
@@ -107,7 +107,7 @@ def detect_nozzle(
     """
     preprocess_image(
         image,
-        crop_size=crop_size,
+        crop_size=int(max_radius),
         threshold_distribution=1.0 - (light_sensitivity * 0.14),
     )
 
