@@ -133,7 +133,7 @@ class WorkflowActions(IActions):
     @workflow.action
     @override
     def visual_home(self) -> bool:
-        with self._measurement_context(camera="top", jogger=Jogger.create_head_xy()) as ctx:
+        with self._measurement_context(camera="top", jogger=Jogger.create_head_xy(), uncalibrated=True) as ctx:
             try:
                 result = self.pnp.calibrate_xy(use_current_position=ctx.was_jogged)
 
@@ -175,6 +175,8 @@ class WorkflowActions(IActions):
     @workflow.action
     @override
     def calibrate_nozzle_offset(self, nozzle: NozzleToCheck) -> bool:
+        self.pnp.move_nozzle_to_bottom_camera(nozzle.name)
+
         with self._measurement_context(camera="bottom", jogger=Jogger.create_nozzle_xy(nozzle.name)) as ctx:
             try:
                 result = self.pnp.calibrate_nozzle_offset(nozzle.name, use_current_position=ctx.was_jogged)
@@ -308,7 +310,7 @@ class WorkflowActions(IActions):
         feeder_config = feeders_config.feeders[feeder.name]
         actual_feeder = self.feeders.feeders[feeder.name]
 
-        pick_xyz = self.pnp.nozzle_position("left")
+        pick_xyz = self.pnp.nozzle_position(feeder.nozzle)
 
         # TODO: This should probably be handled by a feeders model/domain.
         feeder.pick_xyz = pick_xyz
@@ -408,6 +410,7 @@ class WorkflowActions(IActions):
 
         with self._measurement_context("top", Jogger.create_head_xy()) as ctx:
             starting_position = rough_position if not ctx.was_jogged else self.pnp.head_position()
+            ctx.return_position = starting_position
 
             self._log.info(
                 "measuring board fiducial",
@@ -530,13 +533,14 @@ class WorkflowActions(IActions):
     #
 
     @contextmanager
-    def _measurement_context(self, camera: CameraName, jogger: Jogger):
+    def _measurement_context(self, camera: CameraName, jogger: Jogger, *, uncalibrated: bool = False):
         was_jogged = self._start_measurement(jogger=jogger)
         ctx = _MeasurementContext(
             was_jogged=was_jogged,
             camera=camera,
             jogger=jogger,
-            starting_head_position=self.pnp.head_position(),
+            uncalibrated=uncalibrated,
+            return_position=self.pnp.head_position(),
         )
 
         try:
@@ -568,8 +572,12 @@ class WorkflowActions(IActions):
         # If there was a measurement error, move back to the initial position. This is less jarring when retrying,
         # as the visual seek can end up moving far from the starting position and then the user has to manually jog back
         # to where they were.
-        if context.error is not None and context.starting_head_position is not None:
-            self.pnp.move_xy(*context.starting_head_position)
+        # TODO: Replace this with a push/pop/context manager?
+        if context.error is not None and context.return_position is not None:
+            if context.uncalibrated:
+                self.pnp.move_xy_uncalibrated(*context.return_position)
+            else:
+                self.pnp.move_xy(*context.return_position)
 
         self.notify_state_changed()
 
@@ -584,10 +592,11 @@ class _MeasurementContext:
     was_jogged: bool
     camera: CameraName
     jogger: Jogger
+    return_position: Vec2 | None = None
     image: SupportsToImage | None = None
     error: PickAndPlaceError | DetectionError | None = None
     position: Vec2 | None = None
-    starting_head_position: Vec2 | None = None
+    uncalibrated: bool = False
 
     @property
     def image_or_error_image(self) -> IImageBitmap | SupportsToImage | None:
