@@ -3,6 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+import asyncio
 import time
 from typing import override
 
@@ -78,6 +79,24 @@ class Timeout:
         if expires is None:
             return None
         return expires - time.monotonic()
+
+    def sleep(self, duration: float):
+        """Sleeps until `duration` has passed or until the timer expires. If the timer has already expired, returns immediately."""
+        if not (sleep_time := self.get_sleep_time(duration)):
+            return
+        time.sleep(sleep_time)
+
+    async def asleep(self, duration: float):
+        """Sleeps until `duration` has passed or until the timer expires. If the timer has already expired, returns immediately."""
+        if not (sleep_time := self.get_sleep_time(duration)):
+            return
+        await asyncio.sleep(sleep_time)
+
+    def get_sleep_time(self, duration: float):
+        if self.expired:
+            return None
+        remaining = self.remaining or duration
+        return min(remaining, duration)
 
     @override
     def __str__(self) -> str:
