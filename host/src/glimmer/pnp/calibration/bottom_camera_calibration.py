@@ -112,16 +112,16 @@ class BottomCameraCalibrator:
             self.robot.move(*xy)
 
             image = self.robot.capture_image()
-            self._image_size = image.width, image.height
+            self._image_size = Vec2(image.width, image.height)
+            image_center = self._image_size.scale(0.5)
             result = self.nozzle_detector(image)
 
             # HACK: Somewhat- perhaps there's a cleaner way to do this.
             # Unlike most cases of nozzle detection, we actually need the pixel result here. Since the image can be
             # cropped during detection, the image.xy will point to the cropped center instead of the original center.
             # This accounts for that.
-            adjusted_xy_px = Vec2(self._image_size[0] / 2, self._image_size[1] / 2) + (
-                result.image.camera_pose.image_center - result.tip.image.xy
-            )
+            relative_xy_px = result.tip.image.xy - result.image.camera_pose.image_center
+            adjusted_xy_px = image_center + relative_xy_px
 
             self.pattern_results.append(result)
             self._image_positions.append(adjusted_xy_px)
@@ -130,13 +130,11 @@ class BottomCameraCalibrator:
         self._log.success("finished taking measurements")
 
     def step_2b_calculate_camera_matrix(self) -> CameraPose:
-        calculated = CameraPose.create_from_corresponding_points(
+        self.calculated_pose = CameraPose.create_from_corresponding_points(
             world_points=self._world_positions,
             image_points=self._image_positions,
             image_size=self._image_size,
         )
-
-        self.calculated_pose = calculated
 
         self._log.success(
             "measured bottom camera transform",
@@ -146,7 +144,7 @@ class BottomCameraCalibrator:
             pose=self.calculated_pose,
         )
 
-        return calculated
+        return self.calculated_pose
 
     def step_2c_move_to_camera_center(self):
         if self.calculated_pose is None:
@@ -155,7 +153,7 @@ class BottomCameraCalibrator:
 
         self.robot.move(*self.calculated_pose.position)
 
-        self._log.info("moved nozzle  over bottom camera")
+        self._log.info("moved nozzle over bottom camera")
 
     def step_3_apply_results(self):
         if self.calculated_pose is None or self.measured_camera_position is None:
