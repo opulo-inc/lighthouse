@@ -3,18 +3,18 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
-import os
 from pathlib import Path
 
 import pydantic
 
 from glimmer.cameraio.cameraio import CameraIOSettings
-from glimmer.common import logging
+from glimmer.common import app_paths, logging
 from glimmer.common.settings_file import SettingsFile
 from glimmer.machineio.lumen_machineio import LumenMachineIOSettings
 from glimmer.pnp.types import PickAndPlaceSettings
 
-_DEFAULT_SETTINGS_PATH = Path("./settings.toml") if "PYTEST_VERSION" not in os.environ else Path("./settings-test.toml")
+# _DEFAULT_SETTINGS_PATH = Path("./settings.toml") if "PYTEST_VERSION" not in os.environ else Path("./settings-test.toml")
+_DEFAULT_SETTINGS_PATH = app_paths.config() / "dogfood" / "settings.toml"
 
 
 class GlimmerSettings(pydantic.BaseModel):
