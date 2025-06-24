@@ -34,6 +34,8 @@ from glimmer.dogfood.models.job_report import (
     SetFeederPickXYZ,
     VisuallyHomed,
 )
+from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
+from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator
 from glimmer.pnp.errors import DetectionError, PickAndPlaceError
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.fiducial_detection import FiducialDetector
@@ -149,12 +151,12 @@ class WorkflowActions(IActions):
                 return True
 
     #
-    # Check nozzles step
+    # Check nozzles / bottom camera step
     #
 
     @workflow.action
     @override
-    def on_start_check_nozzles(self) -> None:
+    def on_start_check_primary_nozzle(self) -> None:
         self.state.progression.check_nozzles = "pending"
         self.state.check_nozzles.nozzles = {
             "left": NozzleToCheck(name="left", offset=self.pnp.settings.nozzles["left"].offset),
@@ -162,9 +164,23 @@ class WorkflowActions(IActions):
         }
         self.notify_state_changed()
 
+    @workflow.action
     @override
-    def nozzles_to_check(self) -> Mapping[NozzleName, NozzleToCheck]:
-        return self.state.check_nozzles.nozzles
+    def on_finish_check_primary_nozzle(self, *, skipped: bool):
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_start_check_other_nozzles(self) -> None:
+        self.notify_state_changed()
+
+    @override
+    def primary_nozzle_to_check(self) -> NozzleToCheck:
+        return self.state.check_nozzles.nozzles["left"]
+
+    @override
+    def other_nozzles_to_check(self) -> Mapping[NozzleName, NozzleToCheck]:
+        return {k: v for k, v in self.state.check_nozzles.nozzles.items() if k != "left"}
 
     @workflow.action
     @override
@@ -242,10 +258,32 @@ class WorkflowActions(IActions):
 
     @workflow.action
     @override
-    def on_finish_check_nozzles(self, *, skipped: bool) -> None:
+    def on_finish_check_other_nozzles(self, *, skipped: bool) -> None:
         self.state.progression.check_nozzles = "skipped" if skipped else "complete"
         self.state.check_nozzles.nozzle = None
         self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_start_check_bottom_camera(self):
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    def on_finish_check_bottom_camera(self, *, skipped: bool):
+        self.notify_state_changed()
+
+    @workflow.action
+    @override
+    async def calibrate_bottom_camera_position(self):
+        robot = BottomCameraCalibrationRobot(self.pnp, "left")
+        cal = BottomCameraCalibrator(robot)
+
+        cal.step_1_seek_nozzle_to_camera_center()
+        cal.step_2_measure_camera_transform()
+        cal.step_3_apply_results()
+
+        # TODO: Add this to the job report.
 
     #
     # Check feeders step

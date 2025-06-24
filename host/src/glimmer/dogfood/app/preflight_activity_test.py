@@ -122,7 +122,7 @@ def test_finish_into_flight(activity_factory: ActivityFactoryFixture):
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home, ("skip", ...))
     activity.answer_prompt("skip")
-    assert_prompt(activity, M.ask_check_nozzle_offsets, ("skip", ...))
+    assert_prompt(activity, M.ask_check_primary_nozzle_offset, ("skip", ...))
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_feeders, ("skip", ...))
     activity.answer_prompt("skip")
@@ -163,7 +163,7 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
 
-    assert_prompt(activity, M.ask_check_nozzle_offsets, ("skip", "yes"))
+    assert_prompt(activity, M.ask_check_primary_nozzle_offset, ("skip", "yes"))
     activity.answer_prompt("yes")
 
     assert_prompt(
@@ -205,13 +205,30 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
         "should not have changed the offset if not jogged during the datum check"
     )
 
-    # Right nozzle check.
+    # Camera check
 
+    assert_prompt(
+        activity,
+        M.ask_check_bottom_camera,
+        ("skip", "yes"),
+    )
+
+    activity.answer_prompt("yes")
+
+    # Right nozzle check.
+    assert_prompt(
+        activity,
+        M.ask_check_other_nozzle_offsets,
+        ("skip", "yes"),
+    )
+
+    activity.answer_prompt("yes")
     assert_prompt(
         activity,
         M.confirm_nozzle_calibration,
         ("retry", "confirm"),
     )
+
     uistate = activity.get_ui_state()
     assert uistate.check_nozzles.nozzle
     assert uistate.check_nozzles.nozzle.name == "right"
@@ -262,7 +279,7 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
-    assert_prompt(activity, M.ask_check_nozzle_offsets)
+    assert_prompt(activity, M.ask_check_primary_nozzle_offset)
     activity.answer_prompt("skip")
 
     # Should immediately go to checking photon:1, as it's enabled but not present.
@@ -328,8 +345,8 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
     activity.answer_prompt("retry")
     assert_prompt(activity, M.confirm_feeder_location, ("confirm",))
 
-    activity.jog_xyz("left", Vec3(pick_xyz) + Vec3(3, 2, 1))
-    jogged_xyz = pnp.nozzle_position("left")
+    activity.jog_xyz("right", Vec3(pick_xyz) + Vec3(3, 2, 1))
+    jogged_xyz = pnp.nozzle_position("right")
     activity.answer_prompt("confirm")
 
     pick_xyz = feeders_config.feeders["photon:2"].pick_xyz
@@ -360,7 +377,7 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
-    assert_prompt(activity, M.ask_check_nozzle_offsets)
+    assert_prompt(activity, M.ask_check_primary_nozzle_offset)
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_feeders)
     activity.answer_prompt("skip")
@@ -437,7 +454,7 @@ def test_check_fiducial_change_parameters(activity_factory: ActivityFactoryFixtu
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
-    assert_prompt(activity, M.ask_check_nozzle_offsets)
+    assert_prompt(activity, M.ask_check_primary_nozzle_offset)
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_feeders)
     activity.answer_prompt("skip")
@@ -493,7 +510,7 @@ def test_check_fiducial_manually_set_position(activity_factory: ActivityFactoryF
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_visual_home)
     activity.answer_prompt("skip")
-    assert_prompt(activity, M.ask_check_nozzle_offsets)
+    assert_prompt(activity, M.ask_check_primary_nozzle_offset)
     activity.answer_prompt("skip")
     assert_prompt(activity, M.ask_check_feeders)
     activity.answer_prompt("skip")

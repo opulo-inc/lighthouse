@@ -24,7 +24,11 @@ class WorkflowSteps:
     async def run(self) -> None:
         await self.check_mechanical_home()
         await self.check_visual_home()
-        await self.check_nozzles()
+
+        if await self.check_primary_nozzle():
+            await self.check_bottom_camera()
+            await self.check_other_nozzles()
+
         await self.check_feeders()
         await self.check_boards()
         await self.review()
@@ -65,17 +69,41 @@ class WorkflowSteps:
 
         await self.actions.on_finish_check_visual_home(skipped=False)
 
-    async def check_nozzles(self):
-        await self.actions.on_start_check_nozzles()
+    async def check_primary_nozzle(self):
+        await self.actions.on_start_check_primary_nozzle()
 
-        if not await self.p.yes_or_skip(M.ask_check_nozzle_offsets):
-            await self.actions.on_finish_check_nozzles(skipped=True)
+        if not await self.p.yes_or_skip(M.ask_check_primary_nozzle_offset):
+            await self.actions.on_finish_check_primary_nozzle(skipped=True)
+            return False
+
+        await self.check_nozzle_offset(self.actions.primary_nozzle_to_check())
+
+        await self.actions.on_finish_check_primary_nozzle(skipped=False)
+
+        return True
+
+    async def check_bottom_camera(self):
+        await self.actions.on_start_check_bottom_camera()
+
+        if not await self.p.yes_or_skip(M.ask_check_bottom_camera):
+            await self.actions.on_finish_check_bottom_camera(skipped=True)
             return
 
-        for nozzle in self.actions.nozzles_to_check().values():
+        await self.actions.calibrate_bottom_camera_position()
+
+        await self.actions.on_finish_check_bottom_camera(skipped=False)
+
+    async def check_other_nozzles(self):
+        await self.actions.on_start_check_other_nozzles()
+
+        if not await self.p.yes_or_skip(M.ask_check_other_nozzle_offsets):
+            await self.actions.on_finish_check_other_nozzles(skipped=True)
+            return
+
+        for nozzle in self.actions.other_nozzles_to_check().values():
             await self.check_nozzle_offset(nozzle)
 
-        await self.actions.on_finish_check_nozzles(skipped=False)
+        await self.actions.on_finish_check_other_nozzles(skipped=False)
 
     async def check_nozzle_offset(self, nozzle: NozzleToCheck):
         await self.actions.on_start_check_nozzle(nozzle=nozzle)
@@ -201,14 +229,21 @@ class IActions(Protocol):
     async def on_finish_check_visual_home(self, *, skipped: bool) -> None: ...
     async def visual_home(self) -> bool: ...
 
-    def nozzles_to_check(self) -> Mapping[NozzleName, NozzleToCheck]: ...
-    async def on_start_check_nozzles(self) -> None: ...
+    def primary_nozzle_to_check(self) -> NozzleToCheck: ...
+    def other_nozzles_to_check(self) -> Mapping[NozzleName, NozzleToCheck]: ...
+    async def on_start_check_primary_nozzle(self) -> None: ...
+    async def on_finish_check_primary_nozzle(self, *, skipped: bool) -> None: ...
+    async def on_start_check_other_nozzles(self) -> None: ...
+    async def on_finish_check_other_nozzles(self, *, skipped: bool) -> None: ...
     async def on_start_check_nozzle(self, nozzle: NozzleToCheck) -> None: ...
     async def on_finish_check_nozzle(self, nozzle: NozzleToCheck, *, skipped: bool = False) -> None: ...
-    async def on_finish_check_nozzles(self, *, skipped: bool) -> None: ...
     async def calibrate_nozzle_offset(self, nozzle: NozzleToCheck) -> bool: ...
     async def move_nozzle_to_datum(self, nozzle: NozzleToCheck) -> None: ...
     async def save_nozzle_offset(self, nozzle: NozzleToCheck) -> None: ...
+
+    async def on_start_check_bottom_camera(self) -> None: ...
+    async def on_finish_check_bottom_camera(self, *, skipped: bool) -> None: ...
+    async def calibrate_bottom_camera_position(self): ...
 
     def feeders_to_check(self) -> Mapping[str, FeederToCheck]: ...
     async def on_start_check_feeders(self) -> None: ...
