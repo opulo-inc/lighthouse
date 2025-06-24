@@ -143,9 +143,24 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                 content = html`The machine has visually homed. The homing fiducial should be centered in the camera
                 view.`;
                 break;
-            case "ask_check_nozzle_offsets":
+            case "ask_check_primary_nozzle_offset":
                 title = "Nozzle offsets";
-                content = html`<p>Would you like to check the nozzle offsets?</p>
+                content = html`<p>Would you like to check the primary nozzle offset and bottom camera position?</p>
+                    <p>Current nozzle offsets are:</p>
+                    <div class="nozzle-offsets">
+                        ${Object.values(check_nozzles.nozzles).map(
+                            (nozzle) => html`
+                                <label>${uppercaseFirstLetter(nozzle.name)}</label>
+                                <span>${(nozzle.offset ?? [0, 0])[0].toFixed(2)}</span>
+                                <span>${(nozzle.offset ?? [0, 0])[1].toFixed(2)}</span>
+                                <span>mm</span>
+                            `,
+                        )}
+                    </div>`;
+                break;
+            case "ask_check_other_nozzle_offsets":
+                title = "Nozzle offsets";
+                content = html`<p>Would you like to check the other nozzle offsets?</p>
                     <p>Current offsets are:</p>
                     <div class="nozzle-offsets">
                         ${Object.values(check_nozzles.nozzles).map(

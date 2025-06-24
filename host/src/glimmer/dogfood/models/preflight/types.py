@@ -182,7 +182,6 @@ class PromptMessage(enum.StrEnum):
     confirm_nozzle_calibration = enum.auto()
     confirm_nozzle_on_datum = enum.auto()
     ask_check_other_nozzle_offsets = enum.auto()
-    ask_check_bottom_camera = enum.auto()
     ask_check_feeders = enum.auto()
     ask_feeder_not_present = enum.auto()
     ask_check_feeder_location = enum.auto()

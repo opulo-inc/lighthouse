@@ -206,14 +206,7 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     )
 
     # Camera check
-
-    assert_prompt(
-        activity,
-        M.ask_check_bottom_camera,
-        ("skip", "yes"),
-    )
-
-    activity.answer_prompt("yes")
+    # TODO: Check that this was run.
 
     # Right nozzle check.
     assert_prompt(
@@ -242,22 +235,9 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     assert right_image is not None, "should have grabbed an image of the right nozzle"
     assert left_image != right_image, "should have grabbed different images for the left and right nozzles"
 
-    # should now move the nozzle to the datum board to check the calibration
+    # should move on to the feeder check, the secondary nozzle is not manually checked.
     activity.answer_prompt("confirm")
-    assert_prompt(
-        activity,
-        M.confirm_nozzle_on_datum,
-        ("confirm",),
-    )
-    assert pnp.nozzle_position("right").is_close(datum_position)
-
-    # Jogging and then confirming should update the offset.
-    delta = Vec2(1, 2)
-    activity.jog_xy("right", datum_position + delta)
-    activity.answer_prompt("confirm")
-    assert pnp.settings.nozzles["right"].offset.is_close(original_right_offset - delta, 1e-3), (
-        "have changed the offset if jogged during the datum check"
-    )
+    assert_prompt(activity, M.ask_check_feeders)
 
 
 def test_check_feeders(activity_factory: ActivityFactoryFixture):

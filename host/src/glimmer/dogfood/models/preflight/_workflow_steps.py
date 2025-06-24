@@ -76,7 +76,7 @@ class WorkflowSteps:
             await self.actions.on_finish_check_primary_nozzle(skipped=True)
             return False
 
-        await self.check_nozzle_offset(self.actions.primary_nozzle_to_check())
+        await self.check_nozzle_offset(self.actions.primary_nozzle_to_check(), check_against_datum=True)
 
         await self.actions.on_finish_check_primary_nozzle(skipped=False)
 
@@ -84,10 +84,6 @@ class WorkflowSteps:
 
     async def check_bottom_camera(self):
         await self.actions.on_start_check_bottom_camera()
-
-        if not await self.p.yes_or_skip(M.ask_check_bottom_camera):
-            await self.actions.on_finish_check_bottom_camera(skipped=True)
-            return
 
         await self.actions.calibrate_bottom_camera_position()
 
@@ -105,7 +101,7 @@ class WorkflowSteps:
 
         await self.actions.on_finish_check_other_nozzles(skipped=False)
 
-    async def check_nozzle_offset(self, nozzle: NozzleToCheck):
+    async def check_nozzle_offset(self, nozzle: NozzleToCheck, *, check_against_datum: bool = False):
         await self.actions.on_start_check_nozzle(nozzle=nozzle)
 
         # Visual calibration
@@ -120,8 +116,9 @@ class WorkflowSteps:
                 break
 
         # Checking against the homing fiducial/datum board.
-        await self.actions.move_nozzle_to_datum(nozzle)
-        await self.p.confirm(M.confirm_nozzle_on_datum)
+        if check_against_datum:
+            await self.actions.move_nozzle_to_datum(nozzle)
+            await self.p.confirm(M.confirm_nozzle_on_datum)
 
         await self.actions.save_nozzle_offset(nozzle)
 
