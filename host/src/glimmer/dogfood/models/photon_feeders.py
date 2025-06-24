@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from glimmer.common.geometry import Vec3
 from glimmer.photonio import PhotonFeederError, PhotonIO
+from glimmer.photonio.types import FeedResult as PhotonFeedResult
 
 from .feeders_config import FeedersConfig
 
@@ -95,12 +96,18 @@ class PhotonFeeder:
         assert part_name == self.part_name, f"feeder {self.name} does not have part {part_name}"
         assert self.pick_xyz is not None, f"feeder {self.name} does not have pick location set"
 
+        addr = self.photon_address
         distance_tenths_mm = int(self.feed_distance_mm * 10)
 
-        self.photonio.feed(addr=self.photon_address, distance_tenths_mm=distance_tenths_mm)
-        assert self.photonio.feed_status(addr=self.photon_address), (
-            f"feeder {self.name} did not successfully feed the part"
+        result = self.photonio.feed(
+            addr=addr,
+            distance_tenths_mm=distance_tenths_mm,
+            feed_attempts=3,
+            feed_retry_interval=1,
         )
+
+        did_feed = result == PhotonFeedResult.success
+        assert did_feed, f"feeder {self.name} did not successfully feed the part"
 
         return FeedResult(feeder_name=self.name, part_name=part_name, pick_xyz=self.pick_xyz)
 
