@@ -47,7 +47,6 @@ def setup(worker: IWorkerContext, settings: GlimmerSettings) -> IMachineIO:
     worker.register_command("photonio.find_uninitialized", photonio.find_uninitialized)
     worker.register_command("photonio.program_floor_address", photonio.program_floor_address)
     worker.register_command("photonio.feed", photonio.feed)
-    worker.register_command("photonio.feed_status", photonio.feed_status)
 
     # Motion
     motion = machineio.motion()

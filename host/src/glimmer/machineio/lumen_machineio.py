@@ -5,12 +5,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import pydantic
 
 from glimmer.common import logging
-from glimmer.photonio.photonio import PhotonIO
 
 from .gcodeio import GCodeIOError
 from .lumen_motion_controller import LumenMotionController, LumenMotionControllerSettings
@@ -19,6 +18,9 @@ from .marlin_i2cio import MarlinI2CIO
 from .marlin_rs485io import MarlinRS485IO
 from .pyserial_list_devices import list_devices
 from .serial_gcodeio import SerialGCodeIO
+
+if TYPE_CHECKING:
+    from glimmer.photonio.photonio import PhotonIO
 
 _LUMEN_MOBO_USB_IDS = {
     "0483:5740",
@@ -32,6 +34,8 @@ class LumenMachineIOSettings(pydantic.BaseModel):
 
 class LumenMachineIO(IMachineIO):
     def __init__(self, *, settings: LumenMachineIOSettings | None = None) -> None:
+        from glimmer.photonio.photonio import PhotonIO
+
         super().__init__()
         self._log = logging.bind(prefix="machineio")
 

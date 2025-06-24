@@ -2,15 +2,18 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from dataclasses import dataclass
-from typing import Protocol, override
+from __future__ import annotations
 
-from glimmer.photonio.photonio import PhotonIO
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol, override
 
 from .gcodeio import IGCodeIO
 from .i2cio import II2CIO
 from .motion_controller import IMotionController
 from .rs485io import IRS485IO
+
+if TYPE_CHECKING:
+    from glimmer.photonio.photonio import PhotonIO
 
 
 class IMachineIO(Protocol):
