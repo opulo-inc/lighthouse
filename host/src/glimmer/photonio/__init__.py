@@ -8,6 +8,7 @@ from .photonio import (
 )
 from .types import (
     FeederState,
+    FeedResult,
     PhotonError,
     PhotonFeederError,
     PhotonNoReplyError,
@@ -15,6 +16,7 @@ from .types import (
 )
 
 __all__ = [
+    "FeedResult",
     "FeederState",
     "PhotonError",
     "PhotonFeederError",

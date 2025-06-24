@@ -9,16 +9,26 @@ References:
 """
 
 import struct
+import time
 from collections.abc import Mapping
 
 import pydantic
 
 from glimmer.common import logging
 from glimmer.common.simple_observable_state import SimpleObservableState
+from glimmer.common.timeout import Timeout
 from glimmer.machineio.rs485io import IRS485IO, RS485Error, RS485ReadError, RS485TimeoutError
 
 from . import packets
-from .types import FeederState, PhotonFeederError, PhotonNoReplyError, PhotonProtocolError
+from .types import (
+    FeederState,
+    FeedResult,
+    PhotonError,
+    PhotonFeederError,
+    PhotonFeedError,
+    PhotonNoReplyError,
+    PhotonProtocolError,
+)
 
 
 class PhotonIOState(pydantic.BaseModel):
@@ -56,13 +66,23 @@ class PhotonIO:
         request_data = command.pack()
 
         try:
-            response_data = self.io.transaction(packet=request_data)
+            result = self.io.transaction(request=request_data)
         except RS485TimeoutError as err:
             raise PhotonNoReplyError(*err.args) from err
         except RS485ReadError as err:
             raise PhotonProtocolError(*err.args) from err
         except RS485Error as err:
             raise PhotonProtocolError(*err.args) from err
+
+        if len(result.errors) > 1:
+            self._log.warning("response with valid packet also contained errors", result=result)
+
+        if len(result.responses) > 1:
+            self._log.warning(
+                "multiple packets found, expected only one. only using the most recent one", result=result
+            )
+
+        response_data = result.responses[-1]
 
         try:
             header = packets.Response.unpack(response_data, strict_len=False)
@@ -241,7 +261,55 @@ class PhotonIO:
 
         self._log.success("programmed feeder floor 0x{addr:02x} from feeder {uuid}")
 
-    def feed(self, addr: int, distance_tenths_mm: int) -> int:
+    def feed(
+        self,
+        addr: int,
+        distance_tenths_mm: int,
+        feed_attempts: int = 3,
+        feed_retry_interval: float = 0.5,
+        check_interval: float = 0.2,
+        min_timeout: float = 1,
+        grace_duration: float = 5,
+    ) -> FeedResult:
+        time_to_feed_ms = self.start_feed_with_retries(
+            addr=addr,
+            distance_tenths_mm=distance_tenths_mm,
+            attempts=feed_attempts,
+            retry_interval=feed_retry_interval,
+        )
+        time_to_feed_s = time_to_feed_ms / 1000
+        time_to_feed_s = min(min_timeout, time_to_feed_s)
+
+        t = Timeout(duration=time_to_feed_s + grace_duration)
+        self._log.info("checking feed status", addr=addr, timeout=t.duration)
+
+        while not t.expired:
+            result = self.get_feed_result(addr)
+
+            if result != FeedResult.busy:
+                return result
+
+            t.sleep(check_interval)
+
+        self._log.warning("feeder did not reply with feed status before timeout", addr=addr, timeout=t.duration)
+
+        return FeedResult.timeout
+
+    def start_feed_with_retries(
+        self, addr: int, distance_tenths_mm: int, attempts: int = 3, retry_interval: float = 0.5
+    ) -> int:
+        for n in range(attempts):
+            try:
+                return self.start_feed(addr=addr, distance_tenths_mm=distance_tenths_mm)
+            except PhotonError as err:
+                self._log.warning(f"feeder failed to feed, attempt {n + 1}/{attempts}", err=err)
+                if n == attempts - 1:
+                    raise
+                time.sleep(retry_interval)
+        msg = f"failed to feed after {attempts} attempts"
+        raise PhotonFeedError(FeedResult.couldnt_reach, msg)
+
+    def start_feed(self, addr: int, distance_tenths_mm: int) -> int:
         pkt = packets.MoveFowardCommand
         if distance_tenths_mm < 0:
             pkt = packets.MoveBackwardCommand
@@ -262,20 +330,39 @@ class PhotonIO:
 
         return resp.expected_time
 
-    def feed_status(self, addr: int) -> bool:
+    def get_feed_result(self, addr: int) -> FeedResult:
+        result = FeedResult.busy
+
         try:
-            _ = self.send(
+            response = self.send(
                 packets.MoveStatusCommand(
                     from_addr=packets.HOST_ADDR,
                     to_addr=addr,
                 ),
                 packets.Response,
             )
-        except PhotonFeederError:
-            return False
+            result = _response_status_to_feed_status(response.status)
 
-        feeder = self._get_feeder(addr)
-        feeder.feeding = False
-        self._update_feeder(addr, feeder)
+        # NOTE: The photon feeders do *not* respond when busy, so treat a timeout as an indication that the feeder is
+        # still feeding and too busy to reply.
+        except PhotonNoReplyError:
+            result = FeedResult.busy
 
-        return True
+        finally:
+            feeder = self._get_feeder(addr)
+            feeder.feeding = False
+            self._update_feeder(addr, feeder)
+
+        return result
+
+
+def _response_status_to_feed_status(response_status: packets.ResponseStatus):
+    match response_status:
+        case packets.ResponseStatus.OK:
+            return FeedResult.success
+        case packets.ResponseStatus.COULDNT_REACH:
+            return FeedResult.couldnt_reach
+        case packets.ResponseStatus.FEEDING_IN_PROGRESS:
+            return FeedResult.busy
+        case _:
+            return FeedResult.unknown_error

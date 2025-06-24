@@ -10,7 +10,7 @@ References:
 
 import dataclasses
 import enum
-from collections.abc import ByteString
+from collections.abc import Buffer
 from typing import override
 
 from .crc8 import crc8
@@ -71,7 +71,7 @@ class Command(Header, packet_format="+B"):
             self.command_id = self.COMMAND_ID
 
     @classmethod
-    def decode(cls, data: ByteString):
+    def decode(cls, data: Buffer):
         data = bytes(data)
         command = Command.unpack(data, validate_crc=False)
 

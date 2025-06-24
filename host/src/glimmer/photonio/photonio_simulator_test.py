@@ -10,7 +10,7 @@ import pytest
 import glimmer.simulator as sim
 from glimmer.machineio import MarlinRS485IO
 
-from . import PhotonFeederError, PhotonIO, PhotonNoReplyError
+from . import FeedResult, PhotonFeederError, PhotonIO, PhotonNoReplyError
 
 
 @pytest.fixture
@@ -75,19 +75,19 @@ def test_move(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     assert uuid is not None
     photonio.initialize(1, uuid)
 
-    result = photonio.feed(1, 100)
+    result = photonio.start_feed(1, 100)
 
     # Simulator always replies with 64 as the expected feed time
     assert result > 0
     assert simulated_feeders[1].is_moving
     assert simulated_feeders[1].tape_position == 100
 
-    done = photonio.feed_status(1)
+    done = photonio.get_feed_result(1)
     assert done
     assert not simulated_feeders[1].is_moving
 
-    result = photonio.feed(1, -200)
-    done = photonio.feed_status(1)
+    result = photonio.start_feed(1, -200)
+    done = photonio.get_feed_result(1)
     assert done
     assert simulated_feeders[1].tape_position == -100
 
@@ -95,13 +95,23 @@ def test_move(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
 def test_move_error(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
     # Uninitialized feeder
     with pytest.raises(PhotonFeederError, match="UNINITIALIZED_FEEDER"):
-        _ = photonio.feed(1, 100)
+        _ = photonio.start_feed(1, 100)
 
     # Feeding in progress
     simulated_feeders[1].initialized = True
     simulated_feeders[1].is_moving = True
     with pytest.raises(PhotonFeederError, match="FEEDING"):
-        _ = photonio.feed(1, 100)
+        _ = photonio.start_feed(1, 100)
+
+
+def test_feed(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
+    uuid = photonio.get_uuid(1)
+    assert uuid is not None
+    photonio.initialize(1, uuid)
+
+    result = photonio.feed(1, 100)
+
+    assert result == FeedResult.success
 
 
 def test_program_floor(
