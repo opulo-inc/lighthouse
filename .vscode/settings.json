@@ -22,6 +22,9 @@
     "debug.console.closeOnEnd": true,
     "debug.terminal.clearBeforeReusing": true,
     "typescript.tsdk": "client/node_modules/typescript/lib",
+    "python.analysis.include": [
+        "host/src"
+    ],
     "python.analysis.typeCheckingMode": "standard",
     "python.analysis.autoImportCompletions": true,
     "python.analysis.inlayHints.callArgumentNames": "partial",
