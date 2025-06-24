@@ -10,7 +10,7 @@ comparatively slow. The actual cameras are streamed using ustreamer.
 
 from __future__ import annotations
 
-from collections.abc import ByteString
+from collections.abc import Buffer
 
 from aiohttp import web
 
@@ -58,10 +58,9 @@ class MJPEGMultiStream:
         for thread, _, _ in self._instances.values():
             thread.stop()
 
-    def send_frame(self, name: str, frame: ByteString, *, copy: bool = False):
+    def send_frame(self, name: str, frame: Buffer, *, copy: bool = False):
         if copy:
-            frame_copy = bytearray()
-            frame_copy[:] = frame
+            frame_copy = bytes(frame)
             frame = frame_copy
 
         thread, _, manager = self._instances[name]

@@ -14,7 +14,7 @@ import asyncio
 import contextlib
 import functools
 import uuid
-from collections.abc import ByteString
+from collections.abc import Buffer
 
 from aiohttp import MultipartWriter, web
 from loglady import Logger
@@ -35,7 +35,7 @@ class MJPEGStreamHandler:
         *,
         request: web.Request,
         connection_id: int,
-        initial_frame: ByteString | None = None,
+        initial_frame: Buffer | None = None,
         initial_frame_number: int = 0,
         log: Logger,
         log_frames: bool = False,
@@ -47,7 +47,7 @@ class MJPEGStreamHandler:
         self.response = None
 
         self._event = asyncio.Event()
-        self._frame = initial_frame if initial_frame is not None else NO_SIGNAL_JPEG
+        self._frame: Buffer | None = initial_frame if initial_frame is not None else NO_SIGNAL_JPEG
         self._frame_num = initial_frame_number
 
         log_color = colormaps.wheel(self.id, step=15)
@@ -105,17 +105,21 @@ class MJPEGStreamHandler:
         assert self.response is not None
 
         frame = self._frame
-
         frame_num = self._frame_num
 
+        if frame is None:
+            return
+
+        frameview = memoryview(frame)
+
         if self._log_frames:
-            self._log.debug(f"frame {frame_num} @{id(frame):x}+{len(frame)}", icon="🡲")
+            self._log.debug(f"frame {frame_num} @{id(frame):x}+{len(frameview)}", icon="🡲")
 
         # Chrome has a silly bug where it shows the second-to last frame instead of the last frame, which is frankly
         # hilariously cursed. This works around that by just sending the current frame twice.
 
         for _ in range(count):
             with MultipartWriter("image/jpeg", boundary=self.boundary) as writer:
-                _ = writer.append(memoryview(frame), headers=self.headers)
+                _ = writer.append(frameview, headers=self.headers)
                 await writer.write(self.response, close_boundary=False)
             await self.response.drain()

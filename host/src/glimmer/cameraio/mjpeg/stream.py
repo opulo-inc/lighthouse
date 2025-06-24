@@ -10,7 +10,7 @@ comparatively slow. The actual cameras are streamed using ustreamer.
 
 from __future__ import annotations
 
-from collections.abc import ByteString
+from collections.abc import Buffer
 
 from aiohttp import web
 from loglady import Logger
@@ -50,7 +50,7 @@ class MJPEGStream:
             web.post("/send", self.handle_send),
         ]
 
-    async def send_frame(self, frame: ByteString | None) -> None:
+    async def send_frame(self, frame: Buffer | None) -> None:
         """Sends a new frame to all connections.
 
         Frame is expected to be a `bytes` or `memoryview` containing an encoded JPEG.

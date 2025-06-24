@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import ByteString
+from collections.abc import Buffer
 from typing import override
 
 from aiohttp import web
@@ -80,7 +80,7 @@ class VirtualStreamer(ICameraStreamer):
     def error(self) -> Exception | None:
         return self._thread.promise.error
 
-    def send_frame(self, frame: ByteString):
+    def send_frame(self, frame: Buffer):
         if not self._thread or not self._thread.is_alive:
             # TODO: We shouldn't error here, but maybe log?
             return
