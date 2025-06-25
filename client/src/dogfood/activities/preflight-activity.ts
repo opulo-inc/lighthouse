@@ -264,7 +264,6 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
         const { prompt, measurement, jogger } = state;
 
         const showLiveCamera = !measurement || !!measurement?.error || jogger?.was_jogged;
-        const enableJoggerZ = jogger?.axes == "xyz";
 
         // TODO: This should be moved to a separate component.
         const fiducial = state.check_boards.fiducial;
@@ -312,9 +311,7 @@ export class GlDogfoodPreflightActivity extends GlimmerElement {
                           ?show-live=${showLiveCamera}></gl-dogfood-camera-preview>`
                     : nothing}
                 <gl-stack horizontal>
-                    ${jogger?.name
-                        ? html`<gl-dogfood-jogger which=${jogger.name} ?enable-z=${enableJoggerZ}></gl-dogfood-jogger>`
-                        : nothing}
+                    ${jogger ? html`<gl-dogfood-jogger .state=${jogger}></gl-dogfood-jogger>` : nothing}
                     ${fiducialControls}
                 </gl-stack>
             </gl-stack>

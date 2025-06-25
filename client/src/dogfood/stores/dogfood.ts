@@ -39,8 +39,8 @@ export type PreflightUIState = {
     prompt: PromptState;
     action: Action | null;
     progression: Progression;
-    jogger: Jogger | null;
-    measurement: Measurement | null;
+    jogger: JoggerState | null;
+    measurement: MeasurementState | null;
     check_nozzles: CheckNozzlesState;
     check_feeders: CheckFeedersState;
     check_boards: CheckBoardsState;
@@ -69,15 +69,15 @@ export type Progression = {
 
 export type ProgressionStatus = "not_run" | "pending" | "complete" | "skipped";
 
-export type JoggerName = "left" | "right" | "head";
-
-export type Jogger = {
-    name: JoggerName;
-    axes: "xy" | "xyz";
+export type JoggerState = {
+    type: "head_xy" | "nozzle_xy" | "nozzle_xyz" | "pick_xyz" | "part_xyr";
+    nozzle?: string | null;
+    xyz: [number, number, number];
+    r: number;
     was_jogged: boolean;
 };
 
-export type Measurement = {
+export type MeasurementState = {
     camera: "bottom" | "top";
     position: [number, number];
     error: string | null;
@@ -217,8 +217,8 @@ export type DogfoodActions = {
     startPreflight: () => Promise<void>;
     preflightCancel: () => Promise<void>;
     preflightAnswerPrompt: (response: string) => Promise<void>;
-    preflightJogXY: (which: JoggerName, xy: [number, number]) => Promise<void>;
-    preflightJogXYZ: (which: JoggerName, xyz: [number, number, number]) => Promise<void>;
+    preflightJogXY: (xy: [number, number]) => Promise<void>;
+    preflightJogXYZ: (xyz: [number, number, number]) => Promise<void>;
     preflightJogSafeZ: () => Promise<void>;
     preflightSetFiducialDetectionOptions: (options: { diameter: number; light_sensitivity: number }) => Promise<void>;
     flightCancel: () => Promise<void>;
@@ -353,11 +353,11 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         preflightAnswerPrompt: async (response: string) => {
             await connectionCall("dogfood.preflight.answer_prompt", { response });
         },
-        preflightJogXY: async (which: JoggerName, xy: [number, number]) => {
-            await connectionCall("dogfood.preflight.jog_xy", { which, xy });
+        preflightJogXY: async (xy: [number, number]) => {
+            await connectionCall("dogfood.preflight.jog_xy", { xy });
         },
-        preflightJogXYZ: async (which: JoggerName, xyz: [number, number, number]) => {
-            await connectionCall("dogfood.preflight.jog_xyz", { which, xyz });
+        preflightJogXYZ: async (xyz: [number, number, number]) => {
+            await connectionCall("dogfood.preflight.jog_xyz", { xyz });
         },
         preflightJogSafeZ: async () => {
             await connectionCall("dogfood.preflight.jog_safe_z", {});

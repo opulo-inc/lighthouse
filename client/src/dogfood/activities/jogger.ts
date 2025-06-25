@@ -5,10 +5,9 @@
  */
 
 import { isNumber } from "@glimmer/common/types";
-import { useSelector } from "@glimmer/common/yrsa";
 import { GlButton, GlimmerElement, GlMenu, GlTextInput } from "@glimmer/elements";
-import { attribute, booleanAttribute, element, html, ifDefined, live, nothing, property, query } from "@glimmer/lit";
-import { dogfoodStore, type JoggerName } from "../stores/dogfood";
+import { dotProperty, element, html, ifDefined, live, nothing, property, query } from "@glimmer/lit";
+import { dogfoodStore, type JoggerState } from "../stores/dogfood";
 import styles from "./jogger.styles";
 
 type JogStep = "0.01" | "0.1" | "1" | "5" | "10" | "20" | "50";
@@ -17,11 +16,8 @@ type JogStep = "0.01" | "0.1" | "1" | "5" | "10" | "20" | "50";
 export class GlDogfoodJogger extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
-    @attribute()
-    public which: JoggerName = "head";
-
-    @booleanAttribute()
-    public enableZ = false;
+    @dotProperty()
+    public state!: JoggerState;
 
     @property()
     public jogStep: JogStep = "1";
@@ -29,37 +25,30 @@ export class GlDogfoodJogger extends GlimmerElement {
     @query("form", true)
     private _form!: HTMLFormElement;
 
-    private _positions = useSelector(
-        this,
-        dogfoodStore.select(({ machine: { head_position, left_nozzle, right_nozzle } }) => ({
-            head: head_position,
-            left: left_nozzle.position,
-            right: right_nozzle.position,
-        })),
-    );
+    private _enableZ: boolean = false;
 
     protected override render() {
-        const { which } = this;
-        const positions = this._positions.get();
+        const { type, nozzle, xyz } = this.state;
 
-        let title;
-        let position;
-        switch (which) {
-            case "left":
-                position = positions.left;
-                title = "Left nozzle";
+        let title = "Jog";
+        switch (type) {
+            case "head_xy":
+                title = "Jog head";
                 break;
-            case "right":
-                position = positions.right;
-                title = "Right nozzle";
+            case "nozzle_xy":
+                title = `Jog ${nozzle} nozzle`;
                 break;
-            default:
-                position = positions.head;
-                title = "Head";
+            case "nozzle_xyz":
+            case "pick_xyz":
+                title = `Jog ${nozzle} nozzle`;
+                this._enableZ = true;
+                break;
+            case "part_xyr":
+                title = "Jog part";
                 break;
         }
 
-        const [x, y, z] = position;
+        const [x, y, z] = xyz;
 
         return html`
             <gl-panel>
@@ -83,7 +72,7 @@ export class GlDogfoodJogger extends GlimmerElement {
                                     <gl-button quiet data-axis="xy" data-action="jog-se" icon="south_east"></gl-button>
                                 </div>
                             </gl-stack>
-                            ${this.enableZ
+                            ${this._enableZ
                                 ? html` <gl-stack spacing="2">
                                       <gl-button quiet data-axis="z" data-action="jog-z-up" icon="north"></gl-button>
                                       <gl-button quiet data-axis="z" data-action="jog-z-home" icon="home"></gl-button>
@@ -109,7 +98,7 @@ export class GlDogfoodJogger extends GlimmerElement {
                                     step: 0.01,
                                     unit: "mm",
                                 })}
-                                ${this.enableZ
+                                ${this._enableZ
                                     ? this._renderAxisInput({
                                           label: "Z",
                                           name: "z",
@@ -258,18 +247,18 @@ export class GlDogfoodJogger extends GlimmerElement {
         const y = yField.valueAsNumber;
         const z = zField?.valueAsNumber || null;
 
-        this.dispatchEvent(new JogEvent(this.which));
+        this.dispatchEvent(new JogEvent(this.state.type));
 
-        if (this.enableZ && isNumber(z)) {
-            await dogfoodStore.get().preflightJogXYZ(this.which, [x, y, z]);
+        if (this._enableZ && isNumber(z)) {
+            await dogfoodStore.get().preflightJogXYZ([x, y, z]);
         } else {
-            await dogfoodStore.get().preflightJogXY(this.which, [x, y]);
+            await dogfoodStore.get().preflightJogXY([x, y]);
         }
     }
 }
 
 export class JogEvent extends Event {
-    constructor(public which: JoggerName) {
+    constructor(public joggerType: JoggerState["type"]) {
         super("--jog", { bubbles: true, composed: true });
     }
 }
