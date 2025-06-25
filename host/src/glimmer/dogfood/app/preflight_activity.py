@@ -8,12 +8,11 @@ from dataclasses import dataclass, field
 from typing import ClassVar, override
 
 from glimmer.common.dataclasses_ext import shallow_asdict
-from glimmer.common.geometry import Vec2Like, Vec3, Vec3Like
+from glimmer.common.geometry import Vec2Like, Vec3Like
 from glimmer.dogfood.app.activity_context import ActivityContext
 from glimmer.dogfood.core.activity import IActivity
 from glimmer.dogfood.models.preflight import Preflight, Provider
 from glimmer.dogfood.models.preflight import State as PreflightState
-from glimmer.dogfood.models.preflight.types import JoggerName
 
 
 @dataclass(kw_only=True)
@@ -80,38 +79,14 @@ class PreflightActivity(IActivity):
         self._preflight.cancel_workflow()
         self.context.activity_manager.change_activity("default")
 
-    # TODO: Consider moving these into the preflight entity.
+    def jog_xy(self, xy: Vec2Like):
+        self._preflight.jog_xy(xy)
 
-    def jog_xy(self, which: JoggerName, xy: Vec2Like):
-        pnp = self.context.lumen.pnp
-
-        match which:
-            case "left" | "right":
-                pnp.move_nozzle_xy(which, *xy, safe_z=True)
-            case "head":
-                pnp.move_xy(*xy, safe_z=True)
-
-        self._preflight.on_jog(jogger=which)
-
-    def jog_xyz(self, which: JoggerName, xyz: Vec3Like):
-        pnp = self.context.lumen.pnp
-
-        xyz = Vec3(xyz)
-
-        match which:
-            case "left" | "right":
-                pnp.move_nozzle_xy(which, *xyz.xy, safe_z=False)
-                pnp.move_nozzle_z(which, xyz.z)
-            case "head":
-                pnp.move_xy(*xyz.xy, safe_z=True)
-
-        self._preflight.on_jog(jogger=which)
+    def jog_xyz(self, xyz: Vec3Like):
+        self._preflight.jog_xyz(xyz)
 
     def jog_safe_z(self):
-        pnp = self.context.lumen.pnp
-        pnp.move_safe_z()
-
-        self._preflight.on_jog(jogger="head")
+        self._preflight.jog_safe_z()
 
     def jog_feeder(self, feeder_name: str, dd: float): ...
 

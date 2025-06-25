@@ -10,9 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from glimmer.common.events import Emitter
+from glimmer.common.geometry import Vec2Like, Vec3Like
 
 from ._workflow_manager import WorkflowManager
-from .types import IProvider, JoggerName, PromptState, State
+from .types import IProvider, PromptState, State
 
 
 @dataclass(kw_only=True)
@@ -42,10 +43,20 @@ class Preflight:
     def answer_prompt(self, answer: str) -> PromptState:
         return self._workflow_manager.answer_prompt(answer)
 
-    def on_jog(self, jogger: JoggerName) -> None:
-        if self.state.jogger is not None:
-            self.state.jogger.was_jogged = True
-        self._notify_state_changed()
+    def jog_xy(self, xy: Vec2Like):
+        jogger = self._workflow_manager.actions.jogger
+        assert jogger is not None
+        jogger.jog_xy(xy)
+
+    def jog_xyz(self, xyz: Vec3Like):
+        jogger = self._workflow_manager.actions.jogger
+        assert jogger is not None
+        jogger.jog_xyz(xyz)
+
+    def jog_safe_z(self):
+        jogger = self._workflow_manager.actions.jogger
+        assert jogger is not None
+        jogger.jog_safe_z()
 
     def set_fiducial_detection_options(self, *, diameter: float, light_sensitivity: float) -> None:
         fiducial = self.state.check_boards.fiducial

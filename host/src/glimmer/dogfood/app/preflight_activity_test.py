@@ -63,8 +63,7 @@ def test_homing(activity_factory: ActivityFactoryFixture, cameraio_shell):
     assert uistate.progression.check_mechanical_home == "complete"
     assert uistate.progression.check_visual_home == "pending"
     assert uistate.jogger
-    assert uistate.jogger.name == "head"
-    assert uistate.jogger.axes == "xy"
+    assert uistate.jogger.type == "head_xy"
     assert uistate.jogger.was_jogged is False
     assert uistate.measurement
     assert uistate.measurement.camera == "top"
@@ -175,8 +174,8 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     assert uistate.check_nozzles.nozzle
     assert uistate.check_nozzles.nozzle.name == "left"
     assert uistate.jogger
-    assert uistate.jogger.name == "left"
-    assert uistate.jogger.axes == "xy"
+    assert uistate.jogger.type == "nozzle_xy"
+    assert uistate.jogger.nozzle == "left"
     assert uistate.jogger.was_jogged is False
     assert uistate.measurement
     assert uistate.measurement.camera == "bottom"
@@ -200,7 +199,7 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     assert pnp.nozzle_position("left").is_close(datum_position)
 
     # jog the z to change the workplane z
-    activity.jog_xyz("left", (*datum_position, 6))
+    activity.jog_xyz((*datum_position, 6))
 
     # confirming should save the offset and move to the right nozzle.
     activity.answer_prompt("confirm")
@@ -228,7 +227,7 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     assert uistate.check_nozzles.nozzle
     assert uistate.check_nozzles.nozzle.name == "right"
     assert uistate.jogger
-    assert uistate.jogger.name == "right"
+    assert uistate.jogger.nozzle == "right"
 
     assert pnp.settings.nozzles["right"].offset.is_close(original_right_offset, 1e-3), (
         "should have calibrated right nozzle offset back to the true offset"
@@ -291,8 +290,8 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
 
     uistate = activity.get_ui_state()
     assert uistate.jogger, "should have a jogger for the feeder pick location check"
-    assert uistate.jogger.name == "left"
-    assert uistate.jogger.axes == "xyz"
+    assert uistate.jogger.type == "pick_xyz"
+    assert uistate.jogger.nozzle == "left"
     assert uistate.jogger.was_jogged is False
     assert uistate.measurement is None, "should not have a measurement for the feeder check"
 
@@ -302,11 +301,14 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
     assert pnp.nozzle_position("left") == Vec3(pick_xyz)
 
     # Jog the position, save it, and re-check.
-    activity.jog_xyz("left", Vec3(pick_xyz) + Vec3(1, 2, 3))
+    activity.jog_xyz(Vec3(pick_xyz) + Vec3(1, 2, 3))
     jogged_xyz = pnp.nozzle_position("left")
 
-    pick_xyz = feeders_config.feeders["photon:1"].pick_xyz
-    assert pick_xyz is not None, "should have a pick location for photon:1"
+    # check that the jogger state was updated.
+    uistate = activity.get_ui_state()
+    assert uistate.jogger
+    assert uistate.jogger.was_jogged is True
+    assert uistate.jogger.xyz == jogged_xyz
     assert jogged_xyz != Vec3(pick_xyz), "should have moved the nozzle away from the pick location"
 
     activity.answer_prompt("confirm")
@@ -327,7 +329,7 @@ def test_check_feeders(activity_factory: ActivityFactoryFixture):
     activity.answer_prompt("retry")
     assert_prompt(activity, M.confirm_feeder_location, ("confirm",))
 
-    activity.jog_xyz("right", Vec3(pick_xyz) + Vec3(3, 2, 1))
+    activity.jog_xyz(Vec3(pick_xyz) + Vec3(3, 2, 1))
     jogged_xyz = pnp.nozzle_position("right")
     activity.answer_prompt("confirm")
 
@@ -388,8 +390,7 @@ def test_check_board_poses(activity_factory: ActivityFactoryFixture, cameraio_sh
         assert uistate.check_boards.fiducial.board_name == "ftp"
         assert uistate.check_boards.fiducial.name == fiducial_name
         assert uistate.jogger
-        assert uistate.jogger.name == "head"
-        assert uistate.jogger.axes == "xy"
+        assert uistate.jogger.type == "head_xy"
         assert uistate.measurement
         assert uistate.measurement.camera == "top"
         assert uistate.measurement.error is None
@@ -509,7 +510,7 @@ def test_check_fiducial_manually_set_position(activity_factory: ActivityFactoryF
     assert uistate.check_boards.fiducial.name == "FID1"
 
     # Jog the machine and then manually set the fiducial position.
-    activity.jog_xy("head", Vec2(100, 100))
+    activity.jog_xy((100, 100))
     activity.answer_prompt("manual")
 
     # Check that it saved the manual position

@@ -10,8 +10,8 @@
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Mapping
-from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import override
 
@@ -20,7 +20,7 @@ from loglady import Logger
 from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.events import Emitter
-from glimmer.common.geometry import Vec2
+from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.dogfood.core import workflow
 from glimmer.dogfood.models import PhotonFeeders
 from glimmer.dogfood.models.job import Job
@@ -48,14 +48,15 @@ from .types import (
     FiducialToCheck,
     IProvider,
     Jogger,
-    Measurement,
+    JoggerType,
+    MeasurementState,
     NozzleName,
     NozzleToCheck,
     State,
 )
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class WorkflowActions(IActions):
     provider: IProvider = field(repr=False)
 
@@ -63,10 +64,20 @@ class WorkflowActions(IActions):
     state: State = field(repr=False)
     on_state_changed: Emitter[State] = field(init=False, repr=False, default_factory=Emitter)
 
+    jogger: Jogger | None = field(init=False, default=None, repr=False)
+
     _log: Logger = field(init=False, repr=False, default_factory=lambda: logging.bind(prefix="preflight.actions"))
 
     def notify_state_changed(self):
+        self.state.jogger = self.jogger.state if self.jogger is not None else None
         self.on_state_changed.fire(self.state)
+
+    def create_jogger(self, type: JoggerType, **kwargs):
+        self.jogger = Jogger.create(self.pnp, type=type, **kwargs)
+        self.jogger.on_state_changed.event(lambda _: self.notify_state_changed())
+
+    def clear_jogger(self):
+        self.jogger = None
 
     @property
     def job(self) -> Job:
@@ -119,13 +130,15 @@ class WorkflowActions(IActions):
     @override
     def on_start_check_visual_home(self) -> None:
         self.state.progression.check_visual_home = "pending"
+        self.create_jogger(JoggerType.head_xy, initial_xyz=(*self.pnp.settings.homing_fiducial_position, 0))
         self.notify_state_changed()
 
     @workflow.action
     @override
     def on_finish_check_visual_home(self, *, skipped: bool = False) -> None:
         self.state.progression.check_visual_home = "skipped" if skipped else "complete"
-        self._clear_measurement()
+        self.clear_jogger()
+        self.state.measurement = None
         self.notify_state_changed()
 
     @override
@@ -135,9 +148,13 @@ class WorkflowActions(IActions):
     @workflow.action
     @override
     def visual_home(self) -> bool:
-        with self._measurement_context(camera="top", jogger=Jogger.create_head_xy(), uncalibrated=True) as ctx:
+        assert self.jogger is not None
+
+        with self._measurement_context(camera="top") as ctx:
             try:
-                result = self.pnp.calibrate_xy(use_current_position=ctx.was_jogged)
+                result = self.pnp.calibrate_xy(
+                    use_current_position=self.jogger.state.was_jogged,
+                )
 
             except (PickAndPlaceError, DetectionError) as err:
                 # TODO: This should still be added to the report.
@@ -145,7 +162,7 @@ class WorkflowActions(IActions):
                 return False
 
             else:
-                ctx.image = result.annotated_image
+                ctx.result_image = result.annotated_image
                 ctx.position = result.final_position
                 self.report.add(VisuallyHomed.create_from_result(result))
                 return True
@@ -186,27 +203,41 @@ class WorkflowActions(IActions):
     @override
     def on_start_check_nozzle(self, nozzle: NozzleToCheck) -> None:
         self.state.check_nozzles.nozzle = nozzle
+        self.create_jogger(
+            JoggerType.nozzle_xy,
+            nozzle=nozzle.name,
+            initial_xyz=(*self.pnp.bottom_camera_position(), self.pnp.settings.bottom_camera.focal_plane_z),
+        )
         self.notify_state_changed()
 
     @workflow.action
     @override
     def calibrate_nozzle_offset(self, nozzle: NozzleToCheck) -> bool:
-        self.pnp.move_nozzle_to_bottom_camera(nozzle.name)
+        assert self.jogger is not None
 
-        with self._measurement_context(camera="bottom", jogger=Jogger.create_nozzle_xy(nozzle.name)) as ctx:
+        if not self.jogger.state.was_jogged:
+            self.pnp.move_nozzle_to_bottom_camera(nozzle.name)
+            self.jogger.capture_initial_position()
+            use_current_position = False
+        else:
+            use_current_position = True
+
+        with self._measurement_context(camera="bottom") as ctx:
             try:
-                result = self.pnp.calibrate_nozzle_offset(nozzle.name, use_current_position=ctx.was_jogged)
+                result = self.pnp.calibrate_nozzle_offset(
+                    nozzle.name,
+                    use_current_position=use_current_position,
+                )
 
             except (PickAndPlaceError, DetectionError) as err:
                 # TODO: This should still be added to the report.
-                ctx.error = err
+                ctx.finish(err)
                 return False
 
             else:
                 # TODO: pnp.calibrate_nozzle_offset should return offset in the result so we don't have to dig for it.
                 nozzle.offset = self.pnp.settings.nozzles[nozzle.name].offset
-                ctx.image = result.annotated_image
-                ctx.position = result.final_position
+                ctx.finish(result.annotated_image, final_position=result.final_position)
                 self.report.add(
                     CalibratedNozzleOffset.create_from_result(result=result, nozzle=nozzle.name, offset=nozzle.offset)
                 )
@@ -219,19 +250,37 @@ class WorkflowActions(IActions):
         datum_xy = self.pnp.settings.homing_fiducial_position
         datum_z = self.pnp.settings.workplane_z
 
-        self._clear_measurement()
-        self.state.jogger = Jogger.create_nozzle_xyz(nozzle=nozzle.name)
         self.pnp.move_nozzle_xy(nozzle.name, *datum_xy, safe_z=True)
         self.pnp.move_nozzle_z(nozzle.name, datum_z)
+        self.create_jogger(
+            JoggerType.nozzle_xyz,
+            nozzle=nozzle.name,
+            initial_xyz=(*datum_xy, datum_z),
+        )
+
+        self.state.measurement = None
         self.notify_state_changed()
 
     @workflow.action
     @override
     def save_nozzle_offset(self, nozzle: NozzleToCheck) -> None:
-        if self.state.jogger is not None and self.state.jogger.was_jogged:
-            datum_xy: Vec2 = self.pnp.settings.homing_fiducial_position
-            calibrated_offset = self.pnp.settings.nozzles[nozzle.name].offset
-            manual_offset = datum_xy - self.pnp.head_position()
+        if self.jogger is not None and self.jogger.state.was_jogged:
+            match self.jogger.state.type:
+                case JoggerType.nozzle_xy:
+                    # Adjusted offset during visual calibration
+                    camera_xy: Vec2 = self.pnp.bottom_camera_position()
+                    calibrated_offset = self.pnp.settings.nozzles[nozzle.name].offset
+                    manual_offset = camera_xy - self.pnp.head_position()
+
+                case JoggerType.nozzle_xyz:
+                    # Adjust offset during datum board check
+                    datum_xy: Vec2 = self.pnp.settings.homing_fiducial_position
+                    calibrated_offset = self.pnp.settings.nozzles[nozzle.name].offset
+                    manual_offset = datum_xy - self.pnp.head_position()
+
+                case _:
+                    msg = "invalid jogger type"
+                    raise AssertionError(msg)
 
             self._log.info(
                 "manually setting nozzle offset",
@@ -250,7 +299,8 @@ class WorkflowActions(IActions):
         nozzle.offset = self.pnp.settings.nozzles[nozzle.name].offset
 
         self.state.check_nozzles.nozzles[nozzle.name] = nozzle
-        self.state.jogger = None
+        self.state.measurement = None
+        self.clear_jogger()
         self.notify_state_changed()
 
     @workflow.action
@@ -259,7 +309,8 @@ class WorkflowActions(IActions):
         nozzle.was_checked = True
         self.state.check_nozzles.nozzles[nozzle.name] = nozzle
         self.state.check_nozzles.nozzle = None
-        self._clear_measurement()
+        self.state.measurement = None
+        self.clear_jogger()
         self.notify_state_changed()
 
     @workflow.action
@@ -322,6 +373,7 @@ class WorkflowActions(IActions):
     @override
     def on_start_check_feeder(self, feeder: FeederToCheck) -> None:
         self.state.check_feeders.feeder = feeder
+        self.create_jogger(JoggerType.pick_xyz, nozzle=feeder.nozzle)
         self.notify_state_changed()
 
     @workflow.action
@@ -340,11 +392,10 @@ class WorkflowActions(IActions):
     def move_to_feeder_pick_xyz(self, feeder: FeederToCheck):
         xyz = feeder.pick_xyz or self.pnp.nozzle_position(feeder.nozzle)
 
-        self.state.jogger = Jogger.create_nozzle_xyz(nozzle=feeder.nozzle)
-        self.notify_state_changed()
-
         self.pnp.move_nozzle_xy(feeder.nozzle, *xyz.xy, safe_z=True)
         self.pnp.move_nozzle_z(feeder.nozzle, xyz.z)
+        self.create_jogger(JoggerType.pick_xyz, nozzle=feeder.nozzle, initial_xyz=xyz)
+
         self.notify_state_changed()
 
     @workflow.action
@@ -371,7 +422,7 @@ class WorkflowActions(IActions):
         feeder.was_checked = not skipped
         self.state.check_feeders.feeders[feeder.name] = feeder
         self.state.check_feeders.feeder = None
-        self._clear_measurement()
+        self.clear_jogger()
         self.notify_state_changed()
 
     @workflow.action
@@ -379,7 +430,7 @@ class WorkflowActions(IActions):
     def on_finish_check_feeders(self, *, skipped: bool = False) -> None:
         self.state.progression.check_feeders = "skipped" if skipped else "complete"
         self.state.check_feeders.feeder = None
-        self._clear_measurement()
+        self.clear_jogger()
         self.notify_state_changed()
 
     #
@@ -423,18 +474,25 @@ class WorkflowActions(IActions):
     @override
     def on_start_check_fiducial(self, fiducial: FiducialToCheck) -> None:
         self.state.check_boards.fiducial = fiducial
+        self.create_jogger(
+            JoggerType.head_xy,
+        )
         self.notify_state_changed()
 
     @workflow.action
     @override
     def on_finish_check_fiducial(self, fiducial: FiducialToCheck) -> None:
         self.state.check_boards.fiducial = None
-        self._clear_measurement()
+        self.clear_jogger()
+        self.state.measurement = None
         self.notify_state_changed()
 
     @workflow.action
     @override
     def measure_board_fiducial(self, fiducial: FiducialToCheck) -> bool:
+        jogger = self.jogger
+        assert jogger is not None
+
         job_board = self.job.boards[fiducial.board_name]
 
         # NOTE: This is kind gross right now because fiducial can be mutated outside of the normal flow by the user
@@ -452,30 +510,30 @@ class WorkflowActions(IActions):
         )
         seeker = self.pnp.create_fiducial_seeker(detection_fn=detector)
 
-        with self._measurement_context("top", Jogger.create_head_xy()) as ctx:
-            starting_position = rough_position if not ctx.was_jogged else self.pnp.head_position()
-            ctx.return_position = starting_position
+        starting_position = rough_position if not jogger.state.was_jogged else self.pnp.head_position()
+        jogger.set_initial_position((*starting_position, 0))
 
-            self._log.info(
-                "measuring board fiducial",
-                board=fiducial.board_name,
-                fiducial=fiducial.name,
-                diameter_mm=fiducial.diameter,
-                light_sensitivity=fiducial.light_sensitivity,
-                starting_position=starting_position,
-            )
+        self._log.info(
+            "measuring board fiducial",
+            board=fiducial.board_name,
+            fiducial=fiducial.name,
+            diameter_mm=fiducial.diameter,
+            light_sensitivity=fiducial.light_sensitivity,
+            starting_position=starting_position,
+        )
 
+        with self._measurement_context("top") as ctx:
             try:
                 result = seeker.seek(starting_position=starting_position)
 
             except (PickAndPlaceError, DetectionError) as err:
                 # TODO: This should still be added to the report.
-                ctx.error = err
+                ctx.finish(err)
                 return False
 
-            world_position = result.final_position
-            ctx.image = result.annotated_image
-            ctx.position = world_position
+            else:
+                world_position = result.final_position
+                ctx.finish(result.annotated_image, final_position=result.final_position)
 
         job_board.add_fiducial_measurement(
             fiducial_name=fiducial.name,
@@ -543,7 +601,6 @@ class WorkflowActions(IActions):
         board.was_checked = not skipped
         self.state.check_boards.boards[board.name] = board
         self.state.check_boards.board = None
-        self._clear_measurement()
         self.notify_state_changed()
 
     @workflow.action
@@ -551,7 +608,6 @@ class WorkflowActions(IActions):
     def on_finish_check_boards(self, *, skipped: bool = False) -> None:
         self.state.progression.check_boards = "skipped" if skipped else "complete"
         self.state.check_boards.board = None
-        self._clear_measurement()
         self.notify_state_changed()
 
     #
@@ -572,88 +628,64 @@ class WorkflowActions(IActions):
         self.state.cancelled = not continue_
         self.notify_state_changed()
 
-    #
-    # Helpers
-    #
+    @contextlib.contextmanager
+    def _measurement_context(self, camera: CameraName):
+        ctx = _MeasurementContext()
 
-    @contextmanager
-    def _measurement_context(self, camera: CameraName, jogger: Jogger, *, uncalibrated: bool = False):
-        was_jogged = self._start_measurement(jogger=jogger)
-        ctx = _MeasurementContext(
-            was_jogged=was_jogged,
-            camera=camera,
-            jogger=jogger,
-            uncalibrated=uncalibrated,
-            return_position=self.pnp.head_position(),
-        )
+        self.state.measurement = None
+        self.notify_state_changed()
 
         try:
             yield ctx
+
         finally:
-            self._finish_measurement(ctx)
+            if (image := ctx.image) is not None:
+                self.provider.set_vision_snapshot(image)
 
-    def _start_measurement(self, jogger: Jogger) -> bool:
-        was_jogged = self.state.jogger.was_jogged if self.state.jogger else False
-        self.state.jogger = jogger
-        self.state.measurement = None
-        self.notify_state_changed()
-        return was_jogged
+            if self.jogger is not None:
+                self.jogger.update_state()
+                if ctx.error is not None:
+                    self.jogger.jog_back_to_initial_position()
 
-    def _finish_measurement(self, context: _MeasurementContext):
-        if context.position is None:
-            match name := context.jogger.name:
-                case "head":
-                    context.position = self.pnp.head_position()
-                case "left" | "right":
-                    context.position = self.pnp.nozzle_position(name).xy
+            self.state.measurement = MeasurementState(
+                camera=camera,
+                position=ctx.position,
+                error=str(ctx.error) if ctx.error else None,
+                has_image=ctx.image is not None,
+            )
 
-        if (image := context.image_or_error_image) is not None:
-            self.provider.set_vision_snapshot(image)
-
-        self.state.jogger = context.jogger
-        self.state.measurement = context.to_measurement()
-
-        # If there was a measurement error, move back to the initial position. This is less jarring when retrying,
-        # as the visual seek can end up moving far from the starting position and then the user has to manually jog back
-        # to where they were.
-        # TODO: Replace this with a push/pop/context manager?
-        if context.error is not None and context.return_position is not None:
-            if context.uncalibrated:
-                self.pnp.move_xy_uncalibrated(*context.return_position)
-            else:
-                self.pnp.move_xy(*context.return_position)
-
-        self.notify_state_changed()
-
-    def _clear_measurement(self):
-        self.state.jogger = None
-        self.state.measurement = None
-        self.notify_state_changed()
+            self.notify_state_changed()
 
 
 @dataclass(kw_only=True)
 class _MeasurementContext:
-    was_jogged: bool
-    camera: CameraName
-    jogger: Jogger
-    return_position: Vec2 | None = None
-    image: SupportsToImage | None = None
-    error: PickAndPlaceError | DetectionError | None = None
     position: Vec2 | None = None
-    uncalibrated: bool = False
+    result_image: IImageBitmap | SupportsToImage | None = None
+    error: PickAndPlaceError | DetectionError | None = None
 
     @property
-    def image_or_error_image(self) -> IImageBitmap | SupportsToImage | None:
-        if self.image is not None:
-            return self.image
+    def image(self) -> IImageBitmap | SupportsToImage | None:
+        if self.result_image is not None:
+            return self.result_image
         if self.error is not None and isinstance(self.error, DetectionError):
             return self.error.image
         return None
 
-    def to_measurement(self) -> Measurement:
-        return Measurement(
-            camera=self.camera,
-            position=self.position or Vec2(0, 0),
-            error=str(self.error) if self.error else None,
-            has_image=self.image_or_error_image is not None,
-        )
+    @property
+    def error_image(self) -> IImageBitmap | SupportsToImage | None:
+        if self.error is not None and isinstance(self.error, DetectionError):
+            return self.error.image
+        return None
+
+    def finish(
+        self,
+        image_or_error: IImageBitmap | SupportsToImage | PickAndPlaceError | DetectionError,
+        final_position: Vec2Like | None = None,
+    ):
+        match image_or_error:
+            case Exception():
+                self.error = image_or_error
+            case SupportsToImage() | IImageBitmap():
+                self.result_image = image_or_error
+
+        self.position = Vec2(final_position) if final_position is not None else None

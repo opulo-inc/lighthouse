@@ -12,7 +12,7 @@ from typing import Literal, Protocol
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.core.workflow import HandlerAction, IAction
-from glimmer.dogfood.models import prompt
+from glimmer.dogfood.models import jogger, prompt
 from glimmer.dogfood.models.job import Job
 from glimmer.dogfood.models.photon_feeders import PhotonFeeders
 from glimmer.pnp.board_pose import BoardPose
@@ -22,6 +22,9 @@ InvalidAnswerError = prompt.InvalidAnswerError
 PromptState = prompt.State
 Prompt = prompt.Prompt
 IPrompt = prompt.IPrompt
+JoggerType = jogger.JoggerType
+JoggerState = jogger.State
+Jogger = jogger.Jogger
 
 
 class IProvider(Protocol):
@@ -56,8 +59,8 @@ class State:
     progression: Progression = field(default_factory=lambda: Progression())
 
     # Common step state
-    jogger: Jogger | None = None
-    measurement: Measurement | None = None
+    jogger: jogger.State | None = None
+    measurement: MeasurementState | None = None
 
     # Step-specific state
     check_nozzles: CheckNozzlesState = field(default_factory=lambda: CheckNozzlesState())
@@ -82,35 +85,14 @@ type CameraName = Literal["top", "bottom"]
 
 
 @dataclass(kw_only=True)
-class Measurement:
+class MeasurementState:
     camera: CameraName
-    position: Vec2
+    position: Vec2 | None = None
     error: str | None = None
     has_image: bool = False
 
 
 type NozzleName = Literal["left", "right"]
-type JoggerName = Literal["left", "right", "head"]
-type JoggerAxes = Literal["xy", "xyz"]
-
-
-@dataclass(kw_only=True)
-class Jogger:
-    name: JoggerName
-    axes: JoggerAxes | None = None
-    was_jogged: bool = False
-
-    @classmethod
-    def create_head_xy(cls):
-        return cls(name="head", axes="xy")
-
-    @classmethod
-    def create_nozzle_xy(cls, nozzle: NozzleName):
-        return cls(name=nozzle, axes="xy")
-
-    @classmethod
-    def create_nozzle_xyz(cls, nozzle: NozzleName):
-        return cls(name=nozzle, axes="xyz")
 
 
 @dataclass(kw_only=True)
