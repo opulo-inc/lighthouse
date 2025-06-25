@@ -568,6 +568,14 @@ class PickAndPlace:
         nozzle_.has_part_pose = False
         self._update_state(nozzles=nozzles)
 
+    def get_part_pose(self, nozzle: str) -> tuple[Vec2, Angle] | None:
+        nozzles = self.state().nozzles
+        nozzle_ = nozzles[nozzle]
+        if not nozzle_.has_part_pose:
+            return None
+
+        return nozzle_.part_offset, nozzle_.part_rotation
+
     def has_part_pose(self, nozzle: str) -> bool:
         """True if the nozzle has a posed (aligned) part."""
         self._check(nozzle=nozzle)
