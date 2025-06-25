@@ -62,7 +62,7 @@ class BottomCameraCalibrator:
 
         self.initial_seek_result: VisualSeekResult | None
         self.pattern_results: list[nozzle_detection.NozzleDetectionResult] = []
-        self._image_size = (0, 0)
+        self._image_size: tuple[int, int] = (0, 0)
         self._world_positions: list[Vec2] = []
         self._image_positions: list[Vec2] = []
 
@@ -112,8 +112,8 @@ class BottomCameraCalibrator:
             self.robot.move(*xy)
 
             image = self.robot.capture_image()
-            self._image_size = Vec2(image.width, image.height)
-            image_center = self._image_size.scale(0.5)
+            self._image_size = (image.width, image.height)
+            image_center = Vec2(self._image_size).scale(0.5)
             result = self.nozzle_detector(image)
 
             # HACK: Somewhat- perhaps there's a cleaner way to do this.
