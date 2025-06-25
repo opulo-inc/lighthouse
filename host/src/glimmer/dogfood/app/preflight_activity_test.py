@@ -199,11 +199,13 @@ def test_check_nozzles(activity_factory: ActivityFactoryFixture, cameraio_shell)
     )
     assert pnp.nozzle_position("left").is_close(datum_position)
 
+    # jog the z to change the workplane z
+    activity.jog_xyz("left", (*datum_position, 6))
+
     # confirming should save the offset and move to the right nozzle.
     activity.answer_prompt("confirm")
-    assert pnp.settings.nozzles["left"].offset.is_close(original_left_offset, 1e-3), (
-        "should not have changed the offset if not jogged during the datum check"
-    )
+    assert pnp.settings.nozzles["left"].offset.is_close(original_left_offset, 1e-3)
+    assert pnp.settings.workplane_z == 6, "should have updated the workplane z"
 
     # Camera check
     # TODO: Check that this was run.

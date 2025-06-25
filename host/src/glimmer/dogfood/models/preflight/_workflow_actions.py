@@ -217,7 +217,7 @@ class WorkflowActions(IActions):
     @override
     def move_nozzle_to_datum(self, nozzle: NozzleToCheck) -> None:
         datum_xy = self.pnp.settings.homing_fiducial_position
-        datum_z = self.pnp.settings.workplane_z + 1
+        datum_z = self.pnp.settings.workplane_z
 
         self._clear_measurement()
         self.state.jogger = Jogger.create_nozzle_xyz(nozzle=nozzle.name)
@@ -242,7 +242,13 @@ class WorkflowActions(IActions):
 
             self.pnp.settings.nozzles[nozzle.name].offset = manual_offset
 
+        # If checking the left nozzle, set the workplane Z to the nozzle's Z.
+        if nozzle.name == "left":
+            self.pnp.settings.workplane_z = self.pnp.nozzle_position("left").z
+            self._log.info("set workplane z from left nozzle", workplane_z=self.pnp.settings.workplane_z)
+
         nozzle.offset = self.pnp.settings.nozzles[nozzle.name].offset
+
         self.state.check_nozzles.nozzles[nozzle.name] = nozzle
         self.state.jogger = None
         self.notify_state_changed()
