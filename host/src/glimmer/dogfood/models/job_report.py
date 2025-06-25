@@ -27,7 +27,7 @@ from glimmer.pnp.visual_seeker import VisualSeekResult
 from glimmer.vision import Checkpoint, VisionImage
 
 from .config import Config
-from .job_config import JobConfig
+from .job_config import JobConfig, PartConfig
 
 
 @dataclass(kw_only=True)
@@ -300,9 +300,11 @@ class PickedPart(TimelineItem):
 @dataclass(frozen=True, kw_only=True, slots=True)
 class VisuallyAlignedPart(TimelineItem):
     type: str = field(init=False, default="visually_aligned_part")
+    part: PartConfig
     board_name: str
     placement_reference: str
     nozzle: str
+    part_pose: tuple[Vec2, Angle]
 
     target_rotation: Angle
     angular_tolerance: Angle
@@ -322,15 +324,20 @@ class VisuallyAlignedPart(TimelineItem):
     @classmethod
     def create_from_result(
         cls,
+        *,
         result: PartAlignmentResult,
+        part: PartConfig,
         board_name: str,
         placement_reference: str,
         nozzle: str,
+        part_pose: tuple[Vec2, Angle],
     ) -> VisuallyAlignedPart:
         return cls(
+            part=part,
             board_name=board_name,
             placement_reference=placement_reference,
             nozzle=nozzle,
+            part_pose=part_pose,
             target_rotation=result.target_rotation,
             angular_tolerance=Angle(degrees=result.angular_tolerance),
             linear_tolerance=result.linear_tolerance,
@@ -347,11 +354,26 @@ class VisuallyAlignedPart(TimelineItem):
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class NonvisuallyAlignedPart(TimelineItem):
+class ManuallyAlignedPart(TimelineItem):
     type: str = field(init=False, default="nonvisually_aligned_part")
+    part: PartConfig
     board_name: str
     placement_reference: str
     nozzle: str
+    part_pose: tuple[Vec2, Angle]
+    target_rotation: Angle
+    nozzle_position: Vec2
+    nozzle_rotation: Angle
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class NonvisuallyAlignedPart(TimelineItem):
+    type: str = field(init=False, default="nonvisually_aligned_part")
+    part: PartConfig
+    board_name: str
+    placement_reference: str
+    nozzle: str
+    part_pose: tuple[Vec2, Angle]
     target_rotation: Angle
     nozzle_position: Vec2
     nozzle_rotation: Angle
