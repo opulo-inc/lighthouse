@@ -205,9 +205,8 @@ class WorkflowActions(IActions):
 
     @workflow.action
     @override
-    def place(self, nozzle: str, xy: Vec2) -> None:
-        # TODO: Use part height?
-        xyz = Vec3(xy.x, xy.y, self.pnp.settings.workplane_z)
+    def place(self, nozzle: str, xy: Vec2, thickness: float) -> None:
+        xyz = Vec3(xy.x, xy.y, self.pnp.settings.workplane_z + thickness)
         self.pnp.place_posed_part(
             nozzle=nozzle,
             x=xyz.x,
