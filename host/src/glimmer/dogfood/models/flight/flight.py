@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from glimmer.common.events import Emitter
-from glimmer.dogfood.models.preflight.types import JoggerName
+from glimmer.common.geometry import AngleOrDegrees, Vec2Like, Vec3Like
 
 from ._workflow_manager import WorkflowManager
 from .types import IProvider, PromptState, State
@@ -41,10 +41,17 @@ class Flight:
     def answer_prompt(self, answer: str) -> PromptState:
         return self._workflow_manager.answer_prompt(answer)
 
-    def set_part_detection_options(self):
-        self._notify_state_changed()
+    def jog_xyr(self, xy: Vec2Like, r: AngleOrDegrees):
+        jogger = self._workflow_manager.actions.jogger
+        assert jogger is not None
+        jogger.jog_xyr(xy, r)
 
-    def on_jog(self, jogger: JoggerName) -> None:
-        # if self.state.jogger is not None:
-        #     self.state.jogger.was_jogged = True
+    def jog_xyz(self, xyz: Vec3Like):
+        jogger = self._workflow_manager.actions.jogger
+        assert jogger is not None
+        jogger.jog_xyz(xyz)
+
+    def set_part_detection_options(self, light_sensitivity: float):
+        assert self.state.part
+        self.state.part.light_sensitivity = light_sensitivity
         self._notify_state_changed()

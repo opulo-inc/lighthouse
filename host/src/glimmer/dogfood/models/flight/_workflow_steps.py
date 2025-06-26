@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol, cast
 
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.dogfood.models import PartConfig
@@ -92,16 +92,51 @@ class WorkflowSteps:
         await self.actions.pick(part.nozzle, pick_xyz)
 
     async def align(self, placement: PlaceablePlacement, report_context: dict[str, str]) -> bool:
+        if placement.part.use_visual_align:
+            return await self.visual_align(placement, report_context=report_context)
+
+        return await self.nonvisual_align(placement, report_context=report_context)
+
+    async def visual_align(self, placement: PlaceablePlacement, report_context: dict[str, str]):
         part = placement.part
         nozzle = part.nozzle
         target_rotation = placement.pose.world_rotation
 
-        if placement.part.use_visual_align:
-            await self._report_progress(M.visually_aligning_part, **report_context)
-            return await self.actions.visual_align(nozzle=nozzle, part_config=part, target_rotation=target_rotation)
+        await self._report_progress(M.visually_aligning_part, **report_context)
+
+        while True:
+            result = await self.actions.visual_align(nozzle=nozzle, part_config=part, target_rotation=target_rotation)
+
+            if not result:
+                resp = await self.prompt.prompt(M.retry_visual_align, ("skip", "manual", "retry"))
+            else:
+                resp = await self.prompt.prompt(M.confirm_visual_align, ("skip", "manual", "retry", "confirm"))
+
+            match resp:
+                case "skip":
+                    return False
+                case "retry":
+                    continue
+                case "confirm":
+                    break
+                case "manual":
+                    await self.actions.manual_align(nozzle=nozzle, part_config=part, target_rotation=target_rotation)
+                    break
+                case _:
+                    raise ValueError
+
+        return True
+
+    async def nonvisual_align(self, placement: PlaceablePlacement, report_context: dict[str, str]) -> bool:
+        part = placement.part
+        nozzle = part.nozzle
+        target_rotation = placement.pose.world_rotation
 
         await self._report_progress(M.nonvisually_aligning_part, **report_context)
-        return await self.actions.nonvisual_align(nozzle=nozzle, target_rotation=target_rotation)
+
+        success = await self.actions.nonvisual_align(nozzle=nozzle, part_config=part, target_rotation=target_rotation)
+
+        return success
 
     async def place(self, placement: PlaceablePlacement, report_context: dict[str, str]):
         nozzle = placement.part.nozzle
@@ -118,6 +153,15 @@ class WorkflowSteps:
         await self.actions.set_context(context)
         return await self.prompt.bool(message, ("continue",), "continue")
 
+    async def _manual_or_retry_or_skip(self, message: M) -> Literal["manual", "retry"]:
+        # TODO: It's probably possible to have prompt be generic against options, obviating the need for cast.
+        response = await self.prompt.prompt(message, ("manual", "retry"))
+        return cast(Literal["manual", "retry"], response)
+
+    async def _manual_or_retry_or_confirm(self, message: M) -> Literal["manual", "retry", "confirm"]:
+        response = await self.prompt.prompt(message, ("manual", "retry", "confirm"))
+        return cast(Literal["manual", "retry", "confirm"], response)
+
 
 class IActions(Protocol):
     def boards(self) -> dict[str, Board]: ...
@@ -128,7 +172,8 @@ class IActions(Protocol):
     async def feed_part(self, part_name: str) -> Vec3: ...
     async def pick(self, nozzle: str, xyz: Vec3) -> None: ...
     async def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> bool: ...
-    async def nonvisual_align(self, nozzle: str, target_rotation: Angle) -> bool: ...
+    async def nonvisual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> bool: ...
+    async def manual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle): ...
     async def place(self, nozzle: str, xy: Vec2, thickness: float) -> None: ...
     async def discard(self, nozzle: str) -> None: ...
     async def set_complete(self): ...

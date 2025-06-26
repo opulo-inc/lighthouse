@@ -12,7 +12,7 @@ from typing import Protocol
 
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.dogfood.core.workflow import HandlerAction, IAction
-from glimmer.dogfood.models import prompt
+from glimmer.dogfood.models import PartConfig, jogger, prompt
 from glimmer.dogfood.models.job import Job
 from glimmer.dogfood.models.photon_feeders import PhotonFeeders
 from glimmer.pnp.pnp import PickAndPlace
@@ -48,6 +48,9 @@ class State:
     action: Action | None = None
     prompt: PromptState = field(default_factory=PromptState)
 
+    jogger: jogger.State | None = None
+
+    part: PartConfig | None = None
     context: ProgressContext | None = field(default=None)
 
 
@@ -59,13 +62,15 @@ class ProgressMessage(enum.StrEnum):
     not_started = enum.auto()
     on_board = enum.auto()
     on_placement = enum.auto()
-    parking = enum.auto()
-    done = enum.auto()
     feeding_part = enum.auto()
     picking_part = enum.auto()
     visually_aligning_part = enum.auto()
+    retry_visual_align = enum.auto()
+    confirm_visual_align = enum.auto()
     nonvisually_aligning_part = enum.auto()
     placing_part = enum.auto()
+    parking = enum.auto()
+    done = enum.auto()
 
 
 def assert_progress(

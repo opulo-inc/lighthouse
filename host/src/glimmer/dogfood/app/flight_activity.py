@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import ClassVar, override
 
 from glimmer.common.dataclasses_ext import shallow_asdict
+from glimmer.common.geometry import AngleOrDegrees, Vec2Like, Vec3Like
 from glimmer.dogfood.core.activity import IActivity
 from glimmer.dogfood.models.flight import Flight, Provider
 from glimmer.dogfood.models.flight import State as FlightState
@@ -63,11 +64,22 @@ class FlightActivity(IActivity):
         self._flight.cleanup_workflow()
         self._notify_state_changed()
 
-    def advance(self) -> None:
-        self._flight.answer_prompt("continue")
-        if self._flight.state.complete:
+    def answer_prompt(self, response: str = "continue") -> None:
+        self._flight.answer_prompt(response)
+
+        state = self._flight.state
+        if state.complete:
             self._handle_workflow_finished()
 
     def cancel(self) -> None:
         self._flight.cancel_workflow()
         self.context.activity_manager.change_activity("default")
+
+    def jog_xyr(self, xy: Vec2Like, r: AngleOrDegrees):
+        self._flight.jog_xyr(xy, r)
+
+    def jog_xyz(self, xyz: Vec3Like):
+        self._flight.jog_xyz(xyz)
+
+    def set_part_detection_options(self, *, light_sensitivity: float) -> None:
+        self._flight.set_part_detection_options(light_sensitivity=light_sensitivity)

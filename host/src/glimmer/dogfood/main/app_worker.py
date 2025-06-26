@@ -81,7 +81,7 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
         get_activity=lambda: app.activity,
         activity_type=FlightActivity,
     )
-    binder(FlightActivity.advance)
+    binder(FlightActivity.answer_prompt)
     binder(FlightActivity.cancel)
 
 

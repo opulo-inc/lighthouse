@@ -6,9 +6,11 @@ from __future__ import annotations
 
 from types import EllipsisType
 
+import numpy as np
 import pytest
 
 from glimmer.common import resources
+from glimmer.common.geometry import Vec2
 from glimmer.dogfood.core.flight_simulation import FlightSimulation
 from glimmer.dogfood.models.flight import ProgressMessage as M
 from glimmer.dogfood.models.flight import assert_progress as flight_assert_progress
@@ -54,14 +56,14 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
         M.on_board,
         board_name="ftp",
     )
-    activity.advance()
+    activity.answer_prompt()
     assert_progress(
         activity,
         M.on_placement,
         board_name="ftp",
         placement_reference="D1",
     )
-    activity.advance()
+    activity.answer_prompt()
     assert_progress(
         activity,
         M.feeding_part,
@@ -70,7 +72,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
         part_name="LED_1",
         nozzle="left",
     )
-    activity.advance()
+    activity.answer_prompt()
     assert_progress(
         activity,
         M.picking_part,
@@ -80,7 +82,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
         nozzle="left",
         pick_xyz=...,
     )
-    activity.advance()
+    activity.answer_prompt()
     assert_progress(
         activity,
         M.visually_aligning_part,
@@ -89,7 +91,22 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
         part_name="LED_1",
         nozzle="left",
     )
-    activity.advance()
+
+    # Should prompt the user to check the alignment
+    activity.answer_prompt()
+    assert_progress(
+        activity,
+        M.confirm_visual_align,
+        board_name="ftp",
+        placement_reference="D1",
+        part_name="LED_1",
+        nozzle="left",
+    )
+    uistate = activity.get_ui_state()
+    assert uistate.jogger
+
+    # After confirming, should move to placing the part.
+    activity.answer_prompt("confirm")
     assert_progress(
         activity,
         M.placing_part,
@@ -100,7 +117,7 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
     )
 
     # Continuing now will go to the next part.
-    activity.advance()
+    activity.answer_prompt()
     assert_progress(
         activity,
         M.on_placement,
@@ -129,6 +146,60 @@ def test_flight_workflow_single_placement(activity_factory: ActivityFactoryFixtu
 
 
 @pytest.mark.slow
+def test_flight_workflow_single_placement_manual_align(activity_factory: ActivityFactoryFixture):
+    config_path = resources.path("configs/ftp")
+    flight_sim = FlightSimulation.load(simulator=activity_factory.simulator, path=config_path / "simulator.toml")
+    context = activity_factory.create_context(config_path)
+    context.initialize_feeders()
+    pnp = context.lumen.pnp
+    pnp.set_homed()
+    pnp.set_xy_calibrated()
+    activity = activity_factory.create_activity(FlightActivity)
+
+    # Skip forward until the alignment confirmation
+    assert_progress(activity, M.on_board)
+    activity.answer_prompt()
+    assert_progress(activity, M.on_placement)
+    activity.answer_prompt()
+    assert_progress(activity, M.feeding_part)
+    activity.answer_prompt()
+    assert_progress(activity, M.picking_part)
+    activity.answer_prompt()
+    assert_progress(activity, M.visually_aligning_part)
+
+    # Should prompt the user to check the alignment
+    activity.answer_prompt()
+    assert_progress(
+        activity,
+        M.confirm_visual_align,
+        board_name="ftp",
+        placement_reference="D1",
+        part_name="LED_1",
+        nozzle="left",
+    )
+
+    activity.jog_xyr(xy=pnp.nozzle_position("left").xy + Vec2(4, 4), r=45)
+
+    # After confirming, should capture the pose manually
+    activity.answer_prompt("manual")
+
+    assert_progress(activity, M.placing_part)
+    activity.answer_prompt()
+
+    # Check simulator state and make sure a part was grabbed and placed.
+    board = context.job.boards["ftp"]
+    parts_and_poses = [
+        ("LED_1", board.get_local_placement_pose("D1")),
+    ]
+
+    result = flight_sim.check_board_placements(
+        "ftp",
+        parts_and_poses,
+    )
+    assert np.sum(result.error()) >= 1, "should fail placement because of manually setting the pose"
+
+
+@pytest.mark.slow
 @pytest.mark.parametrize("config_name", ["ftp", "ring-light"])
 def test_flight_workflow_full_job(config_name: str, activity_factory: ActivityFactoryFixture):
     config_path = resources.path(f"configs/{config_name}")
@@ -152,10 +223,8 @@ def test_flight_workflow_full_job(config_name: str, activity_factory: ActivityFa
     assert_progress(activity, M.on_board, board_name=config_name)
 
     # Continue the job all the way until the end.
-    while not activity.get_ui_state().complete:
-        # if activity.get_ui_state().prompt.message == "placing_part":
-        #     return
-        activity.advance()
+    while not (uistate := activity.get_ui_state()).complete:
+        activity.answer_prompt("continue" if "continue" in (uistate.prompt.options or []) else "confirm")
 
     # Check placements.
 
