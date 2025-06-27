@@ -12,6 +12,7 @@ import { useSelector } from "@glimmer/common/yrsa";
 import { dogfoodStore } from "../stores/dogfood";
 import styles from "./flight-activity.styles";
 
+import { uppercaseFirstLetter } from "@glimmer/common/string";
 import "./camera-preview";
 
 @element
@@ -29,6 +30,8 @@ export class GlDogfoodFlightActivity extends GlimmerElement {
             return nothing;
         }
         const context = state.context ?? {};
+
+        console.log(state);
 
         return html`<gl-workbench-layout>
             <gl-workbench-header slot="header">
@@ -48,18 +51,39 @@ export class GlDogfoodFlightActivity extends GlimmerElement {
                                     <dd>${value}</dd>
                                 </dl>`;
                             })}
+                            ${this._renderStepButtons(state.prompt.options ?? [])}
                         </div>
-                        <gl-button-group align="right">
-                            <gl-button variant="success" @click=${this._handleAdvanceClick}>Advance</gl-button>
-                        </gl-button-group>
                     </gl-stack>
                 </gl-panel>
             </main>
         </gl-workbench-layout>`;
     }
 
-    private async _handleAdvanceClick() {
-        await dogfoodStore.get().flightAdvance();
+    private _renderStepButtons(options: string[] = []) {
+        const buttons = options.map((option) => this._renderStepButton(option));
+        return html`<gl-button-group align="right" @--button-click=${this._handleStepButtonClick}>
+            <gl-button quiet variant="ghost" @--button-click=${this._handleCancelClick}>Cancel</gl-button>
+            ${buttons}
+        </gl-button-group>`;
+    }
+
+    private _renderStepButton(option: string) {
+        switch (option) {
+            case "confirm":
+                return html`<gl-button variant="success" name="confirm">Confirm</gl-button>`;
+            case "continue":
+                return html`<gl-button variant="success" name="continue">Continue</gl-button>`;
+            case "skip":
+                return html`<gl-button variant="secondary" name="skip">Skip</gl-button>`;
+            case "retry":
+                return html`<gl-button variant="accent" name="retry">Retry</gl-button>`;
+            default:
+                return html`<gl-button name=${option}>${uppercaseFirstLetter(option)}</gl-button>`;
+        }
+    }
+
+    private async _handleStepButtonClick() {
+        // await dogfoodStore.get().flightAdvance();
     }
 
     private async _handleCancelClick() {

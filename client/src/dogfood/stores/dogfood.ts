@@ -200,7 +200,24 @@ export type FlightUIState = {
     complete: boolean;
     action: Action | null;
     prompt: PromptState;
-    context: Record<string, string> | null;
+    jogger?: JoggerState | null;
+    measurement?: FlightMeasurementState | null;
+    context: ProgressContext;
+};
+
+export type ProgressContext = {
+    board_name?: string | null;
+    placement_reference?: string | null;
+    part_name?: string | null;
+    nozzle?: string | null;
+    feeder_name?: string | null;
+    pick_xyz?: [number, number, number] | null;
+    place_xyz?: [number, number, number] | null;
+};
+
+export type FlightMeasurementState = {
+    error: string | null;
+    has_image: boolean;
 };
 
 export type DogfoodState = UIState;
@@ -284,7 +301,9 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
             complete: false,
             action: null,
             prompt: {},
-            context: null,
+            measurement: null,
+            jogger: null,
+            context: {},
         },
         /* actions */
         initialize: () => {
@@ -374,6 +393,9 @@ export const dogfoodStore = create<DogfoodState & DogfoodActions>(({ get, set })
         },
         flightGetProgress: async () => {
             return await connectionCall("dogfood.flight.get_progress", {});
+        },
+        flightAnswerPrompt: async (response: string) => {
+            await connectionCall("dogfood.flight.answer_prompt", { response });
         },
     };
 });
