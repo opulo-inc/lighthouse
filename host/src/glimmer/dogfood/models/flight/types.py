@@ -7,10 +7,10 @@ from __future__ import annotations
 import enum
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from types import EllipsisType
 from typing import Protocol
 
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
+from glimmer.common.geometry import Vec3
 from glimmer.dogfood.core.workflow import HandlerAction, IAction
 from glimmer.dogfood.models import PartConfig, jogger, prompt
 from glimmer.dogfood.models.job import Job
@@ -51,11 +51,25 @@ class State:
     jogger: jogger.State | None = None
 
     part: PartConfig | None = None
-    context: ProgressContext | None = field(default=None)
+    context: ProgressContext = field(default_factory=lambda: ProgressContext())
+    measurement: MeasurementState | None = None
 
 
-# TODO: Make this a proper type
-type ProgressContext = dict[str, str]
+@dataclass(kw_only=True)
+class ProgressContext:
+    board_name: str | None = None
+    placement_reference: str | None = None
+    part_name: str | None = None
+    nozzle: str | None = None
+    feeder_name: str | None = None
+    pick_xyz: Vec3 | None = None
+    place_xyz: Vec3 | None = None
+
+
+@dataclass(kw_only=True)
+class MeasurementState:
+    error: str | None = None
+    has_image: bool = False
 
 
 class ProgressMessage(enum.StrEnum):
@@ -71,27 +85,3 @@ class ProgressMessage(enum.StrEnum):
     placing_part = enum.auto()
     parking = enum.auto()
     done = enum.auto()
-
-
-def assert_progress(
-    state: State,
-    match_message: str,
-    match_context: dict[str, str | EllipsisType] | None = None,
-) -> None:
-    __tracebackhide__ = True
-    prompt = state.prompt
-    assert prompt is not None, "expected prompt, got None"
-    message, context = prompt.message, state.context
-
-    assert message == match_message, f"prompt message {message} did not match {match_message}"
-
-    if match_context is not None:
-        options_context_common = f"expected context to be {match_context!r}, got {context!r}"
-        context = context or {}
-
-        for key, value in match_context.items():
-            assert key in context, f"{options_context_common}, missing key {key!r}"
-            if value is not ...:
-                assert context[key] == value, (
-                    f"{options_context_common}, key {key!r} had value {context[key]!r}, expected {value!r}"
-                )

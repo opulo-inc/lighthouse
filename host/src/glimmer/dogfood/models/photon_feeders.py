@@ -52,14 +52,20 @@ class PhotonFeeders:
                 continue
             yield feeder
 
-    def feed_part(self, part_name: str) -> FeedResult:
+    def feeder_for_part(self, part_name: str) -> PhotonFeeder | None:
         for feeder in self.enabled_feeders():
             if feeder.has_part(part_name):
-                return feeder.feed_part(part_name)
+                return feeder
+        return None
 
-        # TODO: Use a more specific error here.
-        msg = f"no feeders found for part {part_name}"
-        raise RuntimeError(msg)
+    def feed_part(self, part_name: str) -> FeedResult:
+        feeder = self.feeder_for_part(part_name)
+        if feeder is None:
+            # TODO: Use a more specific error here.
+            msg = f"no feeders found for part {part_name}"
+            raise RuntimeError(msg)
+
+        return feeder.feed_part(part_name)
 
 
 @dataclass(kw_only=True)

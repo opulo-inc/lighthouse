@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .flight import Flight
-from .types import IProvider, ProgressMessage, Provider, State, assert_progress
+from .types import IProvider, ProgressMessage, Provider, State
 
 __all__ = [
     "Flight",
@@ -11,5 +11,4 @@ __all__ = [
     "ProgressMessage",
     "Provider",
     "State",
-    "assert_progress",
 ]

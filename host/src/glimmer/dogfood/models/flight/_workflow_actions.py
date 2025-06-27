@@ -34,7 +34,7 @@ from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.vision.part_detection import PartDetector
 
 from ._workflow_steps import IActions
-from .types import IProvider, ProgressContext, State
+from .types import IProvider, MeasurementState, ProgressContext, State
 
 
 @dataclass(kw_only=True)
@@ -76,10 +76,6 @@ class WorkflowActions(IActions):
     def report(self) -> JobReport:
         return self.job.report
 
-    current_board_name: str | None = field(default=None, init=False)
-    current_placement_reference: str | None = field(default=None, init=False)
-    last_feeder_name: str | None = field(default=None, init=False)
-
     @override
     def boards(self) -> dict[str, Board]:
         return self.job.enabled_boards
@@ -98,7 +94,7 @@ class WorkflowActions(IActions):
 
     @override
     def on_board_started(self, board: Board) -> None:
-        self.current_board_name = board.name
+        self.state.context.board_name = board.name
         self.report.add(StartedBoard(board_name=board.name, board_pose=board.pose))
 
     @override
@@ -107,8 +103,10 @@ class WorkflowActions(IActions):
 
     @override
     def on_placement_started(self, placement: PlaceablePlacement) -> None:
-        self.current_board_name = placement.board_name
-        self.current_placement_reference = placement.reference
+        self.state.part = placement.part
+        self.state.context.placement_reference = placement.reference
+        self.state.context.part_name = placement.part.name
+        self.state.context.nozzle = placement.part.nozzle
         self.report.add(
             StartedPlacement(
                 board_name=placement.board_name,
@@ -119,7 +117,13 @@ class WorkflowActions(IActions):
 
     @override
     def on_placement_finished(self, placement: PlaceablePlacement) -> None:
-        self.current_placement_reference = None
+        self.state.context.placement_reference = None
+        self.state.context.nozzle = None
+        self.state.context.part_name = None
+        self.state.context.feeder_name = None
+        self.state.context.pick_xyz = None
+        self.state.context.place_xyz = None
+        self.state.part = None
         self.report.add(
             FinishedPlacement(
                 board_name=placement.board_name,
@@ -132,31 +136,43 @@ class WorkflowActions(IActions):
     def park(self) -> None:
         self.pnp.move_xy(*self.pnp.settings.homing_fiducial_position, safe_z=True)
 
+    @override
+    def on_feed_part_started(self, part_config: PartConfig) -> None:
+        feeder = self.feeders.feeder_for_part(part_config.name)
+        if feeder is not None:
+            self.state.context.feeder_name = feeder.name
+
+    @override
+    def on_feed_part_finished(self, part_config: PartConfig, pick_xyz: Vec3) -> None:
+        self.state.context.pick_xyz = pick_xyz
+
     @workflow.action
     @override
-    def feed_part(self, part_name: str) -> Vec3:
-        result = self.feeders.feed_part(part_name)
+    def feed_part(self, part_config: PartConfig) -> Vec3:
+        result = self.feeders.feed_part(part_config.name)
+        self.state.context.feeder_name = result.feeder_name
         self.report.add(
             FedPart(
-                board_name=self.current_board_name or "",
-                placement_reference=self.current_placement_reference or "",
+                board_name=self.state.context.board_name or "",
+                placement_reference=self.state.context.placement_reference or "",
                 feeder_name=result.feeder_name,
                 pick_xyz=result.pick_xyz,
             )
         )
-        self.last_feeder_name = result.feeder_name
         return result.pick_xyz
 
     @workflow.action
     @override
     def pick(self, nozzle: str, xyz: Vec3) -> None:
+        self.state.context.nozzle = nozzle
+        self.state.context.pick_xyz = xyz
         self.pnp.pick_part(nozzle=nozzle, x=xyz.x, y=xyz.y, z=xyz.z)
         self.report.add(
             PickedPart(
-                board_name=self.current_board_name or "",
-                placement_reference=self.current_placement_reference or "",
+                board_name=self.state.context.board_name or "",
+                placement_reference=self.state.context.placement_reference or "",
                 nozzle=nozzle,
-                feeder_name=self.last_feeder_name or "",
+                feeder_name=self.state.context.feeder_name or "",
                 pick_xyz=xyz,
             )
         )
@@ -164,8 +180,7 @@ class WorkflowActions(IActions):
     @workflow.action
     @override
     def visual_align(self, nozzle: str, part_config: PartConfig, target_rotation: Angle) -> bool:
-        if self.state.part is not part_config:
-            self.state.part = part_config
+        assert self.state.part == part_config
 
         part = self.state.part
         assert part is not None
@@ -176,6 +191,8 @@ class WorkflowActions(IActions):
         )
 
         self.create_jogger(JoggerType.part_xyr)
+        self.state.measurement = None
+        self.notify_state_changed()
 
         try:
             result = self.pnp.align_part(
@@ -187,19 +204,24 @@ class WorkflowActions(IActions):
             err.save_chart("failed.png")
             # TODO: This should be added to the report and to the job.
             self._log.error(msg="Failed to visually align part", nozzle=nozzle, part=part_config)
+            self.provider.set_vision_snapshot(err.image)
+            self.state.measurement = MeasurementState(has_image=True, error=str(err))
             return False
-        except PickAndPlaceError:
+        except PickAndPlaceError as err:
             # TODO: This should be added to the report and to the job.
             self._log.error(msg="Failed to visually align part", nozzle=nozzle, part=part_config)
+            self.state.measurement = MeasurementState(error=str(err))
             return False
         finally:
             self.notify_state_changed()
 
+        self.state.measurement = MeasurementState(has_image=True)
+
         self.report.add(
             VisuallyAlignedPart.create_from_result(
                 part=part_config,
-                board_name=self.current_board_name or "",
-                placement_reference=self.current_placement_reference or "",
+                board_name=self.state.context.board_name or "",
+                placement_reference=self.state.context.placement_reference or "",
                 nozzle=nozzle,
                 result=result,
                 part_pose=self.pnp.get_part_pose(nozzle) or (Vec2.zero(), Angle(degrees=0)),
@@ -217,8 +239,8 @@ class WorkflowActions(IActions):
         self.report.add(
             ManuallyAlignedPart(
                 part=part_config,
-                board_name=self.current_board_name or "",
-                placement_reference=self.current_placement_reference or "",
+                board_name=self.state.context.board_name or "",
+                placement_reference=self.state.context.placement_reference or "",
                 nozzle=nozzle,
                 part_pose=self.pnp.get_part_pose(nozzle) or (Vec2.zero(), Angle(degrees=0)),
                 target_rotation=target_rotation,
@@ -235,8 +257,8 @@ class WorkflowActions(IActions):
         self.report.add(
             NonvisuallyAlignedPart(
                 part=part_config,
-                board_name=self.current_board_name or "",
-                placement_reference=self.current_placement_reference or "",
+                board_name=self.state.context.board_name or "",
+                placement_reference=self.state.context.placement_reference or "",
                 nozzle=nozzle,
                 part_pose=self.pnp.get_part_pose(nozzle) or (Vec2.zero(), Angle(degrees=0)),
                 target_rotation=target_rotation,
@@ -246,12 +268,26 @@ class WorkflowActions(IActions):
         )
         return True
 
+    @override
+    def on_place_started(self, placement: PlaceablePlacement, place_xyz: Vec3) -> None:
+        self.clear_jogger()
+        self.state.context.place_xyz = place_xyz
+
+    @override
+    def on_place_finished(self, placement: PlaceablePlacement) -> None:
+        pass
+
     @workflow.action
     @override
-    def place(self, nozzle: str, xy: Vec2, thickness: float) -> None:
-        self.clear_jogger()
-
+    def get_place_xyz(self, placement: PlaceablePlacement) -> Vec3:
+        thickness = placement.part.thickness
+        xy = placement.pose.world_position
         xyz = Vec3(xy.x, xy.y, self.pnp.settings.workplane_z + thickness)
+        return xyz
+
+    @workflow.action
+    @override
+    def place(self, nozzle: str, xyz: Vec3) -> None:
         self.pnp.place_posed_part(
             nozzle=nozzle,
             x=xyz.x,
@@ -260,8 +296,8 @@ class WorkflowActions(IActions):
         )
         self.report.add(
             PlacedPart(
-                board_name=self.current_board_name or "",
-                placement_reference=self.current_placement_reference or "",
+                board_name=self.state.context.board_name or "",
+                placement_reference=self.state.context.placement_reference or "",
                 nozzle=nozzle,
                 place_xyz=xyz,
             )
