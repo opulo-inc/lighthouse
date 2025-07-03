@@ -36,7 +36,14 @@ class Emitter[**T]:
 
     @property
     def event(self) -> Event[T]:
-        return self._event
+        return self.add_listener
+
+    @property
+    def has_listeners(self) -> bool:
+        return bool(self._listeners)
+
+    def clear(self):
+        self._listeners.clear()
 
     def fire(self, *args: T.args, **kwargs: T.kwargs):
         if not self._listeners:
@@ -54,9 +61,9 @@ class Emitter[**T]:
             msg = "error while executing event listeners"
             raise ExceptionGroup(msg, errs)
 
-    def _event(self, listener: EventCallback[T]) -> RemoveListener:
+    def add_listener(self, listener: EventCallback[T]) -> RemoveListener:
         self._listeners.add(listener)
-        return functools.partial(self._remove_listener, listener)
+        return functools.partial(self.remove_listener, listener)
 
-    def _remove_listener(self, listener):
+    def remove_listener(self, listener):
         self._listeners.discard(listener)
