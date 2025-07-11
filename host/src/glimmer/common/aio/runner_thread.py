@@ -10,7 +10,7 @@ from typing import override
 
 from glimmer.common.threading import BaseThread
 
-from .types import CoroutineLike, EitherFuture
+from .types import AsyncCoroutine, EitherFuture
 
 
 @dataclass
@@ -72,8 +72,8 @@ class RunnerThread(BaseThread):
             # Release references
             del self._main_task
 
-    def run_in_loop[T](self, coro: CoroutineLike[T]) -> T:
+    def run_in_loop[T](self, coro: AsyncCoroutine[T]) -> T:
         return self.run_in_loop_future(coro).result()
 
-    def run_in_loop_future[T](self, coro: CoroutineLike[T]) -> EitherFuture[T]:
+    def run_in_loop_future[T](self, coro: AsyncCoroutine[T]) -> EitherFuture[T]:
         return asyncio.run_coroutine_threadsafe(coro, self.loop)
