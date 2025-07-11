@@ -9,6 +9,7 @@ import loglady
 _ = loglady.configure(once=True)
 
 
+log = loglady.log
 trace = loglady.trace
 debug = loglady.debug
 info = loglady.info
