@@ -20,7 +20,6 @@ def test_well_behaved_shutdown():
     t = BaseThread(task)
 
     def shutdown_task(_):
-        print("called")
         exit_event.set()
 
     t.promise.add_settled_callback(shutdown_task)

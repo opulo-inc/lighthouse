@@ -410,8 +410,6 @@ def test_pydantic():
 
     assert adapter.validate_python(bb0) == bb0
 
-    print(adapter.dump_json(bb0))
-
     assert adapter.dump_json(bb0) == b'{"center":[42.0,52.0],"size":[10.0,20.0],"rotation":0.0}'
 
     bb1 = adapter.validate_json(adapter.dump_json(bb0))

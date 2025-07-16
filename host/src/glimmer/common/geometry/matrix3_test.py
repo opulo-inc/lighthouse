@@ -67,7 +67,6 @@ def test_create_rotation():
 
     # With radians
     m = Matrix3.create_rotation(Angle(radians=np.pi / 2))
-    print(m @ Vec2(100, 0))
     assert (m @ Vec2(100, 0)).is_close((0, 100))
 
     # With degrees

@@ -102,7 +102,6 @@ def test_error_handling_for_events(factory, loglady_capture):
     time.sleep(0)
     assert fura.check_for_errors() is None
 
-    print(loglady_capture)
     assert len(loglady_capture) == 1
     assert "unhandled promise rejection" in loglady_capture[0]["msg"]
 
