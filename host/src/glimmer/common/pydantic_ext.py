@@ -5,7 +5,7 @@
 """Pydantic helpers."""
 
 from collections.abc import Callable
-from typing import Annotated, Any, overload
+from typing import Annotated, Any, Protocol, overload
 
 import pydantic
 import pydantic_core
@@ -69,6 +69,10 @@ def model_diff[T: pydantic.BaseModel](a: T, b: T) -> dict[str, Any]:
         if getattr(a, name) != getattr(b, name):
             result[name] = getattr(b, name)
     return result
+
+
+class SupportsPydanticCoreSchema(Protocol):
+    def __get_pydantic_core_schema__(self) -> Any: ...
 
 
 class _ExceptionAsStrSchema:
