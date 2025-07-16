@@ -245,6 +245,11 @@ def test_all():
     assert pn.settled
     assert len(pn.value) == 0
 
+    # Trivial case: one promise
+    p0 = Promise()
+    pn = Promise.all(p0)
+    assert pn is p0
+
     # Case 1: two promises, both fulfill. Result should be the two promises.
     p1 = Promise()
     p2 = Promise()
@@ -301,6 +306,11 @@ def test_race():
     pn = Promise.race()
     assert pn.settled
     assert pn.value is None
+
+    # Trivial case: one promise
+    p0 = Promise()
+    pn = Promise.race(p0)
+    assert pn is p0
 
     # Two promises, the second one resolves first.
     p1 = Promise()

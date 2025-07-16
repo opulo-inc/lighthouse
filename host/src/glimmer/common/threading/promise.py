@@ -68,7 +68,7 @@ class Promise[T: Any]:
     """
 
     __slots__ = [
-        "__weakref__",
+        "__weakref__",  # pyright: ignore[reportUninitializedInstanceVariable]
         "_callbacks",
         "_cond",
         "_state",
@@ -350,7 +350,10 @@ class Promise[T: Any]:
         When rejected, the value is the first error encountered by any of the
         promises.
         """
-        promises = list(promises)
+
+        # Early out - single promise
+        if len(promises) == 1:
+            return promises[0]
 
         r = Promise()
 
@@ -389,6 +392,10 @@ class Promise[T: Any]:
     @classmethod
     def race(cls, *promises):
         """Returns a promise that settles when the first of the two promises resolve."""
+        # Early out - single promise
+        if len(promises) == 1:
+            return promises[0]
+
         r = Promise()
 
         # Early out- empty list of promises
