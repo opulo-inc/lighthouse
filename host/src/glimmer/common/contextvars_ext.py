@@ -6,9 +6,25 @@
 """Extensions/helpers to Python's built-in ContextVars"""
 
 import contextlib
-import functools
 from contextvars import ContextVar
 from typing import Any
+
+# TODO: In Python 3.14, contextvars can be used as contextmanagers, which should simplify all this code.
+
+
+@contextlib.contextmanager
+def use_contextvar[T](var: ContextVar[T], value: T):
+    """
+    A context manager that sets a contextvar on enter and resets it on exit.
+
+    This is useful in situations where using `copy_context` and `context.run` isn't ideal, like in temporarily setting
+    context variables while otherwise leaving the context the same.
+    """
+    token = var.set(value)
+    try:
+        yield
+    finally:
+        var.reset(token)
 
 
 @contextlib.contextmanager
@@ -34,30 +50,3 @@ def use_contextvars(values: dict[ContextVar, Any]):
         yield
     finally:
         _ = [token.var.reset(token) for token in reset_tokens]
-
-
-def use_contextvars_decorator(values: dict[ContextVar, Any]):
-    """
-    Creates a new decorator that can be used to wrap a function with `use_contextvars`.
-
-    Example:
-
-    ```python
-    my_var = ContextVar("my_var", None)
-
-    @use_contextvars_decorator({my_var: "hello"})
-    def my_fn():
-        return my_var.get()
-
-    print(my_fn())  # prints "hello"
-    """
-
-    def decorator(fn):
-        @functools.wraps(fn)
-        def wrapper(*args, **kwargs):
-            with use_contextvars(values):
-                return fn(*args, **kwargs)
-
-        return wrapper
-
-    return decorator
