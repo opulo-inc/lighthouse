@@ -4,10 +4,11 @@
 
 from . import shutdown
 from .base import BaseThread
+from .call_queue import CallQueue, QueuedCall
 from .capture import ThreadLocalCapture
 from .deferred import (
-    AbstractDispatcher,
     DeferredFnWrapper,
+    IDispatcher,
     SequentialDispatcher,
     create_dispatcher_thread,
     promise_for,
@@ -16,13 +17,15 @@ from .looping import LoopingThread
 from .promise import CancelledError, InvalidStateError, Promise
 
 __all__ = [
-    "AbstractDispatcher",
     "BaseThread",
+    "CallQueue",
     "CancelledError",
     "DeferredFnWrapper",
+    "IDispatcher",
     "InvalidStateError",
     "LoopingThread",
     "Promise",
+    "QueuedCall",
     "SequentialDispatcher",
     "ThreadLocalCapture",
     "create_dispatcher_thread",

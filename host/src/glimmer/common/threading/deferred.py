@@ -2,16 +2,18 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
+
 import functools
 import queue
-from abc import ABC, abstractmethod
 from collections.abc import Callable
 from contextvars import ContextVar
-from dataclasses import dataclass
-from typing import Any, cast, override
+from dataclasses import dataclass, field
+from typing import Any, Protocol, cast, override
 
-from glimmer.common.contextvars import use_contextvars
+from glimmer.common.contextvars_ext import use_contextvar
 
+from .call_queue import CallQueue, QueuedCall
 from .looping import LoopingThread
 from .promise import Promise
 
@@ -56,27 +58,22 @@ See:
 """
 
 
-class AbstractDispatcher(ABC):
-    """Abstract base for all Dispatchers"""
-
-    @abstractmethod
+class IDispatcher(Protocol):
     def defer[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
         """Queues the function to be called sometime in the future and returns
         a Promise."""
-        raise NotImplementedError()
+        ...
 
-    @abstractmethod
     def dispatch_one(self):
         """Dequeue and dispatch one deferred call. Typically called by a worker
         thread in a loop."""
-        raise NotImplementedError()
+        ...
 
-    @abstractmethod
     def is_empty(self) -> bool:
         """Returns True if there is no outstanding calls to dispatch."""
-        raise NotImplementedError()
+        ...
 
-    def wrap[**P, R](self, target: Callable[P, R]) -> "DeferredFnWrapper[P, R]":
+    def wrap[**P, R](self, target: Callable[P, R]) -> DeferredFnWrapper[P, R]:
         """Wraps the given function so that whenever its called, the call
         will get deferred to this dispatcher."""
         wrapper = DeferredFnWrapper(self, target)
@@ -87,7 +84,8 @@ class AbstractDispatcher(ABC):
 _current_dispatcher = ContextVar[Any]("_current_dispatcher", default=None)
 
 
-class SequentialDispatcher(AbstractDispatcher):
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SequentialDispatcher(IDispatcher):
     """A dispatcher that ensures deferred calls are made sequentially.
 
     This is essentially a *demultiplexer*. It's useful for things like managing
@@ -95,59 +93,36 @@ class SequentialDispatcher(AbstractDispatcher):
     at a time and the order of operations is important.
     """
 
-    __slots__ = ("_queue",)
-
-    def __init__(self):
-        super().__init__()
-        self._queue = queue.SimpleQueue[_QueuedCall]()
+    _queue: CallQueue = field(init=False, default_factory=lambda: CallQueue())
 
     @override
     def is_empty(self):
-        return self._queue.empty()
+        return self._queue.is_empty
 
     @override
     def dispatch_one(self):
         try:
             call = self._queue.get(block=True, timeout=1)
-            with use_contextvars({_current_dispatcher: self}):
-                call()
-        except queue.Empty:
+        except (queue.Empty, queue.ShutDown):
             return
+        else:
+            call.run()
 
     @override
     def defer[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
-        call = _QueuedCall(fn=fn, args=fn_args, kwargs=fn_kwargs, promise=Promise())
+        with use_contextvar(_current_dispatcher, self):
+            call = QueuedCall(fn=functools.partial(fn, *fn_args, **fn_kwargs))
 
         # If defer() is called from within the same thread that's currently executing a deferred call,
         # result() will deadlock. In that case, the call is immediately invoked instead of being deferred.
         if _current_dispatcher.get() is self:
-            return call()
+            return call.run()
 
         self._queue.put(call)
         return call.promise
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _QueuedCall:
-    fn: Callable
-    args: tuple[Any, ...]
-    kwargs: dict[str, Any]
-    promise: Promise
-
-    def __call__(self):
-        if self.promise.settled:
-            return self.promise
-
-        try:
-            result = self.fn(*self.args, **self.kwargs)
-            self.promise.resolve(result)
-        except BaseException as err:  # noqa: BLE001
-            self.promise.reject(err)
-
-        return self.promise
-
-
-def create_dispatcher_thread(dispatcher: AbstractDispatcher, *, name: str):
+def create_dispatcher_thread(dispatcher: IDispatcher, *, name: str):
     """Convenience method to make a simple WorkerThread for a given Dispatcher."""
     thread = LoopingThread(
         dispatcher.dispatch_one,
@@ -195,7 +170,7 @@ class DeferredFnWrapper[**P, R]:
 
     __name__: str  # pyright: ignore[reportUninitializedInstanceVariable]
 
-    def __init__(self, dispatcher: AbstractDispatcher, target: Callable[P, R]):
+    def __init__(self, dispatcher: IDispatcher, target: Callable[P, R]):
         super().__init__()
         self.__dispatcher__ = dispatcher
         self.__wrapped__ = target
