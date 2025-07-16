@@ -186,6 +186,8 @@ builtins-allowed-modules = ["print", "types", "contextvars", "logging"]
     "E731",   # lambda-assignment
     "E741",   # ambiguous-variable-name
     "RUF018", # assignment-in-assert
+    "EM101",  # raw-string-in-exception
+    "TRY003", # raise-vanilla-args
 ]
 
 
