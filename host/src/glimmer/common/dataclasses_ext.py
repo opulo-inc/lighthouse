@@ -17,11 +17,12 @@ from dataclasses import (
     fields,
 )
 from types import MappingProxyType
-from typing import Any, ClassVar, Protocol, TypeAliasType
+from typing import Any, ClassVar, Protocol, TypeAliasType, runtime_checkable
 
 # typedefs and aliases for dataclass stuff, since the standard library does not provide them and typeshed's are hidden.
 
 
+@runtime_checkable
 class DataclassInstance(Protocol):
     __dataclass_fields__: ClassVar[dict[str, Field[Any]]]
 
