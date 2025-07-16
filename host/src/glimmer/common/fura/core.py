@@ -123,6 +123,7 @@ def run_event_handlers_with_executor(
     all_promises = Promise.all(*promises)
     # TODO: This provides *some* feedback when event handlers error, but should we do more?
     all_promises.trace_unhandled_rejection()
+
     return all_promises
 
 
@@ -132,4 +133,6 @@ def run_command_handler_with_executor(
     if handler is None:
         return None
 
-    return executor(handler, *command_args, **command_kwargs)
+    promise = executor(handler, *command_args, **command_kwargs)
+    promise.trace_unhandled_rejection()
+    return promise

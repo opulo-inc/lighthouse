@@ -1,13 +1,14 @@
 # Copyright (c) 2023 Opulo, Inc
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
+
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import override
 
 from glimmer.common.threading.base import BaseThread
-from glimmer.common.threading.deferred import AbstractDispatcher, SequentialDispatcher, create_dispatcher_thread
+from glimmer.common.threading.deferred import IDispatcher, SequentialDispatcher, create_dispatcher_thread
 from glimmer.common.threading.promise import Promise
 
 from .core import HandlerRegistry, HandlerRegistryExecutor
@@ -22,7 +23,7 @@ from .types import (
 class ThreadWorker(IWorker):
     """A worker that runs within a separate thread."""
 
-    def __init__(self, thread: BaseThread, dispatcher: AbstractDispatcher):
+    def __init__(self, thread: BaseThread, dispatcher: IDispatcher):
         super().__init__()
         self.thread = thread
         self.dispatcher = dispatcher
@@ -57,7 +58,7 @@ class ThreadWorker(IWorker):
 
     @override
     def handle_event(self, name: str, *args, **kwargs):
-        return self._executor.handle_event(name, *args, **kwargs)
+        self._executor.handle_event(name, *args, **kwargs)
 
     @override
     def handle_command(self, name, *args, **kwargs):
@@ -69,7 +70,9 @@ class ThreadWorker(IWorker):
 
     @override
     def call_soon[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
-        return self.dispatcher.defer(fn, *fn_args, **fn_kwargs)
+        p = self.dispatcher.defer(fn, *fn_args, **fn_kwargs)
+        p.trace_unhandled_rejection()
+        return p
 
 
 def create_thread_worker(fura: Fura, name: str) -> IWorkerContext:
