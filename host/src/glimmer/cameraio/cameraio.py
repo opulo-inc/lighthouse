@@ -52,6 +52,7 @@ class ICameraIO(Protocol):
     def set_camera_controls(self, camera: CameraName, controls: CameraControlValues) -> CameraControls: ...
     def take_snapshot(self, camera: CameraName) -> IImageBitmap: ...
     def set_vision_snapshot(self, snapshot: IImageBitmap): ...
+    def get_vision_snapshot_url(self) -> str | None: ...
 
     # TODO: Having the virtual vision camera here is pretty icky, it should probably just be its own module/worker.
 
@@ -87,6 +88,10 @@ class CameraIOStub(ICameraIO):
 
     @override
     def set_vision_snapshot(self, snapshot: IImageBitmap):
+        raise NotImplementedError
+
+    @override
+    def get_vision_snapshot_url(self):
         raise NotImplementedError
 
 
@@ -140,7 +145,7 @@ class CameraIO(ICameraIO):
         self._log.info("streams stopped")
 
     def _autoconfig_simulator_cameras(self):
-        from glimmer import simulator
+        from glimmer import simulator  # noqa: PLC0415 - required to avoid circular imports
 
         if not (instance := simulator.get_running_instance()):
             return
@@ -237,6 +242,10 @@ class CameraIO(ICameraIO):
         streamer = self.vision_stream.camera._streamer  # pyright: ignore[reportPrivateUsage]
         assert isinstance(streamer, VirtualStreamer)
         streamer.send_frame(snapshot.encode("jpeg", quality=80))
+
+    @override
+    def get_vision_snapshot_url(self) -> str | None:
+        return self.vision_stream.state().snapshot_url
 
     def _start_streams(self):
         self._log.info("starting streams...")

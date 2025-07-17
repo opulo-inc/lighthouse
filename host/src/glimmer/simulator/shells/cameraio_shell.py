@@ -42,3 +42,7 @@ class CameraIOShell(ICameraIO):
     @override
     def set_vision_snapshot(self, snapshot: IImageBitmap):
         self.vision_snapshot_ = snapshot
+
+    @override
+    def get_vision_snapshot_url(self) -> str | None:
+        return None

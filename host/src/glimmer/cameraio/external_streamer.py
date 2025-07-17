@@ -31,6 +31,7 @@ class ExternalStreamer(ICameraStreamer):
     def stream_url(self):
         return f"{self.url}/stream"
 
+    @override
     def snapshot_url(self):
         return f"{self.url}/snapshot"
 

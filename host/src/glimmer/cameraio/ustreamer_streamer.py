@@ -68,6 +68,7 @@ class UstreamerStreamer(ICameraStreamer):
     def stream_url(self):
         return f"http://0.0.0.0:{self.config.port}/stream"
 
+    @override
     def snapshot_url(self):
         return f"http://0.0.0.0:{self.config.port}/snapshot"
 

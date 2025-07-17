@@ -48,6 +48,7 @@ class Camera(ICamera):
                 config=config,
                 stream_error=self._streamer.error() if self._streamer is not None else None,
                 stream_url=self._streamer.stream_url() if self._streamer is not None else None,
+                snapshot_url=self._streamer.snapshot_url() if self._streamer is not None else None,
                 is_streaming=self._streamer.is_streaming() if self._streamer is not None else False,
                 supports_streaming=self.supports_streaming(),
                 supports_controls=self.supports_controls(),

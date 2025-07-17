@@ -225,6 +225,8 @@ def create_example_controls() -> Controls:
 
 
 def _main():
+    # ruff: noqa: PLC0415
+
     from .devices import list_devices
 
     devices = list_devices()

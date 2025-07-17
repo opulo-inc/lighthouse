@@ -54,3 +54,7 @@ class CameraIOViaFuraAdapter(ICameraIO):
     @override
     def set_vision_snapshot(self, snapshot: IImageBitmap):
         return self._execute_command("cameraio.set_vision_snapshot", snapshot=snapshot).result()
+
+    @override
+    def get_vision_snapshot_url(self) -> str | None:
+        return self._execute_command("cameraio.get_vision_snapshot_url").result()
