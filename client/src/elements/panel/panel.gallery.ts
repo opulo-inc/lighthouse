@@ -45,6 +45,22 @@ export default {
                             <gl-button>Ok</gl-button>
                         </gl-button-group>
                     </gl-panel>
+                    <h3>Variants</h3>
+                    <gl-panel variant="primary" title="Primary">
+                        <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
+                    </gl-panel>
+                    <gl-panel variant="secondary" title="Secondary">
+                        <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
+                    </gl-panel>
+                    <gl-panel variant="accent" title="Accent">
+                        <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
+                    </gl-panel>
+                    <gl-panel variant="danger" title="Danger">
+                        <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
+                    </gl-panel>
+                    <gl-panel variant="success" title="Success">
+                        <div>Beyond the shadow you settle for there is a miracle Illuminated</div>
+                    </gl-panel>
                 </gl-stack>
             `;
         },

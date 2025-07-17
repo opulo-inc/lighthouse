@@ -8,9 +8,9 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        --bg: var(--color-zinc-50);
+        --bg: var(--variant-bg, var(--color-zinc-50));
         --padding: var(--spacing-4) var(--spacing-4);
-        --border-color: var(--color-zinc-200);
+        --border-color: var(--variant-border, var(--color-zinc-200));
         --divider: 1px solid var(--border-color);
 
         display: flex;
@@ -57,5 +57,26 @@ export default css`
 
     .spacer {
         flex: 1;
+    }
+
+    :host([variant="primary"]) {
+        --variant-bg: var(--color-primary-100);
+        --variant-border: var(--color-primary-50);
+    }
+    :host([variant="secondary"]) {
+        --variant-bg: var(--color-secondary-100);
+        --variant-border: var(--color-secondary-50);
+    }
+    :host([variant="accent"]) {
+        --variant-bg: var(--color-accent-100);
+        --variant-border: var(--color-accent-50);
+    }
+    :host([variant="danger"]) {
+        --variant-bg: var(--color-danger-100);
+        --variant-border: var(--color-danger-50);
+    }
+    :host([variant="success"]) {
+        --variant-bg: var(--color-success-100);
+        --variant-border: var(--color-success-50);
     }
 `;
