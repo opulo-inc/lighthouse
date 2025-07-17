@@ -31,6 +31,7 @@
     ],
     "python.analysis.typeCheckingMode": "standard",
     "python.analysis.autoImportCompletions": true,
+    "python.analysis.autoSearchPaths": false,
     "python.analysis.inlayHints.callArgumentNames": "partial",
     "python.analysis.inlayHints.functionReturnTypes": true,
     "python.analysis.inlayHints.variableTypes": true,
