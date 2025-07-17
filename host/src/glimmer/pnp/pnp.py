@@ -387,8 +387,8 @@ class PickAndPlace:
         self,
         expected_position: Vec2,
         *,
-        diameter=1,
-        margin=0.25,
+        diameter: float = 1,
+        margin: float = 0.25,
         uncalibrated_move: bool = False,
         iterations: int = 4,
     ) -> VisualSeekResult:
@@ -448,16 +448,15 @@ class PickAndPlace:
             starting_position=starting_position,
         )
 
-        self._update_state(xy_calibrated=False, xy_offset=Vec2(0, 0))
+        self.clear_xy_calibrated()
 
         if not self.state().homed:
             self._log.info("machine must be mechanically homed before seeking fiducial")
             self.home()
 
         try:
-            result = self.seek_fiducial(
-                expected_position=starting_position,
-                uncalibrated_move=True,
+            result = self.measure_visual_home_fiducial(
+                starting_position=starting_position,
                 iterations=iterations,
             )
 
@@ -470,19 +469,47 @@ class PickAndPlace:
 
         machine_position = self._machine_position()
 
+        self._log.success(
+            "measured homing fiducial",
+            machine_position=machine_position,
+            refined_position=result.final_position,
+            total_motion=result.total_motion,
+        )
+        self.save_visual_home_position(machine_position)
+
+        return result
+
+    def measure_visual_home_fiducial(
+        self,
+        starting_position: Vec2Like | None = None,
+        *,
+        diameter: float = 1,
+        margin: float = 0.25,
+        iterations: int = 5,
+    ) -> VisualSeekResult:
+        nominal_position = self.settings.homing_fiducial_position
+        starting_position = Vec2(starting_position if starting_position is not None else nominal_position)
+        return self.seek_fiducial(
+            expected_position=starting_position,
+            uncalibrated_move=True,
+            diameter=diameter,
+            margin=margin,
+            iterations=iterations,
+        )
+
+    def save_visual_home_position(self, xy: Vec2Like | None = None):
+        nominal_position = self.settings.homing_fiducial_position
+        machine_position = Vec2(xy) if xy is not None else self._machine_position()
         offset = machine_position - nominal_position
 
         self._update_state(xy_offset=offset, xy_calibrated=True)
 
         self._log.success(
-            "measured homing fiducial and calibrated x/y",
+            "set visual home position",
             xy_offset=offset,
+            nominal_position=nominal_position,
             machine_position=machine_position,
-            refined_position=result.final_position,
-            total_motion=result.total_motion,
         )
-
-        return result
 
     def set_xy_calibrated(self, *, offset: Vec2Like | None = None) -> None:
         offset = Vec2(offset if offset is not None else self.state().xy_offset)
