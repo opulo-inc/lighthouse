@@ -6,14 +6,13 @@ from __future__ import annotations
 
 import asyncio
 import functools
-import time
 from collections.abc import Callable
 from types import MappingProxyType
 from typing import Any
 
 from aiohttp import web
 
-from glimmer.common import jsonrpc, logging
+from glimmer.common import jsonrpc, logging, time_ext
 from glimmer.common.aio.periodic import periodic
 from glimmer.common.aio.tasks import cancel_and_wait
 from glimmer.common.fura import AsyncWorkerContext, CommandHandler, Fura, IEventMiddleware, IWorkerContext
@@ -37,7 +36,7 @@ def create_jsonrpc_webapp():
 
 def setup_heartbeat(app, notify, /, interval: int = 30):
     async def heartbeat():
-        await notify(Notification(method="rpc.heartbeat", params=dict(ts=time.monotonic())))
+        await notify(Notification(method="rpc.heartbeat", params=dict(ts=time_ext.time_ms())))
 
     async def heartbeat_ctx(app):
         task = asyncio.create_task(periodic(interval, heartbeat))
