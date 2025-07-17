@@ -110,7 +110,7 @@ class GCodeShell:
             case "G21":
                 # Millimeter units
                 self._reply(ok=True)
-            case "G28":
+            case "G28" | "G28.1" | "G28.2" | "G28.3":
                 self.cmd_auto_home(cmd)
             case "G90":
                 self.cmd_absolute_positioning(cmd)
@@ -123,6 +123,8 @@ class GCodeShell:
             case "M85":
                 # Inactivity timeout
                 self._reply(ok=True)
+            case "M105":
+                self.cmd_report_temperatures(cmd)
             case "M106":
                 self.cmd_enable_fans(cmd)
             case "M107":
@@ -402,6 +404,9 @@ class GCodeShell:
         self.steppers_enabled = True
         self._log.success("Steppers enabled")
         self._reply(ok=True)
+
+    def cmd_report_temperatures(self, cmd: gcode.Command):
+        self._reply(ok=True, resp="T:0 /0")
 
     def cmd_enable_fans(self, cmd: gcode.Command):
         s = self.lumen
