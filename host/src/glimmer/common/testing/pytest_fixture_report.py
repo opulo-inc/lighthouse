@@ -11,7 +11,7 @@ References:
 
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import Literal
 
 import pytest
 
@@ -22,7 +22,7 @@ _REPORTS_KEY = pytest.StashKey[dict[ReportPhase, pytest.TestReport]]()
 
 
 def stash_report(stash: pytest.Stash, report: pytest.TestReport):
-    when = cast(ReportPhase, report.when)
+    when = report.when
     stash.setdefault(_REPORTS_KEY, {})[when] = report
 
 
