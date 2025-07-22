@@ -3,7 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from pathlib import Path
+
 from . import resources
+
+
+def test_resolve_anchor_infer():
+    assert resources.resolve_anchor() == Path(__file__).parent, "should resolve to the current file's directory"
 
 
 def test_path():

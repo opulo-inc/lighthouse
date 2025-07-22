@@ -22,12 +22,13 @@ import functools
 import importlib
 import itertools
 import json
-import sys
 import tomllib
 import types
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+
+from loglady.stack_capture import CapturedFrame, infer_caller
 
 from glimmer import __about__
 from glimmer.common.canvas2d import ImageBitmap
@@ -44,7 +45,7 @@ def path(name: str, *, anchor: Anchor | None = None, include_ancestors: bool = T
     result = first_existing(_maybe_join(p, name) for p in resource_paths)
 
     if result is None:
-        msg = f"Could not find {name} in any of {', '.join(str(p) for p in resource_paths)}"
+        msg = f"Could not find {name} in any of:\n{'\n'.join(f' - {p}' for p in resource_paths)}"
         raise FileNotFoundError(msg)
 
     return result
@@ -152,14 +153,20 @@ def _maybe_join(path: Path, child: str | None):
     return path
 
 
-def resolve_anchor(anchor: Anchor | None = None, *, ignore_files: Sequence[str] | None = None) -> Path:
+def resolve_anchor(anchor: Anchor | None = None, *, ignore_files: Sequence[str] = ()) -> Path:
+    if anchor is None:
+        calling_frame = infer_caller(exclude=(__file__, *ignore_files))
+        if calling_frame is not None:
+            anchor = CapturedFrame.create(calling_frame).module_name
+
     match anchor:
+        case None:
+            msg = "could not infer caller, explicitly set anchor"
+            raise TypeError(msg)
         case Path():
             return anchor
         case str():
             return resolve_anchor(importlib.import_module(anchor))
-        case None:
-            return resolve_anchor(_infer_caller(ignore_files=ignore_files))
         case types.ModuleType():
             spec = anchor.__spec__
 
@@ -168,22 +175,6 @@ def resolve_anchor(anchor: Anchor | None = None, *, ignore_files: Sequence[str] 
                 raise RuntimeError(msg)
 
             return Path(spec.origin).parent
-
-
-def _infer_caller(*, ignore_files: Sequence[str] | None = None, depth=2) -> str:
-    """Walks the stack and find the frame of the first caller not in this module, adapted from importlib.resources"""
-    ignore_files_set = set(ignore_files) if ignore_files is not None else set()
-    ignore_files_set.add(__file__)
-
-    # NOTE: Using `sys._getframe()` is significantly faster than using `inspect.stack()` as inspect gets the source
-    # file data for *every* frame in the stack. Despite the `_`, `_getframe()` is documented and safe to use.
-    frame = sys._getframe(depth)  # pyright: ignore[reportPrivateUsage]
-    while frame:
-        if frame.f_code.co_filename not in ignore_files_set and "__name__" in frame.f_globals:
-            return frame.f_globals["__name__"]
-        frame = frame.f_back
-
-    raise RuntimeError()
 
 
 @functools.cache
