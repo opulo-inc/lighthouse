@@ -6,7 +6,7 @@ import code
 import contextlib
 import time
 
-from loglady.threading import thread_emoji
+from loglady.thread_capture import thread_emoji
 
 import glimmer.subsystems.project
 from glimmer.app.settings import load_settings
