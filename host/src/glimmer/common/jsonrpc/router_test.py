@@ -7,7 +7,7 @@
 import pydantic
 import pytest
 
-from . import Error, ErrorCodes, Request, Response, Router, current_request, unset
+from . import Error, ErrorCode, Request, Response, Router, current_request, unset
 
 
 class ExampleModel(pydantic.BaseModel):
@@ -116,36 +116,36 @@ async def test_dispatch_invalid_arguments():
     assert resp.id == 0
     assert resp.result == unset
     assert isinstance(resp.error, Error)
-    assert resp.error.code == ErrorCodes.INVALID_PARAMS
+    assert resp.error.code == ErrorCode.INVALID_PARAMS
     assert "positional" in str(resp.error.message)
 
     # Missing params for a function that takes positional params
     resp = await router.dispatch(Request(method="hello_positional", id=0))
     assert resp is not None
     assert isinstance(resp.error, Error)
-    assert resp.error.code == ErrorCodes.INVALID_PARAMS
+    assert resp.error.code == ErrorCode.INVALID_PARAMS
     assert "missing" in str(resp.error.message)
 
     # Using named params for a function that takes positional params
     resp = await router.dispatch(Request(method="hello_positional", id=0, params=dict(a=1)))
     assert resp is not None
     assert isinstance(resp.error, Error)
-    assert resp.error.code == ErrorCodes.INVALID_PARAMS
-    assert "params should be a list" in str(resp.error.message)
+    assert resp.error.code == ErrorCode.INVALID_PARAMS
+    assert "should be an array" in str(resp.error.message)
 
     # Missing params for a function that takes named params
     resp = await router.dispatch(Request(method="hello_named", id=0))
     assert resp is not None
     assert isinstance(resp.error, Error)
-    assert resp.error.code == ErrorCodes.INVALID_PARAMS
+    assert resp.error.code == ErrorCode.INVALID_PARAMS
     assert "missing" in str(resp.error.message)
 
     # Positional params for a function that takes named params
     resp = await router.dispatch(Request(method="hello_named", id=0, params=[1, 2, 3]))
     assert resp is not None
     assert isinstance(resp.error, Error)
-    assert resp.error.code == ErrorCodes.INVALID_PARAMS
-    assert "params should be a dict" in str(resp.error.message)
+    assert resp.error.code == ErrorCode.INVALID_PARAMS
+    assert "should be an object" in str(resp.error.message)
 
     # A notification won't get a response, even if the request is invalid
     resp = await router.dispatch(Request(method="hello_named", params=[1, 2, 3]))
@@ -159,7 +159,7 @@ async def test_dispatch_not_found():
     resp = await router.dispatch(Request(method="does_not_exist", id=0))
     assert resp is not None
     assert isinstance(resp.error, Error)
-    assert resp.error.code == ErrorCodes.METHOD_NOT_FOUND
+    assert resp.error.code == ErrorCode.METHOD_NOT_FOUND
 
     # A notification won't get a response if the method isn't found.
     resp = await router.dispatch(Request(method="does_not_exist"))
@@ -173,7 +173,7 @@ async def test_dispatch_exception():
     resp = await router.dispatch(Request(method="raises", id=0))
     assert resp is not None
     assert isinstance(resp.error, Error)
-    assert resp.error.code == ErrorCodes.INTERNAL_ERROR
+    assert resp.error.code == ErrorCode.INTERNAL_ERROR
     assert "RuntimeError" in str(resp.error.message)
     assert "oh, no" in str(resp.error.message)
 

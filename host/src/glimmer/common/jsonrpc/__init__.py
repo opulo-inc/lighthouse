@@ -2,20 +2,23 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .messages import Error, ErrorCodes, Notification, Request, Response, Unset, ValidationError, unset
-from .router import Router, RPCError, abort, current_request
+from .errors import BaseJSONRPCError, InvalidMethodError, JSONRPCError, RequestError
+from .messages import Error, ErrorCode, Notification, Request, Response, Unset, unset
+from .router import Router, abort, current_request
 from .websocket import WSJSONRPCHandler, WSJSONRPCPlugin, create_ws_jsonrpc_handler, setup_ws_jsonrpc
 
 __all__ = [
+    "BaseJSONRPCError",
     "Error",
-    "ErrorCodes",
+    "ErrorCode",
+    "InvalidMethodError",
+    "JSONRPCError",
     "Notification",
-    "RPCError",
     "Request",
+    "RequestError",
     "Response",
     "Router",
     "Unset",
-    "ValidationError",
     "WSJSONRPCHandler",
     "WSJSONRPCPlugin",
     "abort",

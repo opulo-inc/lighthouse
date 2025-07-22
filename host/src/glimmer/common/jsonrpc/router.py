@@ -5,45 +5,49 @@
 """
 Request router used to implement JSON-RPC servers.
 
-It functionally serves the same role as a WebApplication's Router: it matches
-a request to one of a set of named methods, invokes the method, and returns
-the result as a Response ready to send to the client.
+It functionally serves the same role as a WebApplication's Router: it matches a request to one of a set of named
+methods, invokes the method, and returns the result as a Response ready to send to the client.
 """
 
 from collections.abc import Callable
-from contextvars import ContextVar
+from contextvars import Context, ContextVar, copy_context
+from dataclasses import dataclass, field
+from inspect import BoundArguments
 from types import MappingProxyType
 
-import pydantic
-
-from ._method import Method, MethodFnType, MethodValidationError
-from .messages import ErrorCodes, ErrorDataType, Request, Response, ResultType
+from .errors import InvalidParametersError, JSONRPCError, MethodNotFoundError
+from .messages import ErrorCode, ErrorData, Request, Response
+from .method import Method, MethodFn
 
 current_request: ContextVar[Request | None] = ContextVar("current_request", default=None)
 
-type _RegisterDecoratorType[T] = Callable[[T], T]
+type _RegisterDecorator[T] = Callable[[T], T]
 
 
+@dataclass(kw_only=True, slots=True)
 class Router:
-    def __init__(self):
-        super().__init__()
-        self._methods: dict[str, Method] = {}
+    context: Context = field(default_factory=copy_context, repr=False)
 
-    def register[T: MethodFnType](self, name: str | None = None) -> _RegisterDecoratorType[T]:
+    _methods: dict[str, Method] = field(default_factory=dict, init=False, repr=False)
+
+    def register[T: MethodFn](self, name: str | None = None) -> _RegisterDecorator[T]:
         def _register(fn: T) -> T:
             nonlocal name
             if name is None:
                 name = fn.__name__
-            self._methods[name] = Method(fn, name=name)
+            self._methods[name] = Method.create(fn, name=name)
             return fn
 
         return _register
 
-    def register_function(self, fn: MethodFnType, name: str | None = None) -> None:
+    def register_function(self, fn: MethodFn, name: str | None = None) -> None:
         if name is None:
             name = fn.__name__
 
-        self._methods[name] = Method(fn, name=name)
+        self.register_method(Method.create(fn, name=name))
+
+    def register_method(self, method: Method) -> None:
+        self._methods[method.name] = method
 
     @property
     def methods(self) -> MappingProxyType[str, Method]:
@@ -53,46 +57,45 @@ class Router:
     def method_schemas(self) -> dict[str, dict]:
         return {k: v.schema() for k, v in self._methods.items()}
 
-    async def dispatch(self, req: Request) -> Response | None:
-        method = self._methods.get(req.method)
+    async def dispatch(self, req: Request | str) -> Response | None:
+        req_ = Request.create(req)
+
+        # There was an error parsing the request.
+        if isinstance(req_, Response):
+            return req_
+
+        # Lookup the method
+        method = self._methods.get(req_.method)
 
         if method is None:
-            return _create_response(req, Response.create_method_not_found(req))
+            return Response.create(req=req_, result=MethodNotFoundError(method=req_.method))
 
         try:
-            bound = method.validate(req.params)
-        except MethodValidationError as err:
-            return _create_response(req, err)
+            bound = method.bind(req_.params)
+        except InvalidParametersError as err:
+            return Response.create(req=req_, result=err)
 
-        current_request_token = current_request.set(req)
+        context = self.context.copy()
 
         try:
-            result = await method.call(bound)
+            result = await context.run(self._dispatch, req=req_, method=method, bound=bound)
 
         except Exception as err:  # noqa: BLE001
-            return _create_response(req, err)
+            return Response.create(req=req_, result=err)
 
-        finally:
-            current_request.reset(current_request_token)
+        else:
+            return Response.create(req=req_, result=result)
 
-        return _create_response(req, result)
-
-
-class RPCError(Exception):
-    """Generic exception that can be raised by RPC methods to indicate an error with additional details."""
-
-    def __init__(self, msg: str, *, code: int = ErrorCodes.INTERNAL_ERROR, data: ErrorDataType = None) -> None:
-        super().__init__(msg)
-        self.message = msg
-        self.code = code
-        self.data = data
+    async def _dispatch(self, *, req: Request, method: Method, bound: BoundArguments):
+        current_request.set(req)
+        return await method.invoke_async(bound)
 
 
 def abort(
     msg,
     *,
-    code: int = ErrorCodes.INTERNAL_ERROR,
-    data: ErrorDataType = None,
+    code: int = ErrorCode.INTERNAL_ERROR,
+    data: ErrorData = None,
     **kwargs,
 ):
     """Helper for raising an RPCError, similar to Flask.abort."""
@@ -105,49 +108,4 @@ def abort(
     if data is None and kwargs:
         data = kwargs
 
-    raise RPCError(msg, code=code, data=data)
-
-
-def _create_response(req: Request, result: ResultType | Response | BaseException) -> Response | None:
-    if req.is_notification:
-        return None
-
-    response = None
-
-    match result:
-        case TypeError():
-            response = Response.create_invalid_params(
-                req,
-                f"{result}",
-            )
-        case MethodValidationError():
-            if result.__cause__:
-                result = result.__cause__
-            response = Response.create_invalid_params(req, f"{result}")
-        case RPCError():
-            response = Response.create_error(
-                id=req.id,
-                code=result.code,
-                message=result.message,
-                data=result.data,
-            )
-        case BaseException():
-            response = Response.create_internal_error(
-                req,
-                f"{type(result).__name__}: {result}",
-            )
-        case Response():
-            response = result
-            response.id = req.id
-        case pydantic.BaseModel():
-            response = Response(
-                id=req.id,
-                result=result,
-            )
-        case _:
-            response = Response(
-                id=req.id,
-                result=result,
-            )
-
-    return response
+    raise JSONRPCError(msg, code=code, data=data)

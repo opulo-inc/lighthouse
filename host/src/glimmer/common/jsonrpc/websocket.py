@@ -10,7 +10,7 @@ from aiohttp import web, web_ws
 from glimmer.common.web import AbstractHandler
 from glimmer.common.web.websocket import ConnectionManager
 
-from .messages import Request, Response, ValidationError
+from .messages import Request, Response
 from .router import Router
 
 
@@ -69,13 +69,7 @@ class WSJSONRPCHandler(AbstractHandler):
 
     @override
     async def on_message(self, msg: str):
-        try:
-            req = Request.decode(msg)
-        except ValidationError as err:
-            self.send(Response.from_validation_error(err))
-            return
-
-        resp = await self.router.dispatch(req)
+        resp = await self.router.dispatch(msg)
 
         if resp is not None:
             self.send(resp)
@@ -89,7 +83,7 @@ class WSJSONRPCHandler(AbstractHandler):
         pass
 
     def send(self, msg: Response | Request):
-        super().send_str(msg.encode())
+        super().send_str(msg.encode_or_raise())
 
 
 def create_ws_jsonrpc_handler(connection_mananger: ConnectionManager, router: Router):
