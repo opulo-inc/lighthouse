@@ -90,7 +90,7 @@ class Promise[T: Any]:
         self._track_unhandled_rejection = True
         # Handle case where the promise was already rejected
         if self.rejected and not self._was_observed:
-            logging.error("unhandled promise rejection", error=self._value)
+            self._log_unhandled_rejection()
 
     @property
     def pending(self) -> bool:
@@ -120,10 +120,14 @@ class Promise[T: Any]:
     def reject(self, value: Any):
         with self._cond:
             self._settle(_PromiseState.REJECTED, value)
+
         self._call_done_callbacks()
 
         if self._track_unhandled_rejection and not self._was_observed:
-            logging.exception("unhandled promise rejection", error=self._value)
+            self._log_unhandled_rejection()
+
+    def _log_unhandled_rejection(self):
+        logging.exception("unhandled promise rejection", self._value, prefix="thread.promise")
 
     def cancel(self, reason: str | None = None) -> bool:
         """Cancels the promise.

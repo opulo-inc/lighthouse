@@ -93,19 +93,21 @@ def test_error_handling_for_commands(factory):
 def test_error_handling_for_events(factory, loglady_capture):
     # Likewise, an exception from an event handler shouldn't immediately end the worker, but should
     # log the error
+
     fura = Fura()
     handler_called = setup_error_worker(factory(fura, "error"))
     fura.start()
     fura.fire_event("event_error")
 
     assert handler_called.wait()
+
     time.sleep(0)
+
     assert fura.check_for_errors() is None
+    fura.stop()
 
     assert len(loglady_capture) == 1
     assert "unhandled promise rejection" in loglady_capture[0]["msg"]
-
-    fura.stop()
 
 
 def setup_self_invoke_worker(context: IWorkerContext):
