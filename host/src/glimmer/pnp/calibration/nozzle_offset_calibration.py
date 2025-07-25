@@ -29,8 +29,12 @@ class IRobot(Protocol):
         """Returns the **bottom** camera's position"""
         ...
 
+    def initial_nozzle_offset(self) -> Vec2:
+        """Returns the **initial**, rough nozzle offset."""
+        ...
+
     def move(self, x: float, y: float) -> None:
-        """Moves the **nozzle**, assuming that safe z will be automatically applied."""
+        """Moves the **head**, assuming that safe z will be automatically applied."""
         ...
 
     def rotate(self, a: float) -> None:
@@ -92,7 +96,10 @@ class NozzleOffsetCalibrator:
 
         self._log.info("finding nozzle offset...")
 
-        starting_position = self.robot.camera_position()
+        rough_offset = self.robot.initial_nozzle_offset()
+        camera_position = self.robot.camera_position()
+
+        starting_position = camera_position - rough_offset
         result = seeker.seek(
             starting_position=starting_position,
             iterations=self.seek_iterations,

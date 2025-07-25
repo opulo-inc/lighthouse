@@ -20,6 +20,7 @@ from glimmer.common.geometry.vec2 import Vec2Like
 from glimmer.common.pydantic_ext import model_replace
 from glimmer.common.simple_observable_state import SimpleObservableState
 from glimmer.machineio import IMotionController, MotionControllerState
+from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
 from glimmer.vision import Annotator, VisionImage
 
 from . import fiducial_seeker
@@ -567,6 +568,45 @@ class PickAndPlace:
         self._update_state()
 
         return calibrator.result
+
+    def clear_nozzle_rotation(self, nozzle: str):
+        # Move the nozzle through its whole range of motion (-180° to 180°) to work out any issues with the pneumatic
+        # lines causing step skipping, then reset its rotation to 0°.
+        self.rotate_nozzle(nozzle, 180)
+        self.rotate_nozzle(nozzle, 180)
+        self.rotate_nozzle(nozzle, 0)
+
+    def measure_nozzle(
+        self,
+        starting_position: Vec2Like,
+        *,
+        light_sensitivity: float = 0.5,
+        iterations: int = 3,
+    ):
+        def move_fn(x: float, y: float):
+            self.move_xy(x, y, safe_z=True)
+
+        def capture_fn() -> VisionImage:
+            return self.capture_image("bottom")
+
+        detector = NozzleDetector(
+            light_sensitivity=light_sensitivity,
+            # TODO: Wire up additional options
+        )
+        seeker = create_nozzle_seeker(
+            move_fn=move_fn,
+            capture_image_fn=capture_fn,
+            detection_fn=detector,
+        )
+
+        return seeker.seek(starting_position=Vec2(starting_position), iterations=iterations)
+
+    def save_nozzle_xy_offset(self, nozzle: str, offset: Vec2):
+        # TODO: This currently directly modifies the settings, which do *not* get saved automatically. If this is
+        # transient state, it should be applied elsewhere. If it's permanent, it should be saved.
+        nozzle_settings = self.settings.nozzles[nozzle]
+        nozzle_settings.offset = offset
+        self._update_state()
 
     #
     # Part-manipulation functionality - picking, aligning, placing, etc.

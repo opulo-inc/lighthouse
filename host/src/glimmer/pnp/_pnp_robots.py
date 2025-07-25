@@ -75,10 +75,7 @@ class NozzleRobot(BasicRobot):
         self.pnp.move_nozzle_z(self.nozzle, self.pnp.settings.workplane_z + 1)
 
     def save_nozzle_offset(self, offset: Vec2) -> None:
-        # TODO: This currently directly modifies the settings, which do *not* get saved automatically. If this is
-        # transient state, it should be applied elsewhere. If it's permanent, it should be saved.
-        nozzle_settings = self.pnp.settings.nozzles[self.nozzle]
-        nozzle_settings.offset = offset
+        self.pnp.save_nozzle_xy_offset(self.nozzle, offset)
 
 
 class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
@@ -111,6 +108,11 @@ class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
     def __init__(self, pnp: PickAndPlace, nozzle: str, z: float | None = None):
         super().__init__(pnp=pnp, nozzle=nozzle)
         self.z = z
+        self._initial_nozzle_offset = pnp.settings.nozzles[nozzle].offset
+
+    @override
+    def initial_nozzle_offset(self) -> Vec2:
+        return self._initial_nozzle_offset
 
     @override
     def camera_position(self) -> Vec2:
@@ -118,7 +120,8 @@ class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):
 
     @override
     def move(self, x: float, y: float) -> None:
-        self.pnp.move_nozzle_xy(nozzle=self.nozzle, x=x, y=y, safe_z=True)
+        # NOTE: This expects to move the *head*, not the nozzle.
+        self.pnp.move_xy(x=x, y=y, safe_z=True)
         if self.z is not None:
             self.pnp.move_nozzle_z(nozzle=self.nozzle, z=self.z)
 
