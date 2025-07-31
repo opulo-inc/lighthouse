@@ -16,6 +16,8 @@ class ProcotolProxy:
 
     NOTE: This intentionally *only* forwards attributes and methods that are defined in the protocol!
 
+    TODO: This does not pass `isinstance` checks, maybe implement __subclass_hook__ / call register?
+
     References:
     - https://github.com/GrahamDumpleton/wrapt/blob/develop/src/wrapt/wrappers.py
     - https://docs.python.org/3/reference/datamodel.html#special-lookup
