@@ -15,6 +15,8 @@ See:
 - https://github.com/home-assistant/core/blob/b3452dc3f3c41d9efee3c3cc63f6981fc5da3f5d/homeassistant/components/websocket_api/connection.py
 """
 
+from __future__ import annotations
+
 import abc
 import asyncio
 import contextlib
@@ -36,13 +38,13 @@ class AbstractHandler(abc.ABC):
     - https://developer.mozilla.org/en-US/docs/Web/API/WebSocket
     """
 
-    connection: "Connection | None" = None
+    connection: Connection | None = None
 
-    def send_str(self, msg):
+    def send_str(self, msg: str):
         assert self.connection
         self.connection.send(msg)
 
-    async def on_open(self, connection: "Connection"):
+    async def on_open(self, connection: Connection):
         self.connection = connection
 
     @abc.abstractmethod
@@ -89,7 +91,7 @@ class Connection[T: AbstractHandler]:
 
     def __init__(
         self,
-        manager: "ConnectionManager",
+        manager: ConnectionManager,
         connection_id: int,
         request: web.Request,
         handler: T,
@@ -227,6 +229,8 @@ class Connection[T: AbstractHandler]:
         if sock is None:
             return
 
+        msg = None
+
         try:
             while not sock.closed:
                 msg = await q.get()
@@ -246,8 +250,9 @@ class Connection[T: AbstractHandler]:
         except ConnectionResetError:
             log.debug("remote connection closed")
 
-        except RuntimeError:
-            log.exception("unexpected error")
+        except:
+            log.error("error while sending message", ws_msg=msg)
+            raise
 
 
 class ConnectionManager[T: AbstractHandler]:
