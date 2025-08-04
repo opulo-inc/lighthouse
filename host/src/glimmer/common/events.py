@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 import functools
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any, Protocol
+from xml.sax import handler
 
 type EventCallback[**T] = Callable[T, Any]
 type RemoveListener = Callable[..., None]
@@ -55,11 +56,12 @@ class Emitter[**T]:
             try:
                 listener(*args, **kwargs)
             except Exception as err:  # noqa: BLE001
+                err.add_note(f"emitter={self!r}")
+                err.add_note(f"listener={handler!r}")
                 errs.append(err)
 
         if errs:
-            msg = "error while executing event listeners"
-            raise ExceptionGroup(msg, errs)
+            raise EventListenerErrorGroup.flatten(self, errs)
 
     def add_listener(self, listener: EventCallback[T]) -> RemoveListener:
         self._listeners.add(listener)
@@ -67,3 +69,22 @@ class Emitter[**T]:
 
     def remove_listener(self, listener):
         self._listeners.discard(listener)
+
+
+class EventListenerErrorGroup(ExceptionGroup):
+    @classmethod
+    def flatten(cls, emitter: Emitter, errs: Iterable[EventListenerErrorGroup | Exception]) -> EventListenerErrorGroup:
+        collected = []
+
+        for err in errs:
+            match err:
+                case EventListenerErrorGroup():
+                    collected.extend(err.exceptions)
+                case _:
+                    collected.append(err)
+                    print(err.__notes__)
+
+        err = EventListenerErrorGroup("Unhandled exceptions in event listeners", collected)
+        err.add_note(f"emitter={emitter!r}")
+
+        return err
