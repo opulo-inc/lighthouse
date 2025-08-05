@@ -9,6 +9,7 @@ import { html } from "@glimmer/lit";
 import "../icon/icon";
 import "./center";
 import "./columns";
+import "./contain-aspect-ratio";
 import "./list";
 import "./stack";
 import type { GlStack } from "./stack";
@@ -202,6 +203,36 @@ export default {
                 <gl-center grow style="border: 2px solid pink">
                     <div style="border: 2px solid orange; padding: 4rem;">Hello</div>
                 </gl-center>
+            `;
+        },
+    },
+    "gl-contain-aspect-ratio": {
+        render() {
+            return html`
+                <gl-stack>
+                    <h3>Replaced element (img)</h3>
+                    <p>
+                        As you resize the container, the pink box should stay 1/1, while the image should maintain its
+                        intrinsic aspect ratio.
+                    </p>
+                    <div
+                        style="min-width: 50px; min-height: 50px; width: 480px; height: 480px; overflow: hidden; resize: both; padding: 2rem; border: 2px solid var(--color-cyan-800); border-radius: 6px;">
+                        <gl-contain-aspect-ratio aspect-ratio="1/1" debug>
+                            <img src="https://www.opulo.io/cdn/shop/files/v4-ortho-hero.png?v=1724515103" />
+                        </gl-contain-aspect-ratio>
+                    </div>
+                    <h3>Non-replaced element (div)</h3>
+                    <p>
+                        As you resize the container, the pink box should stay 16/9, and the blue box should stay 1/1 at
+                        with at most 50% of the width.
+                    </p>
+                    <div
+                        style="min-width: 50px; min-height: 50px; width: 480px; height: 480px; overflow: hidden; resize: both; padding: 2rem; border: 1px solid orange;">
+                        <gl-contain-aspect-ratio aspect-ratio="16/9" debug>
+                            <div style="width: 50%; height: auto; aspect-ratio: 1; background: royalblue;"></div>
+                        </gl-contain-aspect-ratio>
+                    </div>
+                </gl-stack>
             `;
         },
     },

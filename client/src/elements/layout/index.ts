@@ -6,5 +6,6 @@
 
 export { GlCenter } from "./center";
 export { GlColumns } from "./columns";
+export { GlContainAspectRatio } from "./contain-aspect-ratio";
 export { GlList } from "./list";
 export { GlStack } from "./stack";
