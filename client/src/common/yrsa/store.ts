@@ -126,7 +126,7 @@ export function create<S>(creator: StateCreator<S>): IStore<S> {
             emitter.fire({ state: state, previous: previousState });
         },
         subscribe: (listener) => {
-            return attachStatChangeListener(emitter.event, listener);
+            return attachStateChangeListener(emitter.event, listener);
         },
         select: selectAlias,
     } satisfies StoreS;
@@ -166,7 +166,7 @@ export function select<S, K>(store: IStore<S>, selectFn: SelectFn<S, K>, equalit
     });
 
     const subscribe = (listener: Listener<K>) => {
-        return attachStatChangeListener(emitter.event, listener);
+        return attachStateChangeListener(emitter.event, listener);
     };
 
     return {
@@ -180,7 +180,7 @@ export function select<S, K>(store: IStore<S>, selectFn: SelectFn<S, K>, equalit
 type StateChangeEventData<T> = { state: T; previous: T };
 
 /** (internal) helper for adding event listeners for state change events */
-function attachStatChangeListener<T>(event: Event<StateChangeEventData<T>>, listener: (state: T, previous: T) => any) {
+function attachStateChangeListener<T>(event: Event<StateChangeEventData<T>>, listener: (state: T, previous: T) => any) {
     const disposer = event(({ state, previous }) => {
         listener(state, previous);
     });
