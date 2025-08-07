@@ -133,6 +133,7 @@ class Config(pydantic.BaseModel):
     bottom_camera: CameraConfig | None = None
     boards: list[BoardConfig] = pydantic.Field(default_factory=list)
     photon_feeders: list[PhotonFeederConfig] = pydantic.Field(default_factory=list)
+    gcode: GCodeConfig = pydantic.Field(default_factory=lambda: GCodeConfig())
 
     @classmethod
     def load(cls, path: PathLikeOrStr) -> Config:
@@ -146,6 +147,13 @@ class Config(pydantic.BaseModel):
         if isinstance(tomldata, tomlkit.TOMLDocument):
             tomldata = tomldata.unwrap()
         return cls.model_validate(tomldata)
+
+
+class GCodeConfig(pydantic.BaseModel):
+    delay_enabled: bool = False
+    reply_delay: float = 0
+    move_delay_per_mm: float = 0
+    move_delay_per_deg: float = 0
 
 
 class NozzleConfig(pydantic.BaseModel):

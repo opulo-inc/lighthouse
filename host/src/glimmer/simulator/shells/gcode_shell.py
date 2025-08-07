@@ -9,9 +9,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+import numpy as np
 from loglady import Logger
 
-from glimmer.common import logging
+from glimmer.common import format_units, logging
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.machineio import gcode
 from glimmer.simulator.models import Lumen, PartInfo, Photon
@@ -30,20 +31,36 @@ class GCodeShell:
     """
 
     simulator: Simulator
+
+    # GCode / Marlin state
     position_mode: Literal["absolute", "relative"] = "absolute"
     position_auto_report_interval: float = 0
     steppers_enabled: bool = True
     acceleration: float = 1000
     retract_acceleration: float = 3000
     travel_acceleration: float = 3000
-    last_report_time = 0
-    gcode_history: list[gcode.Command] = field(default_factory=list)
     keepalive: float = 2
+
+    # Lumen-specific state
     i2c_mux: int = 0
 
-    _replies: list[str] = field(init=False, default_factory=list)
-    _i2c: _MarlinI2C = field(init=False, default_factory=lambda: _MarlinI2C())
-    _log: Logger = field(init=False, default_factory=lambda: logging.bind(prefix="simulator.gcode"))
+    # Simulation-specific state
+    # TODO: This can grow unbounded, it might be worth considering using a deque here.
+    gcode_history: list[gcode.Command] = field(default_factory=list)
+    killed: bool = False
+
+    # Simulation controls
+    next_error: str | None = None
+    delay_enabled: bool = False
+    reply_delay: float = 0
+    move_delay_per_mm: float = 0
+    move_delay_per_deg: float = 0
+
+    # Internals
+    _last_report_time = 0
+    _replies: list[str] = field(repr=False, init=False, default_factory=list)
+    _i2c: _MarlinI2C = field(repr=False, init=False, default_factory=lambda: _MarlinI2C())
+    _log: Logger = field(repr=False, init=False, default_factory=lambda: logging.bind(prefix="simulator.gcode"))
 
     @property
     def lumen(self) -> Lumen:
@@ -73,21 +90,41 @@ class GCodeShell:
     def execute(self, line: str) -> list[str]:
         try:
             self._dispatch_line(line)
-            return self._get_replies()
+            replies = self._get_replies()
         except Exception as err:
-            self._log.error("unexpected error", err=err)
+            self._log.exception("unexpected error while executing gcode", line=line, err=err)
             raise
+        else:
+            self.delay(self.reply_delay)
+            return replies
 
     def tick(self):
         current_time = time.monotonic()
         if self.position_auto_report_interval != 0:  # noqa: SIM102
-            if current_time - self.last_report_time > self.position_auto_report_interval:
+            if current_time - self._last_report_time > self.position_auto_report_interval:
                 self.cmd_report_position(ok=False)
-                self.last_report_time = current_time
+                self._last_report_time = current_time
         return self._get_replies()
+
+    def delay(self, seconds: float):
+        if not self.delay_enabled or seconds <= 0:
+            return
+        self._log.debug(f"delaying {format_units.seconds(seconds)}")
+        time.sleep(seconds)
 
     def _dispatch_line(self, line: str):
         self._log.info(f"{line}", icon="🡰")
+
+        if self.killed:
+            self._log.warning("killed, not responding to new commands")
+            self._reply("Error:Printer halted. kill() called!")
+            return
+
+        if self.next_error:
+            self._log.info("next error is set, replying with error")
+            self._reply(f"Error:{self.next_error}", ok=True)
+            self.next_error = None
+            return
 
         try:
             cmd = gcode.parse(line)
@@ -158,13 +195,54 @@ class GCodeShell:
 
             # Special, simulator-specific commands
 
-            # Special Marlin states
-            case "SIMULATE_ERROR":
-                self._reply("error:This is a simulated error")
             case "SIMULATE_BUSY":
                 for n in range(3):
                     time.sleep(self.keepalive)
                     self._reply(f"busy: waiting {self.keepalive:.2f}s {n + 1}/3")
+                self._reply(ok=True)
+
+            case "SIMULATE_ERROR":
+                message = cmd.string("message", "Simulated error")
+                self.next_error = message
+                self._log.success("The next command will fail", message=message)
+                self._reply(ok=True)
+
+            case "SIMULATE_ERROR_MSG":
+                ok = cmd.bool("ok", True)
+                self._reply("Error:Simulated error", ok=ok)
+
+            case "SIMULATE_KILL":
+                self._log.warning("Killed, all commands from here on out will error! This is non-recoverable!")
+                self.killed = True
+                self._reply(ok=True)
+
+            case "SIMULATE_KILL_MSG":
+                self._reply("Error:Printer halted. kill() called!")
+
+            # Enable and set delays
+            case "ENABLE_DELAY":
+                self.delay_enabled = True
+                self._reply(ok=True)
+
+            case "DISABLE_DELAY":
+                self.delay_enabled = False
+                self._reply(ok=True)
+
+            case "SET_REPLY_DELAY":
+                seconds = cmd.float("seconds", 0)
+                self.reply_delay = seconds
+                self._log.success(f"Set reply delay to {format_units.seconds(seconds)}")
+                self._reply(ok=True)
+
+            case "SET_MOVE_DELAY":
+                seconds = cmd.float("seconds", 0)
+                seconds_per_mm = cmd.float("seconds_per_mm", seconds)
+                seconds_per_deg = cmd.float("seconds_per_deg", seconds)
+                self.move_delay_per_mm = seconds_per_mm
+                self.move_delay_per_deg = seconds_per_deg
+                self._log.success(
+                    f"Set move delay to {format_units.seconds(seconds_per_mm)} / mm and {format_units.seconds(seconds_per_deg)} / degree"
+                )
                 self._reply(ok=True)
 
             # Reset simulator
@@ -182,7 +260,13 @@ class GCodeShell:
                     self._reply("error:no path provided", ok=True)
                 else:
                     self._log.info(f"loading config from {path}...")
-                    load_config(self.simulator, path, reset_first=reset)
+
+                    config = load_config(self.simulator, path, reset_first=reset)
+                    self.delay_enabled = config.gcode.delay_enabled
+                    self.reply_delay = config.gcode.reply_delay
+                    self.move_delay_per_mm = config.gcode.move_delay_per_mm
+                    self.move_delay_per_deg = config.gcode.move_delay_per_deg
+
                     self._log.success(f"Loaded config from {path}")
                     self._reply(ok=True)
 
@@ -328,21 +412,43 @@ class GCodeShell:
 
     def cmd_linear_move(self, cmd: gcode.Command):
         s = self.lumen
-        x, y, z, a, b = s.xyzab()
+        x, y, z, a, b = xyzab = s.xyzab()
         if self.position_mode == "absolute":
-            x = cmd.float("X", x)
-            y = cmd.float("Y", y)
-            z = cmd.float("Z", z)
-            a = cmd.float("A", a)
-            b = cmd.float("B", b)
+            x_ = cmd.float("X", x)
+            y_ = cmd.float("Y", y)
+            z_ = cmd.float("Z", z)
+            a_ = cmd.float("A", a)
+            b_ = cmd.float("B", b)
         else:
-            x += cmd.float("X", 0)
-            y += cmd.float("Y", 0)
-            z += cmd.float("Z", 0)
-            a += cmd.float("A", 0)
-            b += cmd.float("B", 0)
+            x_ = x + cmd.float("X", 0)
+            y_ = y + cmd.float("Y", 0)
+            z_ = z + cmd.float("Z", 0)
+            a_ = a + cmd.float("A", 0)
+            b_ = b + cmd.float("B", 0)
 
-        self.lumen.move_xyzab((x, y, z, a, b))
+        xyzab_ = (x_, y_, z_, a_, b_)
+
+        delta = np.subtract(xyzab_, xyzab, dtype=float)
+        distance_mm = float(np.linalg.norm(delta[:3], ord=2))
+        distance_deg = float(np.linalg.norm(delta[3:], ord=2))
+        delay_mm = distance_mm * self.move_delay_per_mm
+        delay_deg = distance_deg * self.move_delay_per_deg
+        delay = delay_mm + delay_deg
+
+        self._log.info(
+            "linear move",
+            start=xyzab,
+            end=xyzab_,
+            distance_mm=distance_mm,
+            distance_deg=distance_deg,
+            delay_mm=delay_mm,
+            delay_deg=delay_deg,
+            delay=delay,
+        )
+
+        self.delay(delay)
+
+        self.lumen.move_xyzab(xyzab_)
 
         self._log.success(f"Moved axes to X:{x:0.2f} Y:{y:0.2f} Z:{z:0.2f} A:{a:0.2f} B:{b:0.2f}")
         self._reply(ok=True)
