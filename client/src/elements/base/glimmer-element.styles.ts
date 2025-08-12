@@ -30,5 +30,8 @@ export default css`
         color: orange;
         background: orange;
         outline: 3px solid orange;
+        display: block;
+        width: 200px;
+        height: 200px;
     }
 `;
