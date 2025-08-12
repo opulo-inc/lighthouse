@@ -6,7 +6,8 @@
 from __future__ import annotations
 
 import functools
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Generator, Hashable, Iterable
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 from xml.sax import handler
 
@@ -23,11 +24,11 @@ class FireEvent[**T](Protocol):
 
 
 class Emitter[**T]:
-    _listeners: set[EventCallback]
+    _listeners: _ListenerSet[EventCallback]
 
     def __init__(self):
         super().__init__()
-        self._listeners = set()
+        self._listeners = _ListenerSet(frozenset())
 
     @classmethod
     def pair(cls) -> tuple[Event[T], FireEvent[T]]:
@@ -69,6 +70,30 @@ class Emitter[**T]:
 
     def remove_listener(self, listener):
         self._listeners.discard(listener)
+
+
+@dataclass(slots=True)
+class _ListenerSet[T: Hashable]:
+    # NOTE: This ensures that adding and removing listeners during callbacks operates without unexpected behavior, since
+    # the set of listeners that the for loop sees is frozen. This implementation is based on the assumption that
+    # modifications to the listener set are far rarer than iterations, so the cost of creating a new frozenset during
+    # modifications doesn't cause a big impact.
+    items: frozenset[T] = field(default_factory=frozenset)
+
+    def add(self, item: T):
+        self.items = self.items | {item}
+
+    def discard(self, item: T):
+        self.items = self.items - {item}
+
+    def clear(self):
+        self.items = frozenset()
+
+    def __iter__(self) -> Generator[T]:
+        yield from self.items
+
+    def __bool__(self) -> bool:
+        return bool(self.items)
 
 
 class EventListenerErrorGroup(ExceptionGroup):
