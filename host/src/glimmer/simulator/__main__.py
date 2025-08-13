@@ -27,14 +27,19 @@ def _main():
     simulator = Simulator()
 
     if args.config:
-        load_config(simulator, args.config)
+        config = load_config(simulator, args.config)
         logging.success(f"Loaded config from {args.config}")
+    else:
+        config = None
 
     try:
         with (
             VirtualSerialShell.create(simulator=simulator, read_timeout=1) as shell,
             MJPEGStreamShell.create(simulator=simulator) as mjpeg_shell,
         ):
+            if config is not None:
+                config.gcode.apply(shell.gcode_shell)
+
             logging.success(f"Simulator listening on {shell.port.client_tty}")
 
             runfile = set_running_instance(

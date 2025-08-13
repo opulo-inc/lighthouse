@@ -262,10 +262,7 @@ class GCodeShell:
                     self._log.info(f"loading config from {path}...")
 
                     config = load_config(self.simulator, path, reset_first=reset)
-                    self.delay_enabled = config.gcode.delay_enabled
-                    self.reply_delay = config.gcode.reply_delay
-                    self.move_delay_per_mm = config.gcode.move_delay_per_mm
-                    self.move_delay_per_deg = config.gcode.move_delay_per_deg
+                    config.gcode.apply(self)
 
                     self._log.success(f"Loaded config from {path}")
                     self._reply(ok=True)

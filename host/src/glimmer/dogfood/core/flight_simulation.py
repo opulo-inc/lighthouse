@@ -77,7 +77,7 @@ class FlightSimulation:
 
         # Now, load and apply the simulator config.
         sim_config = configfile_shell.Config.create_from_tomldata(tomldata["simulator"])
-        configfile_shell.apply_config(simulator, sim_config, reset_first=True)
+        sim_config.apply(simulator, reset_first=True)
 
         # Finally finish loading the flight simulation data. This is done after the simulator config is applied, so
         # that the boards have been created.

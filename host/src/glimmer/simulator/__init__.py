@@ -26,7 +26,7 @@ from .shells import (
     BackgroundShell,
     BaseSimulatedRobot,
     CameraIOShell,
-    ConfigFileShell,
+    Config,
     GCodeSerialShell,
     GCodeShell,
     MachineIOShell,
@@ -34,7 +34,6 @@ from .shells import (
     SimulatedCameraRobot,
     SimulatedNozzleRobot,
     VirtualSerialShell,
-    apply_config,
     load_config,
 )
 from .simulator import Simulator
@@ -47,7 +46,7 @@ __all__ = [
     "BoardInfo",
     "Camera",
     "CameraIOShell",
-    "ConfigFileShell",
+    "Config",
     "GCodeSerialShell",
     "GCodeShell",
     "Lumen",
@@ -70,7 +69,6 @@ __all__ = [
     "VirtualSerialSimulatorMachineIOFixture",
     "VirtualSerialSimulatorShellFixture",
     "Visualizer",
-    "apply_config",
     "get_running_instance",
     "load_config",
 ]

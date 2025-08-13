@@ -4,9 +4,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pydantic
 import tomlkit
@@ -16,109 +15,14 @@ from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.simulator.models import Camera, Lumen, Nozzle, PartInfo, Photon
 from glimmer.simulator.simulator import Simulator
 
+if TYPE_CHECKING:
+    from .gcode_shell import GCodeShell
 
-def load_config(simulator: Simulator, path: PathLikeOrStr, *, reset_first: bool = True) -> Config:
+
+def load_config(simulator: Simulator, path: PathLikeOrStr = "config.json", *, reset_first: bool = True) -> Config:
     config = Config.load(path)
-    return apply_config(simulator, config, reset_first=reset_first)
-
-
-def apply_config(simulator: Simulator, config: Config, *, reset_first: bool = True) -> Config:
-    shell = ConfigFileShell(simulator_=simulator)
-    shell.apply_config(config, reset_first=reset_first)
+    config.apply(simulator, reset_first=reset_first)
     return config
-
-
-@dataclass(kw_only=True)
-class ConfigFileShell:
-    """A simple shell that loads a config file to setup various objects (boards, feeders, etc.) in the simulator."""
-
-    simulator_: Simulator
-    config_file_path: str = field(default="config.json")
-
-    def load_config(self, path: PathLikeOrStr, *, reset_first: bool = True) -> Config:
-        config = Config.load(path)
-        self.apply_config(config, reset_first=reset_first)
-        return config
-
-    def apply_config(self, config: Config, *, reset_first: bool = True) -> None:
-        if reset_first:
-            self.simulator_.reset()
-
-        lumen = self.simulator_.lumen
-
-        if config.axis_limits_enabled is not None:
-            lumen.axis_limits_enabled = config.axis_limits_enabled
-        if config.nozzle_mark_circle is not None:
-            lumen.nozzle_mark_circle = config.nozzle_mark_circle
-        if config.vacuum_grab_enabled is not None:
-            lumen.vacuum_grab_enabled = config.vacuum_grab_enabled
-        if config.vacuum_grab_tolerance is not None:
-            lumen.vacuum_grab_tolerance = config.vacuum_grab_tolerance
-        if config.vacuum_drop_enabled is not None:
-            lumen.vacuum_drop_enabled = config.vacuum_drop_enabled
-
-        self._apply_nozzle_config(config.left_nozzle, lumen.left_nozzle)
-        self._apply_nozzle_config(config.right_nozzle, lumen.right_nozzle)
-        self._apply_camera_config(config.top_camera, lumen.top_camera)
-        self._apply_camera_config(config.bottom_camera, lumen.bottom_camera)
-
-        self._apply_feeder_config(config.photon_feeders, lumen.photon)
-        self._apply_board_configs(config.boards, lumen)
-
-    def _apply_nozzle_config(
-        self,
-        config: NozzleConfig | None,
-        nozzle: Nozzle,
-    ) -> None:
-        if config is None:
-            return
-        if config.offset is not None:
-            nozzle.offset = Vec2(config.offset)
-        if config.runout_circle is not None:
-            nozzle.runout_circle = config.runout_circle
-        if config.runout_phase is not None:
-            nozzle.runout_phase = config.runout_phase
-
-    def _apply_camera_config(
-        self,
-        config: CameraConfig | None,
-        camera: Camera,
-    ) -> None:
-        if config is None:
-            return
-        if config.pixels_per_mm is not None:
-            camera.pixels_per_mm = config.pixels_per_mm
-        if config.flip_y is not None:
-            camera.flip_y = config.flip_y
-        if config.settle_time is not None:
-            camera.settle_time = config.settle_time
-        if config.gamma is not None:
-            camera.gamma = config.gamma
-        if config.shot_noise is not None:
-            camera.shot_noise = config.shot_noise
-        if config.gaussian_noise is not None:
-            camera.gaussian_noise = config.gaussian_noise
-        if config.speckle_noise is not None:
-            camera.speckle_noise = config.speckle_noise
-
-    def _apply_feeder_config(self, configs: list[PhotonFeederConfig], photon: Photon) -> None:
-        for feeder_config in configs:
-            feeder = photon.feeders[feeder_config.address]
-            feeder.present = feeder_config.present
-            feeder.initialized = feeder_config.initialized
-            feeder.part = PartInfo.load(feeder_config.part) if feeder_config.part else None
-            if feeder_config.pick_xyz is not None:
-                feeder.pick_xyz = Vec3(feeder_config.pick_xyz)
-            feeder.part_rotation_in_tape = Angle(degrees=feeder_config.rotation_in_tape)
-            feeder.tape_distance_needed_to_spawn_part = int(feeder_config.tape_pitch_mm * 10)
-
-    def _apply_board_configs(self, configs: list[BoardConfig], lumen: Lumen) -> None:
-        for board in configs:
-            lumen.add_board(
-                board.name,
-                position=board.position,
-                rotation=board.rotation,
-            )
 
 
 class Config(pydantic.BaseModel):
@@ -148,6 +52,38 @@ class Config(pydantic.BaseModel):
             tomldata = tomldata.unwrap()
         return cls.model_validate(tomldata)
 
+    def apply(self, simulator: Simulator, *, reset_first: bool = True) -> None:
+        if reset_first:
+            simulator.reset()
+
+        lumen = simulator.lumen
+
+        if self.axis_limits_enabled is not None:
+            lumen.axis_limits_enabled = self.axis_limits_enabled
+        if self.nozzle_mark_circle is not None:
+            lumen.nozzle_mark_circle = self.nozzle_mark_circle
+        if self.vacuum_grab_enabled is not None:
+            lumen.vacuum_grab_enabled = self.vacuum_grab_enabled
+        if self.vacuum_grab_tolerance is not None:
+            lumen.vacuum_grab_tolerance = self.vacuum_grab_tolerance
+        if self.vacuum_drop_enabled is not None:
+            lumen.vacuum_drop_enabled = self.vacuum_drop_enabled
+
+        if self.left_nozzle is not None:
+            self.left_nozzle.apply(lumen.left_nozzle)
+        if self.right_nozzle is not None:
+            self.right_nozzle.apply(lumen.right_nozzle)
+        if self.top_camera is not None:
+            self.top_camera.apply(lumen.top_camera)
+        if self.bottom_camera is not None:
+            self.bottom_camera.apply(lumen.bottom_camera)
+
+        for feeder in self.photon_feeders:
+            feeder.apply(lumen.photon)
+
+        for board in self.boards:
+            board.apply(lumen)
+
 
 class GCodeConfig(pydantic.BaseModel):
     delay_enabled: bool = False
@@ -155,11 +91,28 @@ class GCodeConfig(pydantic.BaseModel):
     move_delay_per_mm: float = 0
     move_delay_per_deg: float = 0
 
+    def apply(self, shell: GCodeShell):
+        shell.delay_enabled = True
+        shell.reply_delay = self.reply_delay
+        shell.move_delay_per_mm = self.move_delay_per_mm
+        shell.move_delay_per_deg = self.move_delay_per_deg
+
 
 class NozzleConfig(pydantic.BaseModel):
     offset: Vec2Like | None = None
     runout_circle: TupleXYR | None = None
     runout_phase: float | None = None
+
+    def apply(
+        self,
+        nozzle: Nozzle,
+    ) -> None:
+        if self.offset is not None:
+            nozzle.offset = Vec2(self.offset)
+        if self.runout_circle is not None:
+            nozzle.runout_circle = self.runout_circle
+        if self.runout_phase is not None:
+            nozzle.runout_phase = self.runout_phase
 
 
 class CameraConfig(pydantic.BaseModel):
@@ -171,11 +124,37 @@ class CameraConfig(pydantic.BaseModel):
     gaussian_noise: float | None = None
     speckle_noise: float | None = None
 
+    def apply(
+        self,
+        camera: Camera,
+    ) -> None:
+        if self.pixels_per_mm is not None:
+            camera.pixels_per_mm = self.pixels_per_mm
+        if self.flip_y is not None:
+            camera.flip_y = self.flip_y
+        if self.settle_time is not None:
+            camera.settle_time = self.settle_time
+        if self.gamma is not None:
+            camera.gamma = self.gamma
+        if self.shot_noise is not None:
+            camera.shot_noise = self.shot_noise
+        if self.gaussian_noise is not None:
+            camera.gaussian_noise = self.gaussian_noise
+        if self.speckle_noise is not None:
+            camera.speckle_noise = self.speckle_noise
+
 
 class BoardConfig(pydantic.BaseModel):
     name: str
     position: Vec2Like = (0, 0)
     rotation: AngleOrDegrees = 0
+
+    def apply(self, lumen: Lumen):
+        lumen.add_board(
+            self.name,
+            position=self.position,
+            rotation=self.rotation,
+        )
 
 
 class PhotonFeederConfig(pydantic.BaseModel):
@@ -186,3 +165,13 @@ class PhotonFeederConfig(pydantic.BaseModel):
     part: str | None = None
     rotation_in_tape: AngleOrDegrees = 0
     tape_pitch_mm: float = 4.0
+
+    def apply(self, photon: Photon) -> None:
+        feeder = photon.feeders[self.address]
+        feeder.present = self.present
+        feeder.initialized = self.initialized
+        feeder.part = PartInfo.load(self.part) if self.part else None
+        if self.pick_xyz is not None:
+            feeder.pick_xyz = Vec3(self.pick_xyz)
+        feeder.part_rotation_in_tape = Angle(degrees=self.rotation_in_tape)
+        feeder.tape_distance_needed_to_spawn_part = int(self.tape_pitch_mm * 10)

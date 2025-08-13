@@ -4,7 +4,7 @@
 
 from .background_shell import BackgroundShell
 from .cameraio_shell import CameraIOShell
-from .configfile_shell import ConfigFileShell, apply_config, load_config
+from .configfile_shell import Config, load_config
 from .gcode_serial_shell import GCodeSerialShell
 from .gcode_shell import GCodeShell
 from .machineio_shell import MachineIOShell
@@ -16,7 +16,7 @@ __all__ = [
     "BackgroundShell",
     "BaseSimulatedRobot",
     "CameraIOShell",
-    "ConfigFileShell",
+    "Config",
     "GCodeSerialShell",
     "GCodeShell",
     "MJPEGStreamShell",
@@ -24,6 +24,5 @@ __all__ = [
     "SimulatedCameraRobot",
     "SimulatedNozzleRobot",
     "VirtualSerialShell",
-    "apply_config",
     "load_config",
 ]
