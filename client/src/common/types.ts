@@ -34,13 +34,24 @@ export function isMap<K = unknown, V = unknown>(value: unknown): value is Map<K,
     return value instanceof Map;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
-export function isFunction(obj: unknown): obj is Function {
+/**
+ * Returns true if the value is a callable function.
+ *
+ * NOTE: Using `(...args: any[]) => any` instead of `Function`, see:
+ * - https://typescript-eslint.io/rules/no-unsafe-function-type
+ */
+export function isFunction(obj: unknown): obj is AnyFunction {
     return typeof obj === "function";
 }
 
-// eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
-export function isObject(value: unknown): value is Object {
+/**
+ * Returns true if the value is a non-primitive type.
+ *
+ * NOTE: Using `object` over `Object`, see:
+ * - https://github.com/microsoft/TypeScript/wiki/FAQ#primitives-are---and---doesnt-mean-object
+ * - https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-2.html#object-type
+ */
+export function isObject(value: unknown): value is object {
     return (
         typeof value === "object" &&
         value !== null &&
