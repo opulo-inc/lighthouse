@@ -5,23 +5,25 @@
  */
 
 export {
-    CSSResult,
-    LitElement,
-    ReactiveElement,
     css,
+    CSSResult,
     html,
+    LitElement,
     noChange,
     nothing,
+    ReactiveElement,
     render,
     svg,
     unsafeCSS,
+    type CompiledTemplate,
+    type CompiledTemplateResult,
     type CSSResultArray,
     type CSSResultOrNative,
     type DirectiveParent,
     type Disconnectable,
     type ElementPart,
-    type HTMLTemplateResult,
     type HasChanged,
+    type HTMLTemplateResult,
     type Part,
     type PropertyDeclaration,
     type PropertyDeclarations,
@@ -30,8 +32,8 @@ export {
     type ReactiveController,
     type ReactiveControllerHost,
     type RenderOptions,
-    type SVGTemplateResult,
     type SanitizerFactory,
+    type SVGTemplateResult,
     type TemplateResult,
     type ValueSanitizer,
 } from "lit";
@@ -48,7 +50,22 @@ export {
     state,
     type StateDeclaration,
 } from "lit/decorators.js";
-export { Directive, PartType, directive, type DirectiveParameters, type PartInfo } from "lit/directive.js";
+export {
+    clearPart,
+    getCommittedValue,
+    getDirectiveClass,
+    insertPart,
+    isCompiledTemplateResult,
+    isDirectiveResult,
+    isPrimitive,
+    isSingleExpression,
+    isTemplateResult,
+    removePart,
+    setChildPartValue,
+    setCommittedValue,
+    TemplateResultType,
+} from "lit/directive-helpers.js";
+export { Directive, directive, PartType, type DirectiveParameters, type PartInfo } from "lit/directive.js";
 export { asyncAppend } from "lit/directives/async-append.js";
 export { asyncReplace } from "lit/directives/async-replace.js";
 export { cache } from "lit/directives/cache.js";
