@@ -2,6 +2,8 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cached_property
@@ -40,6 +42,10 @@ class BoardPose:
 
     `BoardPose` can be combined with one or more `PlacementPose`s to get `BoardPosedPlacements`, which can be used by
     pick and place tasks to find the exact position of placements in world space.
+
+    NOTE: Currently board poses are represented in 2D, meaning that we do not calculate or adjust for any physical
+          "skew" caused by the board being slightly non-parallel with the workplane. We also do not track the board's
+          Z position, as it *should* be the same as the workplane Z due to the top camera's focal distance.
     """
 
     world: SpatialTransform
