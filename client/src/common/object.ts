@@ -7,6 +7,24 @@
 import { isObject } from "./types";
 
 /**
+ * Creates a new object from an existing object by retaining the keys and transforming the values.
+ *
+ * NOTE: Symbol keys will *not* be retained.
+ *
+ * See: https://remedajs.com/docs/#mapValues
+ */
+export function mapValues<T extends object, R>(
+    obj: T,
+    fn: (value: T[keyof T], key: string) => R,
+): { [K in keyof T]: R } {
+    const result: { [key: string]: R } = {};
+    for (const [key, value] of Object.entries(obj)) {
+        result[key] = fn(<T[keyof T]>value, key);
+    }
+    return result as { [K in keyof T]: R };
+}
+
+/**
  * Gets the value of a nested property specified by path.
  *
  * Note: it's possible to get some level of typesafety here (see types for
