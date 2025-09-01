@@ -19,25 +19,26 @@ import type { GlSidenav } from "@glimmer/elements";
 import generatedEntries from "./gallery-entries.generated";
 import galleryStyles from "./gallery.styles";
 
-const galleryDefs: Record<string, Record<string, GalleryEntries>> = {
-    "Design tokens": {},
-    Elements: {},
-    Components: {},
-    Workbench: {},
-    Other: {},
-};
+// TODO: We should eventually replace this hacky logic with something a bit more comprehensive that ingests the
+// discovered gallery entries and provides a hierarchal data structure.
 
-const rawGroupMap: Record<string, string> = {
-    "design-tokens": "Design tokens",
-    elements: "Elements",
-    components: "Components",
-    workbenches: "Workbench",
+type galleryGroup = {
+    title: string;
+    entries: Record<string, GalleryEntries>;
 };
+const galleryDefs: Record<string, galleryGroup> = {};
 
-for (const entry of generatedEntries) {
-    const group = rawGroupMap[entry.group] ?? "Other";
-    const dest = (galleryDefs[group] ??= {});
-    dest[entry.name] = entry.entries;
+const processedEntries = generatedEntries.map((entry) => {
+    return {
+        ...entry,
+        ...(entry.meta ?? {}),
+    };
+});
+
+for (const entry of processedEntries) {
+    const group = entry.group;
+    const dest = (galleryDefs[group] ??= { title: group, entries: {} });
+    dest.entries[entry.name] = entry.entries;
 }
 
 @element
@@ -85,10 +86,11 @@ export class GlGallery extends GlimmerElement {
             },
         };
 
-        for (const [_, group] of Object.entries(galleryDefs)) {
-            for (const [elementName, stateDefs] of Object.entries(group)) {
+        for (const [groupName, group] of Object.entries(galleryDefs)) {
+            for (const [elementName, stateDefs] of Object.entries(group.entries)) {
                 for (const [stateName, def] of Object.entries(stateDefs)) {
-                    this._router.add(`/${elementName}/${stateName}`, {
+                    const routePath = `/${groupName}/${elementName}/${stateName}`;
+                    this._router.add(routePath, {
                         async enter() {
                             const ctx = getContext();
                             ctx.disposables.dispose();
@@ -111,21 +113,21 @@ export class GlGallery extends GlimmerElement {
         const elementItems = [];
 
         for (const [groupName, group] of Object.entries(galleryDefs)) {
-            elementItems.push(html`<gl-sidenav-header>${groupName}</gl-sidenav-header>`);
-            for (const [elementName, stateDefs] of Object.entries(group)) {
+            elementItems.push(html`<gl-sidenav-header>${group.title}</gl-sidenav-header>`);
+            for (const [elementName, stateDefs] of Object.entries(group.entries)) {
                 const stateDefArray = Object.entries(stateDefs);
 
                 if (stateDefArray.length == 1) {
                     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                     const defaultStateName = stateDefArray[0]![0];
-                    const route = `/${elementName}/${defaultStateName}`;
-                    elementItems.push(html`<gl-sidenav-item value=${route}>${elementName}</gl-sidenav-item>`);
+                    const routePath = `/${groupName}/${elementName}/${defaultStateName}`;
+                    elementItems.push(html`<gl-sidenav-item value=${routePath}>${elementName}</gl-sidenav-item>`);
                     continue;
                 }
 
                 const stateItems = [];
                 for (const [stateName] of stateDefArray) {
-                    const route = `/${elementName}/${stateName}`;
+                    const route = `/${groupName}/${elementName}/${stateName}`;
                     stateItems.push(html`<gl-sidenav-item value=${route}>${stateName}</gl-sidenav-item>`);
                 }
                 elementItems.push(html`<gl-sidenav-item>${elementName} ${stateItems}</gl-sidenav-item>`);

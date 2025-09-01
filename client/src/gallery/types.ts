@@ -24,3 +24,8 @@ export interface GalleryEntry {
 }
 
 export type GalleryEntries = Record<string, GalleryEntry>;
+
+export type GalleryMeta = {
+    group?: string;
+    name?: string;
+};

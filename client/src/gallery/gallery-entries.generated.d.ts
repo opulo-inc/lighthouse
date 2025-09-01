@@ -6,13 +6,14 @@
 
 /* Type definitions for the generated gallery items file, which is created by esbuild */
 
-import { type GalleryEntries } from "./types";
+import { type GalleryEntries, type GalleryMeta } from "./types";
 
-declare interface Entry {
+export declare interface Entry {
     name: string;
     group: string;
     entries: GalleryEntries;
     path: string;
+    meta: GalleryMeta | undefined;
 }
 
 declare const defs: Entry[];
