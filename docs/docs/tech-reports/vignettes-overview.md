@@ -32,7 +32,7 @@ You should see `aarch64`
 Working from a fresh Raspberry Pi OS image, you'll need to install:
 
 ```bash
-sudo apt-get install -y \
+sudo apt install -y \
     build-essential \
     curl \
     gdb \
@@ -45,6 +45,7 @@ sudo apt-get install -y \
     libgdbm-compat-dev \
     libgdbm-dev \
     libjpeg62-turbo \
+    libjpeg-dev \
     liblzma-dev \
     libncurses5-dev \
     libncursesw5-dev \
@@ -62,44 +63,24 @@ sudo apt-get install -y \
     zlib1g-dev
 ```
 
-You'll need to download, build, and install Python 3.12- this will take a while:
+Install `uv`:
 
 ```bash
-wget https://www.python.org/ftp/python/3.12.6/Python-3.12.6.tgz
-tar xzf Python-3.12.6.tgz
-cd Python-3.12.6
-./configure \
-    --prefix=/opt/python3.12 \
-    --enable-loadable-sqlite-extensions \
-    --with-computed-gotos \
-    --enable-optimizations \
-    --with-lto
-make -j4
-sudo make install
-```
-
-Then make an alias to Python3.12:
-
-```bash
-mkdir -p ~/.local/bin
-ln -s /opt/python3.12/bin/python3.12         /home/$USER/.local/bin/python3.12
-ln -s /opt/python3.12/bin/python3.12         /home/$USER/.local/bin/python3
-ln -s /opt/python3.12/bin/python3.12         /home/$USER/.local/bin/python
-ln -s /opt/python3.12/bin/pip3.12            /home/$USER/.local/bin/pip3.12
-ln -s /opt/python3.12/bin/pip3.12            /home/$USER/.local/bin/pip3
-ln -s /opt/python3.12/bin/pip3.12            /home/$USER/.local/bin/pip
-ln -s /opt/python3.12/bin/pydoc3.12          /home/$USER/.local/bin/pydoc3.12
-ln -s /opt/python3.12/bin/pydoc3.12          /home/$USER/.local/bin/pydoc3
-ln -s /opt/python3.12/bin/python3.12-config  /home/$USER/.local/bin/python3.12-config
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 Before continuing, **log out** and log back in.
 
-Install pip and Hatch:
+Use `uv` to install Python 3.13:
 
 ```bash
-pip3.12 install --upgrade pip
-pip3.12 install hatch
+uv python install 3.13
+```
+
+Install `fnm` and `node`:
+
+```bash
+curl -fsSL https://fnm.vercel.app/install | bash
 ```
 
 You'll next need to download and compile [ustreamer]:
@@ -113,6 +94,13 @@ ln -s /home/$USER/ustreamer/ustreamer ~/.local/bin/ustreamer
 ```
 
 [ustreamer]: https://github.com/pikvm/ustreamer
+
+
+Add the user to the appropriate groups:
+
+```bash
+sudo usermod --append --groups dialout,video,plugdev,staff,render
+```
 
 
 ## Running vignettes
