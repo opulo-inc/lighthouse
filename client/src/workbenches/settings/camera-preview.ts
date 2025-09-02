@@ -12,6 +12,8 @@ import { fixupHostname } from "@glimmer/stores/connection";
 
 import styles from "./camera-preview.styles";
 
+const colorBarsUrl = "/static/images/color-bars.svg";
+
 @element
 export class GlSettingsWorkbenchCameraPreview extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
@@ -37,7 +39,12 @@ export class GlSettingsWorkbenchCameraPreview extends GlimmerElement {
         let { is_streaming, stream_url, transforms } = camera;
 
         if (!is_streaming || !stream_url) {
-            return html` <div part="base">No stream available</div> `;
+            return html`
+                <div part="base">
+                    <img src="${colorBarsUrl}" />
+                    <p part="error">stream ${this.which} unavailable</p>
+                </div>
+            `;
         }
 
         stream_url = fixupHostname(stream_url).toString();

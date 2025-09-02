@@ -8,6 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     [part="base"] {
+        user-select: none;
         overflow: hidden;
         display: grid;
         grid-template-rows: 100%;
@@ -17,6 +18,10 @@ export default css`
         width: 100%;
 
         background: var(--color-purple-300);
+
+        * {
+            grid-area: 1/1;
+        }
     }
 
     img {
@@ -24,5 +29,11 @@ export default css`
         max-width: 100%;
         height: 100%;
         object-fit: contain;
+    }
+
+    [part="error"] {
+        padding: var(--spacing-6);
+        background-color: var(--color-black);
+        color: var(--color-white);
     }
 `;
