@@ -8,6 +8,7 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
+        --bg: var(--input-bg);
         display: flex;
         flex-direction: column;
         gap: var(--spacing, 0);
@@ -17,8 +18,6 @@ export default css`
         padding: var(--padding-inline, 0) var(--padding-block, 0);
         border: 1px solid transparent;
         border-radius: var(--radius-s);
-
-        --bg: var(--input-bg);
 
         background: var(--bg);
     }

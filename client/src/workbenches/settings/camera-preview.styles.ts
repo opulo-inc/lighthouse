@@ -9,6 +9,7 @@ import { css } from "@glimmer/lit";
 export default css`
     [part="base"] {
         user-select: none;
+
         overflow: hidden;
         display: grid;
         grid-template-rows: 100%;
@@ -33,7 +34,7 @@ export default css`
 
     [part="error"] {
         padding: var(--spacing-6);
-        background-color: var(--color-black);
         color: var(--color-white);
+        background-color: var(--color-black);
     }
 `;

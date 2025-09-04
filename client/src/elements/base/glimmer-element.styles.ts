@@ -27,11 +27,14 @@ export default css`
     }
 
     :not(:defined) {
-        color: orange;
-        background: orange;
-        outline: 3px solid orange;
         display: block;
+
         width: 200px;
         height: 200px;
+
+        color: orange;
+
+        background: orange;
+        outline: 3px solid orange;
     }
 `;
