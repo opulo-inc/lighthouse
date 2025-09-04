@@ -1,5 +1,15 @@
 /** @type {import('stylelint').Config} */
 
+import { propertyGroups } from "stylelint-config-clean-order";
+
+const propertiesOrder = propertyGroups.map((properties) => ({
+    noEmptyLineBetween: true,
+    emptyLineBefore: "threshold",
+    properties,
+}));
+
+const designTokensPath = new URL("./dist/design-tokens.css", import.meta.url).pathname;
+
 export default {
     extends: [
         // https://github.com/stylelint/stylelint-config-standard/blob/HEAD/index.js
@@ -24,11 +34,10 @@ export default {
         // having a way to disable it for @keyframes.
         "comment-empty-line-before": null,
         "at-rule-empty-line-before": null,
-        // "declaration-empty-line-before": null,
+        "declaration-empty-line-before": null,
         "custom-property-empty-line-before": null,
         "rule-empty-line-before": null,
-        // Disabled when using Material Symbols since there's no generic family
-        // fallback that makes sense.
+        // Disabled when using Material Symbols since there's no generic family fallback that makes sense.
         "font-family-no-missing-generic-family-keyword": [true, { ignoreFontFamilies: "Material Symbols Outlined" }],
         // Ignore un-prefixed usage of "appearance" property since it now has broad support.
         "property-no-vendor-prefix": [true, { ignoreProperties: ["appearance"] }],
@@ -44,7 +53,16 @@ export default {
             true,
             {
                 severity: "warning",
-                importFrom: ["./dist/design-tokens.css"],
+                importFrom: [designTokensPath],
+            },
+        ],
+        "order/properties-order": [
+            propertiesOrder,
+            {
+                severity: "warning",
+                unspecified: "bottomAlphabetical",
+                emptyLineBeforeUnspecified: "threshold",
+                emptyLineMinimumPropertyThreshold: 5,
             },
         ],
     },

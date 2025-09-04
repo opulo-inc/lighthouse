@@ -107,6 +107,8 @@
         "typescript"
     ],
     "stylelint.enable": false,
+    "stylelint.configBasedir": "./client",
+    "stylelint.configFile": "./client/stylelint.config.js",
     "cssVariables.lookupFiles": [
         "client/dist/design-tokens.css",
     ],
