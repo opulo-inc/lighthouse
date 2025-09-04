@@ -13,6 +13,8 @@ from types import ModuleType
 
 import pytest
 
+from glimmer.common.contextvars_ext import use_contextvar
+
 
 def get_context() -> PyTestContext:
     """Get the current PyTest module, class, and function."""
@@ -39,12 +41,10 @@ _ctx = contextvars.ContextVar[PyTestContext]("pytest_context")
 
 @pytest.fixture(scope="function", autouse=True)
 def add_function_context(request: pytest.FixtureRequest):
-    token = _ctx.set(
-        PyTestContext(
-            module=request.module,
-            function=request.function,
-            cls=request.cls,
-        )
+    ctx = PyTestContext(
+        module=request.module,
+        function=request.function,
+        cls=request.cls,
     )
-    yield
-    _ctx.reset(token)
+    with use_contextvar(_ctx, ctx):
+        yield
