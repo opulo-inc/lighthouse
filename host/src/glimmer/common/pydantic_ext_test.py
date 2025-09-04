@@ -81,6 +81,10 @@ class CustomType:
     def __eq__(self, other: object) -> bool:
         return self.__dict__ == other.__dict__
 
+    @override
+    def __hash__(self) -> int:
+        return object.__hash__(self)
+
 
 mixin_pydantic_custom_type_as_dict(CustomType, dict(a=int, b=str))
 
