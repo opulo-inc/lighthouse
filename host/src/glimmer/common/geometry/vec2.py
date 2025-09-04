@@ -74,12 +74,12 @@ class Vec2(VecBase, dimensions=2):
         return self.__class__(-self.y, self.x)
 
     def angle(self) -> Angle:
-        from .angle import Angle
+        from .angle import Angle  # noqa: PLC0415 - required to avoid circular imports
 
         return Angle(radians=atan2(self.y, self.x))
 
     def rotate(self, angle: AngleOrDegrees) -> Vec2:
-        from .angle import Angle
+        from .angle import Angle  # noqa: PLC0415 - required to avoid circular imports
 
         angle = Angle(degrees=angle)
         x0, y0 = self

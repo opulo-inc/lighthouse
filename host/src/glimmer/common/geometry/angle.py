@@ -215,7 +215,7 @@ class Angle(metaclass=InstancePassthroughMeta, instance_args=("radians", "degree
 
     def direction(self) -> Vec2:
         """Returns a unit vector rotated in this angle's direction."""
-        from .vec2 import Vec2
+        from .vec2 import Vec2  # noqa: PLC0415 - required to avoid circular imports
 
         sin, cos = self.sincos()
         return Vec2(cos, sin)
