@@ -137,6 +137,11 @@ class PickAndPlace:
     def nozzle_rotation(self, nozzle: str) -> Angle:
         return self.state().nozzles[nozzle].rotation
 
+    def disable_steppers(self) -> None:
+        self.motion.disable_movement()
+        self.clear_homed()
+        self.clear_xy_calibrated()
+
     def home(self) -> None:
         self._check(connected=True)
         motion = self.motion
@@ -145,6 +150,7 @@ class PickAndPlace:
         # safe Z zone. Figure out how to handle this.
 
         # TODO: Handle homing errors
+        motion.enable_movement()
         motion.home(["x", "y"])
         motion.home(["z"])
         motion.safe_z()
