@@ -34,6 +34,10 @@ class MotionControllerStub(IMotionController):
 
             return tuple(self) == other
 
+        @override
+        def __hash__(self):
+            return object.__hash__(self)
+
     def __init__(self, initial_state: MotionControllerState, virtual_axes: list[VirtualAxis]) -> None:
         super().__init__()
         self.events = []

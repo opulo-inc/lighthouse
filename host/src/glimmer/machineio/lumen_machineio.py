@@ -34,7 +34,7 @@ class LumenMachineIOSettings(pydantic.BaseModel):
 
 class LumenMachineIO(IMachineIO):
     def __init__(self, *, settings: LumenMachineIOSettings | None = None) -> None:
-        from glimmer.photonio.photonio import PhotonIO
+        from glimmer.photonio.photonio import PhotonIO  # noqa: PLC0415 - required to avoid circular imports
 
         super().__init__()
         self._log = logging.bind(prefix="machineio")
@@ -84,7 +84,7 @@ class LumenMachineIO(IMachineIO):
     def _find_serial_port(self) -> str | None:
         """Attempts to find the Lumen motherboard's serial port, also automatically detects a running simulator's port
         as well."""
-        from glimmer import simulator
+        from glimmer import simulator  # noqa: PLC0415 - required to avoid circular imports
 
         # Check if the simulator is running.
         if instance := simulator.get_running_instance():
