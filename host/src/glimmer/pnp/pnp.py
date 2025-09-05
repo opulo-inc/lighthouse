@@ -389,12 +389,14 @@ class PickAndPlace:
         *,
         diameter: float = 1,
         margin: float = 0.25,
+        light_sensitivity: float = 0.5,
         uncalibrated_move: bool = False,
         iterations: int = 4,
     ) -> VisualSeekResult:
         detector = FiducialDetector(
             diameter_mm=diameter,
             margin=margin,
+            light_sensitivity=light_sensitivity,
         )
 
         seeker = self.create_fiducial_seeker(
@@ -485,6 +487,7 @@ class PickAndPlace:
         *,
         diameter: float = 1,
         margin: float = 0.25,
+        light_sensitivity: float = 0.5,
         iterations: int = 5,
     ) -> VisualSeekResult:
         nominal_position = self.settings.homing_fiducial_position
@@ -494,6 +497,7 @@ class PickAndPlace:
             uncalibrated_move=True,
             diameter=diameter,
             margin=margin,
+            light_sensitivity=light_sensitivity,
             iterations=iterations,
         )
 
