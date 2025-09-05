@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import cast
 
+import cv2
 import numpy as np
 
 from glimmer.common.geometry import Vec2
@@ -57,8 +58,6 @@ def main():
         render = visualizer.render_bottom()
         render.to_colorspace("BGRA")
         cv2.imshow(win, render.mat)
-
-    import cv2
 
     cv2.setWindowTitle(win, "visualizer")
     cv2.createTrackbar("nozzle_x", win, 50, 100, update)

@@ -27,6 +27,6 @@ class Simulator:
     def load_config(self, path: PathLikeOrStr, *, reset_first: bool = True) -> None:
         # NOTE: late import to avoid circular dependency issues- this method is really here as a helpful shortcut,
         # so we can tolerate some layering violations. :)
-        from glimmer.simulator.shells.configfile_shell import load_config
+        from glimmer.simulator.shells.configfile_shell import load_config  # noqa: PLC0415
 
         load_config(self, path, reset_first=reset_first)
