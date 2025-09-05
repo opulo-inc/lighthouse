@@ -22,7 +22,9 @@ def red_4x4_path():
 
 
 def create_cv_image() -> cv2.typing.MatLike:
-    return cv2.imread(str(red_4x4_path()))
+    mat = cv2.imread(str(red_4x4_path()))
+    assert mat is not None
+    return mat
 
 
 trans_black_4x4_pixels = np.array([[0, 0, 0, 0] * 16], dtype=np.uint8).reshape((4, 4, 4))

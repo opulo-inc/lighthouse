@@ -16,8 +16,8 @@ black_image_ground_truth = SimpleGroundTruth(image=black_4x4_image, expected=[0,
 red_image_ground_truth = SimpleGroundTruth(image=red_4x4_image, expected=[255, 0, 0, 0])
 
 
-def average_pixel_value(image: VisionImage):
-    return np.average(image.mat, axis=(0, 1))  # type: ignore
+def average_pixel_value(image: VisionImage) -> np.float64:
+    return np.average(image.mat, axis=(0, 1))
 
 
 def test_simple_input_and_result():

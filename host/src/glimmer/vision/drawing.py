@@ -10,7 +10,7 @@ import contextlib
 from collections.abc import Generator, Iterable
 from dataclasses import dataclass
 from types import EllipsisType
-from typing import SupportsFloat, TypedDict, Unpack, override
+from typing import SupportsFloat, TypedDict, Unpack, cast, override
 
 import numpy as np
 
@@ -27,6 +27,7 @@ from glimmer.common.canvas2d.color import ensure_color4f
 from glimmer.common.canvas2d.internals import ImageEncodingWithToImageMixin
 from glimmer.common.geometry import Angle, BBox2, Matrix3, OBBox2, Vec2, Vec2Like
 from glimmer.common.geometry.angle import AngleOrDegrees
+from glimmer.common.numpy_ext import Float64Array
 
 
 class Drawing(ImageEncodingWithToImageMixin):
@@ -401,8 +402,8 @@ class Drawing(ImageEncodingWithToImageMixin):
         minima, maxima = np.min(histogram), np.max(histogram)
         num_buckets = len(histogram)
 
-        xs = x + np.interp(np.arange(len(histogram)), [0, num_buckets], [0, w])
-        heights = np.interp(histogram.flat, [minima, maxima], [0, h])
+        xs: Float64Array = x + np.interp(np.arange(len(histogram)), [0, num_buckets], [0, w])
+        heights = cast(Float64Array, np.interp(histogram.flat, [minima, maxima], [0, h]))
 
         if isinstance(colormap, str | tuple):
             colors = np.repeat([colormap], num_buckets)

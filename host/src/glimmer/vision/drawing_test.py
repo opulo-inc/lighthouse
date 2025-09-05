@@ -4,10 +4,13 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 
 from glimmer.common.canvas2d import Canvas
 from glimmer.common.geometry import Angle, BBox2, Matrix3, OBBox2, Vec2
+from glimmer.common.numpy_ext import Float64Array
 from glimmer.common.testing import image_diff
 from glimmer.vision.image_grid_chart import ImageGridChart
 
@@ -81,7 +84,7 @@ def test_draw_rotated_rect_rotations():
     obb = OBBox2((50, 50), (30, 15), 0)
     kw = DrawingKw(stroke_color="#0f0", thickness=2)
 
-    for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
+    for step, deg in enumerate(cast(Float64Array, np.linspace(-360, 360, num=steps))):
         rot = Angle(degrees=deg)
         x = 25 + 50 * step
         obb_ = obb.replace(center=(x, 50), rotation=rot)
@@ -345,11 +348,11 @@ def test_draw_reticle_rotations():
     drawing = create_drawing(50 * steps, 100)
 
     kw = DrawingKw(stroke_color="#f00", thickness=2)
-    for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
+    for step, deg in enumerate(cast(Float64Array, np.linspace(-360, 360, num=steps))):
         drawing.draw_reticle(25 + 50 * step, 50, radius=10, direction=deg, **kw)
 
     kw = DrawingKw(stroke_color="#0f0", thickness=2, transform=Matrix3.create_scale(1, -1).translate(0, -100))
-    for step, deg in enumerate(np.linspace(-360, 360, num=steps)):
+    for step, deg in enumerate(cast(Float64Array, np.linspace(-360, 360, num=steps))):
         drawing.draw_reticle(25 + 50 * step, 50, radius=10, direction=deg, **kw)
 
     check_drawing(drawing)

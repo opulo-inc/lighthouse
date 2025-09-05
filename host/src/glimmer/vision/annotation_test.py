@@ -4,12 +4,14 @@
 
 
 from math import floor
+from typing import cast
 
 import numpy as np
 
 from glimmer.common import canvas2d
 from glimmer.common.canvas2d.helpers import stack_images
 from glimmer.common.geometry import Angle, BBox2, CameraPose, OBBox2, Vec2
+from glimmer.common.numpy_ext import Float64Array
 from glimmer.common.testing import assert_images
 
 from . import filters
@@ -97,7 +99,7 @@ def test_draw_rotated_rect_marker_transformed():
 
     mat = coins.camera_pose.camera.reverse
 
-    for n, angle in enumerate(np.linspace(-360, +360, num=36)):
+    for n, angle in enumerate(cast(Float64Array, np.linspace(-360, +360, num=36))):
         x = 80 + (120 * (n % 6))
         y = 100 + (90 * floor(n / 6))
         obb_image_space = OBBox2((x, y), (80, 40), angle)

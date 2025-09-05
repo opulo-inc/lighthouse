@@ -54,7 +54,7 @@ def canny_edge_auto_threshold(
     """
     image.to_grayscale()
 
-    med = np.median(image.mat)  # type: ignore
+    med = float(np.median(image.mat))
     low_threshold = int(max(0, med * (1.0 + threshold_spread)))
     high_threshold = int(min(255, med * (1.0 - threshold_spread)))
 

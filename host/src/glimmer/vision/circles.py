@@ -14,6 +14,7 @@ import numpy as np
 
 from glimmer.common.geometry import Circle, TupleXYR, Vec2
 from glimmer.common.geometry.vec2 import Vec2Like
+from glimmer.common.numpy_ext import Float64Array3D
 
 from .filters import blur_gaussian
 from .image import VisionImage
@@ -30,7 +31,7 @@ def lowlevel_detect_circles_via_hough(
     circularity: float = 0.92,
     inverse_resolution_ratio: float = 1.5,  # Should be 1.5 unless very small circles need to be detected.
     blur: int = 7,  # Lower values result in inconstantly detecting centers, higher values help with noisy images.
-) -> Sequence[TupleXYR]:
+) -> Float64Array3D:
     """Low-level circle detection using Hough Circle Transform."""
     image = image.to_grayscale()
 
@@ -60,9 +61,9 @@ def lowlevel_detect_circles_via_hough(
     circles = cast(cv2.Mat | None, circles)
 
     if circles is None:
-        return []
+        return np.array([])
 
-    return list(circles[0, :max_results])
+    return cast(Float64Array3D, circles[0, :max_results])
 
 
 def find_circles_with_known_diameter(

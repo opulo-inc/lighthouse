@@ -182,7 +182,7 @@ def mat_load(filename_or_bytes: canvas2d.FSPathLike | bytes) -> tuple[MatLike, C
     flags = cv2.IMREAD_UNCHANGED
     if isinstance(filename_or_bytes, str | Path | os.PathLike):
         mat: MatLike | None = cv2.imread(os.fspath(filename_or_bytes), flags)
-        if mat is None:  # pyright: ignore[reportUnnecessaryComparison] - types for cv2.imread are incorrect, as it returns `None` if it fails to load the image.
+        if mat is None:
             msg = f"could not load image from {filename_or_bytes}, does it exist?"
             raise OSError(msg)
 
@@ -190,7 +190,7 @@ def mat_load(filename_or_bytes: canvas2d.FSPathLike | bytes) -> tuple[MatLike, C
         buf = np.frombuffer(filename_or_bytes, np.uint8)
         mat: MatLike | None = cv2.imdecode(buf, flags)
 
-        if mat is None:  # pyright: ignore[reportUnnecessaryComparison] - types for cv2.imread are incorrect, as it returns `None` if it fails to load the image.
+        if mat is None:
             msg = "could not load image from bytes"
             raise OSError(msg)
 

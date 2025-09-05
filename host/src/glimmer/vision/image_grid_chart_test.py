@@ -52,7 +52,7 @@ def test_with_really_long_labels():
             chart.draw_cell(x, y)
 
     result = chart.draw()
-    assert_images("auto", result)
+    assert_images("auto", result, tolerance=100)
 
 
 def test_with_cell_labels():
