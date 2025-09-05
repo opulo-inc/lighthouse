@@ -206,6 +206,7 @@ def _generate_diamond_pattern(size: float = 1):
 
 def _main():
     """Leash-based program to test out this calibration"""
+    # ruff: noqa: PLC0415
     from glimmer.leash import Lumen
     from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
 

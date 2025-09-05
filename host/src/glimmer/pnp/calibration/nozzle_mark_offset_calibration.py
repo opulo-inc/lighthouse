@@ -160,6 +160,7 @@ class NozzleMarkOffsetCalibrator:
 
 def _main():
     """Leash-based program to test out this calibration"""
+    # ruff: noqa: PLC0415
     from glimmer.leash import Lumen
     from glimmer.pnp._pnp_robots import NozzleMarkOffsetCalibrationRobot
 

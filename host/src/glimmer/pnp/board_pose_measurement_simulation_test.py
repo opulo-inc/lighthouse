@@ -3,10 +3,13 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 
+from typing import cast
+
 import numpy as np
 import pytest
 
 from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.numpy_ext import Float64Array
 
 from . import reference_data
 from .board_pose_measurement_simulation import simulate_once
@@ -168,7 +171,7 @@ def test_arbitrary_rotation(save_debug_images):
     # space
     offset = Vec2(100, 300)
 
-    for n, deg in enumerate(np.linspace(-180, 180, num=20)):
+    for n, deg in enumerate(cast(Float64Array, np.linspace(-180, 180, num=20))):
         fid1_pos = placement_poses["FID1"].local_position.rotate(deg) + offset
         fid2_pos = placement_poses["FID2"].local_position.rotate(deg) + offset
         fid3_pos = placement_poses["FID3"].local_position.rotate(deg) + offset

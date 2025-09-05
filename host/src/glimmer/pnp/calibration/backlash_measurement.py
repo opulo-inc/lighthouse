@@ -25,6 +25,7 @@ import numpy as np
 from glimmer.common import canvas2d, colormaps, logging
 from glimmer.common.format_units import mm
 from glimmer.common.geometry import CameraPose, CameraPosedValue, Circle, Vec2
+from glimmer.common.numpy_ext import Float64Array3D
 from glimmer.pnp.vision.fiducial_detection import FiducialDetectionResult, detect_fiducials
 from glimmer.vision import VisionImage
 
@@ -173,7 +174,7 @@ class BacklashMeasurer:
 
         def gen(moves: int):
             for _ in range(moves):
-                yield rng.integers(-x_dist, y_dist), rng.integers(-x_dist, y_dist)
+                yield rng.integers(-x_dist, y_dist, dtype=np.float64), rng.integers(-x_dist, y_dist, dtype=np.float64)
 
         gen.__doc__ = f"random({x_dist},{y_dist})"
 
@@ -287,7 +288,7 @@ class BacklashResults:
     reference_fiducial: CameraPosedValue[Circle]
     camera_pose: CameraPose
 
-    def fiducials(self):
+    def fiducials(self) -> Float64Array3D:
         return np.array([item.fiducial.camera for item in self.items], dtype=np.float64)
 
     def fiducials_ptp(self):
@@ -459,6 +460,7 @@ class BacklashResults:
 
 
 def _main():
+    # ruff: noqa: PLC0415
     from glimmer.leash import Lumen
     from glimmer.pnp._pnp_robots import BacklashMeasurerRobot
 

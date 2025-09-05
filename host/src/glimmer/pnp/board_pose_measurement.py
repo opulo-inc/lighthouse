@@ -42,6 +42,7 @@ class BoardPoseMeasurer:
 
 
 def _main():
+    # ruff: noqa: PLC0415
     from rich import print
 
     from glimmer.leash import Lumen
