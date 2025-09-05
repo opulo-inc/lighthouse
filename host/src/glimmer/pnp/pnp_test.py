@@ -209,6 +209,7 @@ def test_home():
     assert state.head_position == Vec2(0, 0)
 
     events = iter(motion.events)
+    assert next(events) == "enable_movement"
     assert next(events) == ("home", dict(axes=["x", "y"]))
     assert next(events) == ("home", dict(axes=["z"]))
     assert next(events) == "safe_z"
