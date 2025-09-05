@@ -13,19 +13,20 @@ from .runner import WebAppRunner
 
 
 @pytest.fixture
-def patched_loop(event_loop: asyncio.AbstractEventLoop):
+def patched_loop():
     # Borrowed from https://github.com/aio-libs/aiohttp/blob/master/tests/test_run_app.py
+    loop = asyncio.new_event_loop()
     server = mock.create_autospec(asyncio.Server, spec_set=True, instance=True)
     server.wait_closed.return_value = None
-    server_patch = mock.patch.object(event_loop, "create_server", autospec=True, spec_set=True, return_value=server)
+    server_patch = mock.patch.object(loop, "create_server", autospec=True, spec_set=True, return_value=server)
     unix_server = mock.create_autospec(asyncio.Server, spec_set=True, instance=True)
     unix_server.wait_closed.return_value = None
     unix_server_patch = mock.patch.object(
-        event_loop, "create_unix_server", autospec=True, spec_set=True, return_value=unix_server
+        loop, "create_unix_server", autospec=True, spec_set=True, return_value=unix_server
     )
 
     with server_patch, unix_server_patch:
-        yield event_loop
+        yield loop
 
 
 def create_app():
