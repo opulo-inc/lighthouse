@@ -26,7 +26,7 @@ export default css`
         font-family: var(--font-mono);
         line-height: var(--line-height-m);
         color: white;
-        word-wrap: normal;
+        overflow-wrap: normal;
         white-space: pre;
     }
 

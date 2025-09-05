@@ -35,7 +35,7 @@ export default css`
         color: inherit;
         text-transform: none;
         letter-spacing: normal;
-        word-wrap: normal;
+        overflow-wrap: normal;
         white-space: nowrap;
     }
 
