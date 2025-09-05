@@ -13,10 +13,9 @@ from glimmer.common.geometry import Vec2, Vec3
 from glimmer.vision.image import VisionImage
 
 from .calibration.backlash_measurement import BacklashMeasurer
-from .calibration.bottom_camera_calibration import BottomCameraCalibrator
+from .calibration.bottom_camera_calibration import BottomCameraCalibrator, CameraCalibration
 from .calibration.nozzle_mark_offset_calibration import NozzleMarkOffsetCalibrator
 from .calibration.nozzle_offset_calibration import NozzleOffsetCalibrator
-from .types import CameraSettings
 
 if TYPE_CHECKING:
     from .pnp import PickAndPlace
@@ -98,10 +97,16 @@ class BottomCameraCalibrationRobot(NozzleRobot, BottomCameraCalibrator.IRobot):
         return self.pnp.capture_image("bottom")
 
     @override
-    def save_camera_settings(self, settings: CameraSettings) -> None:
+    def save_camera_calibration(self, calibration: CameraCalibration) -> None:
         # TODO: This currently directly modifies the settings, which do *not* get saved automatically. We should
-        # eventually make persist the settings.
-        self.pnp.settings.bottom_camera = settings
+        # eventually make this persist the settings.
+        current = self.pnp.settings.bottom_camera
+
+        current.matrix = calibration.matrix
+        current.image_size = calibration.image_size
+        current.position = calibration.position
+        current.pixels_per_mm = calibration.pixels_per_mm
+        current.flip_y = calibration.flip_y
 
 
 class NozzleOffsetCalibrationRobot(NozzleRobot, NozzleOffsetCalibrator.IRobot):

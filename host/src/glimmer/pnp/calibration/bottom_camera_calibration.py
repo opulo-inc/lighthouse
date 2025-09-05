@@ -10,13 +10,18 @@ offset to work well. The nozzle offset can be calibrated using `nozzle_mark_offs
 `nozzle_offset_calibration`, as that requires the camera position to work properly).
 """
 
+from __future__ import annotations
+
+from dataclasses import dataclass, field
 from typing import Protocol
+
+import loglady
 
 from glimmer.common import logging
 from glimmer.common.geometry import CameraPose, Vec2
+from glimmer.common.geometry.matrix3 import Matrix3
 from glimmer.pnp.errors import NotCalibratedError
 from glimmer.pnp.nozzle_seeker import create_nozzle_seeker
-from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection
 from glimmer.pnp.visual_seeker import VisualSeekResult
 from glimmer.vision import VisionImage
@@ -35,38 +40,38 @@ class IRobot(Protocol):
         """Captures an image from the **bottom** camera."""
         ...
 
-    def save_camera_settings(self, settings: CameraSettings) -> None:
-        """Saves settings for the **bottom** camera."""
+    def save_camera_calibration(self, calibration: CameraCalibration) -> None:
+        """Saves calibration for the **bottom** camera."""
         ...
 
 
+@dataclass(kw_only=True, slots=True, frozen=True)
+class CameraCalibration:
+    matrix: Matrix3
+    image_size: tuple[int, int]
+    position: Vec2
+    pixels_per_mm: float
+    flip_y: bool
+
+
+@dataclass(kw_only=True, slots=True)
 class BottomCameraCalibrator:
     IRobot = IRobot
 
-    def __init__(
-        self,
-        robot: IRobot,
-        *,
-        nozzle_detector: nozzle_detection.NozzleDetectionFn | None = None,
-        seek_iterations: int = 3,
-        pattern_size: float = 1,
-    ):
-        super().__init__()
-        self.robot = robot
-        self.nozzle_detector = nozzle_detector if nozzle_detector is not None else nozzle_detection.NozzleDetector()
-        self.seek_iterations = seek_iterations
-        self.pattern_size = pattern_size
+    robot: IRobot
+    nozzle_detector: nozzle_detection.NozzleDetectionFn = field(default_factory=nozzle_detection.NozzleDetector)
+    seek_iterations: int = 3
+    pattern_size: float = 1
 
-        self.measured_camera_position = None
-        self.calculated_pose = None
+    measured_camera_position: Vec2 | None = field(default=None, init=False)
+    calculated_pose: CameraPose | None = field(default=None, init=False)
+    initial_seek_result: VisualSeekResult | None = field(default=None, init=False)
+    pattern_results: list[nozzle_detection.NozzleDetectionResult] = field(default_factory=list, init=False)
 
-        self.initial_seek_result: VisualSeekResult | None
-        self.pattern_results: list[nozzle_detection.NozzleDetectionResult] = []
-        self._image_size: tuple[int, int] = (0, 0)
-        self._world_positions: list[Vec2] = []
-        self._image_positions: list[Vec2] = []
-
-        self._log = logging.bind(prefix="bottom-camera-calibration")
+    _image_size: tuple[int, int] = field(default=(0, 0), init=False)
+    _world_positions: list[Vec2] = field(default_factory=list, init=False)
+    _image_positions: list[Vec2] = field(default_factory=list, init=False)
+    _log: loglady.Logger = field(default_factory=lambda: logging.bind(prefix="bottom-camera-calibration"), init=False)
 
     def step_1_seek_nozzle_to_camera_center(self):
         seeker = create_nozzle_seeker(
@@ -155,12 +160,12 @@ class BottomCameraCalibrator:
 
         self._log.info("moved nozzle over bottom camera")
 
-    def step_3_apply_results(self):
+    def calculated_calibration(self) -> CameraCalibration:
         if self.calculated_pose is None or self.measured_camera_position is None:
             msg = "camera pose not calculated yet"
             raise NotCalibratedError(msg)
 
-        settings = CameraSettings(
+        return CameraCalibration(
             matrix=self.calculated_pose.camera.forward,
             image_size=self.calculated_pose.image_size,
             position=self.measured_camera_position,
@@ -168,8 +173,10 @@ class BottomCameraCalibrator:
             flip_y=True,
         )
 
-        self.robot.save_camera_settings(settings)
-        self._log.success("applied bottom camera measurements", settings=settings)
+    def step_3_apply_results(self):
+        calibration = self.calculated_calibration()
+        self.robot.save_camera_calibration(calibration)
+        self._log.success("saved bottom camera calibration", calibration=calibration)
 
 
 def _generate_diamond_pattern(size: float = 1):
@@ -213,9 +220,7 @@ def _main():
     lumen = Lumen()
     pnp = lumen.pnp
     robot = BottomCameraCalibrationRobot(pnp, "left")
-    cal = BottomCameraCalibrator(
-        robot,
-    )
+    cal = BottomCameraCalibrator(robot=robot)
 
     with lumen:
         input("make sure machine is safe to home, then press enter to continue")

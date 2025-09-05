@@ -9,12 +9,11 @@ from typing import override
 import pytest
 
 from glimmer.common.geometry import TupleXY, Vec2
-from glimmer.pnp.types import CameraSettings
 from glimmer.pnp.vision import nozzle_detection_validation
 from glimmer.simulator.simulator import Simulator
 from glimmer.vision import VisionImage
 
-from .bottom_camera_calibration import BottomCameraCalibrator
+from .bottom_camera_calibration import BottomCameraCalibrator, CameraCalibration
 from .simulated_robots import SimulatedNozzleRobot
 
 
@@ -23,7 +22,7 @@ class RobotStub(BottomCameraCalibrator.IRobot):
     bottom_camera_position_: Vec2 = field(default_factory=Vec2.zero)
     moves_: list[TupleXY] = field(default_factory=list)
     captures_: list[VisionImage] = field(default_factory=list)
-    saved_settings_: CameraSettings | None = None
+    saved_calibration_: CameraCalibration | None = None
 
     @override
     def camera_position(self) -> Vec2:
@@ -38,8 +37,8 @@ class RobotStub(BottomCameraCalibrator.IRobot):
         return self.captures_.pop(0)
 
     @override
-    def save_camera_settings(self, settings: CameraSettings) -> None:
-        self.saved_settings_ = settings
+    def save_camera_calibration(self, calibration: CameraCalibration) -> None:
+        self.saved_calibration_ = calibration
 
 
 def test_against_known_dataset():
@@ -85,13 +84,13 @@ def test_against_known_dataset():
     # Step 3 - apply the results to the pnp config.
     cal.step_3_apply_results()
 
-    assert robot.saved_settings_ is not None
-    assert robot.saved_settings_.matrix == calculated.camera.forward
+    assert robot.saved_calibration_ is not None
+    assert robot.saved_calibration_.matrix == calculated.camera.forward
 
 
 @dataclass(kw_only=True, slots=True)
 class SimulatedRobot(SimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
-    saved_settings_: CameraSettings | None = None
+    saved_calibration_: CameraCalibration | None = None
     camera_position_: Vec2 | None = None
 
     @override
@@ -105,8 +104,8 @@ class SimulatedRobot(SimulatedNozzleRobot, BottomCameraCalibrator.IRobot):
         return self.simulator_.lumen.bottom_camera.pixels_per_mm
 
     @override
-    def save_camera_settings(self, settings: CameraSettings) -> None:
-        self.saved_settings_ = settings
+    def save_camera_calibration(self, calibration: CameraCalibration) -> None:
+        self.saved_calibration_ = calibration
 
 
 @pytest.mark.slow
@@ -137,8 +136,8 @@ def test_against_simulation(save_debug_images):
 
     # # Step 3 - apply the results to the pnp config.
     cal.step_3_apply_results()
-    assert robot.saved_settings_ is not None
-    assert robot.saved_settings_.matrix == calculated.camera.forward
+    assert robot.saved_calibration_ is not None
+    assert robot.saved_calibration_.matrix == calculated.camera.forward
 
 
 @pytest.mark.slow
