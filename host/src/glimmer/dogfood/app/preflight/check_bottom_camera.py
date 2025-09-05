@@ -1,0 +1,103 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from glimmer.dogfood.framework import ChangeNotifier, Err, Ok, Result, StateEnum, is_ok, notify_listeners
+from glimmer.pnp.calibration.bottom_camera_calibration import CameraCalibration
+
+from .workflows.measure_nozzle_xy_workflow import MeasureOptions as NozzleMeasureOptions
+
+# TODO: Narrow the exception types here.
+type CameraCalibrationResult = Result[CameraCalibration, Exception]
+
+
+class IProvider(Protocol):
+    def must_calibrate_bottom_camera(self) -> bool: ...
+    def move_calibration_nozzle_to_bottom_camera(self): ...
+    def calibrate_bottom_camera(self, options: NozzleMeasureOptions) -> CameraCalibrationResult: ...
+
+
+class State(StateEnum):
+    INITIAL = enum.auto()
+    CALIBRATING = enum.auto()
+    CALIBRATED = enum.auto()
+    ERRORED = enum.auto()
+    CONFIRMED = enum.auto()
+    SKIPPED = enum.auto()
+
+
+@dataclass(slots=True, kw_only=True)
+class CheckBottomCamera(ChangeNotifier):
+    IProvider = IProvider
+    State = State
+
+    provider: IProvider
+
+    options: NozzleMeasureOptions = field(default_factory=NozzleMeasureOptions, init=False)
+    result: CameraCalibrationResult | None = field(default=None, init=False)
+    state: State = field(init=False, default=State.INITIAL)
+
+    @property
+    def required(self) -> bool:
+        return self.provider.must_calibrate_bottom_camera()
+
+    @property
+    def skipped(self) -> bool:
+        return self.state == State.SKIPPED
+
+    @property
+    def completed(self) -> bool:
+        return self.state in (State.CONFIRMED, State.SKIPPED)
+
+    @property
+    def calibrated(self) -> bool:
+        return is_ok(self.result)
+
+    @property
+    def confirmed(self) -> bool:
+        return self.state == State.CONFIRMED
+
+    @notify_listeners
+    def skip(self):
+        self.state = self.state.transition(
+            State.INITIAL,
+            State.SKIPPED,
+            (self.required is False, "required"),
+        )
+
+    @notify_listeners
+    def start(self) -> None:
+        self.state.assert_in(State.INITIAL)
+        self.provider.move_calibration_nozzle_to_bottom_camera()
+
+    @notify_listeners
+    def calibrate(self) -> CameraCalibrationResult:
+        self.state = self.state.transition((State.INITIAL, State.ERRORED, State.CALIBRATED), State.CALIBRATING)
+
+        self.result = None
+
+        self.notify_listeners()
+
+        self.result = self.provider.calibrate_bottom_camera(options=self.options)
+
+        match self.result:
+            case Ok():
+                self.state = State.CALIBRATED
+            case Err():
+                self.state = State.ERRORED
+
+        return self.result
+
+    @notify_listeners
+    def adjust_options(self, options: NozzleMeasureOptions):
+        self.options = options
+
+    @notify_listeners
+    def confirm(self):
+        self.state = self.state.transition(State.CALIBRATED, State.CONFIRMED)

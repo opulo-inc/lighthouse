@@ -1,0 +1,75 @@
+# Copyright (c) 2025 Opulo, Inc
+# Published under the Mozilla Public License
+# Full text available at: https://www.mozilla.org/en-US/MPL/
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import override
+
+from glimmer.dogfood.framework import IActivity, action
+
+from ._base_step_activity import BaseStepActivity, WithChild, WithSkip
+from .check_board import Board
+from .check_board_fiducial_activity import CheckBoardFiducialActivity
+from .check_boards import CheckBoard
+
+
+@dataclass(kw_only=True, frozen=True, slots=True)
+class State:
+    state: CheckBoard.State
+    initial: Board
+    pending: Board | None
+
+    @classmethod
+    def create(cls, model: CheckBoard) -> State:
+        return cls(
+            state=model.state,
+            initial=model.initial,
+            pending=model.pending,
+        )
+
+
+@dataclass(kw_only=True)
+class CheckBoardActivity(WithSkip, WithChild, BaseStepActivity):
+    check_board: CheckBoard
+
+    @property
+    @override
+    def state(self):
+        return State.create(self.check_board)
+
+    @override
+    def on_start(self):
+        if self.check_board.required:
+            self.run_action_next(self.start)
+
+    @override
+    def on_resume(self):
+        if self.propagate_cancel():
+            return
+
+        if self.check_board.checking:
+            self.maybe_start_child(self._next_step_activity())
+
+    @override
+    def on_skip(self):
+        self.check_board.skip()
+
+    @action
+    def start(self):
+        self.check_board.start()
+        self.maybe_start_child(self._next_step_activity())
+
+    @action
+    def confirm(self):
+        self.check_board.confirm()
+        self.complete_activity()
+
+    def _next_step_activity(self) -> IActivity | None:
+        check_fiducial = self.check_board.current_check_fiducial_step
+
+        if check_fiducial is None:
+            return None
+
+        return CheckBoardFiducialActivity(check_board=self.check_board, check_fiducial=check_fiducial)
