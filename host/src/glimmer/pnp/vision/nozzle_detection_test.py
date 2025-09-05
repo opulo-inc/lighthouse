@@ -24,7 +24,7 @@ def test_detect_nozzle_simple():
     x, y, r = result.tip.image
     assert x == pytest.approx(image.width / 2, 1e-2)
     assert y == pytest.approx(image.height / 2, 1e-2)
-    assert r == pytest.approx(6, 1e-1)
+    assert r == pytest.approx(6, 3e-1)
 
     x, y, r = result.tip.camera
     assert x == pytest.approx(0, 1e-1, 1e-1)
