@@ -60,7 +60,7 @@ def virtual_serial_simulator_gcodeio(
 type VirtualSerialSimulatorMachineIOFixture = MachineIOShell
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def virtual_serial_simulator_machineio(
     virtual_serial_simulator_shell, virtual_serial_simulator_gcodeio
 ) -> MachineIOShell:
