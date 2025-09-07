@@ -4,6 +4,56 @@
 
 ## Pre-release sprints
 
+## September 5th, 2025
+
+This _twelve week_ mega-sprint encompassed finishing up the "dogfood" feature slice, testing at Opulo HQ, identifying issues, and the significant re-work that followed.
+
+Dogfood had the most significant changes:
+
+-   Almost the entirety of `dogfood` on the host and client was reworked from scratch with a new underlying framework. This newer version is more flexible, easier to test, and is better suited to accommodate the requirements for both the dogfood slice and the overall application.
+-   Dogfood's new `framework` provides a lightweight, **modal** application framework. It's deliberately similar to _textual_ and _android_, using concepts like `Activity` and `actions` to encapsulate the application's different "modes".
+-   Dogfood's new `preflight` replaces the previous coroutine approach with discrete state machines and associated activity classes. Despite the increase in code, it's a decrease in complexity as this approach decouples steps from one another, makes it easier to test each step, and makes it easier to make changes.
+-   For the time being, `flight` has been removed- that's the next thing major goal.
+
+To support all of this, various other systems were changed.
+
+Common:
+
+-   Improvements to `Emitter`, including `.has_listeners`, `.clear_listeners()`, and `.remove_listener()`, better error handling that deals with nested event listeners, and robust handling of removing or adding listeners during callbacks.
+-   Improvements to `threading` including a separate `threading.CallQueue`, better performance for `Promise`, and updated typing annotations.
+-   Improvements to `fura`, including better error handling.
+-   Improvements to `jsonrpc`, with better error handling and updated type annotations.
+-   Added `glimmer.common.marks` for creating mark decorators for adding metadata to classes and methods.
+
+Pick and Place:
+
+-   Updated `PickAndPlace` to support an expanded nozzle offset calibration. Added `.clear_nozzle_rotation()`, `.measure_nozzle()`, and `.save_nozzle_xy_offset()`.
+-   Added `PickAndPlace.measure_visual_home_fiducial()` and `save_visual_home_position()`.
+-   Added `PickAndPlace.disable_steppers()` to allow the operator to manually move the axes
+-   Updated `bottom_camera_calibration` to use a separate `CameraCalibration` type instead of re-using `CameraSettings` since the latter contains additional, non-relevant fields like `settle_time`.
+-   Added `PickAndPlace.get_part_pose()`.
+
+Simulator:
+
+-   Added the ability to load simulator configuration (boards, feeders, etc.) from a toml file.
+-   Added new simulator-specific gcodes for adding and removing boards, setting up photon feeders, resetting the simulator, loading configuration, and removing spawned parts.
+-   Added configurable reply and move delays.
+-   Fixed a bug where re-used pty fds combined with garbarge collection of un-closed `VirtualSerialPortIO` would sometimes cause tests to inexplicably fail.
+
+CameraIO:
+
+-   Updated startup to attempt to automatically determine the top and bottom camera device names if none are specified.
+-   Added `cameraio.get_vision_snapshot_url()` and `cameraio.set_vision_snapshot()`.
+
+MachineIO:
+
+-   Expanded `rs485io` to properly handle more edges encountered when using Marlin's M485. Specifically, it handles the case where a valid reply is included in the same response as an unexpected packet.
+
+Other:
+
+-   Updated the dependencies for both the host and client.
+-   Fixed up various lint issues.
+
 ## June 13, 2025
 
 Dogfood:
@@ -84,7 +134,6 @@ Client:
     -   Updated typescript config to target `es2024` and Baseline 2025 features.
     -   Removed set operations, since they're now available in all major browsers.
     -   Re-worked client build scripts so that `dist/` is used as the output _and_ serving directory.
-
 
 ## June 6th, 2025
 
