@@ -18,7 +18,7 @@ import pytest
 
 from glimmer.common.geometry import Vec2
 
-from .state_converter import StateConverter
+from .unstructure_converter import UnstructureConverter
 
 
 class ExampleIntEnum(enum.IntEnum):
@@ -26,17 +26,17 @@ class ExampleIntEnum(enum.IntEnum):
 
 
 def test_convert_unsupported_type():
-    c = StateConverter.create_default(strict=True)
+    c = UnstructureConverter.create_default(strict=True)
     with pytest.raises(TypeError, match="unsupported type 'object'"):
         c.convert(object())
 
-    c = StateConverter.create_default(strict=False)
+    c = UnstructureConverter.create_default(strict=False)
     subject = object()
     assert c.convert(subject) == reprlib.repr(subject)
 
 
 def test_convert_primitives():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
     assert c.convert(None) is None
     assert c.convert(True) is True  # noqa: FBT003
     assert c.convert(1) == 1
@@ -51,7 +51,7 @@ def test_convert_primitives():
 
 
 def test_convert_bytes():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
     expected = b64encode(b"hello").decode("utf-8")
     assert c.convert(b"hello") == expected
     assert c.convert(bytearray(b"hello")) == expected
@@ -59,18 +59,18 @@ def test_convert_bytes():
 
 
 def test_convert_path():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
     assert c.convert(Path("/root")) == "/root"
 
 
 def test_convert_special_builtins():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
     assert c.convert(Ellipsis) == "..."
     assert c.convert(...) == "..."
 
 
 def test_convert_pydantic_model():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
 
     class ExampleModel(pydantic.BaseModel):
         name: str
@@ -80,7 +80,7 @@ def test_convert_pydantic_model():
 
 
 def test_convert_pydantic_special():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
     assert c.convert(Vec2(10, 20)) == Vec2(10, 20)
 
 
@@ -91,7 +91,7 @@ class ExampleDataclass:
 
 
 def test_convert_dataclass():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
 
     assert c.convert(ExampleDataclass(name="test", value=42)) == dict(name="test", value=42)
 
@@ -129,7 +129,7 @@ class ExampleNestedDataclass:
 
 
 def test_convert_nested_dataclasses():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
 
     nested = ExampleNestedDataclass(
         name="parent",
@@ -164,7 +164,7 @@ class CustomError(Exception):
 
 def test_convert_errors():
     # NOTE: Since this is largely just leveraging loglady's `exception_capture`, there aren't exhaustive test cases.
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
     result = c.convert(ValueError("test error"))
 
     assert result["type"] == "ValueError"
@@ -173,7 +173,7 @@ def test_convert_errors():
 
 
 def test_convert_custom_error_hook():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
 
     def convert_custom_error(err: CustomError, convert):
         return "custom error"
@@ -184,7 +184,7 @@ def test_convert_custom_error_hook():
 
 
 def test_convert_numpy_scalar():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
     assert c.convert(np.byte(1)) == 1
     assert c.convert(np.short(1)) == 1
     assert c.convert(np.long(1)) == 1
@@ -202,7 +202,7 @@ def test_convert_numpy_scalar():
 
 
 def test_convert_numpy_array():
-    c = StateConverter.create_default()
+    c = UnstructureConverter.create_default()
 
     array = np.array([1, 2, 3])
     assert c.convert(array) is array

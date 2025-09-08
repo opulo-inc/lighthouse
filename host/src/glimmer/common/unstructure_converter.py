@@ -46,7 +46,7 @@ from glimmer.common.pydantic_ext import SupportsPydanticCoreSchema
 
 
 @dataclass(kw_only=True, slots=True)
-class StateConverter:
+class UnstructureConverter:
     strict: bool = False
     _sd_hooks: SingleDispatchCallable = field(init=False)
     _log: Logger = field(default_factory=lambda: logging.bind(prefix="framework.converter"))
@@ -55,8 +55,8 @@ class StateConverter:
         self._sd_hooks = functools.singledispatch(self._convert_any)
 
     @classmethod
-    def create_default(cls, *, strict: bool = False) -> StateConverter:
-        converter = StateConverter(strict=strict)
+    def create_default(cls, *, strict: bool = False) -> UnstructureConverter:
+        converter = UnstructureConverter(strict=strict)
         for hook in _default_hook.targets():
             converter.register_hook(hook)
         return converter

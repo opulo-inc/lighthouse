@@ -20,7 +20,6 @@ from .activity import ActionDefinition, ActivityClassOrFactory, ActivityDefiniti
 from .activity_handle import ActivityHandle, ActivityHandleState
 from .change_notifier import ChangeNotifier
 from .navigator import INavigator, OnPoppedCallback
-from .state_converter import StateConverter
 
 # TODO: Consider an IApplication protocol that limits it to the integration-facing API.
 
@@ -30,7 +29,6 @@ class Application(ChangeNotifier):
     start_time: int = field(init=False, default_factory=time_ext.time_ms)
     activities: _ActivityManager = field(init=False)
     navigator: _Navigator = field(init=False)
-    state_converter: StateConverter = field(init=False, default_factory=StateConverter.create_default)
 
     _call_queue: CallQueue = field(init=False, repr=False, compare=False, default_factory=CallQueue)
 
@@ -46,10 +44,6 @@ class Application(ChangeNotifier):
             activities=self.activities.states,
             current_activity=self.activities.top.key if self.activities.top else None,
         )
-
-    @property
-    def converted_state(self) -> Any:
-        return self.state_converter(self.state)
 
     def step(self):
         for call in self._call_queue.stream(block=False):

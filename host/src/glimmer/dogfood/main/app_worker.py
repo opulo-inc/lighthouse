@@ -13,6 +13,7 @@ from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.jsonrpc.method import Method
+from glimmer.common.unstructure_converter import UnstructureConverter
 from glimmer.dogfood.app.main_activity import MainActivity
 from glimmer.dogfood.app.providers import AppProvider
 from glimmer.dogfood.app.settings import Settings
@@ -67,9 +68,6 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
         app.step()
         return result
 
-    def get_app_state():
-        return app.converted_state
-
     last_image: IImageBitmap | SupportsToImage | None = None
 
     def convert_image(subject: IImageBitmap | SupportsToImage, convert):
@@ -93,7 +91,11 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
         cameraio.set_vision_snapshot(subject)
         return ss_url
 
-    app.state_converter.register_hook(convert_image)
+    unstructure_converter = UnstructureConverter.create_default()
+    unstructure_converter.register_hook(convert_image)
+
+    def get_app_state():
+        return unstructure_converter.convert(app.state)
 
     worker.register_command("app.run_action", run_action)
     worker.register_command("app.state", lambda: get_app_state())
