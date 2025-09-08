@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from glimmer.cameraio import ICameraIO
@@ -13,7 +14,7 @@ from glimmer.common import logging
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.jsonrpc.method import Method
-from glimmer.common.unstructure_converter import UnstructureConverter
+from glimmer.common.unstructure_converter import ConvertFn, UnstructureConverter
 from glimmer.dogfood.app.main_activity import MainActivity
 from glimmer.dogfood.app.providers import AppProvider
 from glimmer.dogfood.app.settings import Settings
@@ -63,36 +64,16 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
         method = Method.create(action_method)
         # Then we use the type convert to validate and bind the args
         bound = method.bind(args if args else kwargs)
-        # The use the application's own functionality to run the action with the validated args.
+        # Then use the application's own functionality to run the action with the validated args.
         result = app.dispatch_action(activity, action, *bound.args, **bound.kwargs)
+
         app.step()
         return result
 
-    last_image: IImageBitmap | SupportsToImage | None = None
-
-    def convert_image(subject: IImageBitmap | SupportsToImage, convert):
-        nonlocal last_image
-        ss_url = cameraio.get_vision_snapshot_url()
-
-        if subject is last_image:
-            logging.debug("skipping duplicate image", subject=subject)
-            return ss_url
-
-        last_image = subject
-
-        logging.info(f"publishing image {subject!r} to cameraio at {ss_url}")
-
-        match subject:
-            case IImageBitmap():
-                pass
-            case SupportsToImage():
-                subject = subject.to_image()
-
-        cameraio.set_vision_snapshot(subject)
-        return ss_url
-
     unstructure_converter = UnstructureConverter.create_default()
-    unstructure_converter.register_hook(convert_image)
+
+    image_publisher = ImagePublisher(cameraio=cameraio)
+    unstructure_converter.register_hook(image_publisher)
 
     def get_app_state():
         return unstructure_converter.convert(app.state)
@@ -101,3 +82,32 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
     worker.register_command("app.state", lambda: get_app_state())
 
     app.add_listener(lambda: worker.fire_event("app.changed", get_app_state()))
+
+
+@dataclass(slots=True, kw_only=True)
+class ImagePublisher:
+    cameraio: ICameraIO
+
+    _last_image: IImageBitmap | SupportsToImage | None = field(init=False, default=None)
+
+    def __call__(self, image: IImageBitmap | SupportsToImage, convert: ConvertFn):
+        last_image = self._last_image
+
+        ss_url = self.cameraio.get_vision_snapshot_url()
+
+        if image is last_image:
+            logging.debug("skipping duplicate image", image=image)
+            return ss_url
+
+        last_image = image
+
+        logging.info(f"publishing image {image!r} to cameraio at {ss_url}")
+
+        match image:
+            case IImageBitmap():
+                pass
+            case SupportsToImage():
+                image = image.to_image()
+
+        self.cameraio.set_vision_snapshot(image)
+        return ss_url
