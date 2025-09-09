@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, override
 
-from .activity import ActivityState, IActivity
+from .activity import ActivityState, IActivity, activity
 from .activity_context import ActivityContext, activity_context
 from .change_notifier import ChangeNotifier
 from .navigator import INavigator
@@ -16,6 +16,12 @@ from .navigator import INavigator
 
 @dataclass
 class BaseActivity[T: ActivityState](ChangeNotifier, IActivity[T]):
+    def __init_subclass__(cls) -> None:
+        # Register subclasses as activities, even if they aren't explicitly marked with @activity. If they are,
+        # this mark will be replaced with the one decorating the class.
+        activity(cls)
+        return super().__init_subclass__()
+
     @property
     def context(self) -> ActivityContext:
         return activity_context()
