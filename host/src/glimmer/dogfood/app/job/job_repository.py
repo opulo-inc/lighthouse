@@ -8,8 +8,8 @@ from typing import Protocol, override
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.photonio import PhotonIO
 
-from .config import Config
 from .job import Job
+from .job_config import JobConfig
 
 
 class IJobRepository(Protocol):
@@ -21,7 +21,7 @@ class IJobRepository(Protocol):
 
 @dataclass(slots=True, kw_only=True)
 class JobRepository(IJobRepository):
-    config: Config
+    config: JobConfig
     photonio: PhotonIO
 
     _job: Job | None = field(init=False, default=None)

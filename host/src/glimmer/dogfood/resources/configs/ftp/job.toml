@@ -12,6 +12,24 @@ light_sensitivity = 0.4
 size = [1.6, 0.8]
 thickness = 0.45
 
+# FEEDERS
+
+[[feeders]]
+name = "photon:1"
+photon_address = 1
+is_enabled = true
+pick_xyz = [50, 100, 5]
+part_name = "LED_1"
+feed_distance_mm = 4.0
+
+[[feeders]]
+name = "photon:2"
+photon_address = 2
+is_enabled = true
+pick_xyz = [65, 100, 5]
+part_name = "R_1"
+feed_distance_mm = 4.0
+
 # BOARDS AND PLACEMENTS
 
 [[boards]]

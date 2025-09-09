@@ -16,7 +16,7 @@ from glimmer.photonio.types import FeedResult as PhotonFeedResult
 
 if TYPE_CHECKING:
     # TODO: Remove this circular reference when revisiting the data model.
-    from glimmer.dogfood.app.job.feeders_config import FeedersConfig
+    from glimmer.dogfood.app.job.job_config import FeederConfig
 
 
 @dataclass(kw_only=True)
@@ -24,20 +24,20 @@ class PhotonFeeders:
     photonio: PhotonIO
     feeders: dict[str, PhotonFeeder] = field(default_factory=dict)
 
-    def create_feeders(self, feeders_config: FeedersConfig):
+    def create_feeders(self, configs: dict[str, FeederConfig]):
         self.feeders.clear()
 
-        for feeder_config in feeders_config.feeders.values():
+        for config in configs.values():
             feeder = PhotonFeeder(
                 photonio=self.photonio,
-                name=feeder_config.name,
-                part_name=feeder_config.part_name,
-                photon_address=feeder_config.photon_address,
-                feed_distance_mm=feeder_config.feed_distance_mm,
-                is_enabled=feeder_config.is_enabled,
-                pick_xyz=Vec3(feeder_config.pick_xyz) if feeder_config.pick_xyz is not None else None,
+                name=config.name,
+                part_name=config.part_name,
+                photon_address=config.photon_address,
+                feed_distance_mm=config.feed_distance_mm,
+                is_enabled=config.is_enabled,
+                pick_xyz=Vec3(config.pick_xyz) if config.pick_xyz is not None else None,
             )
-            self.feeders[feeder_config.name] = feeder
+            self.feeders[config.name] = feeder
 
     @property
     def is_ready(self):

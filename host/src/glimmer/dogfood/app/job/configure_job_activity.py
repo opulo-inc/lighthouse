@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import override
 
 from glimmer.common.geometry import Vec3Like
+from glimmer.dogfood.app.job.job_config import JobConfig
 from glimmer.dogfood.framework import BaseActivity, action
 
 from .config_repository import ConfigRepository
@@ -21,44 +22,39 @@ class ConfigureJobActivity(BaseActivity):
     go_to_preflight: Callable[[], None]
 
     @property
-    def job_config(self):
-        return self.repository.get_job_config()
-
-    @property
-    def feeders_config(self):
-        return self.repository.get_feeders_config()
+    def config(self) -> JobConfig:
+        return self.repository.get()
 
     @property
     @override
     def state(self):
         return dict(
-            job_config=self.job_config,
-            feeders_config=self.feeders_config,
+            config=self.config,
         )
 
     @action
     def set_board_enabled(self, *, board_name: str, enabled: bool):
-        self.job_config.boards[board_name].is_enabled = enabled
+        self.config.boards[board_name].is_enabled = enabled
 
     @action
     def set_fiducial_enabled(self, *, board_name: str, fiducial_name: str, enabled: bool):
-        self.job_config.boards[board_name].fiducials[fiducial_name].is_enabled = enabled
+        self.config.boards[board_name].fiducials[fiducial_name].is_enabled = enabled
 
     @action
     def set_placement_enabled(self, *, board_name: str, placement_reference: str, enabled: bool):
-        self.job_config.boards[board_name].placements[placement_reference].is_enabled = enabled
+        self.config.boards[board_name].placements[placement_reference].is_enabled = enabled
 
     @action
     def set_feeder_enabled(self, *, feeder_name: str, enabled: bool):
-        self.feeders_config.feeders[feeder_name].is_enabled = enabled
+        self.config.feeders[feeder_name].is_enabled = enabled
 
     @action
     def set_feeder_part(self, *, feeder_name: str, part_name: str):
-        self.feeders_config.feeders[feeder_name].part_name = part_name
+        self.config.feeders[feeder_name].part_name = part_name
 
     @action
     def set_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3Like):
-        self.feeders_config.feeders[feeder_name].pick_xyz = pick_xyz
+        self.config.feeders[feeder_name].pick_xyz = pick_xyz
 
     @action
     def start_preflight(self):

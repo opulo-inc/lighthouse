@@ -11,14 +11,13 @@ from glimmer.common.geometry import Angle, Vec2
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
 
-from .config import Config
-from .job_config import BoardConfig, FiducialConfig, PartConfig, PlacementConfig
+from .job_config import BoardConfig, FiducialConfig, JobConfig, PartConfig, PlacementConfig
 from .job_report import JobReport
 
 
 @dataclass(kw_only=True)
 class Job:
-    config: Config
+    config: JobConfig
     report: JobReport = field(init=False, repr=False)
 
     boards: dict[str, Board] = field(init=False, default_factory=dict)
@@ -28,7 +27,7 @@ class Job:
 
         # NOTE: Boards are created at initialization which means that adding/removing boards from the config won't
         # populate the `self.boards` dictionary automatically.
-        self.boards = {config.name: Board(_job=self, config=config) for config in self.config.job.boards.values()}
+        self.boards = {config.name: Board(_job=self, config=config) for config in self.config.boards.values()}
 
     @property
     def enabled_boards(self) -> dict[str, Board]:
@@ -132,7 +131,7 @@ class Board:
         assert placement_config.part is not None, "Placement must have a part defined"
 
         local_pose = self.get_local_placement_pose(placement_reference)
-        part = self._job.config.job.parts[placement_config.part]
+        part = self._job.config.parts[placement_config.part]
 
         return PlaceablePlacement(
             board_name=self.name,

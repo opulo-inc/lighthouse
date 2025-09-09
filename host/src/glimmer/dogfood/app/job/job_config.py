@@ -8,15 +8,14 @@ from dataclasses import dataclass, field
 from typing import Literal, SupportsFloat
 
 from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like
+from glimmer.common.geometry.vec3 import Vec3Like
 
 
 @dataclass
 class JobConfig:
     boards: dict[str, BoardConfig] = field(default_factory=dict)
     parts: dict[str, PartConfig] = field(default_factory=dict)
-
-    use_visual_home: bool = True
-    use_visual_nozzle_calibration: bool = True
+    feeders: dict[str, FeederConfig] = field(default_factory=dict)
 
     @classmethod
     def create_from_tomldata(cls, data: dict):
@@ -54,6 +53,10 @@ class JobConfig:
             board = BoardConfig(placements=placements, fiducials=fiducials, **board_data)
             inst.boards[board.name] = board
 
+        for feeder_data in data.get("feeders", []):
+            feeder = FeederConfig(**feeder_data)
+            inst.feeders[feeder.name] = feeder
+
         return inst
 
     @property
@@ -61,7 +64,7 @@ class JobConfig:
         return {name: board for name, board in self.boards.items() if board.is_enabled}
 
 
-@dataclass
+@dataclass(kw_only=True, slots=True)
 class BoardConfig:
     name: str = ""
     is_enabled: bool = True
@@ -71,10 +74,8 @@ class BoardConfig:
     rough_position: Vec2Like | None = None
     rough_rotation: AngleOrDegrees | None = None
 
-    use_visual_positioning: bool = True
 
-
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class FiducialConfig:
     reference: str
     position: Vec2Like
@@ -83,7 +84,7 @@ class FiducialConfig:
     diameter: float = 1.0
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class PlacementConfig:
     reference: str
     value: str
@@ -98,17 +99,27 @@ class PlacementConfig:
         return self.part is not None and self.is_enabled
 
 
-@dataclass
+@dataclass(kw_only=True, slots=True)
 class PartConfig:
     name: str
     thickness: float
     size: Vec2Like | float
+    nozzle: Literal["left", "right"] = "left"
     light_sensitivity: float = 0.5
     use_visual_align: bool = True
-    nozzle: Literal["left", "right"] = "left"
 
     @property
     def diameter(self):
         if isinstance(self.size, SupportsFloat):
             return self.size
         return max(self.size)
+
+
+@dataclass(kw_only=True, slots=True)
+class FeederConfig:
+    name: str
+    photon_address: int
+    is_enabled: bool = True
+    part_name: str | None = None
+    pick_xyz: Vec3Like | None = None
+    feed_distance_mm: int = 0

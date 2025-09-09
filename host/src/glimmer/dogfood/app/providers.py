@@ -227,7 +227,7 @@ class PreflightProvider(preflight.IProvider):
                 position=f.pick_xyz,
                 part=f.part_name,
                 # TODO: The nozzle should be easier to get
-                nozzle=self.job_.config.job.parts[f.part_name].nozzle,
+                nozzle=self.job_.config.parts[f.part_name].nozzle,
             )
             for f in self.feeders_.enabled_feeders
             # NOTE: This isn't technically needed, but type checkers can't figure out that part can not be None for
