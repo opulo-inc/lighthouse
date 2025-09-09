@@ -16,6 +16,13 @@ export default {
             return html`<df-camera-preview show-top show-bottom show-vision></df-camera-preview>`;
         },
     },
+    message: {
+        render() {
+            return html`<df-camera-preview show-top>
+                <gl-message variant="danger" slot="message">Hello, I am a message!</gl-message>
+            </df-camera-preview>`;
+        },
+    },
     topVision: {
         setup() {},
         render() {

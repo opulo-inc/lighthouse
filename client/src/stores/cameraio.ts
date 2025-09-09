@@ -15,6 +15,8 @@ export type CameraState = {
     supports_controls: boolean;
     controls: CameraControls | null;
 
+    snapshot_url: string | null;
+
     supports_streaming: boolean;
     is_streaming: boolean;
     stream_url: string | null;
@@ -27,6 +29,7 @@ export function makeCameraState(): CameraState {
         transforms: makeCameraTransforms(),
         supports_controls: false,
         controls: null,
+        snapshot_url: null,
         supports_streaming: false,
         is_streaming: false,
         stream_url: null,

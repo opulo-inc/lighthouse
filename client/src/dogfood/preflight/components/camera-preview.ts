@@ -19,7 +19,7 @@ export class DfCameraPreview extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, styles];
 
     @attribute()
-    selected?: string | null;
+    selected?: CameraName | null;
 
     @booleanAttribute()
     showTop: boolean = false;
@@ -33,22 +33,28 @@ export class DfCameraPreview extends GlimmerElement {
     @booleanAttribute()
     showCrosshair: boolean = true;
 
+    get viewNames() {
+        const { showTop, showBottom, showVision } = this;
+        const viewNames: CameraName[] = ([
+            showTop ? "top" : null,
+            showBottom ? "bottom" : null,
+            showVision ? "vision" : null,
+        ].filter((v) => v != null) as CameraName[]) || ["top"];
+        return viewNames;
+    }
+
+    get selectedOrDefault(): CameraName {
+        const { selected, viewNames } = this;
+        return selected ?? viewNames[0] ?? "top";
+    }
+
     _cameras = useSelector(
         this,
         cameraioStore.select(({ top, bottom, vision }) => ({ top, bottom, vision })),
     );
 
     override render() {
-        const { selected, showTop, showBottom, showVision } = this;
-
-        const viewNames: CameraName[] = ([
-            showTop ? "top" : null,
-            showBottom ? "bottom" : null,
-            showVision ? "vision" : null,
-        ].filter((v) => v != null) as CameraName[]) || ["top"];
-
-        const selectedOrDefault = selected ?? viewNames[0] ?? "top";
-        console.log({ selected, selectedOrDefault, viewNames });
+        const { showTop, showBottom, showVision, viewNames, selectedOrDefault } = this;
 
         const views = viewNames.map(
             (viewName) =>
@@ -76,19 +82,27 @@ export class DfCameraPreview extends GlimmerElement {
                         <slot name="message"></slot>
                     </gl-stack>
                     <gl-stack part="controls-overlay" horizontal justify-content="space-between" padding="3">
-                        <gl-button-group align="left">
+                        <gl-button-group align="left" spacing="3">
                             <gl-button
+                                title="toggle crosshair"
                                 name="crosshair"
-                                @--button-click=${() => (this.showCrosshair = !this.showCrosshair)}
                                 toggle
+                                trailing-icon="point_scan"
                                 ?checked=${this.showCrosshair}
-                                trailing-icon="point_scan">
+                                @--button-click=${() => (this.showCrosshair = !this.showCrosshair)}>
                             </gl-button>
+                            <gl-button
+                                title="save"
+                                name="save"
+                                action
+                                icon="save"
+                                @--button-click=${this._handleSaveClick}></gl-button>
                         </gl-button-group>
                         <gl-menu
                             horizontal
                             selected=${selectedOrDefault}
-                            @change=${({ target }: Event) => (this.selected = (target as GlMenu)?.selected)}>
+                            @change=${({ target }: Event) =>
+                                (this.selected = (target as GlMenu)?.selected as CameraName)}>
                             <gl-menu-item value="top" ?hidden=${!showTop}>
                                 <gl-icon slot="icon">face_down</gl-icon>
                                 Top
@@ -106,6 +120,24 @@ export class DfCameraPreview extends GlimmerElement {
                 </div>
             </gl-contain-aspect-ratio>
         `;
+    }
+
+    private _handleSaveClick() {
+        const selected = this.selectedOrDefault;
+        const cameras = this._cameras.get();
+        const camera = cameras[selected];
+        const snapshotUrl = camera.snapshot_url;
+
+        if (!snapshotUrl) {
+            return;
+        }
+
+        const anchor = document.createElement("a");
+        anchor.href = snapshotUrl;
+        anchor.download = `${selected}.jpg`;
+        anchor.target = "_blank";
+        anchor.type = "image/jpeg";
+        anchor.click();
     }
 
     private _handleCanvas(element?: Element) {
