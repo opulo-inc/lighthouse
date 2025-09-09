@@ -10,6 +10,8 @@ from .activity import (
     IActivity,
     action,
     activity,
+    marked_actions,
+    marked_activities,
 )
 from .activity_context import ActivityContext
 from .activity_handle import ActivityHandleState, CompletedAction, RunningAction
@@ -49,5 +51,7 @@ __all__ = [
     "is_err",
     "is_err_type",
     "is_ok",
+    "marked_actions",
+    "marked_activities",
     "notify_listeners",
 ]

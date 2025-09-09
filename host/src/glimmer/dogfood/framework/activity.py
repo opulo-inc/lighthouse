@@ -6,11 +6,11 @@ from __future__ import annotations
 
 import functools
 import inspect
-from collections.abc import Callable, Generator, Iterable, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from dataclasses import InitVar, dataclass, field
 from pathlib import PurePosixPath
 from types import FunctionType, MethodType
-from typing import Any, Final, Protocol, overload
+from typing import Any, Final, Protocol, cast, overload
 
 import pydantic
 
@@ -58,6 +58,10 @@ def activity(__target: marks.Markable | None = None, /, **kwargs):
     return _activity_marker(__target)
 
 
+def marked_activities() -> Sequence[type[IActivity]]:
+    return cast(Sequence[type[IActivity]], _activity_marker.targets())
+
+
 _action_marker: Final[marks.MarkDecorator] = marks.create("framework.activity.action")
 
 
@@ -70,6 +74,10 @@ def action(__target: marks.Markable | None = None, /, **kwargs):
     if __target is None:
         return _action_marker(**kwargs)
     return _action_marker(__target)
+
+
+def marked_actions() -> Sequence[FunctionType]:
+    return cast(Sequence[FunctionType], _action_marker.targets())
 
 
 #
