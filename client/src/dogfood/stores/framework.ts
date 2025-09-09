@@ -50,12 +50,6 @@ export type FrameworkActions = {
     getActivityStack: () => Activity<unknown>[];
     getCurrentActivity: () => Activity<unknown> | null;
     getActivity: <T>(keyOrName: string) => Activity<T> | null;
-    runAction: <R = unknown>(
-        activity: string,
-        action: string,
-        args?: unknown[],
-        kwargs?: Record<string, unknown>,
-    ) => Promise<R>;
 };
 
 export const frameworkStore = create<FrameworkState & FrameworkActions>(({ get, set }) => {
@@ -80,20 +74,6 @@ export const frameworkStore = create<FrameworkState & FrameworkActions>(({ get, 
         getState: async () => {
             const state = await connectionCall<Application>("app.state");
             set(state);
-        },
-        runAction: async <R = unknown>(
-            activityKey: string,
-            action: string,
-            args?: unknown[],
-            kwargs?: Record<string, unknown>,
-        ): Promise<R> => {
-            const response = await connectionCall<R>("app.run_action", {
-                activity: activityKey,
-                action,
-                args: args ?? [],
-                kwargs: kwargs ?? {},
-            });
-            return response;
         },
         getCurrentActivity: (): Activity<unknown> | null => {
             const { activities, current_activity } = get();
@@ -150,7 +130,6 @@ export type ActivityStoreState<T> = Omit<Activity<T>, "state"> & {
 export function createActivityStore<T>(name: string): IStore<ActivityStoreState<T>> {
     return create<ActivityStoreState<T>>(({ get, set }) => {
         frameworkStore.select(({ getActivity }) => getActivity<T>(name)).subscribe((activity) => set({ ...activity }));
-        const { runAction } = frameworkStore.get();
 
         return {
             id: 0,
@@ -161,7 +140,11 @@ export function createActivityStore<T>(name: string): IStore<ActivityStoreState<
             failed_actions: {},
             state: null,
             run: async <R>(action: string, kwargs: Record<string, unknown> = {}) => {
-                return await runAction<R>(name, action, [], kwargs);
+                const response = await connectionCall<R>(`app.${name}.${action}`, {
+                    activity_key: get().key,
+                    ...kwargs,
+                });
+                return response;
             },
         };
     });
