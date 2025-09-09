@@ -11,24 +11,24 @@ import { classMap, element, html, nothing } from "@glimmer/lit";
 import { renderTable } from "@glimmer/workbenches/base";
 
 import { store } from "./store";
-import type { BoardConfig, FeedersConfig, JobConfig } from "./types";
+import type { BoardConfig, FeederConfig, PartConfig } from "./types";
 
 @element
 export class DfConfigureJob extends GlimmerElement {
     static override styles = [...GlimmerElement.styles, tableStyles];
 
-    private _store = useSelector(
+    private _config = useSelector(
         this,
-        store.select(({ job_config, feeders_config }) => ({ job_config, feeders_config })),
+        store.select(({ config }) => config),
     );
 
     override render() {
-        const { job_config, feeders_config } = this._store.get();
-        if (job_config == null || feeders_config == null) {
+        const config = this._config.get();
+        if (!config) {
             return nothing;
         }
 
-        const boardTables = Object.values(job_config.boards).map((boardConfig) => this._renderBoardTable(boardConfig));
+        const boardTables = Object.values(config.boards).map((boardConfig) => this._renderBoardTable(boardConfig));
 
         return html`<gl-tab-group>
             <gl-workbench-header>
@@ -42,18 +42,18 @@ export class DfConfigureJob extends GlimmerElement {
                     slot="actions"
                     variant="accent"
                     icon="list_alt_check"
-                    @click=${this._handleStartPreflightClick}
-                    >Start Preflight</gl-button
-                >
+                    @click=${this._handleStartPreflightClick}>
+                    Start Preflight
+                </gl-button>
             </gl-workbench-header>
             <gl-tab-panel name="placements">
                 <gl-stack grow="1" padding="3" spacing="2"> ${boardTables} </gl-stack>
             </gl-tab-panel>
             <gl-tab-panel name="feeders">
-                <gl-stack grow="1" padding="3" spacing="2"> ${this._renderFeedersTable(feeders_config)} </gl-stack>
+                <gl-stack grow="1" padding="3" spacing="2"> ${this._renderFeedersTable(config.feeders)} </gl-stack>
             </gl-tab-panel>
             <gl-tab-panel name="parts">
-                <gl-stack grow="1" padding="3" spacing="2"> ${this._renderPartsTable(job_config)} </gl-stack>
+                <gl-stack grow="1" padding="3" spacing="2"> ${this._renderPartsTable(config.parts)} </gl-stack>
             </gl-tab-panel>
         </gl-tab-group>`;
     }
@@ -110,6 +110,7 @@ export class DfConfigureJob extends GlimmerElement {
             </gl-stack>
         `;
     }
+
     private _renderFiducialsTable(boardConfig: BoardConfig) {
         return renderTable({
             headers: [
@@ -213,6 +214,7 @@ export class DfConfigureJob extends GlimmerElement {
         }
         await store.get().setBoardEnabled(boardName, checked);
     };
+
     private _handleBoardFiducialAction = async (e: ButtonClickEvent) => {
         const {
             source: {
@@ -241,7 +243,7 @@ export class DfConfigureJob extends GlimmerElement {
         await store.get().setPlacementEnabled(boardName, placementRef, checked);
     };
 
-    private _renderFeedersTable(feedersConfig: FeedersConfig) {
+    private _renderFeedersTable(feeders: Record<string, FeederConfig>) {
         return renderTable({
             headers: [
                 "Name",
@@ -253,7 +255,7 @@ export class DfConfigureJob extends GlimmerElement {
                 { text: "Z", align: "right" },
                 { text: "Enabled", align: "right" },
             ],
-            body: Object.values(feedersConfig.feeders).map((feeder) => {
+            body: Object.values(feeders).map((feeder) => {
                 const isEnabled = feeder.is_enabled;
                 return html`<tr
                     class=${classMap({
@@ -303,7 +305,7 @@ export class DfConfigureJob extends GlimmerElement {
         await store.get().setFeederEnabled(feederName, checked);
     };
 
-    private _renderPartsTable(jobConfig: JobConfig) {
+    private _renderPartsTable(parts: Record<string, PartConfig>) {
         return renderTable({
             headers: [
                 "Name",
@@ -313,7 +315,7 @@ export class DfConfigureJob extends GlimmerElement {
                 { text: "Use visual align", align: "right" },
                 { text: "Nozzle", align: "right" },
             ],
-            body: Object.values(jobConfig.parts).map((part) => {
+            body: Object.values(parts).map((part) => {
                 return html`<tr class="part">
                     <td>${part.name}</td>
                     <td align="right">${part.size} mm</td>

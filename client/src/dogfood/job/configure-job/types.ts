@@ -7,8 +7,7 @@
 export type JobConfig = {
     boards: Record<string, BoardConfig>;
     parts: Record<string, PartConfig>;
-    use_visual_home: boolean;
-    use_visual_nozzle_calibration: boolean;
+    feeders: Record<string, FeederConfig>;
 };
 
 export type BoardConfig = {
@@ -48,10 +47,6 @@ export type PartConfig = {
     light_sensitivity: number;
     use_visual_align: boolean;
     nozzle: "left" | "right";
-};
-
-export type FeedersConfig = {
-    feeders: Record<string, FeederConfig>;
 };
 
 export type FeederConfig = {

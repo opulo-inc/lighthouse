@@ -7,11 +7,10 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "@glimmer/dogfood/stores/framework";
-import type { FeedersConfig, JobConfig } from "./types";
+import type { JobConfig } from "./types";
 
 export type Store = {
-    job_config: JobConfig | null;
-    feeders_config: FeedersConfig | null;
+    config: JobConfig | null;
     setBoardEnabled: (board_name: string, enabled: boolean) => Promise<void>;
     setFiducialEnabled: (board_name: string, fiducial_name: string, enabled: boolean) => Promise<void>;
     setPlacementEnabled: (board_name: string, placement_reference: string, enabled: boolean) => Promise<void>;
@@ -28,8 +27,7 @@ export const store = create<Store>(({ get, set }) => {
     });
 
     return {
-        job_config: null,
-        feeders_config: null,
+        config: null,
         setBoardEnabled: async (board_name: string, enabled: boolean) =>
             await run("set_board_enabled", { board_name, enabled }),
         setFiducialEnabled: async (board_name, fiducial_name, enabled) =>
