@@ -56,6 +56,8 @@ class CheckFeederActivity(WithSkip, BaseStepActivity):
     @action
     def start(self):
         self.check_feeder.start()
+        if not self.check_feeder.required:
+            self.run_action_next(self.confirm_present)
 
     @action
     def check_presence(self):

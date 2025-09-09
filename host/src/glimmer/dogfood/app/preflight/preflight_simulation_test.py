@@ -259,7 +259,7 @@ def test_happy_path(
     # There's four feeders, so it should step through all of them.
     # Each is optional since they have pick locations and are present, so the expected flow is:
     #
-    #   initial -> start() -> present -> confirm_present() -> pending -> confirm_position() -> confirmed
+    #   [initial -> start() -> present -> confirm_present()] -> pending -> confirm_position() -> confirmed
     #
     for n in range(1, 5):
         activity = app.activity(CheckFeederActivity)
@@ -267,10 +267,8 @@ def test_happy_path(
         assert activity.state.state == "initial"
 
         activity.start()
-        assert activity.state.state == "present"
-
-        activity.confirm_present()
         assert activity.state.state == "pending"
+
         feeder_check = preflight.feeders.check_feeder_steps[f"photon:{n}"]
         assert pnp.nozzle_position(activity.state.pending.nozzle) == feeder_check.initial.position, (
             "should have moved to the feeder's pick location"
