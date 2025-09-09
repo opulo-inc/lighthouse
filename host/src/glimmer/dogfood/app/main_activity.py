@@ -8,23 +8,20 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import override
 
-from glimmer.dogfood.app.providers import AppProvider, PreflightProvider
 from glimmer.dogfood.framework import BaseActivity
 
-from .job.config_repository import ConfigRepository
-from .job.configure_job_activity import ConfigureJobActivity
-from .job.job_repository import JobRepository
+from .job import ConfigureJobActivity, JobConfig
 from .preflight import Preflight, PreflightActivity
+from .providers import AppProvider, PreflightProvider
 
 
 @dataclass(kw_only=True)
 class MainActivity(BaseActivity):
     provider: AppProvider
-    config_repository: ConfigRepository = field(init=False, repr=False)
+    job_config: JobConfig = field(init=False, repr=False)
 
     def __post_init__(self):
-        self.config_repository = ConfigRepository()
-        self.config_repository.load()
+        self.job_config = JobConfig.load()
 
     @property
     @override
@@ -35,7 +32,7 @@ class MainActivity(BaseActivity):
     def on_resume(self) -> None:
         self.navigator.push(
             lambda: ConfigureJobActivity(
-                repository=self.config_repository,
+                config=self.job_config,
                 # TODO: It might make sense in the future to make it where the application can resolve activities by
                 # name, allowing `self.navigator.push("preflight")`, avoiding the need to pass a function. This works
                 # well enough for now.
@@ -44,22 +41,11 @@ class MainActivity(BaseActivity):
         )
 
     def go_to_preflight(self):
-        # TODO: This logic for creating a Job, Feeders, and a Preflight from a Config should probably be moved
-        # elsewhere.
-        job_repo = JobRepository(
-            config=self.config_repository.get(),
-            photonio=self.provider.photonio,
+        preflight_provider = PreflightProvider.create(
+            app_provider=self.provider,
+            job_config=self.job_config,
         )
-        job = job_repo.create_job()
-        feeders = job_repo.create_feeders()
-
-        preflight = Preflight(
-            provider=PreflightProvider(
-                pnp_=self.provider.pnp,
-                job_=job,
-                feeders_=feeders,
-            )
-        )
+        preflight = Preflight(provider=preflight_provider)
 
         self.navigator.replace(
             lambda: PreflightActivity(

@@ -15,7 +15,7 @@ from .job_config import BoardConfig, FiducialConfig, JobConfig, PartConfig, Plac
 from .job_report import JobReport
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class Job:
     config: JobConfig
     report: JobReport = field(init=False, repr=False)
@@ -38,7 +38,7 @@ class Job:
         return {name: board for name, board in self.enabled_boards.items() if board.measured_pose is None}
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class Board:
     _job: Job
 

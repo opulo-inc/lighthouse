@@ -13,8 +13,7 @@ import pytest
 
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app.job.config_repository import ConfigRepository
-from glimmer.dogfood.app.job.job_repository import JobRepository
+from glimmer.dogfood.app.job import Job, JobConfig
 from glimmer.dogfood.app.providers import AppProvider, PreflightProvider
 from glimmer.dogfood.app.settings import Settings
 from glimmer.dogfood.framework import ApplicationScenario, is_err, is_ok
@@ -60,6 +59,7 @@ def app_provider(simulator, virtual_serial_simulator_machineio) -> AppProvider:
         settings=create_settings_from_simulator(simulator),
     )
 
+    assert pnp.settings.top_camera.settle_time == 0
     assert pnp.settings.bottom_camera.settle_time == 0
 
     return AppProvider(
@@ -71,50 +71,39 @@ def app_provider(simulator, virtual_serial_simulator_machineio) -> AppProvider:
 
 
 @pytest.fixture
-def config_repository() -> ConfigRepository:
-    repo = ConfigRepository(resources.path("configs/ring-light"))
-    repo.load()
-    return repo
+def preflight_provider(app_provider: AppProvider) -> PreflightProvider:
+    config = JobConfig.load(resources.path("configs/ring-light"))
+    return PreflightProvider.create(app_provider=app_provider, job_config=config)
 
 
 @pytest.fixture
-def job_repository(config_repository: ConfigRepository, app_provider: AppProvider) -> JobRepository:
-    job_repo = JobRepository(
-        config=config_repository.get(),
-        photonio=app_provider.photonio,
-    )
-    job_repo.create_job()
-    job_repo.create_feeders()
-    return job_repo
-
-
-@pytest.fixture(scope="function")
-def preflight_provider(app_provider: AppProvider, job_repository: JobRepository) -> PreflightProvider:
-    return PreflightProvider(
-        pnp_=app_provider.pnp,
-        job_=job_repository.get_job(),
-        feeders_=job_repository.get_feeders(),
-    )
+def preflight(preflight_provider: PreflightProvider) -> Preflight:
+    return Preflight(provider=preflight_provider)
 
 
 @pytest.fixture
-def homed_pnp(app_provider: AppProvider) -> PickAndPlace:
-    pnp = app_provider.pnp
+def job(preflight_provider: PreflightProvider) -> Job:
+    return preflight_provider.job_
+
+
+@pytest.fixture
+def pnp(app_provider: AppProvider) -> PickAndPlace:
+    return app_provider.pnp
+
+
+@pytest.fixture
+def homed_pnp(pnp: PickAndPlace) -> PickAndPlace:
     pnp.set_homed()
     pnp.set_xy_calibrated()
     return pnp
 
 
-def test_happy_path(
-    simulator: Simulator,
-    preflight_provider: PreflightProvider,
-    app_provider: AppProvider,
-):
-    pnp = app_provider.pnp
-    app = ApplicationScenario()
+@pytest.fixture
+def app() -> ApplicationScenario:
+    return ApplicationScenario()
 
-    preflight = Preflight(provider=preflight_provider)
 
+def test_happy_path(app: ApplicationScenario, simulator: Simulator, preflight: Preflight, pnp: PickAndPlace):
     app.launch(PreflightActivity(preflight=preflight))
 
     #
@@ -331,14 +320,8 @@ def test_happy_path(
     activity = app.activity(ReviewPreflightActivity)
 
 
-def test_optional_homing(
-    preflight_provider: PreflightProvider,
-    app_provider: AppProvider,
-    homed_pnp: PickAndPlace,
-) -> None:
+def test_optional_homing(app: ApplicationScenario, preflight: Preflight, homed_pnp: PickAndPlace) -> None:
     # Checks that mechanical and visual homing are optional if the pnp has already been homed.
-    app = ApplicationScenario()
-    preflight = Preflight(provider=preflight_provider)
     app.launch(PreflightActivity(preflight=preflight))
 
     # Should go directly to mechanical home
@@ -366,11 +349,7 @@ def test_optional_homing(
     assert preflight.visual_home.skipped is True
 
 
-def test_dependent_homing(
-    preflight_provider: PreflightProvider,
-    app_provider: AppProvider,
-    homed_pnp: PickAndPlace,
-):
+def test_dependent_homing(app: ApplicationScenario, preflight: Preflight, homed_pnp: PickAndPlace):
     # Checks that mechanical homing will cause visual homing to be required.
     #
     # This tests the following scenario:
@@ -379,8 +358,6 @@ def test_dependent_homing(
     #  - Therefore these steps should be optional.
     #  - However, if the user runs mechanical homing, the visual home step should now become *required*.
     #
-    app = ApplicationScenario()
-    preflight = Preflight(provider=preflight_provider)
     app.launch(PreflightActivity(preflight=preflight))
 
     # Mechanical and visual home should be optional at this point
@@ -409,14 +386,10 @@ def test_dependent_homing(
     assert activity.state.state == "measured"
 
 
-def test_cancel(preflight_provider: PreflightProvider, app_provider: AppProvider):
+def test_cancel(app: ApplicationScenario, preflight: Preflight, pnp: PickAndPlace):
     # Tests that cancelling any step will properly tear down the preflight.
-
-    pnp = app_provider.pnp
     assert not pnp.is_homed()
 
-    app = ApplicationScenario()
-    preflight = Preflight(provider=preflight_provider)
     app.launch(PreflightActivity(preflight=preflight))
 
     # Should go directly to mechanical home step and activity
@@ -433,10 +406,8 @@ def test_cancel(preflight_provider: PreflightProvider, app_provider: AppProvider
     )
 
 
-def test_cancel_deep(preflight_provider: PreflightProvider, homed_pnp):
+def test_cancel_deep(app: ApplicationScenario, preflight: Preflight, homed_pnp):
     # Tests that cancelling during a "deep" step will still tear down the entire preflight.
-    app = ApplicationScenario()
-    preflight = Preflight(provider=preflight_provider)
 
     app.launch(CheckFeedersActivity(check_feeders=preflight.feeders))
 
@@ -450,15 +421,10 @@ def test_cancel_deep(preflight_provider: PreflightProvider, homed_pnp):
     )
 
 
-def test_homing_screens(preflight_provider: PreflightProvider, app_provider: AppProvider):
+def test_homing_screens(app: ApplicationScenario, preflight: Preflight, pnp: PickAndPlace):
     # Tests that visual home goes through the expected sequence of screens when starting up, so that the client can
     # show the proper information to the user.
-    pnp = app_provider.pnp
     pnp.set_homed()
-
-    app = ApplicationScenario()
-
-    preflight = Preflight(provider=preflight_provider)
 
     activity = CheckVisualHomeActivity(check_home=preflight.visual_home)
     recorder = StateRecorder(activity)
@@ -469,10 +435,7 @@ def test_homing_screens(preflight_provider: PreflightProvider, app_provider: App
     assert state_history == ("initial", "preparing", "pending", "measuring", "measured")
 
 
-def test_manual_visual_home(preflight_provider: PreflightProvider, homed_pnp: PickAndPlace):
-    app = ApplicationScenario()
-    preflight = Preflight(provider=preflight_provider)
-
+def test_manual_visual_home(app: ApplicationScenario, preflight: Preflight, homed_pnp: PickAndPlace):
     app.launch(CheckVisualHomeActivity(check_home=preflight.visual_home))
 
     activity = app.activity(CheckVisualHomeActivity)
@@ -512,10 +475,8 @@ def test_manual_visual_home(preflight_provider: PreflightProvider, homed_pnp: Pi
     assert homed_pnp.state().machine_position == (101, 120), "pnp's real position should be the manually set position"
 
 
-def test_skip_feeder(preflight_provider: PreflightProvider, homed_pnp):
+def test_skip_feeder(app: ApplicationScenario, preflight: Preflight, homed_pnp):
     # Tests that skipping non-required feeders still completes the feeder step.
-    app = ApplicationScenario()
-    preflight = Preflight(provider=preflight_provider)
 
     app.launch(CheckFeedersActivity(check_feeders=preflight.feeders))
 
@@ -535,17 +496,14 @@ def test_skip_feeder(preflight_provider: PreflightProvider, homed_pnp):
     assert app.state.current_activity is None
 
 
-def test_skip_board(preflight_provider: PreflightProvider, homed_pnp):
+def test_skip_board(app: ApplicationScenario, preflight: Preflight, job: Job, homed_pnp):
     # Tests that skipping non-required boards still completes the boards step.
-    app = ApplicationScenario()
 
     # Preset calculated poses
-    job = preflight_provider.job_
     job_board = job.boards["ring-light"]
     job_board.measured_pose = job_board.rough_pose
 
     # Create preflight and make sure it picked up that board poses are already set
-    preflight = Preflight(provider=preflight_provider)
     check_boards = preflight.boards
     assert check_boards.required is False
 

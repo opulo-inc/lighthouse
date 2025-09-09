@@ -10,20 +10,15 @@ from dataclasses import dataclass
 from typing import override
 
 from glimmer.common.geometry import Vec3Like
-from glimmer.dogfood.app.job.job_config import JobConfig
 from glimmer.dogfood.framework import BaseActivity, action
 
-from .config_repository import ConfigRepository
+from .job_config import JobConfig
 
 
 @dataclass(kw_only=True)
 class ConfigureJobActivity(BaseActivity):
-    repository: ConfigRepository
+    config: JobConfig
     go_to_preflight: Callable[[], None]
-
-    @property
-    def config(self) -> JobConfig:
-        return self.repository.get()
 
     @property
     @override

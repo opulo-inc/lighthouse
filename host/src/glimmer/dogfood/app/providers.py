@@ -12,11 +12,11 @@ from glimmer.cameraio import ICameraIO
 from glimmer.common import logging
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
-from glimmer.dogfood.app.job.job import Job
+from glimmer.dogfood.app.job import Job, JobConfig
 from glimmer.dogfood.app.settings import Settings
 from glimmer.dogfood.framework import Err, Ok
 from glimmer.machineio import IMachineIO
-from glimmer.photonio.photonio import PhotonIO
+from glimmer.photonio import PhotonIO
 from glimmer.pnp import PickAndPlace, PickAndPlaceError
 from glimmer.pnp._pnp_robots import BottomCameraCalibrationRobot
 from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibrator
@@ -49,6 +49,21 @@ class PreflightProvider(preflight.IProvider):
     job_: Job
     feeders_: PhotonFeeders
     log_: Logger = field(init=False, repr=False, default_factory=lambda: logging.bind(prefix="prefight-provider"))
+
+    @classmethod
+    def create(cls, *, app_provider: AppProvider, job_config: JobConfig):
+        job = Job(config=job_config)
+
+        feeders = PhotonFeeders.create_from_config(
+            photonio=app_provider.photonio,
+            feeder_configs=job.config.photon_feeders,
+        )
+
+        return cls(
+            pnp_=app_provider.pnp,
+            job_=job,
+            feeders_=feeders,
+        )
 
     @override
     def must_mechanical_home(self) -> bool:
