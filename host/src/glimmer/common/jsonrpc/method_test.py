@@ -69,6 +69,38 @@ def test_parameter_styles():
         _ = Method.create(mixed)
 
 
+def test_parameter_styles_on_methods():
+    class Example:
+        def pos_only(self, a: int, b: int, c: int, /):
+            pass
+
+        def kw_only(self, *, a: int, b: int, c: int):
+            pass
+
+        def unspecified(self, a: int, b: int, c: int):
+            pass
+
+        def pos_only_with_unspecified(self, a: int, b: int, /, c: int):
+            pass
+
+        def kw_only_with_unspecified(self, a: int, b: int, *, c: int):
+            pass
+
+        def mixed(self, a: int, /, *, b: int):
+            pass
+
+    e = Example()
+
+    assert Method.create(e.pos_only).binding == ParameterBinding.BY_POSITION
+    assert Method.create(e.kw_only).binding == ParameterBinding.BY_NAME
+    assert Method.create(e.unspecified).binding == ParameterBinding.BY_EITHER
+    assert Method.create(e.pos_only_with_unspecified).binding == ParameterBinding.BY_POSITION
+    assert Method.create(e.kw_only_with_unspecified).binding == ParameterBinding.BY_NAME
+
+    with pytest.raises(ConflictingParameterBindingError):
+        Method.create(Example.mixed)
+
+
 def test_missing_annotations():
     def missing_types(a, b, c):
         pass
@@ -194,3 +226,16 @@ async def test_kwargs_lambda():
 
     v = m.bind(dict(a=1, b=2, c=3))
     assert await m.invoke_async(v) == 6
+
+
+def test_bind_on_bound_methods():
+    class Example:
+        def method(self, a: int, b: str):
+            return (a, b)
+
+    e = Example()
+
+    m = Method.create(e.method)
+
+    v = m.bind(dict(a=1, b="2"))
+    assert m.invoke(v) == (1, "2")

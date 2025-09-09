@@ -195,7 +195,7 @@ def determine_parameter_binding(fn: MethodFn, signature: inspect.Signature) -> P
             has_pos_only = True
 
     if has_pos_only and has_kw_only:
-        raise ConflictingParameterBindingError(fn=fn)
+        raise ConflictingParameterBindingError(name=fn.__qualname__)
 
     if has_kw_only:
         return ParameterBinding.BY_NAME
@@ -218,7 +218,7 @@ def model_from_signature(name: str, fn: MethodFn, signature: inspect.Signature) 
             annotation = Any
 
         if annotation == param.empty:
-            raise MissingParameterAnnotationError(fn=fn, parameter=param_name)
+            raise MissingParameterAnnotationError(function_name=fn.__qualname__, parameter_name=param_name)
 
         default = param.default if param.default is not param.empty else ...
         fields[param_name] = (annotation, default)

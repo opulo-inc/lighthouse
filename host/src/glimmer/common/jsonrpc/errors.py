@@ -31,13 +31,13 @@ class InvalidMethodError(BaseJSONRPCError):
 
 
 class ConflictingParameterBindingError(InvalidMethodError):
-    def __init__(self, *, fn) -> None:
-        super().__init__(f"Method {fn!r} can not have both positional and named parameters")
+    def __init__(self, *, name: str) -> None:
+        super().__init__(f"Method {name!r} can not have both positional and named parameters")
 
 
 class MissingParameterAnnotationError(InvalidMethodError):
-    def __init__(self, *, fn, parameter) -> None:
-        super().__init__(f"Missing type annotation for parameter {parameter!r} of method {fn!r}")
+    def __init__(self, *, function_name, parameter_name) -> None:
+        super().__init__(f"Missing type annotation for parameter {parameter_name!r} of method {function_name!r}")
 
 
 class InvalidValidationModelError(InvalidMethodError):
