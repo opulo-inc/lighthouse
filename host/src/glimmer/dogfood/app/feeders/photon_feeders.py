@@ -8,36 +8,35 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
 
-from glimmer.common.geometry import Vec3
+from glimmer.common.geometry import Vec3, Vec3Like
 from glimmer.photonio import PhotonFeederError, PhotonIO
 from glimmer.photonio.types import FeedResult as PhotonFeedResult
 
-if TYPE_CHECKING:
-    # TODO: Remove this circular reference when revisiting the data model.
-    from glimmer.dogfood.app.job.job_config import FeederConfig
 
-
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class PhotonFeeders:
     photonio: PhotonIO
-    feeders: dict[str, PhotonFeeder] = field(default_factory=dict)
+    feeders: dict[str, PhotonFeeder] = field(init=False, default_factory=dict)
 
-    def create_feeders(self, configs: dict[str, FeederConfig]):
+    @classmethod
+    def create_from_config(cls, photonio: PhotonIO, feeder_configs: dict[str, PhotonFeederConfig]):
+        feeders = PhotonFeeders(photonio=photonio)
+        feeders.create_feeders(feeder_configs)
+        return feeders
+
+    def create_feeders(self, configs: dict[str, PhotonFeederConfig]):
         self.feeders.clear()
 
         for config in configs.values():
-            feeder = PhotonFeeder(
-                photonio=self.photonio,
-                name=config.name,
-                part_name=config.part_name,
-                photon_address=config.photon_address,
-                feed_distance_mm=config.feed_distance_mm,
-                is_enabled=config.is_enabled,
-                pick_xyz=Vec3(config.pick_xyz) if config.pick_xyz is not None else None,
-            )
-            self.feeders[config.name] = feeder
+            self.create_feeder(config)
+
+    def create_feeder(self, config: PhotonFeederConfig):
+        feeder = PhotonFeeder.create_from_config(parent=self, config=config)
+        self.add_feeder(feeder)
+
+    def add_feeder(self, feeder: PhotonFeeder):
+        self.feeders[feeder.name] = feeder
 
     @property
     def is_ready(self):
@@ -77,16 +76,44 @@ class PhotonFeeders:
         return feeder.feed_part(part_name)
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class PhotonFeeder:
     photonio: PhotonIO
     name: str
-    part_name: str | None = None
     photon_address: int
-    feed_distance_mm: float
     is_enabled: bool = True
+    nozzle: str | None
+    part_name: str | None
     pick_xyz: Vec3 | None
-    is_present_: bool = False
+    feed_distance_mm: float
+
+    is_present_: bool = field(default=False, init=False)
+
+    @classmethod
+    def create_from_config(cls, parent: PhotonFeeders, config: PhotonFeederConfig):
+        return cls(
+            photonio=parent.photonio,
+            name=config.name,
+            photon_address=config.photon_address,
+            is_enabled=config.is_enabled,
+            part_name=config.part_name,
+            nozzle=config.nozzle,
+            pick_xyz=Vec3(config.pick_xyz) if config.pick_xyz is not None else None,
+            feed_distance_mm=config.feed_distance_mm,
+        )
+
+    def update_from_config(self, config: PhotonFeederConfig):
+        self.name = config.name
+
+        if self.photon_address != config.photon_address:
+            self.photon_address = config.photon_address
+            self.is_present_ = False
+
+        self.is_enabled = config.is_enabled
+        self.part_name = config.part_name
+        self.nozzle = config.nozzle
+        self.pick_xyz = Vec3(config.pick_xyz) if config.pick_xyz else None
+        self.feed_distance_mm = config.feed_distance_mm
 
     def initialize(self) -> bool:
         try:
@@ -127,6 +154,17 @@ class PhotonFeeder:
         assert did_feed, f"feeder {self.name} did not successfully feed the part"
 
         return FeedResult(feeder_name=self.name, part_name=part_name, pick_xyz=self.pick_xyz)
+
+
+@dataclass(kw_only=True, slots=True)
+class PhotonFeederConfig:
+    name: str
+    photon_address: int
+    is_enabled: bool = True
+    part_name: str | None = None
+    pick_xyz: Vec3Like | None = None
+    feed_distance_mm: int = 0
+    nozzle: str | None = None
 
 
 @dataclass(kw_only=True, frozen=True)
