@@ -38,7 +38,8 @@ class State(StateEnum):
     INITIAL = enum.auto()
     """Presence not yet checked"""
 
-    # TODO: Add checking presence state
+    CHECKING_PRESENCE = enum.auto()
+    """Checking that the feeder is present"""
 
     NOT_PRESENT = enum.auto()
     """Checked presence but not present"""
@@ -107,9 +108,11 @@ class CheckFeeder(ChangeNotifier):
 
     @notify_listeners
     def check_presence(self):
-        self.state.assert_in(State.INITIAL, State.PRESENT, State.NOT_PRESENT)
+        self.state = self.state.transition((State.INITIAL, State.PRESENT, State.NOT_PRESENT), State.CHECKING_PRESENCE)
+        self.notify_listeners()
 
         present = self.provider.check_feeder_present(self.initial.name)
+
         self.pending = replace(self.pending, present=present)
 
         if present:
@@ -134,6 +137,7 @@ class CheckFeeder(ChangeNotifier):
         self.state.assert_in(State.PENDING)
 
         self.jogger.move(xyz)
+
         self.pending = replace(self.pending, position=xyz)
 
     @notify_listeners

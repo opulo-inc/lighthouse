@@ -27,7 +27,14 @@ export const emptyFeeder = (): Feeder => ({
     part: "",
 });
 
-export type CheckFeederState = "initial" | "not_present" | "present" | "pending" | "confirmed" | "skipped";
+export type CheckFeederState =
+    | "initial"
+    | "checking_presence"
+    | "not_present"
+    | "present"
+    | "pending"
+    | "confirmed"
+    | "skipped";
 
 export type CheckFeeder = {
     state: CheckFeederState;

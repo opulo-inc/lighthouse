@@ -67,6 +67,11 @@ export class DfCheckFeeder extends GlimmerElement {
                 buttons({ skip: true, start: true }),
                 pendingPart,
             ],
+            checking_presence: [
+                html`<p>Checking presence of <strong>${name}</strong>...</p>`,
+                buttons({ checkPresence: false, moveToPick: false }),
+                pendingPart,
+            ],
             not_present: [
                 html`<p>Feeder <strong>${name}</strong> is not present, double-check and retry.</p>`,
                 buttons({ checkPresence: true, moveToPick: false }),
