@@ -54,7 +54,11 @@ class Preflight(ChangeNotifier):
         self.secondary_nozzle = CheckSecondaryNozzle(provider=self.provider)
         self.feeders = CheckFeeders(provider=self.provider)
         self.boards = CheckBoards(provider=self.provider)
-        self.review = ReviewPreflight(preflight=self)
+        self.review = ReviewPreflight(
+            provider=self.provider,
+            feeders=self.feeders.confirmed_feeders,
+            boards=self.boards.confirmed_boards,
+        )
 
         for step in self.steps.values():
             step.add_listener(self.notify_listeners)

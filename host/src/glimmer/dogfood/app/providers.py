@@ -338,3 +338,12 @@ class PreflightProvider(preflight.IProvider):
     @override
     def confirm_board(self, board: Board) -> None:
         pass
+
+    @override
+    def move_to_park(self) -> None:
+        xy = self.pnp_.settings.homing_fiducial_position
+        self.pnp_.move_xy(*xy, safe_z=True)
+
+    @override
+    def workplane_z(self) -> float:
+        return self.pnp_.settings.workplane_z

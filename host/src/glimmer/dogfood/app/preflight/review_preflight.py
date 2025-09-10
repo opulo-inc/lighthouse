@@ -6,21 +6,28 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
+from glimmer.dogfood.app.common.jogger import IRobotXY, IRobotXYZ
 
 from .check_board import Board
 from .check_feeder import Feeder
 
-if TYPE_CHECKING:
-    from .preflight import Preflight
+
+class IProvider(Protocol):
+    def move_to_park(self) -> None: ...
+    def workplane_z(self) -> float: ...
+    def create_fiducial_xy_robot(self) -> IRobotXY: ...
+    def create_nozzle_xyz_robot(self, nozzle: str) -> IRobotXYZ: ...
 
 
 @dataclass
 class ReviewPreflight(ChangeNotifier):
-    preflight: Preflight
+    provider: IProvider
+    feeders: Mapping[str, Feeder]
+    boards: Mapping[str, Board]
 
     _completed: bool = field(init=False, default=False)
 
@@ -28,23 +35,12 @@ class ReviewPreflight(ChangeNotifier):
     def completed(self) -> bool:
         return self._completed
 
-    @property
-    def feeders(self) -> Mapping[str, Feeder]:
-        return self.preflight.feeders.confirmed_feeders
-
-    @property
-    def boards(self) -> Mapping[str, Board]:
-        return self.preflight.boards.confirmed_boards
-
     @notify_listeners
     def confirm(self):
         self._completed = True
 
     def move_to_park(self):
-        # TODO: This should be an explicit method on provider
-        xy = self.preflight.provider.get_visual_home_fiducial().position
-        robot = self.preflight.provider.create_fiducial_xy_robot()
-        robot.move(xy)
+        self.provider.move_to_park()
 
     def move_nozzle_to_feeder(self, nozzle: str, feeder_name: str):
         feeder = self.feeders[feeder_name]
@@ -52,23 +48,21 @@ class ReviewPreflight(ChangeNotifier):
 
         assert xyz is not None
 
-        robot = self.preflight.provider.create_nozzle_xyz_robot(nozzle=nozzle)
+        robot = self.provider.create_nozzle_xyz_robot(nozzle=nozzle)
         robot.move(xyz)
 
     def move_head_to_fiducial(self, board_name: str, fiducial_name: str):
         xy = self._get_fiducial_position(board_name=board_name, fiducial_name=fiducial_name)
-        robot = self.preflight.provider.create_fiducial_xy_robot()
+        robot = self.provider.create_fiducial_xy_robot()
         robot.move(xy)
 
     def move_nozzle_to_fiducial(self, nozzle: str, board_name: str, fiducial_name: str):
         xy = self._get_fiducial_position(board_name=board_name, fiducial_name=fiducial_name)
-
-        # TODO: This should be an explicit method on provider to grab the workplane z
-        z = self.preflight.provider.get_primary_nozzle().reference_position.z
+        z = self.provider.workplane_z() + 1
 
         xyz = Vec3(xy, z)
 
-        robot = self.preflight.provider.create_nozzle_xyz_robot(nozzle=nozzle)
+        robot = self.provider.create_nozzle_xyz_robot(nozzle=nozzle)
         robot.move(xyz)
 
     def _get_fiducial_position(self, board_name: str, fiducial_name: str):

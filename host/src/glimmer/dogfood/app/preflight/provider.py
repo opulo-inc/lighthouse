@@ -6,7 +6,10 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from glimmer.dogfood.app.preflight import check_feeder
+
 from . import (
+    check_board,
     check_boards,
     check_bottom_camera,
     check_feeders,
@@ -14,6 +17,7 @@ from . import (
     check_primary_nozzle,
     check_secondary_nozzle,
     check_visual_home,
+    review_preflight,
 )
 
 
@@ -22,9 +26,12 @@ class IProvider(
     check_visual_home.IProvider,
     check_bottom_camera.IProvider,
     check_feeders.IProvider,
+    check_feeder.IProvider,
     check_boards.IProvider,
+    check_board.IProvider,
     check_primary_nozzle.IProvider,
     check_secondary_nozzle.IProvider,
+    review_preflight.IProvider,
     Protocol,
 ):
     pass
