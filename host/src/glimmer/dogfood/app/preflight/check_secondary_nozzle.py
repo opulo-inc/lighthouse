@@ -8,11 +8,9 @@ import enum
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2
-from glimmer.dogfood.app.common.jogger import IRobotXY
-from glimmer.dogfood.app.common.jogger.jogger import JoggerXY
-from glimmer.dogfood.framework import ChangeNotifier
-from glimmer.dogfood.framework.change_notifier import notify_listeners
+from glimmer.dogfood.app.common.jogger import IRobotXY, JoggerXY
 from glimmer.dogfood.framework.statemachine import StateEnum
 
 from .workflows.measure_nozzle_xy_workflow import (

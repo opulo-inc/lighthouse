@@ -15,10 +15,10 @@ from typing import Any, Protocol, overload, override
 from loglady import Logger
 
 from glimmer.common import logging, time_ext
+from glimmer.common.change_notifier import ChangeNotifier
 
 from .activity import ActionDefinition, ActionKey, ActivityDefinition, ActivityState, IActivity
 from .activity_context import ActivityContext, ActivityKey, current_activity_context
-from .change_notifier import ChangeNotifier
 from .lifecycle import Lifecycle
 from .navigator import INavigator, OnPoppedCallback
 from .statemachine import InvalidStateError

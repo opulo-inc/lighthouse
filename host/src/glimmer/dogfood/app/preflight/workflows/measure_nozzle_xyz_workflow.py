@@ -8,10 +8,9 @@ from copy import replace
 from dataclasses import InitVar, dataclass, field
 from typing import Protocol
 
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app.common.jogger import JoggerXYZ
-from glimmer.dogfood.app.common.jogger.robot import IRobotXYZ
-from glimmer.dogfood.framework import ChangeNotifier, notify_listeners
+from glimmer.dogfood.app.common.jogger import IRobotXYZ, JoggerXYZ
 
 
 @dataclass(frozen=True, slots=True)

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import cast
 
+from glimmer.common.change_notifier import ChangeNotifier
+
 from .activity import (
     ActionDefinition,
     ActivityDefinition,
@@ -14,7 +16,6 @@ from .activity import (
     activity,
     default_name,
 )
-from .change_notifier import ChangeNotifier
 
 
 class SimpleActivity(ChangeNotifier):

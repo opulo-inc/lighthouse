@@ -14,11 +14,11 @@ from typing import Any, override
 from loglady import Logger
 
 from glimmer.common import logging, time_ext
+from glimmer.common.change_notifier import ChangeNotifier
 from glimmer.common.threading.deferred import CallQueue, QueuedCall
 
 from .activity import ActionDefinition, ActivityClassOrFactory, ActivityDefinition, ActivityKey, IActivity
 from .activity_handle import ActivityHandle, ActivityHandleState
-from .change_notifier import ChangeNotifier
 from .navigator import INavigator, OnPoppedCallback
 
 # TODO: Consider an IApplication protocol that limits it to the integration-facing API.

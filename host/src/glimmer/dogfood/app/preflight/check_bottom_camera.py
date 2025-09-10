@@ -8,7 +8,8 @@ import enum
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from glimmer.dogfood.framework import ChangeNotifier, Err, Ok, Result, StateEnum, is_ok, notify_listeners
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.dogfood.framework import Err, Ok, Result, StateEnum, is_ok
 from glimmer.pnp.calibration.bottom_camera_calibration import CameraCalibration
 
 from .workflows.measure_nozzle_xy_workflow import MeasureOptions as NozzleMeasureOptions

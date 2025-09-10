@@ -15,10 +15,9 @@ from typing import Any, Final, Protocol, cast, overload
 import pydantic
 
 from glimmer.common import marks
+from glimmer.common.change_notifier import IListenable
 from glimmer.common.dataclasses_ext import DataclassInstance
 from glimmer.common.string_case import to_snake_case
-
-from .change_notifier import IListenable
 
 
 class ActivityKey(PurePosixPath):

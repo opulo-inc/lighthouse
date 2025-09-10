@@ -8,6 +8,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, cast
 
+from glimmer.common.change_notifier import RemoveListener, VoidCallback
+
 from .activity import (
     ActionDefinitionMap,
     ActivityDefinition,
@@ -17,7 +19,6 @@ from .activity import (
 )
 from .activity_handle import ActivityHandle
 from .application import Application, ApplicationState
-from .change_notifier import RemoveListener, VoidCallback
 
 """Helpers for testing full applications, including moving between multiple activities."""
 

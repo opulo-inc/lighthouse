@@ -8,9 +8,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, override
 
+from glimmer.common.change_notifier import ChangeNotifier
+
 from .activity import ActivityState, IActivity, activity
 from .activity_context import ActivityContext, activity_context
-from .change_notifier import ChangeNotifier
 from .navigator import INavigator
 
 

@@ -9,9 +9,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Protocol, override
 
-from glimmer.common.geometry.vec2 import Vec2
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app.common.jogger import IRobotXY
-from glimmer.dogfood.framework import ChangeNotifier, StateEnum, notify_listeners
+from glimmer.dogfood.framework import StateEnum
 from glimmer.pnp.board_pose import BoardPose
 
 from .workflows.measure_fiducial_workflow import (

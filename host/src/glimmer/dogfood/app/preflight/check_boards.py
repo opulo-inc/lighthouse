@@ -9,7 +9,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Protocol, override
 
-from glimmer.dogfood.framework import ChangeNotifier, StateEnum, notify_listeners
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.dogfood.framework import StateEnum
 
 from .check_board import Board, CheckBoard
 

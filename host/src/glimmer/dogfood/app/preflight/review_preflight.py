@@ -8,9 +8,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from glimmer.common.geometry.vec3 import Vec3
-from glimmer.dogfood.framework import ChangeNotifier
-from glimmer.dogfood.framework.change_notifier import notify_listeners
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.common.geometry import Vec3
 
 from .check_board import Board
 from .check_feeder import Feeder

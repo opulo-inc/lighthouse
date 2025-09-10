@@ -12,8 +12,6 @@ Refs:
 - https://github.com/flutter/flutter/blob/main/packages/flutter/lib/src/foundation/change_notifier.dart
 """
 
-# TODO: Move this into `glimmer.common` once we graduate from dogfood.
-
 from __future__ import annotations
 
 import functools

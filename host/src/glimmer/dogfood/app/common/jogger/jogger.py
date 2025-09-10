@@ -8,8 +8,8 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.framework import ChangeNotifier, notify_listeners
 
 from .robot import IRobot, TupleXYR
 

@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, cast
 
-from .change_notifier import IListenable
+from glimmer.common.change_notifier import IListenable
 
 
 class HasState[T](IListenable, Protocol):

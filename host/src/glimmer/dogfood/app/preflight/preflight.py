@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from glimmer.dogfood.framework import ChangeNotifier
+from glimmer.common.change_notifier import ChangeNotifier
 
 from .check_boards import CheckBoards
 from .check_bottom_camera import CheckBottomCamera
