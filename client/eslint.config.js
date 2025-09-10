@@ -43,6 +43,8 @@ export default tseslint.config(
             ],
             // See https://github.com/43081j/eslint-plugin-lit/issues/188
             "@typescript-eslint/unbound-method": "off",
+            // See https://github.com/runem/lit-analyzer/issues/253
+            "no-nullable-attribute-binding": "off",
         },
         settings: {
             wc: {
