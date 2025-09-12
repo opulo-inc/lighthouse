@@ -12,7 +12,7 @@ Refs:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import InitVar, dataclass, field
 from typing import Any, Generic, TypeIs, TypeVar
 
 V_co = TypeVar("V_co", covariant=True)
@@ -27,6 +27,12 @@ class Ok(Generic[V_co]):  # noqa: UP046 - We have to use Generic because V_co ne
 @dataclass(frozen=True, slots=True)
 class Err(Generic[E_co]):
     error: E_co
+
+    cause: InitVar[BaseException | None] = field(default=None, kw_only=True)
+
+    def __post_init__(self, cause: BaseException | None):
+        if cause is not None:
+            self.error.__cause__ = cause
 
 
 type Result[V, E: Exception = Exception] = Ok[V] | Err[E]
