@@ -10,8 +10,9 @@ from collections.abc import Generator
 from dataclasses import dataclass, field
 
 from glimmer.common.geometry import Vec3, Vec3Like
+from glimmer.dogfood.framework.result import Err, Ok, Result
 from glimmer.photonio import PhotonFeederError, PhotonIO
-from glimmer.photonio.types import FeedResult as PhotonFeedResult
+from glimmer.photonio.types import PhotonError
 
 
 @dataclass(kw_only=True, slots=True)
@@ -68,10 +69,9 @@ class PhotonFeeders:
 
     def feed_part(self, part_name: str) -> FeedResult:
         feeder = self.feeder_for_part(part_name)
+
         if feeder is None:
-            # TODO: Use a more specific error here.
-            msg = f"no feeders found for part {part_name}"
-            raise RuntimeError(msg)
+            return Err(PhotonError(f"no feeders found for part {part_name}"))
 
         return feeder.feed_part(part_name)
 
@@ -139,6 +139,7 @@ class PhotonFeeder:
     def feed_part(self, part_name: str) -> FeedResult:
         assert part_name == self.part_name, f"feeder {self.name} does not have part {part_name}"
         assert self.pick_xyz is not None, f"feeder {self.name} does not have pick location set"
+        assert self.nozzle is not None, f"feeder {self.name} does not have a nozzle set"
 
         addr = self.photon_address
         distance_tenths_mm = int(self.feed_distance_mm * 10)
@@ -150,10 +151,21 @@ class PhotonFeeder:
             feed_retry_interval=1,
         )
 
-        did_feed = result == PhotonFeedResult.success
-        assert did_feed, f"feeder {self.name} did not successfully feed the part"
+        if not result:
+            return Err(
+                result.as_error(
+                    f"Photon feeder {self.name} did not feed part {self.part_name} successfully: {result!r}"
+                )
+            )
 
-        return FeedResult(feeder_name=self.name, part_name=part_name, pick_xyz=self.pick_xyz)
+        return Ok(
+            FedPart(
+                feeder_name=self.name,
+                part_name=part_name,
+                pick_xyz=self.pick_xyz,
+                nozzle=self.nozzle,
+            )
+        )
 
 
 @dataclass(kw_only=True, slots=True)
@@ -168,7 +180,11 @@ class PhotonFeederConfig:
 
 
 @dataclass(kw_only=True, frozen=True)
-class FeedResult:
+class FedPart:
     feeder_name: str
     part_name: str
     pick_xyz: Vec3
+    nozzle: str
+
+
+type FeedResult = Result[FedPart, PhotonError]

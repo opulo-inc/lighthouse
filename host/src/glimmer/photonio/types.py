@@ -49,9 +49,12 @@ class FeedResult(enum.StrEnum):
     def __bool__(self):
         return self == FeedResult.success
 
-    def assert_success(self):
-        if not self == FeedResult.success:
-            raise PhotonFeedError(self)
+    def assert_success(self, *args):
+        if not self:
+            raise self.as_error(*args)
+
+    def as_error(self, *args) -> PhotonFeedError:
+        return PhotonFeedError(self, *args)
 
 
 class FeederState(pydantic.BaseModel):
