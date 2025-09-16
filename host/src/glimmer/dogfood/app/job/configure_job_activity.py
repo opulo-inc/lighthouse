@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.common.geometry import Vec3Like
+from glimmer.common.geometry import Vec3
 from glimmer.dogfood.framework import BaseActivity, action
 
 from .job_config import JobConfig
@@ -48,8 +48,8 @@ class ConfigureJobActivity(BaseActivity):
         self.config.feeders[feeder_name].part_name = part_name
 
     @action
-    def set_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3Like):
-        self.config.feeders[feeder_name].pick_xyz = pick_xyz
+    def set_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3):
+        self.config.feeders[feeder_name].pick_xyz = Vec3(pick_xyz)
 
     @action
     def start_preflight(self):

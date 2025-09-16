@@ -103,7 +103,7 @@ class Board:
         fiducial = self.config.fiducials[fiducial_name]
         return PlacementPose(
             reference=fiducial.reference,
-            local_position=Vec2(fiducial.position),
+            local_position=fiducial.position,
             local_rotation=Angle(degrees=0),
         )
 
@@ -112,7 +112,7 @@ class Board:
         self.fiducial_measurements[fiducial_name] = FiducialMeasurement(
             board_name=self.name,
             fiducial_name=fiducial_name,
-            board_position=Vec2(fiducial.position),
+            board_position=fiducial.position,
             world_position=world_position,
         )
 
@@ -145,8 +145,8 @@ class Board:
         placement = self.config.placements[placement_reference]
         return PlacementPose(
             reference=placement.reference,
-            local_position=Vec2(placement.position),
-            local_rotation=Angle(degrees=placement.rotation),
+            local_position=placement.position,
+            local_rotation=placement.rotation,
         )
 
 

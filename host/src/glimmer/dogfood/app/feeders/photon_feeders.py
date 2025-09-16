@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Generator
 from dataclasses import dataclass, field
 
-from glimmer.common.geometry import Vec3, Vec3Like
+from glimmer.common.geometry import Vec3
 from glimmer.dogfood.framework.result import Err, Ok, Result
 from glimmer.photonio import PhotonFeederError, PhotonIO
 from glimmer.photonio.types import PhotonError
@@ -98,7 +98,7 @@ class PhotonFeeder:
             is_enabled=config.is_enabled,
             part_name=config.part_name,
             nozzle=config.nozzle,
-            pick_xyz=Vec3(config.pick_xyz) if config.pick_xyz is not None else None,
+            pick_xyz=config.pick_xyz,
             feed_distance_mm=config.feed_distance_mm,
         )
 
@@ -112,7 +112,7 @@ class PhotonFeeder:
         self.is_enabled = config.is_enabled
         self.part_name = config.part_name
         self.nozzle = config.nozzle
-        self.pick_xyz = Vec3(config.pick_xyz) if config.pick_xyz else None
+        self.pick_xyz = config.pick_xyz
         self.feed_distance_mm = config.feed_distance_mm
 
     def initialize(self) -> bool:
@@ -174,7 +174,7 @@ class PhotonFeederConfig:
     photon_address: int
     is_enabled: bool = True
     part_name: str | None = None
-    pick_xyz: Vec3Like | None = None
+    pick_xyz: Vec3 | None = None
     feed_distance_mm: int = 0
     nozzle: str | None = None
 

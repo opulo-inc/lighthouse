@@ -7,11 +7,11 @@ from __future__ import annotations
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Final, Literal, SupportsFloat
+from typing import Any, Final, Literal
 
 from glimmer.common import app_paths, logging
 from glimmer.common.dataclasses_ext import shallow_asdict
-from glimmer.common.geometry import AngleOrDegrees, Vec2, Vec2Like, Vec3Like
+from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeederConfig
 
 _log = logging.bind(prefix="job-config")
@@ -56,43 +56,19 @@ class JobConfig:
         return config
 
     @classmethod
-    def create_from_tomldata(cls, data: dict):
+    def create_from_tomldata(cls, data: dict[str, Any]):
         inst = cls()
 
         for part_data in data.get("parts", []):
-            part = PartConfig(**part_data)
+            part = PartConfig.create_from_tomldata(part_data)
             inst.parts[part.name] = part
 
         for board_data in data.get("boards", []):
-            placements = {}
-            for placement_data in board_data.pop("placements", []):
-                placement = PlacementConfig(
-                    reference=placement_data["reference"],
-                    value=placement_data["value"],
-                    package=placement_data.get("package", ""),
-                    position=Vec2(placement_data["position"]),
-                    rotation=placement_data["rotation"],
-                    part=placement_data.get("part"),
-                    is_enabled=placement_data.get("is_enabled", True),
-                )
-                placements[placement.reference] = placement
-
-            fiducials = {}
-            for fiducial_data in board_data.pop("fiducials", []):
-                fiducial = FiducialConfig(
-                    reference=fiducial_data["reference"],
-                    position=Vec2(fiducial_data["position"]),
-                    is_enabled=fiducial_data.get("is_enabled", True),
-                    light_sensitivity=fiducial_data.get("light_sensitivity", 0.5),
-                    diameter=fiducial_data.get("diameter", 1.0),
-                )
-                fiducials[fiducial.reference] = fiducial
-
-            board = BoardConfig(placements=placements, fiducials=fiducials, **board_data)
+            board = BoardConfig.create_from_tomldata(board_data)
             inst.boards[board.name] = board
 
         for feeder_data in data.get("feeders", []):
-            feeder = FeederConfig(**feeder_data)
+            feeder = FeederConfig.create_from_tomldata(feeder_data)
             inst.feeders[feeder.name] = feeder
 
         return inst
@@ -103,6 +79,7 @@ class JobConfig:
 
     @property
     def photon_feeders(self) -> dict[str, PhotonFeederConfig]:
+        # TODO: This should live elsewhere, as JobConfig should really just be used for loading/saving
         return {
             name: PhotonFeederConfig(
                 nozzle=self.parts[config.part_name].nozzle if config.part_name else None,
@@ -118,18 +95,68 @@ class BoardConfig:
     is_enabled: bool = True
     placements: dict[str, PlacementConfig] = field(default_factory=dict)
     fiducials: dict[str, FiducialConfig] = field(default_factory=dict)
+    rough_position: Vec2 | None = None
+    rough_rotation: Angle | None = None
 
-    rough_position: Vec2Like | None = None
-    rough_rotation: AngleOrDegrees | None = None
+    @classmethod
+    def create_from_tomldata(cls, data: dict[str, Any]) -> BoardConfig:
+        placements = {}
+        for placement_data in data.pop("placements", []):
+            placement = PlacementConfig.create_from_tomldata(placement_data)
+            placements[placement.reference] = placement
+
+        fiducials = {}
+        for fiducial_data in data.pop("fiducials", []):
+            fiducial = FiducialConfig.create_from_tomldata(fiducial_data)
+            fiducials[fiducial.reference] = fiducial
+
+        match data.get("rough_position"):
+            case None as rough_position:
+                pass
+            case [float(), float()] | [int(), int()] as xy:
+                rough_position = Vec2(xy)
+            case _ as value:
+                msg = f"expected [float, float] or None, got {value!r}"
+                raise ValueError(msg)
+
+        match data.get("rough_rotation"):
+            case None as rough_rotation:
+                pass
+            case float() | int() as deg:
+                rough_rotation = Angle(degrees=deg)
+            case _ as value:
+                msg = f"expected float or None, got {value!r}"
+                raise ValueError(msg)
+
+        board = BoardConfig(
+            name=data.get("name", ""),
+            is_enabled=data.get("is_enabled", True),
+            placements=placements,
+            fiducials=fiducials,
+            rough_position=rough_position,
+            rough_rotation=rough_rotation,
+        )
+
+        return board
 
 
 @dataclass(kw_only=True, slots=True)
 class FiducialConfig:
     reference: str
-    position: Vec2Like
+    position: Vec2
     is_enabled: bool = True
     light_sensitivity: float = 0.5
     diameter: float = 1.0
+
+    @classmethod
+    def create_from_tomldata(cls, data: dict[str, Any]) -> FiducialConfig:
+        return cls(
+            reference=data["reference"],
+            position=Vec2(data["position"]),
+            is_enabled=data.get("is_enabled", True),
+            light_sensitivity=data.get("light_sensitivity", 0.5),
+            diameter=data.get("diameter", 1.0),
+        )
 
 
 @dataclass(kw_only=True, slots=True)
@@ -137,8 +164,8 @@ class PlacementConfig:
     reference: str
     value: str
     package: str | None
-    position: Vec2Like
-    rotation: AngleOrDegrees
+    position: Vec2
+    rotation: Angle
     part: str | None
     is_enabled: bool = True
 
@@ -146,21 +173,53 @@ class PlacementConfig:
     def is_placeable(self) -> bool:
         return self.part is not None and self.is_enabled
 
+    @classmethod
+    def create_from_tomldata(cls, data: dict[str, Any]) -> PlacementConfig:
+        return cls(
+            reference=data["reference"],
+            value=data["value"],
+            package=data.get("package", ""),
+            position=Vec2(data["position"]),
+            rotation=data["rotation"],
+            part=data.get("part"),
+            is_enabled=data.get("is_enabled", True),
+        )
+
 
 @dataclass(kw_only=True, slots=True)
 class PartConfig:
     name: str
     thickness: float
-    size: Vec2Like | float
+    size: Vec2 | float
     nozzle: Literal["left", "right"] = "left"
     light_sensitivity: float = 0.5
     use_visual_align: bool = True
 
     @property
-    def diameter(self):
-        if isinstance(self.size, SupportsFloat):
-            return self.size
-        return max(self.size)
+    def diameter(self) -> float:
+        if isinstance(self.size, Vec2):
+            return max(self.size)
+        return self.size
+
+    @classmethod
+    def create_from_tomldata(cls, data: dict[str, Any]) -> PartConfig:
+        match data["size"]:
+            case float() | int() as size:
+                pass
+            case [float(), float()] | [int(), int()] as xy:
+                size = Vec2(xy)
+            case _ as value:
+                msg = f"expected float or [float, float], got {value!r}"
+                raise ValueError(msg)
+
+        return cls(
+            name=data["name"],
+            thickness=data["thickness"],
+            size=size,
+            nozzle=data.get("nozzle", "left"),
+            light_sensitivity=data.get("light_sensitivity", 0.5),
+            use_visual_align=data.get("use_visual_align", True),
+        )
 
 
 @dataclass(kw_only=True, slots=True)
@@ -169,5 +228,25 @@ class FeederConfig:
     photon_address: int
     is_enabled: bool = True
     part_name: str | None = None
-    pick_xyz: Vec3Like | None = None
+    pick_xyz: Vec3 | None = None
     feed_distance_mm: int = 0
+
+    @classmethod
+    def create_from_tomldata(cls, data: dict[str, Any]) -> FeederConfig:
+        match data.get("pick_xyz"):
+            case [float(), float(), float()] | [int(), int(), int()] as xyz:
+                pick_xyz = Vec3(xyz)
+            case None as pick_xyz:
+                pass
+            case _ as value:
+                msg = f"expected None or [float, float, float], got {value!r}"
+                raise ValueError(msg)
+
+        return cls(
+            name=data["name"],
+            photon_address=data["photon_address"],
+            is_enabled=data.get("is_enabled", True),
+            part_name=data.get("part_name"),
+            pick_xyz=pick_xyz,
+            feed_distance_mm=data.get("feed_distance_mm", 0),
+        )
