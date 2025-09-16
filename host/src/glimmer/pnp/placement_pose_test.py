@@ -20,7 +20,7 @@ def create_board_pose(rotation: AngleOrDegrees = 0) -> BoardPose:
 
 def create_placement_pose(board_pose: BoardPose, rotation: float = 0):
     return PlacementPose(
-        reference="FID1",
+        name="FID1",
         local_position=Vec2(62.5, 5.0),
         local_rotation=Angle(degrees=rotation),
         board_pose=board_pose,
@@ -36,7 +36,7 @@ def create_board_and_placement_pose(
 
 
 def test_with_board_pose():
-    pp0 = PlacementPose(reference="FID1", local_position=Vec2(62.5, 5.0), local_rotation=Angle(degrees=0))
+    pp0 = PlacementPose(name="FID1", local_position=Vec2(62.5, 5.0), local_rotation=Angle(degrees=0))
 
     assert pp0.board.forward.is_identity(), "should be identity transform if no board pose is set"
     assert pp0.world_position == Vec2(62.5, 5.0), "should be at local position if no board pose is set"
@@ -45,7 +45,7 @@ def test_with_board_pose():
     bp1 = BoardPose.create_from_position_and_rotation(position=Vec2(50, 100), rotation=90)
     pp1 = pp0.with_board_pose(bp1)
 
-    assert pp1.reference == pp0.reference, "reference should remain the same"
+    assert pp1.name == pp0.name, "name should remain the same"
     assert pp1.local_position == pp0.local_position, "local position should remain the same"
     assert pp1.local_rotation == pp0.local_rotation, "local rotation should remain the same"
 
@@ -201,7 +201,7 @@ def test_draw_placement():
     ann = Annotator(img)
 
     placement_pose = PlacementPose(
-        reference=placement_info.reference,
+        name=placement_info.reference,
         local_position=placement_info.position,
         local_rotation=Angle(degrees=placement_info.rotation),
         board_pose=board_pose,
@@ -224,7 +224,7 @@ def test_draw_placement_rotated():
     ann = Annotator(img)
 
     placement_pose = PlacementPose(
-        reference=placement_info.reference,
+        name=placement_info.reference,
         local_position=placement_info.position,
         local_rotation=Angle(degrees=placement_info.rotation),
         board_pose=board_pose,

@@ -102,7 +102,7 @@ class Board:
     def get_local_fiducial_pose(self, fiducial_name: str) -> PlacementPose:
         fiducial = self.config.fiducials[fiducial_name]
         return PlacementPose(
-            reference=fiducial.reference,
+            name=fiducial.reference,
             local_position=fiducial.position,
             local_rotation=Angle(degrees=0),
         )
@@ -144,7 +144,7 @@ class Board:
     def get_local_placement_pose(self, placement_reference: str) -> PlacementPose:
         placement = self.config.placements[placement_reference]
         return PlacementPose(
-            reference=placement.reference,
+            name=placement.reference,
             local_position=placement.position,
             local_rotation=placement.rotation,
         )

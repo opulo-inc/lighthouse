@@ -119,10 +119,10 @@ def render_board_with_parts_example():
     )
 
     for placement in posed_placements:
-        if placement.reference.startswith("FID"):
+        if placement.name.startswith("FID"):
             continue
         m.add_part(
-            position_file_items[placement.reference].package,
+            position_file_items[placement.name].package,
             position=placement.world_position,
             rotation=placement.world_rotation,
         )

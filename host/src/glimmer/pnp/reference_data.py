@@ -19,7 +19,7 @@ def create_placement_poses(board_pose: BoardPose | None = None):
     items = create_position_file_items()
     return {
         k: PlacementPose(
-            reference=v.reference,
+            name=v.reference,
             local_position=v.position,
             local_rotation=Angle(degrees=v.rotation),
             board_pose=board_pose,

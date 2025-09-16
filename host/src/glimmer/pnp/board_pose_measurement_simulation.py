@@ -54,7 +54,7 @@ def simulate_once(
     for ref, world_pos in fiducial_world_positions.items():
         placement = placement_poses[ref]
         measurer.measure_fiducial(
-            ref=placement.reference,
+            ref=placement.name,
             seeker=seeker,
             board_position=placement.local_position,
             approx_world_position=world_pos,
@@ -70,7 +70,7 @@ def simulate_once(
         board_view = simulator.visualizer.render_board()
         ann = Annotator(board_view)
         for placement in posed:
-            placement.draw(annotator=ann, label="ref")
+            placement.draw(annotator=ann, label="name")
         ann.save(save_as)
 
     return posed

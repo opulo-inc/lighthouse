@@ -37,12 +37,12 @@ class BoardPosedPlacements:
 
     @classmethod
     def create(cls, board_pose: BoardPose, placement_poses: IterableOrMappingTo[PlacementPose]):
-        placement_poses = {p.reference: p.with_board_pose(board_pose) for p in iterate_values(placement_poses)}
+        placement_poses = {p.name: p.with_board_pose(board_pose) for p in iterate_values(placement_poses)}
         return cls(board_pose=board_pose, placement_poses=placement_poses)
 
     def __getitem__(self, key: str | PlacementPose) -> PlacementPose:
         if isinstance(key, PlacementPose):
-            key = key.reference
+            key = key.name
         return self.placement_poses[key]
 
     def __iter__(self) -> Iterator[PlacementPose]:
@@ -134,7 +134,7 @@ class BoardPosedPlacements:
             )
             return ann
 
-        img.timeline.add(annotation=create_annotation, label=f"{placement.reference}")
+        img.timeline.add(annotation=create_annotation, label=f"{placement.name}")
 
         return img
 
@@ -159,7 +159,7 @@ class BoardPosedPlacements:
                 create_annotations=create_annotations,
                 color=colormaps.nth(colormaps.qualitative_light(), n),
             )
-            results[placement.reference] = (placement, ss)
+            results[placement.name] = (placement, ss)
 
         return results
 

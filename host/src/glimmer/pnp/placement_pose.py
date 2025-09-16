@@ -38,7 +38,7 @@ class PlacementPose:
     know where to find a placement in machine coordinates.
     """
 
-    reference: str
+    name: str
     local_position: Vec2
     local_rotation: Angle
     board_pose: BoardPose | None = None
@@ -106,21 +106,21 @@ class PlacementPose:
         annotator: Annotator,
         color: ColorOrAuto = "auto",
         radius: float = 1,
-        label: Literal["ref", "position", "full"] | str | None = "full",
+        label: Literal["name", "position", "full"] | str | None = "full",
     ):
         p2i = self.placement_to_image_transform(
             camera_pose=annotator.camera_pose,
         )
 
         match label:
-            case "ref":
-                label_txt = self.reference
+            case "name":
+                label_txt = self.name
             case "position":
                 label_txt = (
                     f"{self.local_position.x:0.2f}, {self.local_position.y:0.2f}, {self.local_rotation.degrees:0.1f}°"
                 )
             case "full":
-                label_txt = f"{self.reference}\n{self.local_position.x:0.2f}, {self.local_position.y:0.2f}, {self.local_rotation.degrees:0.1f}°"
+                label_txt = f"{self.name}\n{self.local_position.x:0.2f}, {self.local_position.y:0.2f}, {self.local_rotation.degrees:0.1f}°"
             case _:
                 label_txt = label
 
