@@ -116,7 +116,7 @@ class PhotonIO:
         try:
             resp = self.send(
                 packets.GetFeederUUIDCommand(
-                    from_addr=packets.HOST_ADDR,
+                    from_addr=packets.SpecialAddress.HOST,
                     to_addr=addr,
                 ),
                 packets.GetFeederUUIDResponse,
@@ -152,7 +152,7 @@ class PhotonIO:
         try:
             resp = self.send(
                 packets.GetProtocolVersionCommand(
-                    from_addr=packets.HOST_ADDR,
+                    from_addr=packets.SpecialAddress.HOST,
                     to_addr=addr,
                 ),
                 packets.GetProtocolVersionResponse,
@@ -177,7 +177,7 @@ class PhotonIO:
 
         resp = self.send(
             packets.InitializeFeederCommand(
-                from_addr=packets.HOST_ADDR,
+                from_addr=packets.SpecialAddress.HOST,
                 to_addr=addr,
                 uuid=bytes.fromhex(uuid),
             ),
@@ -195,8 +195,8 @@ class PhotonIO:
     def identify(self, uuid: str):
         _ = self.send(
             packets.IdentifyFeederCommand(
-                from_addr=packets.HOST_ADDR,
-                to_addr=packets.BROADCAST_ADDR,
+                from_addr=packets.SpecialAddress.HOST,
+                to_addr=packets.SpecialAddress.BROADCAST,
                 uuid=bytes.fromhex(uuid),
             ),
             packets.Response,
@@ -206,8 +206,8 @@ class PhotonIO:
         try:
             resp = self.send(
                 packets.GetFeederAddressCommand(
-                    from_addr=packets.HOST_ADDR,
-                    to_addr=packets.BROADCAST_ADDR,
+                    from_addr=packets.SpecialAddress.HOST,
+                    to_addr=packets.SpecialAddress.BROADCAST,
                     uuid=bytes.fromhex(uuid),
                 ),
                 packets.Response,
@@ -232,8 +232,8 @@ class PhotonIO:
         try:
             resp = self.send(
                 packets.FindUninitializedFeedersCommand(
-                    from_addr=packets.HOST_ADDR,
-                    to_addr=packets.BROADCAST_ADDR,
+                    from_addr=packets.SpecialAddress.HOST,
+                    to_addr=packets.SpecialAddress.BROADCAST,
                 ),
                 packets.GetFeederUUIDResponse,
             )
@@ -245,8 +245,8 @@ class PhotonIO:
     def program_floor_address(self, uuid: str, addr: int) -> None:
         _ = self.send(
             packets.ProgramFeederFloorAddressCommand(
-                from_addr=packets.HOST_ADDR,
-                to_addr=packets.BROADCAST_ADDR,
+                from_addr=packets.SpecialAddress.HOST,
+                to_addr=packets.SpecialAddress.BROADCAST,
                 uuid=bytes.fromhex(uuid),
                 addr=addr,
             ),
@@ -310,13 +310,13 @@ class PhotonIO:
         raise PhotonFeedError(FeedResult.couldnt_reach, msg)
 
     def start_feed(self, addr: int, distance_tenths_mm: int) -> int:
-        pkt = packets.MoveFowardCommand
+        pkt = packets.MoveForwardCommand
         if distance_tenths_mm < 0:
             pkt = packets.MoveBackwardCommand
 
         resp = self.send(
             pkt(
-                from_addr=packets.HOST_ADDR,
+                from_addr=packets.SpecialAddress.HOST,
                 to_addr=addr,
                 distance=abs(distance_tenths_mm),
             ),
@@ -336,7 +336,7 @@ class PhotonIO:
         try:
             response = self.send(
                 packets.MoveStatusCommand(
-                    from_addr=packets.HOST_ADDR,
+                    from_addr=packets.SpecialAddress.HOST,
                     to_addr=addr,
                 ),
                 packets.Response,

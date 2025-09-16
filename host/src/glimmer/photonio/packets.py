@@ -8,19 +8,38 @@ References:
 - https://github.com/photonfirmware/photon/blob/08e6dde0df4faec6911b31d620de31bf39a99e0d/photon/src/PhotonFeederProtocol.h
 """
 
-import dataclasses
+from __future__ import annotations
+
 import enum
 from collections.abc import Buffer
-from typing import override
+from dataclasses import dataclass
+from typing import ClassVar, override
 
 from .crc8 import crc8
 from .packet import Packet
 
-HOST_ADDR = 0
-BROADCAST_ADDR = 0xFF
+
+class SpecialAddress(enum.IntEnum):
+    HOST = 0x0
+    BROADCAST = 0xFF
 
 
-@dataclasses.dataclass
+class CommandID(enum.IntEnum):
+    UNKNOWN = 0x0
+    GET_FEEDER_UUID = 0x01
+    INITIALIZE_FEEDER = 0x02
+    GET_PROTOCOL_VERSION = 0x03
+    MOVE_FORWARD = 0x04
+    MOVE_BACKWARDS = 0x05
+    MOVE_STATUS = 0x06
+    VENDOR_OPTIONS = 0xBF
+    GET_FEEDER_ADDRESS = 0xC0
+    IDENTIFY_FEEDER = 0xC1
+    PROGRAM_FEEDER_FLOOR_ADDRESS = 0xC2
+    FIND_UNINITIALIZED_FEEDERS = 0xC3
+
+
+@dataclass(kw_only=True, slots=True)
 class Header(Packet, packet_format=">BBBBB"):
     to_addr: int = 0
     from_addr: int = 0
@@ -32,7 +51,7 @@ class Header(Packet, packet_format=">BBBBB"):
         # Photon *leaves the crc* byte out of the calculation instead of
         # just calculating it with a value of zero. Yes, this affects the final
         # crc.
-        without_crc = data or super().pack()
+        without_crc = data or super(Header, self).pack()
         crc_bytes = without_crc[:4] + without_crc[5:]
         return crc8(crc_bytes)
 
@@ -43,12 +62,12 @@ class Header(Packet, packet_format=">BBBBB"):
     def pack(self) -> bytes:
         self.payload_len = self.calculate_payload_len()
         self.crc = self.calculate_crc()
-        return super().pack()
+        return super(Header, self).pack()
 
     @override
     @classmethod
     def unpack(cls, data: bytes, *, validate_crc: bool = True, strict_len: bool = False):
-        inst = super().unpack(data, strict_len=strict_len)
+        inst = super(Header, cls).unpack(data, strict_len=strict_len)
 
         if validate_crc:
             # NOTE: When validating the CRC here, we use the *whole* packet to allow for the check to pass when
@@ -61,13 +80,13 @@ class Header(Packet, packet_format=">BBBBB"):
         return inst
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class Command(Header, packet_format="+B"):
-    COMMAND_ID = 0x00
-    command_id: int = 0
+    COMMAND_ID: ClassVar[CommandID] = CommandID.UNKNOWN
+    command_id: CommandID = CommandID.UNKNOWN
 
     def __post_init__(self):
-        if not self.command_id:
+        if self.command_id == CommandID.UNKNOWN:
             self.command_id = self.COMMAND_ID
 
     @classmethod
@@ -79,7 +98,7 @@ class Command(Header, packet_format="+B"):
             GetFeederUUIDCommand,
             InitializeFeederCommand,
             GetProtocolVersionCommand,
-            MoveFowardCommand,
+            MoveForwardCommand,
             MoveBackwardCommand,
             MoveStatusCommand,
             VendorOptionsCommand,
@@ -94,67 +113,67 @@ class Command(Header, packet_format="+B"):
         return command
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class GetFeederUUIDCommand(Command):
-    COMMAND_ID = 0x01
+    COMMAND_ID: ClassVar[CommandID] = CommandID.GET_FEEDER_UUID
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class InitializeFeederCommand(Command, packet_format="+12s"):
-    COMMAND_ID = 0x02
+    COMMAND_ID: ClassVar[CommandID] = CommandID.INITIALIZE_FEEDER
     uuid: bytes = b"\0" * 12
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class GetProtocolVersionCommand(Command):
-    COMMAND_ID = 0x03
+    COMMAND_ID: ClassVar[CommandID] = CommandID.GET_PROTOCOL_VERSION
 
 
-@dataclasses.dataclass
-class MoveFowardCommand(Command, packet_format="+B"):
-    COMMAND_ID = 0x04
+@dataclass(kw_only=True, slots=True)
+class MoveForwardCommand(Command, packet_format="+B"):
+    COMMAND_ID: ClassVar[CommandID] = CommandID.MOVE_FORWARD
     distance: int = 0
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class MoveBackwardCommand(Command, packet_format="+B"):
-    COMMAND_ID = 0x05
+    COMMAND_ID: ClassVar[CommandID] = CommandID.MOVE_BACKWARDS
     distance: int = 0
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class MoveStatusCommand(Command):
-    COMMAND_ID = 0x06
+    COMMAND_ID: ClassVar[CommandID] = CommandID.MOVE_STATUS
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class VendorOptionsCommand(Command, packet_format="+20s"):
-    COMMAND_ID = 0xBF
+    COMMAND_ID: ClassVar[CommandID] = CommandID.VENDOR_OPTIONS
     options: bytes = b"\0" * 20
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class GetFeederAddressCommand(Command, packet_format="+12s"):
-    COMMAND_ID = 0xC0
+    COMMAND_ID: ClassVar[CommandID] = CommandID.GET_FEEDER_ADDRESS
     uuid: bytes = b"\0" * 12
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class IdentifyFeederCommand(Command, packet_format="+12s"):
-    COMMAND_ID = 0xC1
+    COMMAND_ID: ClassVar[CommandID] = CommandID.IDENTIFY_FEEDER
     uuid: bytes = b"\0" * 12
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class ProgramFeederFloorAddressCommand(Command, packet_format="+12sB"):
-    COMMAND_ID = 0xC2
+    COMMAND_ID: ClassVar[CommandID] = CommandID.PROGRAM_FEEDER_FLOOR_ADDRESS
     uuid: bytes = b"\0" * 12
     addr: int = 0
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class FindUninitializedFeedersCommand(Command):
-    COMMAND_ID = 0xC3
+    COMMAND_ID: ClassVar[CommandID] = CommandID.FIND_UNINITIALIZED_FEEDERS
 
 
 class ResponseStatus(enum.IntEnum):
@@ -168,26 +187,26 @@ class ResponseStatus(enum.IntEnum):
     UNKNOWN = 0xFF
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class Response(Header, packet_format="+B"):
     status: ResponseStatus = ResponseStatus.OK
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class GetFeederUUIDResponse(Response, packet_format="+12s"):
     uuid: bytes = b"\0" * 12
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class InitializeFeederResponse(Response, packet_format="+12s"):
     uuid: bytes = b"\0" * 12
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class GetProtocolVersionResponse(Response, packet_format="+B"):
     version: int = 0
 
 
-@dataclasses.dataclass
+@dataclass(kw_only=True, slots=True)
 class MoveResponse(Response, packet_format="+H"):
     expected_time: int = 0

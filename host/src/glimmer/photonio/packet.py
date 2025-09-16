@@ -4,6 +4,7 @@
 
 import dataclasses
 from struct import Struct
+from typing import ClassVar
 
 __all__ = ["Packet", "Struct"]
 
@@ -22,9 +23,9 @@ class Packet:
     ```
     """
 
-    packet_format: str = ""
-    packet_struct: Struct = Struct("")
-    packet_size: int = 0
+    packet_format: ClassVar[str] = ""
+    packet_struct: ClassVar[Struct] = Struct("")
+    packet_size: ClassVar[int] = 0
 
     def __init_subclass__(cls, *, packet_format: str | None = None, **kwargs):
         super().__init_subclass__(**kwargs)
