@@ -13,7 +13,7 @@ export type Store = {
     config: JobConfig | null;
     setBoardEnabled: (board_name: string, enabled: boolean) => Promise<void>;
     setFiducialEnabled: (board_name: string, fiducial_name: string, enabled: boolean) => Promise<void>;
-    setPlacementEnabled: (board_name: string, placement_reference: string, enabled: boolean) => Promise<void>;
+    setPlacementEnabled: (board_name: string, placement_name: string, enabled: boolean) => Promise<void>;
     setFeederEnabled: (feeeder_name: string, enabled: boolean) => Promise<void>;
     startPreflight: () => Promise<void>;
 };
@@ -32,8 +32,8 @@ export const store = create<Store>(({ get, set }) => {
             await run("set_board_enabled", { board_name, enabled }),
         setFiducialEnabled: async (board_name, fiducial_name, enabled) =>
             await run("set_fiducial_enabled", { board_name, fiducial_name, enabled }),
-        setPlacementEnabled: async (board_name, placement_reference, enabled) =>
-            await run("set_fiducial_enabled", { board_name, placement_reference, enabled }),
+        setPlacementEnabled: async (board_name, placement_name, enabled) =>
+            await run("set_fiducial_enabled", { board_name, placement_name, enabled }),
         setFeederEnabled: async (feeder_name, enabled) => await run("set_feeder_enabled", { feeder_name, enabled }),
         startPreflight: async () => await run("start_preflight"),
     };

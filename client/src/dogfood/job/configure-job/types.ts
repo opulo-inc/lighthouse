@@ -22,7 +22,7 @@ export type BoardConfig = {
 };
 
 export type FiducialConfig = {
-    reference: string;
+    name: string;
     position: [number, number];
     diameter: number;
     light_sensitivity: number;
@@ -30,7 +30,7 @@ export type FiducialConfig = {
 };
 
 export type PlacementConfig = {
-    reference: string;
+    name: string;
     value: string;
     package: string | null;
     position: [number, number];

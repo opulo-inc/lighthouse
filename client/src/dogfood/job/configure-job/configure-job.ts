@@ -126,7 +126,7 @@ export class DfConfigureJob extends GlimmerElement {
                 return html`<tr
                     class=${classMap({ placement: true, "status-active": isEnabled, "status-inactive": !isEnabled })}>
                     <td>${index + 1}</td>
-                    <td>${fiducial.reference}</td>
+                    <td>${fiducial.name}</td>
                     <td align="right">
                         <code>${fiducial.position[0].toFixed(2)}</code>
                     </td>
@@ -139,7 +139,7 @@ export class DfConfigureJob extends GlimmerElement {
                     <td align="right">
                         <gl-button
                             data-board-name="${boardConfig.name}"
-                            data-fiducial-name="${fiducial.reference}"
+                            data-fiducial-name="${fiducial.name}"
                             name="enabled"
                             toggle
                             icon="check_box_outline_blank"
@@ -171,7 +171,7 @@ export class DfConfigureJob extends GlimmerElement {
                 return html`<tr
                     class=${classMap({ placement: true, "status-active": isEnabled, "status-inactive": !isEnabled })}>
                     <td>${index + 1}</td>
-                    <td>${placement.reference}</td>
+                    <td>${placement.name}</td>
                     <td>${placement.value}</td>
                     <td class="is-clipped">${placement.package}</td>
                     <td class="ref">${placement.part}</td>
@@ -187,7 +187,7 @@ export class DfConfigureJob extends GlimmerElement {
                     <td align="right">
                         <gl-button
                             data-board-name="${boardConfig.name}"
-                            data-placement-ref="${placement.reference}"
+                            data-placement-ref="${placement.name}"
                             name="enabled"
                             toggle
                             icon="check_box_outline_blank"
