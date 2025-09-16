@@ -17,6 +17,9 @@ from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeederConfig
 _log = logging.bind(prefix="job-config")
 _default_config_root: Final[Path] = app_paths.config() / "dogfood"
 
+# TODO: This datamodel is ideal for Pydantic, since it should be exclusively used for loading/saving data from file.
+# Using Pydantic would let us avoid using Vec2Like types, which will make using this data easier.
+
 
 @dataclass
 class JobConfig:
