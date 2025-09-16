@@ -36,8 +36,8 @@ class ConfigureJobActivity(BaseActivity):
         self.config.boards[board_name].fiducials[fiducial_name].is_enabled = enabled
 
     @action
-    def set_placement_enabled(self, *, board_name: str, placement_reference: str, enabled: bool):
-        self.config.boards[board_name].placements[placement_reference].is_enabled = enabled
+    def set_placement_enabled(self, *, board_name: str, placement_name: str, enabled: bool):
+        self.config.boards[board_name].placements[placement_name].is_enabled = enabled
 
     @action
     def set_feeder_enabled(self, *, feeder_name: str, enabled: bool):

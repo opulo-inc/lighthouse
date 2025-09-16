@@ -102,7 +102,7 @@ class Board:
     def get_local_fiducial_pose(self, fiducial_name: str) -> PlacementPose:
         fiducial = self.config.fiducials[fiducial_name]
         return PlacementPose(
-            name=fiducial.reference,
+            name=fiducial.name,
             local_position=fiducial.position,
             local_rotation=Angle(degrees=0),
         )
@@ -124,13 +124,13 @@ class Board:
     def placeable_placement_configs(self) -> dict[str, PlacementConfig]:
         return {ref: p for ref, p in self.config.placements.items() if p.is_placeable}
 
-    def get_placement(self, placement_reference: str) -> PlaceablePlacement:
-        placement_config = self.config.placements[placement_reference]
+    def get_placement(self, name: str) -> PlaceablePlacement:
+        placement_config = self.config.placements[name]
 
         assert placement_config.is_enabled, "Placement must be enabled"
         assert placement_config.part is not None, "Placement must have a part defined"
 
-        local_pose = self.get_local_placement_pose(placement_reference)
+        local_pose = self.get_local_placement_pose(name)
         part = self._job.config.parts[placement_config.part]
 
         return PlaceablePlacement(
@@ -141,10 +141,10 @@ class Board:
             local_pose=local_pose,
         )
 
-    def get_local_placement_pose(self, placement_reference: str) -> PlacementPose:
-        placement = self.config.placements[placement_reference]
+    def get_local_placement_pose(self, name: str) -> PlacementPose:
+        placement = self.config.placements[name]
         return PlacementPose(
-            name=placement.reference,
+            name=placement.name,
             local_position=placement.position,
             local_rotation=placement.rotation,
         )
@@ -167,5 +167,5 @@ class PlaceablePlacement:
     local_pose: PlacementPose
 
     @property
-    def reference(self) -> str:
-        return self.config.reference
+    def name(self) -> str:
+        return self.config.name

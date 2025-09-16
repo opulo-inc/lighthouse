@@ -282,8 +282,8 @@ class PreflightProvider(preflight.IProvider):
             fids = {}
             for f in b.enabled_fiducials.values():
                 fid = measure_fiducial_workflow.Fiducial(
-                    name=f.reference,
-                    position=b.get_rough_fiducial_pose(f.reference).world_position,
+                    name=f.name,
+                    position=b.get_rough_fiducial_pose(f.name).world_position,
                     options=measure_fiducial_workflow.MeasureOptions(
                         light_sensitivity=f.light_sensitivity,
                         diameter=f.diameter,

@@ -103,12 +103,12 @@ class BoardConfig:
         placements = {}
         for placement_data in data.pop("placements", []):
             placement = PlacementConfig.create_from_tomldata(placement_data)
-            placements[placement.reference] = placement
+            placements[placement.name] = placement
 
         fiducials = {}
         for fiducial_data in data.pop("fiducials", []):
             fiducial = FiducialConfig.create_from_tomldata(fiducial_data)
-            fiducials[fiducial.reference] = fiducial
+            fiducials[fiducial.name] = fiducial
 
         match data.get("rough_position"):
             case None as rough_position:
@@ -142,7 +142,7 @@ class BoardConfig:
 
 @dataclass(kw_only=True, slots=True)
 class FiducialConfig:
-    reference: str
+    name: str
     position: Vec2
     is_enabled: bool = True
     light_sensitivity: float = 0.5
@@ -151,7 +151,7 @@ class FiducialConfig:
     @classmethod
     def create_from_tomldata(cls, data: dict[str, Any]) -> FiducialConfig:
         return cls(
-            reference=data["reference"],
+            name=data.get("name") or data.get("reference") or "",
             position=Vec2(data["position"]),
             is_enabled=data.get("is_enabled", True),
             light_sensitivity=data.get("light_sensitivity", 0.5),
@@ -161,7 +161,7 @@ class FiducialConfig:
 
 @dataclass(kw_only=True, slots=True)
 class PlacementConfig:
-    reference: str
+    name: str
     value: str
     package: str | None
     position: Vec2
@@ -176,7 +176,7 @@ class PlacementConfig:
     @classmethod
     def create_from_tomldata(cls, data: dict[str, Any]) -> PlacementConfig:
         return cls(
-            reference=data["reference"],
+            name=data.get("name") or data.get("reference") or "",
             value=data["value"],
             package=data.get("package", ""),
             position=Vec2(data["position"]),

@@ -263,7 +263,7 @@ class FinishedBoard(TimelineItem):
 class StartedPlacement(TimelineItem):
     type: str = field(init=False, default="started_placement")
     board_name: str
-    placement_reference: str
+    placement_name: str
     placement_pose: PlacementPose
 
 
@@ -271,14 +271,14 @@ class StartedPlacement(TimelineItem):
 class FinishedPlacement(TimelineItem):
     type: str = field(init=False, default="finished_placement")
     board_name: str
-    placement_reference: str
+    placement_name: str
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class FedPart(TimelineItem):
     type: str = field(init=False, default="fed_part")
     board_name: str
-    placement_reference: str
+    placement_name: str
     feeder_name: str
     pick_xyz: Vec3
 
@@ -287,7 +287,7 @@ class FedPart(TimelineItem):
 class PickedPart(TimelineItem):
     type: str = field(init=False, default="picked_part")
     board_name: str
-    placement_reference: str
+    placement_name: str
     feeder_name: str
     pick_xyz: Vec3
     nozzle: str
@@ -301,7 +301,7 @@ class VisuallyAlignedPart(TimelineItem):
     type: str = field(init=False, default="visually_aligned_part")
     part: PartConfig
     board_name: str
-    placement_reference: str
+    placement_name: str
     nozzle: str
     part_pose: tuple[Vec2, Angle]
 
@@ -327,14 +327,14 @@ class VisuallyAlignedPart(TimelineItem):
         result: PartAlignmentResult,
         part: PartConfig,
         board_name: str,
-        placement_reference: str,
+        placement_name: str,
         nozzle: str,
         part_pose: tuple[Vec2, Angle],
     ) -> VisuallyAlignedPart:
         return cls(
             part=part,
             board_name=board_name,
-            placement_reference=placement_reference,
+            placement_name=placement_name,
             nozzle=nozzle,
             part_pose=part_pose,
             target_rotation=result.target_rotation,
@@ -357,7 +357,7 @@ class ManuallyAlignedPart(TimelineItem):
     type: str = field(init=False, default="nonvisually_aligned_part")
     part: PartConfig
     board_name: str
-    placement_reference: str
+    placement_name: str
     nozzle: str
     part_pose: tuple[Vec2, Angle]
     target_rotation: Angle
@@ -370,7 +370,7 @@ class NonvisuallyAlignedPart(TimelineItem):
     type: str = field(init=False, default="nonvisually_aligned_part")
     part: PartConfig
     board_name: str
-    placement_reference: str
+    placement_name: str
     nozzle: str
     part_pose: tuple[Vec2, Angle]
     target_rotation: Angle
@@ -382,7 +382,7 @@ class NonvisuallyAlignedPart(TimelineItem):
 class PlacedPart(TimelineItem):
     type: str = field(init=False, default="placed_part")
     board_name: str
-    placement_reference: str
+    placement_name: str
     nozzle: str
     place_xyz: Vec3
 
