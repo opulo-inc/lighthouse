@@ -14,16 +14,15 @@ from glimmer.dogfood.framework import action
 from ._base_step_activity import BaseStepActivity, WithSkip
 from .check_visual_home import (
     CheckVisualHome,
-    Fiducial,
-    MeasureOptions,
     MeasureResult,
 )
+from .types import MeasureFiducialOptions, PendingVisualHome
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class State:
     state: CheckVisualHome.State
-    pending: Fiducial
+    pending: PendingVisualHome
     result: MeasureResult | None
     jogger: JoggerXY.Summary
 
@@ -70,7 +69,7 @@ class CheckVisualHomeActivity(WithSkip, BaseStepActivity):
         self.check_home.measure()
 
     @action
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureFiducialOptions):
         self.check_home.adjust_options(options)
 
     @action

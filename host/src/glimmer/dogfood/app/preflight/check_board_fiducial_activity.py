@@ -12,14 +12,12 @@ from glimmer.dogfood.app.common.jogger import JoggerXY
 from glimmer.dogfood.framework import action
 
 from ._base_step_activity import BaseStepActivity
-from .check_boards import (
-    Board,
+from .check_board import (
     CheckBoard,
 )
+from .types import Board, MeasureFiducialOptions, PendingFiducial
 from .workflows.measure_fiducial_workflow import (
-    Fiducial,
     MeasureFiducialWorkflow,
-    MeasureOptions,
     MeasureResult,
 )
 
@@ -27,7 +25,7 @@ from .workflows.measure_fiducial_workflow import (
 @dataclass(slots=True, kw_only=True, frozen=True)
 class State:
     state: MeasureFiducialWorkflow.State
-    pending: Fiducial
+    pending: PendingFiducial
     result: MeasureResult | None
     jogger: JoggerXY.Summary
     board: Board
@@ -68,7 +66,7 @@ class CheckBoardFiducialActivity(BaseStepActivity):
         self.check_fiducial.measure()
 
     @action
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureFiducialOptions):
         self.check_fiducial.adjust_options(options)
 
     @action

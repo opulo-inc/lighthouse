@@ -11,9 +11,9 @@ from typing import override
 from glimmer.dogfood.framework import IActivity, action
 
 from ._base_step_activity import BaseStepActivity, WithChild, WithSkip
-from .check_board import Board
 from .check_board_activity import CheckBoardActivity
 from .check_boards import CheckBoards
+from .types import Board
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
@@ -25,7 +25,7 @@ class State:
     def create(cls, model: CheckBoards) -> State:
         return cls(
             state=model.state,
-            boards=model.boards,
+            boards=model.initial.boards,
         )
 
 

@@ -12,20 +12,23 @@ from glimmer.dogfood.app.common.jogger import JoggerXYZ
 from glimmer.dogfood.framework import action
 
 from ._base_step_activity import BaseStepActivity, WithSkip
-from .check_feeders import CheckFeeder, Feeder
+from .check_feeders import CheckFeeder
+from .types import Feeder, PresentFeeder
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class State:
     state: CheckFeeder.State
-    pending: Feeder
+    initial: Feeder
+    present: PresentFeeder | None
     jogger: JoggerXYZ.Summary
 
     @classmethod
     def create(cls, model: CheckFeeder) -> State:
         return cls(
             state=model.state,
-            pending=model.pending,
+            initial=model.initial,
+            present=model.present,
             jogger=model.jogger.summary,
         )
 

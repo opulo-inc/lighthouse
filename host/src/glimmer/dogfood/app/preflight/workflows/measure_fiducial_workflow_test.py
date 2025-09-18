@@ -12,16 +12,18 @@ import pytest
 from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app.common.jogger import IRobot
+from glimmer.dogfood.app.preflight.types import (
+    Fiducial,
+    MeasureError,
+    MeasureFiducialOptions,
+    Measurement,
+    MeasureResult,
+)
 from glimmer.dogfood.framework import Err, Ok, Result, is_err, is_ok
 
 from .measure_fiducial_workflow import (
-    Fiducial,
     IProvider,
-    MeasureError,
     MeasureFiducialWorkflow,
-    Measurement,
-    MeasureOptions,
-    MeasureResult,
 )
 
 
@@ -54,7 +56,7 @@ class ProviderStub(IProvider):
     robot: RobotStub
 
     starting_position: Vec2 | None = None
-    measurement_options: MeasureOptions | None = None
+    measurement_options: MeasureFiducialOptions | None = None
     measurement_result: MeasureResult = field(
         default_factory=lambda: Ok(
             Measurement(
@@ -63,10 +65,9 @@ class ProviderStub(IProvider):
             )
         )
     )
-    confirmed: Fiducial | None = None
 
     @override
-    def measure_fiducial(self, starting_position: Vec2, options: MeasureOptions) -> MeasureResult:
+    def measure_fiducial(self, starting_position: Vec2, options: MeasureFiducialOptions) -> MeasureResult:
         self.starting_position = starting_position
         self.measurement_options = options
 
@@ -77,10 +78,6 @@ class ProviderStub(IProvider):
                 pass
 
         return self.measurement_result
-
-    @override
-    def confirm_fiducial(self, confirmed):
-        self.confirmed = confirmed
 
 
 @dataclass
@@ -96,7 +93,9 @@ class Helper:
             robot=self.robot,
             initial=Fiducial(
                 name="fid1",
+                board_name="board1",
                 position=Vec2(10, 20),
+                board_position=Vec2.zero(),
             ),
         )
 

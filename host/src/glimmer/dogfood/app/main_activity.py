@@ -8,11 +8,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import override
 
+from glimmer.dogfood.app.job.job import Job
 from glimmer.dogfood.framework import BaseActivity
 
 from .job import ConfigureJobActivity, JobConfig
-from .preflight import Preflight, PreflightActivity
-from .providers import AppProvider, PreflightProvider
+from .preflight import PreflightActivity, PreflightSequence
+from .preflight.pnp_provider import Provider as PreflightProvider
+from .preflight.preflight import Preflight
+from .provider import AppProvider
 
 
 @dataclass(kw_only=True)
@@ -41,14 +44,19 @@ class MainActivity(BaseActivity):
         )
 
     def go_to_preflight(self):
-        preflight_provider = PreflightProvider.create(
-            app_provider=self.provider,
-            job_config=self.job_config,
+        self.provider.photon_feeders.update_from_config(self.job_config.photon_feeders)
+
+        provider = PreflightProvider(
+            pnp=self.provider.pnp,
+            feeders=self.provider.photon_feeders,
         )
-        preflight = Preflight(provider=preflight_provider)
+        # TODO: Is this necessary??
+        job = Job(config=self.job_config)
+        preflight = Preflight.create_from_job_and_pnp(job=job, pnp=self.provider.pnp)
+        preflight_sequence = PreflightSequence(provider=provider, preflight=preflight)
 
         self.navigator.replace(
             lambda: PreflightActivity(
-                preflight=preflight,
+                preflight=preflight_sequence,
             )
         )

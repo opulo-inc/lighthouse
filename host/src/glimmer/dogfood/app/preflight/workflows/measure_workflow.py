@@ -29,7 +29,7 @@ class MeasurementIncompleteError(Exception):
 
 
 @dataclass(kw_only=True, slots=True)
-class MeasureWorkflow[ValueT, ResultT: Result = Result]:
+class MeasureWorkflow[ValueT, ConfirmedT, ResultT: Result = Result]:
     """MeasureWorkflow is a state machine for implementing user flows that involve measuring, refining, and confirming
     some aspect of the machine's workspace.
 
@@ -75,7 +75,7 @@ class MeasureWorkflow[ValueT, ResultT: Result = Result]:
     result: ResultT | None = field(init=False, default=None)
     """The measurement result, only set after finish_measure() is called."""
 
-    confirmed: ValueT | None = field(init=False, default=None)
+    confirmed: ConfirmedT | None = field(init=False, default=None)
     """The final, confirmed item, only set after confirm() is callled."""
 
     _listeners: set[IListener] = field(init=False, default_factory=set, repr=False)
@@ -231,10 +231,10 @@ class MeasureWorkflow[ValueT, ResultT: Result = Result]:
 
         self.pending = adjusted
 
-    def confirm(self) -> ValueT:
+    def confirm(self, confirmed: ConfirmedT) -> ConfirmedT:
         self.state = self.state.transition((State.PENDING, State.MEASURED), State.CONFIRMED)
 
-        self.confirmed = self.pending
+        self.confirmed = confirmed
 
         for listener in self._listeners:
             listener.on_confirm(self)

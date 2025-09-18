@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, override
+from typing import override
 
 from glimmer.dogfood.framework import BaseActivity
 
+from . import preflight_sequence
 from ._base_step_activity import WithChild
 from .check_boards import CheckBoards
 from .check_boards_activity import CheckBoardsActivity
@@ -24,8 +25,7 @@ from .check_secondary_nozzle import CheckSecondaryNozzle
 from .check_secondary_nozzle_activity import CheckSecondaryNozzleActivity
 from .check_visual_home import CheckVisualHome
 from .check_visual_home_activity import CheckVisualHomeActivity
-from .preflight import Preflight
-from .preflight import Step as PreflightStep
+from .preflight_sequence import PreflightSequence
 from .review_preflight import ReviewPreflight
 from .review_preflight_activity import ReviewPreflightActivity
 
@@ -36,52 +36,30 @@ class State:
     steps: tuple[Step, ...]
 
     @classmethod
-    def create(cls, model: Preflight):
-        current_step = model.current_step_name
-
+    def create(cls, model: PreflightSequence):
+        current_step = model.current_step.name if model.current_step else None
         return cls(
             current_step=current_step,
-            steps=tuple(
-                (
-                    Step.create(
-                        step,
-                        name=name,
-                        current_step_name=current_step,
-                    )
-                    for name, step in model.steps.items()
-                )
-            ),
+            steps=tuple(Step.create(step) for step in model.steps.values()),
         )
-
-
-type StepState = Literal["not_started", "skipped", "completed", "in_progress"]
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class Step:
-    name: str
-    state: StepState
+    name: preflight_sequence.StepName
+    state: preflight_sequence.StepState
 
     @classmethod
-    def create(cls, model: PreflightStep, *, name: str, current_step_name: str | None = None):
-        if name == current_step_name:
-            state = "in_progress"
-        elif model.completed:
-            state = "completed"
-        elif getattr(model, "skipped", False):
-            state = "skipped"
-        else:
-            state = "not_started"
-
+    def create(cls, step: preflight_sequence.Step):
         return cls(
-            name=name,
-            state=state,
+            name=step.name,
+            state=step.state,
         )
 
 
 @dataclass(kw_only=True)
 class PreflightActivity(WithChild, BaseActivity):
-    preflight: Preflight
+    preflight: PreflightSequence
 
     @property
     @override
@@ -99,25 +77,28 @@ class PreflightActivity(WithChild, BaseActivity):
             # self.navigator.pop(value="completed")
             return
 
-        self.maybe_start_child(self._next_step_activity())
+        self.maybe_start_child(self._advance())
 
-    def _next_step_activity(self):
-        match step := self.preflight.current_step:
+    def _advance(self):
+        step = self.preflight.step_once()
+
+        if not step:
+            return None
+
+        match step.handler:
             case CheckMechanicalHome():
-                return CheckMechanicalHomeActivity(check_mech_home=step)
+                return CheckMechanicalHomeActivity(check_mech_home=step.handler)
             case CheckVisualHome():
-                return CheckVisualHomeActivity(check_home=step)
+                return CheckVisualHomeActivity(check_home=step.handler)
             case CheckPrimaryNozzle():
-                return CheckPrimaryNozzleActivity(check_nozzle=step)
+                return CheckPrimaryNozzleActivity(check_nozzle=step.handler)
             case CheckBottomCamera():
-                return CheckBottomCameraActivity(check_bottom_camera=step)
+                return CheckBottomCameraActivity(check_bottom_camera=step.handler)
             case CheckSecondaryNozzle():
-                return CheckSecondaryNozzleActivity(check_nozzle=step)
+                return CheckSecondaryNozzleActivity(check_nozzle=step.handler)
             case CheckFeeders():
-                return CheckFeedersActivity(check_feeders=step)
+                return CheckFeedersActivity(check_feeders=step.handler)
             case CheckBoards():
-                return CheckBoardsActivity(check_boards=step)
+                return CheckBoardsActivity(check_boards=step.handler)
             case ReviewPreflight():
-                return ReviewPreflightActivity(review_preflight=step)
-            case _:
-                return None
+                return ReviewPreflightActivity(review_preflight=step.handler)

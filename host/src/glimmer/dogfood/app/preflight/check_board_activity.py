@@ -10,16 +10,16 @@ from typing import override
 from glimmer.dogfood.framework import IActivity, action
 
 from ._base_step_activity import BaseStepActivity, WithChild, WithSkip
-from .check_board import Board
+from .check_board import CheckBoard
 from .check_board_fiducial_activity import CheckBoardFiducialActivity
-from .check_boards import CheckBoard
+from .types import Board, PendingBoard
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
 class State:
     state: CheckBoard.State
     initial: Board
-    pending: Board | None
+    pending: PendingBoard | None
 
     @classmethod
     def create(cls, model: CheckBoard) -> State:

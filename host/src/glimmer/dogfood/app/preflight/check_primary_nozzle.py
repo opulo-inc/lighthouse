@@ -6,23 +6,24 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
-from typing import Protocol, override
+from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.geometry import Vec3
+from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, JoggerXYZ
 from glimmer.dogfood.framework import StateEnum
 
-from .workflows.measure_nozzle_xyz_workflow import IProvider as IWorkflowProvider
-from .workflows.measure_nozzle_xyz_workflow import MeasureNozzleXYZWithOperatorWorkflow, NozzleXYZ
+from .types import ConfirmedNozzleXYZ, NozzleXYZ, PendingNozzleXYZ
 
 
 class IProvider(Protocol):
-    def get_primary_nozzle(self) -> NozzleXYZ: ...
-    def must_calibrate_primary_nozzle(self) -> bool: ...
-    def clear_nozzle_rotation(self, name: str): ...
-    def save_nozzle_xyz_calibration(self, xyz: NozzleXYZ): ...
-    def create_nozzle_xyz_calibration_robot(self, nozzle: str) -> IRobotXYZ: ...
+    def clear_nozzle_rotation(self, nozzle: str): ...
+    def save_primary_nozzle_offset(self, nozzle: str, offset_xy: Vec2): ...
+    def create_primary_nozzle_robot(self, nozzle: str) -> IRobotXYZ: ...
+
+
+class IRepository(Protocol):
+    def save_confirmed_primary_nozzle(self, nozzle: ConfirmedNozzleXYZ): ...
 
 
 class State(StateEnum):
@@ -33,54 +34,35 @@ class State(StateEnum):
     SKIPPED = enum.auto()
 
 
-@dataclass
+@dataclass(kw_only=True)
 class CheckPrimaryNozzle(ChangeNotifier):
     State = State
     IProvider = IProvider
 
     provider: IProvider = field(repr=False)
+    repository: IRepository | None = field(default=None, repr=False)
+    required: bool = field(default=True, repr=False)
 
-    state: State = field(init=False, default=State.INITIAL)
+    initial: NozzleXYZ = field(repr=False)
 
-    _flow: MeasureNozzleXYZWithOperatorWorkflow = field(init=False)
+    state: State = field(default=State.INITIAL, init=False)
+    pending: PendingNozzleXYZ = field(init=False, repr=False)
+    confirmed: ConfirmedNozzleXYZ | None = field(default=None, init=False, repr=False)
+    jogger: JoggerXYZ = field(init=False, repr=False)
 
     def __post_init__(self):
-        initial = self.provider.get_primary_nozzle()
-        robot = self.provider.create_nozzle_xyz_calibration_robot(initial.name)
-        self._flow = MeasureNozzleXYZWithOperatorWorkflow(
-            provider=_WorkflowProvider(host=self),
-            initial=initial,
-            robot=robot,
-        )
-        self._flow.add_listener(self.notify_listeners)
+        self.pending = self.initial.as_pending()
+
+        robot = self.provider.create_primary_nozzle_robot(self.initial.name)
+        self.jogger = JoggerXYZ(name=f"nozzle:{self.initial.name}:xyz", robot=robot)
 
     @property
     def nozzle_name(self) -> str:
-        return self._flow.initial.name
-
-    @property
-    def jogger(self) -> JoggerXYZ:
-        return self._flow.jogger
-
-    @property
-    def initial(self) -> NozzleXYZ:
-        return self._flow.initial
-
-    @property
-    def pending(self) -> NozzleXYZ:
-        return self._flow.pending
-
-    @property
-    def required(self) -> bool:
-        return self.provider.must_calibrate_primary_nozzle()
+        return self.initial.name
 
     @property
     def completed(self) -> bool:
         return self.state in (State.CONFIRMED, State.SKIPPED)
-
-    @property
-    def confirmed(self) -> NozzleXYZ | None:
-        return self._flow.confirmed
 
     @property
     def skipped(self) -> bool:
@@ -93,31 +75,33 @@ class CheckPrimaryNozzle(ChangeNotifier):
             State.SKIPPED,
             (self.required is False, "required"),
         )
+        self._finish()
 
     @notify_listeners
     def start(self):
         self.state = self.state.transition(State.INITIAL, State.PREPARING)
         self.notify_listeners()
-        self._flow.start()
+
+        self.provider.clear_nozzle_rotation(self.nozzle_name)
+        self.jogger.move(self.pending.position, save=True)
+
         self.state = self.state.transition(State.PREPARING, State.PENDING)
 
     def adjust_position(self, xyz: Vec3):
         self.state.assert_in(State.PENDING)
-        return self._flow.adjust_position(xyz)
+
+        self.jogger.move(xyz)
+        self.pending = self.pending.with_position(self.jogger.position)
 
     def confirm(self):
         self.state = self.state.transition(State.PENDING, State.CONFIRMED)
-        self._flow.confirm()
+        confirmed = self._finish()
+        self.provider.save_primary_nozzle_offset(confirmed.name, confirmed.offset.xy)
 
+    def _finish(self):
+        self.confirmed = self.pending.as_confirmed()
 
-@dataclass(frozen=True, slots=True)
-class _WorkflowProvider(IWorkflowProvider):
-    host: CheckPrimaryNozzle
+        if self.repository is not None:
+            self.repository.save_confirmed_primary_nozzle(self.confirmed)
 
-    @override
-    def clear_rotation(self):
-        self.host.provider.clear_nozzle_rotation(self.host.nozzle_name)
-
-    @override
-    def on_confirm(self, confirmed):
-        return self.host.provider.save_nozzle_xyz_calibration(confirmed)
+        return self.confirmed

@@ -2,94 +2,111 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-"""Top-level domain model for Preflight."""
-
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass
 
-from glimmer.common.change_notifier import ChangeNotifier
+from glimmer.dogfood.app.job import Job
+from glimmer.pnp import PickAndPlace
 
-from .check_boards import CheckBoards
-from .check_bottom_camera import CheckBottomCamera
-from .check_feeders import CheckFeeders
-from .check_mechanical_home import CheckMechanicalHome
-from .check_primary_nozzle import CheckPrimaryNozzle
-from .check_secondary_nozzle import CheckSecondaryNozzle
-from .check_visual_home import CheckVisualHome
-from .provider import IProvider
-from .review_preflight import ReviewPreflight
-
-type Step = (
-    CheckMechanicalHome
-    | CheckVisualHome
-    | CheckPrimaryNozzle
-    | CheckBottomCamera
-    | CheckSecondaryNozzle
-    | CheckFeeders
-    | CheckBoards
-    | ReviewPreflight
+from . import pnp_adapters
+from .types import (
+    Board,
+    Boards,
+    ConfirmedBoards,
+    ConfirmedFeeders,
+    ConfirmedNozzleXY,
+    ConfirmedNozzleXYZ,
+    ConfirmedVisualHome,
+    Feeder,
+    Feeders,
+    Fiducial,
+    MeasureFiducialOptions,
+    NozzleXY,
+    NozzleXYZ,
+    VisualHome,
 )
 
 
-@dataclass(kw_only=True)
-class Preflight(ChangeNotifier):
-    provider: IProvider = field(repr=False)
+@dataclass(kw_only=True, slots=True)
+class Preflight:
+    visual_home: VisualHome
+    confirmed_visual_home: ConfirmedVisualHome | None = None
 
-    mechanical_home: CheckMechanicalHome = field(init=False)
-    visual_home: CheckVisualHome = field(init=False)
-    primary_nozzle: CheckPrimaryNozzle = field(init=False)
-    bottom_camera: CheckBottomCamera = field(init=False)
-    secondary_nozzle: CheckSecondaryNozzle = field(init=False)
-    feeders: CheckFeeders = field(init=False)
-    boards: CheckBoards = field(init=False)
-    review: ReviewPreflight = field(init=False)
+    primary_nozzle: NozzleXYZ
+    confirmed_primary_nozzle: ConfirmedNozzleXYZ | None = None
 
-    def __post_init__(self):
-        self.mechanical_home = CheckMechanicalHome(provider=self.provider)
-        self.visual_home = CheckVisualHome(provider=self.provider)
-        self.primary_nozzle = CheckPrimaryNozzle(provider=self.provider)
-        self.bottom_camera = CheckBottomCamera(provider=self.provider)
-        self.secondary_nozzle = CheckSecondaryNozzle(provider=self.provider)
-        self.feeders = CheckFeeders(provider=self.provider)
-        self.boards = CheckBoards(provider=self.provider)
-        self.review = ReviewPreflight(
-            provider=self.provider,
-            feeders=self.feeders.confirmed_feeders,
-            boards=self.boards.confirmed_boards,
+    secondary_nozzle: NozzleXY
+    confirmed_secondary_nozzle: ConfirmedNozzleXY | None = None
+
+    feeders: Feeders
+    confirmed_feeders: ConfirmedFeeders | None = None
+
+    boards: Boards
+    confirmed_boards: ConfirmedBoards | None = None
+
+    @classmethod
+    def create_from_job_and_pnp(cls, job: Job, pnp: PickAndPlace) -> Preflight:
+        return Preflight(
+            visual_home=pnp_adapters.create_visual_home(pnp),
+            feeders=Feeders().with_feeders(
+                create_feeders_from_job(job),
+            ),
+            boards=Boards().with_boards(
+                create_boards_from_job(job),
+            ),
+            primary_nozzle=pnp_adapters.create_primary_nozzle(pnp),
+            secondary_nozzle=pnp_adapters.create_secondary_nozzle(pnp),
         )
 
-        for step in self.steps.values():
-            step.add_listener(self.notify_listeners)
 
-    @property
-    def completed(self) -> bool:
-        return all(step.completed for step in self.steps.values())
+def create_boards_from_job(configure_job: Job) -> Sequence[Board]:
+    boards: list[Board] = []
 
-    @property
-    def steps(self) -> Mapping[str, Step]:
-        return {
-            "mechanical_home": self.mechanical_home,
-            "visual_home": self.visual_home,
-            "primary_nozzle": self.primary_nozzle,
-            "bottom_camera": self.bottom_camera,
-            "secondary_nozzle": self.secondary_nozzle,
-            "feeders": self.feeders,
-            "boards": self.boards,
-            "review": self.review,
-        }
+    for b in configure_job.enabled_boards.values():
+        fids = {}
+        for f in b.enabled_fiducials.values():
+            fid = Fiducial(
+                name=f.name,
+                board_name=b.name,
+                board_position=f.position,
+                position=b.get_rough_fiducial_pose(f.name).world_position,
+                options=MeasureFiducialOptions(
+                    light_sensitivity=f.light_sensitivity,
+                    diameter=f.diameter,
+                ),
+            )
+            fids[fid.name] = fid
 
-    @property
-    def current_step(self) -> Step | None:
-        if (name := self.current_step_name) is None:
-            return None
+        boards.append(
+            Board(
+                name=b.name,
+                rough_pose=b.rough_pose,
+                pose=b.measured_pose,
+                fiducials=fids,
+            )
+        )
 
-        return self.steps[name]
+    return boards
 
-    @property
-    def current_step_name(self) -> str | None:
-        for name, step in self.steps.items():
-            if not step.completed:
-                return name
-        return None
+
+def create_feeders_from_job(configure_job: Job) -> Sequence[Feeder]:
+    feeders: list[Feeder] = []
+
+    for f in configure_job.config.enabled_feeders.values():
+        if f.part_name is None:
+            continue
+
+        nozzle = configure_job.config.parts[f.part_name].nozzle
+
+        feeders.append(
+            Feeder(
+                name=f.name,
+                nozzle=nozzle,
+                part=f.part_name,
+                position=f.pick_xyz,
+            )
+        )
+
+    return feeders

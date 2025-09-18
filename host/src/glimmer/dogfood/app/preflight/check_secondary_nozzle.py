@@ -13,25 +13,25 @@ from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app.common.jogger import IRobotXY, JoggerXY
 from glimmer.dogfood.framework.statemachine import StateEnum
 
+from .types import ConfirmedNozzleXY, NozzleXY, PendingNozzleXY
 from .workflows.measure_nozzle_xy_workflow import (
+    MeasureNozzleXYOptions,
     MeasureNozzleXYWithCameraWorkflow,
-    MeasureOptions,
     MeasureResult,
-    NozzleXY,
 )
 
 
 class IProvider(Protocol):
-    # TODO: This only supports a single secondary nozzle right now. In the future, we might want to support multiple ones.
-    def get_secondary_nozzle(self) -> NozzleXY: ...
+    def clear_nozzle_rotation(self, nozzle: str): ...
+    def measure_secondary_nozzle(
+        self, nozzle: str, starting_position: Vec2, options: MeasureNozzleXYOptions
+    ) -> MeasureResult: ...
+    def save_secondary_nozzle_offset(self, nozzle: str, offset_xy: Vec2): ...
+    def create_secondary_nozzle_robot(self, nozzle: str) -> IRobotXY: ...
 
-    def must_calibrate_secondary_nozzle(self) -> bool: ...
-    def clear_nozzle_rotation(self, name: str): ...
 
-    def measure_nozzle_xy(self, name: str, starting_position: Vec2, options: MeasureOptions) -> MeasureResult: ...
-
-    def save_nozzle_xy_calibration(self, xy: NozzleXY): ...
-    def create_nozzle_xy_calibration_robot(self, nozzle: str) -> IRobotXY: ...
+class IRepository(Protocol):
+    def save_confirmed_secondary_nozzle(self, nozzle: ConfirmedNozzleXY): ...
 
 
 class State(StateEnum):
@@ -50,17 +50,20 @@ class CheckSecondaryNozzle(ChangeNotifier):
     IProvider = IProvider
 
     provider: IProvider = field(repr=False)
+    repository: IRepository | None = field(default=None, repr=False)
+    required: bool = field(default=True, repr=False)
 
-    state: State = field(init=False, default=State.INITIAL)
+    initial: NozzleXY = field(repr=False)
 
-    _flow: MeasureNozzleXYWithCameraWorkflow = field(init=False)
+    state: State = field(default=State.INITIAL, init=False)
+
+    _flow: MeasureNozzleXYWithCameraWorkflow = field(init=False, repr=False)
 
     def __post_init__(self):
-        initial = self.provider.get_secondary_nozzle()
-        robot = self.provider.create_nozzle_xy_calibration_robot(initial.name)
+        robot = self.provider.create_secondary_nozzle_robot(self.initial.name)
         self._flow = MeasureNozzleXYWithCameraWorkflow(
             provider=_WorkflowProvider(host=self),
-            initial=initial,
+            initial=self.initial,
             robot=robot,
         )
         self._flow.add_listener(self._on_flow_changed)
@@ -79,16 +82,8 @@ class CheckSecondaryNozzle(ChangeNotifier):
         return self._flow.jogger
 
     @property
-    def initial(self) -> NozzleXY:
-        return self._flow.initial
-
-    @property
-    def pending(self) -> NozzleXY:
+    def pending(self) -> PendingNozzleXY:
         return self._flow.pending
-
-    @property
-    def required(self) -> bool:
-        return self.provider.must_calibrate_secondary_nozzle()
 
     @property
     def completed(self) -> bool:
@@ -103,7 +98,7 @@ class CheckSecondaryNozzle(ChangeNotifier):
         return self._flow.result
 
     @property
-    def confirmed(self) -> NozzleXY | None:
+    def confirmed(self) -> ConfirmedNozzleXY | None:
         return self._flow.confirmed
 
     @notify_listeners
@@ -113,6 +108,7 @@ class CheckSecondaryNozzle(ChangeNotifier):
             State.SKIPPED,
             (self.required is False, "required"),
         )
+        self._flow.confirm()
 
     def start(self):
         return self._flow.prepare()
@@ -120,14 +116,19 @@ class CheckSecondaryNozzle(ChangeNotifier):
     def measure(self) -> MeasureResult:
         return self._flow.measure()
 
-    def adjust_options(self, options: MeasureOptions):
+    def adjust_options(self, options: MeasureNozzleXYOptions):
         return self._flow.adjust_options(options)
 
     def adjust_position(self, xy: Vec2):
         return self._flow.adjust_position(xy)
 
     def confirm(self):
-        self._flow.confirm()
+        confirmed = self._flow.confirm()
+
+        self.provider.save_secondary_nozzle_offset(confirmed.name, confirmed.offset)
+
+        if self.repository is not None:
+            self.repository.save_confirmed_secondary_nozzle(confirmed)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -140,12 +141,8 @@ class _WorkflowProvider(MeasureNozzleXYWithCameraWorkflow.IProvider):
 
     @override
     def measure_nozzle(self, starting_position, options):
-        return self.host.provider.measure_nozzle_xy(
+        return self.host.provider.measure_secondary_nozzle(
             self.host.nozzle_name,
             starting_position,
             options,
         )
-
-    @override
-    def on_confirm(self, confirmed):
-        self.host.provider.save_nozzle_xy_calibration(confirmed)

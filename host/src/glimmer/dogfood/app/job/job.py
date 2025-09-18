@@ -6,8 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from glimmer.common import itertools_ext, logging
-from glimmer.common.geometry import Angle, Vec2
+from glimmer.common.geometry import Angle
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
 
@@ -33,17 +32,13 @@ class Job:
     def enabled_boards(self) -> dict[str, Board]:
         return {name: board for name, board in self.boards.items() if board.is_enabled}
 
-    @property
-    def enabled_boards_without_measured_pose(self) -> dict[str, Board]:
-        return {name: board for name, board in self.enabled_boards.items() if board.measured_pose is None}
-
 
 @dataclass(kw_only=True, slots=True)
 class Board:
     _job: Job
 
     config: BoardConfig
-    fiducial_measurements: dict[str, FiducialMeasurement] = field(default_factory=dict)
+    # TODO: Remove this?
     measured_pose: BoardPose | None = None
 
     @property
@@ -70,30 +65,6 @@ class Board:
     def pose(self) -> BoardPose:
         return self.measured_pose if self.measured_pose else self.rough_pose
 
-    def can_calculate_pose(self) -> bool:
-        return len(self.fiducial_measurements) >= 2
-
-    def calculate_pose(self) -> BoardPose:
-        if not self.can_calculate_pose():
-            msg = "At least 2 fiducial measurements are required to calculate the board pose."
-            raise ValueError(msg)
-
-        board_points, world_points = itertools_ext.transpose(
-            (m.board_position, m.world_position) for m in self.fiducial_measurements.values()
-        )
-
-        logging.info("calculating board pose", board_points=board_points, world_points=world_points)
-        # TODO: Check that the board pose makes physical sense - that is, the pose should only describe
-        # translation and rotation and a *very* small amount of near-uniform scale. It shouldn't really have any skew
-        # or perspective.
-
-        self.measured_pose = BoardPose.create_from_corresponding_points(
-            board_points=board_points,
-            world_points=world_points,
-        )
-
-        return self.measured_pose
-
     def get_rough_fiducial_pose(self, fiducial_name: str) -> PlacementPose:
         rough_board_pose = self.rough_pose
         fiducial_local_pose = self.get_local_fiducial_pose(fiducial_name)
@@ -105,15 +76,6 @@ class Board:
             name=fiducial.name,
             local_position=fiducial.position,
             local_rotation=Angle(degrees=0),
-        )
-
-    def add_fiducial_measurement(self, fiducial_name: str, world_position: Vec2) -> None:
-        fiducial = self.config.fiducials[fiducial_name]
-        self.fiducial_measurements[fiducial_name] = FiducialMeasurement(
-            board_name=self.name,
-            fiducial_name=fiducial_name,
-            board_position=fiducial.position,
-            world_position=world_position,
         )
 
     @property
@@ -148,14 +110,6 @@ class Board:
             local_position=placement.position,
             local_rotation=placement.rotation,
         )
-
-
-@dataclass(kw_only=True, frozen=True)
-class FiducialMeasurement:
-    board_name: str
-    fiducial_name: str
-    board_position: Vec2
-    world_position: Vec2
 
 
 @dataclass(kw_only=True, frozen=True)

@@ -13,7 +13,7 @@ from glimmer.dogfood.framework import action
 
 from ._base_step_activity import BaseStepActivity, WithSkip
 from .check_primary_nozzle import CheckPrimaryNozzle
-from .workflows.measure_nozzle_xyz_workflow import NozzleXYZ
+from .types import NozzleXYZ, PendingNozzleXYZ
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -21,7 +21,7 @@ class State:
     name: str
     state: CheckPrimaryNozzle.State
     initial: NozzleXYZ
-    pending: NozzleXYZ
+    pending: PendingNozzleXYZ
     jogger: JoggerXYZ.Summary
 
     @classmethod

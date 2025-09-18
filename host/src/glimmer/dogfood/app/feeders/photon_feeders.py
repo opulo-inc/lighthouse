@@ -20,17 +20,22 @@ class PhotonFeeders:
     photonio: PhotonIO
     feeders: dict[str, PhotonFeeder] = field(init=False, default_factory=dict)
 
-    @classmethod
-    def create_from_config(cls, photonio: PhotonIO, feeder_configs: dict[str, PhotonFeederConfig]):
-        feeders = PhotonFeeders(photonio=photonio)
-        feeders.create_feeders(feeder_configs)
-        return feeders
+    def update_from_config(self, configs: dict[str, PhotonFeederConfig]):
+        existing = set(self.feeders.keys())
+        incoming = set(configs.keys())
 
-    def create_feeders(self, configs: dict[str, PhotonFeederConfig]):
-        self.feeders.clear()
+        removed = existing.difference(incoming)
+        added = incoming.difference(existing)
+        updated = existing.intersection(incoming)
 
-        for config in configs.values():
-            self.create_feeder(config)
+        for name in removed:
+            self.remove_feeder(name)
+
+        for name in added:
+            self.create_feeder(config=configs[name])
+
+        for name in updated:
+            self.feeders[name].update_from_config(configs[name])
 
     def create_feeder(self, config: PhotonFeederConfig):
         feeder = PhotonFeeder.create_from_config(parent=self, config=config)
@@ -38,6 +43,9 @@ class PhotonFeeders:
 
     def add_feeder(self, feeder: PhotonFeeder):
         self.feeders[feeder.name] = feeder
+
+    def remove_feeder(self, name: str):
+        self.feeders.pop(name, None)
 
     @property
     def is_ready(self):
@@ -55,11 +63,10 @@ class PhotonFeeders:
             yield feeder
 
     @property
-    def enabled_but_not_ready_feeders(self) -> Generator[PhotonFeeder]:
-        for feeder in self.enabled_feeders:
-            if feeder.is_ready:
-                continue
-            yield feeder
+    def present_feeders(self) -> Generator[PhotonFeeder]:
+        for feeder in self.feeders.values():
+            if feeder.is_present:
+                yield feeder
 
     def feeder_for_part(self, part_name: str) -> PhotonFeeder | None:
         for feeder in self.enabled_feeders:

@@ -6,42 +6,38 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Mapping
-from dataclasses import dataclass, field, replace
-from typing import Protocol, override
+from dataclasses import dataclass, field
+from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app.common.jogger import IRobotXY
 from glimmer.dogfood.framework import StateEnum
-from glimmer.pnp.board_pose import BoardPose
 
-from .workflows.measure_fiducial_workflow import (
+from .types import (
+    Board,
+    ConfirmedBoard,
+    ConfirmedFiducial,
     Fiducial,
+    PendingBoard,
+    PosedBoard,
+)
+from .workflows.measure_fiducial_workflow import (
     MeasureFiducialWorkflow,
-    MeasureOptions,
-    MeasureResult,
 )
 
 
-class IProvider(Protocol):
-    def calculate_board_pose(self, board: Board, fiducial_measurements: Mapping[str, Vec2]) -> BoardPose: ...
+class IProvider(MeasureFiducialWorkflow.IProvider, Protocol):
     def create_fiducial_xy_robot(self) -> IRobotXY: ...
-    def measure_board_fiducial(self, starting_position: Vec2, options: MeasureOptions) -> MeasureResult: ...
-    def confirm_board(self, board: Board) -> None: ...
 
 
-@dataclass(frozen=True, slots=True)
-class Board:
-    name: str
-    fiducials: dict[str, Fiducial]
-    rough_pose: BoardPose
-    measured_pose: BoardPose | None = None
+class IRepository(Protocol):
+    def save_confirmed_board(self, board: ConfirmedBoard) -> None: ...
 
 
 class State(StateEnum):
     INITIAL = enum.auto()
-    CHECKING = enum.auto()
     PENDING = enum.auto()
+    POSED = enum.auto()
     SKIPPED = enum.auto()
     CONFIRMED = enum.auto()
 
@@ -51,20 +47,24 @@ class CheckBoard(ChangeNotifier):
     IProvider = IProvider
     State = State
 
-    provider: IProvider
+    provider: IProvider = field(repr=False)
+    repository: IRepository | None = field(default=None, repr=False)
 
-    initial: Board
+    initial: Board = field(repr=False)
 
-    pending: Board | None = field(init=False, default=None)
-    confirmed: Board | None = field(init=False, default=None)
+    state: State = field(default=State.INITIAL, init=False)
+    pending: PendingBoard = field(init=False, repr=False)
+    posed: PosedBoard | None = field(default=None, init=False, repr=False)
+    confirmed: ConfirmedBoard | None = field(default=None, init=False, repr=False)
 
-    state: State = field(init=False, default=State.INITIAL)
-    check_fiducial_steps: dict[str, MeasureFiducialWorkflow] = field(init=False, default_factory=dict)
-    confirmed_fiducials: dict[str, Fiducial] = field(init=False, default_factory=dict)
+    checks: dict[str, MeasureFiducialWorkflow] = field(default_factory=dict, init=False, repr=False)
+
+    def __post_init__(self):
+        self.pending = self.initial.as_pending()
 
     @property
     def required(self) -> bool:
-        return self.initial.measured_pose is None
+        return self.initial.has_pose
 
     @property
     def completed(self) -> bool:
@@ -81,98 +81,80 @@ class CheckBoard(ChangeNotifier):
             State.SKIPPED,
             (self.required is False, "required"),
         )
-
-        self.confirmed = self.initial
-
-        self.provider.confirm_board(self.confirmed)
+        self._finish(self.initial)
 
     @property
     def checking(self) -> bool:
-        return self.state == State.CHECKING
+        return self.state == State.PENDING
 
     @property
     def fiducials(self) -> Mapping[str, Fiducial]:
         return self.initial.fiducials
 
+    @property
+    def confirmed_fiducials(self) -> Mapping[str, ConfirmedFiducial]:
+        return self.pending.fiducials
+
     @notify_listeners
     def start(self):
-        self.state = self.state.transition(State.INITIAL, State.CHECKING)
+        self.state = self.state.transition(State.INITIAL, State.PENDING)
 
         robot = self.provider.create_fiducial_xy_robot()
 
-        self.check_fiducial_steps = {
+        self.checks = {
             fiducial.name: MeasureFiducialWorkflow(
-                provider=_CheckFiducialProvider(host=self),
+                provider=self.provider,
+                repository=self,
                 initial=fiducial,
                 robot=robot,
             )
-            for fiducial in self.initial.fiducials.values()
+            for fiducial in self.fiducials.values()
         }
 
     @property
     def current_check_fiducial_step(self) -> None | MeasureFiducialWorkflow:
-        if self.state != State.CHECKING:
+        if self.state != State.PENDING:
             return None
 
-        for check in self.check_fiducial_steps.values():
+        for check in self.checks.values():
             if not check.confirmed:
                 return check
 
         return None
 
     @notify_listeners
-    def confirm_fiducial(self, fiducial: Fiducial):
-        self.state.assert_in(State.CHECKING)
-        self.confirmed_fiducials[fiducial.name] = fiducial
+    def save_confirmed_fiducial(self, fiducial: ConfirmedFiducial):
+        self.state.assert_in(State.PENDING)
 
-        if self.all_fiducials_confirmed:
+        self.pending = self.pending.add_confirmed_fiducial(fiducial)
+
+        if self.pending.has_confirmed_all_fiducials:
             self.calculate_pose()
-
-    @property
-    def all_fiducials_confirmed(self) -> bool:
-        return set(self.fiducials.keys()) == set(self.confirmed_fiducials.keys())
 
     @notify_listeners
     def calculate_pose(self):
-        self.state = self.state.transition(State.CHECKING, State.PENDING)
-
-        confirmed_fiducials = self.confirmed_fiducials
-        fiducial_positions = {name: fid.position for name, fid in confirmed_fiducials.items()}
-
-        pose = self.provider.calculate_board_pose(
-            self.initial,
-            fiducial_positions,
+        self.state = self.state.transition(
+            State.PENDING,
+            State.POSED,
+            (self.pending.can_calculate_pose, "must have enough fiducials to calculate pose"),
         )
-
-        self.pending = replace(
-            self.initial,
-            measured_pose=pose,
-            fiducials=confirmed_fiducials,
-        )
+        self.posed = self.pending.as_posed_with_calculated_pose()
 
     @notify_listeners
     def confirm(self):
         self.state = self.state.transition(
-            State.PENDING,
+            State.POSED,
             State.CONFIRMED,
-            (self.pending is not None, "board pose must be calculated"),
+            (self.posed is not None, "board pose must be calculated"),
         )
-        assert self.pending is not None
-        self.confirmed = self.pending
+        assert self.posed is not None
 
-        self.provider.confirm_board(self.confirmed)
+        return self._finish(self.posed)
+
+    def _finish(self, board: Board | PosedBoard) -> ConfirmedBoard:
+        self.confirmed = board.as_confirmed()
+
+        if self.repository is not None:
+            self.repository.save_confirmed_board(self.confirmed)
 
         return self.confirmed
-
-
-@dataclass(kw_only=True, frozen=True, slots=True)
-class _CheckFiducialProvider(MeasureFiducialWorkflow.IProvider):
-    host: CheckBoard
-
-    @override
-    def measure_fiducial(self, starting_position, options):
-        return self.host.provider.measure_board_fiducial(starting_position, options)
-
-    @override
-    def confirm_fiducial(self, confirmed: Fiducial):
-        self.host.confirm_fiducial(confirmed)

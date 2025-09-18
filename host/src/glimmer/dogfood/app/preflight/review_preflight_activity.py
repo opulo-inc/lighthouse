@@ -11,22 +11,14 @@ from typing import override
 from glimmer.dogfood.framework import action
 
 from ._base_step_activity import BaseStepActivity
-from .check_board import Board
-from .check_feeder import Feeder
 from .review_preflight import ReviewPreflight
+from .types import ConfirmedBoard, ConfirmedFeeder
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class State:
-    feeders: Mapping[str, Feeder]
-    boards: Mapping[str, Board]
-
-    @classmethod
-    def create(cls, model: ReviewPreflight):
-        return cls(
-            feeders=model.feeders,
-            boards=model.boards,
-        )
+    feeders: Mapping[str, ConfirmedFeeder]
+    boards: Mapping[str, ConfirmedBoard]
 
 
 @dataclass(kw_only=True)
@@ -36,7 +28,10 @@ class ReviewPreflightActivity(BaseStepActivity):
     @property
     @override
     def state(self) -> State:
-        return State.create(self.review_preflight)
+        return State(
+            feeders=self.review_preflight.feeders,
+            boards=self.review_preflight.boards,
+        )
 
     @action
     def confirm(self):

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
@@ -13,25 +13,18 @@ from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.common.jogger import IRobotXYZ, JoggerXYZ
 from glimmer.dogfood.framework import StateEnum
 
+from .types import ConfirmedFeeder, Feeder, PresentFeeder
+
 
 class IProvider(Protocol):
-    def fallback_feeder_pick_location(self) -> Vec3: ...
-    def create_nozzle_xyz_robot(self, nozzle: str) -> IRobotXYZ: ...
+    def fallback_feeder_pick_xyz(self) -> Vec3: ...
+    def create_feeder_pick_xyz_robot(self, nozzle: str) -> IRobotXYZ: ...
     def check_feeder_present(self, feeder: str) -> bool: ...
-    def confirm_feeder(self, feeder: Feeder) -> None: ...
+    def save_feeder_pick_xyz(self, feeder: str, pick_xyz: Vec3): ...
 
 
-@dataclass(frozen=True, slots=True)
-class Feeder:
-    name: str
-    nozzle: str
-    present: bool
-    position: Vec3 | None
-    part: str
-
-    @property
-    def is_ready(self) -> bool:
-        return self.present and self.position is not None
+class IRepository(Protocol):
+    def save_confirmed_feeder(self, feeder: ConfirmedFeeder) -> None: ...
 
 
 class State(StateEnum):
@@ -61,25 +54,25 @@ class CheckFeeder(ChangeNotifier):
     IProvider = IProvider
     State = State
 
-    provider: IProvider
+    provider: IProvider = field(repr=False)
+    repository: IRepository | None = field(default=None)
 
-    initial: Feeder
+    initial: Feeder = field(repr=False)
+    present: PresentFeeder | None = field(default=None, repr=False)
 
-    state: State = field(init=False, default=State.INITIAL)
-    pending: Feeder = field(init=False)
-    confirmed: Feeder | None = field(init=False, default=None)
+    state: State = field(default=State.INITIAL, init=False)
+    confirmed: ConfirmedFeeder | None = field(default=None, init=False, repr=False)
     jogger: JoggerXYZ = field(init=False, repr=False)
 
     def __post_init__(self):
-        self.pending = self.initial
         self.jogger = JoggerXYZ(
             name=f"feeder:{self.initial.name}:xyz",
-            robot=self.provider.create_nozzle_xyz_robot(self.initial.nozzle),
+            robot=self.provider.create_feeder_pick_xyz_robot(self.initial.nozzle),
         )
 
     @property
     def required(self) -> bool:
-        return not self.initial.is_ready
+        return self.present is None or self.present.position is None
 
     @property
     def completed(self) -> bool:
@@ -96,10 +89,7 @@ class CheckFeeder(ChangeNotifier):
             State.SKIPPED,
             (self.required is False, "required"),
         )
-
-        self.confirmed = self.initial
-
-        self.provider.confirm_feeder(self.pending)
+        self._finish()
 
     @notify_listeners
     def start(self):
@@ -109,43 +99,50 @@ class CheckFeeder(ChangeNotifier):
     @notify_listeners
     def check_presence(self):
         self.state = self.state.transition((State.INITIAL, State.PRESENT, State.NOT_PRESENT), State.CHECKING_PRESENCE)
+
         self.notify_listeners()
 
-        present = self.provider.check_feeder_present(self.initial.name)
+        is_present = self.provider.check_feeder_present(self.initial.name)
 
-        self.pending = replace(self.pending, present=present)
-
-        if present:
+        if is_present:
             self.state = State.PRESENT
+            self.present = self.initial.as_present()
         else:
             self.state = State.NOT_PRESENT
+            self.present = None
 
     @notify_listeners
     def confirm_present(self):
         self.state = self.state.transition(State.PRESENT, State.PENDING)
+        assert self.present is not None
 
-        initial = (
-            self.initial.position
-            if self.initial.position is not None
-            else self.provider.fallback_feeder_pick_location()
-        )
+        position = self.present.position or self.present.initial.position or self.provider.fallback_feeder_pick_xyz()
 
-        self.jogger.move(initial, save=True)
+        self.present = self.present.with_position(position)
+        self.jogger.move(position, save=True)
 
     @notify_listeners
     def adjust_position(self, xyz: Vec3):
         self.state.assert_in(State.PENDING)
+        assert self.present is not None
 
         self.jogger.move(xyz)
 
-        self.pending = replace(self.pending, position=xyz)
+        self.present = self.present.with_position(xyz)
 
     @notify_listeners
-    def confirm_position(self) -> Feeder:
+    def confirm_position(self) -> ConfirmedFeeder:
         self.state = self.state.transition(State.PENDING, State.CONFIRMED)
+        return self._finish()
 
-        confirmed = self.confirmed = self.pending
+    def _finish(self) -> ConfirmedFeeder:
+        assert self.present is not None
 
-        self.provider.confirm_feeder(confirmed)
+        self.confirmed = self.present.as_confirmed()
 
-        return confirmed
+        self.provider.save_feeder_pick_xyz(self.confirmed.name, self.confirmed.position)
+
+        if self.repository is not None:
+            self.repository.save_confirmed_feeder(self.confirmed)
+
+        return self.confirmed

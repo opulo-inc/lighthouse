@@ -12,14 +12,13 @@ from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood.framework import Err, Ok, Result, StateEnum, is_ok
 from glimmer.pnp.calibration.bottom_camera_calibration import CameraCalibration
 
-from .workflows.measure_nozzle_xy_workflow import MeasureOptions as NozzleMeasureOptions
+from .workflows.measure_nozzle_xy_workflow import MeasureNozzleXYOptions as NozzleMeasureOptions
 
 # TODO: Narrow the exception types here.
 type CameraCalibrationResult = Result[CameraCalibration, Exception]
 
 
 class IProvider(Protocol):
-    def must_calibrate_bottom_camera(self) -> bool: ...
     def move_calibration_nozzle_to_bottom_camera(self): ...
     def calibrate_bottom_camera(self, options: NozzleMeasureOptions) -> CameraCalibrationResult: ...
 
@@ -38,15 +37,12 @@ class CheckBottomCamera(ChangeNotifier):
     IProvider = IProvider
     State = State
 
-    provider: IProvider
+    provider: IProvider = field(repr=False)
+    required: bool = field(default=True, repr=False)
 
-    options: NozzleMeasureOptions = field(default_factory=NozzleMeasureOptions, init=False)
-    result: CameraCalibrationResult | None = field(default=None, init=False)
+    options: NozzleMeasureOptions = field(default_factory=NozzleMeasureOptions, init=False, repr=False)
+    result: CameraCalibrationResult | None = field(default=None, init=False, repr=False)
     state: State = field(init=False, default=State.INITIAL)
-
-    @property
-    def required(self) -> bool:
-        return self.provider.must_calibrate_bottom_camera()
 
     @property
     def skipped(self) -> bool:

@@ -12,20 +12,14 @@ from glimmer.dogfood.framework import IActivity, action
 
 from ._base_step_activity import BaseStepActivity, WithChild, WithSkip
 from .check_feeder_activity import CheckFeederActivity
-from .check_feeders import CheckFeeders, Feeder
+from .check_feeders import CheckFeeders
+from .types import Feeder
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class State:
     state: CheckFeeders.State
     feeders: Mapping[str, Feeder]
-
-    @classmethod
-    def create(cls, model: CheckFeeders) -> State:
-        return cls(
-            state=model.state,
-            feeders=model.feeders,
-        )
 
 
 @dataclass(kw_only=True)
@@ -35,7 +29,10 @@ class CheckFeedersActivity(WithSkip, WithChild, BaseStepActivity):
     @property
     @override
     def state(self):
-        return State.create(self.check_feeders)
+        return State(
+            state=self.check_feeders.state,
+            feeders=self.check_feeders.initial.feeders,
+        )
 
     @override
     def on_start(self):

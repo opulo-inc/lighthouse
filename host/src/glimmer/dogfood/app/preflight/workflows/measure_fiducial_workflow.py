@@ -4,52 +4,30 @@
 
 from __future__ import annotations
 
-from copy import replace
 from dataclasses import InitVar, dataclass, field
 from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec2
 from glimmer.dogfood.app.common.jogger import IRobotXY, JoggerXY
-from glimmer.dogfood.framework import Err, Ok, Result
-from glimmer.vision.timeline import ImageOrSupportsToImage
+from glimmer.dogfood.app.preflight.types import (
+    ConfirmedFiducial,
+    Fiducial,
+    MeasureFiducialOptions,
+    MeasureResult,
+    PendingFiducial,
+)
+from glimmer.dogfood.framework import Err, Ok
 
 from .measure_workflow import MeasureWorkflow
 
 
-@dataclass(frozen=True, slots=True)
-class Fiducial:
-    name: str
-    position: Vec2
-    options: MeasureOptions = field(default_factory=lambda: MeasureOptions())
-
-
-@dataclass(frozen=True, slots=True)
-class MeasureOptions:
-    light_sensitivity: float = 0.5
-    diameter: float = 1
-    margin: float = 0.25
-
-
-@dataclass(frozen=True, slots=True)
-class Measurement:
-    position: Vec2
-    image: ImageOrSupportsToImage
-
-
-@dataclass(frozen=True, slots=True)
-class MeasureError(Exception):
-    message: str
-    image: ImageOrSupportsToImage | None = None
-    error: Exception | None = None
-
-
-type MeasureResult = Result[Measurement, MeasureError]
-
-
 class IProvider(Protocol):
-    def measure_fiducial(self, starting_position: Vec2, options: MeasureOptions) -> MeasureResult: ...
-    def confirm_fiducial(self, confirmed: Fiducial): ...
+    def measure_fiducial(self, starting_position: Vec2, options: MeasureFiducialOptions) -> MeasureResult: ...
+
+
+class IRepository(Protocol):
+    def save_confirmed_fiducial(self, fiducial: ConfirmedFiducial): ...
 
 
 @dataclass(kw_only=True)
@@ -57,17 +35,19 @@ class MeasureFiducialWorkflow(ChangeNotifier):
     State = MeasureWorkflow.State
     IProvider = IProvider
 
-    provider: IProvider
-    initial: Fiducial
+    provider: IProvider = field(repr=False)
+    repository: IRepository | None = field(default=None, repr=False)
+
+    initial: Fiducial = field(repr=False)
     robot: InitVar[IRobotXY]
 
-    jogger: JoggerXY = field(init=False)
-    flow: MeasureWorkflow[Fiducial, MeasureResult] = field(init=False)
+    jogger: JoggerXY = field(init=False, repr=False)
+    flow: MeasureWorkflow[PendingFiducial, ConfirmedFiducial, MeasureResult] = field(init=False, repr=False)
 
     def __post_init__(self, robot: IRobotXY):
         self.jogger = JoggerXY(name="fiducial", robot=robot)
-        self.flow = MeasureWorkflow[Fiducial, MeasureResult].create_with_jogger(
-            initial=self.initial,
+        self.flow = MeasureWorkflow[PendingFiducial, ConfirmedFiducial, MeasureResult].create_with_jogger(
+            initial=self.initial.as_pending(),
             jogger=self.jogger,
             initial_position=self.initial.position,
         )
@@ -81,7 +61,7 @@ class MeasureFiducialWorkflow(ChangeNotifier):
         return self.flow.prepared
 
     @property
-    def pending(self) -> Fiducial:
+    def pending(self) -> PendingFiducial:
         return self.flow.pending
 
     @property
@@ -89,7 +69,7 @@ class MeasureFiducialWorkflow(ChangeNotifier):
         return self.flow.result
 
     @property
-    def confirmed(self) -> Fiducial | None:
+    def confirmed(self) -> ConfirmedFiducial | None:
         return self.flow.confirmed
 
     @notify_listeners
@@ -104,7 +84,7 @@ class MeasureFiducialWorkflow(ChangeNotifier):
             self.notify_listeners()
 
             result = self.provider.measure_fiducial(
-                context.pending.position,
+                self.pending.position,
                 context.pending.options,
             )
 
@@ -112,10 +92,7 @@ class MeasureFiducialWorkflow(ChangeNotifier):
                 case Ok(value):
                     context.done(
                         result,
-                        replace(
-                            context.pending,
-                            position=value.position,
-                        ),
+                        context.pending.with_position(position=value.position),
                     )
                 case Err():
                     context.done(result)
@@ -125,14 +102,17 @@ class MeasureFiducialWorkflow(ChangeNotifier):
     @notify_listeners
     def adjust_position(self, xy: Vec2):
         self.jogger.move(xy)
-        self.flow.adjust(replace(self.flow.pending, position=xy))
+        self.flow.adjust(self.flow.pending.with_position(xy))
 
     @notify_listeners
-    def adjust_options(self, options):
-        self.flow.adjust(replace(self.flow.pending, options=options))
+    def adjust_options(self, options: MeasureFiducialOptions):
+        self.flow.adjust(self.flow.pending.with_options(options))
 
     @notify_listeners
-    def confirm(self) -> Fiducial:
-        confirmed = self.flow.confirm()
-        self.provider.confirm_fiducial(confirmed)
+    def confirm(self) -> ConfirmedFiducial:
+        confirmed = self.flow.confirm(self.pending.as_confirmed())
+
+        if self.repository is not None:
+            self.repository.save_confirmed_fiducial(confirmed)
+
         return confirmed

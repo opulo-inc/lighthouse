@@ -15,7 +15,7 @@ from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.fura import IWorkerContext
 from glimmer.common.unstructure_converter import ConvertFn, UnstructureConverter
 from glimmer.dogfood.app.main_activity import MainActivity
-from glimmer.dogfood.app.providers import AppProvider
+from glimmer.dogfood.app.provider import AppProvider
 from glimmer.dogfood.app.settings import Settings
 from glimmer.dogfood.framework import ActionDefinition, ActivityDefinition, Application, IActivity, marked_activities
 from glimmer.machineio import LumenMachineIO
@@ -39,11 +39,11 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
         machineio.startup()
         app.navigator.push(
             lambda: MainActivity(
-                provider=AppProvider(
+                provider=AppProvider.create(
+                    settings=settings,
                     pnp=pnp,
                     cameraio=cameraio,
                     machineio=machineio,
-                    settings=settings,
                 )
             )
         )
