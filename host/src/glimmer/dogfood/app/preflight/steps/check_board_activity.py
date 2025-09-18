@@ -7,12 +7,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
+from glimmer.dogfood.app.preflight.types import Board, PendingBoard
 from glimmer.dogfood.framework import IActivity, action
 
-from ._base_step_activity import BaseStepActivity, WithChild, WithSkip
+from .base_step_activity import BaseStepActivity, WithChild, WithSkip
 from .check_board import CheckBoard
 from .check_board_fiducial_activity import CheckBoardFiducialActivity
-from .types import Board, PendingBoard
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)

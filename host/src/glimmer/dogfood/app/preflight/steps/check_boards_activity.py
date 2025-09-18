@@ -8,12 +8,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
+from glimmer.dogfood.app.preflight.types import Board
 from glimmer.dogfood.framework import IActivity, action
 
-from ._base_step_activity import BaseStepActivity, WithChild, WithSkip
+from .base_step_activity import BaseStepActivity, WithChild, WithSkip
 from .check_board_activity import CheckBoardActivity
 from .check_boards import CheckBoards
-from .types import Board
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)

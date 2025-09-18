@@ -8,12 +8,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
+from glimmer.dogfood.app.preflight.types import Feeder
 from glimmer.dogfood.framework import IActivity, action
 
-from ._base_step_activity import BaseStepActivity, WithChild, WithSkip
+from .base_step_activity import BaseStepActivity, WithChild, WithSkip
 from .check_feeder_activity import CheckFeederActivity
 from .check_feeders import CheckFeeders
-from .types import Feeder
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

@@ -9,11 +9,11 @@ from typing import override
 
 from glimmer.common.geometry import Vec3, Vec3Like
 from glimmer.dogfood.app.common.jogger import JoggerXYZ
+from glimmer.dogfood.app.preflight.types import Feeder, PresentFeeder
 from glimmer.dogfood.framework import action
 
-from ._base_step_activity import BaseStepActivity, WithSkip
+from .base_step_activity import BaseStepActivity, WithSkip
 from .check_feeders import CheckFeeder
-from .types import Feeder, PresentFeeder
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

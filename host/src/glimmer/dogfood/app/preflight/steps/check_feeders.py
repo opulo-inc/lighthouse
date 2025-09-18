@@ -10,10 +10,10 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
+from glimmer.dogfood.app.preflight.types import ConfirmedFeeder, ConfirmedFeeders, Feeders, PendingFeeders
 from glimmer.dogfood.framework import StateEnum
 
 from .check_feeder import CheckFeeder
-from .types import ConfirmedFeeder, ConfirmedFeeders, Feeders, PendingFeeders
 
 
 class IProvider(CheckFeeder.IProvider, Protocol):

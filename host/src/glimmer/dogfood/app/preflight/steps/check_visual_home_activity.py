@@ -9,14 +9,14 @@ from typing import override
 
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.dogfood.app.common.jogger import JoggerXY
+from glimmer.dogfood.app.preflight.types import MeasureFiducialOptions, PendingVisualHome
 from glimmer.dogfood.framework import action
 
-from ._base_step_activity import BaseStepActivity, WithSkip
+from .base_step_activity import BaseStepActivity, WithSkip
 from .check_visual_home import (
     CheckVisualHome,
     MeasureResult,
 )
-from .types import MeasureFiducialOptions, PendingVisualHome
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

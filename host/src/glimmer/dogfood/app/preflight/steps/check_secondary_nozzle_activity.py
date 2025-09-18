@@ -9,15 +9,15 @@ from typing import override
 
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.dogfood.app.common.jogger import JoggerXY
-from glimmer.dogfood.framework import action
-
-from ._base_step_activity import BaseStepActivity, WithSkip
-from .check_secondary_nozzle import CheckSecondaryNozzle
-from .types import NozzleXY, PendingNozzleXY
-from .workflows.measure_nozzle_xy_workflow import (
+from glimmer.dogfood.app.preflight.steps.measure_nozzle_xy_workflow import (
     MeasureNozzleXYOptions,
     MeasureResult,
 )
+from glimmer.dogfood.app.preflight.types import NozzleXY, PendingNozzleXY
+from glimmer.dogfood.framework import action
+
+from .base_step_activity import BaseStepActivity, WithSkip
+from .check_secondary_nozzle import CheckSecondaryNozzle
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

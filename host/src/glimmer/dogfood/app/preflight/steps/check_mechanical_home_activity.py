@@ -9,7 +9,7 @@ from typing import override
 
 from glimmer.dogfood.framework import Result, action
 
-from ._base_step_activity import BaseStepActivity, WithSkip
+from .base_step_activity import BaseStepActivity, WithSkip
 from .check_mechanical_home import CheckMechanicalHome
 
 

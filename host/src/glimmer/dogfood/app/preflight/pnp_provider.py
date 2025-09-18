@@ -20,8 +20,10 @@ from glimmer.pnp.calibration.bottom_camera_calibration import BottomCameraCalibr
 from glimmer.pnp.errors import DetectionError
 from glimmer.pnp.vision.nozzle_detection import NozzleDetector
 
-from .check_bottom_camera import CameraCalibrationResult
 from .provider import IProvider
+
+# TODO: Make this a separate type that lives in glimmer.dogfood.app.preflight.types.
+from .steps.check_bottom_camera import CameraCalibrationResult
 from .types import MeasureError, Measurement
 
 

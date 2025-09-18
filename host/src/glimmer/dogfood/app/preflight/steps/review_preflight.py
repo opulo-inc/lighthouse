@@ -11,9 +11,8 @@ from typing import Protocol
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.app.common.jogger import IRobotXY, IRobotXYZ
-
-from .preflight import Preflight
-from .types import ConfirmedBoard, ConfirmedFeeder
+from glimmer.dogfood.app.preflight.preflight import Preflight
+from glimmer.dogfood.app.preflight.types import ConfirmedBoard, ConfirmedFeeder
 
 
 class IProvider(Protocol):

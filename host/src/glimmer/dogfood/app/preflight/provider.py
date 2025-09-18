@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from . import (
+from .steps import (
     check_board,
     check_boards,
     check_bottom_camera,

@@ -9,7 +9,7 @@ from typing import override
 
 from glimmer.dogfood.framework import action
 
-from ._base_step_activity import BaseStepActivity, WithSkip
+from .base_step_activity import BaseStepActivity, WithSkip
 from .check_bottom_camera import CameraCalibrationResult, CheckBottomCamera, NozzleMeasureOptions
 
 

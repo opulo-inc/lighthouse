@@ -8,11 +8,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
+from glimmer.dogfood.app.preflight.types import ConfirmedBoard, ConfirmedFeeder
 from glimmer.dogfood.framework import action
 
-from ._base_step_activity import BaseStepActivity
+from .base_step_activity import BaseStepActivity
 from .review_preflight import ReviewPreflight
-from .types import ConfirmedBoard, ConfirmedFeeder
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)

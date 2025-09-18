@@ -9,16 +9,16 @@ from typing import override
 
 from glimmer.common.geometry import Vec2, Vec2Like
 from glimmer.dogfood.app.common.jogger import JoggerXY
-from glimmer.dogfood.framework import action
-
-from ._base_step_activity import BaseStepActivity
-from .check_board import (
-    CheckBoard,
-)
-from .types import Board, MeasureFiducialOptions, PendingFiducial
-from .workflows.measure_fiducial_workflow import (
+from glimmer.dogfood.app.preflight.steps.measure_fiducial_workflow import (
     MeasureFiducialWorkflow,
     MeasureResult,
+)
+from glimmer.dogfood.app.preflight.types import Board, MeasureFiducialOptions, PendingFiducial
+from glimmer.dogfood.framework import action
+
+from .base_step_activity import BaseStepActivity
+from .check_board import (
+    CheckBoard,
 )
 
 

@@ -12,16 +12,18 @@ from typing import Any
 
 from glimmer.common.change_notifier import ChangeNotifier
 
-from .check_boards import CheckBoards
-from .check_bottom_camera import CheckBottomCamera
-from .check_feeders import CheckFeeders
-from .check_mechanical_home import CheckMechanicalHome
-from .check_primary_nozzle import CheckPrimaryNozzle
-from .check_secondary_nozzle import CheckSecondaryNozzle
-from .check_visual_home import CheckVisualHome
 from .preflight import Preflight
 from .provider import IProvider
-from .review_preflight import ReviewPreflight
+from .steps import (
+    CheckBoards,
+    CheckBottomCamera,
+    CheckFeeders,
+    CheckMechanicalHome,
+    CheckPrimaryNozzle,
+    CheckSecondaryNozzle,
+    CheckVisualHome,
+    ReviewPreflight,
+)
 from .types import ConfirmedBoards, ConfirmedFeeders, ConfirmedNozzleXY, ConfirmedNozzleXYZ, ConfirmedVisualHome
 
 
