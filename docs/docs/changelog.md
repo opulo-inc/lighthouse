@@ -4,6 +4,12 @@
 
 ## Pre-release sprints
 
+## September 19th, 2025
+
+-   A refactor of preflight's data model. Dogfood has three "phases"- _setup_, _preflight_, and _flight_ and each phase needs to hand off data (like boards, feeders, etc.) to the next phase. Preflight's goal is to take "unconfirmed" items and walk through confirming them, for example, it may start with a feeder and it needs to check its presence and set its pick location. When it's done, it produces a _confirmed_ feeder that is definitely present and has a pick location. This "confirmed" data is ready to hand off to _flight_ to actually carry out the job. Previously, preflight's various data models were spread across its various steps and the provider. This refactor makes it far easier to give preflight the incoming, unconfirmed items it needs and easier to take the outgoing, confirmed items and pass them on. This change also let us simplify some other aspects, including the provider and tests! See commit b6906c49 and follow-ups for more details.
+-   Initial work on the _flight_ phase. This includes enough of the core concepts, data models, and functionality to implement a basic test (`test_with_ring_light`) that completes a job within the simulator! Flight is executed via a `Runner` that works similar to a debugger that lets you perform one step at a time (feed, pick, align, place, discard, etc.) as well as set _pause points_ such as `pause_on_next_error`. While paused, a specialized _review_ controller can be used by the operator to inspect, modify, retry, cancel, or continue. For example, when paused after `align`, the operator can review the result and choose to continue, retry the alignment, retry picking and aligning, retry the whole placement, or cancel and skip the alignment.
+-   Changed the way that `Activity` actions are exposed to RPC via Fura. Previously, it used a pretty hacky strategy that essentially used a single, un-typed RPC `call_action` and then manually validated and routed from there, which effectively repeated the same logic that Fura already does! This has been replaced with a far better and more robust strategy that exposes each activity action as a separate RPC and utilizes Fura's built-in routing and validation. See commit 0deda64 for more details.
+
 ## September 5th, 2025
 
 This _twelve week_ mega-sprint encompassed finishing up the "dogfood" feature slice, testing at Opulo HQ, identifying issues, and the significant re-work that followed.
