@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.dogfood.app.preflight.types import Board, PendingBoard
+from glimmer.dogfood.app.preflight.types import Board, PendingBoard, PosedBoard
 from glimmer.dogfood.framework import IActivity, action
 
 from .base_step_activity import BaseStepActivity, WithChild, WithSkip
@@ -19,7 +19,8 @@ from .check_board_fiducial_activity import CheckBoardFiducialActivity
 class State:
     state: CheckBoard.State
     initial: Board
-    pending: PendingBoard | None
+    pending: PendingBoard
+    posed: PosedBoard | None
 
     @classmethod
     def create(cls, model: CheckBoard) -> State:
@@ -27,6 +28,7 @@ class State:
             state=model.state,
             initial=model.initial,
             pending=model.pending,
+            posed=model.posed,
         )
 
 

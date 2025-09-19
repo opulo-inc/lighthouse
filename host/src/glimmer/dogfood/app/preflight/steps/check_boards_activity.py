@@ -4,11 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.dogfood.app.preflight.types import Board
+from glimmer.dogfood.app.preflight.types import PendingBoards
 from glimmer.dogfood.framework import IActivity, action
 
 from .base_step_activity import BaseStepActivity, WithChild, WithSkip
@@ -19,14 +18,7 @@ from .check_boards import CheckBoards
 @dataclass(kw_only=True, frozen=True, slots=True)
 class State:
     state: CheckBoards.State
-    boards: Mapping[str, Board]
-
-    @classmethod
-    def create(cls, model: CheckBoards) -> State:
-        return cls(
-            state=model.state,
-            boards=model.initial.boards,
-        )
+    pending: PendingBoards
 
 
 @dataclass(kw_only=True)
@@ -36,7 +28,7 @@ class CheckBoardsActivity(WithSkip, WithChild, BaseStepActivity):
     @property
     @override
     def state(self):
-        return State.create(self.check_boards)
+        return State(state=self.check_boards.state, pending=self.check_boards.pending)
 
     @override
     def on_start(self):
