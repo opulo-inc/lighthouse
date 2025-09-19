@@ -7,12 +7,16 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
-import type { Board } from "../check-board/store";
+import type { Board, PendingBoards } from "../common/boards";
+import { emptyBoard, emptyPendingBoards } from "../common/boards";
+
+export { emptyBoard, emptyPendingBoards };
+export type { Board, PendingBoards };
 
 export type CheckBoardsState = "initial" | "checking" | "skipped" | "completed";
 export type CheckBoards = {
     state: CheckBoardsState;
-    boards: Record<string, Board>;
+    pending: PendingBoards;
 };
 
 export type Store = CheckBoards & {
@@ -35,7 +39,7 @@ export const store = create<Store>(({ set }) => {
 
     return {
         state: "initial",
-        boards: {},
+        pending: emptyPendingBoards(),
         busy: false,
         start: async () => await run("start"),
         skip: async () => await run("skip"),

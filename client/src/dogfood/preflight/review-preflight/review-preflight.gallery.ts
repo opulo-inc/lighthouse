@@ -8,47 +8,61 @@ import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
 import { emptyBoardPose } from "@glimmer/dogfood/common/pnp";
-import type { Board } from "../check-board/store";
-import type { Feeder } from "../check-feeder/store";
-import type { FiducialMeasureOptions } from "../common/measure-fiducial-workflow";
-import "./review-preflight";
+
+import type { ConfirmedBoard } from "../common/boards";
+import { type ConfirmedFeeder } from "../common/feeders";
+import { emptyConfirmedFiducial, emptyFiducial, type ConfirmedFiducial } from "../common/fiducials";
+
 import { store } from "./store";
 
-const exampleFeeder: Feeder = {
-    name: "feeder:1",
-    nozzle: "left",
-    present: true,
+import "./review-preflight";
+
+const exampleConfirmedFeeder = (name: string): ConfirmedFeeder => ({
+    initial: {
+        name,
+        nozzle: "left",
+        part: "example-part",
+        position: null,
+    },
     position: [1, 2, 3],
-    part: "example-part",
-};
+});
 
 const exampleFeeders = {
-    "feeder:1": exampleFeeder,
-    "feeder:2": { ...exampleFeeder, name: "feeder:2" },
-    "feeder:3": { ...exampleFeeder, name: "feeder:3" },
-    "feeder:4": { ...exampleFeeder, name: "feeder:4" },
+    "feeder:1": exampleConfirmedFeeder("feeder:1"),
+    "feeder:2": exampleConfirmedFeeder("feeder:2"),
+    "feeder:3": exampleConfirmedFeeder("feeder:3"),
+    "feeder:4": exampleConfirmedFeeder("feeder:4"),
 };
 
-const emptyFiducialOptions: FiducialMeasureOptions = { diameter: 1, light_sensitivity: 0.5 };
+const exampleConfirmedFiducial = (board_name: string, name: string): ConfirmedFiducial =>
+    emptyConfirmedFiducial({ ...emptyFiducial(), board_name, name });
 
-const exampleBoard: Board = {
-    name: "Example",
-    fiducials: {
-        fid1: { name: "fid1", position: [1, 2], options: emptyFiducialOptions },
-        fid2: { name: "fid2", position: [2, 3], options: emptyFiducialOptions },
-        fid3: { name: "fid3", position: [3, 4], options: emptyFiducialOptions },
-        fid4: { name: "fid4", position: [4, 5], options: emptyFiducialOptions },
+const exampleConfirmedBoard = (name: string): ConfirmedBoard => ({
+    posed: {
+        initial: {
+            name,
+            rough_pose: emptyBoardPose(),
+            fiducials: {},
+            pose: null,
+        },
+        fiducials: {
+            fid1: exampleConfirmedFiducial(name, "fid1"),
+            fid2: exampleConfirmedFiducial(name, "fid2"),
+            fid3: exampleConfirmedFiducial(name, "fid3"),
+        },
+        pose: emptyBoardPose(),
     },
-    rough_pose: emptyBoardPose(),
-    measured_pose: emptyBoardPose(),
-};
+});
 
-const exampleBoards = { example: exampleBoard };
+const exampleConfirmedBoards = {
+    board1: exampleConfirmedBoard("board1"),
+    board2: exampleConfirmedBoard("board2"),
+};
 
 export default {
     initial: {
         setup() {
-            store.set({ ...store.getInitial(), boards: exampleBoards, feeders: exampleFeeders });
+            store.set({ ...store.getInitial(), boards: exampleConfirmedBoards, feeders: exampleFeeders });
         },
         render() {
             return html`<df-review-preflight></df-review-preflight>`;

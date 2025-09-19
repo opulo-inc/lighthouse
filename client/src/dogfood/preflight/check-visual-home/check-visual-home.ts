@@ -10,13 +10,19 @@ import { element, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/host-error";
-import type { Fiducial, FiducialMeasureError, FiducialMeasureOptions } from "../common/measure-fiducial-workflow";
 import { Buttons } from "../components/buttons";
 import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import { store, type CheckVisualHomeState } from "./store";
+import {
+    emptyMeasureFiducialOptions,
+    store,
+    type CheckVisualHomeState,
+    type MeasureError,
+    type MeasureFiducialOptions,
+    type PendingVisualHome,
+} from "./store";
 
 @element
 export class DfCheckVisualHome extends GlimmerElement {
@@ -104,7 +110,7 @@ export class DfCheckVisualHome extends GlimmerElement {
         return html` <df-step-layout title="Visual home"> ${parts} </df-step-layout> `;
     }
 
-    private _renderCamera(lastActionWasMeasure: boolean, error?: FiducialMeasureError | null) {
+    private _renderCamera(lastActionWasMeasure: boolean, error?: MeasureError | null) {
         return html`<df-camera-preview
             slot="camera"
             show-top
@@ -116,10 +122,10 @@ export class DfCheckVisualHome extends GlimmerElement {
         </df-camera-preview>`;
     }
 
-    private _renderPending(state: CheckVisualHomeState, { position: [x, y] }: Fiducial) {
+    private _renderPending(state: CheckVisualHomeState, { position: [x, y] }: PendingVisualHome) {
         const isDetected = state == "measured";
 
-        return html`<gl-panel slot="sidebar" title="Fiducial" icon="${isDetected ? "mystery" : "edit"}">
+        return html`<gl-panel slot="sidebar" title="Visual home" icon="${isDetected ? "mystery" : "edit"}">
             <gl-stack>
                 <gl-field label="X">
                     <gl-text-input readonly value="${x.toFixed(3)}" suffix="mm"></gl-text-input>
@@ -131,7 +137,7 @@ export class DfCheckVisualHome extends GlimmerElement {
         </gl-panel>`;
     }
 
-    private _renderDetectionOptions({ light_sensitivity, diameter }: FiducialMeasureOptions) {
+    private _renderDetectionOptions({ light_sensitivity, diameter }: MeasureFiducialOptions) {
         return html` <gl-panel slot="sidebar" title="Options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>
@@ -164,7 +170,7 @@ export class DfCheckVisualHome extends GlimmerElement {
         }
         const formData = getFormData(form, { convertNumbers: true });
 
-        const options = { diameter: 1, light_sensitivity: 0.5, ...formData };
+        const options = { ...emptyMeasureFiducialOptions(), ...formData };
 
         await store.get().adjustOptions(options);
     }

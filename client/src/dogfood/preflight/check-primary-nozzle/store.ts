@@ -9,15 +9,17 @@ import { create } from "@glimmer/common/yrsa";
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 import { createActivityStore } from "../../stores/framework";
 import { emptyJoggerXYZ, type JoggerXYZ } from "../common/jogger";
-import { emptyNozzleXYZ, type NozzleXYZ } from "../common/measure-nozzle-workflow";
+import { emptyNozzleXYZ, emptyPendingNozzleXYZ, type NozzleXYZ, type PendingNozzleXYZ } from "../common/nozzles";
+
+export { emptyJoggerXYZ, emptyNozzleXYZ, emptyPendingNozzleXYZ };
+export type { JoggerXYZ, NozzleXYZ, PendingNozzleXYZ };
 
 export type CheckPrimaryNozzleState = "initial" | "preparing" | "pending" | "confirmed" | "skipped";
 
 export type CheckPrimaryNozzle = {
     name: string;
     state: CheckPrimaryNozzleState;
-    initial: NozzleXYZ;
-    pending: NozzleXYZ;
+    pending: PendingNozzleXYZ;
     jogger: JoggerXYZ;
 };
 
@@ -44,8 +46,7 @@ export const store = create<Store>(({ set }) => {
     return {
         state: "initial",
         name: "",
-        initial: emptyNozzleXYZ(),
-        pending: emptyNozzleXYZ(),
+        pending: emptyPendingNozzleXYZ(),
         jogger: emptyJoggerXYZ(),
 
         busy: false,

@@ -15,8 +15,13 @@ import "../components/camera-preview";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { NozzleXYMeasureError } from "../common/measure-nozzle-workflow";
-import { store, type CheckSecondaryNozzleState, type NozzleXY, type NozzleXYMeasureOptions } from "./store";
+import {
+    store,
+    type CheckSecondaryNozzleState,
+    type MeasureError,
+    type MeasureNozzleXYOptions,
+    type PendingNozzleXY,
+} from "./store";
 
 @element
 export class DfCheckSecondaryNozzle extends GlimmerElement {
@@ -102,7 +107,7 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
         return html` <df-step-layout title="Secondary nozzle">${parts}</df-step-layout> `;
     }
 
-    private _renderCamera(lastActionWasMeasure: boolean, error?: NozzleXYMeasureError | null) {
+    private _renderCamera(lastActionWasMeasure: boolean, error?: MeasureError | null) {
         return html`<df-camera-preview
             slot="camera"
             show-bottom
@@ -116,7 +121,7 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
 
     private _renderPending(
         state: CheckSecondaryNozzleState,
-        { name, position: [x, y] }: NozzleXY,
+        { initial: { name }, position: [x, y] }: PendingNozzleXY,
         slot: "sidebar" | "",
     ) {
         const isDetected = state == "measured";
@@ -136,7 +141,7 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
         </gl-panel>`;
     }
 
-    private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleXYMeasureOptions) {
+    private _renderDetectionOptions({ light_sensitivity, diameter }: MeasureNozzleXYOptions) {
         return html` <gl-panel slot="sidebar" title="Options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>

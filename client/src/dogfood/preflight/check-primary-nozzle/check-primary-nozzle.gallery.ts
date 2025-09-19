@@ -7,16 +7,19 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import type { NozzleXYZ } from "../common/measure-nozzle-workflow";
-import "./check-primary-nozzle";
-import { store } from "./store";
+import { emptyNozzleXYZ, store, type PendingNozzleXYZ } from "./store";
 
-const exampleNozzle: NozzleXYZ = { name: "left", position: [1, 2, 3], reference_position: [0, 0, 0] };
+import "./check-primary-nozzle";
+
+const examplePendingNozzle: PendingNozzleXYZ = {
+    initial: { ...emptyNozzleXYZ(), name: "left" },
+    position: [1, 2, 3],
+};
 
 export default {
     initial: {
         setup() {
-            store.set({ ...store.getInitial(), state: "initial", initial: exampleNozzle });
+            store.set({ ...store.getInitial(), state: "initial", pending: examplePendingNozzle });
         },
         render() {
             return html`<df-check-primary-nozzle></df-check-primary-nozzle>`;
@@ -24,7 +27,7 @@ export default {
     },
     pending: {
         setup() {
-            store.set({ ...store.getInitial(), state: "pending", initial: exampleNozzle, pending: exampleNozzle });
+            store.set({ ...store.getInitial(), state: "pending", pending: examplePendingNozzle });
         },
         render() {
             return html`<df-check-primary-nozzle></df-check-primary-nozzle>`;

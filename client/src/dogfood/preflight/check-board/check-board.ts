@@ -8,11 +8,11 @@ import { useSelector } from "@glimmer/common/yrsa";
 import { GlimmerElement } from "@glimmer/elements";
 import { element, html, nothing } from "@glimmer/lit";
 
-import "../check-board-fiducial/check-board-fiducial";
 import { Buttons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
+import { store, type PosedBoard } from "./store";
 
-import { store, type Board } from "./store";
+import "../check-board-fiducial/check-board-fiducial";
 
 @element
 export class DfCheckBoard extends GlimmerElement {
@@ -20,7 +20,7 @@ export class DfCheckBoard extends GlimmerElement {
 
     private _store = useSelector(
         this,
-        store.select(({ state, initial, pending }) => ({ state, initial, pending })),
+        store.select(({ state, initial, posed }) => ({ state, initial, posed })),
     );
 
     private _buttons = new Buttons(this, store, {
@@ -38,9 +38,13 @@ export class DfCheckBoard extends GlimmerElement {
     });
 
     protected override render(): unknown {
-        const { state, initial, pending } = this._store.get();
+        const {
+            state,
+            initial: { name },
+            posed,
+        } = this._store.get();
 
-        if (state == "checking") {
+        if (state == "pending") {
             return html`<df-check-board-fiducial></df-check-board-fiducial>`;
         }
 
@@ -49,13 +53,13 @@ export class DfCheckBoard extends GlimmerElement {
         const parts = {
             initial: [
                 // TODO: Show board info.
-                html`<p>Do you want to re-locate board <strong>${initial.name}</strong>?</p>`,
+                html`<p>Do you want to re-locate board <strong>${name}</strong>?</p>`,
                 buttons({ skip: true, start: true }),
             ],
-            pending: [
-                html`<p>Board <strong>${pending?.name}</strong> located, double check location to continue.</p>`,
+            posed: [
+                html`<p>Board <strong>${name}</strong> located, double check location to continue.</p>`,
                 buttons({ confirm: true }),
-                pending ? this._renderPending(pending) : nothing,
+                posed ? this._renderPosed(posed) : nothing,
             ],
             skipped: {},
             confirmed: {},
@@ -64,16 +68,12 @@ export class DfCheckBoard extends GlimmerElement {
         return html` <df-step-layout title="Check board"> ${parts} </df-step-layout> `;
     }
 
-    private _renderPending({ name, measured_pose }: Board) {
+    private _renderPosed({ initial: { name }, pose }: PosedBoard) {
         /* TODO: Display board position and rotation in a friendlier format. It probably makes more sense for the host
          to send over a summary of the board pose rather than just its matrix, since there could be differences in how
          the client & host derive position & rotation */
 
-        if (!measured_pose) {
-            return nothing;
-        }
-
-        const world = measured_pose.world.forward;
+        const world = pose.world.forward;
 
         return html`<gl-panel part="pending" title="Board location" icon="mystery">
             <gl-stack>

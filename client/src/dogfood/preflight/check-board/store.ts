@@ -6,29 +6,25 @@
 
 import { create } from "@glimmer/common/yrsa";
 
-import { emptyBoardPose, type BoardPose } from "@glimmer/dogfood/common/pnp";
 import { createActivityStore } from "../../stores/framework";
-import type { Fiducial } from "../common/measure-fiducial-workflow";
+import {
+    emptyBoard,
+    emptyPendingBoard,
+    emptyPosedBoard,
+    type Board,
+    type PendingBoard,
+    type PosedBoard,
+} from "../common/boards";
 
-export type Board = {
-    name: string;
-    fiducials: Record<string, Fiducial>;
-    rough_pose: BoardPose;
-    measured_pose: BoardPose | null;
-};
+export { emptyBoard, emptyPendingBoard, emptyPosedBoard };
+export type { Board, PendingBoard, PosedBoard };
 
-export const emptyBoard = (): Board => ({
-    name: "",
-    fiducials: {},
-    rough_pose: emptyBoardPose(),
-    measured_pose: null,
-});
-
-export type CheckBoardState = "initial" | "checking" | "pending" | "skipped" | "confirmed";
+export type CheckBoardState = "initial" | "pending" | "posed" | "skipped" | "confirmed";
 export type CheckBoard = {
     state: CheckBoardState;
     initial: Board;
-    pending: Board | null;
+    pending: PendingBoard;
+    posed: PosedBoard | null;
 };
 
 export type Store = CheckBoard & {
@@ -53,7 +49,8 @@ export const store = create<Store>(({ set }) => {
     return {
         state: "initial",
         initial: emptyBoard(),
-        pending: null,
+        pending: emptyPendingBoard(),
+        posed: null,
 
         busy: false,
 

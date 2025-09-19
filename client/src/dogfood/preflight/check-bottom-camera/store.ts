@@ -11,12 +11,14 @@ import type { Matrix3, Vec2 } from "@glimmer/dogfood/common/geometry";
 import type { Result } from "@glimmer/dogfood/common/result";
 
 import { createActivityStore } from "../../stores/framework";
-import type { NozzleXYMeasureOptions } from "../check-secondary-nozzle/store";
+import type { MeasureNozzleXYOptions } from "../common/nozzles";
+
+export type { MeasureNozzleXYOptions };
 
 export type CheckBottomCameraState = "initial" | "calibrating" | "calibrated" | "errored" | "confirmed" | "skipped";
 export type CheckBottomCamera = {
     state: CheckBottomCameraState;
-    options: NozzleXYMeasureOptions;
+    options: MeasureNozzleXYOptions;
     result: CameraCalibrationResult | null;
 };
 
@@ -41,7 +43,7 @@ export type Store = CheckBottomCamera & {
     lastActionWasCalibrate: boolean;
     start: () => Promise<void>;
     calibrate: () => Promise<void>;
-    adjustOptions: (options: NozzleXYMeasureOptions) => Promise<void>;
+    adjustOptions: (options: MeasureNozzleXYOptions) => Promise<void>;
     confirm: () => Promise<void>;
     skip: () => Promise<void>;
     cancel: () => Promise<void>;

@@ -10,12 +10,11 @@ import { element, html, live, nothing } from "@glimmer/lit";
 import { getFormData } from "@glimmer/lit/forms";
 
 import "../../components/host-error";
-import type { NozzleXYMeasureOptions } from "../check-secondary-nozzle/store";
 import { Buttons } from "../components/buttons";
 import "../components/camera-preview";
-
 import { baseStepStyles } from "../components/step-layout";
-import { store, type CameraCalibration, type CameraCalibrationError } from "./store";
+
+import { store, type CameraCalibration, type CameraCalibrationError, type MeasureNozzleXYOptions } from "./store";
 
 @element
 export class DfCheckBottomCamera extends GlimmerElement {
@@ -123,7 +122,7 @@ export class DfCheckBottomCamera extends GlimmerElement {
             </gl-stack>
         </gl-panel>`;
     }
-    private _renderDetectionOptions({ light_sensitivity, diameter }: NozzleXYMeasureOptions) {
+    private _renderDetectionOptions({ light_sensitivity, diameter }: MeasureNozzleXYOptions) {
         return html` <gl-panel slot="sidebar" title="Options" icon="settings">
             <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                 <gl-stack>

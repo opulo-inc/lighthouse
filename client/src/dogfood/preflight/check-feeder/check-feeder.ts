@@ -13,7 +13,7 @@ import { Buttons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import { store, type Feeder } from "./store";
+import { isPresentFeeder, store, type Feeder, type PresentFeeder } from "./store";
 
 @element
 export class DfCheckFeeder extends GlimmerElement {
@@ -21,7 +21,7 @@ export class DfCheckFeeder extends GlimmerElement {
 
     private _state = useSelector(
         this,
-        store.select(({ pending, state, jogger }) => ({ pending, state, jogger })),
+        store.select(({ initial, present, state, jogger }) => ({ initial, present, state, jogger })),
     );
 
     private _buttons = new Buttons(this, store, {
@@ -49,33 +49,34 @@ export class DfCheckFeeder extends GlimmerElement {
     });
 
     protected override render() {
-        const { state, pending, jogger } = this._state.get();
+        const { state, initial, present, jogger } = this._state.get();
         const buttons = this._buttons.render;
 
-        const name = pending.name;
-        const nozzleName = pending.nozzle;
+        const name = initial.name;
+        const nozzleName = initial.nozzle;
 
         const joggerPart = html`<df-jogger
             .jogger=${jogger}
             .adjustPosition=${store.get().adjustPosition}
             name="${nozzleName} nozzle"></df-jogger>`;
-        const pendingPart = this._renderPending(pending);
+
+        const feederPart = this._renderFeeder(present ?? initial);
 
         const parts = {
             initial: [
                 html`<p>Do you want to check the feed position for <strong>${name}</strong>?</p>`,
                 buttons({ skip: true, start: true }),
-                pendingPart,
+                feederPart,
             ],
             checking_presence: [
                 html`<p>Checking presence of <strong>${name}</strong>...</p>`,
                 buttons({ checkPresence: false, moveToPick: false }),
-                pendingPart,
+                feederPart,
             ],
             not_present: [
                 html`<p>Feeder <strong>${name}</strong> is not present, double-check and retry.</p>`,
                 buttons({ checkPresence: true, moveToPick: false }),
-                pendingPart,
+                feederPart,
             ],
             present: [
                 html`<p>
@@ -83,7 +84,7 @@ export class DfCheckFeeder extends GlimmerElement {
                     ${nozzleName} nozzle to the pick location.
                 </p>`,
                 buttons({ checkPresence: true, moveToPick: true }),
-                pendingPart,
+                feederPart,
             ],
             pending: [
                 html`<p>
@@ -92,7 +93,7 @@ export class DfCheckFeeder extends GlimmerElement {
                 </p>`,
                 buttons({ confirm: true }),
                 joggerPart,
-                pendingPart,
+                feederPart,
             ],
             confirmed: nothing,
             skipped: nothing,
@@ -101,8 +102,13 @@ export class DfCheckFeeder extends GlimmerElement {
         return html` <df-step-layout title="Check feeder"> ${parts} </df-step-layout> `;
     }
 
-    private _renderPending({ name, nozzle, present, position, part }: Feeder) {
-        const [x, y, z] = position ?? [0, 0, 0];
+    private _renderFeeder(feeder: Feeder | PresentFeeder) {
+        const isPresent = isPresentFeeder(feeder);
+        const initial = isPresent ? feeder.initial : feeder;
+
+        const { name, nozzle, part } = initial;
+
+        const [x, y, z] = feeder.position ?? [0, 0, 0];
 
         return html`<gl-panel part="pending" title="Feeder" icon="mystery">
             <gl-stack>
@@ -110,7 +116,7 @@ export class DfCheckFeeder extends GlimmerElement {
                     <gl-text-input readonly value="${name}"></gl-text-input>
                 </gl-field>
                 <gl-field label="Present">
-                    <gl-text-input readonly value="${present ? "yes" : "no"}"></gl-text-input>
+                    <gl-text-input readonly value="${isPresent ? "yes" : "no"}"></gl-text-input>
                 </gl-field>
                 <gl-field label="Nozzle">
                     <gl-text-input readonly value="${nozzle}"></gl-text-input>

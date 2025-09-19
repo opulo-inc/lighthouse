@@ -8,22 +8,20 @@ import { create } from "@glimmer/common/yrsa";
 
 import { type Vec2 } from "@glimmer/dogfood/common/geometry";
 import { createActivityStore } from "../../stores/framework";
-import { emptyBoard, type Board } from "../check-board/store";
+import { emptyBoard, type Board } from "../common/boards";
+import { emptyFiducial, type Fiducial, type MeasureFiducialOptions, type PendingFiducial } from "../common/fiducials";
 import { emptyJoggerXY, type JoggerXY } from "../common/jogger";
-import {
-    emptyFiducial,
-    type Fiducial,
-    type FiducialMeasureOptions,
-    type FiducialMeasureResult,
-} from "../common/measure-fiducial-workflow";
-import type { MeasureWorkflowState } from "../common/measure-workflow";
+import type { MeasureResult } from "../common/measurement";
 
-export type { Fiducial, FiducialMeasureOptions, FiducialMeasureResult, MeasureWorkflowState };
+export type { Fiducial };
+
+export type CheckBoardFiducialState = "initial" | "preparing" | "pending" | "measuring" | "measured" | "confirmed";
 
 export type CheckBoardFiducial = {
-    state: MeasureWorkflowState;
-    pending: Fiducial;
-    result: FiducialMeasureResult | null;
+    state: CheckBoardFiducialState;
+    initial: Fiducial;
+    pending: PendingFiducial;
+    result: MeasureResult | null;
     jogger: JoggerXY;
     board: Board;
 };
@@ -33,7 +31,7 @@ export type Store = CheckBoardFiducial & {
     lastActionWasMeasure: boolean;
     prepare: () => Promise<void>;
     measure: () => Promise<void>;
-    adjustOptions: (options: FiducialMeasureOptions) => Promise<void>;
+    adjustOptions: (options: MeasureFiducialOptions) => Promise<void>;
     adjustPosition: (xy: Vec2) => Promise<void>;
     confirm: () => Promise<void>;
     cancel: () => Promise<void>;
@@ -54,9 +52,12 @@ export const store = create<Store>(({ set }) => {
         });
     });
 
+    const initial = emptyFiducial();
+
     return {
         state: "initial",
-        pending: emptyFiducial(),
+        initial: initial,
+        pending: { initial: initial, position: initial.position, options: initial.options },
         result: null,
         jogger: emptyJoggerXY(),
         board: emptyBoard(),
@@ -66,7 +67,7 @@ export const store = create<Store>(({ set }) => {
 
         prepare: async () => await run("prepare"),
         measure: async () => await run("measure"),
-        adjustOptions: async (options: FiducialMeasureOptions) => await run("adjust_options", { options }),
+        adjustOptions: async (options) => await run("adjust_options", { options }),
         adjustPosition: async (xy: Vec2) => await run("adjust_position", { xy }),
         confirm: async () => await run("confirm"),
         cancel: async () => await run("cancel"),

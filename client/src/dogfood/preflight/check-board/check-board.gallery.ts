@@ -7,15 +7,17 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import { emptyBoardPose } from "@glimmer/dogfood/common/pnp";
+import { emptyBoard, emptyPosedBoard, store, type Board, type PosedBoard } from "./store";
+
 import "./check-board";
-import { store, type Board } from "./store";
 
 const exampleBoard: Board = {
+    ...emptyBoard(),
     name: "Example",
-    fiducials: {},
-    rough_pose: emptyBoardPose(),
-    measured_pose: emptyBoardPose(),
+};
+
+const examplePosedBoard: PosedBoard = {
+    ...emptyPosedBoard(exampleBoard),
 };
 
 export default {
@@ -27,9 +29,9 @@ export default {
             return html`<df-check-board></df-check-board>`;
         },
     },
-    pending: {
+    posed: {
         setup() {
-            store.set({ ...store.getInitial(), state: "pending", initial: exampleBoard, pending: exampleBoard });
+            store.set({ ...store.getInitial(), state: "posed", initial: exampleBoard, posed: examplePosedBoard });
         },
         render() {
             return html`<df-check-board></df-check-board>`;

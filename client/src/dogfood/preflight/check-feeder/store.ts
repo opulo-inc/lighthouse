@@ -9,23 +9,10 @@ import { create } from "@glimmer/common/yrsa";
 import type { Vec3 } from "@glimmer/dogfood/common/geometry";
 
 import { createActivityStore } from "../../stores/framework";
+import { emptyFeeder, isPresentFeeder, type Feeder, type PresentFeeder } from "../common/feeders";
 import { emptyJoggerXYZ, type JoggerXYZ } from "../common/jogger";
 
-export type Feeder = {
-    name: string;
-    nozzle: string;
-    present: boolean;
-    position: Vec3 | null;
-    part: string;
-};
-
-export const emptyFeeder = (): Feeder => ({
-    name: "",
-    nozzle: "",
-    present: false,
-    position: null,
-    part: "",
-});
+export { isPresentFeeder, type Feeder, type PresentFeeder };
 
 export type CheckFeederState =
     | "initial"
@@ -38,7 +25,8 @@ export type CheckFeederState =
 
 export type CheckFeeder = {
     state: CheckFeederState;
-    pending: Feeder;
+    initial: Feeder;
+    present: PresentFeeder | null;
     jogger: JoggerXYZ;
 };
 
@@ -66,7 +54,8 @@ export const store = create<Store>(({ set }) => {
 
     return {
         state: "initial",
-        pending: emptyFeeder(),
+        initial: emptyFeeder(),
+        present: null,
         jogger: emptyJoggerXYZ(),
 
         busy: false,

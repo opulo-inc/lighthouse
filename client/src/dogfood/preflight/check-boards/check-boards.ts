@@ -14,9 +14,9 @@ import { renderTable } from "@glimmer/workbenches/base";
 import { Buttons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
 
+import { store, type Board } from "./store";
+
 import "../check-board/check-board";
-import type { Board } from "../check-board/store";
-import { store } from "./store";
 
 @element
 export class DfCheckBoards extends GlimmerElement {
@@ -33,7 +33,14 @@ export class DfCheckBoards extends GlimmerElement {
 
     private _state = useSelector(
         this,
-        store.select(({ state, boards }) => ({ state, boards })),
+        store.select(
+            ({
+                state,
+                pending: {
+                    initial: { boards },
+                },
+            }) => ({ state, boards }),
+        ),
     );
 
     private _buttons = new Buttons(this, store, {
@@ -68,7 +75,7 @@ export class DfCheckBoards extends GlimmerElement {
             skipped: nothing,
         }[state];
 
-        return html` <df-step-layout title="Check boards"> ${parts} </df-step-layout> `;
+        return html`<df-step-layout title="Check boards"> ${parts} </df-step-layout>`;
     }
 
     private _renderBoardsTable(boards: Record<string, Board>) {
@@ -81,7 +88,7 @@ export class DfCheckBoards extends GlimmerElement {
                 { text: "Z", align: "right" },
                 { text: "Rotation", align: "right" },
             ],
-            body: Object.values(boards).map(({ name, fiducials, measured_pose }) => {
+            body: Object.values(boards).map(({ name, fiducials, pose }) => {
                 // TODO: Derive these values from the measured pose.
                 const measuredXYZ: Vec3 = [1, 2, 3];
                 const measuredRotation = 0;

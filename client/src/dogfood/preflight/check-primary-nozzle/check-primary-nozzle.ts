@@ -12,8 +12,7 @@ import { Buttons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import type { NozzleXYZ } from "../common/measure-nozzle-workflow";
-import { store } from "./store";
+import { store, type PendingNozzleXYZ } from "./store";
 
 @element
 export class DfCheckPrimaryNozzle extends GlimmerElement {
@@ -21,7 +20,7 @@ export class DfCheckPrimaryNozzle extends GlimmerElement {
 
     private _state = useSelector(
         this,
-        store.select(({ state, initial, name, jogger }) => ({ state, initial, name, jogger })),
+        store.select(({ state, pending, name, jogger }) => ({ state, pending, name, jogger })),
     );
 
     private _buttons = new Buttons(this, store, {
@@ -40,10 +39,10 @@ export class DfCheckPrimaryNozzle extends GlimmerElement {
     });
 
     override render() {
-        const { state, initial, name, jogger } = this._state.get();
+        const { state, pending, name, jogger } = this._state.get();
         const buttons = this._buttons.render;
 
-        const pendingPart = this._renderPending(initial);
+        const pendingPart = this._renderPending(pending);
         const joggerPart = html`<df-jogger
             .jogger=${jogger}
             .adjustPosition=${store.get().adjustPosition}
@@ -75,9 +74,7 @@ export class DfCheckPrimaryNozzle extends GlimmerElement {
         return html`<df-step-layout title="Primary nozzle"> ${parts} </df-step-layout>`;
     }
 
-    private _renderPending({ name, position }: NozzleXYZ) {
-        const [x, y, z] = position ?? [0, 0, 0];
-
+    private _renderPending({ initial: { name }, position: [x, y, z] }: PendingNozzleXYZ) {
         return html`<gl-panel part="pending" title="Nozzle offset" icon="mystery">
             <gl-stack>
                 <gl-field label="Name">

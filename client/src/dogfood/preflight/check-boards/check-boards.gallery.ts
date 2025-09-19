@@ -7,22 +7,28 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import { emptyBoardPose } from "../../common/pnp";
-import type { Board } from "../check-board/store";
+import { emptyBoard, store, type PendingBoards } from "./store";
+
 import "./check-boards";
-import { store } from "./store";
 
-const exampleBoard: Board = {
-    name: "Example",
-    fiducials: {},
-    rough_pose: emptyBoardPose(),
-    measured_pose: emptyBoardPose(),
-};
-
-const exampleBoards = {
-    first: exampleBoard,
-    second: exampleBoard,
-    third: exampleBoard,
+const examplePendingBoards: PendingBoards = {
+    initial: {
+        boards: {
+            first: {
+                ...emptyBoard(),
+                name: "Example 1",
+            },
+            second: {
+                ...emptyBoard(),
+                name: "Example 2",
+            },
+            third: {
+                ...emptyBoard(),
+                name: "Example 3",
+            },
+        },
+    },
+    boards: {},
 };
 
 export default {
@@ -31,7 +37,7 @@ export default {
             store.set({
                 ...store.getInitial(),
                 state: "initial",
-                boards: exampleBoards,
+                pending: examplePendingBoards,
             });
         },
         render() {

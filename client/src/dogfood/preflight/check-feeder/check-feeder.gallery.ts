@@ -7,8 +7,9 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import "./check-feeder";
 import { store, type Feeder } from "./store";
+
+import "./check-feeder";
 
 const exampleFeeder: Feeder = {
     name: "example:1",

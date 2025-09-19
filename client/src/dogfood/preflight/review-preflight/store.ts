@@ -7,12 +7,14 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
-import type { Board } from "../check-board/store";
-import type { Feeder } from "../check-feeder/store";
+import type { ConfirmedBoard } from "../common/boards";
+import type { ConfirmedFeeder } from "../common/feeders";
+
+export type { ConfirmedBoard, ConfirmedFeeder };
 
 export type ReviewPreflight = {
-    feeders: Record<string, Feeder>;
-    boards: Record<string, Board>;
+    feeders: Record<string, ConfirmedFeeder>;
+    boards: Record<string, ConfirmedBoard>;
 };
 
 export type Store = ReviewPreflight & {

@@ -6,17 +6,15 @@
 
 import { useSelector } from "@glimmer/common/yrsa";
 import { GlDialog, GlimmerElement } from "@glimmer/elements";
+import tableStyles from "@glimmer/elements/table/table.styles";
 import { css, element, html } from "@glimmer/lit";
+import { renderTable } from "@glimmer/workbenches/base";
 
 import { Buttons } from "../components/buttons";
 import "../components/camera-preview";
-
-import tableStyles from "@glimmer/elements/table/table.styles";
-import { renderTable } from "@glimmer/workbenches/base";
-import type { Board } from "../check-board/store";
-import type { Feeder } from "../check-feeder/store";
 import { baseStepStyles } from "../components/step-layout";
-import { store } from "./store";
+
+import { store, type ConfirmedBoard, type ConfirmedFeeder } from "./store";
 
 @element
 export class DfReviewPreflight extends GlimmerElement {
@@ -75,25 +73,22 @@ export class DfReviewPreflight extends GlimmerElement {
         `;
     }
 
-    private _renderFeedersTable(feeders: Record<string, Feeder>) {
+    private _renderFeedersTable(feeders: Record<string, ConfirmedFeeder>) {
         return renderTable({
             headers: [
                 "Name",
                 "Part",
                 "Nozzle",
-                "Present",
                 { text: "X", align: "right" },
                 { text: "Y", align: "right" },
                 { text: "Z", align: "right" },
                 "",
             ],
-            body: Object.values(feeders).map(({ name, part, nozzle, present, position }) => {
-                const [x, y, z] = position ?? [0, 0, 0];
+            body: Object.values(feeders).map(({ initial: { name, part, nozzle }, position: [x, y, z] }) => {
                 return html`<tr>
                     <td>${name}</td>
                     <td>${part}</td>
                     <td>${nozzle}</td>
-                    <td>${present}</td>
                     <td align="right">
                         <code>${x.toFixed(2)}</code>
                     </td>
@@ -103,7 +98,6 @@ export class DfReviewPreflight extends GlimmerElement {
                     <td align="right">
                         <code>${z.toFixed(2)}</code>
                     </td>
-
                     <td align="right">
                         <gl-button
                             name="moveNozzleToFeeder"
@@ -126,45 +120,52 @@ export class DfReviewPreflight extends GlimmerElement {
         });
     }
 
-    private _renderBoardsAndFiducialsTable(boards: Record<string, Board>) {
+    private _renderBoardsAndFiducialsTable(boards: Record<string, ConfirmedBoard>) {
         return renderTable({
             headers: ["Board", "Fiducial", { text: "X", align: "right" }, { text: "Y", align: "right" }, ""],
-            body: Object.values(boards).map((board) => {
-                return Object.values(board.fiducials).map(({ name, position: [x, y] }) => {
-                    return html`<tr>
-                        <td>${board.name}</td>
-                        <td>${name}</td>
-                        <td align="right">
-                            <code>${x.toFixed(2)}</code>
-                        </td>
-                        <td align="right">
-                            <code>${y.toFixed(2)}</code>
-                        </td>
+            body: Object.values(boards).map(
+                ({
+                    posed: {
+                        fiducials,
+                        initial: { name: board_name },
+                    },
+                }) => {
+                    return Object.values(fiducials).map(({ initial: { name: fiducial_name }, position: [x, y] }) => {
+                        return html`<tr>
+                            <td>${board_name}</td>
+                            <td>${fiducial_name}</td>
+                            <td align="right">
+                                <code>${x.toFixed(2)}</code>
+                            </td>
+                            <td align="right">
+                                <code>${y.toFixed(2)}</code>
+                            </td>
 
-                        <td align="right">
-                            <gl-button
-                                name="moveHeadToFiducal"
-                                title="Move head to fiducial"
-                                data-board-name=${board.name}
-                                data-fiducial-name=${name}
-                                action
-                                icon="filter_center_focus"></gl-button>
-                            <gl-button
-                                name="moveNozzleToFiducial"
-                                title="Move primary nozzle to fiducial"
-                                data-board-name=${board.name}
-                                data-fiducial-name=${name}
-                                action
-                                icon="distance"></gl-button>
-                        </td>
-                    </tr>`;
-                });
-            }),
+                            <td align="right">
+                                <gl-button
+                                    name="moveHeadToFiducal"
+                                    title="Move head to fiducial"
+                                    data-board-name=${board_name}
+                                    data-fiducial-name=${fiducial_name}
+                                    action
+                                    icon="filter_center_focus"></gl-button>
+                                <gl-button
+                                    name="moveNozzleToFiducial"
+                                    title="Move primary nozzle to fiducial"
+                                    data-board-name=${board_name}
+                                    data-fiducial-name=${fiducial_name}
+                                    action
+                                    icon="distance"></gl-button>
+                            </td>
+                        </tr>`;
+                    });
+                },
+            ),
             buttonClickHandler: async ({ source }) => {
                 const action = source.name;
                 const boardName = source.dataset["boardName"];
                 const fiducialName = source.dataset["fiducialName"];
-                console.log({ action, boardName, fiducialName });
+
                 if (!boardName || !fiducialName) {
                     return;
                 }
