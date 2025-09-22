@@ -8,14 +8,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import override
 
-from glimmer.dogfood.app.job.job import Job
 from glimmer.dogfood.framework import BaseActivity
 
-from .job import ConfigureJobActivity, JobConfig
+from .config import JobConfig
 from .preflight import PreflightActivity, PreflightSequence
 from .preflight.pnp_provider import Provider as PreflightProvider
 from .preflight.preflight import Preflight
 from .provider import AppProvider
+from .setup_job import SetupJobActivity
 
 
 @dataclass(kw_only=True)
@@ -34,8 +34,8 @@ class MainActivity(BaseActivity):
     @override
     def on_resume(self) -> None:
         self.navigator.push(
-            lambda: ConfigureJobActivity(
-                config=self.job_config,
+            lambda: SetupJobActivity(
+                job_config=self.job_config,
                 # TODO: It might make sense in the future to make it where the application can resolve activities by
                 # name, allowing `self.navigator.push("preflight")`, avoiding the need to pass a function. This works
                 # well enough for now.
@@ -50,9 +50,10 @@ class MainActivity(BaseActivity):
             pnp=self.provider.pnp,
             feeders=self.provider.photon_feeders,
         )
-        # TODO: Is this necessary??
-        job = Job(config=self.job_config)
-        preflight = Preflight.create_from_job_and_pnp(job=job, pnp=self.provider.pnp)
+        preflight = Preflight.create_from_job_config_and_pnp(
+            job_config=self.job_config,
+            pnp=self.provider.pnp,
+        )
         preflight_sequence = PreflightSequence(provider=provider, preflight=preflight)
 
         self.navigator.replace(

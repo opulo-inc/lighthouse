@@ -9,11 +9,13 @@ This tests a full, simulated run through preflight and each of its steps.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2, Vec3
-from glimmer.dogfood.app.job import Job, JobConfig
+from glimmer.dogfood.app.config import JobConfig
 from glimmer.dogfood.app.provider import AppProvider
 from glimmer.dogfood.app.settings import Settings
 from glimmer.dogfood.framework import ApplicationScenario, is_err, is_ok
@@ -64,11 +66,6 @@ def job_config() -> JobConfig:
 
 
 @pytest.fixture
-def job(job_config) -> Job:
-    return Job(config=job_config)
-
-
-@pytest.fixture
 def app_provider(simulator, virtual_serial_simulator_machineio, job_config) -> AppProvider:
     machineio = virtual_serial_simulator_machineio
 
@@ -113,8 +110,8 @@ def provider(app_provider) -> Provider:
 
 
 @pytest.fixture
-def preflight(pnp, job) -> Preflight:
-    return Preflight.create_from_job_and_pnp(pnp=pnp, job=job)
+def preflight(pnp, job_config) -> Preflight:
+    return Preflight.create_from_job_config_and_pnp(pnp=pnp, job_config=job_config)
 
 
 @pytest.fixture
@@ -639,17 +636,17 @@ def test_skip_feeder(
 def test_skip_board(
     app: ApplicationScenario,
     provider: Provider,
-    job: Job,
+    preflight: Preflight,
     homed_pnp: PickAndPlace,
 ):
     # Tests that skipping non-required boards still completes the boards step.
 
-    # Preset calculated poses
-    job_board = job.boards["ring-light"]
-    job_board.measured_pose = job_board.rough_pose
+    # Set pre-calculated pose for boards
+    boards = []
+    for board in preflight.boards.boards.values():
+        boards.append(replace(board, pose=board.rough_pose))
 
-    # Create preflight with pre-calculated poses
-    preflight = Preflight.create_from_job_and_pnp(pnp=homed_pnp, job=job)
+    preflight.boards = preflight.boards.with_boards(boards)
 
     # Create check boards and make sure it picked up that board poses are already set
     check_boards = CheckBoards(

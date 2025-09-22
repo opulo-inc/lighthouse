@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from glimmer.dogfood.app.job import Job
+from glimmer.dogfood.app.config.job_config import JobConfig
 from glimmer.pnp import PickAndPlace
 
 from . import pnp_adapters
@@ -47,31 +47,33 @@ class Preflight:
     confirmed_boards: ConfirmedBoards | None = None
 
     @classmethod
-    def create_from_job_and_pnp(cls, job: Job, pnp: PickAndPlace) -> Preflight:
+    def create_from_job_config_and_pnp(cls, job_config: JobConfig, pnp: PickAndPlace) -> Preflight:
         return Preflight(
             visual_home=pnp_adapters.create_visual_home(pnp),
             feeders=Feeders().with_feeders(
-                create_feeders_from_job(job),
+                create_feeders_from_job_config(job_config),
             ),
             boards=Boards().with_boards(
-                create_boards_from_job(job),
+                create_boards_from_job_config(job_config),
             ),
             primary_nozzle=pnp_adapters.create_primary_nozzle(pnp),
             secondary_nozzle=pnp_adapters.create_secondary_nozzle(pnp),
         )
 
 
-def create_boards_from_job(configure_job: Job) -> Sequence[Board]:
+def create_boards_from_job_config(job_config: JobConfig) -> Sequence[Board]:
     boards: list[Board] = []
 
-    for b in configure_job.enabled_boards.values():
+    for b in job_config.enabled_boards.values():
+        rough_pose = b.rough_pose
+
         fids = {}
         for f in b.enabled_fiducials.values():
             fid = Fiducial(
                 name=f.name,
                 board_name=b.name,
                 board_position=f.position,
-                position=b.get_rough_fiducial_pose(f.name).world_position,
+                position=rough_pose.board_to_world(f.position),
                 options=MeasureFiducialOptions(
                     light_sensitivity=f.light_sensitivity,
                     diameter=f.diameter,
@@ -79,11 +81,15 @@ def create_boards_from_job(configure_job: Job) -> Sequence[Board]:
             )
             fids[fid.name] = fid
 
+        # TODO: Having the placements available in preflight is useful for the preflight review step, eventually we
+        # should copy over basic info about placements.
+
         boards.append(
             Board(
                 name=b.name,
                 rough_pose=b.rough_pose,
-                pose=b.measured_pose,
+                # TODO: Eventually, this should allow loading a previously-measured pose, making the board location
+                # step optional.
                 fiducials=fids,
             )
         )
@@ -91,14 +97,14 @@ def create_boards_from_job(configure_job: Job) -> Sequence[Board]:
     return boards
 
 
-def create_feeders_from_job(configure_job: Job) -> Sequence[Feeder]:
+def create_feeders_from_job_config(job_config: JobConfig) -> Sequence[Feeder]:
     feeders: list[Feeder] = []
 
-    for f in configure_job.config.enabled_feeders.values():
+    for f in job_config.enabled_feeders.values():
         if f.part_name is None:
             continue
 
-        nozzle = configure_job.config.parts[f.part_name].nozzle
+        nozzle = job_config.parts[f.part_name].nozzle
 
         feeders.append(
             Feeder(

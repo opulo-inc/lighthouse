@@ -20,13 +20,12 @@ from glimmer.common.canvas2d import IImageBitmap, SupportsToImage
 from glimmer.common.canvas2d.types import SupportsImageEncoding
 from glimmer.common.geometry import Angle, OBBox2, Vec2, Vec3
 from glimmer.common.geometry.camera_pose import CameraPose
+from glimmer.dogfood.app.config.job_config import JobConfig, PartConfig
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.part_alignment import PartAlignmentResult
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.pnp.visual_seeker import VisualSeekResult
 from glimmer.vision import Checkpoint, VisionImage
-
-from .job_config import JobConfig, PartConfig
 
 
 @dataclass(kw_only=True)

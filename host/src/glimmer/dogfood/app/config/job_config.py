@@ -13,6 +13,7 @@ from glimmer.common import app_paths, logging
 from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import Angle, Vec2, Vec3
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeederConfig
+from glimmer.pnp.board_pose import BoardPose
 
 _log = logging.bind(prefix="job-config")
 _default_config_root: Final[Path] = app_paths.config() / "dogfood"
@@ -142,6 +143,20 @@ class BoardConfig:
         )
 
         return board
+
+    @property
+    def rough_pose(self) -> BoardPose:
+        position = self.rough_position or Vec2.zero()
+        rotation = self.rough_rotation or Angle(degrees=0)
+        return BoardPose.create_from_position_and_rotation(position=position, rotation=rotation)
+
+    @property
+    def enabled_fiducials(self) -> dict[str, FiducialConfig]:
+        return {name: fiducial for name, fiducial in self.fiducials.items() if fiducial.is_enabled}
+
+    @property
+    def enabled_placements(self) -> dict[str, PlacementConfig]:
+        return {name: placement for name, placement in self.placements.items() if placement.is_enabled}
 
 
 @dataclass(kw_only=True, slots=True)

@@ -7,10 +7,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from glimmer.common.geometry import Angle
+from glimmer.dogfood.app.config.job_config import BoardConfig, FiducialConfig, JobConfig, PartConfig, PlacementConfig
 from glimmer.pnp.board_pose import BoardPose
 from glimmer.pnp.placement_pose import PlacementPose
 
-from .job_config import BoardConfig, FiducialConfig, JobConfig, PartConfig, PlacementConfig
 from .job_report import JobReport
 
 

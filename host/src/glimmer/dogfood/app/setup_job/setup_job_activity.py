@@ -10,46 +10,45 @@ from dataclasses import dataclass
 from typing import override
 
 from glimmer.common.geometry import Vec3
+from glimmer.dogfood.app.config.job_config import JobConfig
 from glimmer.dogfood.framework import BaseActivity, action
-
-from .job_config import JobConfig
 
 
 @dataclass(kw_only=True)
-class ConfigureJobActivity(BaseActivity):
-    config: JobConfig
+class SetupJobActivity(BaseActivity):
+    job_config: JobConfig
     go_to_preflight: Callable[[], None]
 
     @property
     @override
     def state(self):
         return dict(
-            config=self.config,
+            config=self.job_config,
         )
 
     @action
     def set_board_enabled(self, *, board_name: str, enabled: bool):
-        self.config.boards[board_name].is_enabled = enabled
+        self.job_config.boards[board_name].is_enabled = enabled
 
     @action
     def set_fiducial_enabled(self, *, board_name: str, fiducial_name: str, enabled: bool):
-        self.config.boards[board_name].fiducials[fiducial_name].is_enabled = enabled
+        self.job_config.boards[board_name].fiducials[fiducial_name].is_enabled = enabled
 
     @action
     def set_placement_enabled(self, *, board_name: str, placement_name: str, enabled: bool):
-        self.config.boards[board_name].placements[placement_name].is_enabled = enabled
+        self.job_config.boards[board_name].placements[placement_name].is_enabled = enabled
 
     @action
     def set_feeder_enabled(self, *, feeder_name: str, enabled: bool):
-        self.config.feeders[feeder_name].is_enabled = enabled
+        self.job_config.feeders[feeder_name].is_enabled = enabled
 
     @action
     def set_feeder_part(self, *, feeder_name: str, part_name: str):
-        self.config.feeders[feeder_name].part_name = part_name
+        self.job_config.feeders[feeder_name].part_name = part_name
 
     @action
     def set_feeder_pick_xyz(self, *, feeder_name: str, pick_xyz: Vec3):
-        self.config.feeders[feeder_name].pick_xyz = Vec3(pick_xyz)
+        self.job_config.feeders[feeder_name].pick_xyz = Vec3(pick_xyz)
 
     @action
     def start_preflight(self):
