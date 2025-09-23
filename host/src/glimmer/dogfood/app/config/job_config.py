@@ -144,6 +144,10 @@ class BoardConfig:
     def enabled_placements(self) -> dict[str, PlacementConfig]:
         return {name: placement for name, placement in self.placements.items() if placement.is_enabled}
 
+    @property
+    def placeable_placements(self) -> dict[str, PlacementConfig]:
+        return {name: placement for name, placement in self.placements.items() if placement.is_placeable}
+
 
 @dataclass(kw_only=True, slots=True)
 class FiducialConfig:
