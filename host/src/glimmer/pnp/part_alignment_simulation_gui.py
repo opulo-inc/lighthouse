@@ -11,7 +11,7 @@ from typing import cast
 import cv2
 import numpy as np
 
-from glimmer.simulator import PartInfo, Simulator
+from glimmer.simulator import PartDefinition, Simulator
 from glimmer.vision import VisionImage
 
 from .part_alignment_simulation import simulate_once
@@ -20,7 +20,7 @@ from .vision.part_detection import PartDetector
 
 def _main():
     win = "window"
-    all_parts = [*PartInfo.list()]
+    all_parts = [*PartDefinition.list()]
     simulator = Simulator()
 
     def update(*args, **kwargs):

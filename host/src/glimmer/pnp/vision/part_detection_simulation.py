@@ -34,7 +34,7 @@ def simulate_once(
     left_nozzle.move_to_camera()
 
     if part is not None:
-        left_nozzle.attach_part(part, offset=pick_offset, rotation=pick_rotation)
+        left_nozzle.attach_part(definition=part, offset=pick_offset, rotation=pick_rotation)
 
     left_nozzle.runout_circle, left_nozzle.runout_phase = nozzle_runout
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from glimmer.common import logging
 from glimmer.common.geometry import AngleOrDegrees, Vec2Like
-from glimmer.simulator import BoardInfo, Simulator
+from glimmer.simulator import BoardDefinition, Simulator
 from glimmer.vision import Annotator
 
 from . import reference_data
@@ -29,7 +29,7 @@ class SimulatedRobot(SimulatedCameraRobot):
 
 def simulate_once(
     *,
-    board: BoardInfo | str,
+    board: BoardDefinition | str,
     placement_poses: dict[str, PlacementPose],
     fiducial_world_positions: dict[str, Vec2Like],
     board_position: Vec2Like = (0, 0),
@@ -41,10 +41,9 @@ def simulate_once(
     if simulator is None:
         simulator = Simulator()
 
-    if isinstance(board, str):
-        board = BoardInfo.load(board)
+    board = BoardDefinition.create(board)
 
-    simulator.lumen.add_board(board, position=board_position, rotation=board_rotation)
+    simulator.lumen.add_board(definition=board, position=board_position, rotation=board_rotation)
     robot = SimulatedRobot(simulator_=simulator)
 
     seeker = robot.create_fiducial_seeker()

@@ -10,6 +10,7 @@ import pytest
 
 import glimmer.simulator as sim
 from glimmer.common.geometry import TupleXYZ, Vec2
+from glimmer.common.itertools_ext import first
 
 from .pnp import PickAndPlace
 from .pnp_simulation import create_pnp_with_simulator
@@ -66,7 +67,7 @@ def test_calibrate_nozzle_offset(lumen: sim.Lumen, homed_pnp: PickAndPlace, save
 def test_pick_part(lumen: sim.Lumen, homed_pnp: PickAndPlace):
     pnp = homed_pnp
 
-    lumen.add_part("SOT-223", position=lumen.datum_xy())
+    lumen.add_part(definition="SOT-223", position=lumen.datum_xy())
 
     (x, y), z = lumen.datum_xy(), pnp.settings.workplane_z + 1
     pnp.pick_part("left", x, y, z)
@@ -78,7 +79,7 @@ def test_pick_part(lumen: sim.Lumen, homed_pnp: PickAndPlace):
 def test_place_part(lumen: sim.Lumen, homed_pnp: PickAndPlace):
     pnp = homed_pnp
 
-    lumen.left_nozzle.attach_part("SOT-223")
+    lumen.left_nozzle.attach_part(definition="SOT-223")
 
     pnp.set_has_part("left")
 
@@ -89,14 +90,14 @@ def test_place_part(lumen: sim.Lumen, homed_pnp: PickAndPlace):
 
     assert lumen.left_nozzle.part() is None
     assert len(lumen.parts) == 1
-    part = lumen.parts[0]
+    part = first(lumen.parts.values())
     assert part.xy() == lumen.datum_xy()
 
 
 def test_align_part_simple(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug_image_name):
     pnp = homed_pnp
 
-    lumen.left_nozzle.attach_part("SOT-223")
+    lumen.left_nozzle.attach_part(definition="SOT-223")
     pnp.set_has_part("left")
 
     detector = PartDetector(part_diameter_mm=200, light_sensitivity=0.01)
@@ -122,7 +123,7 @@ def test_align_part_simple(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug
 def test_align_part_with_offsets(lumen: sim.Lumen, homed_pnp: PickAndPlace, save_debug_image_name):
     pnp = homed_pnp
 
-    lumen.left_nozzle.attach_part("SOT-223", offset=(1, -1), rotation=-15)
+    lumen.left_nozzle.attach_part(definition="SOT-223", offset=(1, -1), rotation=-15)
     pnp.set_has_part("left")
 
     detector = PartDetector(part_diameter_mm=200, light_sensitivity=0.01)
@@ -152,7 +153,7 @@ def test_pick_align_place_simple(lumen: sim.Lumen, homed_pnp: PickAndPlace, save
     place_xyz = pick_xyz
 
     # Pick
-    lumen.add_part("SOT-223", position=lumen.datum_xy())
+    lumen.add_part(definition="SOT-223", position=lumen.datum_xy())
 
     pnp.pick_part("left", *pick_xyz)
 
@@ -174,7 +175,7 @@ def test_pick_align_place_simple(lumen: sim.Lumen, homed_pnp: PickAndPlace, save
     assert lumen.left_nozzle.part() is None, "simulator should indicate no part on nozzle"
     assert len(lumen.parts) == 1, "simulator should show one part in workspace"
 
-    part = lumen.parts[0]
+    part = first(lumen.parts.values())
     assert part.xy() == pytest.approx(lumen.datum_xy(), 1e-1), "part should be placed on the datum board"
     assert part.r().degrees == pytest.approx(45, 1e-1), "part should be rotated 45 degrees"
 
@@ -186,7 +187,7 @@ def test_pick_align_place_with_offsets(lumen: sim.Lumen, homed_pnp: PickAndPlace
     place_xyz = pick_xyz
 
     # Pick
-    lumen.add_part("SOT-223", position=lumen.datum_xy() + Vec2(-1, 1), rotation=-10)
+    lumen.add_part(definition="SOT-223", position=lumen.datum_xy() + Vec2(-1, 1), rotation=-10)
     pnp.pick_part("left", *pick_xyz)
 
     # Align
@@ -200,6 +201,6 @@ def test_pick_align_place_with_offsets(lumen: sim.Lumen, homed_pnp: PickAndPlace
     pnp.place_posed_part("left", *place_xyz)
 
     # Check
-    part = lumen.parts[0]
+    part = first(lumen.parts.values())
     assert part.xy() == pytest.approx(lumen.datum_xy(), 1e-1), "part should be placed on the datum board"
     assert part.r().degrees == pytest.approx(45, 1e-1), "part should be rotated 45 degrees"

@@ -47,8 +47,10 @@ def simulate_once(
         simulator = Simulator()
 
     left_nozzle = simulator.lumen.left_nozzle
+
     if part is not None:
-        left_nozzle.attach_part(part, offset=pick_offset, rotation=pick_rotation)
+        left_nozzle.attach_part(definition=part, offset=pick_offset, rotation=pick_rotation)
+
     left_nozzle.runout_circle, left_nozzle.runout_phase = nozzle_runout
     robot = SimulatedRobot(simulator_=simulator, nozzle_=left_nozzle)
 
