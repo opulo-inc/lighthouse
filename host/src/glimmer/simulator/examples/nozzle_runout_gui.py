@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from glimmer.common.geometry import Vec2
-from glimmer.simulator import PartInfo, Simulator
+from glimmer.simulator import PartDefinition, Simulator
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
     visualizer = simulator.visualizer
     lumen = simulator.lumen
     nozzle = lumen.left_nozzle
-    all_parts = [None, *PartInfo.list()]
+    all_parts = [None, *PartDefinition.list()]
 
     win = "window"
 
@@ -48,7 +48,7 @@ def main():
         if part is None:
             nozzle.clear_part()
         else:
-            nozzle.attach_part(part, offset=(pick_x, pick_y), rotation=pick_a)
+            nozzle.attach_part(definition=part, offset=(pick_x, pick_y), rotation=pick_a)
 
         nozzle.move_r(a)
         nozzle.move_xy(lumen.bottom_camera_xyz().xy + Vec2(x, y))

@@ -56,7 +56,7 @@ def render_nozzle_with_part_example():
 
     n.move_to_camera()
     n.move_r(20)
-    n.attach_part("R_0603_1608Metric")
+    n.attach_part(definition="R_0603_1608Metric")
 
     rendered = v.render_bottom()
 
@@ -68,7 +68,7 @@ def render_board_example():
     v, m = sim.visualizer, sim.lumen
     v.context.debug_markers_enabled = True
 
-    m.add_board("hydrogen", position=(250, 200), rotation=0)
+    m.add_board(definition="hydrogen", position=(250, 200), rotation=0)
 
     rendered = v.render_board()
 
@@ -83,7 +83,7 @@ def render_part_top_example():
     m.top_camera.pixels_per_mm = 30
 
     m.add_part(
-        "TQFP-64_7x7mm_P0.4mm",
+        definition="TQFP-64_7x7mm_P0.4mm",
         position=m.datum_xy(),
         rotation=45,
     )
@@ -98,7 +98,7 @@ def render_multiview_example():
     v, m = sim.visualizer, sim.lumen
     n = m.left_nozzle
 
-    m.add_board("ftp", (220, 210), 15)
+    m.add_board(definition="ftp", position=(220, 210), rotation=15)
     n.move_to_camera()
 
     rendered = v.render_multiview()
@@ -110,7 +110,7 @@ def render_board_with_parts_example():
     sim = Simulator()
     v, m = sim.visualizer, sim.lumen
 
-    m.add_board("ftp", (250, 200), 15)
+    m.add_board(definition="ftp", position=(250, 200), rotation=15)
 
     position_file_items = reference_data.create_position_file_items()
     posed_placements = BoardPosedPlacements(
@@ -122,7 +122,7 @@ def render_board_with_parts_example():
         if placement.name.startswith("FID"):
             continue
         m.add_part(
-            position_file_items[placement.name].package,
+            definition=position_file_items[placement.name].package,
             position=placement.world_position,
             rotation=placement.world_rotation,
         )
@@ -137,13 +137,13 @@ def render_profile_example():
     v, m = sim.visualizer, sim.lumen
 
     m.add_part(
-        "TQFP-64_7x7mm_P0.4mm",
+        definition="TQFP-64_7x7mm_P0.4mm",
         position=m.datum_xy(),
         rotation=45,
     )
 
     n = sim.lumen.left_nozzle
-    n.attach_part("SOT-223")
+    n.attach_part(definition="SOT-223")
     n.move_to_datum()
     n.move_z(n.safe_z() - 20)
     n.move_r(20)
@@ -161,7 +161,7 @@ def render_grab_and_drop_example():
     m.top_camera.pixels_per_mm = 50
     m.move_to_datum()
     m.move_safe_z()
-    m.add_part("TQFP-64_7x7mm_P0.4mm", position=Vec2(m.datum_xy()), rotation=45)
+    m.add_part(definition="TQFP-64_7x7mm_P0.4mm", position=Vec2(m.datum_xy()), rotation=45)
 
     frame_0 = v.render_top()
 

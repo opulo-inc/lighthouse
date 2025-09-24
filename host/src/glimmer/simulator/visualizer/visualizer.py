@@ -9,6 +9,7 @@ from typing import Literal
 
 from glimmer.common.canvas2d import IImageBitmap
 from glimmer.common.geometry import CameraPose, ImageSize
+from glimmer.common.itertools_ext import first
 from glimmer.simulator.models import Board, Lumen
 from glimmer.vision import VisionImage, filters
 from glimmer.vision.image_grid_chart import ImageGridChart
@@ -33,20 +34,25 @@ class Visualizer:
         self.scene.update(self.lumen, self.context)
 
     def render_multiview(self, image_size: ImageSize = (1024, 720 * 3 + 1024)) -> IImageBitmap:
-        top = self.render_top()
-        bottom = self.render_bottom()
-        profile = self.render_profile()
-        board = self.render_board()
+        top_view = self.render_top()
+        bottom_view = self.render_bottom()
+        profile_view = self.render_profile()
         overview = self.render_overview()
+
+        if self.lumen.boards:
+            board = first(self.lumen.boards)
+            board_view = self.render_board(board)
+        else:
+            board_view = VisionImage.create_empty(name="no board")
 
         w, h = image_size
 
         chart = ImageGridChart(columns=1, rows=5, cell_size=(w, h / 5), cell_have_labels=True)
 
-        chart.draw_cell(0, 0, image=top, label="top")
-        chart.draw_cell(0, 1, image=bottom, label="bottom")
-        chart.draw_cell(0, 2, image=profile, label="profile")
-        chart.draw_cell(0, 3, image=board, label="board")
+        chart.draw_cell(0, 0, image=top_view, label="top")
+        chart.draw_cell(0, 1, image=bottom_view, label="bottom")
+        chart.draw_cell(0, 2, image=profile_view, label="profile")
+        chart.draw_cell(0, 3, image=board_view, label="board")
         chart.draw_cell(0, 4, image=overview, label="overview")
 
         return chart.to_image()
@@ -65,16 +71,20 @@ class Visualizer:
 
     def render_board(
         self,
+        board: Board | str | None = None,
         *,
-        board: Board | int = 0,
         render_size: ImageSize = (1024, 1024),
         padding: float = 5,
     ) -> VisionImage:
-        if isinstance(board, int):
-            if self.lumen.boards:
-                board = self.lumen.boards[board]
-            else:
+        match board:
+            case None if not self.lumen.boards:
                 return VisionImage.create_empty(name="no board")
+            case None:
+                board = first(self.lumen.boards.values())
+            case str() as name:
+                board = self.lumen.boards[name]
+            case Board():
+                pass
 
         obb = board.posed_obb()
         bb = obb.bbox2.grow(padding, padding)

@@ -12,7 +12,7 @@ import tomlkit
 
 from glimmer.common.geometry import Angle, AngleOrDegrees, TupleXYR, Vec2, Vec2Like, Vec3, Vec3Like
 from glimmer.common.pathlib_ext import PathLikeOrStr
-from glimmer.simulator.models import Camera, Lumen, Nozzle, PartInfo, Photon
+from glimmer.simulator.models import Camera, Lumen, Nozzle, PartDefinition, Photon
 from glimmer.simulator.simulator import Simulator
 
 if TYPE_CHECKING:
@@ -145,13 +145,15 @@ class CameraConfig(pydantic.BaseModel):
 
 
 class BoardConfig(pydantic.BaseModel):
-    name: str
+    definition: str
+    name: str | None = None
     position: Vec2Like = (0, 0)
     rotation: AngleOrDegrees = 0
 
     def apply(self, lumen: Lumen):
         lumen.add_board(
-            self.name,
+            definition=self.definition,
+            name=self.name,
             position=self.position,
             rotation=self.rotation,
         )
@@ -170,7 +172,7 @@ class PhotonFeederConfig(pydantic.BaseModel):
         feeder = photon.feeders[self.address]
         feeder.present = self.present
         feeder.initialized = self.initialized
-        feeder.part = PartInfo.load(self.part) if self.part else None
+        feeder.part = PartDefinition.load(self.part) if self.part else None
         if self.pick_xyz is not None:
             feeder.pick_xyz = Vec3(self.pick_xyz)
         feeder.part_rotation_in_tape = Angle(degrees=self.rotation_in_tape)

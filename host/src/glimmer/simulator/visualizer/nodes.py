@@ -112,7 +112,7 @@ class WorkspaceBoardsNode(Node):
     """Displays all boards within `state.boards`."""
 
     def _board_nodes(self):
-        for board_state in self.state.boards:
+        for board_state in self.state.boards.values():
             yield BoardNode(state=self.state, board_state=board_state)
 
     @override
@@ -129,7 +129,7 @@ class WorkspacePartsNode(Node):
     """
 
     def _part_nodes(self):
-        for part_state in self.state.parts:
+        for part_state in self.state.parts.values():
             yield PartNode(state=self.state, part=part_state)
 
     @override
@@ -146,10 +146,10 @@ class BoardNode(Node):
 
     @override
     def draw(self, *, drawing: Drawing, view: str, **kwargs):
-        if not (board_state := self.reify(self.board_state)).info:
+        if not (board_state := self.reify(self.board_state)).definition:
             return
 
-        board = board_state.info
+        board = board_state.definition
         obb = board_state.posed_obb()
         img = board.image
 
@@ -426,22 +426,22 @@ class PartNode(Node):
         if not (part := self.reify(self.part)):
             return
 
-        info = part.info
+        definition = part.definition
 
         pose = part.pose()
         center = pose.map_origin()
         direction = pose.map_vector((1, 0))
-        bb = info.bbox2()
+        bb = definition.bbox2()
         obb = part.posed_obb()
 
         match view:
             case "top" | "overview":
-                image = info.top_image
+                image = definition.top_image
                 draw_image_upright(image, drawing.context, dst=obb)
                 self._draw_debug_markers(drawing, pose, center, direction, bb)
 
             case "bottom":
-                image = info.bottom_image
+                image = definition.bottom_image
                 draw_image_upright(image, drawing.context, dst=obb)
                 self._draw_debug_markers(drawing, pose, center, direction, bb)
 

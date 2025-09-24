@@ -15,7 +15,7 @@ from loglady import Logger
 from glimmer.common import format_units, logging
 from glimmer.common.geometry.vec2 import Vec2
 from glimmer.machineio import gcode
-from glimmer.simulator.models import Lumen, PartInfo, Photon
+from glimmer.simulator.models import Lumen, PartDefinition, Photon
 from glimmer.simulator.models.photon import LastFeedStatus
 from glimmer.simulator.simulator import Simulator
 
@@ -292,26 +292,29 @@ class GCodeShell:
             case "LIST_BOARDS":
                 boards = self.lumen.boards
                 params: dict[str, Any] = dict(count=len(boards))
-                for n, board in enumerate(boards):
-                    params[f"board[{n}].name"] = board.info.name
-                    params[f"board[{n}].position"] = board.position
-                    params[f"board[{n}].rotation"] = board.rotation
+                for name, board in boards.items():
+                    params[f"board[{name}].definition"] = board.definition.name
+                    params[f"board[{name}].position"] = board.position
+                    params[f"board[{name}].rotation"] = board.rotation
                 resp = gcode.encode_extended_params(**params)
                 self._reply(resp, ok=True)
 
             case "ADD_BOARD":
-                name = cmd.string("name")
+                definition = cmd.string("definition")
+                name = cmd.string("name", None)
                 position = cmd.vec2("position", Vec2(0, 0))
                 rotation = cmd.angle("rotation", 0)
-                board = self.lumen.add_board(name, position=position, rotation=rotation)
+
+                board = self.lumen.add_board(definition=definition, name=name, position=position, rotation=rotation)
                 self._log.success("Added board", board=board)
+
                 resp = gcode.encode_extended_params(board=len(self.lumen.boards))
                 self._reply(resp, ok=True)
 
             case "REMOVE_BOARD":
-                index = cmd.int("board", 0)
-                self.lumen.boards.pop(index)
-                self._log.success("Removed board", board=index)
+                name = cmd.string("name")
+                self.lumen.remove_board(name)
+                self._log.success("Removed board", board=name)
                 self._reply(ok=True)
 
             case "REMOVE_ALL_BOARDS":
@@ -341,8 +344,7 @@ class GCodeShell:
                 feeder = self.photon.feeders[addr]
                 part = feeder.part
 
-                if isinstance(part, str):
-                    part = PartInfo.load(part)
+                part = PartDefinition.create(part) if part is not None else None
 
                 resp = gcode.encode_extended_params(
                     uuid=feeder.uuid.hex(),
