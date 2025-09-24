@@ -123,12 +123,15 @@ class PhotonFeeder:
         addr = self.address
         distance_tenths_mm = int(self.feed_distance_mm * 10)
 
-        result = self.photonio.feed(
-            addr=addr,
-            distance_tenths_mm=distance_tenths_mm,
-            feed_attempts=3,
-            feed_retry_interval=1,
-        )
+        try:
+            result = self.photonio.feed(
+                addr=addr,
+                distance_tenths_mm=distance_tenths_mm,
+                feed_attempts=3,
+                feed_retry_interval=1,
+            )
+        except PhotonError as err:
+            return Err(err)
 
         if not result:
             return Err(
