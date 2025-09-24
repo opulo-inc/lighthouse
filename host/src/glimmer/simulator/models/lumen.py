@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from dataclasses import dataclass, field
 from typing import overload
 
@@ -22,10 +23,10 @@ from glimmer.common.geometry import (
 from glimmer.common.geometry.bbox2 import BBox2
 from glimmer.common.geometry.obbox2 import OBBox2
 
-from .board import Board, BoardInfo
+from .board import Board, BoardDefinition
 from .camera import Camera
 from .nozzle import Nozzle
-from .part import Part, PartInfo
+from .part import Part, PartDefinition
 from .photon import Photon
 from .types import TupleRGBA8, TupleXYZAB
 
@@ -67,8 +68,9 @@ class Lumen:
     nozzle_mark_circle: TupleXYR | None = None
 
     # Boards & parts
-    boards: list[Board] = field(default_factory=list)
-    parts: list[Part] = field(default_factory=list)
+    boards: dict[str, Board] = field(default_factory=dict)
+    parts: dict[str, Part] = field(default_factory=dict)
+
     datum_board: Board = field(init=False)
 
     # Vacuum grab/drop simulation
@@ -90,7 +92,12 @@ class Lumen:
         self.bottom_camera = Camera.create_bottom()
         self.datum_board = Board.create_datum()
         self.photon = Photon(
-            _spawn_part=lambda part, xyz, rotation: self.add_part(part, position=xyz.xy, z_top=xyz.z, rotation=rotation)
+            _spawn_part=lambda definition, xyz, rotation: self.add_part(
+                definition=definition,
+                position=xyz.xy,
+                z_top=xyz.z,
+                rotation=rotation,
+            ),
         )
 
     def reset(self):
@@ -237,32 +244,55 @@ class Lumen:
 
     @overload
     def add_board(self, board: Board, /) -> Board: ...
+
     @overload
-    def add_board(self, info: BoardInfo | str, /, position: Vec2Like, rotation: AngleOrDegrees = 0) -> Board: ...
+    def add_board(
+        self,
+        /,
+        *,
+        definition: str | BoardDefinition,
+        name: str | None = None,
+        position: Vec2Like = (0, 0),
+        rotation: AngleOrDegrees = 0,
+    ) -> Board: ...
 
     def add_board(
         self,
-        board_or_info: Board | BoardInfo | str,
+        board: Board | None = None,
         /,
+        *,
+        definition: str | BoardDefinition | None = None,
         position: Vec2Like = (0, 0),
         rotation: AngleOrDegrees = 0,
+        name: str | None = None,
     ) -> Board:
-        if not isinstance(board_or_info, Board):
-            board = Board.create(board_or_info, position=position, rotation=rotation)
-        else:
-            board = board_or_info
+        if board is None:
+            assert definition is not None
+            board = Board.create(
+                name=name,
+                definition=definition,
+                position=position,
+                rotation=rotation,
+            )
 
-        self.boards.append(board)
+        self.boards[board.name] = board
         return board
+
+    def remove_board(self, board: Board | str):
+        name = board.name if isinstance(board, Board) else board
+        self.boards.pop(name)
 
     @overload
     def add_part(self, part: Part, /) -> Part: ...
+
     @overload
     def add_part(
         self,
-        info: PartInfo | str,
         /,
-        position: Vec2Like,
+        *,
+        definition: PartDefinition | str,
+        name: str | None = None,
+        position: Vec2Like = (0, 0),
         rotation: AngleOrDegrees = 0,
         z_top: float | None = None,
         z_bottom: float | None = None,
@@ -270,54 +300,57 @@ class Lumen:
 
     def add_part(
         self,
-        part_or_info: Part | PartInfo | str,
+        part: Part | None = None,
         /,
+        *,
+        definition: PartDefinition | str | None = None,
+        name: str | None = None,
         position: Vec2Like = (0, 0),
         rotation: AngleOrDegrees = 0,
         z_top: float | None = None,
         z_bottom: float | None = None,
     ) -> Part:
-        if not isinstance(part_or_info, Part):
+        if part is None:
+            assert definition is not None
             part = Part.create(
-                part_or_info,
+                definition=definition,
+                name=name,
                 position=position,
                 rotation=rotation,
                 z_top=z_top,
                 z_bottom=z_bottom or (self.workplane_z if z_top is None else None),
             )
-        else:
-            part = part_or_info
 
-        self.parts.append(part)
+        self.parts[part.name] = part
         return part
 
-    def remove_part(self, part: Part | int):
-        if isinstance(part, int):
-            self.parts.pop(part)
-        else:
-            self.parts.remove(part)
+    def remove_part(self, part: Part | str):
+        name = part.name if isinstance(part, Part) else part
+        self.parts.pop(name)
 
     def find_part_by_xy(self, xy: Vec2, *, tolerance: float = 1e-6) -> Part | None:
-        for part in self.parts:
+        for part in self.parts.values():
             posed = part.posed_obb()
             if posed.contains_point(xy, tolerance=tolerance):
                 return part
         return None
 
     def find_part_by_xyz(self, xyz: Vec3, *, tolerance: float = 1e-6) -> Part | None:
-        for part in self.parts:
+        for part in self.parts.values():
             posed = part.posed_bb3().grow(tolerance, tolerance, tolerance)
             if posed.contains_point(xyz):
                 return part
         return None
 
+    def _iter_boards(self, *, include_datum_board: bool) -> Generator[Board]:
+        if include_datum_board:
+            yield self.datum_board
+
+        yield from self.boards.values()
+
     def find_board_by_xy(self, xy: Vec2, *, tolerance: float = 1e-6, include_datum_board: bool = True) -> Board | None:
         # NOTE: this is *very* approximate
-        boards = self.boards
-        if include_datum_board:
-            boards = [*self.boards, self.datum_board]
-
-        for board in boards:
+        for board in self._iter_boards(include_datum_board=include_datum_board):
             posed = board.posed_obb()
             if posed.contains_point(xy, tolerance=tolerance):
                 return board
@@ -325,14 +358,10 @@ class Lumen:
         return None
 
     def find_board_by_obb2(self, bb: BBox2 | OBBox2, *, include_datum_board: bool = True) -> Board | None:
-        boards = self.boards
-        if include_datum_board:
-            boards = [*self.boards, self.datum_board]
-
         if isinstance(bb, BBox2):
             bb = OBBox2.create_from_bbox2(bb)
 
-        for board in boards:
+        for board in self._iter_boards(include_datum_board=include_datum_board):
             posed = board.posed_obb()
             if posed.intersection_area(bb) > 0:
                 return board

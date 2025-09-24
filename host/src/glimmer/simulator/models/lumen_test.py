@@ -7,6 +7,7 @@ from __future__ import annotations
 import pytest
 
 from glimmer.common.geometry import Vec2, Vec3
+from glimmer.common.itertools_ext import first
 
 from .lumen import Lumen
 from .part import Part
@@ -30,7 +31,7 @@ def test_move_limits():
 
 def test_add_part():
     l = Lumen()
-    part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
+    part = l.add_part(definition="LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
 
     assert part.xy() == (100, 100)
     assert part.r().degrees == pytest.approx(45)
@@ -42,7 +43,7 @@ def test_add_part():
 def test_grab_part():
     l = Lumen()
     n = l.left_nozzle
-    part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
+    part = l.add_part(definition="LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
 
     n.move_xyz(part.xyz())
     n.enable_vacuum()
@@ -59,7 +60,7 @@ def test_grab_part_miss():
     # Disable automatically grabbing for these tests.
     l.vacuum_drop_enabled = False
 
-    part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
+    part = l.add_part(definition="LQFP-32_5x5mm_P0.5mm", position=(100, 100), rotation=45)
 
     n.move_xyz(part.xyz() + Vec3(0, 0, 0))
     assert n.grab_part() == "vacuum_is_off", "should have missed the part (no vacuum)"
@@ -72,7 +73,7 @@ def test_grab_part_miss():
     n.enable_vacuum()
     assert n.grab_part() == "no_part_found", "should have missed the part (x/y too far)"
 
-    n.attach_part("LQFP-32_5x5mm_P0.5mm")
+    n.attach_part(definition="LQFP-32_5x5mm_P0.5mm")
     n.move_xyz(part.xyz())
     assert n.grab_part() == "already_has_part", "should not grab the part, the nozzle already has one"
 
@@ -106,7 +107,7 @@ def test_grabbed_part_transformation(dx: float, dy: float, dr: float):
     n = l.left_nozzle
     start_xy = Vec2(100, 100)
     start_r = 45
-    part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=start_xy, rotation=start_r)
+    part = l.add_part(definition="LQFP-32_5x5mm_P0.5mm", position=start_xy, rotation=start_r)
 
     n.move_xyzr(part.xyz() + Vec2(dx, dy), dr)
     n.enable_vacuum()
@@ -135,7 +136,7 @@ def test_grabbed_part_transformation(dx: float, dy: float, dr: float):
 def test_drop_part():
     l = Lumen()
     n = l.left_nozzle
-    n.attach_part("LQFP-32_5x5mm_P0.5mm", rotation=45)
+    n.attach_part(definition="LQFP-32_5x5mm_P0.5mm", rotation=45)
 
     n.move_to_datum()
     n.disable_vacuum()
@@ -143,7 +144,7 @@ def test_drop_part():
     assert len(l.parts) == 1, "should add the dropped part to the workspace"
     assert n.part() is None, "should remove the part from the nozzle"
 
-    dropped_part = l.parts[0]
+    dropped_part = first(l.parts.values())
 
     assert dropped_part.xy() == l.datum_xy(), "should be positioned on the datum board"
     assert dropped_part.r().degrees == pytest.approx(45), "should retain rotation"
@@ -159,7 +160,7 @@ def test_drop_part():
 def test_drop_part_with_offset():
     l = Lumen()
     n = l.left_nozzle
-    n.attach_part("LQFP-32_5x5mm_P0.5mm", rotation=45, offset=(1, 1))
+    n.attach_part(definition="LQFP-32_5x5mm_P0.5mm", rotation=45, offset=(1, 1))
 
     n.move_to_datum()
     n.disable_vacuum()
@@ -167,7 +168,7 @@ def test_drop_part_with_offset():
     assert len(l.parts) == 1, "should add the dropped part to the workspace"
     assert n.part() is None, "should remove the part from the nozzle"
 
-    dropped_part = l.parts[0]
+    dropped_part = first(l.parts.values())
 
     assert isinstance(dropped_part, Part), "should return the dropped part"
     assert dropped_part.xy() == l.datum_xy() + Vec2(1, 1), "should be positioned on the datum board with offset"
@@ -202,7 +203,7 @@ def test_grab_and_drop_no_change(offset_x: float, offset_y: float, start_r: floa
     l = Lumen()
     n = l.left_nozzle
     start_xy = l.datum_xy() + Vec2(offset_x, offset_y)
-    part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=start_xy, rotation=start_r)
+    part = l.add_part(definition="LQFP-32_5x5mm_P0.5mm", position=start_xy, rotation=start_r)
 
     n.move_xyzr(Vec3(l.datum_xy(), part.z()), 45)  # rotation here should not affect the results.
     n.enable_vacuum()
@@ -212,7 +213,7 @@ def test_grab_and_drop_no_change(offset_x: float, offset_y: float, start_r: floa
     assert len(l.parts) == 1, "should drop the part onto the workspace"
     assert n.part() is None, "should remove the part from the nozzle"
 
-    dropped_part = l.parts[0]
+    dropped_part = first(l.parts.values())
     assert dropped_part.xy() == pytest.approx(start_xy), "should be positioned where it started"
     assert dropped_part.r().degrees == pytest.approx(start_r), "should be rotated as it started"
 
@@ -246,7 +247,7 @@ def test_grab_and_drop_rotate_to_zero(offset_x: float, offset_y: float, start_r:
     n = l.left_nozzle
     offset_xy = Vec2(offset_x, offset_y)
     start_xy = l.datum_xy() + offset_xy
-    part = l.add_part("LQFP-32_5x5mm_P0.5mm", position=start_xy, rotation=start_r)
+    part = l.add_part(definition="LQFP-32_5x5mm_P0.5mm", position=start_xy, rotation=start_r)
 
     n.move_xyzr(Vec3(l.datum_xy(), part.z()), 0)
     n.enable_vacuum()
@@ -259,7 +260,7 @@ def test_grab_and_drop_rotate_to_zero(offset_x: float, offset_y: float, start_r:
     assert len(l.parts) == 1, "should drop the part onto the workspace"
     assert n.part() is None, "should remove the part from the nozzle"
 
-    dropped_part = l.parts[0]
+    dropped_part = first(l.parts.values())
     assert dropped_part.r().degrees == pytest.approx(0), "should be rotated to 0 degrees"
     # The position can change due to rotating around the pick offset. A cheeky way to check this is to compare the
     # magnitude.

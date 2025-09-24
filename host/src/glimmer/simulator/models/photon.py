@@ -17,7 +17,7 @@ from loglady import Logger
 from glimmer.common import logging
 from glimmer.common.geometry import Angle, AngleOrDegrees, Vec3
 from glimmer.photonio import packets
-from glimmer.simulator.models.part_info import PartInfo
+from glimmer.simulator.models.part_definition import PartDefinition
 
 # All UUIDs for simulated feeders are "FEEDFACE00000000000000XX" where XX is the floor address.
 SIMULATED_FEEDER_UUID_PREFIX = [0xFE, 0xED, 0xFA, 0xCE, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
@@ -26,7 +26,7 @@ SIMULATED_FEEDER_UUID_PREFIX = [0xFE, 0xED, 0xFA, 0xCE, 0x00, 0x00, 0x00, 0x00, 
 UNPROGRAMMED_FLOOR_FEEDER_UUID = bytes([0x0D, 0xDB, 0xA1, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0xA7])
 
 
-type SpawnPartFn = Callable[[str | PartInfo, Vec3, Angle], Any]
+type SpawnPartFn = Callable[[str | PartDefinition, Vec3, Angle], Any]
 
 
 @dataclass(kw_only=True)
@@ -55,7 +55,7 @@ class Photon:
         for feeder in self.feeders:
             feeder.present = present
 
-    def spawn_part(self, part: str | PartInfo, xyz: Vec3, rotation: AngleOrDegrees = 0) -> bool:
+    def spawn_part(self, part: str | PartDefinition, xyz: Vec3, rotation: AngleOrDegrees = 0) -> bool:
         if self._spawn_part is None:
             return False
         self._spawn_part(part, xyz, Angle(degrees=rotation))
@@ -127,7 +127,7 @@ class PhotonFeeder:
     last_tape_position: int = 0
 
     pick_xyz: Vec3 = field(default_factory=lambda: Vec3(0, 0, 0))
-    part: PartInfo | str | None = None
+    part: PartDefinition | str | None = None
     part_rotation_in_tape: AngleOrDegrees = 0
     tape_distance_needed_to_spawn_part: int = 40
 
@@ -181,7 +181,7 @@ class PhotonFeeder:
                 return False
             case str() as part_name:
                 pass
-            case PartInfo(name=part_name):
+            case PartDefinition(name=part_name):
                 pass
 
         spawned = photon.spawn_part(self.part, self.pick_xyz, self.part_rotation_in_tape)

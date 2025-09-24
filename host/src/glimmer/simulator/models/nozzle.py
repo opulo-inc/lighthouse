@@ -20,7 +20,7 @@ from glimmer.common.geometry import (
     Vec3Like,
 )
 
-from .part import Part, PartInfo
+from .part import Part, PartDefinition
 
 if TYPE_CHECKING:
     from .lumen import Lumen
@@ -269,7 +269,7 @@ class Nozzle:
         if (part := self.detach_part()) is None:
             return "no_part"
 
-        self._parent.parts.append(part)
+        self._parent.add_part(part)
 
         if not gravity:
             return part
@@ -291,23 +291,38 @@ class Nozzle:
 
     @overload
     def attach_part(self, part: Part, /) -> Part: ...
+
     @overload
     def attach_part(
-        self, info: PartInfo | str, /, *, offset: Vec2Like = (0, 0), rotation: AngleOrDegrees = 0
+        self,
+        /,
+        *,
+        definition: PartDefinition | str,
+        name: str | None = None,
+        offset: Vec2Like = (0, 0),
+        rotation: AngleOrDegrees = 0,
     ) -> Part: ...
+
     def attach_part(
-        self, part_or_info: Part | PartInfo | str, /, *, offset: Vec2Like = (0, 0), rotation: AngleOrDegrees = 0
+        self,
+        part: Part | None = None,
+        /,
+        *,
+        definition: PartDefinition | str | None = None,
+        name: str | None = None,
+        offset: Vec2Like = (0, 0),
+        rotation: AngleOrDegrees = 0,
     ) -> Part:
         """Attaches a part to this nozzle, effectively making it move and rotate with this nozzle.
 
         This can be used directly to set the nozzle's current part, but can also be invoked through `grab_part()` and
         automatically through the vacuum grab/drop logic.
         """
-        if isinstance(part_or_info, Part):
-            part = part_or_info
-        else:
+        if part is None:
+            assert definition is not None
             part = Part.create(
-                part_or_info,
+                definition=definition,
+                name=name,
                 position=self.tip_xy() + offset,
                 rotation=self.r() + Angle(degrees=rotation),
                 z_top=self.z(),

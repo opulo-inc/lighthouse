@@ -3,23 +3,23 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .board import Board
-from .board_info import BoardInfo
+from .board_definition import BoardDefinition
 from .camera import Camera
 from .lumen import Lumen
 from .nozzle import Nozzle
 from .part import Part
-from .part_info import PartInfo
+from .part_definition import PartDefinition
 from .photon import Photon, PhotonFeeder
 from .types import TupleRGBA8, TupleXYZAB
 
 __all__ = [
     "Board",
-    "BoardInfo",
+    "BoardDefinition",
     "Camera",
     "Lumen",
     "Nozzle",
     "Part",
-    "PartInfo",
+    "PartDefinition",
     "Photon",
     "PhotonFeeder",
     "TupleRGBA8",

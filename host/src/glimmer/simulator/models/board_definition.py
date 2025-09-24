@@ -17,9 +17,9 @@ _BOARDS_ROOT = RESOURCES_ROOT / "boards"
 
 
 @dataclass(kw_only=True)
-class BoardInfo:
+class BoardDefinition:
     """Holds invariant information about a board. Multiple `Board` instances can be created that reference the same
-    `BoardInfo`. `Board` holds the instance-specific data (postion, etc.)."""
+    `BoardDefinition`. `Board` holds the instance-specific data (postion, etc.)."""
 
     name: str = ""
     width: float = 0
@@ -30,26 +30,34 @@ class BoardInfo:
     image: SkiaSVGImage
 
     @classmethod
+    def create(cls, name_or_definition: str | BoardDefinition) -> BoardDefinition:
+        match name_or_definition:
+            case str() as name:
+                return cls.load(name)
+            case BoardDefinition() as definition:
+                return definition
+
+    @classmethod
     @functools.lru_cache
-    def load(cls, name: str) -> BoardInfo:
+    def load(cls, name: str) -> BoardDefinition:
         root = _BOARDS_ROOT / name
-        info = resources.read_toml(root / "board.toml")
-        image_path = root / info["image"]
+        tomldata = resources.read_toml(root / "board.toml")
+        image_path = root / tomldata["image"]
         image = SkiaSVGImage.load(image_path)
 
-        width = info.get("width", image.intrinsic_width)
-        height = info.get("height", image.intrinsic_height)
+        width = tomldata.get("width", image.intrinsic_width)
+        height = tomldata.get("height", image.intrinsic_height)
 
         assert width > 0
         assert height > 0
 
         board = cls(
-            name=info["name"],
+            name=tomldata["name"],
             width=width,
             height=height,
             image=image,
-            thickness=info.get("thickness", 1.6),
-            origin=tuple(info.get("origin", (0, 0))),
+            thickness=tomldata.get("thickness", 1.6),
+            origin=tuple(tomldata.get("origin", (0, 0))),
         )
         return board
 

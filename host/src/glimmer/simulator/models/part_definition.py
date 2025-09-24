@@ -23,9 +23,9 @@ _PARTS_ROOT = RESOURCES_ROOT / "parts"
 
 
 @dataclass(kw_only=True)
-class PartInfo:
+class PartDefinition:
     """Holds invariant information about a part. Multiple `Part` instances can be created that reference the same
-    `PartInfo`. `Part` holds the instance-specific data (postion, etc.)."""
+    `PartDefinition`. `Part` holds the instance-specific data (postion, etc.)."""
 
     name: str = ""
     width: float = 0
@@ -38,17 +38,25 @@ class PartInfo:
     _bottom_image_path: Path
 
     @classmethod
+    def create(cls, name_or_definition: str | PartDefinition) -> PartDefinition:
+        match name_or_definition:
+            case str() as name:
+                return cls.load(name)
+            case PartDefinition() as definition:
+                return definition
+
+    @classmethod
     @functools.lru_cache
-    def load(cls, name: str) -> PartInfo:
+    def load(cls, name: str) -> PartDefinition:
         root = _PARTS_ROOT / name
-        info = resources.read_toml(root / "part.toml")
+        tomldata = resources.read_toml(root / "part.toml")
         part = cls(
-            name=info["name"],
-            width=info["width"],
-            height=info["height"],
-            thickness=info["thickness"],
-            anchor=tuple(info["anchor"]),
-            pixels_per_mm=info["pixels_per_mm"],
+            name=tomldata["name"],
+            width=tomldata["width"],
+            height=tomldata["height"],
+            thickness=tomldata["thickness"],
+            anchor=tuple(tomldata["anchor"]),
+            pixels_per_mm=tomldata["pixels_per_mm"],
             _top_image_path=root / "top.png",
             _bottom_image_path=root / "bottom.png",
         )
@@ -58,7 +66,7 @@ class PartInfo:
     @functools.cache
     def list(cls) -> list[str]:
         tomls = _PARTS_ROOT.glob("**/part.toml")
-        return sorted([info.parent.name for info in tomls])
+        return sorted([path.parent.name for path in tomls])
 
     @functools.cached_property
     def top_image(self) -> ImageBitmap:

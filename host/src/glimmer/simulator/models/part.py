@@ -19,14 +19,18 @@ from glimmer.common.geometry import (
     Vec3,
 )
 
-from .part_info import PartInfo
+from ._name_generator import NameGenerator
+from .part_definition import PartDefinition
+
+_NAME_GENERATOR = NameGenerator(prefix="board:")
 
 
 @dataclass(kw_only=True)
 class Part:
     """An instance of a part."""
 
-    info: PartInfo
+    name: str
+    definition: PartDefinition
 
     _z: float | Callable[..., float] = 0
     _pose: Matrix3 | Callable[..., Matrix3] = field(init=False, default_factory=Matrix3.create_identity)
@@ -34,26 +38,29 @@ class Part:
     @classmethod
     def create(
         cls,
-        info: PartInfo | str,
         *,
+        definition: PartDefinition | str,
+        name: str | None,
         position: Vec2Like,
         rotation: AngleOrDegrees = 0,
         z_top: float | None = None,
         z_bottom: float | None = None,
     ) -> Part:
-        if isinstance(info, str):
-            info = PartInfo.load(info)
+        definition = PartDefinition.create(definition)
 
         if z_bottom is not None:
-            z = z_bottom + info.thickness
+            z = z_bottom + definition.thickness
         else:
             z = z_top or 0
 
         part = cls(
-            info=info,
+            name=name or _NAME_GENERATOR(),
+            definition=definition,
             _z=z,
         )
+
         part.set_pose(position=position, rotation=rotation)
+
         return part
 
     def r(self) -> Angle:
@@ -77,7 +84,7 @@ class Part:
         return self.z() - self.thickness()
 
     def thickness(self) -> float:
-        return self.info.thickness
+        return self.definition.thickness
 
     @overload
     def set_pose(self, pose: Matrix3 | Callable[..., Matrix3], /, *, z: Callable[..., float] | float | None = None): ...
@@ -110,7 +117,7 @@ class Part:
 
     def posed_obb(self) -> OBBox2:
         pose = self.pose()
-        bb = self.info.bbox2()
+        bb = self.definition.bbox2()
         obb = OBBox2.create_from_bbox2(bb)
         return obb.transform(pose)
 
@@ -120,7 +127,7 @@ class Part:
         posed_obb: OBBox2 = self.posed_obb()
 
         z = self.z()
-        thickness = self.info.thickness
+        thickness = self.definition.thickness
 
         bb2 = posed_obb.bbox2
         bb3 = BBox3(Vec3(bb2.start, z), Vec3(bb2.end, z - thickness))

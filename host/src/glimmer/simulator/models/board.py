@@ -9,24 +9,36 @@ from dataclasses import dataclass
 from glimmer.common.geometry import AngleOrDegrees, OBBox2, Vec2, Vec2Like
 from glimmer.pnp.board_pose import BoardPose
 
-from .board_info import BoardInfo
+from ._name_generator import NameGenerator
+from .board_definition import BoardDefinition
+
+_NAME_GENERATOR = NameGenerator(prefix="board:")
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, slots=True)
 class Board:
     """An instance of a board."""
 
-    info: BoardInfo
+    name: str
+    definition: BoardDefinition
     position: Vec2Like
     rotation: AngleOrDegrees = 0
 
     @classmethod
-    def create(cls, info: BoardInfo | str, position: Vec2Like, rotation: AngleOrDegrees = 0):
-        if isinstance(info, str):
-            info = BoardInfo.load(info)
+    def create(
+        cls,
+        *,
+        definition: BoardDefinition | str,
+        name: str | None = None,
+        position: Vec2Like,
+        rotation: AngleOrDegrees = 0,
+    ):
+        if isinstance(definition, str):
+            definition = BoardDefinition.load(definition)
 
         return cls(
-            info=info,
+            name=name or _NAME_GENERATOR(),
+            definition=definition,
             position=position,
             rotation=rotation,
         )
@@ -34,7 +46,7 @@ class Board:
     @classmethod
     def create_datum(cls, position: Vec2Like = (200, 200)):
         return cls.create(
-            info="datum",
+            definition="datum",
             position=position,
             rotation=0,
         )
@@ -43,8 +55,8 @@ class Board:
         return BoardPose.create_from_position_and_rotation(position=self.position, rotation=self.rotation)
 
     def posed_obb(self) -> OBBox2:
-        origin = Vec2(self.info.origin)
-        size = Vec2(self.info.size())
+        origin = Vec2(self.definition.origin)
+        size = Vec2(self.definition.size())
         center = size.scale(0.5) - origin
         bb = OBBox2(center, size, 0)
         pose = self.pose()
