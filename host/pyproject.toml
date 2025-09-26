@@ -43,8 +43,8 @@ dev = [
     "pytest==8.4.2",         # https://docs.pytest.org/en/stable/changelog.html
     "pyright==v1.1.405",     # https://github.com/microsoft/pyright/releases
     "ruff==0.12.12",         # https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md
-    # "pyinstrument",
-    "coverage>=7.9.2", # https://coverage.readthedocs.io/en/7.9.2/changes.html
+    "coverage>=7.9.2",       # https://coverage.readthedocs.io/en/7.9.2/changes.html
+    "pyinstrument>=5.1.1",
 ]
 
 [tool.uv]
