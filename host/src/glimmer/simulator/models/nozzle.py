@@ -8,6 +8,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal, overload
 
+from loglady import Logger
+
+from glimmer.common import logging
 from glimmer.common.dataclasses_ext import reset_fields
 from glimmer.common.geometry import (
     Angle,
@@ -28,12 +31,13 @@ if TYPE_CHECKING:
 
 @dataclass(kw_only=True)
 class Nozzle:
-    _parent: Lumen
-    _r: Callable[[], Angle]
-    _move_r: Callable[[Angle], None]
-    _z: Callable[[], float]
-    _move_z: Callable[[float], None]
+    _parent: Lumen = field(repr=False)
+    _r: Callable[[], Angle] = field(repr=False)
+    _move_r: Callable[[Angle], None] = field(repr=False)
+    _z: Callable[[], float] = field(repr=False)
+    _move_z: Callable[[float], None] = field(repr=False)
 
+    name: str
     # offset from top camera to nozzle, same as pnp's `NozzleSettings.offset`
     offset: Vec2Like = (0, 0)
     runout_circle: TupleXYR = (0, 0, 0)
@@ -46,6 +50,11 @@ class Nozzle:
     _part: Part | None = None
     _relative_part_pose: Matrix3 = field(init=False, default_factory=Matrix3.create_identity)
 
+    _log: Logger = field(init=False, repr=False)
+
+    def __post_init__(self):
+        self._log = logging.bind(prefix=f"simulator:nozzle:{self.name}")
+
     @classmethod
     def create_left(cls, parent: Lumen, **kwargs):
         return cls(
@@ -54,6 +63,7 @@ class Nozzle:
             _move_r=parent.move_a,
             _z=parent.z,
             _move_z=parent.move_z,
+            name="left",
             offset=(-23, -70),
             **kwargs,
         )
@@ -76,12 +86,13 @@ class Nozzle:
             _move_r=parent.move_b,
             _z=z,
             _move_z=move_z,
+            name="right",
             offset=(23, -70),
             **kwargs,
         )
 
     def reset(self):
-        reset_fields(self, exclude=("offset",))
+        reset_fields(self, exclude=("offset", "name", "_log"))
 
     # Properties and introspection
 
@@ -164,6 +175,9 @@ class Nozzle:
     def vacuum_enabled(self) -> bool:
         return self._valve_enabled and self._pump_enabled
 
+    def vacuum_completely_disabled(self) -> bool:
+        return self._valve_enabled is False and self._pump_enabled is False
+
     def enable_vacuum(self):
         self._valve_enabled = True
         self._pump_enabled = True
@@ -210,7 +224,7 @@ class Nozzle:
 
         if self.vacuum_enabled():
             self.grab_part()
-        else:
+        elif self.vacuum_completely_disabled():
             self.drop_part()
 
     def grab_part(
@@ -228,10 +242,16 @@ class Nozzle:
 
         If all checks pass, the part will be attached to the nozzle and removed from the workspace.
         """
-        if check_already_has_part and self.part() is not None:
+        if check_already_has_part and (part := self.part()) is not None:
+            self._log.debug(
+                "not grabbing; already have part",
+                current_part=part.name,
+                current_part_definition=part.definition.name,
+            )
             return "already_has_part"
 
         if check_vacuum and not self.vacuum_enabled():
+            self._log.debug("not grabbing; vacuum is off")
             return "vacuum_is_off"
 
         match use_vacuum_tolerance:
@@ -245,10 +265,13 @@ class Nozzle:
         part = self._parent.find_part_by_xyz(self.xyz(), tolerance=vacuum_tolerance)
 
         if part is None:
+            self._log.debug("not grabbing; no part found", vacuum_tolerance=vacuum_tolerance)
             return "no_part_found"
 
         self.attach_part(part)
         self._parent.remove_part(part)
+
+        self._log.success("part grabbed", part=part.name, part_definition=part.definition.name)
 
         return part
 
@@ -264,14 +287,23 @@ class Nozzle:
         the top of any board below it.
         """
         if check_vacuum and self.vacuum_enabled():
+            self._log.debug("not dropping; vacuum is on")
             return "vacuum_is_on"
 
         if (part := self.detach_part()) is None:
+            self._log.debug("not dropping; no part")
             return "no_part"
 
         self._parent.add_part(part)
 
         if not gravity:
+            self._log.success(
+                "dropped part",
+                part=part.name,
+                part_defintion=part.definition.name,
+                xyz=part.xyz(),
+                r=part.r(),
+            )
             return part
 
         pose = part.pose()
@@ -286,6 +318,15 @@ class Nozzle:
             z = 0
 
         part.set_pose(pose, z=z + thickness)
+
+        self._log.success(
+            "dropped part with gravity",
+            part=part.name,
+            part_defintion=part.definition.name,
+            xyz=part.xyz(),
+            r=part.r(),
+            board=board.name if board is not None else None,
+        )
 
         return part
 

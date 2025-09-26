@@ -33,11 +33,11 @@ type SpawnPartFn = Callable[[str | PartDefinition, Vec3, Angle], Any]
 class Photon:
     """A model of Photon feeders"""
 
-    _spawn_part: SpawnPartFn | None = None
+    _spawn_part: SpawnPartFn | None = field(default=None, repr=False)
 
     feeders: list[PhotonFeeder] = field(default_factory=list, init=False)
 
-    _log: Logger = field(default_factory=lambda: logging.bind(prefix="simulator:photon"), init=False)
+    _log: Logger = field(default_factory=lambda: logging.bind(prefix="simulator:photon"), init=False, repr=False)
     _floor_programming_feeder: PhotonFeeder | None = field(default=None, init=False)
 
     def __post_init__(self):

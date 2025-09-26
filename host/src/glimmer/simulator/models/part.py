@@ -22,7 +22,7 @@ from glimmer.common.geometry import (
 from ._name_generator import NameGenerator
 from .part_definition import PartDefinition
 
-_NAME_GENERATOR = NameGenerator(prefix="board:")
+_NAME_GENERATOR = NameGenerator(prefix="part:")
 
 
 @dataclass(kw_only=True)
