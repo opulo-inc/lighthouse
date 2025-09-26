@@ -91,6 +91,7 @@ class PickAndPlace:
             rotation = motion_position[f"r_{name}"]
             state.nozzles[name].position = Vec3(adjusted, z)
             state.nozzles[name].rotation = Angle(degrees=rotation)
+            state.nozzles[name].is_vacuum_enabled = motion_state.valves[name] and motion_state.pumps[name]
 
         # If not connected, clear any previous calibration
         if not state.connected:
