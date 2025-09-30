@@ -8,7 +8,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, cast
 
+from pydantic import TypeAdapter
+
 from glimmer.common.change_notifier import RemoveListener, VoidCallback
+from glimmer.common.unstructure_converter import UnstructureConverter
 
 from .activity import (
     ActionDefinitionMap,
@@ -109,6 +112,11 @@ class ApplicationScenario:
             self.step()
 
         return result
+
+    def encoded_state(self, activity: IActivity) -> bytes:
+        unstructure_converter = UnstructureConverter.create_default()
+        type_adapter = TypeAdapter(Any)
+        return type_adapter.dump_json(unstructure_converter(activity.state), indent=2, serialize_as_any=True)
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
