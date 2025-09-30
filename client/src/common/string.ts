@@ -41,3 +41,7 @@ export function dasherize(str: string | symbol): string {
         .replace(/^-|-$/, "")
         .toLowerCase();
 }
+
+export function humanize(str: string): string {
+    return uppercaseFirstLetter(str.replaceAll(/[-_]/g, " "));
+}
