@@ -43,6 +43,9 @@ export class GlSlider extends IsFormAssociated(GlimmerElement) {
     @booleanAttribute()
     required: boolean = false;
 
+    @booleanAttribute()
+    readonly: boolean = false;
+
     @numberAttribute()
     min: number = 0;
 
@@ -206,7 +209,7 @@ export class GlSlider extends IsFormAssociated(GlimmerElement) {
     private _handleControlClick(e: MouseEvent & PointerEvent) {
         const control = this._control.value;
 
-        if (this.disabled || !control) {
+        if (this.disabled || this.readonly || !control) {
             return;
         }
 
@@ -218,7 +221,7 @@ export class GlSlider extends IsFormAssociated(GlimmerElement) {
     }
 
     private _handlePointerDown(e: PointerEvent) {
-        if (this.disabled) {
+        if (this.disabled || this.readonly) {
             return;
         }
 
@@ -244,7 +247,7 @@ export class GlSlider extends IsFormAssociated(GlimmerElement) {
     }
 
     private _handleKeyDown(e: KeyboardEvent) {
-        if (this.disabled) {
+        if (this.disabled || this.readonly) {
             return;
         }
 

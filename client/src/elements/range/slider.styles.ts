@@ -140,6 +140,9 @@ export default css`
         --handle-fg: var(--disabled-handle-fg);
         --handle-bg: var(--disabled-handle-bg);
     }
+    :host([readonly]) {
+        --cursor: initial;
+    }
     :host(:focus-within) {
         --outline: var(--focus-outline);
     }
