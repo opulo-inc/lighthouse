@@ -9,6 +9,7 @@ import { css } from "@glimmer/lit";
 export default css`
     table {
         --fg: var(--color-white);
+        --bg: var(--color-transparent);
         --hover-bg: var(--color-zinc-50);
         --header-fg: var(--color-primary-700);
         --border-color: var(--color-zinc-200);
@@ -43,6 +44,7 @@ export default css`
 
         & th,
         td {
+            color: var(--fg);
             min-width: 2rem;
             padding: var(--cell-padding);
             border-color: inherit;
@@ -50,7 +52,7 @@ export default css`
 
             font-weight: inherit;
 
-            background: transparent;
+            background: var(--bg);
 
             &:not([align]) {
                 text-align: left;
@@ -68,6 +70,11 @@ export default css`
                 text-overflow: ellipsis;
                 white-space: nowrap;
             }
+
+            > gl-icon {
+                /* TODO: This is needed because gl-icon defaults to inline-block, but I'm not actually sure that's the best value for it.*/
+                display: block;
+            }
         }
 
         & thead,
@@ -78,22 +85,30 @@ export default css`
         }
 
         & thead {
-            font-weight: inherit;
-            color: var(--header-fg);
+            & th,
+            td {
+                font-weight: inherit;
+                color: var(--header-fg);
+            }
         }
 
         & tbody {
             & tr {
                 &:hover,
                 &[aria-selected] {
-                    background: var(--hover-bg);
+                    --bg: var(--hover-bg);
+                }
+
+                &:has(th[scope="rowgroup"]) {
+                    font-weight: inherit;
+                    --fg: var(--header-fg);
                 }
             }
         }
 
         &.is-striped {
             & tr:nth-child(2n) {
-                background: var(--color-not-black);
+                --bg: var(--color-not-black);
             }
         }
 
