@@ -9,7 +9,7 @@ import { css } from "@glimmer/lit";
 export default css`
     :host {
         --bg: var(--variant-bg);
-        --fg: var(--color-not-black);
+        --fg: var(--color-black);
 
         user-select: none;
 
@@ -31,24 +31,24 @@ export default css`
 
     :host,
     :host([variant="primary"]) {
-        --variant-bg: var(--color-primary-500);
-        --quiet-fg: var(--color-primary-600);
+        --variant-bg: var(--color-primary-600);
+        --quiet-fg: var(--color-primary-700);
     }
     :host([variant="secondary"]) {
-        --variant-bg: var(--color-secondary-500);
-        --quiet-fg: var(--color-secondary-600);
+        --variant-bg: var(--color-secondary-600);
+        --quiet-fg: var(--color-secondary-700);
     }
     :host([variant="accent"]) {
-        --variant-bg: var(--color-accent-500);
-        --quiet-fg: var(--color-accent-600);
+        --variant-bg: var(--color-accent-600);
+        --quiet-fg: var(--color-accent-700);
     }
     :host([variant="danger"]) {
-        --variant-bg: var(--color-danger-500);
-        --quiet-fg: var(--color-danger-600);
+        --variant-bg: var(--color-danger-600);
+        --quiet-fg: var(--color-danger-700);
     }
     :host([variant="success"]) {
-        --variant-bg: var(--color-success-500);
-        --quiet-fg: var(--color-success-600);
+        --variant-bg: var(--color-success-600);
+        --quiet-fg: var(--color-success-700);
     }
     :host([variant="ghost"]) {
         --variant-bg: transparent;
