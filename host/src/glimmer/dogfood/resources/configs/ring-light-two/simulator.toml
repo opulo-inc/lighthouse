@@ -1,0 +1,20 @@
+[checker.parts]
+"R-0805-330R" = "R_0603_1608Metric"
+"WS2812B" = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+
+[checker.boards]
+"ring-light" = "ring-light:0"
+
+[[simulator.boards]]
+name = "ring-light:0"
+definition = "ring-light"
+position = [300, 200]
+rotation = 0
+
+[[simulator.photon_feeders]]
+part = "R_0603_1608Metric"
+address = 1
+
+[[simulator.photon_feeders]]
+part = "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+address = 3
