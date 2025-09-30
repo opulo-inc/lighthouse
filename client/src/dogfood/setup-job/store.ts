@@ -19,7 +19,7 @@ export type Store = {
 };
 
 export const store = create<Store>(({ get, set }) => {
-    const activity = createActivityStore<Store>("configure_job");
+    const activity = createActivityStore<Store>("setup_job");
     const { run } = activity.get();
 
     activity.subscribe(({ state }) => {
