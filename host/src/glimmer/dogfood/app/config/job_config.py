@@ -185,7 +185,7 @@ class PlacementConfig:
             value=data["value"],
             package=data.get("package", ""),
             position=Vec2(data["position"]),
-            rotation=data["rotation"],
+            rotation=Angle(degrees=data["rotation"]),
             part=data.get("part"),
             is_enabled=data.get("is_enabled", True),
         )
