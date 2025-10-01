@@ -33,13 +33,13 @@ export class GlHostError extends GlimmerElement {
 
         const title = this.title || (str ? `${type}: ${str}` : `${type}`);
 
-        return html`<gl-message variant="danger">
+        return html`<gl-message part="message" variant="danger">
                 <gl-stack horizontal align-items="center" spacing="5" justify-content="space-between">
                     <span>${title}</span>
                     <gl-button action icon="more_horiz" invoke-action="open" invoke-target="dialog"></gl-button>
                 </gl-stack>
             </gl-message>
-            <gl-dialog id="dialog" title="Error details" size="large" dismissable>
+            <gl-dialog part="dialog" id="dialog" title="Error details" size="large" dismissable>
                 <gl-host-error-details .error=${error}></gl-host-error-details>
             </gl-dialog>`;
     }
