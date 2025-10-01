@@ -197,7 +197,7 @@ def convert_numpy_scalar(subject: np.generic, convert: ConvertFn):
     return subject
 
 
-# Numpy arrays are passed through as-is
+# Numpy arrays are not serialized by default
 @_default_hook
 def convert_numpy_array(subject: np.ndarray, convert: ConvertFn):
-    return subject
+    return repr(subject)
