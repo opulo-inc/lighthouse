@@ -104,48 +104,75 @@ export class DfJogger extends GlimmerElement {
                 <div slot="title">Jog ${name}</div>
                 <gl-icon slot="icon">joystick</gl-icon>
                 <gl-button slot="actions" inert action loading variant="ghost" ?hidden=${!isMoving}></gl-button>
-                <form
-                    @submit=${this._handleFormSubmit}
-                    @change=${this._handleFormChange}
-                    @click=${this._handleButtonClick}>
-                    <gl-stack spacing="5">
-                        <gl-stack horizontal spacing="5" align-items="flex-start">
-                            <gl-stack spacing="2">
-                                <div class="xy-jog">
-                                    <gl-button quiet data-axis="xy" data-action="jog-nw" icon="north_west"></gl-button>
-                                    <gl-button quiet data-axis="y" data-action="jog-n" icon="north"></gl-button>
-                                    <gl-button quiet data-axis="xy" data-action="jog-ne" icon="north_east"></gl-button>
-                                    <gl-button quiet data-axis="x" data-action="jog-w" icon="west"></gl-button>
-                                    <span></span>
-                                    <gl-button quiet data-axis="x" data-action="jog-e" icon="east"></gl-button>
-                                    <gl-button quiet data-axis="xy" data-action="jog-sw" icon="south_west"></gl-button>
-                                    <gl-button quiet data-axis="y" data-action="jog-s" icon="south"></gl-button>
-                                    <gl-button quiet data-axis="xy" data-action="jog-se" icon="south_east"></gl-button>
-                                </div>
+                <gl-stack>
+                    <form
+                        @submit=${this._handleFormSubmit}
+                        @change=${this._handleFormChange}
+                        @click=${this._handleButtonClick}>
+                        <gl-stack spacing="5">
+                            <gl-stack horizontal spacing="5" align-items="flex-start">
+                                <gl-stack spacing="2">
+                                    <div class="xy-jog">
+                                        <gl-button
+                                            quiet
+                                            data-axis="xy"
+                                            data-action="jog-nw"
+                                            icon="north_west"></gl-button>
+                                        <gl-button quiet data-axis="y" data-action="jog-n" icon="north"></gl-button>
+                                        <gl-button
+                                            quiet
+                                            data-axis="xy"
+                                            data-action="jog-ne"
+                                            icon="north_east"></gl-button>
+                                        <gl-button quiet data-axis="x" data-action="jog-w" icon="west"></gl-button>
+                                        <span></span>
+                                        <gl-button quiet data-axis="x" data-action="jog-e" icon="east"></gl-button>
+                                        <gl-button
+                                            quiet
+                                            data-axis="xy"
+                                            data-action="jog-sw"
+                                            icon="south_west"></gl-button>
+                                        <gl-button quiet data-axis="y" data-action="jog-s" icon="south"></gl-button>
+                                        <gl-button
+                                            quiet
+                                            data-axis="xy"
+                                            data-action="jog-se"
+                                            icon="south_east"></gl-button>
+                                    </div>
+                                </gl-stack>
+                                ${enableZ
+                                    ? html` <gl-stack spacing="2">
+                                          <gl-button
+                                              quiet
+                                              data-axis="z"
+                                              data-action="jog-z-up"
+                                              icon="north"></gl-button>
+                                          <gl-button variant="ghost" disabled inert></gl-button>
+                                          <gl-button
+                                              quiet
+                                              data-axis="z"
+                                              data-action="jog-z-down"
+                                              icon="south"></gl-button>
+                                      </gl-stack>`
+                                    : nothing}
+                                <gl-stack spacing="2" class="inputs"> ${xInput} ${yInput} ${zInput} </gl-stack>
                             </gl-stack>
-                            ${enableZ
-                                ? html` <gl-stack spacing="2">
-                                      <gl-button quiet data-axis="z" data-action="jog-z-up" icon="north"></gl-button>
-                                      <gl-button variant="ghost" disabled inert></gl-button>
-                                      <gl-button quiet data-axis="z" data-action="jog-z-down" icon="south"></gl-button>
-                                  </gl-stack>`
-                                : nothing}
-                            <gl-stack spacing="2" class="inputs"> ${xInput} ${yInput} ${zInput} </gl-stack>
+                            <gl-stack class="step" horizontal align-items="center" spacing="3">
+                                <gl-menu horizontal selected=${jogStep} @change=${this._handleStepChange}>
+                                    <gl-menu-item value="0.01">0.01</gl-menu-item>
+                                    <gl-menu-item value="0.1">0.1</gl-menu-item>
+                                    <gl-menu-item value="1">1</gl-menu-item>
+                                    <gl-menu-item value="5">5</gl-menu-item>
+                                    <gl-menu-item value="10">10</gl-menu-item>
+                                    <gl-menu-item value="20">20</gl-menu-item>
+                                    <gl-menu-item value="50">50</gl-menu-item>
+                                </gl-menu>
+                                <div>mm</div>
+                            </gl-stack>
                         </gl-stack>
-                        <gl-stack class="step" horizontal align-items="center" spacing="3">
-                            <gl-menu horizontal selected=${jogStep} @change=${this._handleStepChange}>
-                                <gl-menu-item value="0.01">0.01</gl-menu-item>
-                                <gl-menu-item value="0.1">0.1</gl-menu-item>
-                                <gl-menu-item value="1">1</gl-menu-item>
-                                <gl-menu-item value="5">5</gl-menu-item>
-                                <gl-menu-item value="10">10</gl-menu-item>
-                                <gl-menu-item value="20">20</gl-menu-item>
-                                <gl-menu-item value="50">50</gl-menu-item>
-                            </gl-menu>
-                            <div>mm</div>
-                        </gl-stack>
-                    </gl-stack>
-                </form>
+                    </form>
+                    <slot name="extras"></slot>
+                </gl-stack>
             </gl-panel>
         `;
     }
