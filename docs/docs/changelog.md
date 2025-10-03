@@ -4,6 +4,11 @@
 
 ## Pre-release sprints
 
+## October 3rd, 2025
+
+-   Initial buildout of _flight_'s functionality and user interface, including special workflows for operator-in-the-loop oversight of the _feed_, _pick_, and _align_ phases. It's now possible to complete a placement job! There is still work to do, as it currently requires the operator to manually click through one step at a time and there's other bits of polish that need to be done, but the vast majority is in!
+-   Reworked `job_config`'s relationship to preflight and flight, creating a distinct _setup_ workflow that precedes preflight. This makes `job_config` a proper shared type across the three phases, making it a bit easier to understand how data flows from each phase to the next.
+
 ## September 19th, 2025
 
 -   A refactor of preflight's data model. Dogfood has three "phases"- _setup_, _preflight_, and _flight_ and each phase needs to hand off data (like boards, feeders, etc.) to the next phase. Preflight's goal is to take "unconfirmed" items and walk through confirming them, for example, it may start with a feeder and it needs to check its presence and set its pick location. When it's done, it produces a _confirmed_ feeder that is definitely present and has a pick location. This "confirmed" data is ready to hand off to _flight_ to actually carry out the job. Previously, preflight's various data models were spread across its various steps and the provider. This refactor makes it far easier to give preflight the incoming, unconfirmed items it needs and easier to take the outgoing, confirmed items and pass them on. This change also let us simplify some other aspects, including the provider and tests! See commit b6906c49 and follow-ups for more details.
