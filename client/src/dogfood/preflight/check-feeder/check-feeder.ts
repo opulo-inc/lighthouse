@@ -55,10 +55,10 @@ export class DfCheckFeeder extends GlimmerElement {
         const name = initial.name;
         const nozzleName = initial.nozzle;
 
-        const joggerPart = html`<df-jogger
+        const joggerPart = html`<df-jogger-xyz
             .jogger=${jogger}
             .adjustPosition=${store.get().adjustPosition}
-            name="${nozzleName} nozzle"></df-jogger>`;
+            name="${nozzleName} nozzle"></df-jogger-xyz>`;
 
         const feederPart = this._renderFeeder(present ?? initial);
 

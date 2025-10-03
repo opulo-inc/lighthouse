@@ -10,6 +10,17 @@ export default css`
     :host {
         width: 100%;
         max-width: var(--size-container-3);
+
+        --color-x-fg: var(--color-red-700);
+        --color-x-fg-hover: var(--color-red-800);
+        --color-y-fg: var(--color-green-700);
+        --color-y-fg-hover: var(--color-green-800);
+        --color-xy-fg: var(--color-amber-700);
+        --color-xy-fg-hover: var(--color-amber-800);
+        --color-z-fg: var(--color-blue-700);
+        --color-z-fg-hover: var(--color-blue-800);
+        --color-r-fg: var(--color-cyan-700);
+        --color-r-fg-hover: var(--color-cyan-800);
     }
 
     gl-panel {
@@ -22,21 +33,27 @@ export default css`
         gap: var(--spacing-2);
     }
 
-    gl-button[data-axis="x"] {
-        --quiet-fg: var(--color-red-700);
-        --quiet-hover-fg: var(--color-red-800);
-    }
-    gl-button[data-axis="y"] {
-        --quiet-fg: var(--color-green-700);
-        --quiet-hover-fg: var(--color-green-800);
-    }
-    gl-button[data-axis="xy"] {
-        --quiet-fg: var(--color-amber-700);
-        --quiet-hover-fg: var(--color-amber-800);
-    }
-    gl-button[data-axis="z"] {
-        --quiet-fg: var(--color-blue-700);
-        --quiet-hover-fg: var(--color-blue-800);
+    gl-button {
+        &[data-x][data-y] {
+            --quiet-fg: var(--color-xy-fg);
+            --quiet-hover-fg: var(--color-xy-fg-hover);
+            &[data-y="0"] {
+                --quiet-fg: var(--color-x-fg);
+                --quiet-hover-fg: var(--color-x-fg);
+            }
+            &[data-x="0"] {
+                --quiet-fg: var(--color-y-fg);
+                --quiet-hover-fg: var(--color-y-fg-hover);
+            }
+        }
+        &[data-z] {
+            --quiet-fg: var(--color-z-fg);
+            --quiet-hover-fg: var(--color-z-fg-hover);
+        }
+        &[data-r] {
+            --quiet-fg: var(--color-r-fg);
+            --quiet-hover-fg: var(--color-r-fg-hover);
+        }
     }
 
     .inputs {
@@ -50,16 +67,20 @@ export default css`
             }
 
             &[label="X"] {
-                --label-fg: var(--color-red-700);
-                --prefix-fg: var(--color-red-800);
+                --label-fg: var(--color-x-fg);
+                --prefix-fg: var(--color-x-fg);
             }
             &[label="Y"] {
-                --label-fg: var(--color-green-700);
-                --prefix-fg: var(--color-green-800);
+                --label-fg: var(--color-y-fg);
+                --prefix-fg: var(--color-y-fg);
             }
             &[label="Z"] {
-                --label-fg: var(--color-blue-700);
-                --prefix-fg: var(--color-blue-800);
+                --label-fg: var(--color-z-fg);
+                --prefix-fg: var(--color-z-fg);
+            }
+            &[label="R"] {
+                --label-fg: var(--color-r-fg);
+                --prefix-fg: var(--color-r-fg);
             }
 
             gl-text-input {

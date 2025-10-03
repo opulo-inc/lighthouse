@@ -6,17 +6,21 @@
 
 import type { Vec2, Vec3 } from "../../common/geometry";
 
-export type Jogger<T extends Vec2 | Vec3 = Vec2 | Vec3> = {
+type IJogger<PositionT> = {
     name: string;
     was_moved: boolean;
-    saved: T;
-    target: T;
-    position: T;
+    saved: PositionT;
+    target: PositionT;
+    position: PositionT;
     is_moving: boolean;
 };
 
-export type JoggerXY = Jogger<Vec2>;
-export type JoggerXYZ = Jogger<Vec3>;
+export type XYR = [Vec2, number];
+
+export type JoggerXY = IJogger<Vec2>;
+export type JoggerXYZ = IJogger<Vec3>;
+export type JoggerXYR = IJogger<XYR>;
+export type Jogger = JoggerXY | JoggerXYZ | JoggerXYR;
 
 export const emptyJoggerXY = (): JoggerXY => ({
     name: "",
@@ -33,5 +37,14 @@ export const emptyJoggerXYZ = (): JoggerXYZ => ({
     saved: [0, 0, 0],
     target: [0, 0, 0],
     position: [0, 0, 0],
+    is_moving: false,
+});
+
+export const emptyJoggerXYR = (): JoggerXYR => ({
+    name: "",
+    was_moved: false,
+    saved: [[0, 0], 0],
+    target: [[0, 0], 0],
+    position: [[0, 0], 0],
     is_moving: false,
 });

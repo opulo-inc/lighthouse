@@ -68,11 +68,11 @@ export class DfCheckVisualHome extends GlimmerElement {
 
         const sidebarParts = [
             this._renderPending(state, pending),
-            html`<df-jogger
+            html`<df-jogger-xy
                 slot="sidebar"
                 .jogger=${jogger}
                 .adjustPosition=${store.get().adjustPosition}
-                name="head"></df-jogger>`,
+                name="head"></df-jogger-xy>`,
             this._renderDetectionOptions(pending.options),
         ];
         const cameraPart = this._renderCamera(lastActionWasMeasure, result?.error);

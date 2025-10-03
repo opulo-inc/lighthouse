@@ -43,10 +43,10 @@ export class DfCheckPrimaryNozzle extends GlimmerElement {
         const buttons = this._buttons.render;
 
         const pendingPart = this._renderPending(pending);
-        const joggerPart = html`<df-jogger
+        const joggerPart = html`<df-jogger-xyz
             .jogger=${jogger}
             .adjustPosition=${store.get().adjustPosition}
-            name="${name} nozzle"></df-jogger>`;
+            name="${name} nozzle"></df-jogger-xyz>`;
 
         const parts = {
             initial: [

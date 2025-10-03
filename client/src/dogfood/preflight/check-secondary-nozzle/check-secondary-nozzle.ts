@@ -68,11 +68,11 @@ export class DfCheckSecondaryNozzle extends GlimmerElement {
         const cameraPart = this._renderCamera(lastActionWasMeasure, result?.error);
         const sidebarParts = [
             this._renderPending(state, pending, "sidebar"),
-            html`<df-jogger
+            html`<df-jogger-xy
                 slot="sidebar"
                 .jogger=${jogger}
                 .adjustPosition=${store.get().adjustPosition}
-                name="${name} nozzle"></df-jogger>`,
+                name="${name} nozzle"></df-jogger-xy>`,
             this._renderDetectionOptions(pending.options),
         ];
 
