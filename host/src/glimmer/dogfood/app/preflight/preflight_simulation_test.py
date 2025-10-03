@@ -21,6 +21,7 @@ from glimmer.dogfood.framework.state_recorder import StateRecorder
 from glimmer.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
 from glimmer.simulator import CameraIOShell, Simulator
+from glimmer.simulator.shells.background_shell import BackgroundShell
 
 from .pnp_provider import Provider
 from .preflight import Preflight
@@ -50,10 +51,10 @@ from .types import MeasureFiducialOptions
 
 
 @pytest.fixture
-def simulator(virtual_serial_simulator_shell) -> Simulator:
+def simulator(virtual_serial_simulator_shell: BackgroundShell) -> Simulator:
     simulator = virtual_serial_simulator_shell.simulator
     simulator.reset()
-    simulator.lumen.add_board("ring-light", position=(300, 200), rotation=0)
+    simulator.lumen.add_board(definition="ring-light", position=(300, 200), rotation=0)
     return virtual_serial_simulator_shell.simulator
 
 
