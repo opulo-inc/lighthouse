@@ -11,6 +11,10 @@ from typing import override
 from glimmer.dogfood.framework import BaseActivity
 
 from .config import JobConfig
+from .flight.flight import Flight
+from .flight.flight_activity import FlightActivity
+from .flight.pnp_provider import Provider as FlightProvider
+from .flight.repository import Repository as FlightRepository
 from .preflight import PreflightActivity, PreflightSequence
 from .preflight.pnp_provider import Provider as PreflightProvider
 from .preflight.preflight import Preflight
@@ -39,7 +43,9 @@ class MainActivity(BaseActivity):
                 # TODO: It might make sense in the future to make it where the application can resolve activities by
                 # name, allowing `self.navigator.push("preflight")`, avoiding the need to pass a function. This works
                 # well enough for now.
-                go_to_preflight=self.go_to_preflight,
+                # go_to_preflight=self.go_to_preflight,
+                # TODO: This is hacked in to go directly to flight for testing.
+                go_to_preflight=self.go_directly_to_flight,
             )
         )
 
@@ -62,4 +68,20 @@ class MainActivity(BaseActivity):
             lambda: PreflightActivity(
                 preflight=preflight_sequence,
             )
+        )
+
+    def go_directly_to_flight(self):
+        self.provider.update_photon_feeders(self.job_config)
+        self.provider.photon_feeders.initialize_feeders()
+
+        self.provider.pnp.set_homed()
+        self.provider.pnp.set_xy_calibrated()
+
+        provider = FlightProvider(pnp_=self.provider.pnp, feeders_=self.provider.photon_feeders)
+        repository = FlightRepository.create(job_config=self.job_config)
+
+        flight = Flight.create(provider=provider, repository=repository)
+
+        self.navigator.replace(
+            lambda: FlightActivity(flight=flight),
         )
