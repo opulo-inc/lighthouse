@@ -532,8 +532,7 @@ def test_operator_in_the_loop_manual_align(context_factory: ContextFactory):
 
     # Manually set the alignment
     review_activity.adjust_alignment(
-        requested_xy,
-        requested_r,
+        ((requested_xy), requested_r),
     )
 
     post_adjust_xy = simulator_nozzle.xy()

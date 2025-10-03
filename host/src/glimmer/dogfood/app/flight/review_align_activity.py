@@ -61,7 +61,7 @@ class ReviewAlignActivity(BaseActivity):
         self.review.adjust_detection_options(options)
 
     @action
-    def adjust_alignment(self, xyr: tuple[tuple[float, float], float]):
+    def adjust_alignment(self, xyr: tuple[Vec2Like, float]):
         xy, r = xyr
         self.review.adjust_alignment((Vec2(xy), Angle(degrees=r)))
 
