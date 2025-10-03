@@ -1,0 +1,193 @@
+{
+    "boards": {
+        "ring-light": {
+            "state": "in_progress",
+            "name": "ring-light",
+            "world_xyr": [[0.0, 0.0], 0.0],
+            "placements": {
+                "C1": {
+                    "state": "placed",
+                    "name": "C1",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[15.0985, 35.5456], -1.5707963267948966],
+                    "world_xyr": [[315.0985, 235.5456], -1.5707963267948966]
+                },
+                "C2": {
+                    "state": "placed",
+                    "name": "C2",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[5.5417, 27.5265], -0.7853981633974483],
+                    "world_xyr": [[305.54170000000005, 227.52650000000006], -0.7853981633974482]
+                },
+                "C3": {
+                    "state": "placed",
+                    "name": "C3",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[4.4544, 15.0985], 0.0],
+                    "world_xyr": [[304.4544, 215.0985], 0.0]
+                },
+                "C4": {
+                    "state": "placed",
+                    "name": "C4",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[12.4735, 5.5417], 0.7853981633974483],
+                    "world_xyr": [[312.4735, 205.5417], 0.7853981633974482]
+                },
+                "C5": {
+                    "state": "placed",
+                    "name": "C5",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[24.9015, 4.4544], 1.5707963267948966],
+                    "world_xyr": [[324.9015, 204.4544], 1.5707963267948966]
+                },
+                "C6": {
+                    "state": "placed",
+                    "name": "C6",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[34.4583, 12.4735], 2.356194490192345],
+                    "world_xyr": [[334.4583, 212.47349999999994], 2.356194490192345]
+                },
+                "C7": {
+                    "state": "placed",
+                    "name": "C7",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[35.5456, 24.9015], 3.141592653589793],
+                    "world_xyr": [[335.5456, 224.9015], 3.141592653589793]
+                },
+                "C9": {
+                    "state": "placed",
+                    "name": "C9",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[23.5, 31.0], 3.141592653589793],
+                    "world_xyr": [[323.5, 231.0], 3.141592653589793]
+                },
+                "C10": {
+                    "state": "placed",
+                    "name": "C10",
+                    "board_name": "ring-light",
+                    "part_name": "C-0805-100N",
+                    "nozzle": "left",
+                    "board_xyr": [[28.6718, 34.9718], -2.356194490192345],
+                    "world_xyr": [[328.6718, 234.9718], -2.356194490192345]
+                },
+                "D1": {
+                    "state": "placed",
+                    "name": "D1",
+                    "board_name": "ring-light",
+                    "part_name": "WS2812B",
+                    "nozzle": "right",
+                    "board_xyr": [[20.0, 35.0], 0.0],
+                    "world_xyr": [[320.0, 235.0], 0.0]
+                },
+                "D2": {
+                    "state": "placed",
+                    "name": "D2",
+                    "board_name": "ring-light",
+                    "part_name": "WS2812B",
+                    "nozzle": "right",
+                    "board_xyr": [[9.3934, 30.6066], 0.7853981633974483],
+                    "world_xyr": [[309.3934, 230.60660000000001], 0.7853981633974482]
+                },
+                "D3": {
+                    "state": "placed",
+                    "name": "D3",
+                    "board_name": "ring-light",
+                    "part_name": "WS2812B",
+                    "nozzle": "right",
+                    "board_xyr": [[5.0, 20.0], 1.5707963267948966],
+                    "world_xyr": [[305.0, 220.0], 1.5707963267948966]
+                },
+                "D4": {
+                    "state": "placed",
+                    "name": "D4",
+                    "board_name": "ring-light",
+                    "part_name": "WS2812B",
+                    "nozzle": "right",
+                    "board_xyr": [[9.3934, 9.3934], 2.356194490192345],
+                    "world_xyr": [[309.3934, 209.39339999999996], 2.356194490192345]
+                },
+                "D5": {
+                    "state": "placed",
+                    "name": "D5",
+                    "board_name": "ring-light",
+                    "part_name": "WS2812B",
+                    "nozzle": "right",
+                    "board_xyr": [[20.0, 5.0], 3.141592653589793],
+                    "world_xyr": [[320.0, 205.0], 3.141592653589793]
+                },
+                "D6": {
+                    "state": "placed",
+                    "name": "D6",
+                    "board_name": "ring-light",
+                    "part_name": "WS2812B",
+                    "nozzle": "right",
+                    "board_xyr": [[30.6066, 9.3934], -2.356194490192345],
+                    "world_xyr": [[330.6066, 209.3934], -2.356194490192345]
+                },
+                "D7": {
+                    "state": "placed",
+                    "name": "D7",
+                    "board_name": "ring-light",
+                    "part_name": "WS2812B",
+                    "nozzle": "right",
+                    "board_xyr": [[35.0, 20.0], -1.5707963267948966],
+                    "world_xyr": [[335.0, 220.0], -1.5707963267948966]
+                },
+                "D8": {
+                    "state": "cancelled",
+                    "name": "D8",
+                    "board_name": "ring-light",
+                    "part_name": "WS2812B",
+                    "nozzle": "right",
+                    "board_xyr": [[30.6066, 30.6066], -0.7853981633974483],
+                    "world_xyr": [[330.60659999999996, 230.60660000000001], -0.7853981633974482],
+                    "cancelled_from": "align_failed",
+                    "cancelled_reason": ""
+                },
+                "R1": {
+                    "state": "align_failed",
+                    "name": "R1",
+                    "board_name": "ring-light",
+                    "part_name": "R-0805-330R",
+                    "nozzle": "left",
+                    "board_xyr": [[25.3, 36.3], 3.141592653589793],
+                    "world_xyr": [[325.3, 236.3], 3.141592653589793],
+                    "align_result_image": "http://localhost:8000/failed.png"
+                },
+                "U1": {
+                    "state": "initial",
+                    "name": "U1",
+                    "board_name": "ring-light",
+                    "part_name": "74AHCT1G32",
+                    "nozzle": "left",
+                    "board_xyr": [[25.1, 33.7], 3.141592653589793],
+                    "world_xyr": [[325.1, 233.7], 3.141592653589793]
+                }
+            }
+        }
+    },
+    "current_board_name": "ring-light",
+    "current_placement_name": "R1",
+    "sequencer_state": "paused",
+    "pause_after_failure": true,
+    "placement_pause_points": {
+        "ring-light,R1,align": true
+    },
+    "part_pause_points": {}
+}

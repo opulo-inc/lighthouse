@@ -14,6 +14,7 @@ import { connectionStore, initializeWithDefaultConnection, type ConnectionState 
 import { cameraioStore } from "@glimmer/stores/cameraio";
 import { frameworkStore } from "./stores/framework";
 
+import "./flight";
 import "./preflight";
 import "./setup-job";
 
@@ -82,11 +83,14 @@ export class GlDogfoodApp extends GlimmerElement {
     private _renderActivity() {
         const { activities } = this._appState.get();
 
-        if (activities["/main/setup_job"]?.is_active) {
+        if (activities["/main/setup_job"]) {
             return html`<df-setup-job></df-setup-job>`;
         }
         if (activities["/main/preflight"]) {
             return html`<df-preflight></df-preflight>`;
+        }
+        if (activities["/main/flight"]) {
+            return html`<df-flight></df-flight>`;
         }
 
         return this._renderState();
