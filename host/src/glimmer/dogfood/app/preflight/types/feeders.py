@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from typing import Literal
 
 from glimmer.common.geometry import Vec3
 
@@ -109,3 +110,33 @@ class ConfirmedFeeder:
     @property
     def name(self) -> str:
         return self.initial.name
+
+
+@dataclass(slots=True, kw_only=True, frozen=True)
+class FeederSummary:
+    state: Literal["initial", "present", "confirmed"]
+    name: str
+    nozzle: str
+    part: str
+    position: Vec3 | None
+
+    @classmethod
+    def create(cls, feeder: Feeder | PresentFeeder | ConfirmedFeeder):
+        match feeder:
+            case Feeder():
+                state = "initial"
+                initial = feeder
+            case PresentFeeder():
+                state = "present"
+                initial = feeder.initial
+            case ConfirmedFeeder():
+                state = "confirmed"
+                initial = feeder.initial
+
+        return cls(
+            state=state,
+            name=feeder.name,
+            nozzle=initial.nozzle,
+            part=initial.part,
+            position=feeder.position or initial.position,
+        )

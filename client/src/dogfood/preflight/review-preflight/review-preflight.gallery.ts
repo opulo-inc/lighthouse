@@ -10,28 +10,18 @@ import { html } from "@glimmer/lit";
 import { emptyBoardPose } from "@glimmer/dogfood/common/pnp";
 
 import type { ConfirmedBoard } from "../common/boards";
-import { type ConfirmedFeeder } from "../common/feeders";
+import { emptyConfirmedFeederSummary } from "../common/feeders";
 import { emptyConfirmedFiducial, emptyFiducial, type ConfirmedFiducial } from "../common/fiducials";
 
 import { store } from "./store";
 
 import "./review-preflight";
 
-const exampleConfirmedFeeder = (name: string): ConfirmedFeeder => ({
-    initial: {
-        name,
-        nozzle: "left",
-        part: "example-part",
-        position: null,
-    },
-    position: [1, 2, 3],
-});
-
 const exampleFeeders = {
-    "feeder:1": exampleConfirmedFeeder("feeder:1"),
-    "feeder:2": exampleConfirmedFeeder("feeder:2"),
-    "feeder:3": exampleConfirmedFeeder("feeder:3"),
-    "feeder:4": exampleConfirmedFeeder("feeder:4"),
+    "feeder:1": { ...emptyConfirmedFeederSummary(), name: "feeder:1" },
+    "feeder:2": { ...emptyConfirmedFeederSummary(), name: "feeder:2" },
+    "feeder:3": { ...emptyConfirmedFeederSummary(), name: "feeder:3" },
+    "feeder:4": { ...emptyConfirmedFeederSummary(), name: "feeder:4" },
 };
 
 const exampleConfirmedFiducial = (board_name: string, name: string): ConfirmedFiducial =>

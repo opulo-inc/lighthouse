@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.dogfood.app.preflight.types import ConfirmedBoard, ConfirmedFeeder
+from glimmer.dogfood.app.preflight.types import ConfirmedBoard, FeederSummary
 from glimmer.dogfood.framework import action
 
 from .base_step_activity import BaseStepActivity
@@ -17,7 +17,7 @@ from .review_preflight import ReviewPreflight
 
 @dataclass(kw_only=True, slots=True, frozen=True)
 class State:
-    feeders: Mapping[str, ConfirmedFeeder]
+    feeders: Mapping[str, FeederSummary]
     boards: Mapping[str, ConfirmedBoard]
 
 
@@ -29,7 +29,7 @@ class ReviewPreflightActivity(BaseStepActivity):
     @override
     def state(self) -> State:
         return State(
-            feeders=self.review_preflight.feeders,
+            feeders={name: FeederSummary.create(feeder) for name, feeder in self.review_preflight.feeders.items()},
             boards=self.review_preflight.boards,
         )
 

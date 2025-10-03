@@ -333,7 +333,7 @@ def test_happy_path(
     #
     for n in range(1, 5):
         activity = app.activity(CheckFeederActivity)
-        feeder_name = activity.state.initial.name
+        feeder_name = activity.state.feeder.name
         assert feeder_name == f"photon:{n}"
         assert activity.state.state == "initial"
 
@@ -341,7 +341,7 @@ def test_happy_path(
         assert activity.state.state == "pending"
 
         check_feeder = check_feeders.checks[feeder_name]
-        nozzle_position = pnp.nozzle_position(activity.state.initial.nozzle)
+        nozzle_position = pnp.nozzle_position(activity.state.feeder.nozzle)
         assert nozzle_position == check_feeder.initial.position, "should have moved to the feeder's pick location"
 
         # move each feeder's pick location slightly so we can check that it saves back correctly.

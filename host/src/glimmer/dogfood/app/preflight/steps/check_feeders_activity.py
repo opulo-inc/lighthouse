@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import override
 
-from glimmer.dogfood.app.preflight.types import Feeder
+from glimmer.dogfood.app.preflight.types import FeederSummary
 from glimmer.dogfood.framework import IActivity, action
 
 from .base_step_activity import BaseStepActivity, WithChild, WithSkip
@@ -19,7 +19,7 @@ from .check_feeders import CheckFeeders
 @dataclass(slots=True, kw_only=True, frozen=True)
 class State:
     state: CheckFeeders.State
-    feeders: Mapping[str, Feeder]
+    feeders: Mapping[str, FeederSummary]
 
 
 @dataclass(kw_only=True)
@@ -31,7 +31,7 @@ class CheckFeedersActivity(WithSkip, WithChild, BaseStepActivity):
     def state(self):
         return State(
             state=self.check_feeders.state,
-            feeders=self.check_feeders.initial.feeders,
+            feeders={name: FeederSummary.create(feeder) for name, feeder in self.check_feeders.feeders.items()},
         )
 
     @override

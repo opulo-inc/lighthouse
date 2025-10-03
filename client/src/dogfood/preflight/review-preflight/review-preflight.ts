@@ -14,7 +14,8 @@ import { Buttons } from "../components/buttons";
 import "../components/camera-preview";
 import { baseStepStyles } from "../components/step-layout";
 
-import { store, type ConfirmedBoard, type ConfirmedFeeder } from "./store";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import { store, type ConfirmedBoard, type ConfirmedFeederSummary } from "./store";
 
 @element
 export class DfReviewPreflight extends GlimmerElement {
@@ -73,7 +74,7 @@ export class DfReviewPreflight extends GlimmerElement {
         `;
     }
 
-    private _renderFeedersTable(feeders: Record<string, ConfirmedFeeder>) {
+    private _renderFeedersTable(feeders: Record<string, ConfirmedFeederSummary>) {
         return renderTable({
             headers: [
                 "Name",
@@ -84,19 +85,19 @@ export class DfReviewPreflight extends GlimmerElement {
                 { text: "Z", align: "right" },
                 "",
             ],
-            body: Object.values(feeders).map(({ initial: { name, part, nozzle }, position: [x, y, z] }) => {
+            body: Object.values(feeders).map(({ name, part, nozzle, position: [x, y, z] }) => {
                 return html`<tr>
                     <td>${name}</td>
                     <td>${part}</td>
                     <td>${nozzle}</td>
                     <td align="right">
-                        <code>${x.toFixed(2)}</code>
+                        <code>${Formatters.mm(x)}</code>
                     </td>
                     <td align="right">
-                        <code>${y.toFixed(2)}</code>
+                        <code>${Formatters.mm(y)}</code>
                     </td>
                     <td align="right">
-                        <code>${z.toFixed(2)}</code>
+                        <code>${Formatters.mm(z)}</code>
                     </td>
                     <td align="right">
                         <gl-button
@@ -135,10 +136,10 @@ export class DfReviewPreflight extends GlimmerElement {
                             <td>${board_name}</td>
                             <td>${fiducial_name}</td>
                             <td align="right">
-                                <code>${x.toFixed(2)}</code>
+                                <code>${Formatters.mm(x)}</code>
                             </td>
                             <td align="right">
-                                <code>${y.toFixed(2)}</code>
+                                <code>${Formatters.mm(y)}</code>
                             </td>
 
                             <td align="right">

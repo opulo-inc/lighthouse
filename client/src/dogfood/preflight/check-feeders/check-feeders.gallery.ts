@@ -7,14 +7,14 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import type { Feeder } from "../check-feeder/store";
+import type { FeederSummary } from "../check-feeder/store";
 import "./check-feeders";
 import { store } from "./store";
 
-const exampleFeeder: Feeder = {
+const exampleFeeder: FeederSummary = {
+    state: "initial",
     name: "example:1",
     nozzle: "left",
-    present: true,
     position: [0, 0, 0],
     part: "example-part",
 };

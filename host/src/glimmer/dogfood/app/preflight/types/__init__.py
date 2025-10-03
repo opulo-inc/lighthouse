@@ -3,7 +3,7 @@
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
 from .boards import Board, Boards, ConfirmedBoard, ConfirmedBoards, PendingBoard, PendingBoards, PosedBoard
-from .feeders import ConfirmedFeeder, ConfirmedFeeders, Feeder, Feeders, PendingFeeders, PresentFeeder
+from .feeders import ConfirmedFeeder, ConfirmedFeeders, Feeder, Feeders, FeederSummary, PendingFeeders, PresentFeeder
 from .fiducials import ConfirmedFiducial, Fiducial, MeasureFiducialOptions, PendingFiducial
 from .home import ConfirmedVisualHome, PendingVisualHome, VisualHome
 from .measurement import MeasureError, Measurement, MeasureResult
@@ -29,6 +29,7 @@ __all__ = [
     "ConfirmedNozzleXYZ",
     "ConfirmedVisualHome",
     "Feeder",
+    "FeederSummary",
     "Feeders",
     "Fiducial",
     "MeasureError",

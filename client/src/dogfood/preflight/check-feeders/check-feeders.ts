@@ -10,10 +10,10 @@ import tableStyles from "@glimmer/elements/table/table.styles";
 import { css, element, html, nothing } from "@glimmer/lit";
 import { renderTable } from "@glimmer/workbenches/base";
 
-import type { Feeder } from "../check-feeder/store";
+import Formatters from "@glimmer/dogfood/common/formatters";
 import { Buttons } from "../components/buttons";
 import { baseStepStyles } from "../components/step-layout";
-import { store } from "./store";
+import { store, type FeederSummary } from "./store";
 
 @element
 export class DfCheckFeeders extends GlimmerElement {
@@ -79,7 +79,7 @@ export class DfCheckFeeders extends GlimmerElement {
         return html` <df-step-layout title="Check feeders"> ${parts} </df-step-layout> `;
     }
 
-    private _renderFeedersTable(feeders: Record<string, Feeder>) {
+    private _renderFeedersTable(feeders: Record<string, FeederSummary>) {
         return renderTable({
             headers: [
                 "Name",
@@ -90,21 +90,22 @@ export class DfCheckFeeders extends GlimmerElement {
                 { text: "Y", align: "right" },
                 { text: "Z", align: "right" },
             ],
-            body: Object.values(feeders).map(({ name, part, nozzle, present, position }) => {
+            body: Object.values(feeders).map(({ name, part, nozzle, state, position }) => {
+                const isPresent = state == "present" || state == "confirmed";
                 const [x, y, z] = position ?? [0, 0, 0];
                 return html`<tr>
                     <td>${name}</td>
                     <td>${part}</td>
                     <td>${nozzle}</td>
-                    <td>${present}</td>
+                    <td>${isPresent ? "Yes" : "No"}</td>
                     <td align="right">
-                        <code>${x.toFixed(2)}</code>
+                        <code>${Formatters.mm(x)}</code>
                     </td>
                     <td align="right">
-                        <code>${y.toFixed(2)}</code>
+                        <code>${Formatters.mm(y)}</code>
                     </td>
                     <td align="right">
-                        <code>${z.toFixed(2)}</code>
+                        <code>${Formatters.mm(z)}</code>
                     </td>
                 </tr>`;
             }),

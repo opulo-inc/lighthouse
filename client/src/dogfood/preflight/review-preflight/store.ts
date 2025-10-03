@@ -8,12 +8,12 @@ import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
 import type { ConfirmedBoard } from "../common/boards";
-import type { ConfirmedFeeder } from "../common/feeders";
+import type { ConfirmedFeederSummary } from "../common/feeders";
 
-export type { ConfirmedBoard, ConfirmedFeeder };
+export type { ConfirmedBoard, ConfirmedFeederSummary };
 
 export type ReviewPreflight = {
-    feeders: Record<string, ConfirmedFeeder>;
+    feeders: Record<string, ConfirmedFeederSummary>;
     boards: Record<string, ConfirmedBoard>;
 };
 

@@ -5,12 +5,20 @@
 from __future__ import annotations
 
 import enum
+from collections import ChainMap
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Protocol, cast
 
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
-from glimmer.dogfood.app.preflight.types import ConfirmedFeeder, ConfirmedFeeders, Feeders, PendingFeeders
+from glimmer.dogfood.app.preflight.types import (
+    ConfirmedFeeder,
+    ConfirmedFeeders,
+    Feeder,
+    Feeders,
+    PendingFeeders,
+    PresentFeeder,
+)
 from glimmer.dogfood.framework import StateEnum
 
 from .check_feeder import CheckFeeder
@@ -62,6 +70,13 @@ class CheckFeeders(ChangeNotifier):
     @property
     def skipped(self) -> bool:
         return self.state == State.SKIPPED
+
+    @property
+    def feeders(self) -> Mapping[str, Feeder | PresentFeeder | ConfirmedFeeder]:
+        confirmed = cast(dict, self.confirmed.feeders if self.confirmed else {})
+        present = cast(dict, self.pending.present_feeders)
+        initial = cast(dict, self.initial.feeders)
+        return ChainMap(confirmed, present, initial)
 
     @notify_listeners
     def skip(self):

@@ -7,14 +7,14 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import { store, type Feeder } from "./store";
+import { store, type FeederSummary } from "./store";
 
 import "./check-feeder";
 
-const exampleFeeder: Feeder = {
+const exampleFeeder: FeederSummary = {
+    state: "initial",
     name: "example:1",
     nozzle: "left",
-    present: true,
     position: [0, 0, 0],
     part: "example-part",
 };
@@ -22,7 +22,7 @@ const exampleFeeder: Feeder = {
 export default {
     initial: {
         setup() {
-            store.set({ ...store.getInitial(), state: "initial", pending: exampleFeeder });
+            store.set({ ...store.getInitial(), state: "initial", feeder: exampleFeeder });
         },
         render() {
             return html`<df-check-feeder></df-check-feeder>`;
@@ -30,7 +30,7 @@ export default {
     },
     notPresent: {
         setup() {
-            store.set({ ...store.getInitial(), state: "not_present", pending: { ...exampleFeeder, present: false } });
+            store.set({ ...store.getInitial(), state: "not_present", feeder: exampleFeeder });
         },
         render() {
             return html`<df-check-feeder></df-check-feeder>`;
@@ -38,7 +38,11 @@ export default {
     },
     present: {
         setup() {
-            store.set({ ...store.getInitial(), state: "present", pending: exampleFeeder });
+            store.set({
+                ...store.getInitial(),
+                state: "present",
+                feeder: { ...exampleFeeder, state: "present" },
+            });
         },
         render() {
             return html`<df-check-feeder></df-check-feeder>`;
@@ -46,7 +50,11 @@ export default {
     },
     pending: {
         setup() {
-            store.set({ ...store.getInitial(), state: "pending", pending: exampleFeeder });
+            store.set({
+                ...store.getInitial(),
+                state: "pending",
+                feeder: { ...exampleFeeder, state: "present" },
+            });
         },
         render() {
             return html`<df-check-feeder></df-check-feeder>`;

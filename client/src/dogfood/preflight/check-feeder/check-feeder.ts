@@ -13,7 +13,8 @@ import { Buttons } from "../components/buttons";
 import "../components/jogger";
 import { baseStepStyles } from "../components/step-layout";
 
-import { isPresentFeeder, store, type Feeder, type PresentFeeder } from "./store";
+import Formatters from "@glimmer/dogfood/common/formatters";
+import { store, type FeederSummary } from "./store";
 
 @element
 export class DfCheckFeeder extends GlimmerElement {
@@ -21,7 +22,7 @@ export class DfCheckFeeder extends GlimmerElement {
 
     private _state = useSelector(
         this,
-        store.select(({ initial, present, state, jogger }) => ({ initial, present, state, jogger })),
+        store.select(({ feeder, state, jogger }) => ({ feeder, state, jogger })),
     );
 
     private _buttons = new Buttons(this, store, {
@@ -49,18 +50,18 @@ export class DfCheckFeeder extends GlimmerElement {
     });
 
     protected override render() {
-        const { state, initial, present, jogger } = this._state.get();
+        const { state, feeder, jogger } = this._state.get();
         const buttons = this._buttons.render;
 
-        const name = initial.name;
-        const nozzleName = initial.nozzle;
+        const name = feeder.name;
+        const nozzleName = feeder.nozzle;
 
         const joggerPart = html`<df-jogger-xyz
             .jogger=${jogger}
             .adjustPosition=${store.get().adjustPosition}
             name="${nozzleName} nozzle"></df-jogger-xyz>`;
 
-        const feederPart = this._renderFeeder(present ?? initial);
+        const feederPart = this._renderFeeder(feeder);
 
         const parts = {
             initial: [
@@ -102,13 +103,9 @@ export class DfCheckFeeder extends GlimmerElement {
         return html` <df-step-layout title="Check feeder"> ${parts} </df-step-layout> `;
     }
 
-    private _renderFeeder(feeder: Feeder | PresentFeeder) {
-        const isPresent = isPresentFeeder(feeder);
-        const initial = isPresent ? feeder.initial : feeder;
-
-        const { name, nozzle, part } = initial;
-
-        const [x, y, z] = feeder.position ?? [0, 0, 0];
+    private _renderFeeder({ name, nozzle, part, state, position }: FeederSummary) {
+        const isPresent = state == "present";
+        const [x, y, z] = position ?? [0, 0, 0];
 
         return html`<gl-panel part="pending" title="Feeder" icon="mystery">
             <gl-stack>
@@ -125,13 +122,13 @@ export class DfCheckFeeder extends GlimmerElement {
                     <gl-text-input readonly value="${part}"></gl-text-input>
                 </gl-field>
                 <gl-field label="X">
-                    <gl-text-input readonly value="${x.toFixed(3)}" suffix="mm"></gl-text-input>
+                    <gl-text-input readonly value="${Formatters.mm(x, 3)}" suffix="mm"></gl-text-input>
                 </gl-field>
                 <gl-field label="Y">
-                    <gl-text-input readonly value="${y.toFixed(3)}" suffix="mm"></gl-text-input>
+                    <gl-text-input readonly value="${Formatters.mm(y, 3)}" suffix="mm"></gl-text-input>
                 </gl-field>
                 <gl-field label="Z">
-                    <gl-text-input readonly value="${z.toFixed(3)}" suffix="mm"></gl-text-input>
+                    <gl-text-input readonly value="${Formatters.mm(z, 3)}" suffix="mm"></gl-text-input>
                 </gl-field>
             </gl-stack>
         </gl-panel>`;

@@ -7,12 +7,14 @@
 import { create } from "@glimmer/common/yrsa";
 
 import { createActivityStore } from "../../stores/framework";
-import type { Feeder } from "../check-feeder/store";
+import type { FeederSummary } from "../common/feeders";
+
+export { type FeederSummary };
 
 export type CheckFeedersState = "initial" | "preparing" | "prepared" | "checking" | "skipped" | "completed";
 export type CheckFeeders = {
     state: CheckFeedersState;
-    feeders: Record<string, Feeder>;
+    feeders: Record<string, FeederSummary>;
 };
 
 export type Store = CheckFeeders & {
