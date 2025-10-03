@@ -10,16 +10,13 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 from glimmer.common import app_paths, logging
-from glimmer.common.dataclasses_ext import shallow_asdict
 from glimmer.common.geometry import Angle, Vec2, Vec3
-from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeederConfig
 from glimmer.pnp.board_pose import BoardPose
 
 _log = logging.bind(prefix="job-config")
 _default_config_root: Final[Path] = app_paths.config() / "dogfood"
 
 # TODO: This datamodel is ideal for Pydantic, since it should be exclusively used for loading/saving data from file.
-# Using Pydantic would let us avoid using Vec2Like types, which will make using this data easier.
 
 
 @dataclass
@@ -81,17 +78,6 @@ class JobConfig:
     @property
     def enabled_feeders(self) -> dict[str, FeederConfig]:
         return {name: feeder for name, feeder in self.feeders.items() if feeder.is_enabled}
-
-    @property
-    def photon_feeders(self) -> dict[str, PhotonFeederConfig]:
-        # TODO: This should live elsewhere, as JobConfig should really just be used for loading/saving
-        return {
-            name: PhotonFeederConfig(
-                nozzle=self.parts[config.part_name].nozzle if config.part_name else None,
-                **shallow_asdict(config),
-            )
-            for name, config in self.enabled_feeders.items()
-        }
 
 
 @dataclass(kw_only=True, slots=True)

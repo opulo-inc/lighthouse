@@ -16,6 +16,7 @@ import pytest
 from glimmer.common import resources
 from glimmer.common.geometry import Vec2, Vec3
 from glimmer.dogfood.app.config import JobConfig
+from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.app.provider import AppProvider
 from glimmer.dogfood.app.settings import Settings
 from glimmer.dogfood.framework import ApplicationScenario, is_err, is_ok
@@ -61,12 +62,7 @@ def simulator(virtual_serial_simulator_shell: BackgroundShell) -> Simulator:
 
 
 @pytest.fixture
-def job_config() -> JobConfig:
-    return JobConfig.load(resources.path("configs/ring-light"))
-
-
-@pytest.fixture
-def app_provider(simulator, virtual_serial_simulator_machineio, job_config) -> AppProvider:
+def app_provider(simulator, virtual_serial_simulator_machineio) -> AppProvider:
     machineio = virtual_serial_simulator_machineio
 
     cameraio = CameraIOShell(simulator_=simulator)
@@ -87,35 +83,44 @@ def app_provider(simulator, virtual_serial_simulator_machineio, job_config) -> A
         machineio=machineio,
     )
 
-    provider.photon_feeders.update_from_config(job_config.photon_feeders)
-
     return provider
 
 
 @pytest.fixture
-def pnp(app_provider) -> PickAndPlace:
+def pnp(app_provider: AppProvider) -> PickAndPlace:
     return app_provider.pnp
 
 
 @pytest.fixture
-def homed_pnp(pnp) -> PickAndPlace:
+def homed_pnp(pnp: PickAndPlace) -> PickAndPlace:
     pnp.set_homed()
     pnp.set_xy_calibrated()
     return pnp
 
 
 @pytest.fixture
-def provider(app_provider) -> Provider:
-    return Provider(pnp=app_provider.pnp, feeders=app_provider.photon_feeders)
+def job_config() -> JobConfig:
+    return JobConfig.load(resources.path("configs/ring-light"))
 
 
 @pytest.fixture
-def preflight(pnp, job_config) -> Preflight:
+def feeders(app_provider: AppProvider, job_config: JobConfig) -> PhotonFeeders:
+    app_provider.update_photon_feeders(config=job_config)
+    return app_provider.photon_feeders
+
+
+@pytest.fixture
+def provider(app_provider: AppProvider, feeders: PhotonFeeders) -> Provider:
+    return Provider(pnp=app_provider.pnp, feeders=feeders)
+
+
+@pytest.fixture
+def preflight(pnp: PickAndPlace, job_config: JobConfig) -> Preflight:
     return Preflight.create_from_job_config_and_pnp(pnp=pnp, job_config=job_config)
 
 
 @pytest.fixture
-def preflight_sequence(preflight, provider) -> PreflightSequence:
+def preflight_sequence(preflight: Preflight, provider: Provider) -> PreflightSequence:
     return PreflightSequence(provider=provider, preflight=preflight)
 
 

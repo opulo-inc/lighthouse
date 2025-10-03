@@ -44,16 +44,18 @@ class MainActivity(BaseActivity):
         )
 
     def go_to_preflight(self):
-        self.provider.photon_feeders.update_from_config(self.job_config.photon_feeders)
+        self.provider.update_photon_feeders(self.job_config)
 
         provider = PreflightProvider(
             pnp=self.provider.pnp,
             feeders=self.provider.photon_feeders,
         )
+
         preflight = Preflight.create_from_job_config_and_pnp(
             job_config=self.job_config,
             pnp=self.provider.pnp,
         )
+
         preflight_sequence = PreflightSequence(provider=provider, preflight=preflight)
 
         self.navigator.replace(

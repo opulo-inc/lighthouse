@@ -5,6 +5,8 @@
 from dataclasses import dataclass
 
 from glimmer.cameraio import ICameraIO
+from glimmer.dogfood.app.config.job_config import JobConfig
+from glimmer.dogfood.app.feeders.adapters import ConfigAdapter
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.app.settings import Settings
 from glimmer.machineio import IMachineIO
@@ -31,3 +33,7 @@ class AppProvider:
             photonio=machineio.photonio(),
             photon_feeders=PhotonFeeders(photonio=machineio.photonio()),
         )
+
+    def update_photon_feeders(self, config: JobConfig):
+        adapter = ConfigAdapter(config=config, photon_feeders=self.photon_feeders)
+        adapter.update_photon_feeders()
