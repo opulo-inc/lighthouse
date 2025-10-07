@@ -10,11 +10,11 @@ This is loosely based on `pytest.mark`, though it's much less sophisticated.
 from __future__ import annotations
 
 import inspect
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, KeysView, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import FunctionType, MappingProxyType, MethodType
 from typing import Any, Final, Protocol, final, overload
-from weakref import WeakKeyDictionary, WeakSet
+from weakref import WeakKeyDictionary
 
 # NOTE: Markables are limited to *real* functions and types. Notably, this means that you can mark a class method
 # but not an instance method.
@@ -25,7 +25,7 @@ type Markable = FunctionType | type
 type HasMarks = MethodType | Markable
 
 
-type MarkableSet = frozenset[Markable]
+type MarkableSet = KeysView[Markable]
 type MarkMap = Mapping[str, Mark]
 type MarkArgs = Sequence[Any]
 type MarkKwargs = Mapping[str, Any]
@@ -150,14 +150,14 @@ class MarkDecorator:
 @dataclass(slots=True, frozen=True)
 class _WeakKeyBiMapMap[K, VK, V]:
     _forward: WeakKeyDictionary[K, dict[VK, V]] = field(init=False, default_factory=WeakKeyDictionary)
-    _reverse: dict[VK, WeakSet[K]] = field(init=False, default_factory=dict)
+    _reverse: dict[VK, WeakKeyDictionary[K, None]] = field(init=False, default_factory=dict)
 
     def add(self, k: K, vk: VK, v: V):
         v_set = self._forward.setdefault(k, dict())
         v_set[vk] = v
 
-        k_set = self._reverse.setdefault(vk, WeakSet())
-        k_set.add(k)
+        k_set = self._reverse.setdefault(vk, WeakKeyDictionary())
+        k_set[k] = None
 
     def lookup(self, k: K, default: Mapping[VK, V] | None = None) -> Mapping[VK, V]:
         return MappingProxyType(self._forward.get(k, default=default or {}))
@@ -166,17 +166,17 @@ class _WeakKeyBiMapMap[K, VK, V]:
         v_set = self._forward.pop(k, {})
         for vk in v_set:
             if (k_set := self._reverse.get(vk, None)) is not None:
-                k_set.discard(k)
+                k_set.pop(k, None)
 
     def clear(self):
         self._forward.clear()
         self._reverse.clear()
 
-    def reverse(self, vk: VK, default: Sequence[K] = ()) -> frozenset[K]:
+    def reverse(self, vk: VK, default: Iterable[K] | None = None) -> KeysView[K]:
         try:
-            return frozenset(self._reverse[vk])
+            return dict.fromkeys(self._reverse[vk]).keys()
         except KeyError:
-            return frozenset(default)
+            return dict.fromkeys(default or []).keys()
 
     def remove_reverse(self, vk: VK):
         for k in self._reverse.pop(vk, ()):
@@ -196,7 +196,7 @@ class _MarkRegistry:
         target = self._resolve_target(target)
         return self._map.lookup(target)
 
-    def get_targets(self, mark: str | Mark) -> frozenset[Markable]:
+    def get_targets(self, mark: str | Mark) -> KeysView[Markable]:
         if isinstance(mark, Mark):
             mark = mark.name
 
