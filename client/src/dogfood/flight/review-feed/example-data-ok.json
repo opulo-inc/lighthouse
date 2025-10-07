@@ -18,7 +18,6 @@
         "pick_xyz": [50.0, 100.0, 5.0],
         "feeder_name": "photon:1",
         "align_result": null,
-        "align_result_image": null,
         "detection_options": {
             "size": [2.0, 1.2],
             "light_sensitivity": 0.25

@@ -7,15 +7,15 @@
 import type { GalleryEntries } from "@glimmer/gallery";
 import { html } from "@glimmer/lit";
 
-import exampleDataFailed from "./example-data-failed.json";
-import exampleDataSuccess from "./example-data-success.json";
+import exampleDataErr from "./example-data-err.json";
+import exampleDataOk from "./example-data-ok.json";
 import "./review-feed";
 import { store, type ReviewFeed } from "./store";
 
 export default {
     failed: {
         setup() {
-            store.set(exampleDataFailed as unknown as ReviewFeed);
+            store.set(exampleDataErr as unknown as ReviewFeed);
         },
         render() {
             return html`<df-review-feed></df-review-feed>`;
@@ -23,7 +23,7 @@ export default {
     },
     success: {
         setup() {
-            store.set(exampleDataSuccess as unknown as ReviewFeed);
+            store.set(exampleDataOk as unknown as ReviewFeed);
         },
         render() {
             return html`<df-review-feed></df-review-feed>`;

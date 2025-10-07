@@ -9,16 +9,28 @@
         "world_xyr": [[325.3, 236.3], 3.141592653589793],
         "feed_result": {
             "error": {
+                "summary": "Timed out when reading to bus\nrequest: 0x01000802C30428\nresponse: 'rs485-reply: TIMEOUT'",
+                "feeder_address": 1,
+                "command": {
+                    "to_addr": 1,
+                    "from_addr": 0,
+                    "packet_id": 8,
+                    "payload_len": 2,
+                    "crc": 195,
+                    "command_id": 4,
+                    "distance": 40
+                },
+                "response": null,
                 "type": "PhotonNoReplyError",
                 "module": "glimmer.photonio.types",
-                "str": "Timed out when reading to bus\nrequest: 0x01000802C30428\nresponse: 'rs485-reply: TIMEOUT'",
-                "repr": "PhotonNoReply...ly: TIMEOUT'\")",
+                "str": "No feeder replied: Timed out when reading to bus\nrequest: 0x01000802C30428\nresponse: 'rs485-reply: TIMEOUT' (address=0x1,command=MOVE_FORWARD)",
+                "repr": "PhotonNoReply...response=None)",
                 "notes": null,
                 "stack": {
                     "frames": [
                         {
                             "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/dogfood/app/feeders/photon_feeders.py",
-                            "lineno": 134,
+                            "lineno": 133,
                             "name": "feed_part",
                             "qualname": "PhotonFeeder.feed_part",
                             "module_name": "glimmer.dogfood.app.feeders.photon_feeders",
@@ -28,7 +40,7 @@
                         },
                         {
                             "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/photonio/photonio.py",
-                            "lineno": 274,
+                            "lineno": 299,
                             "name": "feed",
                             "qualname": "PhotonIO.feed",
                             "module_name": "glimmer.photonio.photonio",
@@ -38,7 +50,7 @@
                         },
                         {
                             "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/photonio/photonio.py",
-                            "lineno": 307,
+                            "lineno": 332,
                             "name": "start_feed_with_retries",
                             "qualname": "PhotonIO.start_feed_with_retries",
                             "module_name": "glimmer.photonio.photonio",
@@ -48,7 +60,7 @@
                         },
                         {
                             "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/photonio/photonio.py",
-                            "lineno": 317,
+                            "lineno": 342,
                             "name": "start_feed",
                             "qualname": "PhotonIO.start_feed",
                             "module_name": "glimmer.photonio.photonio",
@@ -58,11 +70,11 @@
                         },
                         {
                             "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/photonio/photonio.py",
-                            "lineno": 71,
+                            "lineno": 78,
                             "name": "send",
                             "qualname": "PhotonIO.send",
                             "module_name": "glimmer.photonio.photonio",
-                            "line": "            raise PhotonNoReplyError(*err.args) from err\n",
+                            "line": "            raise PhotonNoReplyError(\n",
                             "locals": null,
                             "is_hidden": false
                         }
@@ -78,11 +90,11 @@
                         "frames": [
                             {
                                 "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/photonio/photonio.py",
-                                "lineno": 71,
+                                "lineno": 78,
                                 "name": "send",
                                 "qualname": "PhotonIO.send",
                                 "module_name": "glimmer.photonio.photonio",
-                                "line": "            raise PhotonNoReplyError(*err.args) from err\n",
+                                "line": "            raise PhotonNoReplyError(\n",
                                 "locals": null,
                                 "is_hidden": false
                             },
@@ -131,7 +143,6 @@
         "pick_xyz": null,
         "feeder_name": null,
         "align_result": null,
-        "align_result_image": null,
         "detection_options": {
             "size": [2.0, 1.2],
             "light_sensitivity": 0.25
