@@ -59,12 +59,8 @@ class ReviewPickActivity(BaseActivity):
         self.review.move_to_pick_position()
 
     @action
-    def enable_vacuum(self):
-        self.review.enable_vacuum()
-
-    @action
-    def disable_vacuum(self):
-        self.review.disable_vacuum()
+    def set_vacuum_enabled(self, *, enabled: bool):
+        self.review.set_vacuum_enabled(enabled=enabled)
 
     @action
     def adjust_position(self, xyz: Vec3Like):

@@ -119,10 +119,6 @@ export class DfReviewPick extends GlimmerElement {
 
     private async _handleVacuumChange({ target }: InputEvent) {
         const checked = (target as GlSwitch).checked;
-        if (checked) {
-            return await store.get().enableVacuum();
-        } else {
-            return await store.get().disableVacuum();
-        }
+        return await store.get().setVacuumEnabled(checked);
     }
 }

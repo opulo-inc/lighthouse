@@ -179,9 +179,5 @@ class PickRobotStub(IPickRobot):
         return self.vacuum_enabled_
 
     @override
-    def enable_vacuum(self):
-        self.vacuum_enabled_ = True
-
-    @override
-    def disable_vacuum(self):
-        self.vacuum_enabled_ = False
+    def set_vacuum_enabled(self, *, enabled: bool) -> None:
+        self.vacuum_enabled_ = enabled

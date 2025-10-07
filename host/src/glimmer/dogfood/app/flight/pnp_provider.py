@@ -115,9 +115,8 @@ class PickRobot(pnp_robots.PnPNozzleXYZRobot, IPickRobot):
         return self.pnp.state().nozzles[self.nozzle].is_vacuum_enabled
 
     @override
-    def enable_vacuum(self) -> None:
-        self.pnp.enable_vacuum(self.nozzle)
-
-    @override
-    def disable_vacuum(self) -> None:
-        self.pnp.disable_vacuum(self.nozzle)
+    def set_vacuum_enabled(self, *, enabled: bool) -> None:
+        if enabled:
+            self.pnp.enable_vacuum(self.nozzle)
+        else:
+            self.pnp.disable_vacuum(self.nozzle)

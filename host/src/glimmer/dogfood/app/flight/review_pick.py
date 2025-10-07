@@ -67,11 +67,8 @@ class ReviewPick(BaseReview):
     def move_to_pick_position(self):
         self.jogger.move(self.original_pick_xyz, save=True)
 
-    def enable_vacuum(self):
-        self.robot.enable_vacuum()
-
-    def disable_vacuum(self):
-        self.robot.disable_vacuum()
+    def set_vacuum_enabled(self, *, enabled: bool):
+        self.robot.set_vacuum_enabled(enabled=enabled)
 
     def adjust_position(self, xyz: Vec3):
         self.jogger.move(xyz)

@@ -423,14 +423,14 @@ def test_operator_in_the_loop_manual_pick(context_factory: ContextFactory):
 
     # NOTE: We use disable/enable vacuum here because the simulator only retries vacuum grabbing when the vacuum state
     # changes, the operator wouldn't necessarily *have* to do that.
-    review_activity.disable_vacuum()
+    review_activity.set_vacuum_enabled(enabled=False)
     review_activity.move_to_pick_location()
 
     position = review_activity.state.jogger.position
     new_position = position + Vec3(0, 2, 0)
     review_activity.adjust_position(new_position)
 
-    review_activity.enable_vacuum()
+    review_activity.set_vacuum_enabled(enabled=True)
 
     # Check the simulator to make sure the nozzle has a part now and that it's the correct part
     simulator_part = simulator_nozzle.part()
