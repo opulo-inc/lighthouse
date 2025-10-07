@@ -4,6 +4,7 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import type { ExceptionInfo } from "@glimmer/dogfood/common/exception-info";
 import type { Vec2, Vec3 } from "@glimmer/dogfood/common/geometry";
 import type { Result } from "@glimmer/dogfood/common/result";
 
@@ -48,8 +49,7 @@ export type PlacementSummary = {
     pick_xyz: Vec3 | null;
     feeder_name: string | null;
 
-    align_result: AlignResult | null;
-    align_result_image: string | null;
+    align_result: AlignSummaryResult | null;
     detection_options: DetectionOptions | null;
 
     cancelled_reason: string | null;
@@ -68,7 +68,6 @@ export const emptyPlacementSummary = (): PlacementSummary => ({
     pick_xyz: null,
     feeder_name: null,
     align_result: null,
-    align_result_image: null,
     detection_options: null,
     cancelled_reason: null,
     cancelled_from: null,
@@ -81,18 +80,38 @@ export type FeedResult = Result<{
     nozzle: string;
 }>;
 
-export type AlignResult = Result<
+export type AlignSummary =
     | {
-          // TODO: The host side needs a better DTO for `PartAlignmentResult`
-          target_rotation: number;
-          angular_tolerance: number;
-          linear_tolerance: number;
-      }
-    | {
+          method: "visual";
           offset: Vec2;
           rotation: number;
+          detection_options: DetectionOptions;
+          image: string;
       }
->;
+    | {
+          method: "manual";
+          offset: Vec2;
+          rotation: number;
+      };
+
+export type AlignErrorSummary = ExceptionInfo & {
+    type: "AlignErrorSummary";
+    args: string[];
+    image: string | null;
+    detection_options: DetectionOptions;
+};
+
+export type AlignSummaryResult = Result<AlignSummary, AlignErrorSummary>;
+
+export const getAlignSummaryImage = (result: AlignSummaryResult | null | undefined): string | null => {
+    if (!result) {
+        return null;
+    }
+    if (result.value) {
+        return result.value.method == "visual" ? result.value.image : null;
+    }
+    return result.error?.image ?? null;
+};
 
 export type DetectionOptions = {
     size: Vec2 | number;

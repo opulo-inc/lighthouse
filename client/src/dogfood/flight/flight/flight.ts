@@ -15,7 +15,7 @@ import { store, type Store } from "./store";
 import Formatters from "@glimmer/dogfood/common/formatters";
 import "../../preflight/components/camera-preview";
 import type { BoardSummary } from "../common/board-summary";
-import type { PlacementSummary } from "../common/placement-summary";
+import { getAlignSummaryImage, type PlacementSummary } from "../common/placement-summary";
 import extras from "../common/placement-summary-extras";
 
 import "../review-feed";
@@ -205,7 +205,7 @@ export class DfFlight extends GlimmerElement {
                     <df-camera-preview
                         show-bottom
                         show-vision
-                        selected=${placement?.align_result_image ? "vision" : "bottom"}
+                        selected=${getAlignSummaryImage(placement?.align_result) ? "vision" : "bottom"}
                         show-crosshair>
                     </df-camera-preview>
                 </gl-stack>

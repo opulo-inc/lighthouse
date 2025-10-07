@@ -19,82 +19,24 @@
         "feeder_name": "photon:1",
         "align_result": {
             "error": {
-                "type": "PartDetectionError",
-                "module": "glimmer.pnp.vision.part_detection",
-                "str": "could not detect part",
-                "repr": "PartDetection... detect part')",
-                "notes": null,
-                "stack": {
-                    "frames": [
-                        {
-                            "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/dogfood/app/flight/pnp_provider.py",
-                            "lineno": 58,
-                            "name": "visual_align",
-                            "qualname": "Provider.visual_align",
-                            "module_name": "glimmer.dogfood.app.flight.pnp_provider",
-                            "line": "            return Err(err)\n",
-                            "locals": null,
-                            "is_hidden": false
-                        },
-                        {
-                            "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/pnp/pnp.py",
-                            "lineno": 715,
-                            "name": "align_part",
-                            "qualname": "PickAndPlace.align_part",
-                            "module_name": "glimmer.pnp.pnp",
-                            "line": "        result = aligner.align(\n",
-                            "locals": null,
-                            "is_hidden": false
-                        },
-                        {
-                            "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/pnp/part_alignment.py",
-                            "lineno": 122,
-                            "name": "align",
-                            "qualname": "PartAligner.align",
-                            "module_name": "glimmer.pnp.part_alignment",
-                            "line": "            step_result = self.align_once(\n",
-                            "locals": null,
-                            "is_hidden": false
-                        },
-                        {
-                            "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/pnp/part_alignment.py",
-                            "lineno": 171,
-                            "name": "align_once",
-                            "qualname": "PartAligner.align_once",
-                            "module_name": "glimmer.pnp.part_alignment",
-                            "line": "        detected = self.detect_fn(image)\n",
-                            "locals": null,
-                            "is_hidden": false
-                        },
-                        {
-                            "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/pnp/vision/part_detection.py",
-                            "lineno": 64,
-                            "name": "__call__",
-                            "qualname": "PartDetector.__call__",
-                            "module_name": "glimmer.pnp.vision.part_detection",
-                            "line": "        return detect_part(image, **shallow_asdict(self))\n",
-                            "locals": null,
-                            "is_hidden": false
-                        },
-                        {
-                            "filename": "/Users/stargirl/workspace/opulo-inc/glimmer/host/src/glimmer/pnp/vision/part_detection.py",
-                            "lineno": 254,
-                            "name": "detect_part",
-                            "qualname": "detect_part",
-                            "module_name": "glimmer.pnp.vision.part_detection",
-                            "line": "        raise PartDetectionError(\n",
-                            "locals": null,
-                            "is_hidden": false
-                        }
-                    ]
+                "args": ["could not detect part"],
+                "detection_options": {
+                    "size": 0,
+                    "light_sensitivity": 100
                 },
+                "image": "<glimmer.visi...t 0x128b1a150>",
+                "type": "AlignErrorSummary",
+                "module": "glimmer.dogfood.app.flight.types.placement_summary",
+                "str": "",
+                "repr": "AlignErrorSum... 0x128b1a150>)",
+                "notes": null,
+                "stack": null,
                 "cause": null,
                 "context": null,
                 "exceptions": null,
                 "suppress_context": false
             }
         },
-        "align_result_image": "<glimmer.visi...t 0x117626750>",
         "detection_options": {
             "size": 0,
             "light_sensitivity": 100
@@ -103,8 +45,8 @@
         "cancelled_from": null
     },
     "detection_options": {
-        "size": [2.0, 1.2],
-        "light_sensitivity": 0.25
+        "size": 0,
+        "light_sensitivity": 100
     },
     "jogger": {
         "name": "R-0805-330R pose",
