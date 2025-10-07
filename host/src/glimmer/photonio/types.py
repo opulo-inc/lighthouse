@@ -5,56 +5,125 @@
 from __future__ import annotations
 
 import enum
+import struct
+from dataclasses import dataclass
 
 import pydantic
 
+from .packets import Command, Header, Response
 
+
+@dataclass(kw_only=True, slots=True)
 class PhotonError(Exception):
-    def __init__(self, msg: str | None = None, *args):
-        if msg is None:
-            msg = self.__doc__
-        super().__init__(msg, *args)
+    """Photon error"""
+
+    summary: str
+    feeder_address: int = 0
+    command: Command | None = None
+    response: Header | Response | None = None
+
+    def __post_init__(self):
+        if self.command is not None:
+            self.feeder_address = self.command.to_addr
+
+        parts = ",".join(
+            filter(
+                None,
+                (
+                    f"address={self.feeder_address:#02x}",
+                    f"command={self.command.command_name}" if self.command else None,
+                ),
+            )
+        )
+
+        msg = f"{self.__doc__}: {self.summary} ({parts})"
+
+        self.args = (msg,)
 
 
+@dataclass(kw_only=True, slots=True)
 class PhotonProtocolError(PhotonError):
-    """Unexpected error with the Photon protocol"""
+    """Protocol error"""
+
+    @classmethod
+    def create_invalid_packet_header(cls, *, command: Command, response_data: bytes, cause: ValueError | struct.error):
+        return cls(
+            summary=f"invalid packet header data 0x{response_data.hex()}: {cause!r}",
+            command=command,
+        )
+
+    @classmethod
+    def create_invalid_packet_id(cls, *, command: Command, response: Header):
+        return cls(
+            summary=f"response packet_id={response.packet_id:#02x}) did not match command packet_id={command.packet_id:#02x}",
+            command=command,
+            response=response,
+        )
+
+    @classmethod
+    def create_invalid_packet_data(
+        cls,
+        *,
+        command: Command,
+        response: Header,
+        response_type: type[Response],
+        response_data: bytes,
+        cause: ValueError | struct.error,
+    ):
+        return cls(
+            summary=f"invalid packet data 0x{response_data.hex()} for {response_type.__name__}: {cause!r}",
+            command=command,
+            response=response,
+        )
 
 
+@dataclass(kw_only=True, slots=True)
 class PhotonNoReplyError(PhotonError):
-    """No feeder replied to the command"""
+    """No feeder replied"""
 
 
+@dataclass(kw_only=True, slots=True)
 class PhotonFeederError(PhotonError):
-    """The feeder did not respond as expected"""
+    """Feeder error"""
+
+    @classmethod
+    def create_not_ok(cls, *, command: Command, response: Response):
+        return cls(
+            summary=f"replied {response.status_name}",
+            command=command,
+            response=response,
+        )
+
+    @classmethod
+    def create_not_found(cls, *, feeder_address: int):
+        return cls(summary="not found", feeder_address=feeder_address)
 
 
+@dataclass(kw_only=True, slots=True)
 class PhotonFeedError(PhotonError):
-    """An error occurred while feeding"""
+    """Feed error"""
 
     result: FeedResult
 
-    def __init__(self, result: FeedResult, *args):
-        super().__init__(*args)
-        self.result = result
+    @classmethod
+    def create_couldnt_reach(cls, *, feeder_address: int, attempts: int):
+        return cls(
+            summary=f"failed to reach target after {attempts} attempts",
+            feeder_address=feeder_address,
+            result=FeedResult.COULDNT_REACH,
+        )
 
 
 class FeedResult(enum.StrEnum):
-    success = enum.auto()
-    busy = enum.auto()
-    timeout = enum.auto()
-    invalid_length = enum.auto()
-    couldnt_reach = enum.auto()
-    unknown_error = enum.auto()
+    SUCCESS = enum.auto()
+    BUSY = enum.auto()
+    TIMEOUT = enum.auto()
+    INVALID_LENGTH = enum.auto()
+    COULDNT_REACH = enum.auto()
+    UNKNOWN_ERROR = enum.auto()
 
     def __bool__(self):
-        return self == FeedResult.success
-
-    def assert_success(self, *args):
-        if not self:
-            raise self.as_error(*args)
-
-    def as_error(self, *args) -> PhotonFeedError:
-        return PhotonFeedError(self, *args)
+        return self == FeedResult.SUCCESS
 
 
 class FeederState(pydantic.BaseModel):

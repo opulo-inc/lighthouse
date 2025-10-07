@@ -8,6 +8,9 @@ References:
 - https://github.com/photonfirmware/photon/blob/08e6dde0df4faec6911b31d620de31bf39a99e0d/photon/src/PhotonFeederProtocol.cpp
 """
 
+# TODO: This could greatly benefit from using the Result type pattern, which would make it much easier to work with
+# passing exceptions and such up the call stack.
+
 import struct
 import time
 from collections.abc import Mapping
@@ -59,7 +62,11 @@ class PhotonIO:
         feeders[str(addr)] = feeder
         self._update_state(feeders=feeders)
 
-    def send[T: packets.Response](self, command: packets.Command, response_type: type[T]) -> T:
+    def send[T: packets.Response](
+        self,
+        command: packets.Command,
+        response_type: type[T],
+    ) -> T:
         command.packet_id = self._packet_id
         self._packet_id = (self._packet_id + 1) & 0xFF
 
@@ -68,11 +75,20 @@ class PhotonIO:
         try:
             result = self.io.transaction(request=request_data)
         except RS485TimeoutError as err:
-            raise PhotonNoReplyError(*err.args) from err
+            raise PhotonNoReplyError(
+                summary=str(err),
+                command=command,
+            ) from err
         except RS485ReadError as err:
-            raise PhotonProtocolError(*err.args) from err
+            raise PhotonProtocolError(
+                summary=str(err),
+                command=command,
+            ) from err
         except RS485Error as err:
-            raise PhotonProtocolError(*err.args) from err
+            raise PhotonProtocolError(
+                summary=str(err),
+                command=command,
+            ) from err
 
         if len(result.errors) > 1:
             self._log.warning("response with valid packet also contained errors", result=result)
@@ -84,29 +100,43 @@ class PhotonIO:
 
         response_data = result.responses[-1]
 
-        try:
-            header = packets.Response.unpack(response_data, strict_len=False)
-        except (ValueError, struct.error) as err:
-            msg = f"Invalid packet header data {response_data.hex()}"
-            raise PhotonProtocolError(msg) from err
+        return self._decode_response(command=command, response_data=response_data, response_type=response_type)
 
-        if header.status != packets.ResponseStatus.OK:
-            msg = f"Feeder at {command.to_addr} replied with {packets.ResponseStatus(header.status).name}"
-            raise PhotonFeederError(msg)
+    def _decode_response[T: packets.Response](
+        self,
+        *,
+        command: packets.Command,
+        response_data: bytes,
+        response_type: type[T],
+    ) -> T:
+        try:
+            response = packets.Response.unpack(response_data, strict_len=False)
+        except (ValueError, struct.error) as err:
+            raise PhotonProtocolError.create_invalid_packet_header(
+                command=command,
+                response_data=response_data,
+                cause=err,
+            ) from err
+
+        if response.packet_id != command.packet_id:
+            raise PhotonProtocolError.create_invalid_packet_id(
+                command=command,
+                response=response,
+            )
+
+        if response.status != packets.ResponseStatus.OK:
+            raise PhotonFeederError.create_not_ok(command=command, response=response)
 
         try:
             response = response_type.unpack(response_data)
         except (ValueError, struct.error) as err:
-            msg = f"Invalid packet data {response_data.hex()} for {response_type.__name__}"
-            raise PhotonProtocolError(msg) from err
-
-        if response.packet_id != command.packet_id:
-            msg = f"Expected packet id 0x{command.packet_id:02x}, got 0x{response.packet_id:02x}"
-            raise PhotonProtocolError(msg)
-
-        if response.status != packets.ResponseStatus.OK:
-            msg = f"Feeder at {command.to_addr} replied with {packets.ResponseStatus(response.status).name}"
-            raise PhotonFeederError(msg)
+            raise PhotonProtocolError.create_invalid_packet_data(
+                command=command,
+                response=response,
+                response_type=response_type,
+                response_data=response_data,
+                cause=err,
+            ) from err
 
         return response
 
@@ -122,14 +152,14 @@ class PhotonIO:
                 packets.GetFeederUUIDResponse,
             )
         except PhotonNoReplyError:
-            self._log.info(f"no feeder at 0x{addr:02x}")
+            self._log.info(f"no feeder at {addr:#02x}")
             feeder.present = False
             feeder.uuid = None
             self._update_feeder(addr, feeder)
             return None
 
         uuid = resp.uuid.hex()
-        self._log.info(f"feeder at 0x{addr:02x} is {uuid}")
+        self._log.info(f"feeder at {addr:#02x} is 0x{uuid}")
 
         feeder.present = True
         feeder.uuid = uuid
@@ -172,10 +202,9 @@ class PhotonIO:
             uuid = self.get_uuid(addr)
 
         if not uuid:
-            msg = f"feeder at 0x{addr:02x} could not be initialized, could not get feeder uuid (is it connected?)"
-            raise PhotonFeederError
+            raise PhotonFeederError.create_not_found(feeder_address=addr)
 
-        resp = self.send(
+        self.send(
             packets.InitializeFeederCommand(
                 from_addr=packets.SpecialAddress.HOST,
                 to_addr=addr,
@@ -183,10 +212,6 @@ class PhotonIO:
             ),
             packets.InitializeFeederResponse,
         )
-
-        if resp.status != packets.ResponseStatus.OK:
-            msg = f"feeder at 0x{addr:02x} could not be initialized: {resp.status.name}"
-            raise PhotonFeederError(msg)
 
         feeder = self._get_feeder(addr)
         feeder.initialized = True
@@ -286,14 +311,14 @@ class PhotonIO:
         while not t.expired:
             result = self.get_feed_result(addr)
 
-            if result != FeedResult.busy:
+            if result != FeedResult.BUSY:
                 return result
 
             t.sleep(check_interval)
 
         self._log.warning("feeder did not reply with feed status before timeout", addr=addr, timeout=t.duration)
 
-        return FeedResult.timeout
+        return FeedResult.TIMEOUT
 
     def start_feed_with_retries(
         self, addr: int, distance_tenths_mm: int, attempts: int = 3, retry_interval: float = 0.5
@@ -302,12 +327,12 @@ class PhotonIO:
             try:
                 return self.start_feed(addr=addr, distance_tenths_mm=distance_tenths_mm)
             except PhotonError as err:
-                self._log.warning(f"feeder failed to feed, attempt {n + 1}/{attempts}", err=err)
+                self._log.warning(f"feeder failed to feed, attempt {n + 1}/{attempts}", err=err.summary)
                 if n == attempts - 1:
                     raise
                 time.sleep(retry_interval)
-        msg = f"failed to feed after {attempts} attempts"
-        raise PhotonFeedError(FeedResult.couldnt_reach, msg)
+
+        raise PhotonFeedError.create_couldnt_reach(feeder_address=addr, attempts=3)
 
     def start_feed(self, addr: int, distance_tenths_mm: int) -> int:
         pkt = packets.MoveForwardCommand
@@ -331,7 +356,7 @@ class PhotonIO:
         return resp.expected_time
 
     def get_feed_result(self, addr: int) -> FeedResult:
-        result = FeedResult.busy
+        result = FeedResult.BUSY
 
         try:
             response = self.send(
@@ -346,7 +371,7 @@ class PhotonIO:
         # NOTE: The photon feeders do *not* respond when busy, so treat a timeout as an indication that the feeder is
         # still feeding and too busy to reply.
         except PhotonNoReplyError:
-            result = FeedResult.busy
+            result = FeedResult.BUSY
 
         finally:
             feeder = self._get_feeder(addr)
@@ -359,10 +384,10 @@ class PhotonIO:
 def _response_status_to_feed_status(response_status: packets.ResponseStatus):
     match response_status:
         case packets.ResponseStatus.OK:
-            return FeedResult.success
+            return FeedResult.SUCCESS
         case packets.ResponseStatus.COULDNT_REACH:
-            return FeedResult.couldnt_reach
+            return FeedResult.COULDNT_REACH
         case packets.ResponseStatus.FEEDING_IN_PROGRESS:
-            return FeedResult.busy
+            return FeedResult.BUSY
         case _:
-            return FeedResult.unknown_error
+            return FeedResult.UNKNOWN_ERROR

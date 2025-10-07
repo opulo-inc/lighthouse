@@ -11,6 +11,7 @@ from .types import (
     FeedResult,
     PhotonError,
     PhotonFeederError,
+    PhotonFeedError,
     PhotonNoReplyError,
     PhotonProtocolError,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "FeedResult",
     "FeederState",
     "PhotonError",
+    "PhotonFeedError",
     "PhotonFeederError",
     "PhotonIO",
     "PhotonIOState",

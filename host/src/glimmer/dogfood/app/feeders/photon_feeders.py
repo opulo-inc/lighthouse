@@ -12,8 +12,7 @@ from typing import Final
 
 from glimmer.common.geometry import Vec3
 from glimmer.dogfood.framework.result import Err, Ok, Result
-from glimmer.photonio import PhotonFeederError, PhotonIO
-from glimmer.photonio.types import PhotonError
+from glimmer.photonio import PhotonError, PhotonFeederError, PhotonFeedError, PhotonIO
 
 
 @dataclass(kw_only=True, slots=True)
@@ -65,7 +64,7 @@ class PhotonFeeders:
         feeder = self.feeder_for_part(part_name)
 
         if feeder is None:
-            return Err(PhotonError(f"no feeders found for part {part_name}"))
+            return Err(PhotonError(summary=f"no feeders found for part {part_name}"))
 
         return feeder.feed_part(part_name)
 
@@ -118,7 +117,7 @@ class PhotonFeeder:
         assert self.nozzle is not None, f"feeder {self.name} does not have a nozzle set"
 
         if self.feed_distance_mm <= 0:
-            return Err(PhotonError("distance_tenths_mm must be set to a value greater than 0"))
+            return Err(PhotonError(summary="distance_tenths_mm must be set to a value greater than 0"))
 
         addr = self.address
         distance_tenths_mm = int(self.feed_distance_mm * 10)
@@ -135,8 +134,10 @@ class PhotonFeeder:
 
         if not result:
             return Err(
-                result.as_error(
-                    f"Photon feeder {self.name} did not feed part {self.part_name} successfully: {result!r}"
+                PhotonFeedError(
+                    summary=f"Photon feeder {self.name} did not feed part {self.part_name} successfully: {result!r}",
+                    result=result,
+                    feeder_address=addr,
                 )
             )
 

@@ -112,6 +112,10 @@ class Command(Header, packet_format="+B"):
 
         return command
 
+    @property
+    def command_name(self) -> str:
+        return self.COMMAND_ID.name
+
 
 @dataclass(kw_only=True, slots=True)
 class GetFeederUUIDCommand(Command):
@@ -190,6 +194,10 @@ class ResponseStatus(enum.IntEnum):
 @dataclass(kw_only=True, slots=True)
 class Response(Header, packet_format="+B"):
     status: ResponseStatus = ResponseStatus.OK
+
+    @property
+    def status_name(self) -> str:
+        return ResponseStatus(self.status).name
 
 
 @dataclass(kw_only=True, slots=True)

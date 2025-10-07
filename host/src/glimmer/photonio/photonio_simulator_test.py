@@ -111,7 +111,7 @@ def test_feed(photonio: PhotonIO, simulated_feeders: list[sim.PhotonFeeder]):
 
     result = photonio.feed(1, 100)
 
-    assert result == FeedResult.success
+    assert result == FeedResult.SUCCESS
 
 
 def test_program_floor(

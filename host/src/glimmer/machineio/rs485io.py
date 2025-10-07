@@ -46,7 +46,7 @@ class RS485ReadError(RS485Error):
 
 
 class RS485TimeoutError(RS485ReadError):
-    """Timed out when reading to bus"""
+    """Timed out when reading from bus"""
 
     pass
 

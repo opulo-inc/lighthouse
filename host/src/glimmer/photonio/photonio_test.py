@@ -61,7 +61,7 @@ def test_errors():
         _ = photon.send(Command(), Response)
 
     rs485.responses.append(Response(packet_id=99).pack().hex())
-    with pytest.raises(PhotonProtocolError, match="packet id"):
+    with pytest.raises(PhotonProtocolError, match="packet_id"):
         _ = photon.send(Command(), Response)
 
     rs485.responses.append(
