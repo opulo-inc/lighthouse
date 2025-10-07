@@ -7,20 +7,19 @@ from __future__ import annotations
 import typing
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Final, Literal, cast
+from typing import Any, Final, Literal, cast
 
 from glimmer.common.canvas2d.types import IImageBitmap
 from glimmer.common.geometry import Angle, Vec2
 from glimmer.common.geometry.vec3 import Vec3
 from glimmer.common.string_case import to_snake_case
-from glimmer.dogfood.framework.result import Err, Ok
+from glimmer.dogfood.framework.result import Err, Ok, Result
 from glimmer.pnp.part_alignment import PartAlignmentResult
 from glimmer.pnp.vision.part_detection import PartDetectionError
 
 from .placement import (
     AlignedPlacement,
     AlignFailedPlacement,
-    AlignResult,
     CancelledPlacement,
     DetectionOptions,
     DiscardedPlacement,
@@ -28,6 +27,7 @@ from .placement import (
     FeedFailedPlacement,
     FeedResult,
     InitialPlacement,
+    ManualPartAlignment,
     Placement,
 )
 
@@ -64,8 +64,7 @@ class PlacementSummary:
     pick_xyz: Vec3 | None = None
     feeder_name: str | None = None
 
-    align_result: AlignResult | None = None
-    align_result_image: IImageBitmap | None = None
+    align_result: AlignSummaryResult | None = None
     detection_options: DetectionOptions | None = None
 
     cancelled_reason: str | None = None
@@ -76,7 +75,7 @@ class PlacementSummary:
         info = placement.info
 
         feed_result, pick_xyz, feeder_name = _pluck_feed_result(placement)
-        align_result, align_result_image, detection_options = _pluck_align_result(placement)
+        align_result, detection_options = _pluck_align_result(placement)
         cancelled_reason, cancelled_from = _pluck_cancelled_info(placement)
 
         return cls(
@@ -91,11 +90,31 @@ class PlacementSummary:
             pick_xyz=pick_xyz,
             feeder_name=feeder_name,
             align_result=align_result,
-            align_result_image=align_result_image,
             detection_options=detection_options,
             cancelled_reason=cancelled_reason,
             cancelled_from=cancelled_from,
         )
+
+
+# NOTE: These are used to reduce the amount of data sent to the client, since the raw PartAlignmentResult /
+# PartDetectionError classes are *beefy* when serializing.
+@dataclass(kw_only=True, frozen=True, slots=True)
+class AlignSummary:
+    method: Literal["visual", "manual"]
+    offset: Vec2
+    rotation: Angle
+    detection_options: DetectionOptions
+    image: IImageBitmap | None
+
+
+@dataclass(kw_only=True, frozen=True, slots=True)
+class AlignErrorSummary(Exception):  # noqa: N818
+    args: tuple[Any, ...]
+    detection_options: DetectionOptions
+    image: IImageBitmap | None
+
+
+type AlignSummaryResult = Result[AlignSummary, AlignErrorSummary]
 
 
 PlacementTypeToStateName: Final[Mapping[type[Placement], PlacementStateName]] = cast(
@@ -109,23 +128,63 @@ PlacementTypeToStateName: Final[Mapping[type[Placement], PlacementStateName]] = 
 
 def _pluck_align_result(
     placement: Placement,
-) -> tuple[AlignResult | None, IImageBitmap | None, DetectionOptions | None]:
+) -> tuple[AlignSummaryResult | None, DetectionOptions | None]:
     align_placement = _dig(placement, AlignedPlacement, AlignFailedPlacement)
 
     if align_placement is None:
-        return None, None, placement.info.part.detection_options
+        return None, placement.info.part.detection_options
 
-    result = align_placement.align_result
+    summary = _create_align_summary(align_placement)
+
+    return summary, align_placement.detection_options
+
+
+def _create_align_summary(
+    placement: AlignedPlacement | AlignFailedPlacement,
+) -> Result[AlignSummary, AlignErrorSummary]:
+    result = placement.align_result
+    detection_options = placement.detection_options or placement.info.part.detection_options
 
     match result:
         case Ok(value=PartAlignmentResult() as value):
-            image = value.annotated_image.to_image()
+            return Ok(
+                AlignSummary(
+                    method="visual",
+                    offset=value.final_step.nozzle_position,
+                    rotation=value.final_step.nozzle_rotation,
+                    detection_options=detection_options,
+                    image=value.annotated_image.to_image(),
+                )
+            )
+        case Ok(value=ManualPartAlignment() as value):
+            return Ok(
+                AlignSummary(
+                    method="manual",
+                    offset=value.offset,
+                    rotation=value.rotation,
+                    detection_options=detection_options,
+                    image=None,
+                )
+            )
         case Err(PartDetectionError() as err):
-            image = err.image
+            return Err(
+                AlignErrorSummary(
+                    args=err.args,
+                    detection_options=detection_options,
+                    image=err.image,
+                )
+            )
+        case Err(err):
+            return Err(
+                AlignErrorSummary(
+                    args=err.args,
+                    detection_options=detection_options,
+                    image=None,
+                )
+            )
         case _:
-            image = None
-
-    return result, image, align_placement.detection_options
+            msg = f"unknown align result, {result!r}"
+            raise ValueError(msg)
 
 
 def _pluck_feed_result(placement: Placement) -> tuple[FeedResult | None, Vec3 | None, str | None]:
