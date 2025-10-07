@@ -6,11 +6,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, cast
 
 from pydantic import TypeAdapter
 
 from glimmer.common.change_notifier import RemoveListener, VoidCallback
+from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.common.unstructure_converter import UnstructureConverter
 
 from .activity import (
@@ -117,6 +119,12 @@ class ApplicationScenario:
         unstructure_converter = UnstructureConverter.create_default()
         type_adapter = TypeAdapter(Any)
         return type_adapter.dump_json(unstructure_converter(activity.state), indent=2, serialize_as_any=True)
+
+    def save_encoded_state(self, activity: IActivity, dest: PathLikeOrStr) -> Path:
+        dest = Path(dest)
+        encoded = self.encoded_state(activity)
+        dest.write_bytes(encoded)
+        return dest
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
