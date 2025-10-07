@@ -28,7 +28,7 @@ import reprlib
 import uuid
 from base64 import b64encode
 from collections import deque
-from collections.abc import Buffer, Callable
+from collections.abc import Buffer, Callable, Hashable
 from dataclasses import dataclass, field
 from types import EllipsisType, MappingProxyType, NoneType, SimpleNamespace
 from typing import Any
@@ -124,6 +124,12 @@ def convert_primitive(
     return subject
 
 
+# bytes are encoded as base64 strings.
+@_default_hook
+def convert_bytes(subject: bytes | bytearray | Buffer, convert: ConvertFn):
+    return b64encode(subject).decode("utf-8")
+
+
 # Containers are recursively converted
 
 
@@ -147,12 +153,6 @@ def convert_path(subject: pathlib.Path | pathlib.PurePath | pathlib.PurePosixPat
     return str(subject)
 
 
-# bytes are encoded as base64 strings.
-@_default_hook
-def convert_bytes(subject: bytes | bytearray | Buffer, convert: ConvertFn):
-    return b64encode(subject).decode("utf-8")
-
-
 @_default_hook
 def convert_ellipsis(subject: EllipsisType, convert: ConvertFn):
     return "..."
@@ -170,17 +170,20 @@ def convert_supports_get_pydantic_core_schema(subject: SupportsPydanticCoreSchem
     return subject
 
 
-# dataclasses are recursively destructured
-@_default_hook
-def convert_dataclass(subject: DataclassInstance, convert: ConvertFn):
-    return {k: convert(v) for k, v in shallow_asdict(subject).items()}
-
-
 # exceptions are converted using Loglady's exception_capture, which helpfully captures an exception's information
 # into a simple dataclass- exactly what we need.
 @_default_hook
 def convert_exception(exc: BaseException, convert: ConvertFn):
-    return convert_dataclass(_convert_exception_cached(exc), convert)
+    captured_exception = _convert_exception_maybe_cache(exc)
+    converted_exception = convert_dataclass(captured_exception, convert)
+    return converted_exception
+
+
+def _convert_exception_maybe_cache(exc: BaseException) -> CapturedException:
+    # NOTE: It's possible for subclasses of exception to be unhashable (such is the case with dataclasses).
+    if isinstance(exc, Hashable):  # pyright: ignore[reportUnnecessaryIsInstance]
+        return _convert_exception_cached(exc)
+    return CapturedException.create(exc)
 
 
 @functools.lru_cache(maxsize=32)
@@ -189,6 +192,20 @@ def _convert_exception_cached(exc: BaseException) -> CapturedException:
     # cache with a relatively small size, just to avoid recomputing the same exception multiple times within a short
     # period.
     return CapturedException.create(exc)
+
+
+# dataclasses are recursively destructured
+@_default_hook
+def convert_dataclass(subject: DataclassInstance, convert: ConvertFn):
+    converted = {k: convert(v) for k, v in shallow_asdict(subject).items()}
+
+    # Special case of a dataclass exception: merge the exception information with the dataclass fields. Note that
+    # this hook will be called because such a class would have an MRO that looks like
+    # CustomError -> DataclassInstance -> ... -> Exception -> BaseException, so it finds the DataclassInstance first.
+    if isinstance(subject, BaseException):
+        converted |= convert_exception(subject, convert)
+
+    return converted
 
 
 # Numpy scalars are passed through as-is

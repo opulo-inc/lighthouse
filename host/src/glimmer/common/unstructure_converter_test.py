@@ -158,10 +158,6 @@ def test_convert_nested_dataclasses():
     )
 
 
-class CustomError(Exception):
-    pass
-
-
 def test_convert_errors():
     # NOTE: Since this is largely just leveraging loglady's `exception_capture`, there aren't exhaustive test cases.
     c = UnstructureConverter.create_default()
@@ -170,6 +166,10 @@ def test_convert_errors():
     assert result["type"] == "ValueError"
     assert result["module"] == "builtins"
     assert result["str"] == "test error"
+
+
+class CustomError(Exception):
+    pass
 
 
 def test_convert_custom_error_hook():
@@ -181,6 +181,27 @@ def test_convert_custom_error_hook():
     c.register_hook(convert_custom_error)
 
     assert c.convert(CustomError("custom error")) == "custom error"
+
+
+@dataclass(kw_only=True, unsafe_hash=True)
+class CustomDataclassError(Exception):
+    message: str
+    extra_data: str
+
+    def __post_init__(self):
+        self.args = (self.message,)
+
+
+def test_convert_custom_dataclass_error():
+    c = UnstructureConverter.create_default()
+    err = CustomDataclassError(message="test error", extra_data="extras")
+    result = c.convert(err)
+
+    assert result["type"] == "CustomDataclassError"
+    assert result["module"] == __name__
+    assert result["str"] == "test error"
+    assert result["message"] == "test error"
+    assert result["extra_data"] == "extras"
 
 
 def test_convert_numpy_scalar():
@@ -203,6 +224,5 @@ def test_convert_numpy_scalar():
 
 def test_convert_numpy_array():
     c = UnstructureConverter.create_default()
-
     array = np.array([1, 2, 3])
-    assert c.convert(array) is array
+    assert c.convert(array) == "array([1, 2, 3])"
