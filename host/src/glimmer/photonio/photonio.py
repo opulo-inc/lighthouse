@@ -188,7 +188,7 @@ class PhotonIO:
                 packets.GetProtocolVersionResponse,
             )
         except PhotonNoReplyError:
-            self._log.info(f"no feeder at 0x{addr:02x}")
+            self._log.info(f"no feeder at {addr:#02x}")
             return None
 
         feeder = self._get_feeder(addr)
@@ -243,7 +243,7 @@ class PhotonIO:
 
         addr = resp.from_addr
 
-        self._log.info(f"feeder {uuid} is at 0x{addr:02x}")
+        self._log.info(f"feeder {uuid} is at {addr:#02x}")
 
         feeder = self._get_feeder(addr)
         feeder.reset()
@@ -284,7 +284,7 @@ class PhotonIO:
         feeder.uuid = uuid
         self._update_feeder(addr, feeder)
 
-        self._log.success("programmed feeder floor 0x{addr:02x} from feeder {uuid}")
+        self._log.success("programmed feeder floor {addr:#02x} from feeder {uuid}")
 
     def feed(
         self,
