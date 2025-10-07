@@ -608,7 +608,7 @@ class GCodeShell:
             # i2c MUX
             case 0x70:
                 self.i2c_mux = data[0]
-                self._log.success(f"Set I2C mux to 0x{self.i2c_mux:02x}")
+                self._log.success(f"Set I2C mux to {self.i2c_mux:#02x}")
 
             # pressure sensor
             case 0x6D:
@@ -622,7 +622,7 @@ class GCodeShell:
                     case 0x30:
                         cmd = data[1]
                         if cmd != 0b1010:
-                            self._log.warning(f"Invalid command for pressure sensor: 0x{cmd:02x}")
+                            self._log.warning(f"Invalid command for pressure sensor: {cmd:#02x}")
                         else:
                             self._log.info(f"Pressure sensor conversion started for {which}")
                     # Value registers
@@ -636,9 +636,9 @@ class GCodeShell:
                         resp = (pressure) & 0xFF
                         return bytes([resp])
                     case _:
-                        self._log.warning(f"Invalid register for pressure sensor 0x{reg:02x}")
+                        self._log.warning(f"Invalid register for pressure sensor {reg:#02x}")
             case _:
-                self._log.warning(f"No I2C device at address 0x{addr:02x}")
+                self._log.warning(f"No I2C device at address {addr:#02x}")
 
         return None
 
@@ -667,7 +667,7 @@ class GCodeShell:
             self._reply(ok=True)
             return
 
-        self._log.success(f"I2C read from 0x{addr:0x}: {len(reply)} bytes")
+        self._log.success(f"I2C read from {addr:#02x}: {len(reply)} bytes")
 
         self._reply(f"echo:i2c-reply: from:{addr} bytes:{len(reply)} data:{reply.hex(' ')}", ok=True)
 
@@ -702,7 +702,7 @@ class _MarlinI2C:
         self.buf.append(b)
 
     def format_packet(self) -> str:
-        return f"0x{self.addr:02x}: {self.buf.hex(' ')}"
+        return f"{self.addr:#02x}: {self.buf.hex(' ')}"
 
     def dispatch_packet(self, packet_handler: Callable[[int, bytearray], bytes | None]):
         addr, buf = self.addr, self.buf.copy()
