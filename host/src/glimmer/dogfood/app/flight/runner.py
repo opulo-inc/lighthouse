@@ -36,7 +36,6 @@ class Runner:
 
     _worker: _WorkerThread = field(init=False, repr=False)
     _pause_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
-    _step_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _paused_event: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
     _completed_event: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
 
@@ -51,9 +50,19 @@ class Runner:
         self._worker = _WorkerThread(host=self)
 
     def start(self):
-        self.state = self.state.transition(State.NOT_STARTED, State.RUNNING)
+        self._start(next_state=State.RUNNING)
+
+    def start_paused(self):
+        self._start(next_state=State.PAUSED)
+
+    def _start(self, next_state: State):
+        self.state = self.state.transition(State.NOT_STARTED, next_state)
+
+        if next_state == State.PAUSED:
+            self._worker.pause()
+
         self._worker.start()
-        self.log.info("started")
+        self.log.info("started", state=self.state)
 
     def stop(self):
         self.log.debug("stopping runner...")
@@ -81,59 +90,55 @@ class Runner:
         self.log.info("resumed")
 
     def step(self):
-        # HACK: _step_lock is used to make sure that the main thread and the worker thread don't call it at the same
-        # time.
-        # TODO: Should we just make sure that step() can only be involved in the worker thread? That wait the main/UI
-        # thread would just schedule a step()?
-        with self._step_lock:
-            state = self.state
-            if state not in (State.PAUSED, State.RUNNING):
-                self.log.warn("step() called when it can't do anything", state=self.state)
-                return
+        if self.state == State.NOT_STARTED:
+            self.start_paused()
 
-            self.log.debug("calling sequencer.step()")
-            placement = self.sequencer.step()
-            self.log.debug("finished calling sequencer.step()")
+        self._worker.step_once()
 
-            if placement is None:
-                self.log.success("step() finished all placements")
-                self._complete()
-                return
-
-            match self.state:
-                case State.NOT_STARTED:
-                    self.log.error("step() finished but runner was never started???")
-                    return
-                case State.PAUSED:
-                    self.log.debug("step() finished and runner paused")
-                    return
-                case State.STOPPED:
-                    self.log.debug("step() finished and runner stopped during")
-                    return
-                case State.COMPLETED:
-                    self.log.warning("step() finished and runner was somehow completed during???")
-                    return
-                case State.RUNNING:
-                    pause_point = self.pause_points.match(placement)
-
-                    if pause_point is not None:
-                        self.log.debug("step() matched pause point, pausing")
-                        self._pause(pause_point)
-                        return
-
-                    self.log.debug("step() finished, resuming worker")
-                    self._worker.resume()
-
-    def step_if_running(self):
-        if self.state != State.RUNNING:
+    def _step(self):
+        state = self.state
+        if state not in (State.PAUSED, State.RUNNING):
+            self.log.warn("step() called when it can't do anything", state=self.state)
             return
 
-        self.step()
+        self.log.debug("calling sequencer.step()")
+        placement = self.sequencer.step()
+        self.log.debug("finished calling sequencer.step()")
+
+        if placement is None:
+            self.log.success("step() finished all placements")
+            self._complete()
+            return
+
+        match self.state:
+            case State.NOT_STARTED:
+                self.log.error("step() finished but runner was never started???")
+                return
+            case State.PAUSED:
+                self.log.debug("step() finished and paused, pausing worker")
+                return
+            case State.STOPPED:
+                self.log.debug("step() finished and runner stopped during")
+                return
+            case State.COMPLETED:
+                self.log.warning("step() finished and runner was somehow completed during???")
+                return
+            case State.RUNNING:
+                pause_point = self.pause_points.match(placement)
+
+                if pause_point is not None:
+                    self.log.debug("step() matched pause point, pausing worker")
+                    self._pause(pause_point)
+                    return
+
+                self.log.debug("step() finished and running, resuming worker")
+                self._worker.resume()
 
     def _complete(self):
         self.state = State.COMPLETED
         self._completed_event.set()
-        self._worker.stop()
+        # resume the worker so it can exit
+        self._worker.resume()
         self.log.success("completed")
 
     def wait_for_completed(self, timeout: float):
@@ -156,6 +161,8 @@ class _WorkerThread:
         hash=False,
         repr=False,
     )
+
+    _loop_done: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
 
     def __post_init__(self):
         self.thread = LoopingThread(
@@ -180,39 +187,37 @@ class _WorkerThread:
         self.thread.pause()
         self.log.info("paused")
 
+    def step_once(self):
+        if not self.thread.is_alive or self.thread.stopped:
+            self.log.debug("step_once() when thread is stopped, returning")
+            return
+
+        self.log.debug("step_once() start...")
+        self._loop_done.clear()
+        self.thread.resume()
+        self._loop_done.wait()
+        self.log.debug("step_once() done")
+
     def loop(self):
-        log = self.log.prefix("flight.runner.worker.loop")
+        try:
+            log = self.log.prefix("flight.runner.worker.loop")
 
-        log.debug("enter")
+            log.debug("start")
 
-        match self.host.state:
-            case State.COMPLETED | State.STOPPED:
-                self.thread.promise.resolve(None)
-                log.debug("runner is done, exiting thread")
-                return
-            case State.PAUSED:
-                log.debug("runner is paused, pausing thread")
-                self.pause()
-                return
-            case _:
-                pass
+            match self.host.state:
+                case State.COMPLETED | State.STOPPED:
+                    self.thread.promise.resolve(None)
+                    log.debug("runner is done, worker exiting")
+                    return
+                case _:
+                    pass
 
-        # Pause this thread so that it can not run again until after the host calls resume(). We do this here because
-        # host will call resume() in one of two ways:
-        #
-        #   1. If step() does **not** hit a pause point, it will immediately call resume()
-        #   2. If step() does hit a pause point, it will not call resume() again until requested by the operator.
-        #
-        # Pausing before invoking step() makes it so that the first case immediately undoes the pause and the second
-        # case leaves the thread paused, which is exactly what we want.
-        self.pause()
+            log.debug("invoking step...")
 
-        # HACK: Sleep a small amount of time to allow any user requests to get processed. This isn't the most
-        # sophisticated means of handling this, but it works for now.
-        # log.debug("waiting...")
-        # time.sleep(0.01)
+            self.thread.pause()
 
-        log.debug("invoking step...")
-        self.host.step_if_running()
+            self.host._step()
 
-        log.debug("done")
+            log.debug("finished")
+        finally:
+            self._loop_done.set()
