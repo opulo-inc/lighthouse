@@ -79,7 +79,7 @@ class PlacementSummary:
         cancelled_reason, cancelled_from = _pluck_cancelled_info(placement)
 
         return cls(
-            state=PlacementTypeToStateName[type(placement)],
+            state=get_placement_state_name(placement),
             name=info.name,
             board_name=info.board_name,
             part_name=info.part.name,
@@ -124,6 +124,10 @@ PlacementTypeToStateName: Final[Mapping[type[Placement], PlacementStateName]] = 
         for placement_type in typing.get_args(Placement.__value__)
     },
 )
+
+
+def get_placement_state_name(placement: Placement) -> PlacementStateName:
+    return PlacementTypeToStateName[type(placement)]
 
 
 def _pluck_align_result(
