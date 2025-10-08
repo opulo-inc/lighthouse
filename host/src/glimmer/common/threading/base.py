@@ -2,10 +2,12 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
+import sys
 import threading
+import traceback
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import InitVar, dataclass, field
-from types import MappingProxyType
+from types import FrameType, MappingProxyType
 from typing import Any, override
 
 from .promise import InvalidStateError, Promise
@@ -41,7 +43,7 @@ class BaseThread:
         self._kwargs = kwargs or {}
 
         if name_ is None:
-            name_ = getattr(self._fn, "__qualname__", getattr(self._fn, "__name__", repr(self._fn)))
+            name_ = getattr(self._fn, "__qualname__", getattr(self._fn, "__name__", None))
 
         self._thread = threading.Thread(
             target=self.__bootstrap,
@@ -133,8 +135,17 @@ class BaseThread:
         self._thread.join(timeout=timeout)
 
         if self._thread.is_alive():
-            msg = f"{self} did not stop cleanly, waited {timeout} seconds."
+            frame = self._current_frame()
+            stack = "".join(traceback.format_stack(frame, limit=3))
+
+            msg = f"{self} did not stop cleanly, waited {timeout} seconds.\n: Stack:\n\n{stack}"
             raise TimeoutError(msg)
+
+    def _current_frame(self) -> FrameType | None:
+        for thread_id, frame in sys._current_frames().items():  # type: ignore[reportPrivateUsage]
+            if thread_id == self._thread.ident:
+                return frame
+        return None
 
     def __check_started(self):
         if not self._start_called:
