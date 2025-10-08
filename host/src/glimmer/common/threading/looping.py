@@ -44,8 +44,8 @@ class LoopingThread(BaseThread):
 
     @override
     def stop(self, timeout: float | None = None):
-        self._not_paused.set()
         _ = self.promise.cancel()
+        self._not_paused.set()
         super().stop(timeout=timeout)
 
     def pause(self):
