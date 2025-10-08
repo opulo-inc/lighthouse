@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import ClassVar, final, override
+from typing import ClassVar, Final, final, override
 
 from glimmer.common import colormaps, resources
 from glimmer.common.canvas2d import Color
@@ -18,7 +18,7 @@ from glimmer.vision import Drawing
 from .helpers import draw_image_upright, is_visible_in_profile
 
 _M3_BOLT_HEAD_IMG = SkiaSVGImage.load(resources.resources_path("m3-bolt-head.svg", "glimmer.simulator"))
-
+_FALLBACK_LUMEN: Final = Lumen()
 
 type ValueOrFn[T, S = Node] = Callable[[S], T] | T
 
@@ -31,10 +31,13 @@ class Context:
     grid_color: Color = "#fff7"
 
 
+_FALLBACK_CONTEXT: Final = Context()
+
+
 @dataclass(kw_only=True)
 class Node:
-    state: Lumen = field(default_factory=Lumen)
-    context: Context = field(default_factory=Context)
+    state: Lumen = field(default_factory=lambda: _FALLBACK_LUMEN)
+    context: Context = field(default_factory=lambda: _FALLBACK_CONTEXT)
 
     def reify[T, S](self: S, fn_or_value: ValueOrFn[T, S]) -> T:
         match fn_or_value:

@@ -41,15 +41,16 @@ class Photon:
     _floor_programming_feeder: PhotonFeeder | None = field(default=None, init=False)
 
     def __post_init__(self):
-        self.reset()
+        self.reset(_log=False)
 
-    def reset(self):
+    def reset(self, *, _log: bool = True):
         # Note: there are 51 total feeders in this array, but the zeroth feeder isn't
         # accessible via rs485 since address 0 is reserved by the host. It's easier to
         # just make an array of 51 items than constantly adjust the address. :)
         self.feeders[:] = [PhotonFeeder(_parent=self, addr=n) for n in range(51)]
         self._floor_programming_feeder = None
-        self._log.info("all feeders reset")
+        if _log:
+            self._log.info("all feeders reset")
 
     def set_all_feeders_present(self, *, present: bool = True):
         for feeder in self.feeders:
