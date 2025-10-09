@@ -81,6 +81,10 @@ class BaseThread:
         return threading.current_thread() == self._thread
 
     @property
+    def was_started(self) -> bool:
+        return self._start_called
+
+    @property
     def stopped(self) -> bool:
         return self.promise.settled
 
@@ -136,7 +140,7 @@ class BaseThread:
 
         if self._thread.is_alive():
             frame = self._current_frame()
-            stack = "".join(traceback.format_stack(frame, limit=3))
+            stack = "".join(traceback.format_stack(frame, limit=4))
 
             msg = f"{self} did not stop cleanly, waited {timeout} seconds.\n: Stack:\n\n{stack}"
             raise TimeoutError(msg)
