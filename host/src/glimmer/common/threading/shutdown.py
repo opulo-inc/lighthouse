@@ -47,7 +47,7 @@ def dump_thread_tracebacks(ids_and_names: dict[int, str]):
         name = ids_and_names[thread_id]
 
         print(f"\nThread {name} ({thread_id}):", file=sys.stderr)
-        traceback.print_stack(frame, limit=2, file=sys.stderr)
+        traceback.print_stack(frame, limit=4, file=sys.stderr)
         print("\n\n")
 
 
