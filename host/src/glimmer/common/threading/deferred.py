@@ -121,12 +121,22 @@ class SequentialDispatcher(IDispatcher):
         self._queue.put(call)
         return call.promise
 
+    def defer_lazy[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+        # NOTE: Like defer(), but does not eagerly execute tasks within the same thread. The promise must not be
+        # awaited from the same thread!
+        with use_contextvar(_current_dispatcher, self):
+            call = QueuedCall(fn=functools.partial(fn, *fn_args, **fn_kwargs))
 
-def create_dispatcher_thread(dispatcher: IDispatcher, *, name: str):
+        self._queue.put(call)
+        return call.promise
+
+
+def create_dispatcher_thread(dispatcher: IDispatcher, *, name: str, daemon: bool = False):
     """Convenience method to make a simple WorkerThread for a given Dispatcher."""
     thread = LoopingThread(
         dispatcher.dispatch_one,
         name_=name,
+        daemon=daemon,
     )
 
     # When the thread is stopped, queue a dummy call to wake up the thread if it's waiting on queue.get() and allow it
