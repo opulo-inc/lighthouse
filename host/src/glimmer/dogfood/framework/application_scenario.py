@@ -4,31 +4,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from pydantic import TypeAdapter
 
-from glimmer.common.change_notifier import RemoveListener, VoidCallback
 from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.common.unstructure_converter import UnstructureConverter
 
-from .activity import (
-    ActionDefinitionMap,
-    ActivityDefinition,
-    ActivityKey,
-    ActivityState,
-    IActivity,
-)
-from .activity_handle import ActivityHandle
+from .activity import IActivity
+from .activity_context import ActivityKeyOrName
+from .activity_introspection import ActivityDefinition
+from .activity_proxy import ActivityProxy
 from .application import Application, ApplicationState
 
 """Helpers for testing full applications, including moving between multiple activities."""
 
 
-@dataclass(slots=True, kw_only=True, frozen=True)
+@dataclass(slots=True, kw_only=True)
 class ApplicationScenario:
     """Helper for testing applications and activities.
 
@@ -37,81 +31,98 @@ class ApplicationScenario:
     """
 
     auto_step: bool = field(default=True)
+    """If True, scenario will call `app.step()` after running any action."""
 
+    unstructure_converter: UnstructureConverter = field(default_factory=UnstructureConverter.create_default, repr=False)
+    type_adapter: TypeAdapter = field(default_factory=lambda: TypeAdapter(Any), repr=False)
     app: Application = field(default_factory=Application, init=False, repr=False)
 
     @property
     def state(self) -> ApplicationState:
         return self.app.state
 
-    def step(self):
-        self.app.step()
+    def step_until_idle(self):
+        self.app.step_until_idle()
 
-    def launch[T: IActivity](self, activity: T) -> T:
+    def step_once(self):
+        self.app.step_once()
+
+    def shutdown(self):
+        self.app.shutdown()
+
+    def launch[T: IActivity](
+        self,
+        activity: T,
+        *,
+        step: bool = True,
+    ) -> ActivityScenarioProxy[T]:
         """Launches a given activity and returns a *proxy* to it.
 
         Pushes the given activity to the top of the navigation stack, starts it, and then creates a proxy for
         interaction. See `activity()` for proxy details.
         """
-        cls = activity.__class__
-        self.app.navigator.push(lambda: activity)
-        self.app.step()
-        return self.activity(cls)
+        handle = self.app.launch(activity)
+
+        if step:
+            self.app.step_until_idle()
+
+        return ActivityScenarioProxy[T](
+            scenario=self,
+            run_action_=self.run_action,
+            handle=handle,
+        )
 
     def activity[T: IActivity](
-        self,
-        activity_type: type[T],
-        key: ActivityKey | str | None = None,
-    ) -> T:
+        self, activity_type: type[T], key: ActivityKeyOrName | None = None, *, wait: bool = True
+    ) -> ActivityScenarioProxy[T]:
         """Returns a *proxy* for interacting with a given activity.
 
-        The activity **must** already be in the navigation stack. The proxy allows interacting with the activity as
-        if it were a naked instance. That is:
+        If `wait` is false, the the activity **must** already be in the navigation stack. If it's true, scenario will
+        attempt to step() until the activity is found and will raise an exception if it fails.
+
+        The proxy allows interacting with the activity in a
+        way very similar to how the client would interact with it, for example:
 
         ```
-        activity = app.activity(MyCoolActivity)  # activity is an "instance" of MyCoolActivity
+        activity = app.activity(MyCoolActivity)
+
+        # activity is ActivityProxy[MyCoolActivity]
+
+        # Invoke actions
+        activity.actions.my_cool_action()
+
+        # Review state
+        activity.state.my_cool_state
         ```
 
         The `key` argument can be used when there is more than one instance of an activity in the stack to select
         a specific instance. If not specified, then the topmost instance is returned.
 
-        NOTE: The proxy only allows access to `.state` and any explicitly marked `@action` methods. Access to other
-              properties or methods will cause a `TypeError`. This is done so that tests are limited to the same
-              interface as the client.
-
-        You can use `ActivityProxyHandler.unproxy()` on the proxy to get the associated `ActivityProxyHandler` instance,
-        which can be used to do deeper introspection into the state of the application, activity handle, and activity
-        itself.
-        """
-        handler = ActivityProxyHandler[T].create(
-            app=self,
-            activity_type=activity_type,
-            key=key,
-        )
-
-        proxy = handler.proxy
-
-        return proxy
-
-    def activity_handle[S: ActivityState = ActivityState](
-        self,
-        activity_type: type[IActivity[S]],
-        key: ActivityKey | str | None = None,
-    ) -> ActivityHandle[S]:
-        """Returns the real `ActivityHandle` for the given activity.
-
-        This handle can be used for introspecting the meta-state of an activity, like its `running_action`.
+        NOTE: While the proxy allows direct access to the underlying activity instance via `activity`, prefer
+              using `proxy.actions`, `proxy.state`, etc., since those invoke behaviors and enforce constraints that
+              make sure interactions are done in a similar manner to the client.
         """
         if key is None:
             key = ActivityDefinition.create(activity_type).name
 
-        return cast(ActivityHandle[S], self.app.activities.by_key_or_name(key))
+        activities = self.app.activities
 
-    def _dispatch_action(self, key: ActivityKey, action: str, *args, **kwargs):
-        result = self.app.dispatch_action(key, action, *args, **kwargs)
+        if wait and not activities.has(key):
+            self.app.step_until_idle()
+
+        handle = self.app.activities.get(key)
+
+        return ActivityScenarioProxy[T](
+            scenario=self,
+            run_action_=self.run_action,
+            handle=handle,
+        )
+
+    def run_action(self, activity: ActivityKeyOrName, action: str, *args, **kwargs):
+        result = self.app.run_action(activity, action, *args, **kwargs)
 
         if self.auto_step:
-            self.step()
+            self.step_until_idle()
 
         return result
 
@@ -127,90 +138,34 @@ class ApplicationScenario:
         return dest
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class ActivityProxyHandler[T: IActivity]:
-    @classmethod
-    def create(
-        cls,
-        app: ApplicationScenario,
-        activity_type: type[T],
-        key: ActivityKey | str | None = None,
-    ) -> ActivityProxyHandler[T]:
-        definition = ActivityDefinition.create(activity_type)
-        handle = app.activity_handle(activity_type=activity_type, key=key)
+@dataclass(kw_only=True, frozen=True, slots=True)
+class ActivityScenarioProxy[T: IActivity](ActivityProxy[T]):
+    """Extends `ActivityProxy` with some useful bits for testing."""
 
-        proxy = cls(
-            app_scenario=app,
-            type=activity_type,
-            definition=definition,
-            handle=handle,
-        )
-        return proxy
-
-    @classmethod
-    def unproxy(cls, proxy: object) -> ActivityProxyHandler[T]:
-        """Given an activity proxy, returns the associated `ActivityProxyHandler` instance."""
-        if not isinstance(proxy, _ActivityProxy):
-            msg = f"Expected an ActivityProxy, got {type(proxy)!r}"
-            raise TypeError(msg)
-        return proxy._proxy_handler  # pyright: ignore[reportPrivateUsage]
-
-    app_scenario: ApplicationScenario
-    type: type[IActivity]
-    definition: ActivityDefinition
-    handle: ActivityHandle
+    scenario: ApplicationScenario
 
     @property
-    def proxy(self) -> T:
-        """Returns a proxy for interacting with the Activity."""
-        return cast(T, _ActivityProxy(_proxy_handler=self))
+    def destructured_summary(self) -> Any:
+        return self.scenario.unstructure_converter(self.summary)
 
     @property
-    def name(self) -> str:
-        return self.definition.name
+    def destructured_state(self) -> Any:
+        return self.scenario.unstructure_converter(self.state())
 
     @property
-    def key(self) -> ActivityKey:
-        return self.handle.key
+    def encoded_summary(self) -> bytes:
+        return self.scenario.type_adapter.dump_json(self.destructured_summary, indent=2, serialize_as_any=True)
 
     @property
-    def activity(self) -> IActivity:
-        """Returns the real bound `Activity`."""
-        return self.handle.activity
+    def encoded_state(self) -> bytes:
+        return self.scenario.type_adapter.dump_json(self.destructured_summary, indent=2, serialize_as_any=True)
 
-    @property
-    def state(self) -> ActivityState:
-        return self.activity.state
+    def save_encoded_summary(self, dest: PathLikeOrStr) -> Path:
+        dest = Path(dest)
+        dest.write_bytes(self.encoded_summary)
+        return dest
 
-    @property
-    def actions(self) -> ActionDefinitionMap:
-        return self.definition.actions
-
-    def action(self, name: str) -> Callable[..., Any]:
-        """Returns a callable that can be used to invoke an action on the activity."""
-        if name not in self.actions:
-            msg = f"{self.type!r} has no action method named {name}"
-            raise AttributeError(msg)
-
-        def action_method(*args, **kwargs):
-            return self.app_scenario._dispatch_action(self.key, name, *args, **kwargs)  # pyright: ignore[reportPrivateUsage]
-
-        return action_method
-
-
-@dataclass(kw_only=True, slots=True, frozen=True)
-class _ActivityProxy:
-    """The actual proxy object returned by `ApplicationScenario.activity()`, which in turn uses `ActivityProxyHandler`
-    to handle the proxied methods."""
-
-    _proxy_handler: ActivityProxyHandler
-
-    @property
-    def state(self) -> ActivityState:
-        return self._proxy_handler.state
-
-    def add_listener(self, callback: VoidCallback) -> RemoveListener:
-        return self._proxy_handler.activity.add_listener(callback)
-
-    def __getattr__(self, name: str):
-        return self._proxy_handler.action(name)
+    def save_encoded_state(self, dest: PathLikeOrStr) -> Path:
+        dest = Path(dest)
+        dest.write_bytes(self.encoded_state)
+        return dest

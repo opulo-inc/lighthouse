@@ -5,39 +5,64 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from contextvars import ContextVar
-from dataclasses import dataclass, field
-from typing import Any, Final
+from pathlib import PurePosixPath
+from typing import TYPE_CHECKING, Any, Protocol
 
 from loglady import Logger
 
-from . import lifecycle
-from .activity import ActivityDefinition, ActivityKey
-from .navigator import INavigator
+if TYPE_CHECKING:
+    from .activity import IActivity
+    from .lifecycle import Lifecycle
 
 
-@dataclass(kw_only=True, slots=True, frozen=True)
-class ActivityContext:
-    id: int
-    key: ActivityKey
-    definition: ActivityDefinition
-    navigator: INavigator
-    is_active: bool
-    lifecycle: lifecycle.State = field(default_factory=lambda: lifecycle.State.CREATED)
-    log: Logger
-    run_action_next_: Callable[[Callable], None]
+class ActivityKey(PurePosixPath):
+    pass
+
+
+type ActivityKeyOrName = ActivityKey | str
+
+
+class OnPoppedCallback(Protocol):
+    def __call__(self, activity: IActivity, value: Any) -> Any: ...
+
+
+class IActivityContext(Protocol):
+    @property
+    def id(self) -> int: ...
 
     @property
-    def name(self) -> str:
-        return self.definition.name
+    def key(self) -> ActivityKey: ...
 
-    def run_action_next[**P](self, action: Callable[P, Any], *args: P.args, **kwargs: P.kwargs) -> None:
-        return self.run_action_next_(action, *args, **kwargs)
+    @property
+    def is_current(self) -> bool: ...
 
+    @property
+    def lifecycle(self) -> Lifecycle.State: ...
 
-def activity_context() -> ActivityContext:
-    """Gets the current activity context, raises LookupError if not set. Typically you'll use `BaseActivity.context` instead."""
-    return current_activity_context.get()
+    @property
+    def log(self) -> Logger: ...
 
+    def run_action[**P](self, action: Callable[P, Any], *args: P.args, **kwargs: P.kwargs) -> None: ...
 
-current_activity_context: Final[ContextVar[ActivityContext]] = ContextVar("current_activity_context")
+    def call_soon[**P](self, callback: Callable[P, Any], *args: P.args, **kwargs: P.kwargs) -> None: ...
+
+    def push_activity(self, activity: IActivity, *, on_popped: OnPoppedCallback | None = None):
+        """Pushes a new activity onto the stack.
+
+        NOTE: Does nothing if this activity is not the current activity.
+        """
+        ...
+
+    def pop_activity(self, *, value=None):
+        """Pops this activity off the stack.
+
+        NOTE: Does nothing if this activity is not the current activity.
+        """
+        ...
+
+    def replace_activity(self, activity: IActivity, *, value: Any = None, on_popped: OnPoppedCallback | None = None):
+        """Replaces this activity with another.
+
+        NOTE: Does nothing if this activity is not the current activity.
+        """
+        ...

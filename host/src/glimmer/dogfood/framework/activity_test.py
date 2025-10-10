@@ -4,21 +4,21 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import cast
 
 from glimmer.common.change_notifier import ChangeNotifier
+from glimmer.dogfood.framework.activity_context import IActivityContext
 
-from .activity import (
-    ActionDefinition,
-    ActivityDefinition,
-    IActivity,
-    action,
-    activity,
-    default_name,
-)
+from .activity import IActivity
+from .activity_introspection import ActionDefinition, ActivityDefinition, default_name
+from .markers import action, activity
 
 
+@dataclass
 class SimpleActivity(ChangeNotifier):
+    context: IActivityContext = field(init=False)
+
     @property
     def state(self):
         return dict(value=42)
@@ -51,8 +51,8 @@ def test_action():
     activity = SimpleActivity()
 
     # Test that methods are properly marked as actions
-    assert ActionDefinition.create(activity.do_something).action_name == "do_something"
-    assert ActionDefinition.create(activity.do_something_else).action_name == "do_something_else"
+    assert ActionDefinition.create(activity.do_something).name == "do_something"
+    assert ActionDefinition.create(activity.do_something_else).name == "do_something_else"
 
     # Test that methods can still be called
     assert activity.do_something() == "done"

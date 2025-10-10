@@ -2,45 +2,45 @@
 # Published under the Mozilla Public License
 # Full text available at: https://www.mozilla.org/en-US/MPL/
 
-from .activity import (
-    ActionDefinition,
-    ActivityClassOrFactory,
-    ActivityDefinition,
-    ActivityFactory,
-    ActivityKey,
-    IActivity,
-    action,
-    activity,
-    marked_actions,
-    marked_activities,
-)
-from .activity_context import ActivityContext
-from .activity_handle import ActivityHandleState, CompletedAction, RunningAction
-from .application import Application
-from .application_scenario import ApplicationScenario
+from .activity import IActivity
+from .activity_context import ActivityKey, ActivityKeyOrName, IActivityContext, OnPoppedCallback
+from .activity_handle import ActivityHandle
+from .activity_introspection import ActionDefinition, ActionDefinitions, ActivityDefinition
+from .activity_proxy import ActivityProxy
+from .activity_state import ActivityMeta, ActivityState, ActivitySummary, CompletedAction, RunningAction
+from .application import Application, ApplicationState
+from .application_scenario import ActivityScenarioProxy, ApplicationScenario
 from .base_activity import BaseActivity
-from .navigator import INavigator
+from .lifecycle import Lifecycle
+from .markers import action, activity, marked_actions, marked_activities
 from .result import Err, Ok, Result, is_err, is_err_type, is_ok
 from .statemachine import InvalidStateError, StateEnum
 
 __all__ = [
     "ActionDefinition",
-    "ActivityClassOrFactory",
-    "ActivityContext",
+    "ActionDefinitions",
     "ActivityDefinition",
-    "ActivityFactory",
-    "ActivityHandleState",
+    "ActivityHandle",
     "ActivityKey",
+    "ActivityKeyOrName",
+    "ActivityMeta",
+    "ActivityProxy",
+    "ActivityScenarioProxy",
+    "ActivityState",
+    "ActivitySummary",
     "Application",
     "ApplicationScenario",
+    "ApplicationState",
     "BaseActivity",
     "CompletedAction",
     "Err",
     "IActivity",
     "IActivity",
-    "INavigator",
+    "IActivityContext",
     "InvalidStateError",
+    "Lifecycle",
     "Ok",
+    "OnPoppedCallback",
     "Result",
     "RunningAction",
     "StateEnum",

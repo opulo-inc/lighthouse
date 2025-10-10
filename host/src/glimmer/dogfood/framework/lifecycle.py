@@ -19,7 +19,7 @@ from .statemachine import InvalidStateError, StateEnum
 class State(StateEnum):
     CREATED = enum.auto()
     STARTED = enum.auto()
-    RUNNING = enum.auto()
+    ACTIVE = enum.auto()
 
 
 class Action(enum.StrEnum):
@@ -36,6 +36,10 @@ class Lifecycle:
 
     This is a *pure* state machine - it yields actions that need to be taken to put the target into a specific
     lifecycle state. It does not call methods itself. See `ActivityHandle` for how this is used.
+
+    Refs:
+    - https://developer.android.com/topic/libraries/architecture/lifecycle#lc
+    - https://developer.android.com/reference/androidx/lifecycle/Lifecycle.State?hl=en
     """
 
     State = State
@@ -54,66 +58,56 @@ class Lifecycle:
 
     @property
     def is_active(self) -> bool:
-        return self._state in (State.STARTED, State.RUNNING)
+        return self._state == State.ACTIVE
+
+    @property
+    def is_at_least_started(self) -> bool:
+        return self._state in (State.STARTED, State.ACTIVE)
 
     def start(self) -> Generator[Action]:
         match self._state:
             case State.CREATED:
-                yield from self._start()
-                yield from self._resume()
+                yield Action.ON_START
+                self._state = State.STARTED
+                yield Action.ON_RESUME
+                self._state = State.ACTIVE
 
             case State.STARTED:
-                yield from self._resume()
+                yield Action.ON_RESUME
+                self._state = State.ACTIVE
 
             case _:
                 msg = f"can not start or resume {self!r} from {self._state} state"
                 raise InvalidStateError(msg)
 
+        self._state = State.ACTIVE
+
     def pause(self) -> Generator[Action]:
         match self._state:
-            case State.RUNNING:
-                yield from self._pause()
+            case State.ACTIVE:
+                yield Action.ON_PAUSE
+                self._state = State.STARTED
 
             case _:
                 msg = f"can not pause {self!r} from {self._state} state"
                 raise InvalidStateError(msg)
 
+        self._state = State.STARTED
+
     def stop(self) -> Generator[Action]:
         match self._state:
-            case State.RUNNING:
-                yield from self._pause()
-                yield from self._stop()
+            case State.CREATED:
+                return
+
+            case State.ACTIVE:
+                yield Action.ON_PAUSE
+                self._state = State.STARTED
+                yield Action.ON_STOP
+                self._state = State.CREATED
 
             case State.STARTED:
-                yield from self._stop()
-
-            case _:
-                msg = f"can not stop {self!r} from {self._state} state"
-                raise InvalidStateError(msg)
-
-    def _start(self):
-        self._log.info("starting...")
-        yield Action.ON_START
-        self._state = State.STARTED
-        self._log.success("started")
-
-    def _resume(self):
-        self._log.info("resuming...")
-        yield Action.ON_RESUME
-        self._state = State.RUNNING
-        self._log.success("resumed")
-
-    def _pause(self):
-        self._log.info("pausing...")
-        yield Action.ON_PAUSE
-        self._state = State.STARTED
-        self._log.success("paused")
-
-    def _stop(self):
-        self._log.info("stopping...")
-        yield Action.ON_STOP
-        self._state = State.CREATED
-        self._log.success("stopped")
+                yield Action.ON_STOP
+                self._state = State.CREATED
 
     @override
     def __repr__(self) -> str:
