@@ -78,6 +78,10 @@ class AsyncWorker(IWorker):
 
         return self.run_soon(runner())
 
+    @override
+    def call_later[**P, R](self, fn: Callable[P, R], *fn_args: P.args, **fn_kwargs: P.kwargs) -> Promise[R]:
+        return self.call_soon(fn, *fn_args, **fn_kwargs)
+
     def run_soon(self, coro: Coroutine) -> Promise:
         fut = self.thread.run_in_loop_future(coro)
         return Promise.from_future(fut)
@@ -121,6 +125,7 @@ def create_async_worker(fura: Fura, name: str) -> AsyncWorkerContext:
         fire_event=fura.fire_event,
         execute_command=fura.execute_command,
         call_soon=worker.call_soon,
+        call_later=worker.call_later,
         run_soon=worker.run_soon,
     )
 
@@ -141,6 +146,7 @@ class AsyncWorkerContext(IWorkerContext):
         register_command,
         execute_command,
         call_soon,
+        call_later,
         run_soon,
     ):
         super().__init__()
@@ -151,3 +157,4 @@ class AsyncWorkerContext(IWorkerContext):
         self.execute_command = execute_command
         self.call_soon = call_soon
         self.run_soon = run_soon
+        self.call_later = call_later

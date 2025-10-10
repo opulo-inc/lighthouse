@@ -21,12 +21,12 @@ from .types import (
 class Fura:
     def __init__(self):
         super().__init__()
-        self._workers: set[IWorker] = set()
+        self._workers: list[IWorker] = list()
         self._event_middleware: list[IEventMiddleware] = []
         self._command_middleware: list[ICommandMiddleware] = []
 
     def add_worker(self, worker: IWorker):
-        self._workers.add(worker)
+        self._workers.append(worker)
 
     def start(self):
         for worker in self._workers:
