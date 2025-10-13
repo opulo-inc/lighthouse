@@ -37,11 +37,11 @@ class MainActivity(BaseActivity):
 
     @override
     def on_resume(self) -> None:
-        self.navigator.push(
-            lambda: SetupJobActivity(
+        self.context.push_activity(
+            SetupJobActivity(
                 job_config=self.job_config,
                 # TODO: It might make sense in the future to make it where the application can resolve activities by
-                # name, allowing `self.navigator.push("preflight")`, avoiding the need to pass a function. This works
+                # name, allowing `self.context.push_activity("preflight")`, avoiding the need to pass a function. This works
                 # well enough for now.
                 # go_to_preflight=self.go_to_preflight,
                 # TODO: This is hacked in to go directly to flight for testing.
@@ -64,8 +64,8 @@ class MainActivity(BaseActivity):
 
         preflight_sequence = PreflightSequence(provider=provider, preflight=preflight)
 
-        self.navigator.replace(
-            lambda: PreflightActivity(
+        self.context.replace_activity(
+            PreflightActivity(
                 preflight=preflight_sequence,
             )
         )
@@ -82,6 +82,6 @@ class MainActivity(BaseActivity):
 
         flight = Flight.create(provider=provider, repository=repository)
 
-        self.navigator.replace(
-            lambda: FlightActivity(flight=flight),
+        self.context.replace_activity(
+            FlightActivity(flight=flight),
         )
