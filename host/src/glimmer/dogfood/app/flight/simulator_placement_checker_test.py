@@ -60,4 +60,4 @@ def test_check_board_placements_consistency(onfail: OnFailFixture):
 
     onfail(result.save_images)
 
-    assert result.mean_error() == 0, "error should be zero since these are all perfectly placed"
+    assert result.error == 0, "error should be zero since these are all perfectly placed"

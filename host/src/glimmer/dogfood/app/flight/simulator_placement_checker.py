@@ -17,15 +17,14 @@ from collections.abc import Generator, Iterable
 from dataclasses import dataclass, field
 from math import inf
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import numpy as np
 
 import glimmer.simulator as sim
-from glimmer.common import colormaps, resources
+from glimmer.common import colormaps, format_units, resources
 from glimmer.common.geometry import Angle, ImageSize, OBBox2, Vec2
 from glimmer.common.itertools_ext import first
-from glimmer.common.numpy_ext import Float64Array1D
 from glimmer.common.pathlib_ext import PathLikeOrStr
 from glimmer.pnp.placement_pose import PlacementPose
 from glimmer.simulator.models.board import Board
@@ -179,20 +178,57 @@ class CheckBoardResult:
     def __post_init__(self):
         self.board_view.timeline.add(annotation=self._create_annotation, label="results")
 
-    def assert_self(self):
-        for name, item in self.items.items():
-            assert item.error < 1.0, f"{name} total error {item.error:0.2f} should be less than 1.0"
+    @property
+    def name(self) -> str:
+        return self.actual_board.name
 
-    def error(self) -> Float64Array1D:
-        return cast(Float64Array1D, np.array([item.error for item in self.items.values()], dtype=np.float64))
+    @property
+    def label(self) -> str:
+        succeeded = len(list(self.succeeded_items))
+        return f"{self.name} error={self.error * 100:0.0f}% succeeded={succeeded}/{len(self.items)}"
 
-    def mean_error(self) -> float:
-        return float(np.mean(self.error()))
+    @property
+    def summary(self) -> str:
+        if self.succeeded:
+            return f"{self.label}"
+        failed_items = "\n".join(f" - {item.label}" for item in self.failed_items)
+        return f"{self.label} failed=\n{failed_items}"
 
+    @property
+    def succeeded(self) -> bool:
+        return all(item.succeeded for item in self.items.values())
+
+    @property
+    def failed(self) -> bool:
+        return not self.succeeded
+
+    @property
+    def succeeded_items(self):
+        yield from (item for item in self.items.values() if item.succeeded)
+
+    @property
+    def failed_items(self):
+        yield from (item for item in self.items.values() if item.failed)
+
+    @property
+    def error(self) -> float:
+        return float(np.mean([item.error for item in self.items.values()], dtype=float))
+
+    @property
     def annotated_image(self):
         ann = self.board_view.timeline.last_annotation()
         assert ann is not None
         return ann
+
+    def assert_succeeded(self):
+        assert self.succeeded, self.summary
+
+    def summarize_failed_items(self) -> str:
+        return "\n".join(item.label for item in self.failed_items)
+
+    def save_images(self, name: PathLikeOrStr = "result.png"):
+        self.board_view.save(name)
+        self.annotated_image.save(name)
 
     def _create_annotation(self) -> Annotator:
         ann = Annotator(self.board_view)
@@ -202,9 +238,8 @@ class CheckBoardResult:
 
         return ann
 
-    def save_images(self, name: PathLikeOrStr = "result.png"):
-        self.board_view.save(name)
-        self.annotated_image().save(name)
+    def __bool__(self) -> bool:
+        return self.succeeded
 
 
 @dataclass
@@ -215,6 +250,29 @@ class CheckPlacementResult:
     expected_pose: PlacementPose
     max_positional_error: float
     max_rotational_error: float
+
+    @property
+    def label(self) -> str:
+        label = f"{self.name} part={self.part_definition.name} error={self.error * 100:0.0f}%"
+
+        delta_p = self.positional_difference
+        delta_r = self.rotational_difference
+
+        if delta_p is None or delta_r is None:
+            return f"{label} not found"
+
+        delta_p_part = f"{format_units.mm(delta_p.x)}, {format_units.mm(delta_p.y)}"
+        delta_r_part = f"{delta_r.degrees::sh}"
+
+        return f"{label} Δp={delta_p_part} Δr={delta_r_part}"
+
+    @property
+    def succeeded(self) -> bool:
+        return self.error < 1.0
+
+    @property
+    def failed(self) -> bool:
+        return not self.succeeded
 
     @functools.cached_property
     def error(self) -> float:
@@ -300,3 +358,6 @@ class CheckPlacementResult:
                 color=color,
                 draw_extension_lines=False,
             )
+
+    def __bool__(self) -> bool:
+        return self.succeeded
