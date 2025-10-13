@@ -43,7 +43,7 @@ class CheckMechanicalHomeActivity(WithSkip, BaseStepActivity):
     @override
     def on_start(self):
         if self.check_mech_home.required:
-            self.run_action_next(self.prepare)
+            self.run_action(self.prepare)
 
     @override
     def on_skip(self):

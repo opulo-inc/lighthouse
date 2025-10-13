@@ -70,13 +70,14 @@ class PreflightActivity(WithChild, BaseActivity):
 
     @override
     def on_resume(self) -> None:
-        if self.propagate_cancel():
+        if self.was_child_cancelled:
+            self.log.warn("preflight cancelled")
             return
 
         if self.preflight.completed:
-            self.context.log.success("preflight complete")
+            self.log.success("preflight complete")
             # TODO: Handle preflight complete
-            # self.navigator.pop(value="completed")
+            # self.context.pop_activity(value="completed")
             return
 
         self.maybe_start_child(self._advance())

@@ -10,8 +10,7 @@ from typing import Protocol, override
 
 from glimmer.dogfood.framework import BaseActivity, action
 from glimmer.dogfood.framework.activity import IActivity
-from glimmer.dogfood.framework.activity_context import current_activity_context
-from glimmer.dogfood.framework.navigator import INavigator
+from glimmer.dogfood.framework.activity_context import IActivityContext
 
 
 class ActivityResult(enum.StrEnum):
@@ -20,14 +19,10 @@ class ActivityResult(enum.StrEnum):
     COMPLETED = enum.auto()
 
 
-class SupportsCompleters(Protocol):
+class SupportsCompleters(IActivity, Protocol):
     def complete_activity(self) -> None: ...
     def cancel_activity(self) -> None: ...
     def skip_activity(self) -> None: ...
-
-
-def _navigator() -> INavigator:
-    return current_activity_context.get().navigator
 
 
 class WithCompleters(SupportsCompleters):
@@ -35,7 +30,7 @@ class WithCompleters(SupportsCompleters):
 
     @override
     def complete_activity(self):
-        _navigator().pop(value=ActivityResult.COMPLETED)
+        self.context.pop_activity(value=ActivityResult.COMPLETED)
 
     def on_cancel(self) -> None:
         pass
@@ -43,7 +38,7 @@ class WithCompleters(SupportsCompleters):
     @override
     def cancel_activity(self):
         self.on_cancel()
-        _navigator().pop(value=ActivityResult.CANCELLED)
+        self.context.pop_activity(value=ActivityResult.CANCELLED)
 
     def on_skip(self) -> None:
         pass
@@ -51,7 +46,7 @@ class WithCompleters(SupportsCompleters):
     @override
     def skip_activity(self):
         self.on_skip()
-        _navigator().pop(value=ActivityResult.SKIPPED)
+        self.context.pop_activity(value=ActivityResult.SKIPPED)
 
 
 class WithCancel:
@@ -70,45 +65,29 @@ class WithSkip:
         self.skip_activity()
 
 
-class SupportsOnChildPopped(Protocol):
+class SupportsOnChildPopped(IActivity, Protocol):
     def on_child_popped(self, activity, value): ...
 
 
 @dataclass
 class WithPropagateCancel(SupportsOnChildPopped):
-    """Mixin to propagate cancel from child activities."""
+    """Mixin to help propagate cancel from child activities."""
 
-    # TODO: The indirection here because we can't use self.navigator.pop() in the on_child_popped callback, as it would
-    # cause wonky stuff to happen with the activity stack. It might be worth revisiting that in the future.
-
-    _child_cancelled: bool = field(init=False, default=False)
-
-    # NOTE: If on_resume is overridden, the subclass *must* call self.propagate_cancel!
-    def on_resume(self):
-        self.propagate_cancel()
-
-    @property
-    def cancelled(self) -> bool:
-        return self._child_cancelled
-
-    def propagate_cancel(self) -> bool:
-        if self._child_cancelled:
-            _navigator().pop(value=ActivityResult.CANCELLED)
-            return True
-        return False
+    was_child_cancelled: bool = field(init=False, default=False)
 
     @override
     def on_child_popped(self, activity, value):
         if value == ActivityResult.CANCELLED:
-            self._child_cancelled = True
+            self.was_child_cancelled = True
+            self.context.pop_activity(value=ActivityResult.CANCELLED)
 
 
 class WithStartChild(SupportsOnChildPopped):
     """Mixin to add helpers for starting child activities."""
 
     def start_child(self, activity: IActivity):
-        _navigator().push(
-            lambda: activity,
+        self.context.push_activity(
+            activity,
             on_popped=self.on_child_popped,
         )
 
@@ -125,5 +104,7 @@ class WithChild(WithStartChild, WithPropagateCancel):
     pass
 
 
+@dataclass
 class BaseStepActivity(WithCancel, WithCompleters, BaseActivity):
+    context: IActivityContext = field(init=False, repr=False, hash=False, compare=False)
     pass

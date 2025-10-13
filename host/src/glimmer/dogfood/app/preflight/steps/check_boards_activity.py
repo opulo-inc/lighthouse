@@ -33,11 +33,11 @@ class CheckBoardsActivity(WithSkip, WithChild, BaseStepActivity):
     @override
     def on_start(self):
         if self.check_boards.required:
-            self.run_action_next(self.start)
+            self.run_action(self.start)
 
     @override
     def on_resume(self) -> None:
-        if self.propagate_cancel():
+        if self.was_child_cancelled:
             return
 
         if self.check_boards.completed:

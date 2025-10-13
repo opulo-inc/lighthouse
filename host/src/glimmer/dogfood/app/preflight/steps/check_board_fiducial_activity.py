@@ -54,12 +54,12 @@ class CheckBoardFiducialActivity(BaseStepActivity):
 
     @override
     def on_start(self):
-        self.run_action_next(self.prepare)
+        self.run_action(self.prepare)
 
     @action
     def prepare(self):
         self.check_fiducial.prepare()
-        self.run_action_next(self.measure)
+        self.run_action(self.measure)
 
     @action
     def measure(self):

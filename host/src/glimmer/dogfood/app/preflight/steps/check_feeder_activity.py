@@ -48,7 +48,7 @@ class CheckFeederActivity(WithSkip, BaseStepActivity):
     @override
     def on_start(self):
         if self.check_feeder.required:
-            self.run_action_next(self.start)
+            self.run_action(self.start)
 
     @override
     def on_skip(self):
@@ -58,7 +58,7 @@ class CheckFeederActivity(WithSkip, BaseStepActivity):
     def start(self):
         self.check_feeder.start()
         if not self.check_feeder.required:
-            self.run_action_next(self.confirm_present)
+            self.run_action(self.confirm_present)
 
     @action
     def check_presence(self):

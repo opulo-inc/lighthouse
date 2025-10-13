@@ -9,7 +9,8 @@ This tests a full, simulated run through preflight and each of its steps.
 
 from __future__ import annotations
 
-from dataclasses import replace
+from collections.abc import Generator
+from dataclasses import dataclass, field, replace
 
 import pytest
 
@@ -120,50 +121,83 @@ def preflight(pnp: PickAndPlace, job_config: JobConfig) -> Preflight:
 
 
 @pytest.fixture
-def preflight_sequence(preflight: Preflight, provider: Provider) -> PreflightSequence:
-    return PreflightSequence(provider=provider, preflight=preflight)
+def app() -> Generator[ApplicationScenario]:
+    app = ApplicationScenario()
+    try:
+        yield app
+    finally:
+        app.shutdown()
+
+
+@dataclass
+class Helper:
+    pnp: PickAndPlace
+    preflight: Preflight
+    provider: Provider
+    sequence: PreflightSequence = field(init=False)
+
+    def __post_init__(self):
+        self.sequence = PreflightSequence(provider=self.provider, preflight=self.preflight)
+
+    def create_activity(self) -> PreflightActivity:
+        return PreflightActivity(preflight=self.sequence)
+
+    def make_all_steps_optional(self):
+        pnp = self.pnp
+
+        pnp.set_homed()
+        pnp.set_xy_calibrated()
+
+        preflight = self.preflight
+
+        # Set pre-calculated pose for boards
+        boards = []
+        for board in preflight.boards.boards.values():
+            boards.append(replace(board, pose=board.rough_pose))
+
+        preflight.boards = preflight.boards.with_boards(boards)
+
+    def assert_in_progress(self, name: StepName):
+        step = self.sequence.current_step
+        assert step is not None
+        assert isinstance(step, InProgressStep)
+        assert step.name == name
+
+    def assert_handler[T](self, name: StepName, handler_type: type[T]) -> T:
+        step = self.sequence.current_step
+        assert step is not None
+        assert step.name == name
+        assert isinstance(step, InProgressStep | SkippedStep | CompletedStep)
+        assert isinstance(step.handler, handler_type)
+        return step.handler
+
+    def assert_completed[T](self, name: StepName, handler_type: type[T]) -> T:
+        step = self.sequence.steps[name]
+        assert isinstance(step, CompletedStep)
+        assert isinstance(step.handler, handler_type)
+
+        assert step.handler.completed is True
+
+        return step.handler
 
 
 @pytest.fixture
-def app() -> ApplicationScenario:
-    return ApplicationScenario()
-
-
-def assert_step_in_progress(preflight: PreflightSequence, name: StepName):
-    step = preflight.current_step
-    assert step is not None
-    assert isinstance(step, InProgressStep)
-    assert step.name == name
-
-
-def assert_step_handler[T](preflight: PreflightSequence, name: StepName, handler_type: type[T]) -> T:
-    step = preflight.current_step
-    assert step is not None
-    assert step.name == name
-    assert isinstance(step, InProgressStep | SkippedStep | CompletedStep)
-    assert isinstance(step.handler, handler_type)
-    return step.handler
-
-
-def assert_step_completed[T](preflight: PreflightSequence, name: StepName, handler_type: type[T]) -> T:
-    step = preflight.steps[name]
-    assert isinstance(step, CompletedStep)
-    assert isinstance(step.handler, handler_type)
-    return step.handler
+def helper(preflight: Preflight, provider: Provider, pnp: PickAndPlace) -> Helper:
+    return Helper(preflight=preflight, provider=provider, pnp=pnp)
 
 
 def test_happy_path(
     app: ApplicationScenario,
     simulator: Simulator,
-    preflight_sequence: PreflightSequence,
     provider: Provider,
     preflight: Preflight,
     pnp: PickAndPlace,
+    helper: Helper,
 ):
     # Helpers
 
     # Launch app
-    app.launch(PreflightActivity(preflight=preflight_sequence))
+    app.launch(helper.create_activity())
 
     #
     # Mechanical home
@@ -173,20 +207,19 @@ def test_happy_path(
     #   [initial -> prepare()] -> prepared -> home() -> homed -> confirm() -> confirmed
     #
 
-    assert_step_in_progress(preflight_sequence, StepName.MECHANICAL_HOME)
+    helper.assert_in_progress(StepName.MECHANICAL_HOME)
 
     activity = app.activity(CheckMechanicalHomeActivity)
-    assert activity.state.state == "prepared"
+    assert activity.state().state == "prepared"
 
-    activity.home()
-    assert activity.state.state == "homed"
+    activity.actions.home()
+    assert activity.state().state == "homed"
     assert pnp.is_homed(), "the pnp should have been homed"
 
-    activity.confirm()
-    assert activity.state.state == "confirmed"
+    activity.actions.confirm()
+    assert activity.state().state == "confirmed"
 
-    handler = assert_step_completed(preflight_sequence, StepName.MECHANICAL_HOME, CheckMechanicalHome)
-    assert handler.completed is True
+    helper.assert_completed(StepName.MECHANICAL_HOME, CheckMechanicalHome)
 
     #
     # Visual home
@@ -198,17 +231,16 @@ def test_happy_path(
 
     activity = app.activity(CheckVisualHomeActivity)
 
-    assert_step_in_progress(preflight_sequence, StepName.VISUAL_HOME)
+    helper.assert_in_progress(StepName.VISUAL_HOME)
 
-    assert activity.state.state == "measured", "the activity should automatically start measuring when required"
-    assert is_ok(activity.state.result)
-    assert activity.state.pending.position == simulator.lumen.datum_xy(), "should have moved over the homing fiducial"
+    assert activity.state().state == "measured", "the activity should automatically start measuring when required"
+    assert is_ok(activity.state().result)
+    assert activity.state().pending.position == simulator.lumen.datum_xy(), "should have moved over the homing fiducial"
 
-    activity.confirm()
-    assert activity.state.state == "confirmed"
+    activity.actions.confirm()
+    assert activity.state().state == "confirmed"
 
-    handler = assert_step_completed(preflight_sequence, StepName.VISUAL_HOME, CheckVisualHome)
-    assert handler.completed is True
+    handler = helper.assert_completed(StepName.VISUAL_HOME, CheckVisualHome)
     assert handler.confirmed is not None
 
     assert pnp.is_xy_calibrated(), "the pnp should have been visually homed"
@@ -227,19 +259,18 @@ def test_happy_path(
 
     activity = app.activity(CheckPrimaryNozzleActivity)
 
-    assert_step_in_progress(preflight_sequence, StepName.PRIMARY_NOZZLE)
+    helper.assert_in_progress(StepName.PRIMARY_NOZZLE)
 
-    assert activity.state.state == "pending"
+    assert activity.state().state == "pending"
     assert pnp.head_position().is_close(perfect_position, rel=1e-3), "should have moved nozzle to the datum board"
 
     # Jog the position so it's actually perfectly aligned
-    activity.adjust_position(Vec3(perfect_position, 0))
+    activity.actions.adjust_position(xyz=Vec3(perfect_position, 0))
 
-    activity.confirm()
-    assert activity.state.state == "confirmed"
+    activity.actions.confirm()
+    assert activity.state().state == "confirmed"
 
-    handler = assert_step_completed(preflight_sequence, StepName.PRIMARY_NOZZLE, CheckPrimaryNozzle)
-    assert handler.completed is True
+    handler = helper.assert_completed(StepName.PRIMARY_NOZZLE, CheckPrimaryNozzle)
     assert handler.confirmed is not None
     assert handler.confirmed.offset.xy == true_offset, "offset should be the same as the simulator"
 
@@ -258,21 +289,20 @@ def test_happy_path(
 
     activity = app.activity(CheckBottomCameraActivity)
 
-    assert_step_in_progress(preflight_sequence, StepName.BOTTOM_CAMERA)
+    helper.assert_in_progress(StepName.BOTTOM_CAMERA)
 
-    assert activity.state.state == "calibrated"
+    assert activity.state().state == "calibrated"
 
-    result = activity.state.result
+    result = activity.state().result
     assert is_ok(result)
     assert result.value.position.is_close(true_position, rel=1e-3), (
         "calibrated position should be the same as the simulator"
     )
 
-    activity.confirm()
-    assert activity.state.state == "confirmed"
+    activity.actions.confirm()
+    assert activity.state().state == "confirmed"
 
-    handler = assert_step_completed(preflight_sequence, StepName.BOTTOM_CAMERA, CheckBottomCamera)
-    assert handler.completed is True
+    handler = helper.assert_completed(StepName.BOTTOM_CAMERA, CheckBottomCamera)
     assert handler.confirmed is True
 
     saved_position = pnp.settings.bottom_camera.position
@@ -294,20 +324,19 @@ def test_happy_path(
 
     activity = app.activity(CheckSecondaryNozzleActivity)
 
-    assert_step_in_progress(preflight_sequence, StepName.SECONDARY_NOZZLE)
+    helper.assert_in_progress(StepName.SECONDARY_NOZZLE)
 
-    assert activity.state.state == "measured"
-    assert is_ok(activity.state.result)
+    assert activity.state().state == "measured"
+    assert is_ok(activity.state().result)
 
-    pending = activity.state.pending
+    pending = activity.state().pending
     assert pending.position.is_close(perfect_position, rel=1e-3), "measured position should match the simulator"
     assert pending.offset.is_close(true_offset, rel=1e-3), "measured offset should match the simulator"
 
-    activity.confirm()
-    assert activity.state.state == "confirmed"
+    activity.actions.confirm()
+    assert activity.state().state == "confirmed"
 
-    handler = assert_step_completed(preflight_sequence, StepName.SECONDARY_NOZZLE, CheckSecondaryNozzle)
-    assert handler.completed is True
+    handler = helper.assert_completed(StepName.SECONDARY_NOZZLE, CheckSecondaryNozzle)
     assert handler.confirmed is not None
     assert handler.confirmed.offset == pending.offset
 
@@ -322,9 +351,8 @@ def test_happy_path(
     #
     #   Preflight > CheckFeeders > [CheckFeeder, ...]
     #
-
-    assert_step_in_progress(preflight_sequence, StepName.FEEDERS)
-    check_feeders = assert_step_handler(preflight_sequence, StepName.FEEDERS, CheckFeeders)
+    helper.assert_in_progress(StepName.FEEDERS)
+    check_feeders = helper.assert_handler(StepName.FEEDERS, CheckFeeders)
 
     # There's four feeders, so it should step through all of them.
     # Each is optional since they have pick locations and are present, so the expected flow is:
@@ -333,23 +361,25 @@ def test_happy_path(
     #
     for n in range(1, 5):
         activity = app.activity(CheckFeederActivity)
-        feeder_name = activity.state.feeder.name
-        assert feeder_name == f"photon:{n}"
-        assert activity.state.state == "initial"
 
-        activity.start()
-        assert activity.state.state == "pending"
+        feeder_name = activity.state().feeder.name
+        assert feeder_name == f"photon:{n}"
+        assert activity.state().state == "initial"
+
+        activity.actions.start()
+
+        assert activity.state().state == "pending"
 
         check_feeder = check_feeders.checks[feeder_name]
-        nozzle_position = pnp.nozzle_position(activity.state.feeder.nozzle)
+        nozzle_position = pnp.nozzle_position(activity.state().feeder.nozzle)
         assert nozzle_position == check_feeder.initial.position, "should have moved to the feeder's pick location"
 
         # move each feeder's pick location slightly so we can check that it saves back correctly.
         expected_position = nozzle_position + Vec3(1, 1, 1)
-        activity.adjust_position(expected_position)
+        activity.actions.adjust_position(expected_position)
 
-        activity.confirm_position()
-        assert activity.state.state == "confirmed"
+        activity.actions.confirm_position()
+        assert activity.state().state == "confirmed"
         assert check_feeder.confirmed is not None
         assert check_feeder.completed is True
 
@@ -359,7 +389,7 @@ def test_happy_path(
             "should have set the pick position on the photon feeder instance"
         )
 
-    assert_step_completed(preflight_sequence, StepName.FEEDERS, CheckFeeders)
+    helper.assert_completed(StepName.FEEDERS, CheckFeeders)
 
     #
     # Boards
@@ -378,26 +408,26 @@ def test_happy_path(
     #   [initial -> start() -> measure()] -> measured -> confirm() -> confirmed
     #
 
-    assert_step_in_progress(preflight_sequence, StepName.BOARDS)
-    check_boards = assert_step_handler(preflight_sequence, StepName.BOARDS, CheckBoards)
+    helper.assert_in_progress(StepName.BOARDS)
+    check_boards = helper.assert_handler(StepName.BOARDS, CheckBoards)
 
     for n in range(1, 4):
         activity = app.activity(CheckBoardFiducialActivity)
-        assert activity.state.pending.initial.name == f"FID{n}", f"should be on fiducial {n}"
-        assert activity.state.state == "measured", "should have automatically measured the fiducial"
+        assert activity.state().pending.initial.name == f"FID{n}", f"should be on fiducial {n}"
+        assert activity.state().state == "measured", "should have automatically measured the fiducial"
 
-        assert pnp.head_position() == activity.state.pending.position, "should be over the target fiducial"
+        assert pnp.head_position() == activity.state().pending.position, "should be over the target fiducial"
 
-        activity.confirm()
+        activity.actions.confirm()
 
     # Once all of the board's fiducials have been measured, it should return the CheckBoard activity, which should
     # be awaiting confirmation.
 
     activity = app.activity(CheckBoardActivity)
-    assert activity.state.state == "posed"
+    assert activity.state().state == "posed"
 
-    activity.confirm()
-    assert activity.state.state == "confirmed"
+    activity.actions.confirm()
+    assert activity.state().state == "confirmed"
 
     check_board = check_boards.checks["ring-light"]
     assert check_board.confirmed is not None
@@ -413,7 +443,7 @@ def test_happy_path(
 
     activity = app.activity(ReviewPreflightActivity)
 
-    assert_step_in_progress(preflight_sequence, StepName.REVIEW)
+    helper.assert_in_progress(StepName.REVIEW)
 
     # Check preflight job's state and make sure everything was saved back to it.
     assert preflight.confirmed_visual_home is not None
@@ -425,39 +455,46 @@ def test_happy_path(
 
 
 def test_optional_homing(
-    app: ApplicationScenario, homed_pnp: PickAndPlace, preflight_sequence: PreflightSequence
+    app: ApplicationScenario,
+    helper: Helper,
 ) -> None:
+    helper.make_all_steps_optional()
+
     # Checks that mechanical and visual homing are optional if the pnp has already been homed.
-    app.launch(PreflightActivity(preflight=preflight_sequence))
+    app.launch(helper.create_activity())
 
     # Should go directly to mechanical home
-    assert_step_in_progress(preflight_sequence, StepName.MECHANICAL_HOME)
+    helper.assert_in_progress(StepName.MECHANICAL_HOME)
 
     # Since it's optional, it should be at the "optional" screen.
     activity = app.activity(CheckMechanicalHomeActivity)
-    assert activity.state.state == "initial"
+
+    assert activity.state().state == "initial"
 
     # Skipping should mark the handler and step as skipped
-    activity.skip()
+    activity.actions.skip()
 
-    handler = assert_step_completed(preflight_sequence, StepName.MECHANICAL_HOME, CheckMechanicalHome)
+    handler = helper.assert_completed(StepName.MECHANICAL_HOME, CheckMechanicalHome)
     assert handler.skipped is True
     assert handler.completed is True
 
     # And should move to the visual home step
-    assert_step_in_progress(preflight_sequence, StepName.VISUAL_HOME)
+    helper.assert_in_progress(StepName.VISUAL_HOME)
 
     # Since it's optional, it should be at the "optional" screen.
     activity = app.activity(CheckVisualHomeActivity)
-    assert activity.state.state == "initial"
+    assert activity.state().state == "initial"
 
     # Skipping should move to the next step
-    activity.skip()
+    activity.actions.skip()
 
-    handler = assert_step_completed(preflight_sequence, StepName.VISUAL_HOME, CheckVisualHome)
+    handler = helper.assert_completed(StepName.VISUAL_HOME, CheckVisualHome)
 
 
-def test_dependent_homing(app: ApplicationScenario, homed_pnp: PickAndPlace, preflight_sequence: PreflightSequence):
+def test_dependent_homing(
+    app: ApplicationScenario,
+    helper: Helper,
+):
     # Checks that mechanical homing will cause visual homing to be required.
     #
     # This tests the following scenario:
@@ -466,42 +503,48 @@ def test_dependent_homing(app: ApplicationScenario, homed_pnp: PickAndPlace, pre
     #  - Therefore these steps should be optional.
     #  - However, if the user runs mechanical homing, the visual home step should now become *required*.
     #
-    app.launch(PreflightActivity(preflight=preflight_sequence))
+    helper.make_all_steps_optional()
+
+    app.launch(helper.create_activity())
 
     # Should go directly to mechanical home
-    assert_step_in_progress(preflight_sequence, StepName.MECHANICAL_HOME)
+    helper.assert_in_progress(StepName.MECHANICAL_HOME)
 
     # Since it's optional, it should be at the "optional" screen.
     activity = app.activity(CheckMechanicalHomeActivity)
-    assert activity.state.state == "initial"
+    assert activity.state().state == "initial"
 
     # Preparing, homing, and confirming should complete the step.
-    activity.prepare()
-    activity.home()
-    activity.confirm()
+    activity.actions.prepare()
+    activity.actions.home()
+    activity.actions.confirm()
 
     # Should move to the visual home step, which should now be *required* since mechanical home was run.
-    assert_step_in_progress(preflight_sequence, StepName.VISUAL_HOME)
+    helper.assert_in_progress(StepName.VISUAL_HOME)
 
     # Since it's required, it should proceed through initial -> start -> measure.
     activity = app.activity(CheckVisualHomeActivity)
-    assert activity.state.state == "measured"
+    assert activity.state().state == "measured"
 
 
-def test_cancel(app: ApplicationScenario, preflight_sequence: PreflightSequence, pnp: PickAndPlace):
+def test_cancel(
+    app: ApplicationScenario,
+    pnp: PickAndPlace,
+    helper: Helper,
+):
     # Tests that cancelling any step will properly tear down the preflight.
     assert not pnp.is_homed()
 
-    app.launch(PreflightActivity(preflight=preflight_sequence))
+    app.launch(helper.create_activity())
 
     # Should go directly to mechanical home step and activity
-    assert_step_in_progress(preflight_sequence, StepName.MECHANICAL_HOME)
+    helper.assert_in_progress(StepName.MECHANICAL_HOME)
 
     activity = app.activity(CheckMechanicalHomeActivity)
-    assert activity.state.state == "prepared"
+    assert activity.state().state == "prepared"
 
     # Cancelling should work even after a step has been started
-    activity.cancel()
+    activity.actions.cancel()
 
     assert app.state.current_activity is None, (
         "cancelling should pop activities up to and including preflight off the stack"
@@ -527,7 +570,7 @@ def test_cancel_deep(
     # We should now be at preflight > check_feeders > check_feeder
     activity = app.activity(CheckFeederActivity)
 
-    activity.cancel()
+    activity.actions.cancel()
 
     assert app.state.current_activity is None, (
         "cancelling should pop activities up to and including preflight off the stack"
@@ -562,8 +605,11 @@ def test_manual_visual_home(
     app: ApplicationScenario,
     provider: Provider,
     preflight: Preflight,
-    homed_pnp: PickAndPlace,
+    helper: Helper,
+    pnp: PickAndPlace,
 ):
+    helper.make_all_steps_optional()
+
     check_visual_home = CheckVisualHome(
         provider=provider,
         initial=preflight.visual_home,
@@ -572,49 +618,50 @@ def test_manual_visual_home(
     app.launch(CheckVisualHomeActivity(check_home=check_visual_home))
 
     activity = app.activity(CheckVisualHomeActivity)
-    assert activity.state.state == "initial", "should be initial since it's optional"
+    assert activity.state().state == "initial", "should be initial since it's optional"
 
     # Start the measurement
-    activity.prepare()
-    assert activity.state.state == "measured"
+    activity.actions.prepare()
+    assert activity.state().state == "measured"
 
     # Adjust the options so that detection fails
-    activity.adjust_options(MeasureFiducialOptions(light_sensitivity=0.1, diameter=20))
-    assert activity.state.state == "pending", "should move to the pending screen after adjusting options"
+    activity.actions.adjust_options(MeasureFiducialOptions(light_sensitivity=0.1, diameter=20))
+    assert activity.state().state == "pending", "should move to the pending screen after adjusting options"
 
     # Retry
-    activity.measure()
-    assert is_err(activity.state.result), "should have failed to detect fiducials"
-    assert activity.state.state == "pending", "should still be at pending after failing a measurement"
+    activity.actions.measure()
+    assert is_err(activity.state().result), "should have failed to detect fiducials"
+    assert activity.state().state == "pending", "should still be at pending after failing a measurement"
 
     # Adjust the position and save
-    activity.adjust_position((101, 120))
-    assert activity.state.state == "pending", "should still be at pending after adjusting position"
-    assert activity.state.pending.position == (101, 120), "pending position should reflect the adjusted position"
+    activity.actions.adjust_position((101, 120))
+    assert activity.state().state == "pending", "should still be at pending after adjusting position"
+    assert activity.state().pending.position == (101, 120), "pending position should reflect the adjusted position"
 
-    axes = homed_pnp.motion.state().position
+    axes = pnp.motion.state().position
     assert axes["x"] == 101, "machine should physically be at manually set position"
     assert axes["y"] == 120, "machine should physically be at manually set position"
 
-    activity.confirm()
-    assert activity.state.state == "confirmed"
+    activity.actions.confirm()
+    assert activity.state().state == "confirmed"
 
-    assert homed_pnp.state().xy_offset == Vec2((101, 120)) - homed_pnp.settings.homing_fiducial_position, (
+    assert pnp.state().xy_offset == Vec2((101, 120)) - pnp.settings.homing_fiducial_position, (
         "pnp's xy_offset should reflect the manually set offset"
     )
-    assert homed_pnp.head_position() == homed_pnp.settings.homing_fiducial_position, (
+    assert pnp.head_position() == pnp.settings.homing_fiducial_position, (
         "pnp's (virtual) head position should be over the manually set fiducial location"
     )
-    assert homed_pnp.state().machine_position == (101, 120), "pnp's real position should be the manually set position"
+    assert pnp.state().machine_position == (101, 120), "pnp's real position should be the manually set position"
 
 
 def test_skip_feeder(
     app: ApplicationScenario,
     provider: Provider,
-    homed_pnp: PickAndPlace,
     preflight: Preflight,
+    helper: Helper,
 ):
     # Tests that skipping non-required feeders still completes the feeder step.
+    helper.make_all_steps_optional()
 
     check_feeders = CheckFeeders(
         provider=provider,
@@ -628,8 +675,8 @@ def test_skip_feeder(
     # Skip each of the four feeders
     for _ in range(1, 5):
         activity = app.activity(CheckFeederActivity)
-        assert activity.state.state == "initial"
-        activity.skip()
+        assert activity.state().state == "initial"
+        activity.actions.skip()
 
     # Skipping all feeders should still complete the feeders check step.
     assert check_feeders.completed is True
@@ -642,9 +689,10 @@ def test_skip_board(
     app: ApplicationScenario,
     provider: Provider,
     preflight: Preflight,
-    homed_pnp: PickAndPlace,
+    helper: Helper,
 ):
     # Tests that skipping non-required boards still completes the boards step.
+    helper.make_all_steps_optional()
 
     # Set pre-calculated pose for boards
     boards = []
@@ -664,15 +712,15 @@ def test_skip_board(
     activity = app.launch(CheckBoardsActivity(check_boards=check_boards))
 
     # Should be optional since all boards have calculated poses.
-    assert activity.state.state == "initial"
-    activity.start()
+    assert activity.state().state == "initial"
+    activity.actions.start()
 
     # Should move to the board check activity, which again will be optional
     activity = app.activity(CheckBoardActivity)
-    assert activity.state.state == "initial"
+    assert activity.state().state == "initial"
 
     # Since it's the only board, skipping should pop all activities and should complete the check boards step.
-    activity.skip()
+    activity.actions.skip()
 
     assert check_boards.completed is True
     assert app.state.current_activity is None

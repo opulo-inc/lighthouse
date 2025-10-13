@@ -37,11 +37,11 @@ class CheckFeedersActivity(WithSkip, WithChild, BaseStepActivity):
     @override
     def on_start(self):
         if self.check_feeders.required:
-            self.run_action_next(self.prepare)
+            self.run_action(self.prepare)
 
     @override
     def on_resume(self) -> None:
-        if self.propagate_cancel():
+        if self.was_child_cancelled:
             return
 
         if self.check_feeders.completed:
@@ -58,7 +58,7 @@ class CheckFeedersActivity(WithSkip, WithChild, BaseStepActivity):
     @action
     def prepare(self):
         self.check_feeders.prepare()
-        self.run_action_next(self.start)
+        self.run_action(self.start)
 
     @action
     def start(self):

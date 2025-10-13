@@ -37,6 +37,8 @@ class State:
 
 @dataclass(kw_only=True)
 class CheckPrimaryNozzleActivity(WithSkip, BaseStepActivity):
+    State = State
+
     check_nozzle: CheckPrimaryNozzle
 
     def __post_init__(self):
@@ -50,7 +52,7 @@ class CheckPrimaryNozzleActivity(WithSkip, BaseStepActivity):
     @override
     def on_start(self):
         if self.check_nozzle.required:
-            self.run_action_next(self.start)
+            self.run_action(self.start)
 
     @override
     def on_skip(self):

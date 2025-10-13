@@ -45,7 +45,7 @@ class CheckBottomCameraActivity(WithSkip, BaseStepActivity):
     @override
     def on_start(self):
         if self.check_bottom_camera.required:
-            self.run_action_next(self.start)
+            self.run_action(self.start)
 
     @override
     def on_skip(self):
@@ -54,7 +54,7 @@ class CheckBottomCameraActivity(WithSkip, BaseStepActivity):
     @action
     def start(self):
         self.check_bottom_camera.start()
-        self.run_action_next(self.calibrate)
+        self.run_action(self.calibrate)
 
     @action
     def calibrate(self):

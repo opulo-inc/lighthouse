@@ -34,6 +34,7 @@ class State:
 
 @dataclass(kw_only=True)
 class CheckBoardActivity(WithSkip, WithChild, BaseStepActivity):
+    State = State
     check_board: CheckBoard
 
     @property
@@ -44,11 +45,11 @@ class CheckBoardActivity(WithSkip, WithChild, BaseStepActivity):
     @override
     def on_start(self):
         if self.check_board.required:
-            self.run_action_next(self.start)
+            self.run_action(self.start)
 
     @override
     def on_resume(self):
-        if self.propagate_cancel():
+        if self.was_child_cancelled:
             return
 
         if self.check_board.checking:
