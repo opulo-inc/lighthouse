@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import dataclass, field
-from typing import Any, Final
+from typing import Final
 
 from glimmer.cameraio import ICameraIO
 from glimmer.common import logging
@@ -37,8 +37,8 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
 
     def startup():
         machineio.startup()
-        app.navigator.push(
-            lambda: MainActivity(
+        app.launch(
+            MainActivity(
                 provider=AppProvider.create(
                     settings=settings,
                     pnp=pnp,
@@ -47,8 +47,18 @@ def setup(worker: IWorkerContext, settings: Settings, cameraio: ICameraIO):
                 )
             )
         )
+        app.step_until_idle()
+        worker.call_later(process_app_steps)
 
-        app.step()
+    def process_app_steps():
+        # TODO: This is not the ideal way for this worker to operate.
+        # There are two parallel work queues for this worker, one from Fura and the internal one in Application.
+        # The application's queue needs to be serviced on a regular basis to process activity events and such.
+        # While processing items from one queue, the other can not be serviced. This is hacky workaround for the time
+        # being - we just periodically service the app queue. This blocks for a small amount of time to avoid just
+        # burning CPU cycles.
+        app.step_until_idle(block=True, timeout=0.1)
+        worker.call_later(process_app_steps)
 
     def shutdown():
         machineio.shutdown()
@@ -80,7 +90,7 @@ def register_activities(worker: IWorkerContext, app: Application):
         register_activity(worker, app, activity_class)
 
 
-def register_activity(worker: IWorkerContext, app: Application, activity_class: type[IActivity[Any]]):
+def register_activity(worker: IWorkerContext, app: Application, activity_class: type[IActivity]):
     definition = ActivityDefinition.create(activity_class)
 
     for _, action in definition.actions.items():
@@ -114,13 +124,13 @@ class ActivityActionCommandHandler:
         action: ActionDefinition,
         command_name_prefix: str = "",
     ):
-        command_name = f"{command_name_prefix}{activity.name}.{action.action_name}"
+        command_name = f"{command_name_prefix}{activity.name}.{action.name}"
         command_handler_signature = _create_action_command_handler_signature(activity, action)
 
         return cls(
             application=application,
             activity_name=activity.name,
-            action_name=action.action_name,
+            action_name=action.name,
             command_name=command_name,
             __name__=action.function.__name__,
             __signature__=command_handler_signature,
@@ -130,14 +140,9 @@ class ActivityActionCommandHandler:
         if activity_key is None:
             activity_key = self.activity_name
 
-        logging.debug(f"worker command {self.command_name} invoked", activity_key=activity_key)
+        logging.debug(f"invoking worker command {activity_key} : {self.command_name}()")
 
-        result = self.application.dispatch_action(activity_key, self.action_name, **kwargs)
-
-        # TODO: This should eventually just live with the worker, as the worker should call `app.step()` in-between
-        # handling commands. That's not currently happening because of a quirk with `call_soon`, where it will
-        # immediately execute when invoked from a function called by `call_soon`, causing infinite recursion.
-        self.application.step()
+        result = self.application.run_action(activity_key, self.action_name, **kwargs)
 
         unstructured = _unstructure_converter(result)
 
