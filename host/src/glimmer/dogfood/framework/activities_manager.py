@@ -153,8 +153,11 @@ class _ActivityStack:
             return None
 
         handle = self.items.pop()
+
         del self.by_key[handle.key]
         del self.by_name[handle.name][handle.key]
+        if not self.by_name[handle.name]:
+            del self.by_name[handle.name]
 
         return handle
 
