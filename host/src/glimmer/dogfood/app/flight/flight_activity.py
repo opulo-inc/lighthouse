@@ -155,7 +155,7 @@ class FlightActivity(BaseActivity):
         self.runner.step_once()
 
     @action
-    def set_pause_after_failure(self, *, enabled: bool) -> None:
+    def set_failed_pause_point(self, *, enabled: bool) -> None:
         self.runner.pause_points.set_failed_pause_point(enabled=enabled)
 
     @action

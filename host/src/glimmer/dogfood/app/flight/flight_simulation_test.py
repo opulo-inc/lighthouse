@@ -335,7 +335,7 @@ def test_operator_in_the_loop_retry_feed(helper: Helper):
     helper.setup_feeder_error(1)
 
     # Set pause point and run until it hits it
-    helper.activity.actions.set_pause_after_failure(enabled=True)
+    helper.activity.actions.set_failed_pause_point(enabled=True)
 
     helper.run_until_paused()
 
@@ -423,7 +423,7 @@ def _setup_align_failure(helper: Helper):
 
     # Set pause point
     flight_activity = helper.activity
-    flight_activity.actions.set_pause_after_failure(enabled=True)
+    flight_activity.actions.set_failed_pause_point(enabled=True)
 
     helper.run_until_paused()
 
