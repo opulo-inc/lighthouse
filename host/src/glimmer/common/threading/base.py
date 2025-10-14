@@ -10,6 +10,8 @@ from dataclasses import InitVar, dataclass, field
 from types import FrameType, MappingProxyType
 from typing import Any, override
 
+from glimmer.common import logging
+
 from .promise import InvalidStateError, Promise
 
 _active_threads: dict[int, "BaseThread"] = {}
@@ -31,6 +33,8 @@ class BaseThread:
     daemon: InitVar[bool] = False
 
     promise: Promise = field(init=False, default_factory=Promise)
+    log: logging.Logger = field(init=False, repr=False)
+
     _fn: Callable = field(init=False)
     _args: Iterable[Any] = field(init=False)
     _kwargs: Mapping[str, Any] = field(init=False)
@@ -44,6 +48,8 @@ class BaseThread:
 
         if name_ is None:
             name_ = getattr(self._fn, "__qualname__", getattr(self._fn, "__name__", None))
+
+        self.log = logging.prefix(f"thread:{name_}")
 
         self._thread = threading.Thread(
             target=self.__bootstrap,
@@ -93,21 +99,30 @@ class BaseThread:
         assert ident is not None
 
         _active_threads[ident] = self
+
+        self.log.debug("bootstrapped, invoking main")
+
         try:
             self._main()
+
         finally:
             del _active_threads[ident]
+            self.log.debug("terminating")
 
     def _main(self):
         if self.promise.cancelled:
+            self.log.debug("cancelled before main() invoked, exiting")
             return
 
         try:
             result = self._fn(*self._args, **self._kwargs)
+            self.log.success("work done, resolving promise")
             self.promise.resolve(result)
         except InvalidStateError:
+            self.log.warn("promise settled outside of thread flow")
             pass
         except BaseException as exc:  # noqa: BLE001
+            self.log.warn("work failed, rejecting promise")
             self.promise.reject(exc)
         finally:
             # Avoid a refcycle if the thread is running a function with
@@ -120,6 +135,7 @@ class BaseThread:
             raise RuntimeError(msg)
         self._start_called = True
         self._thread.start()
+        self.log.success("thread started")
 
     def stop(self, timeout: float | None = None):
         """Stop the thread.
@@ -131,14 +147,18 @@ class BaseThread:
         (for example, a simple loop thread might use an Event, whereas a Queue
         worker thread might use a "None" entry).
         """
+        self.log.debug("stop() called, cancelling promise")
         _ = self.promise.cancel()
 
         if self.is_current_thread:
+            self.log.debug("stop() called within thread, returning")
             return
 
         if not self.is_alive:
+            self.log.debug("stop() called while dead, returning")
             return
 
+        self.log.debug("joining", timeout=timeout)
         self._thread.join(timeout=timeout)
 
         if self._thread.is_alive():
@@ -147,6 +167,8 @@ class BaseThread:
 
             msg = f"{self} did not stop cleanly, waited {timeout} seconds.\n: Stack:\n\n{stack}"
             raise TimeoutError(msg)
+
+        self.log.success("stopped")
 
     def _current_frame(self) -> FrameType | None:
         for thread_id, frame in sys._current_frames().items():  # type: ignore[reportPrivateUsage]
