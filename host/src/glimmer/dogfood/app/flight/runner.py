@@ -5,41 +5,39 @@
 from __future__ import annotations
 
 import enum
-import threading
 from dataclasses import dataclass, field
-from typing import Literal
 
 from loglady import Logger
 
 from glimmer.common import logging
-from glimmer.common.threading.deferred import SequentialDispatcher, create_dispatcher_thread
-from glimmer.common.threading.looping import LoopingThread
+from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood.app.flight.pause_points import PausePoint, PausePoints, StepPausePoint
 from glimmer.dogfood.framework.statemachine import StateEnum
 
+from .call_queue_worker import CallQueueWorker
 from .sequencer import Sequencer
+from .step_task import StepTask
 
 
 class State(StateEnum):
-    NOT_STARTED = enum.auto()
     RUNNING = enum.auto()
     PAUSED = enum.auto()
     STOPPED = enum.auto()
     COMPLETED = enum.auto()
 
 
-@dataclass(kw_only=True, slots=True)
-class Runner:
+@dataclass(kw_only=True)
+class Runner(ChangeNotifier):
+    State = State
+
     sequencer: Sequencer = field(repr=False)
 
-    state: State = field(default=State.NOT_STARTED, init=False)
+    state: State = field(default=State.PAUSED, init=False)
     pause_points: PausePoints = field(default_factory=PausePoints, init=False, repr=False)
     current_pause_point: PausePoint | None = field(default=None, init=False, repr=False)
 
-    _worker: _Worker = field(init=False, repr=False)
-    _pause_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
-    _paused_event: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
-    _completed_event: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
+    _worker: CallQueueWorker = field(init=False, repr=False)
+    _task: StepTask = field(init=False, repr=False)
 
     log: Logger = field(
         init=False,
@@ -49,160 +47,155 @@ class Runner:
     )
 
     def __post_init__(self):
-        self._worker = _Worker(host=self)
+        self._worker = CallQueueWorker(name="flight.worker")
+        self._task = StepTask(worker=self._worker, step_fn=self._step)
+        self._task.pause()
 
-    def start(self):
-        self._start(next_state=State.RUNNING)
+        # NOTE: Since this starts paused, we set the initial pause point as if the operator called "pause"
+        self.pause_point = StepPausePoint()
 
-    def start_paused(self):
-        self._start(next_state=State.PAUSED)
+    @property
+    def is_completed(self):
+        return self.state == State.COMPLETED
 
-    def _start(self, next_state: State):
-        self.state = self.state.transition(State.NOT_STARTED, next_state)
-        self._worker.start()
+    @property
+    def is_running(self):
+        return self.state == State.RUNNING
 
-        if next_state != State.PAUSED:
-            self._worker.step_soon()
+    @property
+    def is_paused(self):
+        return self.state == State.PAUSED
 
-        self.log.info("started", state=self.state)
+    @property
+    def is_done(self):
+        return self.state in (State.STOPPED, State.COMPLETED)
 
-    def stop(self):
-        self.log.debug("stopping runner...")
+    def stop(self, *, timeout: float | None = None):
         self.state = State.STOPPED
-        self._worker.stop()
+        self.notify_listeners()
+
+        self.log.debug("stopping runner...")
+        self._task.stop(timeout=timeout)
         self.log.info("stopped")
 
-    def pause(self):
-        self._pause(StepPausePoint())
+    def pause(self, pause_point: PausePoint | None = None, *, wait: bool = False, timeout: float | None = None):
+        if pause_point is None:
+            pause_point = StepPausePoint()
 
-    def _pause(self, pause_point: PausePoint):
+        if not self._check_terminal_state("pause"):
+            return
+
+        if self.state == State.PAUSED:
+            return
+
         self.state = self.state.transition(State.RUNNING, State.PAUSED)
         self.current_pause_point = pause_point
-        self._paused_event.set()
-        self.log.info("paused", point=pause_point)
+        self.notify_listeners()
+
+        self._task.pause()
+
+        self.log.info("paused", pause_point=pause_point)
+
+        if wait:
+            self.wait_until_step_is_done(timeout=timeout)
 
     def resume(self):
+        if not self._check_terminal_state("resume"):
+            return
+
+        if self.state == State.RUNNING:
+            return
+
         self.state = self.state.transition(State.PAUSED, State.RUNNING)
         self.current_pause_point = None
-        self._paused_event.clear()
-        self._worker.step_soon()
+        self.notify_listeners()
+
+        self._task.resume()
+
         self.log.info("resumed")
 
-    def step(self):
-        if self.state == State.NOT_STARTED:
-            self.start_paused()
+    @notify_listeners
+    def step_once(self):
+        if not self._check_terminal_state("step_once"):
+            return
 
-        self._worker.step_once()
+        self.state.assert_in(State.PAUSED)
 
-    def wait_for_completed(self, timeout: float):
-        if not self._completed_event.wait(timeout=timeout):
-            raise TimeoutError()
+        self._task.step_now()
 
-    def wait_for_paused(self, timeout: float):
-        if not self._paused_event.wait(timeout=timeout):
-            raise TimeoutError()
+    #
+    # The following methods are mostly used for testing.
+    #
 
-    def _step(self) -> Literal["exit", "continue", "pause"]:
+    def run_until_completed(self, timeout: float):
+        self.resume()
+        self._task.run_until_stopped(timeout=timeout)
+
+    def run_until_paused(self, timeout: float):
+        self.resume()
+        self._task.run_until_paused(timeout=timeout)
+
+    def wait_until_step_is_done(self, timeout: float | None = None):
+        self.log.debug("waiting for worker to finish tasks")
+        self._task.wait(timeout=timeout)
+
+    #
+    # Internals
+    #
+
+    def _check_terminal_state(self, action: str, *, log: Logger | None = None) -> bool:
+        log = log or self.log
+        if self.state in (State.STOPPED, State.COMPLETED):
+            self.log.warn(f"{action} called in terminal state", state=self.state)
+            return False
+        return True
+
+    def _step(self):
         # NOTE: Although this only ever gets invoked by the worker thread, sequencer and actions can still be invoked
         # from the UI thread.
         log = self.log.prefix("flight.runner.step")
 
-        match state := self.state:
-            case State.COMPLETED | State.NOT_STARTED | State.STOPPED:
-                log.warn("called in terminal state", state=state)
-                return "exit"
-            case _:
-                pass
+        if not self._check_terminal_state("step", log=log):
+            self._task.stop()
+            return
 
         log.debug("calling sequencer.step()")
         placement = self.sequencer.step()
-        log.debug("finished calling sequencer.step()")
+        log.debug("done calling sequencer.step()")
 
-        if placement is None:
-            self.state = State.COMPLETED
-            self._completed_event.set()
+        self.notify_listeners()
 
-            log.success("finished all placements")
-            return "exit"
+        # NOTE: It is possible for state to change while _step() is calling into self.sequencer.step(), such as if the
+        # operator pauses or stops the runner, so we re-check everything here.
+        state = self.state
 
-        match state := self.state:
-            case State.COMPLETED | State.NOT_STARTED | State.STOPPED:
-                log.error("finished in terminal state", state=self.state)
-                return "exit"
-            case State.PAUSED:
-                log.debug("finished and paused")
-                return "pause"
-            case State.RUNNING:
-                pause_point = self.pause_points.match(placement)
+        # Check if we're done - Sequencer returns None when there's no more work to do. In that case, we can stop the
+        # worker and exit early.
+        placements_done = placement is None
 
-                if pause_point is not None:
-                    log.debug("matched pause point")
-                    self._pause(pause_point)
-                    return "pause"
+        if placements_done:
+            log.debug("completed all placements, marking complete and stopping worker")
+            if state != State.STOPPED:
+                self.state = state = State.COMPLETED
+                self.notify_listeners()
 
-                log.debug("step() finished and running")
-                return "continue"
-
-
-@dataclass(kw_only=True)
-class _Worker:
-    host: Runner = field(repr=False)
-
-    dispatcher: SequentialDispatcher = field(init=False, repr=False)
-    thread: LoopingThread = field(init=False, repr=False)
-
-    log: Logger = field(
-        init=False,
-        default_factory=lambda: logging.bind(prefix="flight.runner.worker"),
-        hash=False,
-        repr=False,
-    )
-
-    def __post_init__(self):
-        self.dispatcher = SequentialDispatcher()
-        self.thread = create_dispatcher_thread(self.dispatcher, name="flight.worker")
-
-    def start(self):
-        self.thread.start()
-        self.log.info("started")
-
-    def stop(self):
-        self.log.debug("stopping...")
-        self.thread.stop(timeout=1)
-        self.log.info("stopped")
-
-    def step_once(self):
-        log = self.log.prefix("flight.runner.worker.step_once")
-
-        if not self.thread.is_alive or self.thread.stopped:
-            log.debug("thread is stopped, returning")
+            self._task.stop()
             return
 
-        log.debug("start...")
-        self.step_soon().result()
-        log.debug("done")
+        # See if we matched a pause point
+        pause_point = self.pause_points.match(placement)
 
-    def step_soon(self):
-        return self.dispatcher.defer(self._do_step)
+        match state:
+            case State.COMPLETED | State.STOPPED:
+                log.debug("completed or stopped, stopping worker")
+                self._task.stop()
 
-    def _do_step(self):
-        log = self.log.prefix("flight.runner.worker.do_step")
+            case State.RUNNING if pause_point is not None:
+                log.debug("running and matched pause point, pausing and waiting to be scheduled again")
+                self.pause(pause_point)
 
-        log.debug("start")
-        log.debug("invoking step...")
+            case State.RUNNING:
+                log.debug("running and more work to do, scheduling next step")
 
-        # TODO: just have the host pass this in? I don't need anything else from the host.
-        reschedule = self.host._step()
-
-        match reschedule:
-            case "exit":
-                self.thread.promise.cancel()
-                log.debug("exiting")
-                return
-            case "pause":
-                log.debug("pausing")
-            case "continue":
-                log.debug("rescheduling")
-                self.dispatcher.defer_after(self._do_step)
-
-        log.debug("done")
+            case State.PAUSED:
+                log.debug("paused, waiting to be scheduled again")
