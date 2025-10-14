@@ -5,9 +5,12 @@
 from typing import Any
 
 import loglady
+import loglady.magics
 
 _ = loglady.configure(once=True)
 
+
+type Logger = loglady.Logger
 
 log = loglady.log
 trace = loglady.trace
@@ -19,6 +22,7 @@ success = loglady.success
 error = loglady.error
 exception = loglady.exception
 bind = loglady.bind
+prefix = loglady.magics.prefix
 flush = loglady.flush
 
 
