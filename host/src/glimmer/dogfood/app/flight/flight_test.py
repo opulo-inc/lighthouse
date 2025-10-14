@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Generator
 from typing import Final
 
 import pytest
@@ -81,59 +83,113 @@ def provider() -> ProviderStub:
 
 
 @pytest.fixture
-def flight(provider: ProviderStub) -> Flight:
+def flight(provider: ProviderStub) -> Generator[Flight]:
     repository = Repository(boards={BOARD.name: BOARD})
     flight = Flight.create(repository=repository, provider=provider)
-    return flight
+
+    yield flight
+
+    flight.runner.stop()
 
 
-def test_basic(provider: ProviderStub, flight: Flight):
+def test_basic_step_by_step(provider: ProviderStub, flight: Flight):
     board_one = lambda: flight.repository.get_board("board")
     placement_one = lambda: flight.repository.get_placement("board", "one")
     placement_two = lambda: flight.repository.get_placement("board", "two")
 
-    # First step starts the sequencer
-    flight.sequencer.step_once()
-
-    # Second step starts the board.
-    flight.sequencer.step_once()
+    # First step starts the first point
+    flight.runner.step_once()
     assert board_one().state == Board.State.IN_PROGRESS
 
-    flight.sequencer.step_once()
+    flight.runner.step_once()
 
     assert isinstance(placement_one(), FedPlacement)
     assert placement_one().info.part.name in provider.fed_
 
-    flight.sequencer.step_once()
+    flight.runner.step_once()
     assert isinstance(placement_one(), PickedPlacement)
     assert placement_one().info.part.name in provider.picked_
 
-    flight.sequencer.step_once()
+    flight.runner.step_once()
     assert isinstance(placement_one(), AlignedPlacement)
     assert placement_one().info.part.name in provider.aligned_
 
-    flight.sequencer.step_once()
+    flight.runner.step_once()
     assert isinstance(placement_one(), PlacedPlacement)
     assert placement_one().info.part.name in provider.placed_
 
     assert isinstance(placement_two(), InitialPlacement)
 
-    flight.sequencer.step_once()
+    flight.runner.step_once()
     assert isinstance(placement_two(), FedPlacement)
 
-    flight.sequencer.step_once()
+    flight.runner.step_once()
     assert isinstance(placement_two(), PickedPlacement)
 
-    flight.sequencer.step_once()
+    flight.runner.step_once()
     assert isinstance(placement_two(), AlignedPlacement)
 
-    flight.sequencer.step_once()
+    flight.runner.step_once()
     assert isinstance(placement_two(), PlacedPlacement)
 
     assert board_one().state == Board.State.COMPLETED
-    flight.sequencer.step_once()
 
-    assert flight.sequencer.step_once() == flight.sequencer.State.COMPLETED
+    flight.runner.step_once()
+
+    assert flight.runner.step_once() is None
+
+
+def test_basic_run_in_background(provider: ProviderStub, flight: Flight):
+    board_one = lambda: flight.repository.get_board("board")
+    placement_one = lambda: flight.repository.get_placement("board", "one")
+    placement_two = lambda: flight.repository.get_placement("board", "two")
+
+    flight.runner.run_until_completed(timeout=1)
+
+    assert board_one().is_completed is True
+    assert isinstance(placement_one(), PlacedPlacement)
+    assert isinstance(placement_two(), PlacedPlacement)
+
+
+def test_pause_while_busy(provider: ProviderStub, flight: Flight):
+    placement = lambda: flight.repository.get_placement("board", "one")
+
+    feed_called = threading.Event()
+    can_continue = threading.Event()
+    original_feed = provider.feed
+
+    def patched_feed(part_info):
+        feed_called.set()
+        can_continue.wait()
+        original = original_feed(part_info)
+        return original
+
+    provider.feed = patched_feed
+
+    flight.runner.resume()
+
+    # Wait until it's in the middle of performing an action before calling pause
+    assert feed_called.wait()
+    assert flight.runner.state == "running"
+
+    flight.runner.pause()
+    assert flight.runner.state == "paused"
+
+    can_continue.set()
+    flight.runner.wait_until_step_is_done(timeout=1)
+
+    # At this point, flight should be paused after feed
+    assert flight.runner.state == "paused"
+
+    assert flight.repository.current_placement is placement()
+    assert isinstance(placement(), FedPlacement), "runner should have paused just after feed()"
+
+    flight.runner.step_once()
+
+    assert flight.repository.current_placement is placement()
+    assert isinstance(placement(), PickedPlacement), "stepping once should pick the placement"
+
+    flight.runner.run_until_completed(timeout=1)
 
 
 def test_cancel_on_align_error(provider: ProviderStub, flight: Flight):
@@ -141,8 +197,7 @@ def test_cancel_on_align_error(provider: ProviderStub, flight: Flight):
 
     provider.align_result_ = Err(ValueError())
 
-    for _ in flight.sequencer.step_until_complete():
-        pass
+    flight.runner.run_until_completed(timeout=1)
 
     p = placement()
 
@@ -161,11 +216,11 @@ def test_pause_on_align_error_and_retry_with_success(provider: ProviderStub, fli
     provider.align_result_ = Err(ValueError("align error"))
 
     # Tell the runner to pause on the next failure
-    flight.sequencer.pause_after_failure = True
+    flight.runner.pause_points.set_failed_pause_point(enabled=True)
 
-    # Run through flight, which should advance through all steps until alignment, which should fail.
-    for _ in flight.sequencer.step_until_paused():
-        pass
+    # Run through flight, which should advance through all steps until alignment, which should fail, which should cause
+    # it to pause
+    flight.runner.run_until_paused(timeout=1)
 
     p1 = placement_one()
     name = p1.info.part.name
@@ -193,8 +248,7 @@ def test_pause_on_align_error_and_retry_with_success(provider: ProviderStub, fli
     provider.align_result_ = create_align_result()
 
     # Resume flight, which should advance and finish everything successfully.
-    for _ in flight.sequencer.step_until_complete():
-        pass
+    flight.runner.run_until_completed(timeout=1)
 
     p1 = placement_one()
     assert isinstance(p1, PlacedPlacement), "should have completed the part"
@@ -205,12 +259,10 @@ def test_pause_on_align_error_and_retry_with_success(provider: ProviderStub, fli
 def test_pause_on_align_error_and_retry_with_failure(provider: ProviderStub, flight: Flight):
     placement_one = lambda: flight.repository.get_placement("board", "one")
 
-    flight.sequencer.pause_after_failure = True
-
     provider.align_result_ = Err(ValueError("error one"))
 
-    for _ in flight.sequencer.step_until_paused():
-        pass
+    flight.runner.pause_points.set_failed_pause_point(enabled=True)
+    flight.runner.run_until_paused(timeout=1)
 
     p1 = placement_one()
     assert isinstance(p1, AlignFailedPlacement), "should have paused after align failed"
@@ -221,8 +273,8 @@ def test_pause_on_align_error_and_retry_with_failure(provider: ProviderStub, fli
     flight.actions.clear_align(p1)
     provider.align_result_ = Err(ValueError("error two"))
 
-    for _ in flight.sequencer.step_until_paused():
-        pass
+    flight.runner.resume()
+    flight.runner.run_until_paused(timeout=1)
 
     # It should retry alignment now and fail with the second error.
     p1 = placement_one()
@@ -231,8 +283,8 @@ def test_pause_on_align_error_and_retry_with_failure(provider: ProviderStub, fli
     assert p1.align_result.error.args == ("error two",), "should have ended up with the second error"
 
     # Resume without clearing the failed align, which should mark the parts as cancelled and discard it.
-    for _ in flight.sequencer.step_until_paused():
-        pass
+    flight.runner.pause_points.set_failed_pause_point(enabled=False)
+    flight.runner.run_until_completed(timeout=1)
 
     p1 = placement_one()
     assert isinstance(p1, CancelledPlacement), "should have been cancelled"
@@ -244,12 +296,10 @@ def test_pause_on_align_error_and_retry_with_failure_with_review_align(provider:
     # Same as test_pause_on_align_error_and_retry_with_failure() but using ReviewAlign helper
     placement_one = lambda: flight.repository.get_placement("board", "one")
 
-    flight.sequencer.pause_after_failure = True
-
     provider.align_result_ = Err(ValueError("error one"))
 
-    for _ in flight.sequencer.step_until_paused():
-        pass
+    flight.runner.pause_points.set_failed_pause_point(enabled=True)
+    flight.runner.run_until_paused(timeout=1)
 
     p1 = placement_one()
     assert isinstance(p1, AlignFailedPlacement), "should have paused after align failed"
@@ -258,20 +308,19 @@ def test_pause_on_align_error_and_retry_with_failure_with_review_align(provider:
     assert flight.repository.current_placement is placement_one()
 
     reviewer = ReviewAlign(
-        sequencer=flight.sequencer,
+        flight=flight,
         placement=p1,
     )
 
     # Use the reviewer to start a re-attempt
+    provider.align_result_ = Err(ValueError("error two"))
     reviewer.retry_align()
 
-    provider.align_result_ = Err(ValueError("error two"))
-
-    for _ in flight.sequencer.step_until_paused():
-        pass
+    flight.runner.run_until_paused(timeout=1)
 
     # It should retry alignment now and fail with the second error.
     p1 = placement_one()
     assert isinstance(p1, AlignFailedPlacement), "should have paused again on align failed"
     assert is_err_type(p1.align_result, ValueError)
     assert p1.align_result.error.args == ("error two",), "should have ended up with the second error"
+    flight.runner.stop()
