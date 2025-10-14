@@ -29,15 +29,16 @@ class ReviewFeedActivity(BaseActivity):
 
     @action
     def resume(self):
+        self.context.log.warn("in resume")
         self.review.resume()
-        self.navigator.pop()
+        self.context.pop_activity()
 
     @action
     def retry_feed(self):
         self.review.retry_feed()
-        self.navigator.pop()
+        self.context.pop_activity()
 
     @action
     def cancel_placement(self):
         self.review.cancel_placement()
-        self.navigator.pop()
+        self.context.pop_activity()

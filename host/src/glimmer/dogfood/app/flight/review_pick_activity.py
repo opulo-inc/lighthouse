@@ -38,17 +38,17 @@ class ReviewPickActivity(BaseActivity):
     @action
     def resume(self):
         self.review.resume()
-        self.navigator.pop()
+        self.context.pop_activity()
 
     @action
     def retry_feed_and_pick(self):
         self.review.retry_feed_and_pick()
-        self.navigator.pop()
+        self.context.pop_activity()
 
     @action
     def retry_pick(self):
         self.review.retry_pick()
-        self.navigator.pop()
+        self.context.pop_activity()
 
     @action
     def discard(self):
@@ -69,9 +69,9 @@ class ReviewPickActivity(BaseActivity):
     @action
     def confirm_pick(self):
         self.review.confirm_pick()
-        self.navigator.pop()
+        self.context.pop_activity()
 
     @action
     def cancel_placement(self):
         self.review.cancel_placement()
-        self.navigator.pop()
+        self.context.pop_activity()
