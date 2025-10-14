@@ -133,6 +133,9 @@ class BaseThread:
         """
         _ = self.promise.cancel()
 
+        if self.is_current_thread:
+            return
+
         if not self.is_alive:
             return
 

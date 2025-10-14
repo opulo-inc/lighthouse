@@ -9,6 +9,7 @@ from unittest import mock
 import pytest
 
 from .base import BaseThread
+from .promise import CancelledError
 
 
 def test_basic():
@@ -95,6 +96,24 @@ def test_stop_timeout():
         t.stop(timeout=0)
 
     should_stop.set()
+
+
+def test_stop_from_within_thread():
+    started = threading.Event()
+    threads = []
+
+    def task():
+        started.set()
+        threads[0].stop()
+
+    t = BaseThread(task)
+    threads.append(t)
+    t.start()
+
+    assert started.wait()
+
+    with pytest.raises(CancelledError):
+        assert t.result()
 
 
 def test_repr():
