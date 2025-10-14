@@ -15,10 +15,12 @@ from typing import Any
 
 from .promise import Promise
 
+type QueuedCallFn = Callable[[], Any]
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class QueuedCall:
-    fn: Callable[[], Any]
+    fn: QueuedCallFn
     context: Context = field(default_factory=contextvars.copy_context)
     promise: Promise = field(init=False, default_factory=Promise)
 
@@ -64,6 +66,7 @@ class CallQueue:
         queued_items: int = 0
         dequeued_items: int = 0
         dequeued_items_after_shutdown: int = 0
+        dequeued_items_after_terminate: int = 0
         rejected_items: int = 0
         discarded_items: int = 0
         was_shutdown: bool = False
@@ -76,10 +79,9 @@ class CallQueue:
         item: QueuedCall = field(compare=False)
 
     statistics: Statistics = field(init=False, repr=True, default_factory=Statistics)
-    _queue: queue.PriorityQueue[_PriorizedItem] = field(init=False, repr=False, default_factory=queue.PriorityQueue)
 
-    # NOTE: See `terminate()` for why we need this lock.
-    _drain_lock: threading.Lock = field(init=False, repr=False, default_factory=threading.Lock)
+    _queue: queue.PriorityQueue[_PriorizedItem] = field(init=False, repr=False, default_factory=queue.PriorityQueue)
+    _is_terminated: threading.Event = field(init=False, repr=False, default_factory=threading.Event)
 
     @property
     def is_empty(self) -> bool:
@@ -89,8 +91,13 @@ class CallQueue:
     def is_shutdown(self) -> bool:
         return self._queue.is_shutdown
 
-    def put(self, item: QueuedCall) -> None:
+    @property
+    def is_terminated(self) -> bool:
+        return self._is_terminated.is_set()
+
+    def put(self, item: QueuedCall) -> QueuedCall:
         self._put(item=item)
+        return item
 
     def put_at_front(self, item: QueuedCall) -> None:
         self._put(item=item, priority=-time.monotonic_ns())
@@ -101,23 +108,33 @@ class CallQueue:
 
         try:
             self._queue.put_nowait(self._PriorizedItem(priority=priority, item=item))
+
         except (self.Empty, self.ShutDown):
-            item.promise.cancel("call queue closed")
+            item.cancel("call queue closed")
             self.statistics.rejected_items += 1
             raise
+
         else:
             self.statistics.queued_items += 1
 
     def get(self, *, block: bool = True, timeout: float | None = None) -> QueuedCall:
-        with self._drain_lock:
-            prioritized_item = self._queue.get(block=block, timeout=timeout)
+        if self.is_terminated:
+            raise self.ShutDown()
 
+        prioritized_item = self._queue.get(block=block, timeout=timeout)
         self._queue.task_done()
 
         self.statistics.dequeued_items += 1
 
         if self.is_shutdown:
             self.statistics.dequeued_items_after_shutdown += 1
+
+        # It's possible that the queue was terminated while we were blocking on an item and therefore we have an item
+        # that now needs to be discarded.
+        if self.is_terminated:
+            self.statistics.dequeued_items_after_terminate += 1
+            self._discard(prioritized_item.item)
+            raise self.ShutDown()
 
         return prioritized_item.item
 
@@ -132,8 +149,7 @@ class CallQueue:
     def shutdown(self):
         """Requests the queue to stop after processing all outstanding items. New items are not accepted."""
         self.statistics.was_shutdown = True
-        with self._drain_lock:
-            self._queue.shutdown()
+        self._queue.shutdown()
 
     def shutdown_and_wait(self):
         """Same as shutdown, but calls `wait()` to wait for all work to finish."""
@@ -144,16 +160,12 @@ class CallQueue:
         """Similar to shutdown(), but cancels all outstanding items. New items are not accepted."""
         self.statistics.was_terminated = True
 
-        # NOTE: the lock is used here in the event that one or more other threads are looping through the queue.
-        # This makes sure that only this thread can grab any items from the queue while it's being terminated, so it
-        # avoids issues where a worker thread might grab an item from the queue while we're trying to drain it.
-        with self._drain_lock:
-            self._queue.shutdown()
-            remainder = _drain_queue(self._queue)
+        self._is_terminated.set()
+        self._queue.shutdown()
 
+        remainder = _drain_queue(self._queue)
         for remaining in remainder:
-            remaining.item.cancel("call queue terminated")
-            self.statistics.discarded_items += 1
+            self._discard(remaining.item)
 
     def terminate_and_wait(self):
         """Same as `terminate()`, but also calls `wait()` to wait for the queue to completely shutdown."""
@@ -164,6 +176,10 @@ class CallQueue:
         """Wait for the queue to finish processing tasks."""
         self.statistics.was_waited = True
         self._queue.join()
+
+    def _discard(self, item: QueuedCall):
+        item.cancel("call queue terminated")
+        self.statistics.discarded_items += 1
 
 
 def _drain_queue[T](q: queue.Queue[T]) -> list[T]:

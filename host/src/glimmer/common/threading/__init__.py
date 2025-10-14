@@ -4,7 +4,7 @@
 
 from . import shutdown
 from .base import BaseThread
-from .call_queue import CallQueue, QueuedCall
+from .call_queue import CallQueue, QueuedCall, QueuedCallFn
 from .capture import ThreadLocalCapture
 from .deferred import (
     DeferredFnWrapper,
@@ -26,6 +26,7 @@ __all__ = [
     "LoopingThread",
     "Promise",
     "QueuedCall",
+    "QueuedCallFn",
     "SequentialDispatcher",
     "ThreadLocalCapture",
     "create_dispatcher_thread",

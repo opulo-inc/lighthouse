@@ -184,13 +184,15 @@ def test_call_queue_shutdown_with_pending_item():
 
     queue.shutdown()
 
-    # Shutdown only closes the queue for new items, not for existing ones. The call should still be in the queue and
-    # can be processed.
+    # Shutdown only closes the queue for new items, not for existing ones. The call should still be in the queue.
     assert not call.cancelled
+
+    # And should still get processed by queue.get()
     dequeued_call = queue.get()
     assert dequeued_call is call
+    assert not call.cancelled
 
-    # Now that the one pending item has been processed, the queue raise ShutDown on further operations.
+    # Further calls should raise shutdown since there's no more items.
     with pytest.raises(queue.ShutDown):
         queue.get()
 
@@ -215,6 +217,9 @@ def test_call_queue_terminate():
 
     with pytest.raises(queue.ShutDown):
         queue.put(QueuedCall(fn=lambda: None))
+
+    with pytest.raises(queue.ShutDown):
+        queue.get()
 
     assert queue.statistics.queued_items == 1
     assert queue.statistics.dequeued_items == 0
