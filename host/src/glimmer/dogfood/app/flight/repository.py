@@ -26,6 +26,10 @@ class Repository(ChangeNotifier):
         adapter = ConfigAdapter(config=job_config, preflight=preflight)
         return cls(boards=adapter.boards)
 
+    @property
+    def is_completed(self) -> bool:
+        return self.current_board is None
+
     def get_board(self, board_name: str) -> Board:
         return self.boards[board_name]
 
@@ -58,11 +62,10 @@ class Repository(ChangeNotifier):
 
         return self.detection_options.get(part_info.name, part_info.detection_options)
 
-    # TODO: It might make sense to move these to sequencer?
     @property
     def current_board(self) -> Board | None:
         for board in self.boards.values():
-            if not board.completed:
+            if not board.is_completed:
                 return board
         return None
 

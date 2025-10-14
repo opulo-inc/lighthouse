@@ -34,7 +34,7 @@ class Board:
     state: State = State.NOT_STARTED
 
     @property
-    def completed(self) -> bool:
+    def is_completed(self) -> bool:
         return self.state in (State.COMPLETED, State.CANCELLED)
 
     def as_in_progress(self) -> Self:
