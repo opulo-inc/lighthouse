@@ -106,6 +106,8 @@ class Runtime:
         self.log.info("stopping all workers...")
 
         self.fura.fire_event("on_stop")
+        # TODO: Temporary hack to let workers process on_stop message.
+        time.sleep(1)
         self.fura.stop()
 
         self.delegate.on_shutdown()
