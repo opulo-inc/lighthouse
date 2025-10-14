@@ -11,18 +11,23 @@ import type { ExceptionInfo } from "../common/exception-info";
 
 export type Application = {
     start_time: number;
-    activities: Record<string, Activity>;
+    activities: Record<string, ActivitySummary>;
     current_activity: string | null;
 };
 
-export type Activity<T = unknown> = {
+export type ActivitySummary<T = unknown> = {
+    meta: ActivityMeta;
+    state: T;
+};
+
+export type ActivityMeta = {
     id: number;
     key: string;
-    is_active: boolean;
+    name: string;
+    is_current: boolean;
     running_action: RunningAction | null;
-    completed_action: CompletedAction | FailedAction | null;
     failed_actions: Record<string, FailedAction>;
-    state: T;
+    completed_action: CompletedAction | FailedAction | null;
 };
 
 export type ActionCommon = {
@@ -47,9 +52,9 @@ export type FrameworkState = Application;
 export type FrameworkActions = {
     initialize: () => void;
     getState: () => Promise<void>;
-    getActivityStack: () => Activity<unknown>[];
-    getCurrentActivity: () => Activity<unknown> | null;
-    getActivity: <T>(keyOrName: string) => Activity<T> | null;
+    getActivityStack: () => ActivitySummary<unknown>[];
+    getCurrentActivity: () => ActivitySummary<unknown> | null;
+    getActivity: <T>(keyOrName: string) => ActivitySummary<T> | null;
 };
 
 export const frameworkStore = create<FrameworkState & FrameworkActions>(({ get, set }) => {
@@ -75,7 +80,7 @@ export const frameworkStore = create<FrameworkState & FrameworkActions>(({ get, 
             const state = await connectionCall<Application>("app.state");
             set(state);
         },
-        getCurrentActivity: (): Activity<unknown> | null => {
+        getCurrentActivity: (): ActivitySummary<unknown> | null => {
             const { activities, current_activity } = get();
             if (!current_activity) {
                 return null;
@@ -83,7 +88,7 @@ export const frameworkStore = create<FrameworkState & FrameworkActions>(({ get, 
             const current = activities[current_activity];
             return current ?? null;
         },
-        getActivityStack: (): Activity<unknown>[] => {
+        getActivityStack: (): ActivitySummary<unknown>[] => {
             const { activities, current_activity } = get();
             if (!current_activity) {
                 return [];
@@ -100,20 +105,20 @@ export const frameworkStore = create<FrameworkState & FrameworkActions>(({ get, 
 
             return activityStack;
         },
-        getActivity: <T>(keyOrName: string): Activity<T> | null => {
+        getActivity: <T>(keyOrName: string): ActivitySummary<T> | null => {
             const { activities, getActivityStack } = get();
 
             /* Try to find it by absolute key */
             const activity = activities[keyOrName];
             if (activity) {
-                return activity as Activity<T>;
+                return activity as ActivitySummary<T>;
             }
 
             /* Otherwise, find the deepest activity with the given name */
             const stack = getActivityStack();
             for (const activity of stack.reverse()) {
-                if (activity.key.endsWith(`/${keyOrName}`)) {
-                    return activity as Activity<T>;
+                if (activity.meta.name == keyOrName) {
+                    return activity as ActivitySummary<T>;
                 }
             }
 
@@ -122,26 +127,33 @@ export const frameworkStore = create<FrameworkState & FrameworkActions>(({ get, 
     };
 });
 
-export type ActivityStoreState<T> = Omit<Activity<T>, "state"> & {
+export type ActivityStoreState<T> = Omit<ActivitySummary<T>, "state"> & {
     state: T | null;
     run: <R = unknown>(action: string, kwargs?: Record<string, unknown>) => Promise<R>;
 };
 
 export function createActivityStore<T>(name: string): IStore<ActivityStoreState<T>> {
     return create<ActivityStoreState<T>>(({ get, set }) => {
-        frameworkStore.select(({ getActivity }) => getActivity<T>(name)).subscribe((activity) => set({ ...activity }));
+        frameworkStore
+            .select(({ getActivity }) => getActivity<T>(name))
+            .subscribe((activity) => {
+                set({ ...activity });
+            });
 
         return {
-            id: 0,
-            key: "",
-            is_active: false,
-            running_action: null,
-            completed_action: null,
-            failed_actions: {},
+            meta: {
+                id: 0,
+                key: "",
+                name: "",
+                is_current: false,
+                running_action: null,
+                completed_action: null,
+                failed_actions: {},
+            },
             state: null,
             run: async <R>(action: string, kwargs: Record<string, unknown> = {}) => {
                 const response = await connectionCall<R>(`app.${name}.${action}`, {
-                    activity_key: get().key,
+                    activity_key: get().meta.key,
                     ...kwargs,
                 });
                 return response;

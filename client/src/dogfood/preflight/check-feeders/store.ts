@@ -29,7 +29,7 @@ export const store = create<Store>(({ set }) => {
     const activity = createActivityStore<CheckFeeders>("check_feeders");
     const { run } = activity.get();
 
-    activity.subscribe(({ state, running_action }) => {
+    activity.subscribe(({ state, meta: { running_action } }) => {
         set({
             ...state,
             busy: !!running_action,

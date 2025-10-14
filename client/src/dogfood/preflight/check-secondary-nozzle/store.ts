@@ -45,7 +45,7 @@ export const store = create<Store>(({ set }) => {
     const activity = createActivityStore<CheckSecondaryNozzle>("check_secondary_nozzle");
     const { run } = activity.get();
 
-    activity.subscribe(({ state, running_action, completed_action }) => {
+    activity.subscribe(({ state, meta: { running_action, completed_action } }) => {
         set({
             ...state,
             busy: !!running_action,

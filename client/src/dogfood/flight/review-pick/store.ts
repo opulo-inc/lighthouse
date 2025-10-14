@@ -34,7 +34,7 @@ export const store = create<Store>(({ get, set }) => {
     const activity = createActivityStore<ReviewPick>("review_pick");
     const { run } = activity.get();
 
-    activity.subscribe(({ state, running_action }) => set({ ...state, busy: !!running_action }));
+    activity.subscribe(({ state, meta: { running_action } }) => set({ ...state, busy: !!running_action }));
 
     return {
         placement: emptyPlacementSummary(),

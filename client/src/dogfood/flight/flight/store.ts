@@ -48,7 +48,7 @@ export const store = create<Store>(({ get, set }) => {
     const activity = createActivityStore<Flight>("flight");
     const { run } = activity.get();
 
-    activity.subscribe(({ state, running_action }) => set({ ...state, busy: !!running_action }));
+    activity.subscribe(({ state, meta: { running_action } }) => set({ ...state, busy: !!running_action }));
 
     // TODO: I don't love how this is done, but it works for now.
     frameworkStore

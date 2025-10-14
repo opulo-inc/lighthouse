@@ -53,7 +53,7 @@ export const store = create<Store>(({ set }) => {
     const activity = createActivityStore<CheckBottomCamera>("check_bottom_camera");
     const { run } = activity.get();
 
-    activity.subscribe(({ state, running_action, completed_action }) => {
+    activity.subscribe(({ state, meta: { running_action, completed_action } }) => {
         set({
             ...state,
             busy: !!running_action,
