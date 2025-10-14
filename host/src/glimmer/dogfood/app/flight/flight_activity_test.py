@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
+
 import pytest
 
 from glimmer.dogfood.framework import ActivityKey, ApplicationScenario
@@ -25,33 +27,53 @@ def flight() -> Flight:
     return flight
 
 
-def test_basic(flight):
+@pytest.fixture
+def scenario() -> Generator[ApplicationScenario]:
     scenario = ApplicationScenario()
+    try:
+        yield scenario
+    finally:
+        scenario.shutdown()
+
+
+def test_startup_and_single_step(scenario: ApplicationScenario, flight: Flight):
     activity = scenario.launch(FlightActivity(flight=flight))
 
-    assert activity.state.sequencer_state == "not_started"
+    assert activity.state().runner_state == "paused"
 
-    activity.step()
+    activity.actions.step_once()
 
-    assert activity.state.sequencer_state == "running"
-    assert activity.state.current_board_name is not None
-    assert activity.state.current_placement_name is not None
+    assert activity.state().runner_state == "paused", "should still be paused after a single step"
+    assert activity.state().current_board_name is not None
+    assert activity.state().current_placement_name is not None
 
 
-def test_launches_review_activity(flight):
-    scenario = ApplicationScenario()
+def test_launches_review_activity(scenario: ApplicationScenario, flight: Flight):
     flight_activity = scenario.launch(FlightActivity(flight=flight))
 
-    flight_activity.set_placement_pause_point(board_name="board", placement_name="one", phase="align", enabled=True)
+    flight_activity.actions.set_placement_pause_point(
+        board_name="board",
+        placement_name="one",
+        phase="align",
+        enabled=True,
+    )
 
-    while flight_activity.state.sequencer_state != "paused":
-        flight_activity.step()
+    flight_activity.actions.resume()
+
+    for _ in range(10000):
+        if flight_activity.state().runner_state == "paused":
+            scenario.step_until_idle()
+            break
+    else:
+        raise AssertionError()
+
+    assert flight_activity.state().runner_paused_reason == "placement"
 
     review_activity = scenario.activity(ReviewAlignActivity)
-    assert review_activity.state.placement is not None
+    assert review_activity.state().placement is not None
 
-    review_activity.resume()
+    review_activity.actions.resume()
 
     assert scenario.state.current_activity == ActivityKey("/flight"), (
-        "should have pop() the review activity off the stack"
+        "should have pop()ed the review activity off the stack"
     )

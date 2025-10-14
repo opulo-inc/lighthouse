@@ -5,19 +5,21 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import override
 
 from glimmer.dogfood.framework import BaseActivity, action
 
 from .flight import Flight
+from .pause_points import AnyPhase, PausablePhase
 from .review_align import ReviewAlign
 from .review_align_activity import ReviewAlignActivity
 from .review_feed import ReviewFeed
 from .review_feed_activity import ReviewFeedActivity
 from .review_pick import ReviewPick
 from .review_pick_activity import ReviewPickActivity
-from .sequencer import PlacementPhase, Sequencer
+from .runner import Runner
 from .types.board_summary import BoardSummary
 from .types.placement import (
     AlignedPlacement,
@@ -35,8 +37,10 @@ class State:
     boards: Mapping[str, BoardSummary]
     current_board_name: str | None
     current_placement_name: str | None
-    sequencer_state: Sequencer.State
-    pause_after_failure: bool
+    # TODO: Runner summary?
+    runner_state: Runner.State
+    runner_paused_reason: str | None
+    failed_pause_point: bool
     placement_pause_points: dict[str, bool]
     part_pause_points: dict[str, bool]
 
@@ -47,12 +51,18 @@ class FlightActivity(BaseActivity):
 
     def __post_init__(self):
         self.flight.repository.add_listener(self.notify_listeners)
+        self.flight.runner.add_listener(self._handle_runner_change)
+
+    @property
+    def runner(self) -> Runner:
+        return self.flight.runner
 
     @property
     @override
     def state(self) -> State:
         repository = self.flight.repository
-        sequencer = self.flight.sequencer
+        runner = self.runner
+        pause_points = runner.pause_points
 
         current_placement = repository.current_placement
 
@@ -60,45 +70,71 @@ class FlightActivity(BaseActivity):
             boards={k: BoardSummary.create(b) for k, b in repository.boards.items()},
             current_board_name=current_placement.info.board_name if current_placement else None,
             current_placement_name=current_placement.info.name if current_placement else None,
-            sequencer_state=sequencer.state,
-            pause_after_failure=sequencer.pause_after_failure,
-            placement_pause_points={",".join(p or "*" for p in k): True for k in sequencer.placement_pause_points},
-            part_pause_points={",".join(p or "*" for p in k): True for k in sequencer.part_pause_points},
+            runner_state=runner.state,
+            runner_paused_reason=runner.current_pause_point.reason if runner.current_pause_point else None,
+            failed_pause_point=pause_points.failed_pause_point,
+            placement_pause_points=dict.fromkeys(pause_points.placement_pause_points, True),
+            part_pause_points=dict.fromkeys(pause_points.part_pause_points, True),
         )
 
+    @override
+    def on_stop(self) -> None:
+        self.runner.stop()
+
+    def _handle_runner_change(self):
+        # NOTE: This can happen in a different thread, so we schedule the real method to be called soon on our thread.
+        self.log.debug("scheduling handle_runner_change")
+        self.context.call_soon(self.handle_runner_change)
+
+    def handle_runner_change(self):
+        self.maybe_launch_review_activity()
+
     def maybe_launch_review_activity(self):
-        if not self.flight.sequencer.paused:
+        log = self.log
+        repository = self.flight.repository
+        runner = self.runner
+
+        if not self.context.is_current:
+            log.debug("activity inactive, doing nothing")
             return
 
-        placement = self.flight.repository.current_placement
+        if not runner.is_paused:
+            log.debug("runner isn't paused, doing nothing")
+            return
+
+        placement = repository.current_placement
 
         if placement is None:
+            log.debug("runner paused but no current placement, doing nothing")
             return
 
         match placement:
             case FedPlacement() | FeedFailedPlacement():
-                self.navigator.push(
-                    lambda: ReviewFeedActivity(
+                log.success("launching review feed activity")
+                self.context.push_activity(
+                    ReviewFeedActivity(
                         review=ReviewFeed(
-                            sequencer=self.flight.sequencer,
+                            flight=self.flight,
                             placement=placement,
                         )
                     )
                 )
             case PickedPlacement() | PickFailedPlacement():
-                self.navigator.push(
-                    lambda: ReviewPickActivity(
+                log.success("launching review pick activity")
+                self.context.push_activity(
+                    ReviewPickActivity(
                         review=ReviewPick(
-                            sequencer=self.flight.sequencer,
+                            flight=self.flight,
                             placement=placement,
                         )
                     )
                 )
             case AlignedPlacement() | AlignFailedPlacement():
-                self.navigator.push(
-                    lambda: ReviewAlignActivity(
+                log.success("launching review align activity")
+                self.context.push_activity(
+                    ReviewAlignActivity(
                         review=ReviewAlign(
-                            sequencer=self.flight.sequencer,
+                            flight=self.flight,
                             placement=placement,
                         )
                     )
@@ -108,53 +144,91 @@ class FlightActivity(BaseActivity):
 
     @action
     def pause(self) -> None:
-        self.flight.sequencer.pause_after_next = True
+        self.runner.pause(wait=True, timeout=20)
 
     @action
     def resume(self) -> None:
-        # TODO: Eventually this should let the sequencer run autonomously.
-        self.flight.sequencer.resume()
-        return self.step()
+        self.runner.resume()
 
     @action
-    def step(self) -> None:
-        self.flight.sequencer.step_once()
-        self.maybe_launch_review_activity()
+    def step_once(self) -> None:
+        self.runner.step_once()
 
     @action
     def set_pause_after_failure(self, *, enabled: bool) -> None:
-        self.flight.sequencer.pause_after_failure = enabled
+        self.runner.pause_points.set_failed_pause_point(enabled=enabled)
 
     @action
     def set_placement_pause_point(
-        self, *, board_name: str, placement_name: str, phase: PlacementPhase, enabled: bool
+        self,
+        *,
+        board_name: str,
+        placement_name: str,
+        phase: PausablePhase | AnyPhase,
+        enabled: bool,
     ) -> None:
-        self.flight.sequencer.set_placement_pause_point(
-            board_name=board_name, placement_name=placement_name, phase=phase, enabled=enabled
+        self.runner.pause_points.set_placement_pause_point(
+            board_name=board_name,
+            placement_name=placement_name,
+            phase=phase,
+            enabled=enabled,
         )
 
     @action
-    def set_part_pause_point(self, *, part_name: str, phase: PlacementPhase, enabled: bool) -> None:
-        self.flight.sequencer.set_part_pause_point(part_name=part_name, phase=phase, enabled=enabled)
+    def set_part_pause_point(
+        self,
+        *,
+        part_name: str,
+        phase: PausablePhase | AnyPhase,
+        enabled: bool,
+    ) -> None:
+        self.runner.pause_points.set_part_pause_point(
+            part_name=part_name,
+            phase=phase,
+            enabled=enabled,
+        )
 
     @action
     def cancel(self) -> None:
-        # TODO: When the sequencer is capable of running automatically, this will need to pause it!
+        self.runner.stop()
         self.flight.actions.cancel_all()
 
     @action
     def skip_board(self, *, board_name: str) -> None:
-        # TODO: When the sequencer is capable of running automatically, this will need to pause it!
-        board = self.flight.repository.get_board(board_name=board_name)
-        self.flight.actions.cancel_board(board)
+        actions = self.flight.actions
+        repository = self.flight.repository
+
+        with self._pause_runner():
+            board = repository.get_board(board_name=board_name)
+            actions.cancel_board(board)
 
     @action
     def skip_placement(self, *, board_name: str, placement_name: str) -> None:
-        # TODO: When the sequencer is capable of running automatically, this will need to pause it!
-        placement = self.flight.repository.get_placement(board_name=board_name, placement_name=placement_name)
+        actions = self.flight.actions
+        repository = self.flight.repository
 
-        if not is_cancellable(placement):
-            msg = f"Placement {type(placement)} is not cancellable"
-            raise ValueError(msg)
+        with self._pause_runner():
+            placement = repository.get_placement(
+                board_name=board_name,
+                placement_name=placement_name,
+            )
 
-        self.flight.actions.cancel_placement(placement=placement)
+            if not is_cancellable(placement):
+                msg = f"Placement {type(placement)} is not cancellable"
+                raise ValueError(msg)
+
+            actions.cancel_placement(placement=placement)
+
+    @contextmanager
+    def _pause_runner(self):
+        runner = self.runner
+        was_running = runner.is_running
+
+        runner.pause(wait=True, timeout=20)
+
+        yield
+
+        # NOTE: if an exception occurs, we do not automatically resume the job.
+
+        if was_running:
+            runner.resume()
