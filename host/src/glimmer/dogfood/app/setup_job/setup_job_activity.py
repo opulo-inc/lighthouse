@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import override
 
@@ -17,7 +16,6 @@ from glimmer.dogfood.framework import BaseActivity, action
 @dataclass(kw_only=True)
 class SetupJobActivity(BaseActivity):
     job_config: JobConfig
-    go_to_preflight: Callable[[], None]
 
     @property
     @override
@@ -52,4 +50,4 @@ class SetupJobActivity(BaseActivity):
 
     @action
     def start_preflight(self):
-        self.go_to_preflight()
+        self.context.pop_activity(value="preflight")

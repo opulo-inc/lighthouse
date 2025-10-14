@@ -36,18 +36,19 @@ class MainActivity(BaseActivity):
         return {}
 
     @override
-    def on_resume(self) -> None:
+    def on_start(self) -> None:
         self.context.push_activity(
             SetupJobActivity(
                 job_config=self.job_config,
-                # TODO: It might make sense in the future to make it where the application can resolve activities by
-                # name, allowing `self.context.push_activity("preflight")`, avoiding the need to pass a function. This works
-                # well enough for now.
-                # go_to_preflight=self.go_to_preflight,
-                # TODO: This is hacked in to go directly to flight for testing.
-                go_to_preflight=self.go_directly_to_flight,
-            )
+            ),
+            on_popped=self.handle_setup_job_popped,
         )
+
+    def handle_setup_job_popped(self, activity, value):
+        if value == "preflight":
+            # TODO: This is hacked in to go straight to flight for testing.
+            self.go_directly_to_flight()
+            # self.go_to_preflight()
 
     def go_to_preflight(self):
         self.provider.update_photon_feeders(self.job_config)
@@ -64,7 +65,7 @@ class MainActivity(BaseActivity):
 
         preflight_sequence = PreflightSequence(provider=provider, preflight=preflight)
 
-        self.context.replace_activity(
+        self.context.push_activity(
             PreflightActivity(
                 preflight=preflight_sequence,
             )
@@ -82,6 +83,6 @@ class MainActivity(BaseActivity):
 
         flight = Flight.create(provider=provider, repository=repository)
 
-        self.context.replace_activity(
+        self.context.push_activity(
             FlightActivity(flight=flight),
         )
