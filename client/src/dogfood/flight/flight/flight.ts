@@ -106,16 +106,17 @@ export class DfFlight extends GlimmerElement {
         this,
         store.select(({ placementCounts }) => placementCounts()),
     );
-    private sequencer = useSelector(
+    private runner = useSelector(
         this,
-        store.select(({ sequencer_state, pause_after_failure: pause_on_error }) => ({
-            sequencer_state,
-            pause_on_error,
+        store.select(({ runner_state, runner_paused_reason }) => ({
+            state: runner_state,
+            paused_reason: runner_paused_reason,
         })),
     );
     private pausePoints = useSelector(
         this,
-        store.select(({ placement_pause_points, part_pause_points }) => ({
+        store.select(({ failed_pause_point, placement_pause_points, part_pause_points }) => ({
+            failed_pause_point,
             placement_pause_points,
             part_pause_points,
         })),
@@ -179,8 +180,10 @@ export class DfFlight extends GlimmerElement {
 
     private _renderOverview() {
         const busy = this.busy.get();
-        const { sequencer_state, pause_on_error } = this.sequencer.get();
-        const isPaused = sequencer_state == "paused";
+
+        const { state } = this.runner.get();
+        const isPaused = state == "paused";
+        const pausePoints = this.pausePoints.get();
 
         const placement = this.currentPlacement.get();
         const placementCounts = this.placementCounts.get();
@@ -234,7 +237,7 @@ export class DfFlight extends GlimmerElement {
                     <gl-field label="Pause on error" control-layout="switch">
                         <gl-switch
                             variant="danger"
-                            ?checked=${pause_on_error}
+                            ?checked=${pausePoints.failed_pause_point}
                             @change=${this._handlePauseOnErrorChange}></gl-switch>
                     </gl-field>
                     <gl-field label="Progress">
@@ -331,7 +334,7 @@ export class DfFlight extends GlimmerElement {
     }
 
     private async _handleStep() {
-        await store.get().step();
+        await store.get().stepOnce();
     }
 
     private async _handleResume() {
@@ -340,7 +343,7 @@ export class DfFlight extends GlimmerElement {
 
     private async _handlePauseOnErrorChange(e: InputEvent) {
         const checked = (e.target as GlSwitch).checked;
-        await store.get().setPauseAfterFailure(checked);
+        await store.get().setFailedPausePoint(checked);
     }
 
     private async _handleSkipCurrentBoard() {

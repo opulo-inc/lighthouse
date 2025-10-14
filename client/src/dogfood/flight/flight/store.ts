@@ -13,13 +13,14 @@ export type Flight = {
     boards: Record<string, BoardSummary>;
     current_board_name: string | null;
     current_placement_name: string | null;
-    sequencer_state: SequencerState;
-    pause_after_failure: boolean;
+    runner_state: RunnerState;
+    runner_paused_reason: string | null;
+    failed_pause_point: boolean;
     placement_pause_points: Record<string, boolean>;
     part_pause_points: Record<string, boolean>;
 };
 
-export type SequencerState = "not_started" | "running" | "paused" | "resuming" | "completed";
+export type RunnerState = "running" | "paused" | "stopped" | "completed";
 
 export type Store = Flight & {
     busy: boolean;
@@ -28,13 +29,10 @@ export type Store = Flight & {
     currentPlacement: () => PlacementSummary | null;
     placementCounts: () => { total: number; placed: number; cancelled: number; completed: number };
 
-    setPauseAfterFailure: (enabled: boolean) => Promise<void>;
     pause: () => Promise<void>;
-    step: () => Promise<void>;
     resume: () => Promise<void>;
-    cancel: () => Promise<void>;
-    skipBoard: (board_name: string) => Promise<void>;
-    skipPlacement: (board_name: string, placement_name: string) => Promise<void>;
+    stepOnce: () => Promise<void>;
+    setFailedPausePoint: (enabled: boolean) => Promise<void>;
     setPlacementPausePoint: (
         board_name: string,
         placement_name: string,
@@ -42,6 +40,9 @@ export type Store = Flight & {
         enabled: boolean,
     ) => Promise<void>;
     setPartPausePoint: (part_name: string, phase: Phase, enabled: boolean) => Promise<void>;
+    cancel: () => Promise<void>;
+    skipBoard: (board_name: string) => Promise<void>;
+    skipPlacement: (board_name: string, placement_name: string) => Promise<void>;
 };
 
 export const store = create<Store>(({ get, set }) => {
@@ -68,8 +69,9 @@ export const store = create<Store>(({ get, set }) => {
         boards: {},
         current_board_name: null,
         current_placement_name: null,
-        sequencer_state: "not_started",
-        pause_after_failure: true,
+        runner_state: "paused",
+        runner_paused_reason: null,
+        failed_pause_point: true,
         placement_pause_points: {},
         part_pause_points: {},
 
@@ -109,8 +111,8 @@ export const store = create<Store>(({ get, set }) => {
 
         pause: () => run("pause"),
         resume: () => run("resume"),
-        step: () => run("step"),
-        setPauseAfterFailure: (enabled) => run("set_pause_after_failure", { enabled }),
+        stepOnce: () => run("step_once"),
+        setFailedPausePoint: (enabled) => run("set_failed_pause_point", { enabled }),
         setPlacementPausePoint: (board_name, placement_name, phase, enabled) =>
             run("set_placement_pause_point", { board_name, placement_name, phase, enabled }),
         setPartPausePoint: (part_name, phase, enabled) => run("set_part_pause_point", { part_name, phase, enabled }),
