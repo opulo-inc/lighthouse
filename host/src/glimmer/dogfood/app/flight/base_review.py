@@ -7,8 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .actions import Actions
+from .flight import Flight
+from .pause_points import PausePoints
 from .repository import Repository
-from .sequencer import Sequencer
 from .types.placement import (
     CancellablePlacement,
     DiscardablePlacement,
@@ -17,18 +18,22 @@ from .types.placement import (
 
 @dataclass(kw_only=True)
 class BaseReview:
-    sequencer: Sequencer
+    flight: Flight
 
     @property
     def repository(self) -> Repository:
-        return self.sequencer.repository
+        return self.flight.repository
 
     @property
     def actions(self) -> Actions:
-        return self.sequencer.actions
+        return self.flight.actions
+
+    @property
+    def pause_points(self) -> PausePoints:
+        return self.flight.runner.pause_points
 
     def resume(self):
-        self.sequencer.resume()
+        self.flight.runner.resume()
 
     def resume_and_pause_again(self):
         self.pause_again()
@@ -40,14 +45,14 @@ class BaseReview:
     def cancel_placement_(self, placement: DiscardablePlacement | CancellablePlacement):
         # TODO: This is blocking, since it may discard the part- should it just mark the placement as cancelling?
         self.actions.cancel_placement(placement)
-        self.sequencer.resume()
+        self.resume()
 
     def cancel_board(self):
         # TODO: This is blocking, since it may discard the part- should it just mark the placement as cancelling?
         # TODO: self.actions.cancel_board(self.board)
-        self.sequencer.resume()
+        self.resume()
 
     def cancel_job(self):
         # TODO: This is blocking, since it may discard the part- should it just mark the placement as cancelling?
         self.actions.cancel_all()
-        self.sequencer.resume()
+        self.resume()

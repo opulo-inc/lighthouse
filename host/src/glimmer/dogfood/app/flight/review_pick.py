@@ -46,7 +46,7 @@ class ReviewPick(BaseReview):
 
     @override
     def pause_again(self):
-        self.sequencer.set_placement_pause_point(
+        self.pause_points.set_placement_pause_point(
             board_name=self.placement.info.board_name,
             placement_name=self.placement.info.name,
             phase="pick",
