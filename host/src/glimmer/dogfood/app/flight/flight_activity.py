@@ -152,6 +152,8 @@ class FlightActivity(BaseActivity):
 
     @action
     def step_once(self) -> None:
+        if self.runner.is_step_pending:
+            return
         self.runner.step_once()
 
     @action
