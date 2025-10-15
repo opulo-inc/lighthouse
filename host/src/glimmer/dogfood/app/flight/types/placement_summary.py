@@ -199,12 +199,12 @@ def _pluck_feed_result(placement: Placement) -> tuple[FeedResult | None, Vec3 | 
 
     result = feed_placement.feed_result
 
-    match result:
-        case Ok(value):
-            pick_xyz = value.pick_xyz
-            feeder_name = value.feeder_name
-        # TODO: If PhotonFeeders gave us feeder information in the error, we could pluck it here.
-        case _:
+    match feed_placement:
+        case FedPlacement():
+            pick_xyz = feed_placement.pick_xyz
+            feeder_name = feed_placement.feeder_name
+        case FeedFailedPlacement():
+            # TODO: If PhotonFeeders gave us feeder information in the error, we could pluck it here.
             pick_xyz = None
             feeder_name = None
 
