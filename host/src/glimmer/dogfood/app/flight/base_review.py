@@ -35,6 +35,9 @@ class BaseReview:
     def resume(self):
         self.flight.runner.resume()
 
+    def step_out(self):
+        self.flight.runner.step_soon()
+
     def resume_and_pause_again(self):
         self.pause_again()
         self.resume()
@@ -45,14 +48,4 @@ class BaseReview:
     def cancel_placement_(self, placement: DiscardablePlacement | CancellablePlacement):
         # TODO: This is blocking, since it may discard the part- should it just mark the placement as cancelling?
         self.actions.cancel_placement(placement)
-        self.resume()
-
-    def cancel_board(self):
-        # TODO: This is blocking, since it may discard the part- should it just mark the placement as cancelling?
-        # TODO: self.actions.cancel_board(self.board)
-        self.resume()
-
-    def cancel_job(self):
-        # TODO: This is blocking, since it may discard the part- should it just mark the placement as cancelling?
-        self.actions.cancel_all()
         self.resume()
