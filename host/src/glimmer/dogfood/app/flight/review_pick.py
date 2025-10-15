@@ -23,6 +23,9 @@ class ReviewPick(BaseReview):
     robot: IPickRobot = field(init=False, repr=False)
     jogger: JoggerXYZ = field(init=False, repr=False)
 
+    did_discard: bool = field(default=False, init=False, repr=False)
+    did_adjust_position: bool = field(default=False, init=False, repr=False)
+
     def __post_init__(self):
         # TODO: Make provider easier to get to, or pass the robot in?
         self.robot = self.actions.provider.create_pick_robot(nozzle=self.nozzle)
@@ -61,6 +64,7 @@ class ReviewPick(BaseReview):
         self.resume_and_pause_again()
 
     def discard(self):
+        self.did_discard = True
         self.actions.discard(self.placement)
         self.move_to_pick_position()
 
@@ -71,11 +75,16 @@ class ReviewPick(BaseReview):
         self.robot.set_vacuum_enabled(enabled=enabled)
 
     def adjust_position(self, xyz: Vec3):
+        self.did_adjust_position = True
         self.jogger.move(xyz)
 
     def confirm_pick(self):
-        self.actions.manual_pick(self.placement, self.jogger.position)
-        self.resume()
+        self.did_adjust_position = False
+        self.did_discard = False
+        self.placement = self.actions.manual_pick(
+            self.placement,
+            self.jogger.position,
+        )
 
     def cancel_placement(self):
         self.cancel_placement_(self.placement)

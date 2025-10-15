@@ -20,6 +20,8 @@ class State:
     placement: PlacementSummary
     jogger: JoggerXYZ.Summary
     is_vacuum_enabled: bool
+    did_adjust_position: bool
+    did_discard: bool
 
 
 @dataclass(kw_only=True)
@@ -33,11 +35,18 @@ class ReviewPickActivity(BaseActivity):
             placement=PlacementSummary.create(self.review.placement),
             jogger=self.review.jogger.summary,
             is_vacuum_enabled=self.review.robot.is_vacuum_enabled,
+            did_adjust_position=self.review.did_adjust_position,
+            did_discard=self.review.did_discard,
         )
 
     @action
     def resume(self):
         self.review.resume()
+        self.context.pop_activity()
+
+    @action
+    def step_out(self):
+        self.review.step_out()
         self.context.pop_activity()
 
     @action
@@ -69,7 +78,6 @@ class ReviewPickActivity(BaseActivity):
     @action
     def confirm_pick(self):
         self.review.confirm_pick()
-        self.context.pop_activity()
 
     @action
     def cancel_placement(self):

@@ -405,6 +405,7 @@ def test_operator_in_the_loop_manual_pick(helper: Helper):
     # Modify the feeder for R1 so that the real pick location doesn't match what's configured, this should cause it
     # to fail to pick the part.
     simulator_feeder = helper.simulator_feeder(1)
+    original_pick_xyz = simulator_feeder.pick_xyz
     simulator_feeder.pick_xyz += Vec3(0, 2, 0)
 
     # Set pause point
@@ -427,6 +428,8 @@ def test_operator_in_the_loop_manual_pick(helper: Helper):
     # Should have pushed a `ReviewPickActivity`
     review_activity = helper.review_pick_activity
 
+    assert review_activity.state().placement.pick_xyz == original_pick_xyz
+
     # Move the nozzle to the changed pick location, it should grab the part.
 
     # NOTE: We use disable/enable vacuum here because the simulator only retries vacuum grabbing when the vacuum state
@@ -440,8 +443,23 @@ def test_operator_in_the_loop_manual_pick(helper: Helper):
     review_activity.actions.adjust_position(new_position)
     review_activity.actions.set_vacuum_enabled(enabled=True)
 
+    assert review_activity.state().did_adjust_position is True
+
     # Check the simulator to make sure the nozzle has a part now and that it's the correct part
     helper.assert_nozzle_has_part("left", part=r1.info.part.name)
+    helper.simulator.lumen.left_nozzle.move_to_camera()
+    helper.simulator.visualizer.render_bottom().save("bottom.png")
+
+    # Confirm the new pick position
+    review_activity.actions.confirm_pick()
+
+    # Check that it got committed
+    placement = review_activity.state().placement
+    assert placement.pick_xyz == new_position
+    assert is_ok(placement.feed_result)
+    assert placement.feed_result.value.pick_xyz == original_pick_xyz
+
+    assert review_activity.state().did_adjust_position is False
 
     # Resume flight
     review_activity.actions.resume()
@@ -449,6 +467,7 @@ def test_operator_in_the_loop_manual_pick(helper: Helper):
     # It should now run until complete and should have placed everything correctly!
     helper.run_until_complete()
     helper.check_placements().assert_succeeded()
+    helper.check_placements().save_images("pick.png")
 
 
 def _setup_align_failure(helper: Helper):
