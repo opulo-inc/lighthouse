@@ -9,7 +9,6 @@ import functools
 from collections.abc import Callable, Generator, Hashable, Iterable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
-from xml.sax import handler
 
 type EventCallback[**T] = Callable[T, Any]
 type RemoveListener = Callable[..., None]
@@ -58,7 +57,7 @@ class Emitter[**T]:
                 listener(*args, **kwargs)
             except Exception as err:  # noqa: BLE001
                 err.add_note(f"emitter={self!r}")
-                err.add_note(f"listener={handler!r}")
+                err.add_note(f"listener={listener!r}")
                 errs.append(err)
 
         if errs:
@@ -107,7 +106,6 @@ class EventListenerErrorGroup(ExceptionGroup):
                     collected.extend(err.exceptions)
                 case _:
                     collected.append(err)
-                    print(err.__notes__)
 
         err = EventListenerErrorGroup("Unhandled exceptions in event listeners", collected)
         err.add_note(f"emitter={emitter!r}")
