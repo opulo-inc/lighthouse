@@ -150,6 +150,9 @@ class Helper:
     def run_until_complete(self):
         self.flight.runner.run_until_completed(timeout=3)
 
+    def wait_until_step_is_done(self):
+        self.flight.runner.wait_until_step_is_done(timeout=3)
+
     def check_placements(self, *, exclude: Iterable[str] | None = None) -> CheckBoardResult:
         result = self.checker.check_board(placements=self.checkable_placements, exclude=exclude)
 
@@ -207,7 +210,12 @@ def helper_factory(simulator: Simulator, provider: Provider, save_debug_image_na
 
 @pytest.fixture
 def helper(helper_factory):
-    return helper_factory()
+    helper = helper_factory()
+
+    try:
+        yield helper
+    finally:
+        helper.flight.runner.stop()
 
 
 @pytest.mark.slow
@@ -366,6 +374,29 @@ def test_operator_in_the_loop_retry_feed(helper: Helper):
     # It should now run until complete and should have placed everything correctly!
     helper.run_until_complete()
     helper.check_placements().assert_succeeded()
+
+
+def test_operator_in_the_loop_review_feed_step_out(helper: Helper):
+    # Checks that using step_out from a review activity is handled well
+    helper.setup_feeder_error(1)
+    helper.activity.actions.set_failed_pause_point(enabled=True)
+    helper.run_until_paused()
+
+    flight_activity = helper.activity
+    review_activity = helper.review_feed_activity
+
+    assert review_activity.is_current is True, "should be paused on the review activity"
+
+    review_activity.actions.step_out()
+
+    assert review_activity.is_current is False, "should have exited the review activity"
+    assert flight_activity.is_current is True, "should be back to the flight activity"
+
+    helper.wait_until_step_is_done()
+
+    assert flight_activity.state().runner_state == "paused", "should still be paused"
+
+    helper.assert_placement(CancelledPlacement, "ring-light", "R1", "should have cancelled R1")
 
 
 def test_operator_in_the_loop_manual_pick(helper: Helper):
