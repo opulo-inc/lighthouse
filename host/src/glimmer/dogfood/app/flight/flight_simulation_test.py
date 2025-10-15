@@ -17,6 +17,7 @@ from glimmer.dogfood.app.config.job_config import JobConfig
 from glimmer.dogfood.app.feeders.adapters import ConfigAdapter as FeederConfigAdapter
 from glimmer.dogfood.app.feeders.photon_feeders import PhotonFeeders
 from glimmer.dogfood.framework import ActivityScenarioProxy, ApplicationScenario
+from glimmer.dogfood.framework.result import is_ok
 from glimmer.pnp.pnp import PickAndPlace
 from glimmer.pnp.pnp_simulation import create_settings_from_simulator
 from glimmer.simulator import BackgroundShell, CameraIOShell, Simulator
@@ -537,8 +538,17 @@ def test_operator_in_the_loop_manual_align(helper: Helper):
     assert post_adjust_xy == requested_xy
     assert post_adjust_r.degrees == requested_r
 
-    # Confirm the alignment, which should resume and complete the rest of the job
+    # Confirm the alignment, which should update the placement
     review_activity.actions.confirm_alignment()
+
+    result = review_activity.state().placement.align_result
+    assert is_ok(result)
+    assert result.value.method == "manual"
+
+    # Now resume, which should return to the flight activity and finish the job.
+    review_activity.actions.resume()
+
+    assert review_activity.is_current is False
 
     # Check results
     helper.run_until_complete()

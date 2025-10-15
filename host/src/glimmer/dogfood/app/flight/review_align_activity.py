@@ -21,6 +21,8 @@ class State:
     placement: PlacementSummary
     detection_options: DetectionOptions
     jogger: JoggerXYR.Summary
+    did_adjust_detection_options: bool
+    did_adjust_alignment: bool
 
 
 @dataclass(kw_only=True)
@@ -34,6 +36,8 @@ class ReviewAlignActivity(BaseActivity):
             placement=PlacementSummary.create(self.review.placement),
             detection_options=self.review.detection_options,
             jogger=self.review.jogger.summary,
+            did_adjust_detection_options=self.review.did_adjust_detection_options,
+            did_adjust_alignment=self.review.did_adjust_alignment,
         )
 
     @action
@@ -68,7 +72,6 @@ class ReviewAlignActivity(BaseActivity):
     @action
     def confirm_alignment(self):
         self.review.confirm_alignment()
-        self.context.pop_activity()
 
     @action
     def cancel_placement(self):
