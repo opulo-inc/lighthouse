@@ -29,8 +29,12 @@ class ReviewFeedActivity(BaseActivity):
 
     @action
     def resume(self):
-        self.context.log.warn("in resume")
         self.review.resume()
+        self.context.pop_activity()
+
+    @action
+    def step_out(self):
+        self.review.step_out()
         self.context.pop_activity()
 
     @action
