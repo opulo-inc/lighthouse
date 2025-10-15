@@ -30,6 +30,7 @@ from .types.placement import (
     PickFailedPlacement,
     is_cancellable,
 )
+from .types.placement_summary import get_placement_state_name
 
 
 @dataclass(kw_only=True, frozen=True, slots=True)
@@ -87,6 +88,7 @@ class FlightActivity(BaseActivity):
         self.context.call_soon(self.handle_runner_change)
 
     def handle_runner_change(self):
+        self.notify_listeners()
         self.maybe_launch_review_activity()
 
     def maybe_launch_review_activity(self):
@@ -102,11 +104,20 @@ class FlightActivity(BaseActivity):
             log.debug("runner isn't paused, doing nothing")
             return
 
+        if runner.is_step_pending:
+            self.log.debug("running has a step still pending, doing nothing")
+            return
+
         placement = repository.current_placement
 
         if placement is None:
             log.debug("runner paused but no current placement, doing nothing")
             return
+
+        log = log.bind(
+            placement=placement.info.name,
+            state=get_placement_state_name(placement),
+        )
 
         match placement:
             case FedPlacement() | FeedFailedPlacement():
@@ -140,6 +151,7 @@ class FlightActivity(BaseActivity):
                     )
                 )
             case _:
+                log.debug("placement not in reviewable state, returning")
                 return
 
     @action
