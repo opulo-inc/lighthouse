@@ -7,10 +7,12 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Final
 
 from loglady import Logger
 
 from glimmer.common import logging
+from glimmer.common.events import Emitter
 from glimmer.common.threading import Promise
 
 from .call_queue_worker import CallQueueWorker
@@ -20,6 +22,8 @@ from .call_queue_worker import CallQueueWorker
 class StepTask:
     step_fn: Callable[[], None]
     worker: CallQueueWorker = field(repr=False)
+
+    on_done: Final[Emitter[Promise]] = field(default_factory=Emitter, init=False, repr=False)
 
     # NOTE: Keep track of our pending task here instead of relying on `worker.current`, since that is only set once
     # the task starts, and we need to keep up with this as soon as the task is enqueued.
@@ -89,8 +93,12 @@ class StepTask:
     #
 
     def _step_soon(self):
-        self._pending = self.worker.run_soon(self._step)
-        return self._pending
+        self._pending = pending = self.worker.run_soon(self._step)
+
+        if pending is not None:
+            pending.add_settled_callback(self.on_done.fire)
+
+        return pending
 
     def _step(self):
         if not self.is_worker_running:
