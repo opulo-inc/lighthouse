@@ -123,6 +123,8 @@ class Runner(ChangeNotifier):
             return
 
         self.state.assert_in(State.PAUSED)
+        self.current_pause_point = StepPausePoint()
+        self.notify_listeners()
 
         self._task.step_soon()
 
@@ -132,6 +134,8 @@ class Runner(ChangeNotifier):
             return
 
         self.state.assert_in(State.PAUSED)
+        self.current_pause_point = StepPausePoint()
+        self.notify_listeners()
 
         self._task.step_now()
 
