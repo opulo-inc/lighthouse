@@ -70,6 +70,10 @@ class Runner(ChangeNotifier):
     def is_done(self):
         return self.state in (State.STOPPED, State.COMPLETED)
 
+    @property
+    def is_step_pending(self):
+        return self._task.is_pending
+
     def stop(self, *, timeout: float | None = None):
         self.state = State.STOPPED
         self.notify_listeners()
@@ -114,6 +118,14 @@ class Runner(ChangeNotifier):
 
         self.log.info("resumed")
 
+    def step_soon(self):
+        if not self._check_terminal_state("step_soon"):
+            return
+
+        self.state.assert_in(State.PAUSED)
+
+        self._task.step_soon()
+
     @notify_listeners
     def step_once(self):
         if not self._check_terminal_state("step_once"):
@@ -138,6 +150,7 @@ class Runner(ChangeNotifier):
     def wait_until_step_is_done(self, timeout: float | None = None):
         self.log.debug("waiting for worker to finish tasks")
         self._task.wait(timeout=timeout)
+        self.log.debug("done waiting")
 
     #
     # Internals

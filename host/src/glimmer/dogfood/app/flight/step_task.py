@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from loglady import Logger
 
 from glimmer.common import logging
+from glimmer.common.threading import Promise
 
 from .call_queue_worker import CallQueueWorker
 
@@ -20,6 +21,9 @@ class StepTask:
     step_fn: Callable[[], None]
     worker: CallQueueWorker = field(repr=False)
 
+    # NOTE: Keep track of our pending task here instead of relying on `worker.current`, since that is only set once
+    # the task starts, and we need to keep up with this as soon as the task is enqueued.
+    _pending: Promise | None = field(default=None, init=False, repr=False)
     _paused_event: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
     _log: Logger = field(init=False, hash=False, repr=False)
 
@@ -31,7 +35,14 @@ class StepTask:
         return self._paused_event.is_set()
 
     @property
-    def is_running(self) -> bool:
+    def is_pending(self) -> bool:
+        pending = self._pending
+        if not pending:
+            return False
+        return not pending.settled
+
+    @property
+    def is_worker_running(self) -> bool:
         return self.worker.is_running
 
     def stop(self, timeout: float | None = None):
@@ -44,29 +55,29 @@ class StepTask:
         self._paused_event.clear()
         self._step_soon()
 
-    def step_now(self):
+    def step_soon(self):
         # NOTE: Runs the step function even if paused.
-        promise = self.worker.run_now(self._step)
+        self._step_soon()
 
-        if promise is None:
-            return None
+    def step_now(self, *, timeout: float | None = None):
+        # NOTE: Runs the step function even if paused.
+        self.step_soon()
+        self.wait(timeout=timeout)
 
-        return promise.result()
-
-    def wait(self, timeout: float | None = None):
-        current = self.worker.current
-        if not current:
+    def wait(self, *, timeout: float | None = None):
+        pending = self._pending
+        if not pending:
             return
 
-        current.result(timeout=timeout)
+        pending.result(timeout=timeout)
 
-    def run_until_stopped(self, timeout: float | None = None):
+    def run_until_stopped(self, *, timeout: float | None = None):
         if self.is_paused:
             self.resume()
 
-        self.worker.wait_stopped()
+        self.worker.wait_stopped(timeout=timeout)
 
-    def run_until_paused(self, timeout: float | None = None):
+    def run_until_paused(self, *, timeout: float | None = None):
         if self.is_paused:
             self.resume()
 
@@ -78,10 +89,11 @@ class StepTask:
     #
 
     def _step_soon(self):
-        return self.worker.run_soon(self._step)
+        self._pending = self.worker.run_soon(self._step)
+        return self._pending
 
     def _step(self):
-        if not self.is_running:
+        if not self.is_worker_running:
             return
 
         self.step_fn()
