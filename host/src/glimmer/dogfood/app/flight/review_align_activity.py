@@ -46,6 +46,11 @@ class ReviewAlignActivity(BaseActivity):
         self.context.pop_activity()
 
     @action
+    def step_out(self):
+        self.review.step_out()
+        self.context.pop_activity()
+
+    @action
     def retry_feed_and_pick(self):
         self.review.retry_feed_and_pick()
         self.context.pop_activity()
