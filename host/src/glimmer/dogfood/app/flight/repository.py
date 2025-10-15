@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from glimmer.common import logging
 from glimmer.common.change_notifier import ChangeNotifier, notify_listeners
 from glimmer.dogfood.app.config.job_config import JobConfig
 from glimmer.dogfood.app.preflight.preflight import Preflight
@@ -14,12 +15,15 @@ from glimmer.dogfood.app.preflight.preflight import Preflight
 from .types.adapters import ConfigAdapter
 from .types.board import Board
 from .types.placement import DetectionOptions, PartInfo, Placement, PlacementInfo, is_completed
+from .types.placement_summary import get_placement_state_name
 
 
 @dataclass(kw_only=True)
 class Repository(ChangeNotifier):
     boards: Mapping[str, Board] = field(default_factory=dict)
     detection_options: Mapping[str, DetectionOptions] = field(default_factory=dict)
+
+    log: logging.Logger = field(default_factory=lambda: logging.prefix("flight.repository"), init=False, repr=False)
 
     @classmethod
     def create(cls, *, job_config: JobConfig, preflight: Preflight | None = None):
@@ -45,6 +49,13 @@ class Repository(ChangeNotifier):
         board = self.boards[placement.info.board_name]
         board = board.with_placement(placement)
         self.save_board(board)
+
+        self.log.success(
+            "saved placement",
+            board=placement.info.board_name,
+            name=placement.info.name,
+            state=get_placement_state_name(placement),
+        )
         return placement
 
     def save_detection_options(self, part_name: str, detection_options: DetectionOptions) -> DetectionOptions:
