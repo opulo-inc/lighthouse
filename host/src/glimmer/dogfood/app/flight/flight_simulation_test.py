@@ -379,7 +379,7 @@ def test_operator_in_the_loop_retry_feed(helper: Helper):
 
 def test_operator_in_the_loop_review_feed_step_out(helper: Helper):
     # Checks that using step_out from a review activity is handled well
-    helper.setup_feeder_error(1)
+    helper.setup_feeder_error(3)
     helper.activity.actions.set_failed_pause_point(enabled=True)
     helper.run_until_paused()
 
@@ -390,14 +390,15 @@ def test_operator_in_the_loop_review_feed_step_out(helper: Helper):
 
     review_activity.actions.step_out()
 
+    helper.wait_until_step_is_done()
+
     assert review_activity.is_current is False, "should have exited the review activity"
     assert flight_activity.is_current is True, "should be back to the flight activity"
 
-    helper.wait_until_step_is_done()
-
+    assert flight_activity.state().runner_paused_reason == "step", "should be paused due to step, not due to failure"
     assert flight_activity.state().runner_state == "paused", "should still be paused"
 
-    helper.assert_placement(CancelledPlacement, "ring-light", "R1", "should have cancelled R1")
+    helper.assert_placement(CancelledPlacement, "ring-light", "D1", "should have cancelled D1")
 
 
 def test_operator_in_the_loop_manual_pick(helper: Helper):
