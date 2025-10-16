@@ -124,26 +124,6 @@ def test_call_queue_basics():
     assert queue.statistics.was_waited is True
 
 
-def test_call_queue_ordering():
-    queue = CallQueue()
-
-    results = []
-
-    def target(n: int):
-        results.append(n)
-
-    queue.put(QueuedCall(fn=partial(target, 2)))
-    queue.put_at_front(QueuedCall(fn=partial(target, 1)))
-    queue.put(QueuedCall(fn=partial(target, 3)))
-    queue.put_at_front(QueuedCall(fn=partial(target, 0)))
-    queue.put(QueuedCall(fn=queue.shutdown_and_wait))
-
-    for call in queue.stream():
-        call.run()
-
-    assert results == [0, 1, 2, 3]
-
-
 def test_call_queue_shutdown():
     queue = CallQueue()
 

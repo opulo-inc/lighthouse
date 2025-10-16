@@ -7,7 +7,6 @@ from __future__ import annotations
 import contextvars
 import queue
 import threading
-import time
 from collections.abc import Callable
 from contextvars import Context
 from dataclasses import dataclass, field
@@ -73,14 +72,9 @@ class CallQueue:
         was_terminated: bool = False
         was_waited: bool = False
 
-    @dataclass(frozen=True, slots=True, kw_only=True, order=True)
-    class _PriorizedItem:
-        priority: int
-        item: QueuedCall = field(compare=False)
-
     statistics: Statistics = field(init=False, repr=True, default_factory=Statistics)
 
-    _queue: queue.PriorityQueue[_PriorizedItem] = field(init=False, repr=False, default_factory=queue.PriorityQueue)
+    _queue: queue.Queue[QueuedCall] = field(init=False, repr=False, default_factory=queue.Queue)
     _is_terminated: threading.Event = field(init=False, repr=False, default_factory=threading.Event)
 
     @property
@@ -96,32 +90,22 @@ class CallQueue:
         return self._is_terminated.is_set()
 
     def put(self, item: QueuedCall) -> QueuedCall:
-        self._put(item=item)
-        return item
-
-    def put_at_front(self, item: QueuedCall) -> None:
-        self._put(item=item, priority=-time.monotonic_ns())
-
-    def _put(self, *, item: QueuedCall, priority: int | None = None) -> None:
-        if priority is None:
-            priority = time.monotonic_ns()
-
         try:
-            self._queue.put_nowait(self._PriorizedItem(priority=priority, item=item))
+            self._queue.put_nowait(item)
 
         except (self.Empty, self.ShutDown):
             item.cancel("call queue closed")
             self.statistics.rejected_items += 1
             raise
 
-        else:
-            self.statistics.queued_items += 1
+        self.statistics.queued_items += 1
+        return item
 
     def get(self, *, block: bool = True, timeout: float | None = None) -> QueuedCall:
         if self.is_terminated:
             raise self.ShutDown()
 
-        prioritized_item = self._queue.get(block=block, timeout=timeout)
+        item = self._queue.get(block=block, timeout=timeout)
         self._queue.task_done()
 
         self.statistics.dequeued_items += 1
@@ -133,10 +117,10 @@ class CallQueue:
         # that now needs to be discarded.
         if self.is_terminated:
             self.statistics.dequeued_items_after_terminate += 1
-            self._discard(prioritized_item.item)
+            self._discard(item)
             raise self.ShutDown()
 
-        return prioritized_item.item
+        return item
 
     def stream(self, *, block: bool = True, timeout: float | None = None):
         """Generator that yields items from the queue until it is empty or shutdown."""
@@ -165,7 +149,7 @@ class CallQueue:
 
         remainder = _drain_queue(self._queue)
         for remaining in remainder:
-            self._discard(remaining.item)
+            self._discard(remaining)
 
     def terminate_and_wait(self):
         """Same as `terminate()`, but also calls `wait()` to wait for the queue to completely shutdown."""
