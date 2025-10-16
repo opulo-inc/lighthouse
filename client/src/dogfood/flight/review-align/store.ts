@@ -18,12 +18,15 @@ export type ReviewAlign = {
     placement: PlacementSummary;
     detection_options: DetectionOptions;
     jogger: JoggerXYR;
+    did_adjust_detection_options: boolean;
+    did_adjust_alignment: boolean;
 };
 
 export type Store = ReviewAlign & {
     busy: boolean;
 
     resume: () => Promise<void>;
+    stepOut: () => Promise<void>;
     retryFeedAndPick: () => Promise<void>;
     retryPick: () => Promise<void>;
     retryAlign: () => Promise<void>;
@@ -43,10 +46,13 @@ export const store = create<Store>(({ get, set }) => {
         placement: emptyPlacementSummary(),
         detection_options: emptyDetectionOptions(),
         jogger: emptyJoggerXYR(),
+        did_adjust_detection_options: false,
+        did_adjust_alignment: false,
 
         busy: false,
 
         resume: () => run("resume"),
+        stepOut: () => run("step_out"),
         retryFeedAndPick: () => run("retry_feed_and_pick"),
         retryPick: () => run("retry_pick"),
         retryAlign: () => run("retry_align"),

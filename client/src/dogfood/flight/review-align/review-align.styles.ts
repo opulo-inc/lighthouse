@@ -11,16 +11,23 @@ export default css`
         height: 100%;
         width: 100%;
     }
-    .container {
-        height: 100%;
+
+    gl-message {
         width: 100%;
     }
 
-    gl-panel {
-        width: var(--size-container-4);
+    gl-host-error {
+        width: 100%;
+        &::part(message) {
+            width: 100%;
+        }
     }
 
-    gl-message {
+    [part="continue-buttons"] {
+        align-items: center;
+    }
+
+    [part="badges"] {
         width: 100%;
     }
 `;

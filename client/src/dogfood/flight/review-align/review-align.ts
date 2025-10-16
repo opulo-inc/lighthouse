@@ -4,16 +4,18 @@
  * Full text available at: https://www.mozilla.org/en-US/MPL/
  */
 
+import { isArray } from "@glimmer/common/types";
 import { useSelector } from "@glimmer/common/yrsa";
+import Formatters from "@glimmer/dogfood/common/formatters";
 import "@glimmer/dogfood/components/host-error";
+import type { ButtonClickEvent } from "@glimmer/elements";
 import { GlimmerElement } from "@glimmer/elements/base";
 import { element, html, live } from "@glimmer/lit";
-
-import { isArray } from "@glimmer/common/types";
-import Formatters from "@glimmer/dogfood/common/formatters";
-import type { ButtonClickEvent } from "@glimmer/elements";
 import { getFormData } from "@glimmer/lit/forms";
+
 import { emptyDetectionOptions } from "../common/placement-summary";
+import "../components/flight-layout";
+
 import styles from "./review-align.styles";
 import { store } from "./store";
 
@@ -33,58 +35,93 @@ export class DfReviewAlign extends GlimmerElement {
         this,
         store.select(({ detection_options }) => detection_options),
     );
+    private didAdjust = useSelector(
+        this,
+        store.select(({ did_adjust_alignment, did_adjust_detection_options }) => ({
+            alignment: did_adjust_alignment,
+            detectionOptions: did_adjust_detection_options,
+        })),
+    );
 
     override render() {
-        const { board_name, name, part_name, nozzle, align_result, feeder_name, world_xyr } = this.placement.get();
         const jogger = this.jogger.get();
         const detectionOptions = this.detectionOptions.get();
-        const targetRotation = world_xyr[1];
+        const didAdjust = this.didAdjust.get();
+        const {
+            board_name,
+            name,
+            part_name,
+            nozzle,
+            align_result,
+            world_xyr: [[_xy], targetRotation],
+        } = this.placement.get();
 
+        const alignMethod = align_result?.value?.method ?? "error";
+        const error = align_result?.error ?? null;
+        const didSucceed = !error;
         const size = isArray(detectionOptions.size) ? Math.max(...detectionOptions.size) : detectionOptions.size;
 
-        const alignedPart = align_result?.value ?? null;
-        const error = align_result?.error ?? null;
+        const showVision = (!didSucceed || alignMethod == "visual") && !didAdjust.alignment;
 
-        console.log({ alignedPart, error, jogger });
+        const badgesPart = [
+            didAdjust.detectionOptions ? html`<gl-badge> <gl-icon>info</gl-icon> Options modified </gl-badge>` : null,
+            didAdjust.alignment
+                ? html`<gl-badge variant="primary"> <gl-icon>joystick</gl-icon> Alignment modified </gl-badge>`
+                : null,
+            !didAdjust.alignment
+                ? didSucceed
+                    ? html`<gl-badge variant="success"> <gl-icon>check</gl-icon> Will be placed </gl-badge>`
+                    : html`<gl-badge variant="danger"> <gl-icon>warning</gl-icon> Will be cancelled</gl-badge>`
+                : null,
+        ];
 
-        const isFailed = !!error;
+        const statusPart = didAdjust.alignment
+            ? html`<gl-message variant="primary">Alignment modified</gl-message>`
+            : didSucceed
+              ? html`<gl-message variant="success">
+                    ${alignMethod == "visual" ? "Visually aligned" : "Manually aligned"}
+                </gl-message>`
+              : html`<gl-host-error .error=${error}></gl-host-error>`;
 
-        const statusPart = isFailed
-            ? html`<gl-host-error .error=${error}></gl-host-error>`
-            : html`<gl-message variant="success"> Aligned </gl-message>`;
+        const continueButtonsPart = didAdjust.alignment
+            ? html`<gl-button name="confirm" icon="grid_guides" variant="success"> Confirm </gl-button>`
+            : html`<gl-button name="resume" icon="resume" variant="success"> Resume </gl-button>
+                  <gl-button trailing-icon="step" variant="accent"> Step </gl-button>`;
 
         return html`
-            <gl-stack class="container" horizontal spacing="0">
-                <gl-stack class="camera-preview-container" grow="1">
-                    <df-camera-preview
-                        show-bottom
-                        show-vision
-                        selected=${jogger.was_moved ? "bottom" : "vision"}
-                        show-crosshair>
-                    </df-camera-preview>
-                </gl-stack>
-                <gl-panel title="Review align" icon="grid_guides">
+            <df-flight-layout>
+                <df-camera-preview
+                    slot="camera"
+                    show-bottom
+                    show-vision
+                    selected=${showVision ? "vision" : "bottom"}
+                    show-crosshair>
+                </df-camera-preview>
+
+                <gl-panel slot="sidebar" title="Review align" icon="grid_guides">
+                    <gl-stack>
+                        <gl-field> ${statusPart} </gl-field>
+                        <gl-field label="Board">
+                            <gl-text-input readonly value="${board_name}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Placement">
+                            <gl-text-input readonly value="${name}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Part">
+                            <gl-text-input readonly value="${part_name}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Nozzle">
+                            <gl-text-input readonly value="${nozzle}"></gl-text-input>
+                        </gl-field>
+                        <gl-field label="Target rotation">
+                            <gl-text-input readonly value="${Formatters.angle(targetRotation)}"></gl-text-input>
+                        </gl-field>
+                    </gl-stack>
+                </gl-panel>
+
+                <gl-panel slot="sidebar" title="Detection options" icon="search">
                     <form @change=${this._handleDetectionOptionsChange} @submit=${(e: Event) => e.preventDefault()}>
                         <gl-stack>
-                            <gl-field label="Status"> ${statusPart} </gl-field>
-                            <gl-field label="Board">
-                                <gl-text-input readonly value="${board_name}"></gl-text-input>
-                            </gl-field>
-                            <gl-field label="Placement">
-                                <gl-text-input readonly value="${name}"></gl-text-input>
-                            </gl-field>
-                            <gl-field label="Part">
-                                <gl-text-input readonly value="${part_name}"></gl-text-input>
-                            </gl-field>
-                            <gl-field label="Nozzle">
-                                <gl-text-input readonly value="${nozzle}"></gl-text-input>
-                            </gl-field>
-                            <gl-field label="Feeder">
-                                <gl-text-input readonly value="${feeder_name ?? ""}"></gl-text-input>
-                            </gl-field>
-                            <gl-field label="Target rotation">
-                                <gl-text-input readonly value="${Formatters.angle(targetRotation)}"></gl-text-input>
-                            </gl-field>
                             <gl-field label="Light sensitivity">
                                 <gl-slider
                                     name="light_sensitivity"
@@ -102,39 +139,42 @@ export class DfReviewAlign extends GlimmerElement {
                                     suffix="mm"
                                     value="${live(size.toFixed(2))}"></gl-text-input>
                             </gl-field>
-                            <gl-center>
-                                <df-jogger-xyr
-                                    .jogger=${jogger}
-                                    .adjustPosition=${store.get().adjustAlignment}></df-jogger-xyr>
-                            </gl-center>
                         </gl-stack>
                     </form>
-                    <gl-stack slot="footer" @--button-click=${this._handleActionClick}>
-                        <gl-stack horizontal justify-content="space-between">
-                            <gl-button-group>
-                                <gl-button name="retry_feed">Retry feed</gl-button>
-                                <gl-button name="retry_pick">Retry pick</gl-button>
-                                <gl-button name="retry_align">Retry align</gl-button>
-                            </gl-button-group>
-                            <gl-button-group align="right">
-                                <gl-button name="save_and_continue" variant="accent" ?disabled=${!jogger.was_moved}>
-                                    Save & continue
-                                </gl-button>
-                            </gl-button-group>
-                        </gl-stack>
-                        <gl-stack horizontal justify-content="space-between">
-                            <gl-button name="cancel" variant="danger" quiet>Cancel</gl-button>
-                            <gl-button name="continue" variant="success" ?disabled=${isFailed}>Continue</gl-button>
-                        </gl-stack>
-                    </gl-stack>
                 </gl-panel>
-            </gl-stack>
+
+                <df-jogger-xyr
+                    slot="sidebar"
+                    .jogger=${jogger}
+                    .adjustPosition=${store.get().adjustAlignment}></df-jogger-xyr>
+
+                <gl-button slot="left" name="skip" variant="danger" quiet @--button-click=${this._handleActionClick}>
+                    Skip
+                </gl-button>
+                <gl-button slot="left" name="retry_feed" @--button-click=${this._handleActionClick}>
+                    Retry feed
+                </gl-button>
+                <gl-button slot="left" name="retry_pick" @--button-click=${this._handleActionClick}>
+                    Retry pick
+                </gl-button>
+                <gl-button slot="left" name="retry_align" @--button-click=${this._handleActionClick}>
+                    Retry align
+                </gl-button>
+                <gl-button-group
+                    slot="right"
+                    part="continue-buttons"
+                    align="right"
+                    @--button-click=${this._handleActionClick}>
+                    <gl-stack part="badges" horizontal spacing="3"> ${badgesPart} </gl-stack>
+                    ${continueButtonsPart}
+                </gl-button-group>
+            </df-flight-layout>
         `;
     }
 
     private async _handleActionClick({ source: { name } }: ButtonClickEvent) {
         switch (name) {
-            case "cancel":
+            case "skip":
                 return await store.get().cancelPlacement();
             case "retry_feed":
                 return await store.get().retryFeedAndPick();
@@ -142,10 +182,12 @@ export class DfReviewAlign extends GlimmerElement {
                 return await store.get().retryPick();
             case "retry_align":
                 return await store.get().retryAlign();
-            case "save_and_continue":
+            case "confirm":
                 return await store.get().confirmAlignment();
-            case "continue":
+            case "resume":
                 return await store.get().resume();
+            case "step":
+                return await store.get().stepOut();
         }
     }
 
