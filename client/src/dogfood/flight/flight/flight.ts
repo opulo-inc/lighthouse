@@ -76,7 +76,7 @@ export class DfFlight extends GlimmerElement {
                     <gl-workbench-header slot="header">
                         <span slot="title">Flight</span>
                         <gl-tabnav slot="tabs">
-                            <gl-tabnav-item value="overview" disabled> Overview </gl-tabnav-item>
+                            <gl-tabnav-item value="monitor" disabled> Monitor </gl-tabnav-item>
                             <gl-tabnav-item value="placements" disabled> Placements </gl-tabnav-item>
                             <gl-tabnav-item value="review" selected> Review </gl-tabnav-item>
                         </gl-tabnav>
@@ -90,7 +90,7 @@ export class DfFlight extends GlimmerElement {
     }
 
     private _renderDashboard() {
-        const overviewPart = this._renderOverview();
+        const monitorPart = this._renderMonitor();
 
         return html`
             <gl-tab-group>
@@ -98,19 +98,19 @@ export class DfFlight extends GlimmerElement {
                     <gl-workbench-header slot="header">
                         <span slot="title">Flight</span>
                         <gl-tabnav slot="tabs">
-                            <gl-tabnav-item value="overview" selected> Overview </gl-tabnav-item>
+                            <gl-tabnav-item value="monitor" selected> Monitor </gl-tabnav-item>
                             <gl-tabnav-item value="placements"> Placements </gl-tabnav-item>
                             <gl-tabnav-item value="review" disabled> Review </gl-tabnav-item>
                         </gl-tabnav>
                     </gl-workbench-header>
-                    <gl-tab-panel name="overview">
-                        <df-flight-layout> ${overviewPart} ${this._renderFooter()} </df-flight-layout>
+                    <gl-tab-panel name="monitor">
+                        <df-flight-layout> ${monitorPart} ${this._renderFooter()} </df-flight-layout>
                     </gl-tab-panel>
                     <gl-tab-panel name="placements">
-                        <gl-panel>
+                        <df-flight-layout>
                             <df-flight-placements-table></df-flight-placements-table>
                             ${this._renderFooter()}
-                        </gl-panel>
+                        </df-flight-layout>
                     </gl-tab-panel>
                 </gl-workbench-layout>
             </gl-tab-group>
@@ -179,7 +179,7 @@ export class DfFlight extends GlimmerElement {
         }
     }
 
-    private _renderOverview() {
+    private _renderMonitor() {
         const { state } = this.runner.get();
         const isCompleted = state == "completed";
         const isStopped = state == "stopped";

@@ -31,9 +31,4 @@ export default css`
     gl-button[name="pause"] {
         width: 12ch;
     }
-
-    .overview {
-        width: 100%;
-        height: 100%;
-    }
 `;
