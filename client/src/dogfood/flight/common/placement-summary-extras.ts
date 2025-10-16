@@ -81,20 +81,25 @@ export class PlacementSummaryExtras {
     };
 }
 
-export type StepStatus = "before" | "during" | "failed" | "after";
+export type StepStatus = "not_started" | "before" | "during" | "failed" | "after";
 
 function _mapStateToStatus(state: State, during: State, failed: State): StepStatus {
     const duringIndex = StateOrderInverse[during];
     const failedIndex = StateOrderInverse[failed];
-
     const currentIndex = StateOrderInverse[state];
+
+    if (currentIndex < duringIndex - 1) {
+        return "not_started";
+    }
     if (currentIndex < duringIndex) {
         return "before";
-    } else if (currentIndex == duringIndex) {
-        return "during";
-    } else if (currentIndex == failedIndex) {
-        return "failed";
-    } else {
-        return "after";
     }
+    if (currentIndex == duringIndex) {
+        return "during";
+    }
+    if (currentIndex == failedIndex) {
+        return "failed";
+    }
+
+    return "after";
 }

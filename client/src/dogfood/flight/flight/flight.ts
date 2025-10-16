@@ -12,7 +12,7 @@ import { element, html, nothing } from "@glimmer/lit";
 
 import "../../preflight/components/camera-preview";
 import { getAlignSummaryImage, type PlacementSummary } from "../common/placement-summary";
-import extras from "../common/placement-summary-extras";
+import extras, { type StepStatus } from "../common/placement-summary-extras";
 import "../components/flight-layout";
 import "../components/placements-table";
 import "../review-feed";
@@ -288,7 +288,7 @@ export class DfFlight extends GlimmerElement {
             if (isCompleted) {
                 return html`${this._renderStatusBadge("Completed", "after")}`;
             }
-            return html`${this._renderStatusBadge("Preparing", "during")}`;
+            return html`${this._renderStatusBadge("Preparing", "before")}`;
         }
 
         const { feedStatus, pickStatus, alignStatus, placeStatus } = extras(placement);
@@ -301,9 +301,10 @@ export class DfFlight extends GlimmerElement {
         ];
     }
 
-    private _renderStatusBadge(name: string, status: "before" | "during" | "failed" | "after") {
+    private _renderStatusBadge(name: string, status: StepStatus) {
         const { icon, variant, quiet, spin } = {
-            before: { icon: "pending", variant: "secondary", quiet: true },
+            not_started: { icon: "pending", variant: "secondary", quiet: true },
+            before: { icon: "pending", variant: "accent", quiet: true },
             during: { icon: "progress_activity", variant: "accent", spin: true },
             failed: { icon: "warning", variant: "danger" },
             after: { icon: "check", variant: "success" },

@@ -26,13 +26,14 @@ export default {
     "not started": {
         setup() {
             store.set(store.getInitial());
-            store.set({
-                ...exampleData,
+            const data: Flight = {
+                ...structuredClone(exampleData),
                 state: "paused",
-                paused_reason: null,
-                current_board_name: null,
-                current_placement_name: null,
-            });
+                paused_reason: "step",
+                current_placement_name: "C1",
+            };
+            data.boards[data.current_board_name!]!.placements[data.current_placement_name!]!.state = "initial";
+            store.set(data);
         },
         render() {
             return html`<df-flight></df-flight>`;
