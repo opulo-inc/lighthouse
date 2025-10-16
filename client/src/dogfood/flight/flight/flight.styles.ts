@@ -14,10 +14,10 @@ export default css`
 
     [part="status-badges"] {
         gl-badge {
-            width: 100%;
             gap: 0.25em;
-            height: 2.5em;
             align-items: center;
+            width: 100%;
+            height: 2.5em;
         }
     }
 

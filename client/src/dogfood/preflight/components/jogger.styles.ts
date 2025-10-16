@@ -8,8 +8,6 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        width: 100%;
-        max-width: var(--size-container-3);
 
         --color-x-fg: var(--color-red-700);
         --color-x-fg-hover: var(--color-red-800);
@@ -21,6 +19,8 @@ export default css`
         --color-z-fg-hover: var(--color-blue-800);
         --color-r-fg: var(--color-cyan-700);
         --color-r-fg-hover: var(--color-cyan-800);
+        width: 100%;
+        max-width: var(--size-container-3);
     }
 
     gl-panel {

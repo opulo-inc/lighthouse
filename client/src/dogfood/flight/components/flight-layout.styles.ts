@@ -71,9 +71,6 @@ export default css`
         }
     }
 
-    [part="controls"] {
-    }
-
     [part="camera"] {
         flex-shrink: 0;
         width: 100%;

@@ -8,8 +8,8 @@ import { css } from "@glimmer/lit";
 
 export default css`
     :host {
-        height: 100%;
         width: 100%;
+        height: 100%;
     }
 
     gl-message {

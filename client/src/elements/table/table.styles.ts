@@ -28,39 +28,37 @@ export default css`
         font-size: var(--font-size-m);
         color: var(--fg);
 
-        & tr {
+        thead,
+        tbody {
+            border-color: inherit;
+            border-style: inherit;
+            border-width: 0;
+        }
+
+        tr {
             border-color: var(--border-color);
             border-style: solid;
             border-width: 0;
         }
 
-        & th {
-            border-width: 0 0 var(--border-width) 0;
-        }
-
-        & td {
-            border-width: 0 0 var(--border-width) 0;
-        }
-
-        & th,
+        th,
         td {
-            color: var(--fg);
             min-width: 2rem;
             padding: var(--cell-padding);
             border-color: inherit;
             border-style: inherit;
+            border-width: 0 0 var(--border-width) 0;
 
             font-weight: inherit;
+            color: var(--fg);
+            text-align: left;
 
             background: var(--bg);
 
-            &:not([align]) {
-                text-align: left;
-            }
-            [align="right"] {
+            &[align="right"] {
                 text-align: right;
             }
-            [align="center"] {
+            &[align="center"] {
                 text-align: center;
             }
 
@@ -72,42 +70,35 @@ export default css`
             }
 
             > gl-icon {
-                /* TODO: This is needed because gl-icon defaults to inline-block, but I'm not actually sure that's the best value for it.*/
+                /* TODO: This is needed because gl-icon defaults to inline-block, but I'm not actually sure that's the best value for it. */
                 display: block;
             }
         }
 
-        & thead,
-        tbody {
-            border-color: inherit;
-            border-style: inherit;
-            border-width: 0;
-        }
-
-        & thead {
-            & th,
+        thead {
+            th,
             td {
                 font-weight: inherit;
                 color: var(--header-fg);
             }
         }
 
-        & tbody {
-            & tr {
+        tbody {
+            tr {
                 &:hover,
                 &[aria-selected] {
                     --bg: var(--hover-bg);
                 }
 
                 &:has(th[scope="rowgroup"]) {
-                    font-weight: inherit;
                     --fg: var(--header-fg);
+                    font-weight: inherit;
                 }
             }
         }
 
         &.is-striped {
-            & tr:nth-child(2n) {
+            tr:nth-child(2n) {
                 --bg: var(--color-not-black);
             }
         }
@@ -124,7 +115,7 @@ export default css`
             font-size: var(--font-size-s);
             white-space: wrap;
 
-            & th,
+            th,
             td {
                 width: fit-content;
             }
