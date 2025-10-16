@@ -4,8 +4,25 @@
 
 """Shapely-based implementations for specific geometric algorithms."""
 
+import warnings
+
 import numpy as np
 import shapely
+
+# Silence spurious warnings from oriented_envelope.
+# See: https://github.com/shapely/shapely/issues/2215
+warnings.filterwarnings(
+    action="ignore",
+    category=RuntimeWarning,
+    module="shapely",
+    message=r"divide by zero encountered in oriented_envelope",
+)
+warnings.filterwarnings(
+    action="ignore",
+    category=RuntimeWarning,
+    module="shapely",
+    message=r"invalid value encountered in oriented_envelope",
+)
 
 
 def minimum_oriented_envelope(

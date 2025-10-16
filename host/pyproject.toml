@@ -13,7 +13,7 @@ dependencies = [
     "pyserial==3.5",                                          # https://github.com/pyserial/pyserial/blob/master/CHANGES.rst
     "python-ulid==3.1.0",                                     # https://python-ulid.readthedocs.io/en/latest/changelog.html
     "rich==14.1.0",                                           # https://github.com/Textualize/rich/blob/master/CHANGELOG.md
-    "shapely==2.1.1",                                         # https://shapely.readthedocs.io/en/stable/release.html
+    "shapely==2.1.2",                                         # https://shapely.readthedocs.io/en/stable/release.html
     "skia-python==138.0",                                     # https://github.com/kyamagu/skia-python/releases
     "tomlkit==0.13.3",                                        # https://github.com/python-poetry/tomlkit/blob/master/CHANGELOG.md
 ]
@@ -62,6 +62,10 @@ python_files = "*_test.py"
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 markers = ["slow"]
+filterwarnings = [
+    "ignore:divide by zero encountered in oriented_envelope:RuntimeWarning:shapely",
+    "ignore:invalid value encountered in oriented_envelope:RuntimeWarning:shapely",
+]
 
 [tool.ruff]
 target-version = "py313"
