@@ -10,6 +10,7 @@ import tableStyles from "@glimmer/elements/table/table.styles";
 import { classMap, element, html, nothing } from "@glimmer/lit";
 import { renderTable } from "@glimmer/workbenches/base";
 
+import Formatters from "../common/formatters";
 import { store } from "./store";
 import type { BoardConfig, FeederConfig, PartConfig } from "./types";
 
@@ -63,6 +64,8 @@ export class DfSetupJob extends GlimmerElement {
     };
 
     private _renderBoardTable(boardConfig: BoardConfig) {
+        const [x, y] = boardConfig.rough_position;
+
         return html`<table class="is-full-width" @--button-click=${this._handlePlacementsAction}>
             <tbody>
                 <tr>
@@ -80,13 +83,13 @@ export class DfSetupJob extends GlimmerElement {
                     })}>
                     <td colspan="5">${boardConfig.name}</td>
                     <td align="right">
-                        <code>${boardConfig.rough_position[0].toFixed(2)}</code>
+                        <code>${Formatters.mm(x)}</code>
                     </td>
                     <td align="right">
-                        <code>${boardConfig.rough_position[1].toFixed(2)}</code>
+                        <code>${Formatters.mm(y)}</code>
                     </td>
                     <td align="right">
-                        <code>${boardConfig.rough_rotation}°</code>
+                        <code>${Formatters.angle(boardConfig.rough_rotation)}°</code>
                     </td>
                     <td align="right">
                         <gl-button
@@ -105,29 +108,35 @@ export class DfSetupJob extends GlimmerElement {
 
     private _renderFiducialRows(boardConfig: BoardConfig) {
         const rows = Object.values(boardConfig.fiducials).map((fiducial, index) => {
-            const isEnabled = fiducial.is_enabled;
+            const {
+                name,
+                is_enabled,
+                position: [x, y],
+                diameter,
+            } = fiducial;
+
             return html`<tr
-                class=${classMap({ placement: true, "status-active": isEnabled, "status-inactive": !isEnabled })}>
+                class=${classMap({ placement: true, "status-active": is_enabled, "status-inactive": !is_enabled })}>
                 <td>${index + 1}</td>
-                <td colspan="4">${fiducial.name}</td>
+                <td colspan="4">${name}</td>
                 <td align="right">
-                    <code>${fiducial.position[0].toFixed(2)}</code>
+                    <code>${Formatters.mm(x)}</code>
                 </td>
                 <td align="right">
-                    <code>${fiducial.position[1].toFixed(2)}</code>
+                    <code>${Formatters.mm(y)}</code>
                 </td>
                 <td align="right">
-                    <code>${fiducial.diameter.toFixed(2)}</code>
+                    <code>${Formatters.mm(diameter)}</code>
                 </td>
                 <td align="right">
                     <gl-button
                         data-board-name="${boardConfig.name}"
-                        data-fiducial-name="${fiducial.name}"
+                        data-fiducial-name="${name}"
                         name="fiducial.enabled"
                         toggle
                         icon="check_box_outline_blank"
                         checked-icon="check"
-                        ?checked=${isEnabled}
+                        ?checked=${is_enabled}
                         ?disabled=${!boardConfig.is_enabled}></gl-button>
                 </td>
             </tr> `;
@@ -150,32 +159,41 @@ export class DfSetupJob extends GlimmerElement {
 
     private _renderPlacementRows(boardConfig: BoardConfig) {
         const rows = Object.values(boardConfig.placements).map((placement, index) => {
-            const isEnabled = placement.is_enabled;
+            const {
+                name,
+                value,
+                package: package_,
+                part,
+                is_enabled,
+                position: [x, y],
+                rotation,
+            } = placement;
+
             return html`<tr
-                class=${classMap({ placement: true, "status-active": isEnabled, "status-inactive": !isEnabled })}>
+                class=${classMap({ placement: true, "status-active": is_enabled, "status-inactive": !is_enabled })}>
                 <td>${index + 1}</td>
-                <td>${placement.name}</td>
-                <td>${placement.value}</td>
-                <td class="is-clipped">${placement.package}</td>
-                <td class="ref">${placement.part}</td>
+                <td>${name}</td>
+                <td>${value}</td>
+                <td class="is-clipped">${package_}</td>
+                <td class="ref">${part}</td>
                 <td align="right">
-                    <code>${placement.position[0].toFixed(2)}</code>
+                    <code>${Formatters.mm(x)}</code>
                 </td>
                 <td align="right">
-                    <code>${placement.position[1].toFixed(2)}</code>
+                    <code>${Formatters.mm(y)}</code>
                 </td>
                 <td align="right">
-                    <code>${placement.rotation}°</code>
+                    <code>${Formatters.angle(rotation)}°</code>
                 </td>
                 <td align="right">
                     <gl-button
                         data-board-name="${boardConfig.name}"
-                        data-placement-ref="${placement.name}"
+                        data-placement-ref="${name}"
                         name="placement.enabled"
                         toggle
                         icon="check_box_outline_blank"
                         checked-icon="check"
-                        ?checked=${isEnabled}
+                        ?checked=${is_enabled}
                         ?disabled=${!boardConfig.is_enabled}></gl-button>
                 </td>
             </tr> `;
@@ -238,26 +256,23 @@ export class DfSetupJob extends GlimmerElement {
                 { text: "Enabled", align: "right" },
             ],
             body: Object.values(feeders).map((feeder) => {
-                const isEnabled = feeder.is_enabled;
+                const { is_enabled, name, photon_address, part_name, feed_distance_mm, pick_xyz } = feeder;
+
+                const [x, y, z] = pick_xyz?.map((v) => Formatters.mm(v)) ?? ["-", "-", "-"];
+
                 return html`<tr
                     class=${classMap({
                         feeder: true,
-                        "status-active": isEnabled,
-                        "status-inactive": !isEnabled,
+                        "status-active": is_enabled,
+                        "status-inactive": !is_enabled,
                     })}>
-                    <td>${feeder.name}</td>
-                    <td>${feeder.photon_address}</td>
-                    <td class="ref">${feeder.part_name ?? "None"}</td>
-                    <td align="right">${feeder.feed_distance_mm.toFixed(2)} mm</td>
-                    <td align="right">
-                        ${feeder.pick_xyz ? html`<code>${feeder.pick_xyz[0].toFixed(2)}</code>` : "-"}
-                    </td>
-                    <td align="right">
-                        ${feeder.pick_xyz ? html`<code>${feeder.pick_xyz[1].toFixed(2)}</code>` : "-"}
-                    </td>
-                    <td align="right">
-                        ${feeder.pick_xyz ? html`<code>${feeder.pick_xyz[2].toFixed(2)}</code>` : "-"}
-                    </td>
+                    <td>${name}</td>
+                    <td>${photon_address}</td>
+                    <td class="ref">${part_name ?? "None"}</td>
+                    <td align="right">${feed_distance_mm.toFixed(2)} mm</td>
+                    <td align="right">${x}</td>
+                    <td align="right">${y}</td>
+                    <td align="right">${z}</td>
                     <td align="right">
                         <gl-button
                             data-feeder-name="${feeder.name}"
@@ -265,7 +280,7 @@ export class DfSetupJob extends GlimmerElement {
                             toggle
                             icon="check_box_outline_blank"
                             checked-icon="check"
-                            ?checked=${isEnabled}></gl-button>
+                            ?checked=${is_enabled}></gl-button>
                     </td>
                 </tr>`;
             }),
