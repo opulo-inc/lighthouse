@@ -67,6 +67,15 @@ class FlightActivity(BaseActivity):
 
         current_placement = repository.current_placement
 
+        boards = {k: BoardSummary.create(b) for k, b in repository.boards.items()}
+
+        # HACK: TODO: This is a temporary hack to avoid re-sending images to the client every time flight is updated. In
+        # the future, we should have a slightly more sophisticated means of sending images that will allow us to avoid
+        # this.
+        for board in boards.values():
+            for placement in board.placements.values():
+                object.__setattr__(placement, "align_result", None)
+
         return State(
             boards={k: BoardSummary.create(b) for k, b in repository.boards.items()},
             current_board_name=current_placement.info.board_name if current_placement else None,
