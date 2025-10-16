@@ -52,7 +52,7 @@ export class DfReviewPick extends GlimmerElement {
         const continueButtonsPart = didAdjustPosition
             ? html`<gl-button name="confirm" icon="colorize" variant="success"> Confirm </gl-button>`
             : html`<gl-button name="resume" icon="resume" variant="success"> Resume </gl-button>
-                  <gl-button trailing-icon="step" variant="accent"> Step </gl-button>`;
+                  <gl-button name="step" trailing-icon="step" variant="accent"> Step </gl-button>`;
 
         return html` <df-flight-layout>
             <gl-panel title="Review pick" icon="colorize">

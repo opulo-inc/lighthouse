@@ -84,7 +84,7 @@ export class DfReviewFeed extends GlimmerElement {
                 @--button-click=${this._handleActionClick}>
                 <gl-stack part="badges" horizontal spacing="3"> ${badgeParts} </gl-stack>
                 <gl-button name="resume" icon="resume" variant="success"> Resume </gl-button>
-                <gl-button trailing-icon="step" variant="accent"> Step </gl-button>
+                <gl-button name="step" trailing-icon="step" variant="accent"> Step </gl-button>
             </gl-button-group>
         </df-flight-layout>`;
     }

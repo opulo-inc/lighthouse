@@ -86,7 +86,7 @@ export class DfReviewAlign extends GlimmerElement {
         const continueButtonsPart = didAdjust.alignment
             ? html`<gl-button name="confirm" icon="grid_guides" variant="success"> Confirm </gl-button>`
             : html`<gl-button name="resume" icon="resume" variant="success"> Resume </gl-button>
-                  <gl-button trailing-icon="step" variant="accent"> Step </gl-button>`;
+                  <gl-button name="step" trailing-icon="step" variant="accent"> Step </gl-button>`;
 
         return html`
             <df-flight-layout>
