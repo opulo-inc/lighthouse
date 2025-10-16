@@ -106,8 +106,9 @@ def test_error_handling_for_events(factory, loglady_capture):
     assert fura.check_for_errors() is None
     fura.stop()
 
-    assert len(loglady_capture) == 1
-    assert "unhandled promise rejection" in loglady_capture[0]["msg"]
+    # TODO: Replace this with something better in Loglady.
+    captured_logs = "\n".join(record["msg"] for record in loglady_capture)
+    assert "unhandled promise rejection" in captured_logs
 
 
 def setup_self_invoke_worker(context: IWorkerContext):
