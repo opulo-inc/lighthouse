@@ -237,13 +237,13 @@ def test_full_job(helper_factory: HelperFactory, name: str):
 def test_step_through_basic_job(helper: Helper):
     activity = helper.activity
 
-    assert activity.state().runner_state == "paused", "should start paused"
+    assert activity.state().state == "paused", "should start paused"
     activity.actions.step_once()
 
-    assert activity.state().runner_state == "paused", "should still be paused"
+    assert activity.state().state == "paused", "should still be paused"
     assert activity.state().current_board_name == "ring-light", "should be on the first board"
 
-    while activity.state().runner_state != "completed":
+    while activity.state().state != "completed":
         activity.actions.step_once()
 
     helper.check_placements().assert_succeeded()
@@ -395,8 +395,8 @@ def test_operator_in_the_loop_review_feed_step_out(helper: Helper):
     assert review_activity.is_current is False, "should have exited the review activity"
     assert flight_activity.is_current is True, "should be back to the flight activity"
 
-    assert flight_activity.state().runner_paused_reason == "step", "should be paused due to step, not due to failure"
-    assert flight_activity.state().runner_state == "paused", "should still be paused"
+    assert flight_activity.state().paused_reason == "step", "should be paused due to step, not due to failure"
+    assert flight_activity.state().state == "paused", "should still be paused"
 
     helper.assert_placement(CancelledPlacement, "ring-light", "D1", "should have cancelled D1")
 

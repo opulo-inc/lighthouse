@@ -39,8 +39,8 @@ class State:
     current_board_name: str | None
     current_placement_name: str | None
     # TODO: Runner summary?
-    runner_state: Runner.State
-    runner_paused_reason: str | None
+    state: Runner.State
+    paused_reason: str | None
     failed_pause_point: bool
     placement_pause_points: dict[str, bool]
     part_pause_points: dict[str, bool]
@@ -71,8 +71,8 @@ class FlightActivity(BaseActivity):
             boards={k: BoardSummary.create(b) for k, b in repository.boards.items()},
             current_board_name=current_placement.info.board_name if current_placement else None,
             current_placement_name=current_placement.info.name if current_placement else None,
-            runner_state=runner.state,
-            runner_paused_reason=runner.current_pause_point.reason if runner.current_pause_point else None,
+            state=runner.state,
+            paused_reason=runner.current_pause_point.reason if runner.current_pause_point else None,
             failed_pause_point=pause_points.failed_pause_point,
             placement_pause_points=dict.fromkeys(pause_points.placement_pause_points, True),
             part_pause_points=dict.fromkeys(pause_points.part_pause_points, True),

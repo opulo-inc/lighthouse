@@ -39,11 +39,11 @@ def scenario() -> Generator[ApplicationScenario]:
 def test_startup_and_single_step(scenario: ApplicationScenario, flight: Flight):
     activity = scenario.launch(FlightActivity(flight=flight))
 
-    assert activity.state().runner_state == "paused"
+    assert activity.state().state == "paused"
 
     activity.actions.step_once()
 
-    assert activity.state().runner_state == "paused", "should still be paused after a single step"
+    assert activity.state().state == "paused", "should still be paused after a single step"
     assert activity.state().current_board_name is not None
     assert activity.state().current_placement_name is not None
 
@@ -61,13 +61,13 @@ def test_launches_review_activity(scenario: ApplicationScenario, flight: Flight)
     flight_activity.actions.resume()
 
     for _ in range(10000):
-        if flight_activity.state().runner_state == "paused":
+        if flight_activity.state().state == "paused":
             scenario.step_until_idle()
             break
     else:
         raise AssertionError()
 
-    assert flight_activity.state().runner_paused_reason == "placement"
+    assert flight_activity.state().paused_reason == "placement"
 
     review_activity = scenario.activity(ReviewAlignActivity)
     assert review_activity.state().placement is not None
